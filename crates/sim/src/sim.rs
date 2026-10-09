@@ -883,7 +883,7 @@ impl Sim {
                     mem.clone(),
                     faith.fervor,
                     wound.0,
-                    yields.weights(),
+                    (yields.weights(), yields.local_ratio()),
                 )
             })?;
         if demo.is_infant(time.tick) {
@@ -903,7 +903,8 @@ impl Sim {
             wound,
             light: self.climate.light(pos.tile().1, time),
             daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
-            returns,
+            returns: returns.0,
+            local_ratio: returns.1,
         };
         Some(brain::inspect(
             &mut self.world, time, &ctx, &mem, current, &herds, &packs, &humans, &clan_views,
@@ -1024,6 +1025,7 @@ impl Sim {
                         light: self.climate.light(pos.tile().1, time),
                         daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
                         returns: yields.weights(),
+                        local_ratio: yields.local_ratio(),
                     };
                     behavior.task = brain::decide(
                         &mut self.world,
@@ -3988,6 +3990,58 @@ mod tests {
             pourvu < 0.3 * demuni,
             "qui porte cinq points de viande chasse presque autant ({pourvu:.3}) qu'un démuni ({demuni:.3})"
         );
+    }
+
+    /// MAR-6b, explorer : deux membres d'un clan, aussi affamés, sans gibier
+    /// en vue. Celui dont le pays rend depuis une semaine le dixième de
+    /// l'habitude pousse sa quête bien plus loin que celui qui n'en sait rien.
+    /// Lu via `inspect_agent` (pur).
+    #[test]
+    fn quand_le_pays_s_epuise_la_quete_va_plus_loin() {
+        let portee = |epuise: bool| -> f64 {
+            let (mut sim, home) = scenario_au_foyer(5, 1, 0);
+            let id = sim.agents.query::<&AgentId>().iter().map(|(_, a)| *a).next().unwrap();
+            for (_, (phys, membership, yields)) in
+                sim.agents.query_mut::<(&mut Physiology, &mut ClanMembership, &mut crate::yields::Yields)>()
+            {
+                phys.hunger = 0.3;
+                membership.0 = Some(social::ClanId(1));
+                if epuise {
+                    for _ in 0..(30 * 24) {
+                        yields.forget_hour();
+                        yields.spend_hour(crate::yields::Pursuit::Gather, 0.0);
+                        yields.gain(crate::yields::Pursuit::Gather, 500.0);
+                    }
+                    for _ in 0..(7 * 24) {
+                        yields.forget_hour();
+                        yields.spend_hour(crate::yields::Pursuit::Gather, 0.0);
+                        yields.gain(crate::yields::Pursuit::Gather, 50.0);
+                    }
+                }
+            }
+            sim.clans.push(Clan {
+                id: social::ClanId(1),
+                founded_tick: 0,
+                members: [id].into_iter().collect(),
+                home: (home.0 as f64 + 0.5, home.1 as f64 + 0.5),
+                stock: 0.0,
+                chief: id,
+                desired: None,
+                rivalry: 0.0,
+            });
+            let mut far: f64 = 0.0;
+            for t in 0..8 {
+                sim.time.tick = 8 + t * 24; // le matin, jour après jour
+                if let Some(m) = sim.inspect_agent(id).unwrap().iter().find(|m| m.kind == TaskKind::SeekGame) {
+                    let d = ((m.target.0 - home.0) as f64).hypot((m.target.1 - home.1) as f64);
+                    far = far.max(cairn_core::tiles_to_km(d));
+                }
+            }
+            far
+        };
+        let (pres, loin) = (portee(false), portee(true));
+        assert!(pres > 0.0, "un affamé d'un clan sans gibier en vue doit envisager une quête");
+        assert!(loin > 1.5 * pres, "le pays rend le dixième de l'habitude, et la quête ne va qu'à {loin:.1} km contre {pres:.1}");
     }
 
     /// D10, partir en quête : un membre de clan affamé, sans troupeau en vue

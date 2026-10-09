@@ -154,6 +154,9 @@ pub struct AgentCtx<'a> {
     /// (`Yields::weights`, MAR-6a) : son rendement net attendu rapporté au
     /// meilleur.
     pub returns: [f32; crate::yields::PURSUITS],
+    /// Ce que rend le pays ces jours-ci au regard de l'habitude
+    /// (`Yields::local_ratio`, MAR-6b) ; `None` sans assez d'heures.
+    pub local_ratio: Option<f32>,
 }
 
 /// Choisit la prochaine tâche de l'agent. Déterministe : le tirage dérive de
@@ -398,8 +401,15 @@ fn build_candidates(
         let reach_beyond = Curve::Logistic { steepness: 10.0, midpoint: 0.6 }.eval(own_hunger) as f64;
         let max_d = 0.9 * RESIDENCE_RADIUS_TILES
             + reach_beyond * (FORAY_RADIUS_TILES - 0.9 * RESIDENCE_RADIUS_TILES).max(0.0);
+        // MAR-6b : quand le pays rend moins que d'habitude, on va voir plus
+        // loin — d'autant plus loin qu'il rend peu — et l'on ne tient plus à
+        // rentrer le soir : on dormira là où l'on aura trouvé. Rester sur le
+        // pays connu quand le gibier s'en va, c'est ne jamais le rattraper
+        // (décision de l'utilisateur, 2026-10-10).
+        let depleted = agent.local_ratio.map_or(1.0, |q| f64::from(q).min(1.0));
+        let max_d = if depleted < 1.0 { max_d / depleted.max(f64::MIN_POSITIVE) } else { max_d };
         // Le chemin qu'on peut faire avant la nuit : aller jusqu'au point, puis
-        // revenir au camp.
+        // revenir au camp — le retour comptant d'autant moins que le pays s'épuise.
         let walkable = f64::from(agent.daylight_left_h) * WALK_TILES_PER_TICK;
         let dist = |a: (f64, f64), b: (f64, f64)| ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt();
         let mut target = None;
@@ -410,8 +420,8 @@ fn build_candidates(
             if world.worldgen().elevation(p.0, p.1) <= 0.0 {
                 break; // eau : on s'arrête à la dernière terre
             }
-            if dist((pos.x, pos.y), pf) + dist(pf, home) > walkable {
-                break; // la nuit tomberait avant le retour
+            if dist((pos.x, pos.y), pf) + depleted * dist(pf, home) > walkable {
+                break; // la nuit tomberait avant d'arriver (ou de rentrer)
             }
             target = Some(p);
             d += 80.0;
