@@ -1396,7 +1396,7 @@ impl Sim {
             let _pa = phase();
             structures::plan(self);
             self.end("d structures", _pa);
-            structures::anchor_homes(self);
+            // EXPÉRIENCE MAR-6b : la hutte du chef n'ancre plus le foyer.
             // Domestication (Phase 5) : les foyers étant fixés, apprivoiser (ou
             // refaroucher) les troupeaux domesticables selon la proximité d'un
             // clan et la protection contre les prédateurs — le cheptel émerge de
