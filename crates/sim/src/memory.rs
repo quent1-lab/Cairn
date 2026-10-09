@@ -164,8 +164,7 @@ impl Memory {
 /// pour ne jamais emprunter deux mémoires à la fois, et pour que le résultat
 /// ne dépende pas de l'ordre de traitement des paires.
 pub(crate) fn exchange_knowledge(sim: &mut Sim) {
-    use crate::yields::{PURSUITS, Yields};
-    type Shown = ([f32; PURSUITS], [f32; PURSUITS]);
+    use crate::yields::{Shown, Yields};
     struct View {
         entity: hecs::Entity,
         id: AgentId,
@@ -191,12 +190,10 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
     // qu'il voit faire (MAR-6a : la somme de leur expérience récente, et leur
     // nombre).
     let mut heard: Vec<Vec<(i64, i64)>> = vec![Vec::new(); views.len()];
-    let mut seen: Vec<(Shown, u32)> = vec![(([0.0; PURSUITS], [0.0; PURSUITS]), 0); views.len()];
+    let mut seen: Vec<(Shown, u32)> = vec![(Shown::default(), 0); views.len()];
     let add = |acc: &mut (Shown, u32), other: &Shown| {
-        for p in 0..PURSUITS {
-            acc.0.0[p] += other.0[p];
-            acc.0.1[p] += other.1[p];
-        }
+        acc.0.long.add(&other.long);
+        acc.0.recent.add(&other.recent);
         acc.1 += 1;
     };
     for i in 0..views.len() {
@@ -212,13 +209,13 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
             add(&mut seen[j], &a.shown);
         }
     }
-    for (view, ((sum_h, sum_net), n)) in views.iter().zip(&seen) {
+    for (view, (sum, n)) in views.iter().zip(&seen) {
         if *n == 0 {
             continue;
         }
         if let Ok(yields) = sim.agents.query_one_mut::<&mut Yields>(view.entity) {
             let k = *n as f32;
-            yields.observe(sum_h.map(|x| x / k), sum_net.map(|x| x / k));
+            yields.observe(&Shown { long: sum.long.divided(k), recent: sum.recent.divided(k) });
         }
     }
     for (view, learned) in views.iter().zip(heard) {
