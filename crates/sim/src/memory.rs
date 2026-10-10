@@ -172,6 +172,7 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
         pos: (f64, f64),
         springs: Vec<(i64, i64)>,
         shown: Shown,
+        game: Option<((i64, i64), u64)>,
     }
     let mut views: Vec<View> = sim
         .agents
@@ -183,6 +184,7 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
             pos: (pos.x, pos.y),
             springs: mem.springs.clone(),
             shown: yields.shown(),
+            game: mem.game,
         })
         .collect();
     views.sort_unstable_by_key(|v| v.id.0);
@@ -192,6 +194,14 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
     // nombre).
     let mut heard: Vec<Vec<(i64, i64)>> = vec![Vec::new(); views.len()];
     let mut seen: Vec<(Shown, u32)> = vec![(([0.0; PURSUITS], [0.0; PURSUITS]), 0); views.len()];
+    // Le gibier vu se raconte (MAR-6b) : chacun retient le troupeau aperçu le
+    // plus récemment par ceux qu'il côtoie, s'il est plus frais que le sien.
+    let mut told: Vec<Option<((i64, i64), u64)>> = vec![None; views.len()];
+    let fresher = |a: Option<((i64, i64), u64)>, b: Option<((i64, i64), u64)>| match (a, b) {
+        (Some(x), Some(y)) if y.1 > x.1 => b,
+        (None, _) => b,
+        _ => a,
+    };
     let add = |acc: &mut (Shown, u32), other: &Shown| {
         for p in 0..PURSUITS {
             acc.0.0[p] += other.0[p];
@@ -210,6 +220,8 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
             heard[j].extend(&a.springs);
             add(&mut seen[i], &b.shown);
             add(&mut seen[j], &a.shown);
+            told[i] = fresher(told[i], b.game);
+            told[j] = fresher(told[j], a.game);
         }
     }
     for (view, ((sum_h, sum_net), n)) in views.iter().zip(&seen) {
@@ -219,6 +231,14 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
         if let Ok(yields) = sim.agents.query_one_mut::<&mut Yields>(view.entity) {
             let k = *n as f32;
             yields.observe(sum_h.map(|x| x / k), sum_net.map(|x| x / k));
+        }
+    }
+    for (view, news) in views.iter().zip(&told) {
+        if news.is_none() {
+            continue;
+        }
+        if let Ok(mem) = sim.agents.query_one_mut::<&mut Memory>(view.entity) {
+            mem.game = fresher(mem.game, *news);
         }
     }
     for (view, learned) in views.iter().zip(heard) {
@@ -236,6 +256,31 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// MAR-6b : le chasseur qui a vu un troupeau le raconte à qui est près de
+    /// lui ; un souvenir plus frais l'emporte, un plus vieux ne remplace rien.
+    #[test]
+    fn le_gibier_vu_se_raconte() {
+        let mut sim = Sim::new(cairn_core::WorldSeed(1), 64);
+        let a = sim.spawn_agent(0.0, 0.0);
+        let b = sim.spawn_agent(10.0, 0.0);
+        let far = sim.spawn_agent(10_000.0, 0.0);
+        for (_, (id, mem)) in sim.agents.query_mut::<(&AgentId, &mut Memory)>() {
+            if *id == a {
+                mem.game = Some(((500, 500), 100));
+            }
+            if *id == far {
+                mem.game = Some(((900, 900), 50));
+            }
+        }
+        exchange_knowledge(&mut sim);
+        let game = |who: AgentId, sim: &Sim| {
+            sim.agents.query::<(&AgentId, &Memory)>().iter().find(|(_, (id, _))| **id == who).unwrap().1.1.game
+        };
+        assert_eq!(game(b, &sim), Some(((500, 500), 100)), "le voisin apprend le troupeau vu");
+        assert_eq!(game(far, &sim), Some(((900, 900), 50)), "trop loin pour entendre");
+        assert_eq!(game(a, &sim), Some(((500, 500), 100)));
+    }
 
     #[test]
     fn les_cellules_se_notent_une_fois() {
