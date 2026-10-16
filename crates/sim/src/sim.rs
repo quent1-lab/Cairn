@@ -1118,6 +1118,8 @@ impl Sim {
                 &mut clashes,
                 &mut shares,
                 ledger,
+                // Seul un adulte cueille pour les siens (expérience H2).
+                demo.is_adult(time.tick),
                 time.tick,
                 sight,
             );
@@ -1671,6 +1673,7 @@ fn execute(
     clashes: &mut Vec<Clash>,
     shares: &mut Vec<Share>,
     ledger: &mut crate::yields::Yields,
+    provisions: bool,
     tick: u64,
     sight: f32,
 ) -> Option<Kill> {
@@ -1907,7 +1910,7 @@ fn execute(
             // portable (`PLANT_LOAD_KG`), et le rapporte au stock comme la
             // viande (`Carrying`, `BringSurplusHome`). Les femmes hadza
             // rapportent au camp les trois quarts de ce qu'elles déterrent.
-            let room = if clan.is_some() {
+            let room = if clan.is_some() && provisions {
                 (PLANT_LOAD_KG / energy::KG_PER_MEAT_POINT - carrying.0).max(0.0)
             } else {
                 0.0
@@ -1923,7 +1926,7 @@ fn execute(
             };
             let got = (got_kcal / KCAL_PER_HUNGER) as f32;
             let eaten = phys.eat_points(got);
-            if clan.is_some() && got > eaten {
+            if clan.is_some() && provisions && got > eaten {
                 carrying.0 += got - eaten;
             }
             ledger.gain(crate::yields::Pursuit::Gather, got_kcal);
@@ -1935,7 +1938,7 @@ fn execute(
                 u64::from(taken < wanted || got_kcal < want_kcal),
             );
             let bare = world.tile(task.target.0, task.target.1).biomass == 0;
-            let loaded = clan.is_none() || carrying.0 * energy::KG_PER_MEAT_POINT >= PLANT_LOAD_KG;
+            let loaded = clan.is_none() || !provisions || carrying.0 * energy::KG_PER_MEAT_POINT >= PLANT_LOAD_KG;
             if (phys.hunger <= 0.05 && loaded) || bare || got_kcal < want_kcal {
                 behavior.task = None; // rassasié et chargé, ou tuile épuisée
             }
@@ -2456,7 +2459,7 @@ mod tests {
                     AgentId(0), &mut pos, &mut phys, &mut behavior, &[], &[], &[], 1.0, &traits,
                     &mut Skills::default(), clan, &mut BTreeMap::new(), &mut carrying,
                     &mut Prestige::default(), &mut Vec::new(), &mut Vec::new(), &mut Vec::new(),
-                    &mut Vec::new(), &mut crate::yields::Yields::default(), tick + h, 1.0,
+                    &mut Vec::new(), &mut crate::yields::Yields::default(), true, tick + h, 1.0,
                 );
             }
             carrying.0
@@ -3713,6 +3716,7 @@ mod tests {
             &mut Vec::new(),
             &mut shares,
             &mut crate::yields::Yields::default(),
+            true,
             tick,
             1.0,
         );
@@ -3775,7 +3779,7 @@ mod tests {
                 AgentId(9_999), &mut pos, &mut phys, &mut behavior, &[herd], &[], &[], 1.0,
                 &traits, &mut Skills::default(), None, &mut BTreeMap::new(),
                 &mut Carrying::default(), &mut Prestige::default(), &mut Vec::new(),
-                &mut Vec::new(), &mut Vec::new(), &mut shares, &mut crate::yields::Yields::default(), tick, 1.0,
+                &mut Vec::new(), &mut Vec::new(), &mut shares, &mut crate::yields::Yields::default(), true, tick, 1.0,
             );
             resolve_shares(&mut sim, &shares);
             sim.agents
@@ -3971,7 +3975,7 @@ mod tests {
                 AgentId(0), pos, phys, &mut behavior, &[herd], &[], &[], 1.0, &traits,
                 &mut Skills::default(), None, &mut BTreeMap::new(), carrying,
                 &mut Prestige::default(), &mut Vec::new(), &mut Vec::new(), &mut Vec::new(),
-                &mut Vec::new(), &mut crate::yields::Yields::default(), tick, 1.0,
+                &mut Vec::new(), &mut crate::yields::Yields::default(), true, tick, 1.0,
             );
         };
         run(Some(Task { kind: TaskKind::Hunt, target: home }), &mut phys, &mut carrying, &mut pos);
@@ -4455,6 +4459,7 @@ mod tests {
             &mut Vec::new(),
             &mut Vec::new(),
             &mut crate::yields::Yields::default(),
+            true,
             0,
             1.0,
         );
@@ -4516,6 +4521,7 @@ mod tests {
             &mut Vec::new(),
             &mut Vec::new(),
             &mut crate::yields::Yields::default(),
+            true,
             0,
             1.0,
         );
@@ -4581,6 +4587,7 @@ mod tests {
             &mut Vec::new(),
             &mut Vec::new(),
             &mut crate::yields::Yields::default(),
+            true,
             0,
             1.0,
         );
@@ -4623,6 +4630,7 @@ mod tests {
             &mut Vec::new(),
             &mut Vec::new(),
             &mut crate::yields::Yields::default(),
+            true,
             0,
             1.0,
         );
@@ -4663,7 +4671,7 @@ mod tests {
             &mut sim.world, &mut routes, &mut budget, AgentId(0), &mut pos, &mut phys,
             &mut behavior, &[], &[], &[], 1.0, &traits, &mut skills, None, &mut clan_stock,
             &mut carrying, &mut prestige, &mut structures, &mut Vec::new(), &mut Vec::new(),
-            &mut Vec::new(), &mut crate::yields::Yields::default(), 0, 1.0,
+            &mut Vec::new(), &mut crate::yields::Yields::default(), true, 0, 1.0,
         );
 
         let tile = sim.world.tile(field.0, field.1);
@@ -4808,7 +4816,7 @@ mod tests {
             &mut sim.world, &mut routes, &mut budget, AgentId(0), &mut pos, &mut phys,
             &mut behavior, &[cheptel], &[], &[], 1.0, &traits, &mut skills, Some(clan_id),
             &mut clan_stock, &mut carrying, &mut prestige, &mut structures, &mut Vec::new(),
-            &mut Vec::new(), &mut Vec::new(), &mut crate::yields::Yields::default(), 0, 1.0,
+            &mut Vec::new(), &mut Vec::new(), &mut crate::yields::Yields::default(), true, 0, 1.0,
         );
 
         assert!(
