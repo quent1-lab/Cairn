@@ -1935,9 +1935,8 @@ fn execute(
                 u64::from(taken < wanted || got_kcal < want_kcal),
             );
             let bare = world.tile(task.target.0, task.target.1).biomass == 0;
-            let loaded = clan.is_none() || carrying.0 * energy::KG_PER_MEAT_POINT >= PLANT_LOAD_KG;
-            if (phys.hunger <= 0.05 && loaded) || bare || got_kcal < want_kcal {
-                behavior.task = None; // rassasié et chargé, ou tuile épuisée
+            if phys.hunger <= 0.05 || bare || got_kcal < want_kcal {
+                behavior.task = None; // rassasié, ou tuile épuisée
             }
         }
         TaskKind::Cultivate => {
