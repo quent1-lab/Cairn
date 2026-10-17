@@ -288,6 +288,9 @@ pub struct Sim {
     /// Allomaternage : le nourrisson orphelin → la femme qui l'allaite à la
     /// place de sa mère (voir `demography::adopt_orphans`).
     pub fosters: BTreeMap<u64, AgentId>,
+    /// L'enfant sevré orphelin → l'adulte qui l'a pris en charge, sans lait
+    /// (MOR-4b) : il le porte, le fait boire et le nourrit.
+    pub carers: BTreeMap<u64, AgentId>,
     /// Les pistes du gibier sauvage (CHA-2) : ce qu'un chasseur peut suivre au
     /// matin quand le troupeau est hors de vue.
     pub herd_trails: fauna::HerdTrails,
@@ -516,6 +519,7 @@ impl Sim {
             deaths: Vec::new(),
             births: Vec::new(),
             fosters: BTreeMap::new(),
+            carers: BTreeMap::new(),
             herd_trails: BTreeMap::new(),
             hunted_head: 0.0,
             path_calls: 0,
@@ -3170,6 +3174,49 @@ mod tests {
         };
         assert_eq!(soif_enfant(0.0), 0.0, "la mère a bu à l'eau douce : l'enfant boit");
         assert!(soif_enfant(0.6) > 0.7, "la mère n'est pas désaltérée : l'enfant non plus");
+    }
+
+    /// MOR-4b : un orphelin sevré est pris en charge par un adulte de sa bande,
+    /// sans lait ; ce porteur le fait boire quand il boit.
+    #[test]
+    fn un_orphelin_sevre_est_pris_en_charge_et_boit_avec_son_porteur() {
+        let (mut sim, home) = scenario_setup(42, 0, 0);
+        let adult = sim.spawn_agent(home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let child = sim.spawn_child(
+            home.0 as f64 + 0.5,
+            home.1 as f64 + 0.5,
+            Sex::Female,
+            Traits::default(),
+            Kinship { mother: None, father: None },
+        );
+        let born = sim.time.tick as i64 - 360 * 24;
+        for (_, (id, demo, membership)) in sim.agents.query_mut::<(&AgentId, &mut Demographics, &mut ClanMembership)>() {
+            membership.0 = Some(social::ClanId(1));
+            if *id == child {
+                demo.born_tick = born;
+            }
+        }
+        let start = sim.time.tick;
+        for day in 0..400 {
+            sim.time.tick = start + day * cairn_core::TICKS_PER_DAY;
+            demography::adopt_orphans(&mut sim);
+            if sim.carers.contains_key(&child.0) {
+                break;
+            }
+        }
+        assert_eq!(sim.carers.get(&child.0), Some(&adult), "un adulte de la bande prend l'orphelin sevré");
+        for (_, (id, phys, behavior)) in sim.agents.query_mut::<(&AgentId, &mut Physiology, &mut Behavior)>() {
+            if *id == child {
+                phys.thirst = 0.8;
+            }
+            if *id == adult {
+                behavior.activity = Activity::Drinking;
+                phys.thirst = 0.0;
+            }
+        }
+        demography::nurse_infants(&mut sim);
+        let soif = sim.agents.query::<(&AgentId, &Physiology)>().iter().find(|(_, (id, _))| **id == child).map(|(_, (_, p))| p.thirst).unwrap();
+        assert_eq!(soif, 0.0, "il boit avec celui qui le porte");
     }
 
     #[test]

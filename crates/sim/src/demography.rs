@@ -288,19 +288,23 @@ pub(crate) fn nurse_infants(sim: &mut Sim) {
     }
 
     // La mère, ou, si elle est morte, la femme qui l'a pris (allomaternage).
-    let infants: Vec<(hecs::Entity, Option<u64>)> = sim
+    let infants: Vec<(hecs::Entity, Option<(u64, bool)>)> = sim
         .agents
         .query::<(&AgentId, &Demographics, &Kinship)>()
         .iter()
         .filter(|(_, (_, demo, _))| demo.is_infant(tick))
         .map(|(entity, (id, _, kin))| {
             let mother = kin.mother.map(|m| m.0).filter(|m| index.contains_key(m));
-            (entity, mother.or_else(|| sim.fosters.get(&id.0).map(|f| f.0)))
+            let nurse = mother.or_else(|| sim.fosters.get(&id.0).map(|f| f.0));
+            // Sevré et orphelin : l'adulte qui l'a pris le porte, sans lait (MOR-4b).
+            let carer = sim.carers.get(&id.0).map(|c| c.0).filter(|c| index.contains_key(c));
+            (entity, nurse.map(|n| (n, true)).or(carer.map(|c| (c, false))))
         })
         .collect();
 
-    for (infant, mother_id) in infants {
-        let mother_entity = mother_id.and_then(|m| index.get(&m)).copied();
+    for (infant, carrier) in infants {
+        let mother_entity = carrier.and_then(|(m, _)| index.get(&m)).copied();
+        let lactating = carrier.is_some_and(|(_, l)| l);
         // L'état de la mère, copié : on ne garde aucun emprunt pendant la
         // mutation du nourrisson.
         let mother_state = mother_entity.and_then(|entity| {
@@ -311,7 +315,8 @@ pub(crate) fn nurse_infants(sim: &mut Sim) {
             // A-t-elle vraiment bu ? À une eau qui n'est pas douce, elle « boit »
             // sans être désaltérée (`sim::execute`) : son enfant non plus.
             let quenched = behavior.activity == Activity::Drinking && phys.thirst == 0.0;
-            Some(((pos.x, pos.y), behavior.activity, milk_flow(&phys), carrying, quenched))
+            let milk = if lactating { milk_flow(&phys) } else { 0.0 };
+            Some(((pos.x, pos.y), behavior.activity, milk, carrying, quenched))
         });
 
         let Some(((mx, my), mother_activity, milk, mother_carrying, mother_quenched)) = mother_state else {
@@ -447,6 +452,7 @@ pub(crate) fn adopt_orphans(sim: &mut Sim) {
         pos: (f64, f64),
         milk: f32,
         female_adult: bool,
+        adult: bool,
         infant: bool,
         mother: Option<u64>,
         clan: Option<crate::social::ClanId>,
@@ -462,6 +468,7 @@ pub(crate) fn adopt_orphans(sim: &mut Sim) {
                     pos: (pos.x, pos.y),
                     milk: milk_flow(phys),
                     female_adult: demo.sex == Sex::Female && demo.is_adult(tick),
+                    adult: demo.is_adult(tick),
                     infant: demo.is_infant(tick),
                     mother: kin.mother.map(|m| m.0),
                     clan: clan.0,
@@ -520,6 +527,57 @@ pub(crate) fn adopt_orphans(sim: &mut Sim) {
             && rng.next_f64() < p
         {
             sim.fosters.insert(child, AgentId(w));
+        }
+    }
+
+    // MOR-4b : un orphelin **sevré** (passé six mois) n'a plus besoin de lait ;
+    // n'importe quel adulte proche peut le porter, le faire boire et le
+    // nourrir, d'autant plus volontiers qu'il lui est apparenté (Hawkes : les
+    // grands-mères hadza nourrissent les enfants sevrés). Même tirage que
+    // l'allomaternage, sans la condition du lait.
+    sim.carers.retain(|child, carer| {
+        views.get(child).is_some_and(|v| v.infant) && views.contains_key(&carer.0) && !sim.fosters.contains_key(child)
+    });
+    let ages: BTreeMap<u64, f64> =
+        sim.agents.query::<(&AgentId, &Demographics)>().iter().map(|(_, (id, d))| (id.0, d.age_years(tick))).collect();
+    let weaned_orphans: Vec<u64> = views
+        .iter()
+        .filter(|(id, v)| {
+            v.infant
+                && ages.get(id).is_some_and(|a| milk_share(*a) < 1.0)
+                && v.mother.is_none_or(|m| !views.contains_key(&m))
+                && !sim.fosters.contains_key(id)
+                && !sim.carers.contains_key(id)
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    for child in weaned_orphans {
+        let c = &views[&child];
+        let mut candidates: Vec<(f64, u64)> = views
+            .iter()
+            .filter(|(w, v)| {
+                **w != child
+                    && v.adult
+                    && (v.pos.0 - c.pos.0).hypot(v.pos.1 - c.pos.1) <= crate::social::RESIDENCE_RADIUS_TILES
+            })
+            .map(|(w, v)| {
+                let kin = kin_closeness(&parents, *w, child);
+                let p = if kin > 0.0 {
+                    kin
+                } else if c.clan.is_some() && v.clan == c.clan {
+                    ADOPT_SAME_BAND_P
+                } else {
+                    ADOPT_STRANGER_P
+                };
+                (p, *w)
+            })
+            .collect();
+        candidates.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let mut rng = Pcg32::new(seed.derive(salt::ADOPTION) ^ splitmix64(day ^ 0xca5e), child);
+        if let Some(&(p, w)) = candidates.first()
+            && rng.next_f64() < p
+        {
+            sim.carers.insert(child, AgentId(w));
         }
     }
 }
