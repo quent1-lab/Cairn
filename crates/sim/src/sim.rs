@@ -908,12 +908,37 @@ impl Sim {
             light: self.climate.light(pos.tile().1, time),
             daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
             returns,
+            carried_thirst: self.carried_thirst(time.tick).get(&id.0).copied().unwrap_or(0.0),
         };
         Some(brain::inspect(
             &mut self.world, time, &ctx, &mem, current, &herds, &packs, &humans, &clan_views,
             &self.clan_relations,
             &self.shrines,
         ))
+    }
+
+    /// Qui porte un enfant assoiffé (MOR-4b') : la soif la plus forte des
+    /// petits portés, par porteur — la mère, la nourrice ou le porteur d'un
+    /// orphelin sevré. On boit aussi pour celui qu'on porte.
+    fn carried_thirst(&self, tick: u64) -> BTreeMap<u64, f32> {
+        let alive: BTreeSet<u64> = self.agents.query::<&AgentId>().iter().map(|(_, a)| a.0).collect();
+        let mut m: BTreeMap<u64, f32> = BTreeMap::new();
+        for (_, (id, demo, kin, phys)) in self.agents.query::<(&AgentId, &Demographics, &Kinship, &Physiology)>().iter() {
+            if !demo.is_infant(tick) {
+                continue;
+            }
+            let carrier = kin
+                .mother
+                .map(|m| m.0)
+                .filter(|m| alive.contains(m))
+                .or_else(|| self.fosters.get(&id.0).map(|f| f.0))
+                .or_else(|| self.carers.get(&id.0).map(|c| c.0));
+            if let Some(c) = carrier {
+                let e = m.entry(c).or_insert(0.0);
+                *e = e.max(phys.thirst);
+            }
+        }
+        m
     }
 
     /// Effectifs totaux (herbivores, prédateurs) et nombre de groupes.
@@ -961,6 +986,10 @@ impl Sim {
         let shrines = self.shrines.clone();
 
         self.end("0 instantanes", _ph);
+        // Qui porte un enfant assoiffé (MOR-4b') : la soif la plus forte des
+        // petits portés, par porteur — la mère, la nourrice ou le porteur d'un
+        // orphelin sevré. On boit aussi pour celui qu'on porte.
+        let carried_thirst = self.carried_thirst(time.tick);
         // 1. Délibération — bucketée : l'agent i ne repense sa tâche qu'aux
         let _ph = phase(); // 1 deliberation
         // ticks (tick + i) % période == 0, ou dès qu'il n'a plus de tâche.
@@ -1028,6 +1057,7 @@ impl Sim {
                         light: self.climate.light(pos.tile().1, time),
                         daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
                         returns: yields.weights(),
+                        carried_thirst: carried_thirst.get(&id.0).copied().unwrap_or(0.0),
                     };
                     behavior.task = brain::decide(
                         &mut self.world,
@@ -3217,6 +3247,38 @@ mod tests {
         demography::nurse_infants(&mut sim);
         let soif = sim.agents.query::<(&AgentId, &Physiology)>().iter().find(|(_, (id, _))| **id == child).map(|(_, (_, p))| p.thirst).unwrap();
         assert_eq!(soif, 0.0, "il boit avec celui qui le porte");
+    }
+
+    /// MOR-4b' : on boit aussi pour l'enfant qu'on porte. Un adulte qui n'a
+    /// guère soif, mais porte un orphelin sevré assoiffé, envisage d'aller boire
+    /// bien plus que s'il portait un enfant désaltéré.
+    #[test]
+    fn on_boit_aussi_pour_l_enfant_qu_on_porte() {
+        let envie = |soif_enfant: f32| -> f32 {
+            let (mut sim, home) = scenario_setup(42, 0, 0);
+            sim.time.tick = 12;
+            let adult = sim.spawn_agent(home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+            let child = sim.spawn_child(
+                home.0 as f64 + 0.5,
+                home.1 as f64 + 0.5,
+                Sex::Female,
+                Traits::default(),
+                Kinship { mother: None, father: None },
+            );
+            sim.carers.insert(child.0, adult);
+            for (_, (id, demo, phys)) in sim.agents.query_mut::<(&AgentId, &mut Demographics, &mut Physiology)>() {
+                if *id == child {
+                    demo.born_tick = -(360 * 24);
+                    phys.thirst = soif_enfant;
+                }
+                if *id == adult {
+                    phys.thirst = 0.1;
+                }
+            }
+            sim.inspect_agent(adult).unwrap().iter().find(|m| m.kind == TaskKind::Drink).map_or(0.0, |m| m.score)
+        };
+        let (desaltere, assoiffe) = (envie(0.0), envie(0.9));
+        assert!(assoiffe > desaltere + 0.3, "l'enfant porté a soif : envie de boire {assoiffe:.3} contre {desaltere:.3}");
     }
 
     #[test]

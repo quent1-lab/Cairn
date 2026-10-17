@@ -154,6 +154,9 @@ pub struct AgentCtx<'a> {
     /// (`Yields::weights`, MAR-6a) : son rendement net attendu rapporté au
     /// meilleur.
     pub returns: [f32; crate::yields::PURSUITS],
+    /// La soif la plus forte des petits qu'il porte (MOR-4b') : on boit aussi
+    /// pour l'enfant qu'on porte, qui ne boit qu'avec soi.
+    pub carried_thirst: f32,
 }
 
 /// Choisit la prochaine tâche de l'agent. Déterministe : le tirage dérive de
@@ -254,7 +257,7 @@ fn build_candidates(
     if let Some(target) =
         spring.filter(open).or_else(|| mem.nearest_open_spring((pos.x, pos.y), time.tick))
     {
-        let urgency = Curve::Logistic { steepness: 9.0, midpoint: 0.45 }.eval(phys.thirst);
+        let urgency = Curve::Logistic { steepness: 9.0, midpoint: 0.45 }.eval(phys.thirst.max(agent.carried_thirst));
         let score = urgency * travel_discount(pos.distance_tiles(target));
         candidates.push((TaskKind::Drink, target, score));
     }
