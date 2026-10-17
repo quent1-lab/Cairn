@@ -1320,7 +1320,7 @@ impl Sim {
                 }
             }
             let defense = disease::defense(age, illness.milk, phys.hunger, phys.cold);
-            illness.milk = false;
+            illness.milk = 0.0;
             let sick = illness.course(defense, time.tick);
             if sick > 0.0 {
                 // La cause retenue reste la plus mordante de l'heure.
@@ -3170,6 +3170,34 @@ mod tests {
         };
         assert_eq!(soif_enfant(0.0), 0.0, "la mère a bu à l'eau douce : l'enfant boit");
         assert!(soif_enfant(0.6) > 0.7, "la mère n'est pas désaltérée : l'enfant non plus");
+    }
+
+    /// MOR-4c : les anticorps du lait suivent sa part. Un enfant de deux ans et
+    /// demi, qui ne tire plus du lait que le cinquième de son besoin, n'a pas
+    /// la défense d'un nourrisson exclusivement allaité.
+    #[test]
+    fn les_anticorps_du_lait_suivent_sa_part() {
+        let (mut sim, home) = scenario_setup(42, 0, 0);
+        let mother = sim.spawn_agent(home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let child = sim.spawn_child(
+            home.0 as f64 + 0.5,
+            home.1 as f64 + 0.5,
+            Sex::Male,
+            Traits::default(),
+            Kinship { mother: Some(mother), father: None },
+        );
+        let born = sim.time.tick as i64 - 900 * 24;
+        for (_, (id, demo)) in sim.agents.query_mut::<(&AgentId, &mut Demographics)>() {
+            if *id == child {
+                demo.born_tick = born;
+            }
+        }
+        demography::nurse_infants(&mut sim);
+        let milk = sim.agents.query::<(&AgentId, &disease::Illness)>().iter().find(|(_, (id, _))| **id == child).map(|(_, (_, i))| i.milk).unwrap();
+        assert!((milk - demography::MILK_SHARE_THIRD_YEAR).abs() < 1e-6, "part du lait relevée : {milk}");
+        let partial = disease::defense(2.5, milk, 0.1, 0.0);
+        let exclusive = disease::defense(2.5, 1.0, 0.1, 0.0);
+        assert!(partial < exclusive - 0.05, "allaitement partiel {partial:.3} contre exclusif {exclusive:.3}");
     }
 
     #[test]

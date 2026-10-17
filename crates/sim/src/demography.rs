@@ -340,7 +340,7 @@ pub(crate) fn nurse_infants(sim: &mut Sim) {
             .query_one_mut::<(&mut Position, &mut Physiology, &mut Behavior, &mut crate::disease::Illness)>(infant)
         {
             // Les anticorps passent avec le lait.
-            illness.milk = has_milk;
+            illness.milk = if has_milk { share } else { 0.0 };
             pos.x = mx;
             pos.y = my;
             // Porté, le nourrisson partage le sommeil et l'abri de sa mère, et

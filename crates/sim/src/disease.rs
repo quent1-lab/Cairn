@@ -104,9 +104,10 @@ pub struct Illness {
     pub episodes: [u8; ROUTES],
     /// Tick avant lequel la voie ne peut être réinfectée.
     pub immune_until: [u64; ROUTES],
-    /// Allaité cette heure : les anticorps du lait (posé par
-    /// `demography::nurse_infants`, consommé par la physiologie).
-    pub milk: bool,
+    /// Part de son besoin que le lait a couvert cette heure (0 à 1) : les
+    /// anticorps du lait, d'autant plus que l'allaitement est exclusif (MOR-4c ;
+    /// posé par `demography::nurse_infants`, consommé par la physiologie).
+    pub milk: f32,
 }
 
 impl Illness {
@@ -159,12 +160,12 @@ pub fn experience(episodes: u8) -> f32 {
 }
 
 /// La défense du corps, hors expérience : maturité (0,4 à la naissance, 1 à
-/// 5 ans ; plancher 0,8 sous les anticorps du lait), nutrition, chaleur.
-pub fn defense(age_years: f64, milk: bool, hunger: f32, cold: f32) -> f32 {
+/// 5 ans ; plancher 0,8 sous les anticorps d'un allaitement exclusif, rejoint
+/// au prorata de la part du lait — l'allaitement partiel protège moins que
+/// l'exclusif), nutrition, chaleur.
+pub fn defense(age_years: f64, milk: f32, hunger: f32, cold: f32) -> f32 {
     let mut maturity = (0.4 + 0.6 * (age_years / 5.0).min(1.0)) as f32;
-    if milk {
-        maturity = maturity.max(0.8);
-    }
+    maturity += (0.8 - maturity).max(0.0) * milk.clamp(0.0, 1.0);
     maturity * (1.0 - 0.5 * hunger) * (1.0 - 0.3 * cold)
 }
 
@@ -258,11 +259,11 @@ mod tests {
 
     #[test]
     fn la_letalite_emerge_de_la_defense() {
-        let adult = lethality(defense(30.0, false, 0.1, 0.0), FOUNDER_EPISODES, 4000);
-        let fed_infant = lethality(defense(0.5, true, 0.1, 0.0), 0, 4000);
-        let orphan = lethality(defense(0.5, false, 0.1, 0.0), 0, 4000);
-        let starving_child = lethality(defense(6.0, false, 0.9, 0.0), 2, 4000);
-        let fed_child = lethality(defense(6.0, false, 0.1, 0.0), 2, 4000);
+        let adult = lethality(defense(30.0, 0.0, 0.1, 0.0), FOUNDER_EPISODES, 4000);
+        let fed_infant = lethality(defense(0.5, 1.0, 0.1, 0.0), 0, 4000);
+        let orphan = lethality(defense(0.5, 0.0, 0.1, 0.0), 0, 4000);
+        let starving_child = lethality(defense(6.0, 0.0, 0.9, 0.0), 2, 4000);
+        let fed_child = lethality(defense(6.0, 0.0, 0.1, 0.0), 2, 4000);
         assert!(adult < 0.01, "un adulte aguerri survit presque toujours : {adult}");
         assert!(orphan > fed_infant, "le lait protège : {orphan} vs {fed_infant}");
         assert!(starving_child > 2.0 * fed_child, "la faim tue par l'infection : {starving_child} vs {fed_child}");
