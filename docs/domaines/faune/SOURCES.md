@@ -131,3 +131,10 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - Fission-fusion (chevreuil, Machault, hiver, 2002-2004) : 393 groupes, 4,9 ± 0,1 (1-17) ; **durée de vie médiane d'un groupe : quelques heures** ; 24 % se reforment dans la journée ; probabilité de scission ~ carré de la taille ; attraction entre groupes au-delà de 200 m · Pays et al. 2012 (**lu**) · [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC3316705)
 - Effet du loup (Creel & Winnie 2005, Yellowstone) : les hardes ne grossissent que les jours sans loup (qualitatif ; chiffres non obtenus)
 - Non trouvé : nombre de groupes par km² ; taille de groupe du wapiti ou du caribou par saison ; aurochs (éteint)
+
+## Vent et portées de détection (VEN, 2026-11-06, `sourceur`, de seconde main, extraits de recherche)
+- Calmes (< 1 m/s) : ~6 % du temps sur 4 ans, 8 % le jour, 4 % la nuit ; station d'écosystème, République tchèque, hauteur inconnue · [Karolinum EJES 8(2)](https://karolinum.cz/data/clanek/6384/EJES_8_2_0117.pdf) (PDF illisible) ; Europe centrale surtout sous vents d'ouest, sans pourcentage
+- Calme OMS : < 0,2 m/s · [Climate Dynamics 2024, ERA5 1979-2018](https://link.springer.com/article/10.1007/s00382-024-07123-3) (résultats non lus)
+- Odorat du loup : « ~2,8 km par bon temps » ([Sciencing](https://sciencing.com/wolfs-sense-smell-4565769.html), sans étude) — non fiable ; seule valeur sourcée : Mech 1966 (~275 m typique, plus haut)
+- Distance de fuite : plus courte en végétation dense qu'en champ ouvert (chevreuil, daim, Pays-Bas, [Wildlife Biology 2004](https://bioone.org/journals/wildlife-biology/volume-10/issue-1/wlb.2004.007/Flight-distance-in-roe-deer-Capreolus-capreolus-and-fallow-deer/10.2981/wlb.2004.007.full)) ; aucune valeur en mètres obtenue
+- Non trouvé : part du temps sous le secteur dominant ; persistance d'une direction (jours) ; odorat du cerf en m ; portée de vue en forêt ; demi-angle d'un panache d'odeur. Pistes : Stankowich 2008 (méta-analyse des distances de fuite), Bonnot et al. 2017 en texte intégral, tables de σθ (classes de Pasquill)

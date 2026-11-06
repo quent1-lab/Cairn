@@ -1,7 +1,7 @@
 # VEN — qui sent l'autre d'abord : le vent
 
-Ouvert le 2026-11-06 depuis CAP 3.3, correction (2) (`CAP.md`). Proposition de conception,
-**à valider par l'utilisateur** avant tout code.
+Ouvert le 2026-11-06 depuis CAP 3.3, correction (2) (`CAP.md`). Conception validée par
+l'utilisateur le 2026-11-06 (`../CONTEXTE.md`), humains compris ; GRP-1c d'abord.
 
 ## Lecture (référence : le réel, `../SOURCES.md` « Loup et proie : qui voit l'autre d'abord »)
 
@@ -62,3 +62,40 @@ Classement : **modèle** (perception parfaite et isotrope), en amont de toute la
 - La portée de vue dépend du biome (forêt contre steppe) ; une seule valeur par espèce la fige.
 - Le défaut de dissolution de GRP-1b (bête seule effacée sous `HERD_MIN`, `GRP.md`) est en amont
   et biaise toute mesure d'effectifs : à corriger avant ou à part.
+
+## VEN-1 — réalisé (observation seule)
+
+Sources maigres (`../SOURCES.md` « Vent et portées ») : seuls les calmes sont sourcés (~6 %).
+Choix non sourcés, dits comme tels dans le code (`weather.rs`) : persistance d'une direction
+3 jours (processus AR(1), ρ = e^(−1/3)), écart-type de la direction 60° autour du dominant.
+Le vent est une fonction pure de la seed et du jour (aucun état, rien à sauvegarder). Test
+`le_vent_du_jour_suit_le_dominant_et_persiste` (10 ans : calmes, moyenne, autocorrélation,
+écart-type). Rien ne s'en sert encore : les bancs doivent être identiques au bit près.
+
+**Pourquoi les choix non sourcés pèsent peu** : la meute erre à cap aléatoire et les proies sont
+partout autour d'elle ; l'angle d'approche relatif au vent est donc déjà uniforme, quel que soit
+le vent. Persistance et dispersion ne comptent que pour ce qui est fixe dans le paysage (un camp,
+un domaine vital) — à vérifier par une variante (vent constant) si VEN-2 bouge.
+
+## VEN-2 — conception détaillée et prédictions (écrites avant le code)
+
+- **Odorat** (portée de l'espèce, inchangée : cerf 0,7 km, renne 0,6, aurochs 0,4, gazelle 1,0 ;
+  loup 0,4) : ne porte que si la cible est **au vent** de l'observateur, dans un cône de demi-angle
+  45° autour de la direction d'où vient le vent. Un jour calme : pas d'odorat. **Demi-angle 45° :
+  choix non sourcé** (non trouvé).
+- **Vue et ouïe** : dans toutes les directions, bornées par le couvert du lieu de l'observateur.
+  Forêts (tempérée, tropicale, taïga) : 200 m (`GROUP_CONTACT_TILES`, portée de perception en
+  forêt, Pays et al.) ; milieu ouvert : pas de borne propre (la portée de l'espèce, comme
+  aujourd'hui). Donc **en milieu ouvert rien ne change** ; le vent compte sous le couvert, comme
+  le dit le réel (distance de fuite plus courte en végétation dense, Wildlife Biology 2004).
+- Toutes les menaces (meutes et humains) passent par la même règle. Les humains ne perçoivent pas
+  le gibier autrement qu'aujourd'hui.
+
+Prédictions (Pi, grande scène boîte, forêt, j135, 1 an, 4 seeds ; témoin GRP-1c sur la Pi) :
+- acquisitions **fraîches** (`acq_fresh`) ×2 au moins sur 4 seeds ; réfutée sous ×1,3 ;
+- succès par attaque inchangé (8-33 %, il ne dépend pas de la détection) ;
+- loups vivants à j180 sur plus de seeds que le témoin ; si non, la détection n'était pas le
+  goulot (dire lequel) ;
+- têtes du carré : pas d'effondrement (≥ 70 % du témoin) ;
+- `longue` 42 tempéré 1 an : prises humaines (têtes chassées) en hausse, ×1,1 à ×2 ; réfutée si en
+  baisse (les humains seraient vus plus tôt, ce qui contredirait la conception).

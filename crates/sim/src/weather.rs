@@ -145,6 +145,81 @@ fn try_form(sim: &mut Sim) {
     start(sim, pos, kind);
 }
 
+// — Le vent du jour (VEN-1) —
+//
+// Le worldgen ne connaît que le vent **dominant** de la latitude (`wind.rs`).
+// Le vent d'un jour s'en écarte : les situations météo durent quelques jours,
+// puis tournent, et l'air est parfois calme. Le vent du jour est une fonction
+// pure de la seed et du jour (aucun état) : l'écart d'un jour est la somme
+// filtrée des tirages des jours précédents, un processus autorégressif
+// d'ordre 1 tronqué là où les poids deviennent négligeables.
+
+/// Persistance d'une direction, en jours (e-folding de l'écart). Choix non
+/// sourcé (`SOURCES.md` « Vent et portées » : non trouvé) : l'ordre de
+/// grandeur des systèmes synoptiques.
+const WIND_PERSISTENCE_DAYS: f64 = 3.0;
+/// Écart-type stationnaire de la direction autour du dominant, en radians
+/// (60°). Choix non sourcé (part du temps sous le secteur dominant : non
+/// trouvée).
+const WIND_SPREAD_RAD: f64 = std::f64::consts::PI / 3.0;
+/// Part des jours calmes : ~6 % du temps sous 1 m/s (Europe centrale,
+/// `SOURCES.md`). Lue ici comme une part de jours.
+const WIND_CALM_SHARE: f64 = 0.06;
+/// Jours passés pris en compte : ρ^20 < 0,2 %.
+const WIND_MEMORY_DAYS: u64 = 20;
+/// Sous cette force du dominant (calmes de latitude : pot au noir, latitudes
+/// des chevaux), il n'a pas de direction : le vent du jour tourne seul.
+const WIND_DOMINANT_MIN: f64 = 0.1;
+
+/// Le vent d'un jour en un lieu : la direction **vers laquelle** il souffle
+/// (vecteur unitaire, `None` par temps calme).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Wind {
+    pub toward: Option<(f64, f64)>,
+}
+
+/// Un tirage gaussien centré réduit (Box-Muller).
+fn gauss(rng: &mut Pcg32) -> f64 {
+    let u1 = rng.next_f64().max(1e-12);
+    let u2 = rng.next_f64();
+    (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+}
+
+/// L'écart du vent du jour au dominant (radians), et s'il est calme. Pur de
+/// la seed et du jour.
+pub fn wind_offset(seed: cairn_core::WorldSeed, day: u64) -> (f64, bool) {
+    let base = seed.derive(crate::salt::WIND);
+    let rho = (-1.0 / WIND_PERSISTENCE_DAYS).exp();
+    let sigma = WIND_SPREAD_RAD * (1.0 - rho * rho).sqrt();
+    let mut offset = 0.0;
+    let mut weight = 1.0;
+    let mut calm = false;
+    for k in 0..=WIND_MEMORY_DAYS.min(day) {
+        let mut rng = Pcg32::new(base, day - k);
+        if k == 0 {
+            calm = rng.next_f64() < WIND_CALM_SHARE;
+        } else {
+            rng.next_f64();
+        }
+        offset += weight * sigma * gauss(&mut rng);
+        weight *= rho;
+    }
+    (offset, calm)
+}
+
+/// Le vent du jour en `pos` : le dominant de la latitude, tourné de l'écart
+/// du jour.
+pub fn wind_at(worldgen: &cairn_worldgen::WorldGen, seed: cairn_core::WorldSeed, day: u64, pos: (f64, f64)) -> Wind {
+    let (offset, calm) = wind_offset(seed, day);
+    if calm {
+        return Wind { toward: None };
+    }
+    let (vx, vy) = worldgen.wind.wind(pos.0.floor() as i64, pos.1.floor() as i64);
+    let base = if vx.hypot(vy) < WIND_DOMINANT_MIN { 0.0 } else { vy.atan2(vx) };
+    let a = base + offset;
+    Wind { toward: Some((a.cos(), a.sin())) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,5 +261,29 @@ mod tests {
             daily(&mut sim);
         }
         assert!(sim.weather.is_empty(), "l'averse doit finir par passer");
+    }
+
+    /// VEN-1 : le vent du jour suit le dominant en moyenne, garde sa direction
+    /// quelques jours, et se calme ~6 % des jours. Dix ans de jours.
+    #[test]
+    fn le_vent_du_jour_suit_le_dominant_et_persiste() {
+        let seed = WorldSeed(42);
+        let days: Vec<(f64, bool)> = (0..3600).map(|d| wind_offset(seed, d)).collect();
+        let calm = days.iter().filter(|d| d.1).count() as f64 / days.len() as f64;
+        assert!((0.045..0.075).contains(&calm), "part des jours calmes : {calm:.3}");
+        // Moyenne circulaire de l'écart : proche de zéro.
+        let (c, s) = days.iter().fold((0.0, 0.0), |(c, s), d| (c + d.0.cos(), s + d.0.sin()));
+        let mean = s.atan2(c).to_degrees();
+        assert!(mean.abs() < 10.0, "direction moyenne : {mean:.1}° du dominant");
+        // Autocorrélation à un jour : ρ = e^(-1/3) ≈ 0,72.
+        let x: Vec<f64> = days.iter().map(|d| d.0).collect();
+        let m = x.iter().sum::<f64>() / x.len() as f64;
+        let var = x.iter().map(|v| (v - m).powi(2)).sum::<f64>();
+        let cov = x.windows(2).map(|w| (w[0] - m) * (w[1] - m)).sum::<f64>();
+        let r = cov / var;
+        assert!((0.62..0.82).contains(&r), "autocorrélation à un jour : {r:.2}");
+        let sd = (var / x.len() as f64).sqrt().to_degrees();
+        assert!((50.0..70.0).contains(&sd), "écart-type : {sd:.0}°");
+        assert_eq!(wind_offset(seed, 1234), wind_offset(seed, 1234), "pur de la seed et du jour");
     }
 }

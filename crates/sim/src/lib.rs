@@ -143,4 +143,6 @@ pub(crate) mod salt {
     pub const CONTAGION: u64 = 1022;
     /// Prédation : une attaque de meute réussit-elle (CAP 3.3) ?
     pub const PREDATION: u64 = 1023;
+    /// Le vent du jour : son écart au vent dominant, ses calmes (VEN-1).
+    pub const WIND: u64 = 1024;
 }
