@@ -243,3 +243,24 @@ Suite `cairn-sim` (ici) avec GRP-1c : 316 verts, 2 rouges — `les_curieux_explo
 combats entre meutes). Vérifié sur `edaa54a` sans GRP-1c : même partage (surchasse **verte**,
 territoire rouge) — c'est **GRP-1b** qui a fait passer la surchasse au vert et le territoire au
 rouge, pas GRP-1c.
+
+### GRP-1c — mesure (Pi, `out/bin/grp1c/` = `0473a2d`, `out/grp1c/`, 2026-11-07)
+
+Grande scène boîte, forêt, j135, 1 an. Témoin `grp1b` (`edaa54a`, Pi) → `grp1c` :
+
+| seed | têtes totales | carré | Δ têtes / Σ flux | dissolution | taille méd. | acq. fraîches | prises | loups j90/180/360 |
+|---|---|---|---|---|---|---|---|---|
+| 42 | 14 746 → 14 817 (+0,5 %) | 13 435 → 13 405 | +4 157 / +4 156 | 122 → 57 | 3,1 → 3,1 | 167 → 126 | 65 → 42 | 11/1,9/0 → 8,5/0/0 |
+| 7 | 14 077 → 14 369 (+2,1 %) | 12 951 → 13 224 | +3 351 / +3 351 | 213 → 4 | 2,9 → 2,8 | 323 → 273 | 26 → 30 | 6,9/0/0 → 7,7/0/0 |
+| 1337 | 11 192 → 11 409 (+1,9 %) | 10 361 → 10 442 | +2 836 / +2 837 | 347 → 203 | 3,0 → 3,1 | 148 → 119 | 289 → 247 | 19,8/12,3/10,1 → 21,7/10,1/7,6 |
+| 2024 | 13 410 → 13 674 (+2,0 %) | 12 103 → 12 451 | +2 654 / +2 655 | 225 → 3 | 2,9 → 2,9 | 457 → 411 | 35 → 24 | 8,3/1,8/0 → 7,1/0/0 |
+
+- Têtes +1 à +3 % : **tenue sur 3 seeds**, **réfutée de justesse sur 42** (+0,48 %, sous le seuil de
+  +0,5 %) — sur 42 et 1337 la dissolution restante (57, 203) est faite des bêtes seules tuées
+  entières par les prises (une prise d'une tête sur un groupe d'une tête) et de celles que le
+  tirage fait mourir, attendues.
+- Deux compteurs : concordent (±1 tête). Taille des groupes : inchangée.
+- `longue` 42 tempéré 1 an : gibier en fin d'an 471 → 206 têtes — **pas imputable** : au jour 60
+  le clan a dérivé de ~15 km vers l'est (camps.csv), et 199 groupes (356 têtes) laissés à 22 km
+  ont été abandonnés d'un coup (`abandons.csv`). Trajectoire chaotique, une seule seed (règle 7) :
+  `longue` relancée sur 7, 1337, 2024 pour `grp1b`, `grp1c`, `ven2` (`out/longue4/`, Pi).
