@@ -99,3 +99,11 @@ Prédictions (Pi, grande scène boîte, forêt, j135, 1 an, 4 seeds ; témoin GR
 - têtes du carré : pas d'effondrement (≥ 70 % du témoin) ;
 - `longue` 42 tempéré 1 an : prises humaines (têtes chassées) en hausse, ×1,1 à ×2 ; réfutée si en
   baisse (les humains seraient vus plus tôt, ce qui contredirait la conception).
+
+### VEN-2 — tests rouges et code (2026-11-06)
+
+Tests rouges vus échouer sur leur seconde moitié (la menace / la proie **sous le vent** était
+perçue) : `en_foret_un_troupeau_ne_sent_que_la_menace_au_vent` (menace à 500 m),
+`en_foret_une_meute_ne_sent_que_la_proie_au_vent` (proie à 300 m). Code : `fauna::perceives`,
+`sight_tiles`, `SCENT_CONE_COS` ; `weather::wind_toward` (l'écart du jour se tire une fois par
+tour). Suite : 319 verts, rouges connus `les_curieux…` et `un_territoire…` (inchangés).

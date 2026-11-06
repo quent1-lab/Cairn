@@ -211,6 +211,12 @@ pub fn wind_offset(seed: cairn_core::WorldSeed, day: u64) -> (f64, bool) {
 /// du jour.
 pub fn wind_at(worldgen: &cairn_worldgen::WorldGen, seed: cairn_core::WorldSeed, day: u64, pos: (f64, f64)) -> Wind {
     let (offset, calm) = wind_offset(seed, day);
+    wind_toward(worldgen, offset, calm, pos)
+}
+
+/// Le vent en `pos` pour un écart du jour déjà tiré ([`wind_offset`]) : ce
+/// qu'appellent les boucles par bête, l'écart ne se tirant qu'une fois par tour.
+pub fn wind_toward(worldgen: &cairn_worldgen::WorldGen, offset: f64, calm: bool, pos: (f64, f64)) -> Wind {
     if calm {
         return Wind { toward: None };
     }

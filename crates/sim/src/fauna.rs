@@ -1097,14 +1097,53 @@ fn away_from(pos: (f64, f64), threat: (f64, f64)) -> (f64, f64) {
     if len < 1e-6 { (1.0, 0.0) } else { (dx / len, dy / len) }
 }
 
-/// La menace la plus proche dans `threats`, si elle est dans le `radius` de
-/// détection (propre à l'espèce — la gazelle voit loin, l'aurochs non).
+/// Portée de la vue et de l'ouïe sous le couvert du lieu (VEN-2) : en forêt,
+/// la portée de perception mesurée entre groupes (`GROUP_CONTACT_TILES`,
+/// Pays et al.) ; en milieu ouvert, pas de borne propre — la portée de
+/// l'espèce s'applique dans toutes les directions.
+fn sight_tiles(biome: Biome) -> f64 {
+    match biome {
+        Biome::TemperateForest | Biome::Taiga | Biome::TropicalForest => GROUP_CONTACT_TILES,
+        _ => f64::INFINITY,
+    }
+}
+
+/// Cosinus du demi-angle du cône d'odeur (45°) : une cible y est « au vent ».
+/// Choix non sourcé (`SOURCES.md` « Vent et portées » : non trouvé).
+const SCENT_CONE_COS: f64 = std::f64::consts::FRAC_1_SQRT_2;
+
+/// L'observateur en `obs` perçoit-il `target` (VEN-2) ? À portée de vue,
+/// dans toutes les directions (`sight`, bornée par la portée de l'espèce) ;
+/// au-delà, par l'odorat seul (`scent`), si la cible est au vent — son odeur
+/// arrive portée par le vent. Un jour calme (`wind` = `None`), pas d'odorat.
+fn perceives(obs: (f64, f64), target: (f64, f64), scent: f64, sight: f64, wind: Option<(f64, f64)>) -> bool {
+    let (dx, dy) = (obs.0 - target.0, obs.1 - target.1);
+    let d2 = dx * dx + dy * dy;
+    let sight = sight.min(scent);
+    if d2 <= sight * sight {
+        return true;
+    }
+    if d2 > scent * scent {
+        return false;
+    }
+    wind.is_some_and(|w| (dx * w.0 + dy * w.1) >= SCENT_CONE_COS * d2.sqrt())
+}
+
+/// La menace la plus proche dans `threats` que le troupeau perçoit : par
+/// l'odorat dans le `radius` de l'espèce (la gazelle loin, l'aurochs non) si
+/// elle est au vent, par la vue sous le couvert (`sight`) sinon (VEN-2).
 /// Départage déterministe par distance puis par ordre de la liste.
-fn nearest_threat(pos: (f64, f64), threats: &[(f64, f64)], radius: f64) -> Option<(f64, f64)> {
+fn nearest_threat(
+    pos: (f64, f64),
+    threats: &[(f64, f64)],
+    radius: f64,
+    sight: f64,
+    wind: Option<(f64, f64)>,
+) -> Option<(f64, f64)> {
     let mut best: Option<(f64, (f64, f64))> = None;
     for &t in threats {
         let d2 = (pos.0 - t.0).powi(2) + (pos.1 - t.1).powi(2);
-        if d2 <= radius * radius && best.is_none_or(|(bd, _)| d2 < bd) {
+        if perceives(pos, t, radius, sight, wind) && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, t));
         }
     }
@@ -1326,6 +1365,8 @@ pub fn update_herds(
     // évite une seconde signature.
     let _ = &stats;
     let tick_seed = seed.derive(salt::FAUNA) ^ splitmix64(time.tick);
+    // Le vent du jour (VEN-2) : l'écart ne se tire qu'une fois par tour.
+    let air = crate::weather::wind_offset(seed, time.tick / cairn_core::TICKS_PER_DAY);
     let mut doomed = Vec::new();
     let mut fissions = Vec::new();
     #[cfg(feature = "profile")]
@@ -1407,7 +1448,9 @@ pub fn update_herds(
         //   seulement si la bête a encore du souffle.
         #[cfg(feature = "profile")]
         let t0 = std::time::Instant::now();
-        let threat = nearest_threat((pos.x, pos.y), threats, herd.species.flee_radius());
+        let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, start).toward;
+        let threat =
+            nearest_threat((pos.x, pos.y), threats, herd.species.flee_radius(), sight_tiles(here_tile.biome), wind);
         #[cfg(feature = "profile")]
         {
             prof[0] += t0.elapsed().as_nanos() as u64;
@@ -2090,6 +2133,7 @@ pub fn update_packs(
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
     let day = time.tick / cairn_core::TICKS_PER_DAY;
+    let air = crate::weather::wind_offset(seed, day);
     let first_tick = time.tick % cairn_core::TICKS_PER_DAY == 0;
     let mut kills = Vec::new();
     let mut doomed = Vec::new();
@@ -2168,11 +2212,15 @@ pub fn update_packs(
             // puis ordre de la liste (construite dans l'ordre d'itération) →
             // déterministe.
             let nearest = held.or_else(|| {
+                // On ne prend pour proie que ce qu'on sent ou voit (1b) : le
+                // vent porte l'odeur, le couvert borne la vue (VEN-2).
+                let here = (pos.x, pos.y);
+                let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward;
+                let sight = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64));
                 let mut best: Option<(f64, &HerdView)> = None;
                 for h in herds.iter().filter(|h| owns(entity, home, h.pos) && pack.tested != Some(h.entity)) {
                     let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
-                    // On ne prend pour proie que ce qu'on sent ou voit (1b).
-                    if d2 <= PACK_SMELL_TILES * PACK_SMELL_TILES && best.is_none_or(|(bd, _)| d2 < bd) {
+                    if perceives(here, h.pos, PACK_SMELL_TILES, sight, wind) && best.is_none_or(|(bd, _)| d2 < bd) {
                         best = Some((d2, h));
                     }
                 }
@@ -3041,6 +3089,92 @@ mod tests {
         assert!(sim.fauna.get::<&Pack>(a).unwrap().quarry.is_none(), "la meute a pris pour proie un troupeau à 5 km");
     }
 
+    /// Une tuile de forêt praticable près du foyer de référence, et un jour
+    /// venté (VEN-2) : la scène des tests de détection selon le vent. Rend
+    /// la position et la direction vers laquelle souffle le vent.
+    fn forest_scene() -> (Sim, (f64, f64), (f64, f64)) {
+        let mut sim = Sim::new(WorldSeed(42), 256);
+        sim.allow_fauna_immigration = false;
+        let h = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let mut found = None;
+        'cherche: for r in 0..200i64 {
+            for k in 0..(8 * r.max(1)) {
+                let a = k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU;
+                let (x, y) = (h.0 as f64 + 0.5 + a.cos() * r as f64 * 40.0, h.1 as f64 + 0.5 + a.sin() * r as f64 * 40.0);
+                let t = sim.world.tile(x.floor() as i64, y.floor() as i64);
+                if t.is_walkable() && matches!(t.biome, Biome::TemperateForest | Biome::Taiga | Biome::TropicalForest) {
+                    found = Some((x, y));
+                    break 'cherche;
+                }
+            }
+        }
+        let pos = found.expect("une forêt près du foyer de référence");
+        sim.time.tick = 135 * cairn_core::TICKS_PER_DAY;
+        let seed = sim.world.seed();
+        let wind = loop {
+            let day = sim.time.tick / cairn_core::TICKS_PER_DAY;
+            match crate::weather::wind_at(sim.world.worldgen(), seed, day, pos).toward {
+                Some(w) => break w,
+                None => sim.time.tick += cairn_core::TICKS_PER_DAY,
+            }
+        };
+        (sim, pos, wind)
+    }
+
+    /// VEN-2 : **en forêt, un troupeau ne sent que la menace au vent**. Une
+    /// menace à 500 m : d'où vient le vent, son odeur arrive, le cerf détale ;
+    /// sous le vent, il ne la sent pas et ne la voit pas sous le couvert.
+    #[test]
+    fn en_foret_un_troupeau_ne_sent_que_la_menace_au_vent() {
+        let fuit = |au_vent: bool| -> bool {
+            let (mut sim, pos, w) = forest_scene();
+            sim.spawn_herd_species(pos.0, pos.1, 5.0, Species::Deer);
+            let d = km_to_tiles(0.5);
+            let s = if au_vent { -1.0 } else { 1.0 };
+            let threat = (pos.0 + s * w.0 * d, pos.1 + s * w.1 * d);
+            let (time, seed) = (sim.time, sim.world.seed());
+            update_herds(
+                &mut sim.fauna,
+                &mut sim.world,
+                &sim.climate,
+                time,
+                seed,
+                &[threat],
+                &mut sim.fauna_stats,
+                &mut sim.rangeland,
+                None,
+            );
+            sim.fauna.query::<&Herd>().iter().any(|(_, h)| h.state == HerdState::Fleeing)
+        };
+        assert!(fuit(true), "une menace au vent à 500 m doit faire fuir le cerf");
+        assert!(!fuit(false), "une menace sous le vent à 500 m, en forêt, ne doit pas être perçue");
+    }
+
+    /// VEN-2 : **en forêt, une meute ne sent que la proie au vent**. Un
+    /// troupeau à 300 m : au vent, la meute le prend pour proie ; sous le vent
+    /// et sous le couvert, elle ne le perçoit pas.
+    #[test]
+    fn en_foret_une_meute_ne_sent_que_la_proie_au_vent() {
+        let acquiert = |au_vent: bool| -> bool {
+            let (mut sim, pos, w) = forest_scene();
+            let d = km_to_tiles(0.3);
+            let s = if au_vent { -1.0 } else { 1.0 };
+            let hp = (pos.0 + s * w.0 * d, pos.1 + s * w.1 * d);
+            sim.spawn_herd_species(hp.0, hp.1, 5.0, Species::Deer);
+            let herd = sim.fauna.query::<(&Herd, &Position)>().iter().map(|(e, _)| e).next().unwrap();
+            let view = HerdView { entity: herd, pos: hp, population: 5.0, species: Species::Deer, tameness: 0.0 };
+            let pack = sim.fauna.spawn((FaunaId(9_999), Position { x: pos.0, y: pos.1 }, Pack::new(5.0, Species::Wolf)));
+            sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
+            let mut hunt = HuntFlows::default();
+            let (time, seed) = (sim.time, sim.world.seed());
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed);
+            assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
+            hunt.acquired_fresh + hunt.acquired_winded > 0
+        };
+        assert!(acquiert(true), "une proie au vent à 300 m doit être sentie");
+        assert!(!acquiert(false), "une proie sous le vent à 300 m, en forêt, ne doit pas être perçue");
+    }
+
     /// CAP 3.3, reprise (1) : le succès d'une attaque est un taux **par
     /// rencontre**, la poursuite comprise. Une meute affamée qui tombe sur un
     /// troupeau de cerfs ne l'attaque pas à chaque heure : une acquisition, une
@@ -3185,10 +3319,10 @@ mod tests {
     #[test]
     fn la_menace_hors_de_portee_n_alarme_pas() {
         let loin = FLEE_RADIUS_TILES + 10.0;
-        assert!(nearest_threat((0.0, 0.0), &[(loin, 0.0)], FLEE_RADIUS_TILES).is_none());
-        assert!(nearest_threat((0.0, 0.0), &[(10.0, 0.0)], FLEE_RADIUS_TILES).is_some());
+        assert!(nearest_threat((0.0, 0.0), &[(loin, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).is_none());
+        assert!(nearest_threat((0.0, 0.0), &[(10.0, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).is_some());
         // La plus proche gagne.
-        let t = nearest_threat((0.0, 0.0), &[(200.0, 0.0), (10.0, 0.0)], FLEE_RADIUS_TILES).unwrap();
+        let t = nearest_threat((0.0, 0.0), &[(200.0, 0.0), (10.0, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).unwrap();
         assert_eq!(t, (10.0, 0.0));
     }
 
