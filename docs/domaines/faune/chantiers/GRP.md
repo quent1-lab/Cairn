@@ -216,3 +216,30 @@ banc, puis d'une fuite par la dissolution (défaut à corriger, à décider) et 
 moindre (hypothèse d'habitat à vérifier). **Ce que j'ai pu manquer** : la part (3) peut aussi venir
 du broutage par tuile (`graze`) quand un même stock se répartit en 5× plus de groupes ; et
 `longue` (humains, sans boîte) n'a pas été décomposée de la même façon.
+
+## GRP-1c — une bête vit ou meurt entière (décision de l'utilisateur, 2026-11-06)
+
+Défaut (bug de discrétisation, `GRP.md` ci-dessus) : la mortalité continue ôte une fraction de
+tête ; un groupe passé sous `HERD_MIN` = 1 était effacé avec ses ~0,99 tête restantes, en plus
+de la mortalité déjà comptée. Une bête seule à 1,0 tête mourait donc **à la première heure**.
+
+Correction : sous une tête, la bête reste une bête entière avec la probabilité p = effectif
+restant, sinon elle meurt. Espérance conservée ; aucune constante.
+
+Test rouge `une_bete_seule_ne_meurt_que_de_sa_mortalite` : 12 cerfs seuls affamés, 2 jours —
+avant 0 tête (11,98 dissoutes), après > 11.
+
+Prédictions (Pi, grande scène boîte `cap_nature <seed> foret 1 <csv> 16 boite`, j135, 1 an,
+4 seeds ; témoin `grp1b` mesuré sur la Pi, `out/grp1b/`) :
+- têtes totales en fin d'an : **+1 à +3 %** contre `grp1b` sur 4 seeds (la fuite mesurée,
+  120-350 têtes, 1-3 % du stock) ; réfutée sous +0,5 % ou au-dessus de +6 % ;
+- flux `dissolved` net de la remise à une tête : Σ(growth − predation − dissolved) = Δ têtes
+  toujours (±5 têtes) — les deux compteurs concordent encore ;
+- taille des groupes inchangée à ±10 % (2,7-3,3) ;
+- loups : pas de prédiction (dynamique chaotique, 1 seed sur 4 vivante).
+
+Suite `cairn-sim` (ici) avec GRP-1c : 316 verts, 2 rouges — `les_curieux_explorent_plus_loin`
+(connu) et `un_territoire_ne_porte_qu_une_poignee_de_predateurs` (rouge documenté : pas de
+combats entre meutes). Vérifié sur `edaa54a` sans GRP-1c : même partage (surchasse **verte**,
+territoire rouge) — c'est **GRP-1b** qui a fait passer la surchasse au vert et le territoire au
+rouge, pas GRP-1c.

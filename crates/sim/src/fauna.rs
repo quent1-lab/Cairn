@@ -1568,6 +1568,20 @@ pub fn update_herds(
         //   réserves commandent (CAP 3.1a), la saison ouvre les naissances
         //   (CAP 3.2). —
         let _ = herd_life_tick(herd, herd.satiation, spring);
+        // Sous une bête (GRP-1c) : la mortalité continue a ôté une fraction de
+        // tête, mais une bête vit ou meurt entière. Elle reste une bête avec
+        // la probabilité de ce qu'il en reste, sinon elle meurt : l'espérance
+        // des têtes est conservée, rien n'est retiré deux fois.
+        let lone = herd.population < HERD_MIN && herd.population > 0.0 && {
+            let keep = herd.population / HERD_MIN;
+            rng.next_f32() < keep
+        };
+        if lone {
+            let scale = HERD_MIN / herd.population;
+            herd.young *= scale;
+            herd.bearing *= scale;
+            herd.population = HERD_MIN;
+        }
         if herd.population < HERD_MIN {
             doomed.push(entity);
         } else if herd.anchor.is_none()

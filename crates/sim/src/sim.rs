@@ -2983,6 +2983,35 @@ mod tests {
         assert!(tailles[0] > 1.9, "le groupe réuni compte les deux bêtes : {tailles:?}");
     }
 
+    /// GRP-1c : **une bête seule ne meurt que de sa mortalité**. Douze cerfs
+    /// seuls, à 500 m les uns des autres (hors de portée de fusion), affamés,
+    /// deux jours : la faim en emporte quelques pour cent ; l'effacement sous
+    /// `HERD_MIN` les tuait tous à la première heure (la mortalité continue
+    /// fait passer 1,0 tête sous 1,0).
+    #[test]
+    fn une_bete_seule_ne_meurt_que_de_sa_mortalite() {
+        let (mut sim, home) = scenario_setup(5, 0, 0);
+        sim.step();
+        for k in 0..12 {
+            let (x, y) = land_near(&mut sim, home, k as f64 * 250.0);
+            sim.spawn_herd_species(x, y, 1.0, fauna::Species::Deer);
+        }
+        // Des bêtes à bout de réserves : les naissances suivent les réserves
+        // (nulles), la faim tue un peu chaque heure — ici le pays pousse
+        // toute l'année, rien d'autre n'arrêterait les naissances.
+        for (_, h) in sim.fauna.query_mut::<&mut Herd>() {
+            h.condition = 0.0;
+            h.bearing = 0.0;
+            h.bearing_ticks = 0;
+        }
+        for _ in 0..48 {
+            sim.step();
+        }
+        let tailles: Vec<f32> = sim.fauna.query::<&Herd>().iter().map(|(_, h)| h.population).collect();
+        let total: f32 = tailles.iter().sum();
+        assert!(total > 11.0, "douze cerfs seuls, deux jours après : {total} têtes ({tailles:?})");
+    }
+
     /// Chantier de dérive, E ; GRP-1b : **deux groupes sauvages qui se voient
     /// se rejoignent**, dans l'heure. Deux espèces différentes ne fusionnent
     /// pas ; deux groupes à 1 km ne se voient pas. Des bêtes seules : elles ne

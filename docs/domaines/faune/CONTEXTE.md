@@ -16,3 +16,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 
 ## Décisions de l'utilisateur
 (datées, les plus récentes en bas)
+- 2026-11-06 : plan GRP-1c → VEN accepté. (1) Corriger d'abord la dissolution des bêtes seules
+  (GRP-1c : une bête qui passe sous une tête vit entière avec la probabilité de ce qu'il en reste,
+  sinon meurt). (2) VEN-2 s'applique à toutes les menaces, humains compris (la nature reste la
+  nature). (3) `sourceur` envoyé sur le vent et les portées. Main laissée pour la nuit.
