@@ -11,4 +11,4 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN
 | CHA-5 | ◐ le gibier perçu suit la nature, pas l'histoire de la boîte (périmètre de 8 km à flux nul, coincé en bas sur 5/8 runs) : instrument fait (f255a73), témoin en cours | chantiers/CHA-5.md |
 | CAP | ◐ ce qui borne vraiment les ongulés : 1, 2, 3.1, 3.2 faites ; 3.3 (prédateurs) réfutée le 2026-11-04, à reprendre (piste : la proie voit le loup avant qu'il ne la sente) | chantiers/CAP.md |
 | GRP | ▶ la taille des groupes d'ongulés (~60 têtes contre 3-7 réelles) : GRP-0 mesure de l'effet, en amont de CAP 3.3 | chantiers/GRP.md |
-| VEN | ○ qui sent l'autre d'abord : la détection selon le vent, proie et prédateur (décision de l'utilisateur, 2026-11-06 ; vent quotidien à créer) | chantiers/CAP.md (reprise, correction (2)) |
+| VEN | ○ qui sent l'autre d'abord : vent du jour (VEN-1), détection selon le vent (VEN-2) — conception proposée, à valider | chantiers/VEN.md |
