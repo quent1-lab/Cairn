@@ -181,3 +181,38 @@ chercher (deux compteurs : flux `growth/predation/dissolved` contre le recenseme
 des humains les groupes tombent à ~1,9 tête : la fuite devant les humains les éparpille-t-elle
 (chaque fuite de 2 km sépare) ? (3) aucun mécanisme pour les groupes d'hiver (6,9) ; (4) la
 portée de contact de 200 m vaut pour la forêt, pas pour la steppe ; (5) coût du banc ×10.
+
+### GRP-1b — la densité plus basse, élucidée (mode léger, 2026-11-06)
+
+Mêmes sorties (`out/grp1b/cap_{main,grp1b}_<seed>.csv`, Pi, grande scène boîte, forêt, j135,
+1 an). **Les deux compteurs concordent** : Σ(growth − predation − dissolved) = Δ recensement
+total à ±4 têtes sur les 8 runs. Aucune têtes ne fuit hors des flux.
+
+Écart du carré en fin d'an (GRP-1b − témoin), décomposé :
+
+| seed | carré | sorties du carré (dans la boîte) | croissance | prédation | dissolution | somme |
+|---|---|---|---|---|---|---|
+| 42 | −1 443 (−9,7 %) | −1 165 | −98 | −57 | −122 | −1 442 |
+| 7 | −1 387 (−9,7 %) | −828 | −320 | −24 | −213 | −1 385 |
+| 1337 | −1 328 (−11,4 %) | −404 | −288 | −286 | −347 | −1 325 |
+| 2024 | −2 115 (−14,9 %) | −1 010 | −843 | −33 | −225 | −2 111 |
+
+1. **Géométrie du banc (30-80 % de l'écart)** : la boîte est un disque d'aire égale au carré ;
+   9,0 % de sa surface est hors du carré. Les groupes de 57 restent près de leur placement (1-3,5 %
+   hors du carré) ; les groupes de 3 remplissent le disque (7,4-9,7 % hors du carré, soit la part
+   géométrique). Ce n'est pas une perte : le total ne baisse que de 2-8 %.
+2. **Dissolution (120-350 têtes, 1-3 % du stock)** : un groupe de ~1 tête qui passe sous
+   `HERD_MIN` par la mortalité continue voit ses ~0,99 tête restantes effacées, **en plus** de la
+   mortalité déjà comptée. Avec des groupes de 57 cela n'arrivait jamais. C'est un **défaut de
+   discrétisation** (modèle continu appliqué à des bêtes seules), pas une mort réelle.
+3. **Croissance plus faible (100-840 têtes)** : satiété moyenne 0,95-0,98 contre 0,97-1,00, alors
+   que la charge est plus basse (0,21 contre 0,23) et les mailles occupées doublent (230-280 contre
+   125-155). Hypothèse non testée : les petits groupes atteignent les mailles du disque hors forêt,
+   où le facteur d'habitat est moindre. Le CSV ne permet pas de trancher (pas de satiété par biome).
+4. Prédation : seulement sur 1337, où les loups survivent.
+
+**Verdict** : l'écart de densité ne vient pas d'une perte cachée ; il vient surtout de la forme du
+banc, puis d'une fuite par la dissolution (défaut à corriger, à décider) et d'une croissance
+moindre (hypothèse d'habitat à vérifier). **Ce que j'ai pu manquer** : la part (3) peut aussi venir
+du broutage par tuile (`graze`) quand un même stock se répartit en 5× plus de groupes ; et
+`longue` (humains, sans boîte) n'a pas été décomposée de la même façon.
