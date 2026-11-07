@@ -239,3 +239,27 @@ En trois changements séparés (règle 4) :
 - **VEN-3c** : la valeur. Sources maigres (loup : leurre vu à ~70 m ; fuites à 40-65 m) : variantes
   100 / 200 / 300 m sur la grande scène, sans toucher la fusion ; on ne retient une valeur que si
   la conclusion (loups vivants, prises par loup) en dépend.
+
+### VEN-3b — test rouge et prédictions (écrites avant la mesure)
+Test rouge `sous_le_couvert_le_chasseur_ne_voit_pas_a_cinq_cents_metres` (un adulte en forêt à
+midi, un troupeau à 500 m qui ne le sent pas) : avant, le troupeau était repéré
+(`mem.game` rempli) ; après, non. Code : `AgentCtx::cover_sight`, `brain::nearest_herd` borné.
+
+Prédictions (`longue` tempéré 1 an, 4 seeds, Pi, contre `ven2`) :
+- têtes chassées **en baisse de 10 à 60 %** sur 42 et 1337 (les seeds où VEN-2 a joué) ; les pistes
+  (`Track`) compensent une part — réfutée si elles montent ;
+- 7 et 2024 : à ±5 % (foyers en milieu ouvert, d'après VEN-2), identiques si aucun chasseur ne se
+  tient jamais en forêt ;
+- pas de mort de faim nouvelle à un an (morts `ven2` : 0, 0, 1, 0).
+
+### VEN-3b — voisins dans la suite (2026-11-07)
+- Trois tests posaient un troupeau « à vue » à 600 m ou 1,5 km d'un humain de la seed 5, dont le
+  foyer est en forêt : prémisse de scène, le troupeau est rapproché à 160 m de l'humain (les tests
+  portent sur la mémoire et les scores, pas la portée).
+- `la_chasse_nourrit_mieux_que_la_cueillette` (30 jours d'affamés au foyer, 4 seeds) : têtes prises
+  1, 7, 2, 10 → **0, 7, 0, 10** ; il demande ≥ 3 seeds avec une prise : **rouge**, laissé tel quel
+  (le seuil n'est pas réglé pour passer). Les deux seeds forestières ne prennent plus rien en un
+  mois. **Question ouverte** : le réel des chasseurs de forêt passe par le pistage (et les chiens,
+  les filets) ; ici le pistage ne lit une piste qu'à 15 m. Le gibier de forêt est-il devenu
+  introuvable pour les humains ? La `longue` sur 4 seeds le dira à l'échelle d'un an.
+- Suite : 319 verts, rouges `les_curieux…`, `un_territoire…`, `la_chasse_nourrit…`.

@@ -968,6 +968,7 @@ impl Sim {
             fervor,
             wound,
             light: self.climate.light(pos.tile().1, time),
+            cover_sight: crate::fauna::sight_tiles(self.world.tile(pos.tile().0, pos.tile().1).biome),
             daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
             returns,
         };
@@ -1088,6 +1089,7 @@ impl Sim {
                         fervor: faith.fervor,
                         wound: wound.0,
                         light: self.climate.light(pos.tile().1, time),
+                        cover_sight: crate::fauna::sight_tiles(self.world.tile(pos.tile().0, pos.tile().1).biome),
                         daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
                         returns: yields.weights(),
                     };
@@ -2983,6 +2985,50 @@ mod tests {
         assert!(tailles[0] > 1.9, "le groupe réuni compte les deux bêtes : {tailles:?}");
     }
 
+    /// VEN-3b : **sous le couvert, le chasseur ne voit pas plus loin que le
+    /// cerf**. Un adulte en forêt, à midi, un troupeau à 500 m, au vent de lui
+    /// (le troupeau ne le sent pas, il reste en place) : en terrain ouvert il le
+    /// verrait (2 km) ; sous les arbres, la vue s'arrête à `COVER_SIGHT_TILES`.
+    #[test]
+    fn sous_le_couvert_le_chasseur_ne_voit_pas_a_cinq_cents_metres() {
+        let mut sim = Sim::new(WorldSeed(42), 256);
+        sim.allow_fauna_immigration = false;
+        sim.allow_wildfires = false;
+        let h = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let mut found = None;
+        'cherche: for r in 0..200i64 {
+            for k in 0..(8 * r.max(1)) {
+                let a = k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU;
+                let (x, y) = (h.0 as f64 + 0.5 + a.cos() * r as f64 * 40.0, h.1 as f64 + 0.5 + a.sin() * r as f64 * 40.0);
+                let t = sim.world.tile(x.floor() as i64, y.floor() as i64);
+                if t.is_walkable() && matches!(t.biome, cairn_worldgen::Biome::TemperateForest | cairn_worldgen::Biome::Taiga | cairn_worldgen::Biome::TropicalForest) {
+                    found = Some((x, y));
+                    break 'cherche;
+                }
+            }
+        }
+        let pos = found.expect("une forêt près du foyer de référence");
+        sim.time.tick = 135 * TICKS_PER_DAY + 12;
+        let seed = sim.world.seed();
+        let w = loop {
+            match crate::weather::wind_at(sim.world.worldgen(), seed, sim.time.tick / TICKS_PER_DAY, pos).toward {
+                Some(w) => break w,
+                None => sim.time.tick += TICKS_PER_DAY,
+            }
+        };
+        let id = sim.spawn_agent(pos.0, pos.1);
+        let d = cairn_core::km_to_tiles(0.5);
+        sim.spawn_herd_species(pos.0 - w.0 * d, pos.1 - w.1 * d, 5.0, fauna::Species::Deer);
+        sim.step();
+        let seen = sim
+            .agents
+            .query::<(&AgentId, &crate::memory::Memory)>()
+            .iter()
+            .find(|(_, (a, _))| **a == id)
+            .and_then(|(_, (_, m))| m.game);
+        assert!(seen.is_none(), "un chasseur en forêt a repéré un troupeau à 500 m : {seen:?}");
+    }
+
     /// GRP-1c : **une bête seule ne meurt que de sa mortalité**. Douze cerfs
     /// seuls, à 500 m les uns des autres (hors de portée de fusion), affamés,
     /// deux jours : la faim en emporte quelques pour cent ; l'effacement sous
@@ -3430,6 +3476,12 @@ mod tests {
         // Jugé sur quatre seeds (règle 7, CHA-2b) : en hiver, depuis que le
         // pisteur s'arrête à la nuit, mesuré 0, 3, 1 et 6 têtes en trente jours
         // (1, 9, 3 et 7 avant) — la seed 42 seule ne disait qu'un tirage.
+        //
+        // **Rouge connu depuis VEN-3b (2026-11-07)** : sous le couvert, le
+        // chasseur ne voit plus le gibier qu'à 200 m ; mesuré 0, 7, 0 et 10
+        // têtes (1, 7, 2 et 10 avant) — les seeds 42 et 1337, en forêt, ne
+        // prennent plus rien en trente jours. Question ouverte (`VEN.md`) :
+        // la chasse en forêt tient au pistage, que le modèle borne à 15 m.
         let mut avec_prise = 0;
         for seed in [42u64, 7, 1337, 2024] {
             let (mut sim, _) = scenario_au_foyer(seed, 20, 3);
@@ -4550,13 +4602,17 @@ mod tests {
         // Midi (MAR-2) : le test porte sur la mémoire du gibier, pas sur la nuit — au tick 0
         // il fait nuit noire, et l'on ne voit plus le gibier à 2 km.
         sim.time.tick = 12;
-        let herd = sim.spawn_herd(home.0 as f64 + 750.0, home.1 as f64, 30.0);
+        // À 160 m de l'humain : le foyer de la seed 5 est en forêt, où la vue
+        // s'arrête à 200 m (VEN-3b) ; le test porte sur la mémoire, pas la portée.
+        let at = sim.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).next().unwrap();
+        let _ = home;
+        let herd = sim.spawn_herd(at.0 + 80.0, at.1, 30.0);
         for (_, phys) in sim.agents.query_mut::<&mut Physiology>() {
             phys.hunger = 0.8;
         }
         sim.step(); // délibération : le troupeau est vu
         let seen = sim.agents.query::<&Memory>().iter().next().map(|(_, m)| m.game).unwrap();
-        assert!(seen.is_some(), "un troupeau à 1,5 km doit être aperçu et retenu");
+        assert!(seen.is_some(), "un troupeau à 160 m doit être aperçu et retenu");
         for (_, (id, pos)) in sim.fauna.query_mut::<(&FaunaId, &mut Position)>() {
             if *id == herd {
                 pos.x += 5_000.0; // parti à 10 km
@@ -4618,7 +4674,10 @@ mod tests {
         let score = |appris: bool| -> f32 {
             let (mut sim, home) = scenario_setup(5, 1, 0);
             sim.time.tick = 12;
-            sim.spawn_herd(home.0 as f64 + 300.0, home.1 as f64, 30.0);
+            // À 160 m de l'humain : sous le couvert du foyer de la seed 5 (VEN-3b).
+            let at = sim.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).next().unwrap();
+            let _ = home;
+            sim.spawn_herd(at.0 + 80.0, at.1, 30.0);
             let id = sim.agents.query::<&AgentId>().iter().map(|(_, a)| *a).next().unwrap();
             for (_, (phys, yields)) in sim.agents.query_mut::<(&mut Physiology, &mut crate::yields::Yields)>() {
                 phys.hunger = 0.5;
@@ -4653,7 +4712,10 @@ mod tests {
         let score = |porte: f32| -> f32 {
             let (mut sim, home) = scenario_setup(5, 1, 0);
             sim.time.tick = 12; // midi (MAR-2) : de nuit, le troupeau n'est pas à vue
-            sim.spawn_herd(home.0 as f64 + 300.0, home.1 as f64, 30.0);
+            // À 160 m de l'humain : sous le couvert du foyer de la seed 5 (VEN-3b).
+            let at = sim.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).next().unwrap();
+            let _ = home;
+            sim.spawn_herd(at.0 + 80.0, at.1, 30.0);
             let id = sim.agents.query::<&AgentId>().iter().map(|(_, a)| *a).next().unwrap();
             for (_, (phys, carrying)) in sim.agents.query_mut::<(&mut Physiology, &mut Carrying)>() {
                 phys.hunger = 0.5;

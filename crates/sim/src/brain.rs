@@ -148,6 +148,9 @@ pub struct AgentCtx<'a> {
     pub wound: f32,
     /// La lumière du jour là où il se tient (`Climate::light`), 0 à 1.
     pub light: f32,
+    /// Jusqu'où le couvert de sa tuile laisse voir, en tuiles
+    /// (`fauna::sight_tiles` : 200 m en forêt, sans borne ailleurs ; VEN-3b).
+    pub cover_sight: f64,
     /// Heures de jour qui restent (`Climate::daylight_left_hours`).
     pub daylight_left_h: f32,
     /// Poids appris de chaque façon de se nourrir, cueillir puis chasser
@@ -186,7 +189,7 @@ pub fn decide(
     }
     // Le gibier aussi s'apprend en le voyant : on retient le dernier troupeau
     // aperçu. Arrivé sur une piste sans rien y voir, on l'oublie.
-    match nearest_herd(agent.pos, herds, crate::climate::sight(agent.light)) {
+    match nearest_herd(agent.pos, herds, crate::climate::sight(agent.light), agent.cover_sight) {
         Some(herd) => {
             mem.game = Some(((herd.pos.0.floor() as i64, herd.pos.1.floor() as i64), time.tick));
         }
@@ -332,7 +335,7 @@ fn build_candidates(
     };
     let need_curve = Curve::Logistic { steepness: 6.0, midpoint: 0.4 };
     let hunt_urgency = (need_curve.eval(own_need) * hunt_return).max(need_curve.eval(clan_gap));
-    let nearest_herd = if adult { nearest_herd(pos, herds, sight) } else { None };
+    let nearest_herd = if adult { nearest_herd(pos, herds, sight, agent.cover_sight) } else { None };
     if let Some(herd) = nearest_herd {
         let target = (herd.pos.0.floor() as i64, herd.pos.1.floor() as i64);
         let urgency = hunt_urgency;
@@ -917,11 +920,12 @@ fn travel_discount(dist_tiles: f64) -> f32 {
 }
 
 /// Le troupeau visible le plus proche, à 2 km de jour et quelques dizaines de
-/// mètres de nuit (`sight`, MAR-2). Départage déterministe : distance, puis
-/// ordre de l'instantané.
-fn nearest_herd(pos: &Position, herds: &[HerdView], sight: f32) -> Option<HerdView> {
+/// mètres de nuit (`sight`, MAR-2), jamais au-delà de ce que le couvert laisse
+/// voir (`cover`, VEN-3b : le chasseur sous les arbres ne voit pas plus loin
+/// que le cerf). Départage déterministe : distance, puis ordre de l'instantané.
+fn nearest_herd(pos: &Position, herds: &[HerdView], sight: f32, cover: f64) -> Option<HerdView> {
     let mut best: Option<(f64, HerdView)> = None;
-    let range = HERD_SIGHT_TILES * f64::from(sight);
+    let range = (HERD_SIGHT_TILES * f64::from(sight)).min(cover);
     for h in herds {
         let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
         if d2 <= range * range && best.is_none_or(|(bd, _)| d2 < bd) {
