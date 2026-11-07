@@ -1243,3 +1243,8 @@ Prédictions (reprises de la run du 2026-11-03, ramenées à 5 ans ; écrites av
 Réfutée si les loups s'éteignent sur plus de 6 runs ou si le gibier s'éteint sur une run.
 Ce que ce banc ne voit pas : un cycle complet (période réelle ~10 ans et plus), la steppe et la
 toundra (VEN-2 n'y change rien), les humains.
+
+Point d'étape (2026-11-07, 05 h 30 Paris, lu sur la Pi, **pas une conclusion**) : les 4 runs forêt
+avec loups en sont aux jours 870-1 210 sur 1 800 ; loups 31 à 46 (0,03-0,045 /km²), gibier
+16 000-21 600 têtes. Coût : ~50 min par année de jeu à 4 runs en parallèle ; fin de la file
+(10 runs) attendue vers 13 h-14 h. Lire `~/cairn/out/clot33/` sur la Pi quand `done` existe.
