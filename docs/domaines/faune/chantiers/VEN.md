@@ -200,3 +200,21 @@ Même banc. `ven2` (45°) → 30° / 60° : acquisitions fraîches 2 231-2 961 �
 dans les deux ; têtes à ±1 %. **Le choix non sourcé du cône pèse ~±10 %** : il ne porte pas la
 conclusion. Ce qui la porte est soit l'odorat au vent lui-même, soit la borne de vue — la variante
 `calme` tranche.
+
+### Variante `calme` — mesure (Pi, branche `ven2-calme`, `out/calme/`)
+
+Borne de vue seule (jamais d'odorat), contre `grp1c` ; `ven2` rappelé :
+
+| seed | acq. fraîches grp1c → calme (ven2) | prises grp1c → calme (ven2) | loups j180 / j360 calme (ven2) |
+|---|---|---|---|
+| 42 | 126 → 698 (2 602) | 42 → 121 (544) | 1,2 / 0 (30 / 26) |
+| 7 | 273 → 1 206 (2 961) | 30 → 176 (474) | 6,1 / 4,0 (22 / 35) |
+| 1337 | 119 → 572 (2 231) | 247 → 173 (513) | 8,7 / 5,3 (29 / 23) |
+| 2024 | 411 → 1 341 (2 781) | 24 → 122 (443) | 11 / 0 (22 / 34) |
+
+- Prédiction ×3 à ×10 : **tenue** (×3,3 à ×5,5). La borne de vue seule rend à la meute une partie
+  des rencontres ; l'odorat au vent les **double à quadruple** encore (×2,2 à ×3,9 de `calme` à
+  `ven2`) et c'est lui qui fait vivre les loups l'année : 2 seeds sur 4 à j360 sans odorat, 4 sur 4
+  avec.
+- Point 1 du débat : **les deux leviers comptent**, le vent le plus. La conclusion de VEN-2 tient,
+  avec cette répartition.
