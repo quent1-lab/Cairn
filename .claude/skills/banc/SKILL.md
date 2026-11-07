@@ -23,6 +23,7 @@ Durées, arguments et pièges détaillés : `docs/COMMANDES.md`. Machine : 2 vCP
 - Envoyer : `git push pi <branche>` puis `ssh pi 'cd ~/cairn && git fetch -q && git checkout -q <commit>
   && source ~/.cargo/env && cargo build --release -p cairn-sim --example <banc>'`, et figer le
   binaire dans `~/cairn/out/bin/<variante>/` sur la Pi.
+- **Disque** : avant toute série, `ssh pi 'df -h / | tail -1; cat ~/ALERTE_DISQUE.txt 2>/dev/null'` ; le cron `~/bin/alerte_disque.sh` (toutes les 30 min) écrit `~/ALERTE_DISQUE.txt` sous 3 Go libres. Alerte présente : nettoyer (`out/` rapatrié, `target/`) avant de lancer.
 - Lancer détaché sur la Pi (`setsid nohup … &` dans `ssh`), 4 bancs au plus, scopes plafonnées ;
   attendre ici en tâche de fond un fichier `done` par `ssh pi test -f …` ; rapatrier par `scp`/`rsync`.
 - Témoin et variante sur la **même machine** ; la machine se note avec le commit.
