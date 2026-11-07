@@ -226,3 +226,16 @@ fort vent semblerait aider le chasseur (bruit, odeurs brouillées), non lu. **Au
 justifie de changer le modèle en terrain ouvert** : il reste tel quel. Piste distincte, à part :
 la poursuite en terrain découvert (le loup réel teste un troupeau qui l'a vu ; ici, une proie qui
 voit la meute détale de 2 km et la rencontre s'arrête).
+
+## VEN-3 — la vue sous couvert, pour tous (validé le 2026-11-07)
+
+En trois changements séparés (règle 4) :
+- **VEN-3a** (refactor, neutre) : `COVER_SIGHT_TILES` propre à la détection, distinct de
+  `GROUP_CONTACT_TILES` (fusion), même valeur 200 m. Neutre par construction (même constante,
+  même usage).
+- **VEN-3b** : le chasseur humain repère le gibier à `HERD_SIGHT_TILES` (2 km × la lumière),
+  **borné par le couvert de sa tuile** (`fauna::sight_tiles`), comme le cerf et le loup. Mesuré
+  en `longue` 4 seeds contre `ven2`.
+- **VEN-3c** : la valeur. Sources maigres (loup : leurre vu à ~70 m ; fuites à 40-65 m) : variantes
+  100 / 200 / 300 m sur la grande scène, sans toucher la fusion ; on ne retient une valeur que si
+  la conclusion (loups vivants, prises par loup) en dépend.

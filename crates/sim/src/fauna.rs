@@ -1097,13 +1097,20 @@ fn away_from(pos: (f64, f64), threat: (f64, f64)) -> (f64, f64) {
     if len < 1e-6 { (1.0, 0.0) } else { (dx / len, dy / len) }
 }
 
+/// Portée de la vue et de l'ouïe sous le couvert forestier (VEN-3a), propre à
+/// la détection et distincte de la fusion des groupes. Choix non sourcé : la
+/// portée de visibilité en forêt n'est pas trouvée (`SOURCES.md` « Distance
+/// d'alerte et de fuite en forêt » : un loup repère un leurre de cerf à
+/// ~70 m, des chevreuils fuient à 40-65 m). Elle vaut ce que valait la portée
+/// de contact entre groupes en VEN-2 (200 m).
+pub(crate) const COVER_SIGHT_TILES: f64 = km_to_tiles(0.2);
+
 /// Portée de la vue et de l'ouïe sous le couvert du lieu (VEN-2) : en forêt,
-/// la portée de perception mesurée entre groupes (`GROUP_CONTACT_TILES`,
-/// Pays et al.) ; en milieu ouvert, pas de borne propre — la portée de
-/// l'espèce s'applique dans toutes les directions.
-fn sight_tiles(biome: Biome) -> f64 {
+/// [`COVER_SIGHT_TILES`] ; en milieu ouvert, pas de borne propre — la portée
+/// de l'espèce s'applique dans toutes les directions.
+pub(crate) fn sight_tiles(biome: Biome) -> f64 {
     match biome {
-        Biome::TemperateForest | Biome::Taiga | Biome::TropicalForest => GROUP_CONTACT_TILES,
+        Biome::TemperateForest | Biome::Taiga | Biome::TropicalForest => COVER_SIGHT_TILES,
         _ => f64::INFINITY,
     }
 }
