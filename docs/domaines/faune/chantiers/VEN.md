@@ -184,3 +184,11 @@ l'effet, et le vent n'ajoute que l'anticorrélation. Si elles restent sous ×2, 
 Attendu (déduit des surfaces : proie 31 %, meute 44 % de l'ancienne détection avec le cône ;
 avec la borne seule, les deux à 200 m) : fraîches ×3 à ×10, entre les deux — la borne porte une
 grande part, l'odorat de la meute au vent le reste.
+
+### Voisin relevé (point 7) : la vue du chasseur humain
+`brain.rs:65` `HERD_SIGHT_TILES` = 2 km (× la lumière du jour) : un humain repère du gibier à 2 km,
+**forêt comprise** (« une bête de plusieurs centaines de kilos dans un paysage ouvert »). Depuis
+VEN-2, en forêt, le cerf ne voit l'humain qu'à 200 m quand il n'est pas au vent, mais l'humain voit
+le cerf à 2 km : l'asymétrie qu'on vient de corriger pour le loup est posée pour l'humain, à
+l'avantage du chasseur. Le couvert doit borner la vue de tous (la nature reste la nature) →
+proposé dans VEN-3 avec la constante sourcée.
