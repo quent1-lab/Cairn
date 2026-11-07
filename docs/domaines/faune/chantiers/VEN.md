@@ -281,3 +281,25 @@ Prédictions (`longue` tempéré 1 an, 4 seeds, Pi, contre `ven2`) :
 - Lecture : en forêt, le chasseur humain ne trouve presque plus de gibier ; ni le pistage (piste lue à
   15 m) ni la quête ne compensent la vue perdue. Question de vision posée à l'utilisateur
   (2026-11-07) : est-ce le bon sens, ou faut-il un pistage plus réaliste (chantier à part) ?
+
+### VEN-3b — comparaison au réel (sources : `humain/alimentation/SOURCES.md` « Rendements de la chasse »)
+
+Viande chassée par personne et par jour (`kcal_chasse_j` / pop / 1 200 kcal par kg ; `longue` 1 an) :
+
+| seed | milieu (d'après VEN-2) | ven2 | ven3b | réel |
+|---|---|---|---|---|
+| 42 | forêt | 1,35 kg | **0,23 kg** | Cree (forêt boréale) 0,40 kg par adulte |
+| 1337 | forêt | 1,27 kg | **0,25 kg** | idem |
+| 7 | ouvert | 2,40 kg | 2,40 kg | Hadza (savane) 0,7 kg |
+| 2024 | surtout ouvert | 2,25 kg | 2,05 kg | idem |
+
+- En forêt, VEN-3b ramène la viande **dans l'ordre de grandeur réel** (0,23-0,25 kg contre 0,40 chez
+  les Cree), un peu en dessous ; VEN-2 seul la portait à 3 fois le réel.
+- En milieu ouvert, la viande est **3 fois le réel** (2,0-2,4 kg contre 0,7 chez les Hadza), avant
+  comme après — non lié au vent : un défaut à part (taille des proies ? l'aurochs de 700 kg sur 7 ?
+  consommation contre prises ?), à lire.
+- `la_chasse_nourrit…` (0 prise en 30 jours pour 20 affamés en forêt) reste plus bas que le réel
+  (Hadza : un gros animal pour ~30 jours de chasseur, soit ~20 prises attendues pour 600 jours-
+  chasseur en savane) — mais une scène de 30 jours, deux seeds, en forêt et non en savane.
+- **Conclusion** : le pistage n'est pas le plus urgent ; l'écart le plus grand au réel est la
+  chasse **trop** productive en milieu ouvert. Sources de seconde main, une année, 4 seeds.
