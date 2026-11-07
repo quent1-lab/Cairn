@@ -192,3 +192,11 @@ VEN-2, en forêt, le cerf ne voit l'humain qu'à 200 m quand il n'est pas au ven
 le cerf à 2 km : l'asymétrie qu'on vient de corriger pour le loup est posée pour l'humain, à
 l'avantage du chasseur. Le couvert doit borner la vue de tous (la nature reste la nature) →
 proposé dans VEN-3 avec la constante sourcée.
+
+### Sensibilité au demi-angle du cône (Pi, branches `ven2-cone30`/`ven2-cone60`, `out/cone/`)
+
+Même banc. `ven2` (45°) → 30° / 60° : acquisitions fraîches 2 231-2 961 → 1 934-2 723 (30°) et
+2 239-3 013 (60°) ; prises 443-544 → 405-538 / 463-562 ; loups vivants à l'an 1 sur 4 seeds sur 4
+dans les deux ; têtes à ±1 %. **Le choix non sourcé du cône pèse ~±10 %** : il ne porte pas la
+conclusion. Ce qui la porte est soit l'odorat au vent lui-même, soit la borne de vue — la variante
+`calme` tranche.
