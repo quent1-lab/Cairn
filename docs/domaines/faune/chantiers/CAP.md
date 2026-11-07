@@ -1226,3 +1226,20 @@ part. Avant, il demande si le modèle du gibier tient face au modèle du loup. L
 Dans l'ordre de l'amont à l'aval, un changement à la fois, chacun mesuré contre la référence de
 l'étape 2 et jugé sur les sources. Aucune constante réglée vers une densité visée. Le champ par
 maille de CHA-5 vient ensuite.
+
+### Clôture de 3.3 — run longue après GRP-1c et VEN-2 (2026-11-07, nuit, Pi)
+
+Régime : grande scène boîte, sans humains, départ jour 135, **5 ans** (le coût : ~25 min par an
+de jeu sur la Pi à ~4 500 groupes) ; forêt et taïga × seeds 42, 7, 1337, 2024 avec loups ; témoin
+sans loups, forêt × 42 et 1337. Binaire `out/bin/ven2/` (`38d8ca3`, code de `main`), `out/clot33/`.
+Jugée sur minimum et médiane par année (règle 8), pas sur une fin d'année.
+
+Prédictions (reprises de la run du 2026-11-03, ramenées à 5 ans ; écrites avant) :
+- loups vivants à l'an 5 sur au moins 4 runs sur 8 ;
+- gibier jamais éteint ; là où les loups vivent, médiane de la 5ᵉ année entre 20 et 100 % de celle
+  du témoin sans loups (5 ans ne suffisent pas à atteindre l'équilibre : borne haute relâchée) ;
+- prises par loup et par an entre 10 et 30 en médiane ;
+- densité de loups entre 0,01 et 0,06 /km² en 5ᵉ année.
+Réfutée si les loups s'éteignent sur plus de 6 runs ou si le gibier s'éteint sur une run.
+Ce que ce banc ne voit pas : un cycle complet (période réelle ~10 ans et plus), la steppe et la
+toundra (VEN-2 n'y change rien), les humains.
