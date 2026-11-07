@@ -134,3 +134,21 @@ Deux compteurs : Δ têtes = Σ flux à ±2 partout.
   constante n'ait été réglée vers lui.
 - `longue` 42 tempéré : gibier en fin d'an 427 têtes (`grp1c` 206, perturbé par l'abandon du
   jour 60) ; prises humaines : attendre `out/longue4/` (4 seeds × 3 variantes).
+
+### `longue` tempéré, 1 an, 4 seeds (Pi, `out/longue4/` ; seed 42 dans `out/{grp1b,grp1c,ven2}/`)
+
+| seed | têtes chassées par les humains (grp1b / grp1c / ven2) | gibier en fin d'an | abandons (têtes) | loups en fin d'an |
+|---|---|---|---|---|
+| 42 | 272 / 226 / **396** | 471 / 206 / 427 | 119 / 630 / 129 | 34 / 30 / 26 |
+| 7 | 100 / 120 / **120** | 375 / 300 / 300 | 331 / 426 / 426 | 5,4 / 1,5 / 1,5 |
+| 1337 | 234 / 239 / **357** | 151 / 158 / 81 | 228 / 71 / 208 | 4,4 / 5,4 / 0 |
+| 2024 | 86 / 119 / **118** | 753 / 604 / 300 | 150 / 105 / 373 | 6,4 / 7,0 / 8,3 |
+
+- Prises humaines en hausse ×1,1-×2 : **tenue sur 42 (×1,75) et 1337 (×1,49)**, **nulle sur 7 et
+  2024** (×1,00 et ×0,99). Sur 7, la run `ven2` est **identique** à `grp1c` (mêmes chiffres partout) :
+  aucune perception n'y a changé, donc aucune rencontre sous couvert forestier — cohérent avec un
+  foyer en milieu ouvert, où VEN-2 ne change rien par construction (non vérifié sur la carte).
+  Pas de baisse : la prédiction n'est réfutée nulle part.
+- Le gibier autour des humains n'a pas de sens commun sur 4 seeds (règle 7) : il est dominé, à un
+  an, par les dérives du camp et les abandons d'un coup (jusqu'à 630 têtes). Pas de conclusion.
+- 1337 `ven2` : loups éteints en fin d'an, gibier 158 → 81 ; un seul tirage.

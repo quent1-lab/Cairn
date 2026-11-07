@@ -264,3 +264,8 @@ Grande scène boîte, forêt, j135, 1 an. Témoin `grp1b` (`edaa54a`, Pi) → `g
   le clan a dérivé de ~15 km vers l'est (camps.csv), et 199 groupes (356 têtes) laissés à 22 km
   ont été abandonnés d'un coup (`abandons.csv`). Trajectoire chaotique, une seule seed (règle 7) :
   `longue` relancée sur 7, 1337, 2024 pour `grp1b`, `grp1c`, `ven2` (`out/longue4/`, Pi).
+- `longue` tempéré 1 an, 4 seeds (`out/longue4/`, tableau complet dans `VEN.md`) : `grp1b` → `grp1c`,
+  gibier en fin d'an 471 → 206, 375 → 300, 151 → 158, 753 → 604 ; têtes chassées 272 → 226,
+  100 → 120, 234 → 239, 86 → 119. Pas de sens commun : la scène humaine à un an est dominée par
+  les dérives du camp et les abandons (71 à 630 têtes). GRP-1c ne s'y juge pas ; il se juge sur la
+  grande scène, où il tient.
