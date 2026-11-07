@@ -152,3 +152,35 @@ Deux compteurs : Δ têtes = Σ flux à ±2 partout.
 - Le gibier autour des humains n'a pas de sens commun sur 4 seeds (règle 7) : il est dominé, à un
   an, par les dérives du camp et les abandons d'un coup (jusqu'à 630 têtes). Pas de conclusion.
 - 1337 `ven2` : loups éteints en fin d'an, gibier 158 → 81 ; un seul tirage.
+
+## Débat (2026-11-07, contre-lecture, `contradicteur`)
+
+1. Le banc ne sépare pas le vent de la borne de vue à 200 m (qui, seule, ôte à la proie son avance)
+   → **retenu** : variante `calme` (borne, jamais d'odorat), 4 seeds, prédiction ci-dessous.
+2. Hors forêt rien ne change (vue infinie ⇒ portée de l'espèce isotrope) : en steppe et toundra la
+   proie voit toujours avant le loup, sous tout vent → **retenu comme question de vision** (voir
+   la réponse à l'utilisateur) ; pas de banc steppe : `grp1c` et `ven2` y sont identiques par
+   construction.
+3. 200 m vient de la portée de contact entre groupes, pas d'une distance de détection d'un
+   prédateur ; elle règle aussi la fusion ; la borne ne se lit qu'au biome de l'observateur
+   (lisière inversée) ; pas de nuit → **retenu** : constante propre et sourcée à créer (VEN-3),
+   sensibilité 100/300 m sans toucher la fusion ; lisière et nuit notées.
+4. Succès 5-10 → 16-21 % non expliqué → **déjà expliqué** (taille de meute pondérée 3,3-3,7 →
+   5,1-7,7, plateau à 4 loups), ajouté plus haut.
+5. Un an montre une phase, pas un cycle ; « 15-20 cerfs par loup » lu pendant une montée → **retenu**
+   : la validation se refait sur 3-5 ans sans humains (clôture de CAP 3.3), minimum et médiane.
+6. GRP-1c : (a) une prise sur un reste de 0,3 tête compte une prise entière → **retenu, mineur** :
+   compter Σ têtes des `Kill` contre `kills` ; (b) une bête seule met bas seule → **écarté** : le
+   modèle est en espérance (la fécondité par adulte inclut le sexe-ratio), une biche seule pleine
+   met bas ; la remise à une tête met à l'échelle ce qu'elle portait déjà.
+7. Humains vus à 200 m, leur propre perception du gibier inchangée → **retenu** : voisin à lire
+   (portée de perception des chasseurs) ; biome des foyers 7 et 2024 à vérifier.
+8. 42 « réfutée de justesse », explication venue après → **retenu** : ventiler `dissolved`.
+
+### Variante `calme` — prédiction (écrite avant)
+Même banc que VEN-2, `wind = None` partout (borne de vue seule, pas d'odorat en forêt). Si les
+acquisitions fraîches y montent de ×5 ou plus contre `grp1c` sur 4 seeds, c'est la borne qui porte
+l'effet, et le vent n'ajoute que l'anticorrélation. Si elles restent sous ×2, c'est le vent.
+Attendu (déduit des surfaces : proie 31 %, meute 44 % de l'ancienne détection avec le cône ;
+avec la borne seule, les deux à 200 m) : fraîches ×3 à ×10, entre les deux — la borne porte une
+grande part, l'odorat de la meute au vent le reste.
