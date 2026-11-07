@@ -1251,3 +1251,25 @@ avec loups en sont aux jours 870-1 210 sur 1 800 ; loups 31 à 46 (0,03-0,045 /k
 Point d'étape (2026-11-07, 11 h Paris) : forêt avec loups aux jours 1 305-1 785 sur 1 800 ;
 loups 30 à 70 (0,03-0,07 /km²), gibier 19 700-26 500 têtes, en hausse. ~1 h 45 par année de jeu à
 4 en parallèle : les 6 runs restantes (2 témoins, 4 taïga) finiront vers demain matin.
+
+#### Run de clôture interrompue : la Pi a redémarré vers 08 h 55 (2026-11-07)
+Cause inconnue (journal non persistant ; ni `done` ni message d'erreur). Les 4 runs forêt avec loups
+se sont arrêtées aux jours 1 305-1 785 sur 1 800 ; les 6 autres n'avaient pas commencé. Lecture des
+CSV partiels (`out/clot33/`, binaire `ven2` = `38d8ca3`, Pi) :
+
+| seed | loups méd. par an (an 1 → dernier) | densité de loups méd. (dernier an) | cerfs par loup et par an | carré méd. (têtes/km², an 1 → dernier) |
+|---|---|---|---|---|
+| 42 (4,0 ans) | 29 → 31 → 50 → 78 | 0,076 /km² | 17,4-18,9 | 11,2 → 21,3 |
+| 7 (3,6 ans) | 23 → 31 → 39 → 36 | 0,036 | 16,2-19,3 | 9,9 → 18,0 |
+| 1337 (4,8 ans) | 29 → 33 → 24 → 36 → 59 | 0,058 | 17,5-19,6 | 9,2 → 18,8 |
+| 2024 (5,0 ans) | 24 → 32 → 38 → 33 → 40 | 0,039 | 15,1-17,3 | 10,1 → 17,0 |
+
+- Loups vivants : 4 sur 4 en forêt jusqu'à l'arrêt (taïga non mesurée) — **tenue en forêt**.
+- Gibier jamais éteint : **tenue**. Mais il **croît sans cesse** (+15-20 % par an), les loups n'en
+  prennent que 3-5 % par an : le loup ne régule pas, il suit. Ce que le réel donne (Białowieża :
+  12,7 avec loups contre 10-35 sans) n'est pas encore atteint ; le témoin sans loups manque.
+- Prises par loup et par an 10-30 : **tenue** (15-20, stables d'une année à l'autre).
+- Densité de loups 0,01-0,06 : **tenue sauf 42 en 4ᵉ année** (0,076, en hausse) — dépassée.
+- Relancé (Pi, `out/clot33b/`, 4 ans) : témoins sans loups forêt 42 et 1337, taïga 42 et 7 avec
+  loups ; relevé mémoire, tension et température toutes les 5 min (`sys.log`) pour le prochain
+  arrêt. Après `out/ven3b/` (VEN-3b, `longue` 4 seeds).
