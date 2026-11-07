@@ -1248,3 +1248,6 @@ Point d'étape (2026-11-07, 05 h 30 Paris, lu sur la Pi, **pas une conclusion**)
 avec loups en sont aux jours 870-1 210 sur 1 800 ; loups 31 à 46 (0,03-0,045 /km²), gibier
 16 000-21 600 têtes. Coût : ~50 min par année de jeu à 4 runs en parallèle ; fin de la file
 (10 runs) attendue vers 13 h-14 h. Lire `~/cairn/out/clot33/` sur la Pi quand `done` existe.
+Point d'étape (2026-11-07, 11 h Paris) : forêt avec loups aux jours 1 305-1 785 sur 1 800 ;
+loups 30 à 70 (0,03-0,07 /km²), gibier 19 700-26 500 têtes, en hausse. ~1 h 45 par année de jeu à
+4 en parallèle : les 6 runs restantes (2 témoins, 4 taïga) finiront vers demain matin.
