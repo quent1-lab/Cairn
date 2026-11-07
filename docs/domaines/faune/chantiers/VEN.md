@@ -218,3 +218,11 @@ Borne de vue seule (jamais d'odorat), contre `grp1c` ; `ven2` rappelé :
   avec.
 - Point 1 du débat : **les deux leviers comptent**, le vent le plus. La conclusion de VEN-2 tient,
   avec cette répartition.
+
+### Le vent en terrain ouvert (question de l'utilisateur, 2026-11-07)
+Sources (`../SOURCES.md` « Chasse en terrain ouvert et vent ») : rien de chiffré sur qui voit
+l'autre d'abord en terrain ouvert chez le loup ; le lion de Schaller ne choisit pas le vent ; un
+fort vent semblerait aider le chasseur (bruit, odeurs brouillées), non lu. **Aucun chiffre ne
+justifie de changer le modèle en terrain ouvert** : il reste tel quel. Piste distincte, à part :
+la poursuite en terrain découvert (le loup réel teste un troupeau qui l'a vu ; ici, une proie qui
+voit la meute détale de 2 km et la rencontre s'arrête).
