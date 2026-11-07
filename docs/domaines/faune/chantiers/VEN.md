@@ -263,3 +263,21 @@ Prédictions (`longue` tempéré 1 an, 4 seeds, Pi, contre `ven2`) :
   les filets) ; ici le pistage ne lit une piste qu'à 15 m. Le gibier de forêt est-il devenu
   introuvable pour les humains ? La `longue` sur 4 seeds le dira à l'échelle d'un an.
 - Suite : 319 verts, rouges `les_curieux…`, `un_territoire…`, `la_chasse_nourrit…`.
+
+### VEN-3b — mesure (`longue` tempéré 1 an, 4 seeds, Pi, `out/bin/ven3b/` = `4fb201c`, `out/ven3b/`)
+
+| seed | têtes chassées ven2 → ven3b | chemin des foyers (km/an) | foyer → départ (km) | morts | gibier en fin d'an |
+|---|---|---|---|---|---|
+| 42 | 396 → **67** (−83 %) | 441 → 133 | 12,4 → 4,1 | 0 → 1 | 427 → 616 |
+| 7 | 120 → 120 (identique) | 885 → 885 | 12,1 → 12,1 | 0 → 0 | 300 → 300 |
+| 1337 | 357 → **73** (−80 %) | 338 → 59 | 43,3 → 3,1 | 1 → 0 | 81 → 343 |
+| 2024 | 118 → 102 (−14 %) | 819 → 667 | 20,6 → 6,3 | 0 → 1 | 300 → 656 |
+
+- Baisse de 10 à 60 % sur 42 et 1337 : **réfutée par excès** (−80 à −83 %, sous les niveaux d'avant
+  VEN-2 : `grp1c` 226 et 239).
+- 7 identique : **tenue** (foyer en milieu ouvert). 2024 : −14 %, hors de ±5 % — une part de forêt.
+- Aucune mort de faim : la cueillette compense. **Voisin** : les foyers bougent 3 à 6 fois moins
+  (chemin 59-133 km/an au lieu de 338-441) — la chasse menait les déménagements.
+- Lecture : en forêt, le chasseur humain ne trouve presque plus de gibier ; ni le pistage (piste lue à
+  15 m) ni la quête ne compensent la vue perdue. Question de vision posée à l'utilisateur
+  (2026-11-07) : est-ce le bon sens, ou faut-il un pistage plus réaliste (chantier à part) ?
