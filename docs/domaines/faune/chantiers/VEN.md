@@ -107,3 +107,30 @@ perçue) : `en_foret_un_troupeau_ne_sent_que_la_menace_au_vent` (menace à 500 m
 `en_foret_une_meute_ne_sent_que_la_proie_au_vent` (proie à 300 m). Code : `fauna::perceives`,
 `sight_tiles`, `SCENT_CONE_COS` ; `weather::wind_toward` (l'écart du jour se tire une fois par
 tour). Suite : 319 verts, rouges connus `les_curieux…` et `un_territoire…` (inchangés).
+
+### VEN-2 — mesure (Pi, `out/bin/ven2/` = `38d8ca3`, `out/ven2/`, 2026-11-07)
+
+Grande scène boîte, forêt, j135, 1 an, 4 seeds. Témoin `grp1c` (`0473a2d`, Pi) → `ven2` :
+
+| seed | acq. fraîches | acq. essoufflées | attaques | prises | succès | loups j90/180/360 | têtes totales | carré fin (têtes/km²) |
+|---|---|---|---|---|---|---|---|---|
+| 42 | 126 → 2 602 | 281 → 49 | 407 → 2 651 | 42 → 544 | 10 → 21 % | 8,5/0/0 → 35/30/26 | 14 817 → 14 228 (−4,0 %) | 13,1 → 12,7 |
+| 7 | 273 → 2 961 | 57 → 9 | 330 → 2 970 | 30 → 474 | 9 → 16 % | 7,7/0/0 → 24/22/35 | 14 369 → 13 756 (−4,3 %) | 12,9 → 12,5 |
+| 1337 | 119 → 2 231 | 1 240 → 425 | 1 359 → 2 656 | 247 → 513 | 18 → 19 % | 22/10/7,6 → 37/29/23 | 11 409 → 11 150 (−2,3 %) | 10,2 → 10,1 |
+| 2024 | 411 → 2 781 | 37 → 15 | 448 → 2 796 | 24 → 443 | 5 → 16 % | 7,1/0/0 → 24/22/34 | 13 674 → 13 061 (−4,5 %) | 12,2 → 11,7 |
+
+Deux compteurs : Δ têtes = Σ flux à ±2 partout.
+
+- Acquisitions fraîches ×2 au moins : **tenue**, ×7 à ×23.
+- Succès par attaque dans 8-33 % : **tenu** (16-21 %) ; il **monte** sur 42, 7, 2024 (5-10 → 16-21 %),
+  contre la prédiction « inchangé » : une attaque sur une proie fraîche ne réussit pas moins ici,
+  et le partage frais/essoufflé a basculé. À relire : `attack_success` ne dépend que de la meute
+  et de l'espèce ; la hausse vient-elle de meutes plus grosses (plus de loups) ? Non vérifié.
+- Loups vivants à j180 : **tenue**, 4 seeds sur 4 (contre 1) ; 23 à 35 loups à l'an 1 sur
+  1 024 km², 0,02-0,03 /km² (réel : ≤ 0,05).
+- Têtes ≥ 70 % du témoin : **tenue** (95-98 %).
+- **Validation contre le réel, non visée** : ~440-540 prises par an pour ~25-35 loups, soit
+  ~15-20 cerfs par loup et par an — l'ordre de grandeur réel (~18, `CAP.md`), sans qu'aucune
+  constante n'ait été réglée vers lui.
+- `longue` 42 tempéré : gibier en fin d'an 427 têtes (`grp1c` 206, perturbé par l'abandon du
+  jour 60) ; prises humaines : attendre `out/longue4/` (4 seeds × 3 variantes).
