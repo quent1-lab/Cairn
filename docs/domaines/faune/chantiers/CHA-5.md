@@ -656,3 +656,42 @@ Réfutée si l'an 4 dépasse 0,95 ou tombe sous 0,6 sur une run, ou si les sens 
 Seuil de décision : P2 et P3 tenues sur 8/8 → B1 gardé, on passe à B2 (l'hiver).
 Ce que ce banc ne voit pas : l'équilibre (4 ans), les biomes sans saison (hors CAP), les humains.
 Départ tout adultes : le régime transitoire des premières années n'a pas la structure d'âge stable.
+
+### B1 — mesuré (Pi, `cap_nature` boîte 12 km, avec loups, sans humains, départ j135, 4 ans ; témoin `200bc7b`, variante `19f5a9b` ; `out/cha5/b1/`)
+
+Carré, médiane de l'année (têtes/km²), témoin → B1 :
+
+| biome | seed | an 1 | an 2 | an 3 | an 4 | an 4 B1 ÷ témoin | croissance ans 3-4, témoin → B1 |
+|---|---|---|---|---|---|---|---|
+| forêt | 42 | 11,4 → 11,5 | 14,6 → 14,1 | 17,8 → 15,8 | 21,8 → 17,2 | **0,79** | +22 % → +10 % |
+| forêt | 7 | 10,1 → 10,1 | 12,3 → 12,4 | 15,3 → 14,4 | 18,8 → 16,4 | **0,87** | +23 % → +15 % |
+| forêt | 1337 | 9,6 → 9,6 | 10,1 → 10,3 | 10,4 → 9,8 | 10,4 → 9,6 | **0,92** | +1 % → −3 % |
+| forêt | 2024 | 9,9 → 9,9 | 12,3 → 12,3 | 14,4 → 13,6 | 17,3 → 15,3 | **0,88** | +18 % → +12 % |
+| taïga | 42 | 5,9 → 5,9 | 6,8 → 6,8 | 8,0 → 7,9 | 10,1 → 8,5 | **0,84** | +22 % → +12 % |
+| taïga | 7 | 6,2 → 6,2 | 6,8 → 6,8 | 7,7 → 8,6 | 9,2 → 8,4 | **0,91** | +16 % → +12 % |
+| taïga | 1337 | 7,4 → 7,4 | 6,1 → 6,1 | 7,6 → 6,9 | 9,4 → 8,0 | **0,85** | +25 % → +15 % |
+| taïga | 2024 | 5,7 → 5,7 | 6,5 → 6,5 | 8,1 → 6,8 | 9,9 → 8,5 | **0,86** | +24 % → +15 % |
+
+Prises par loup et par an (ans 1-4), témoin → B1 : 14-21 → 14-22 là où les loups vivent ; taïga 1337 :
+loups éteints à l'an 2 dans les deux ; taïga 2024 : éteints à l'an 3 avec B1, ~1 loup dans le témoin.
+
+- **P1 tenue** (an 1 identique à ±1 %, 8/8).
+- **P2 tenue en sens sur 8/8, dans la bande 0,75-0,90 sur 6/8** : forêt 1337 (0,92) et taïga 7 (0,91)
+  juste au-dessus ; aucun seuil de réfutation atteint (> 0,95 ou < 0,6). Forêt 1337 : le témoin ne
+  croît plus (charge 0,23 constante) et 29 mailles sur 49 y poussent toute l'année (`cap_scene`),
+  où la maturité est continue : l'effet attendu y est plus faible. Taïga 7 : an 3 plus haut avec B1,
+  tirage des loups (règle 7).
+- **P3 tenue en sens sur 8/8** : la croissance des ans 3-4 baisse de 4 à 12 points (moyenne des deux
+  ans ; une année seule est bruitée, de +13 à −21 points en taïga).
+- **P4 tenue** là où les loups vivent.
+- Décision (seuil écrit) : 6/8 dans la bande et 8/8 dans le sens → **B1 gardé** ; l'écart à la bande
+  est expliqué par le régime (forêt 1337) et le tirage (taïga 7), pas par le mécanisme.
+
+**Ce que j'ai pu manquer** : le gibier croît **encore** de 10 à 15 % par an en forêt 42, 7, 2024 et
+en taïga (charge 0,24-0,32) : B1 ralentit, ne borne pas — attendu, ce n'était pas son rôle. Le départ
+tout adultes cache la structure d'âge stable : les ans 3-4 portent encore le transitoire. Les
+subadultes ne sont pas dans le CSV du banc (le compte des primipares n'est donc pas mesuré, seulement
+son effet sur les têtes) ; l'âge moyen de première mise bas ne se lit que dans les tests.
+Voisins non regardés : le champ (`field.rs`, mailles dormantes : même fonction, donc même effet,
+non mesuré) ; la chasse humaine (moins de gibier autour des bandes) — à voir à l'acceptation.
+Suite complète des tests (`19f5a9b`) : 320 verts, 2 rouges connus (`la_chasse_nourrit…`, `les_curieux…`).
