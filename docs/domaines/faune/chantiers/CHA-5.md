@@ -684,8 +684,9 @@ loups éteints à l'an 2 dans les deux ; taïga 2024 : éteints à l'an 3 avec B
 - **P3 tenue en sens sur 8/8** : la croissance des ans 3-4 baisse de 4 à 12 points (moyenne des deux
   ans ; une année seule est bruitée, de +13 à −21 points en taïga).
 - **P4 tenue** là où les loups vivent.
-- Décision (seuil écrit) : 6/8 dans la bande et 8/8 dans le sens → **B1 gardé** ; l'écart à la bande
-  est expliqué par le régime (forêt 1337) et le tirage (taïga 7), pas par le mécanisme.
+- Décision : le seuil écrit (P2 et P3 sur 8/8) **n'est pas atteint dans sa lettre** (P2 6/8 ; P3 sort
+  de sa bande sur forêt 42, −12 points). B1 gardé sur le sens 8/8 et les tests, décision prise après la
+  mesure et soumise à l'utilisateur (relevé par la contre-lecture, point 3).
 
 **Ce que j'ai pu manquer** : le gibier croît **encore** de 10 à 15 % par an en forêt 42, 7, 2024 et
 en taïga (charge 0,24-0,32) : B1 ralentit, ne borne pas — attendu, ce n'était pas son rôle. Le départ
@@ -695,3 +696,40 @@ son effet sur les têtes) ; l'âge moyen de première mise bas ne se lit que dan
 Voisins non regardés : le champ (`field.rs`, mailles dormantes : même fonction, donc même effet,
 non mesuré) ; la chasse humaine (moins de gibier autour des bandes) — à voir à l'acceptation.
 Suite complète des tests (`19f5a9b`) : 320 verts, 2 rouges connus (`la_chasse_nourrit…`, `les_curieux…`).
+
+**Décision de l'utilisateur (2026-11-08)** : B1 gardé ; contre-lecture par le contradicteur. **La
+neige est un chantier à part entière** (« il faut qu'elle soit bien faite et réaliste ») : B2 ne
+l'ajoute pas en passant.
+
+## Débat (2026-11-08, contre-lecture de B1, contradicteur Opus)
+
+1. **Les tests de λ ne distinguent pas « maturité selon c » d'un âge fixe de 2 ans** (λ = 1,142 à
+   c = 0,5 avec un âge fixe, dans la bande du test b). → **Retenu** : test ajouté,
+   `au_reverdissement_la_part_des_subadultes_qui_murissent_est_la_reserve` (vu échouer avec la
+   maturité forcée à 1 : 100 % mûris à c = 0,3). Et dans le banc, la satiété du carré reste à
+   0,82-0,98 (médiane 0,89-0,98) : c ≈ 1 au reverdissement, **le banc a mesuré l'année de retard,
+   pas la dépendance aux réserves** — elle ne se verra que quand c baissera (flore, hiver).
+2. **Maille sans saison : deux passages exponentiels** (jeune → subadulte à 1/an, puis → adulte à
+   c/an) : ~26 % d'adultes avant 1 an à c = 1, calculé. → **Retenu**, défaut par construction ; hors
+   du périmètre de CAP (mailles sans saison, chantier POU) mais présent en forêt 1337 (29/49 mailles).
+   Question de vision posée : le rut des cervidés suit la durée du jour, pas la pousse.
+3. **Seuil assoupli après la mesure** ; taïga 7 attribuée aux loups sans mesure, alors que la
+   densité occupée donne 0,84 à l'an 4. → **Retenu** : verdict corrigé ci-dessus ; taïga 7 : c'est
+   la statistique (médiane d'un carré ouvert), pas un tirage mesuré. Forêt 1337 : ce qui borne le
+   témoin à 10,4 n'est pas lu.
+4. **L'agrégat du champ n'est pas revalidé** (terme en c², part de subadultes). → **Mesuré,
+   écarté** : `champ_agregat` 2 ans seeds 1-4 après B1 (`out/cha5/b1/agregat.txt`) : forêt
+   +0,03 à +0,37 % et −0,16 à −1,01 % ; taïga 11 /km² +0,03 à +0,28 % ; taïga limitante −7 à −24 %
+   sur 7-9 têtes restantes, la discrétisation à l'extinction déjà connue (A0).
+5. **Cheptel domestiqué** (aurochs, renne ancrés) passé par la même fonction. → **Retenu comme
+   voisin** : la première mise bas d'une vache est vers 2 ans (à sourcer) ; à regarder à
+   l'acceptation (naissances du cheptel).
+6. **Un reverdissement sauté coûte deux passages** (jeunes et subadultes bloqués un an). → **Retenu** :
+   à instrumenter.
+7. **Horizon et départ tout adultes** : une fois la borne atteinte, B1 change la vitesse d'approche,
+   pas le niveau ; le rapport tendra vers 1. → **Retenu** : déjà écrit (« ralentit, ne borne pas ») ;
+   le 0,79-0,92 de l'an 4 est une vitesse, pas un niveau.
+8. **Instruments aveugles** : `adults_died` mêle subadultes et adultes, pas de colonne des subadultes,
+   ni c au reverdissement, ni primipares. → **Retenu** : commit d'observation seule avant la
+   prochaine étape mesurée. La mortalité des subadultes égale à celle des adultes reste un choix,
+   à sourcer (yearlings plus vulnérables l'hiver ?).

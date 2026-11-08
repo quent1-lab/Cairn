@@ -2917,6 +2917,21 @@ mod tests {
         assert!((1.10..=1.15).contains(&l), "λ de cerfs à moitié de réserves : {l:.3} (attendu 1,10-1,15)");
     }
 
+    /// CHA-5 B1, contre-lecture point 1 : au reverdissement, la part des
+    /// subadultes qui mûrissent **est** la réserve `c` — ce que les tests de λ
+    /// ne distinguaient pas d'un âge fixe de première mise bas.
+    #[test]
+    fn au_reverdissement_la_part_des_subadultes_qui_murissent_est_la_reserve() {
+        for c in [0.3f32, 0.6, 0.9] {
+            let mut herd = Herd::new(100.0, Species::Deer);
+            herd.subadults = 50.0;
+            herd.condition = c;
+            herd_life_tick(&mut herd, HERD_UPKEEP, Spring::GreenUp);
+            let part = 1.0 - herd.subadults / 50.0;
+            assert!((part - c).abs() < 0.005, "réserves {c} : {part:.3} des subadultes ont mûri");
+        }
+    }
+
     /// CHA-5 B1 : la deuxième année d'un troupeau d'adultes repus, seuls les
     /// adultes de départ mettent bas — pas les faons de l'an 1.
     #[test]
