@@ -437,3 +437,27 @@ des chantiers, qui ont commencé par la performance. Le gibier doit se borner pa
 processus ensemble — la flore, la chasse, les proies, la maladie, les saisons… le cycle de la vie
 et la chaîne alimentaire comme dans la nature réelle. » Pas de borne unique ni de plafond : un
 produit de processus réels (règle 10).
+
+## Coût — les troupeaux lisent le monde sans le charger (prédictions écrites avant, 2026-11-08)
+
+Lecture : un troupeau lit des tuiles à chaque tick — sa tuile (biome pour la vue, l'hiver, l'habitat),
+9 sondes de `best_pasture` (eau, biomasse), la tuile de la demande ; il écrit 5 tuiles (`graze`).
+Chaque lecture d'un chunk absent le **génère** (`World::tile` → `ensure_resident`) et en évince un
+autre. Or la valeur d'une tuile non résidente est connue sans le chunk : baseline pur (comme
+`compute_tile`, avec les coins d'humidité et le sel des sources, déjà en cache) plus son delta
+d'éviction s'il existe — c'est déjà ce que fait `springs_for` pour les sources (« matérialiser
+4 096 tuiles pour trouver 0,07 source ruinerait le LRU »). Et `graze` écrit
+`population / 5` tronqué : **0 pour un groupe de moins de 5 têtes**, soit presque tous les groupes
+sauvages depuis GRP-1b (2,7-3,3 têtes) — une écriture nulle qui charge et salit quand même le chunk.
+
+Changement (coût, une chose) : `World::peek_tile` rend la valeur exacte d'une tuile sans rendre
+son chunk résident ; les troupeaux lisent par elle ; `graze` n'écrit pas une consommation nulle.
+Les valeurs lues sont identiques ; ce qui change est **la résidence des chunks** (la repousse se
+met en pause pendant l'éviction, `world.rs`), donc la trajectoire n'est pas identique au bit.
+- **C1** : chunks régénérés par les troupeaux, profil de 30 jours seed 42 : 547 766 → < 5 %.
+- **C2** : débit sur ces 30 jours ×2,5 au moins (2,7-4,3 tps → ≥ 7-10).
+- **C3** (rien d'autre ne bouge) : banc boîte CAP sans humains (`cap_nature`, forêt, 1 an, 4 seeds),
+  têtes médianes de l'année et prises par loup dans ±5 % du témoin sur 4/4.
+- Test : `peek_tile` = `tile` sur un chunk jamais généré, un chunk résident modifié, un chunk évincé
+  avec delta ; et `peek_tile` ne rend pas le chunk résident.
+- Réfuterait : C1 tenu sans C2 (le coût est ailleurs : `worldgen.biome`, vent, menaces).
