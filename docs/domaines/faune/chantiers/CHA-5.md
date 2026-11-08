@@ -533,3 +533,12 @@ témoin `out/bin/champA/cap_nature` = `1aa37f2`, variante `out/bin/champC/` ; `o
   biomasse est uniforme (forêt), mais près des feux, des lisières et des cueillettes il ne les
   évite plus à 40 m ; le biome lu au centre du chunk décale les lisières de 64 m au plus ; le
   cheptel ancré, seul à brouter encore les tuiles, n'est pas dans ce banc.
+
+Suite des tests après `fddaa78` : 317 verts, 2 rouges déjà connus (`la_chasse_nourrit…`,
+`les_curieux…`) ; **`un_territoire_ne_porte_qu_une_poignee_de_predateurs` est redevenu vert**
+(rouge depuis qu'il attendait les combats entre meutes) — non expliqué, à lire avant de le compter
+comme acquis. Suite complète : 357 s (681 s avant).
+
+**Où en est CHA-5** (2026-11-08) : étape A (le champ) et le coût faits. Suivant (ordre validé) :
+ce qui borne le gibier — plusieurs processus ensemble (flore, chasse, prédation, maladie, saisons),
+puis la validation du champ sur 5 ans (8 runs, Pi).
