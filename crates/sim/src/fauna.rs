@@ -794,6 +794,9 @@ pub struct Herd {
     pub condition: f32,
     /// Jeunes de l'année, compris dans `population` (CAP 3.2).
     pub young: f32,
+    /// Subadultes : nés il y a au moins un an, pas encore reproducteurs,
+    /// compris dans `population` (CHA-5 B1).
+    pub subadults: f32,
     /// Naissances qui restent à venir dans la saison en cours (CAP 3.2).
     pub bearing: f32,
     /// Ticks qui restent dans la saison des naissances.
@@ -824,6 +827,7 @@ impl Herd {
             satiation: 1.0,
             condition: 1.0,
             young: 0.0,
+            subadults: 0.0,
             bearing: 0.0,
             bearing_ticks: 0,
             since_birth_season: u32::MAX,
@@ -1001,22 +1005,30 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
     let v = herd.species.vital();
     let year = cairn_core::DAYS_PER_YEAR as f32;
     let mut young = herd.young.clamp(0.0, herd.population);
+    let mut subadults = herd.subadults.clamp(0.0, herd.population - young);
     let mut continuous_born = 0.0;
-    let mut adults = herd.population - young;
+    let mut adults = herd.population - young - subadults;
     herd.since_birth_season = herd.since_birth_season.saturating_add(1);
     match spring {
         Spring::GreenUp if herd.since_birth_season >= BIRTH_INTERVAL_DAYS * cairn_core::TICKS_PER_DAY as u32 => {
             herd.since_birth_season = 0;
-            adults += young;
+            // Les subadultes mûrissent selon leurs réserves (CHA-5 B1) ; puis
+            // les jeunes de l'an passé deviennent subadultes : conçus au plus
+            // tôt à leur second automne, ils mettent bas à 2 ans au plus tôt.
+            let matured = subadults * c;
+            adults += matured;
+            subadults += young - matured;
             young = 0.0;
             herd.bearing = adults * v.births * c;
             herd.bearing_ticks = BIRTH_WINDOW_DAYS * cairn_core::TICKS_PER_DAY as u16;
         }
         Spring::Continuous => {
             let grown = young * DT_DAYS / year;
+            let matured = subadults * c * DT_DAYS / year;
             let born = adults * v.births * c * DT_DAYS / year;
             young += born - grown;
-            adults += grown;
+            subadults += grown - matured;
+            adults += matured;
             continuous_born = born;
         }
         Spring::GreenUp | Spring::None => {}
@@ -1029,14 +1041,19 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
         herd.bearing_ticks -= 1;
         flows.born += born;
     }
-    flows.adults_died = adults * v.adult_death / year * DT_DAYS;
-    flows.adults_starved = adults * starvation(c, HERD_STARVING_CONDITION) * DT_DAYS;
+    // Les subadultes meurent comme les adultes (choix, CHA-5 B1).
+    let adult_death = v.adult_death / year * DT_DAYS;
+    let adult_starve = starvation(c, HERD_STARVING_CONDITION) * DT_DAYS;
+    flows.adults_died = (adults + subadults) * adult_death;
+    flows.adults_starved = (adults + subadults) * adult_starve;
     flows.young_died = young * v.young_death / year * DT_DAYS;
     flows.young_starved = young * starvation(c, YOUNG_STARVING_CONDITION) * DT_DAYS;
-    adults -= flows.adults_died + flows.adults_starved;
+    adults -= adults * (adult_death + adult_starve);
+    subadults -= subadults * (adult_death + adult_starve);
     young -= flows.young_died + flows.young_starved;
     herd.young = young.max(0.0);
-    herd.population = adults.max(0.0) + herd.young;
+    herd.subadults = subadults.max(0.0);
+    herd.population = adults.max(0.0) + herd.subadults + herd.young;
     flows
 }
 
@@ -1682,6 +1699,7 @@ pub fn update_herds(
         if lone {
             let scale = HERD_MIN / herd.population;
             herd.young *= scale;
+            herd.subadults *= scale;
             herd.bearing *= scale;
             herd.population = HERD_MIN;
         }
@@ -1701,6 +1719,8 @@ pub fn update_herds(
             herd.population = n * (1.0 - f);
             daughter.young = herd.young * f;
             herd.young *= 1.0 - f;
+            daughter.subadults = herd.subadults * f;
+            herd.subadults *= 1.0 - f;
             daughter.bearing = herd.bearing * f;
             herd.bearing *= 1.0 - f;
             stats.herd_fission(id.0);
@@ -2414,6 +2434,7 @@ pub fn apply_kills(fauna: &mut hecs::World, kills: &[Kill]) {
             let left = (herd.population - kill.head).max(0.0);
             let share = if herd.population > 0.0 { left / herd.population } else { 0.0 };
             herd.young *= share;
+            herd.subadults *= share;
             herd.bearing *= share;
             herd.population = left;
         }
@@ -2863,6 +2884,58 @@ mod tests {
         herd_life_tick(&mut maigre, HERD_UPKEEP, Spring::GreenUp);
         let ratio = maigre.bearing / gras.bearing;
         assert!((ratio - 0.5).abs() < 0.02, "naissances à moitié de réserves : {ratio:.3} de celles d'un troupeau gras");
+    }
+
+    /// Croissance annuelle d'un troupeau de cerfs tenu à réserves `condition`
+    /// constantes (nourriture `food`), après 20 ans : le taux asymptotique.
+    fn lambda_asymptotique(condition: f32, food: f32) -> f32 {
+        let mut herd = Herd::new(100.0, Species::Deer);
+        herd.condition = condition;
+        let mut veille = herd.population;
+        for _ in 0..19 {
+            veille = herd.population;
+            live(&mut herd, 360, food, Some(0), |_, _| {});
+        }
+        herd.population / veille
+    }
+
+    /// CHA-5 B1 : un faon ne met pas bas avant 2 ans ; repu, il mûrit dès
+    /// que possible. λ attendu 1,278 (avant B1 : 1,375, les faons de l'an
+    /// passé mettaient bas à 1 an).
+    #[test]
+    fn repus_les_cerfs_croissent_au_rythme_d_une_premiere_mise_bas_a_deux_ans() {
+        let l = lambda_asymptotique(1.0, 1.0);
+        assert!((1.25..=1.30).contains(&l), "λ de cerfs repus : {l:.3} (attendu 1,25-1,30)");
+    }
+
+    /// CHA-5 B1 : à moitié de réserves, un subadulte sur deux mûrit chaque
+    /// année (première mise bas à 3 ans en moyenne, Rùm). λ attendu 1,124
+    /// (avant B1 : 1,173).
+    #[test]
+    fn a_moitie_de_reserves_la_maturite_recule() {
+        let l = lambda_asymptotique(0.5, HERD_UPKEEP);
+        assert!((1.10..=1.15).contains(&l), "λ de cerfs à moitié de réserves : {l:.3} (attendu 1,10-1,15)");
+    }
+
+    /// CHA-5 B1 : la deuxième année d'un troupeau d'adultes repus, seuls les
+    /// adultes de départ mettent bas — pas les faons de l'an 1.
+    #[test]
+    fn les_faons_de_l_an_passe_ne_mettent_pas_bas() {
+        let mut herd = Herd::new(100.0, Species::Deer);
+        live(&mut herd, 360, 1.0, Some(0), |_, _| {});
+        let adultes = herd.population - herd.young - herd.subadults;
+        let mut nes = 0.0;
+        for day in 0..360u64 {
+            for h in 0..24 {
+                let spring = if day == 0 && h == 0 { Spring::GreenUp } else { Spring::None };
+                nes += herd_life_tick(&mut herd, 1.0, spring).born;
+            }
+        }
+        assert!(
+            nes <= 0.45 * adultes * 1.01,
+            "an 2 : {nes:.1} naissances pour {adultes:.1} adultes de départ (au plus {:.1})",
+            0.45 * adultes
+        );
     }
 
     #[test]

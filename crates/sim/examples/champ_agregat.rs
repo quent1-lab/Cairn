@@ -48,6 +48,7 @@ fn merge(into: &mut Herd, o: &Herd) {
         into.condition = (into.condition * into.population + o.condition * o.population) / total;
     }
     into.young += o.young;
+    into.subadults += o.subadults;
     into.bearing += o.bearing;
     into.bearing_ticks = into.bearing_ticks.max(o.bearing_ticks);
     into.since_birth_season = into.since_birth_season.min(o.since_birth_season);
@@ -114,6 +115,7 @@ fn main() {
                             if rng.next_f32() < g.population / fauna::HERD_MIN {
                                 let k = fauna::HERD_MIN / g.population;
                                 g.young *= k;
+                                g.subadults *= k;
                                 g.bearing *= k;
                                 g.population = fauna::HERD_MIN;
                             } else {

@@ -559,8 +559,9 @@ mord pas encore, les loups retiennent ~16 %.
    gravide à 14 % à 2,5 ans, 71 % à 4,5 (Fuller, lu en entier). Mortalité des jeunes hors faim
    0,10 (choix) contre 19-35 % de faons morts avant 1 an à Rùm sans prédateurs (moyenne 28 %).
    Calculé (Leslie, recensement avant naissances) : modèle λ = 0,97 + 0,45 × 0,90 = **1,375** ;
-   mêmes taux avec une première mise bas à 2 ans et 28 % de faons morts : λ ≈ 1,17 ; à 3 ans :
-   λ ≈ 1,15 (réel sourcé : bison +14,5 %/an, λ 1,16 sans régulation). Le modèle croît **deux fois
+   mêmes taux avec une première mise bas à 2 ans et 28 % de faons morts : λ ≈ 1,20 ; à 3 ans :
+   λ ≈ 1,17 (réel sourcé : bison +14,5 %/an, λ 1,16 sans régulation). *(Corrigé le 2026-11-08 :
+   le premier calcul décalait l'âge d'un an et donnait 1,17 et 1,15.)* Le modèle croît **deux fois
    plus vite** que le réel avant toute borne : chaque processus de régulation a deux fois plus à
    retenir. Calculé, pas mesuré.
 2. **Faim : tout ou rien à la maille.** `graze` rend `min(demande, stock) / demande` : tant qu'il
@@ -613,3 +614,45 @@ et la forme de l'approche, la flore (5) seule touche au niveau.
 qui se souvient et la réponse fonctionnelle, la sélection des proies, la maladie). La variabilité
 du climat d'une année à l'autre attend le résultat des deux premiers et ira probablement dans un
 chantier à part.
+
+**Décision de l'utilisateur (2026-11-08)** : la maturité suit les réserves (pas un âge fixe), malgré
+la traduction réserves → probabilité non sourcée. Sources des âges : `../SOURCES.md`, section « Âges ».
+
+## B1 — la maturité suit les réserves (prédictions écrites avant, 2026-11-08, `main` 200bc7b)
+
+**Changement (un mécanisme)** : une troisième classe, les **subadultes** (nés il y a au moins un an,
+pas encore reproducteurs). Au reverdissement, dans cet ordre : les subadultes mûrissent avec la
+probabilité `c` (réserves du troupeau) — ceux qui ne mûrissent pas restent subadultes et retentent
+l'année suivante ; puis les jeunes de l'année deviennent subadultes ; puis la portée est
+`adultes × fécondité × c`. Une bête née au printemps n met donc bas au plus tôt au printemps n+2
+(conçue à ~1,4 an, à son second automne) : la porte « pas avant 2 ans » est physiologique (un faon
+ne conçoit pas à son premier automne ; bison : 1 gravide sur 21 de moins de 2 ans). En continu
+(maille sans saison) : un subadulte mûrit au taux `c` par an, au moins un an après sa naissance.
+Les subadultes meurent comme les adultes (mortalité de fond et seuil de faim de l'adulte).
+Prises, scission, fusion, agrégat du champ : à proportion des têtes, comme les jeunes.
+
+**Choix non sourcés** : la probabilité de mûrir vaut `c` (aucune constante nouvelle ; la même
+condition que la fécondité, d'où `c²` pour une primipare : la classe la plus sensible à la
+densité, ce que disent Rùm et Springer s10344-018-1251-5) ; la condition lue au reverdissement et
+non au rut (choix déjà fait en 3.2) ; mortalité des subadultes = adultes.
+
+**Attendu par construction** (modèle réduit à `c` fixe, recensement annuel) : λ à pleine condition
+1,375 → **1,278** ; à c = 0,8 : 1,294 → 1,216 ; à c = 0,65 : 1,233 → 1,170 ; à c = 0,5 : 1,173 →
+1,124. À c ≈ 0,5, la première mise bas tombe en moyenne à 3 ans (Rùm : 3, 4 à forte densité).
+
+**Tests rouges (visent la grandeur)** : (a) cerfs repus (food 1), λ asymptotique entre 1,25 et 1,30
+(aujourd'hui ~1,375) ; (b) à c = 0,5 tenue constante (food = entretien), λ entre 1,10 et 1,15
+(aujourd'hui ~1,17) ; (c) l'année 2 d'un troupeau d'adultes repus, les naissances ne dépassent pas
+0,45 × les adultes de départ survivants (les faons de l'an 1 ne mettent pas bas).
+
+**Banc** (impact) : `cap_nature` boîte, scène 12 km, forêt et taïga × seeds 42, 7, 1337, 2024, avec
+loups, sans humains, départ j135, **4 ans** (l'effet ne commence qu'au deuxième reverdissement,
+vers le jour 460) ; témoin `200bc7b`, variante B1 ; Pi.
+- **P1** an 1 : médiane du carré dans ±5 % du témoin (rien n'a encore changé), sauf tirage des loups ;
+- **P2** an 4 : médiane du carré variante ÷ témoin entre **0,75 et 0,90**, sur 8/8 ;
+- **P3** croissance annuelle du carré, ans 3-4 : plus basse de 4 à 10 points que le témoin, 8/8 ;
+- **P4** prises par loup et par an dans ±15 % du témoin (moins de proies, assez encore).
+Réfutée si l'an 4 dépasse 0,95 ou tombe sous 0,6 sur une run, ou si les sens divergent.
+Seuil de décision : P2 et P3 tenues sur 8/8 → B1 gardé, on passe à B2 (l'hiver).
+Ce que ce banc ne voit pas : l'équilibre (4 ans), les biomes sans saison (hors CAP), les humains.
+Départ tout adultes : le régime transitoire des premières années n'a pas la structure d'âge stable.

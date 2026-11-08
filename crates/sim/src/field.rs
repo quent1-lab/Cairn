@@ -118,6 +118,7 @@ pub fn merge_into(into: &mut Herd, o: &Herd) {
         into.condition = (into.condition * into.population + o.condition * o.population) / total;
     }
     into.young += o.young;
+    into.subadults += o.subadults;
     into.bearing += o.bearing;
     into.bearing_ticks = into.bearing_ticks.max(o.bearing_ticks);
     into.since_birth_season = into.since_birth_season.min(o.since_birth_season);
@@ -135,6 +136,7 @@ pub fn split(herd: &Herd) -> Vec<Herd> {
             let mut g = *herd;
             g.population *= f;
             g.young *= f;
+            g.subadults *= f;
             g.bearing *= f;
             g.home = None;
             g.flee_ticks = 0;
@@ -263,6 +265,7 @@ impl FaunaField {
                         if zone_rng(seed, zone, tick, i as u64 + 1).next_f32() < keep {
                             let k = HERD_MIN / h.population;
                             h.young *= k;
+                            h.subadults *= k;
                             h.bearing *= k;
                             h.population = HERD_MIN;
                         } else {
