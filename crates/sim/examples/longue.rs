@@ -104,7 +104,7 @@ fn main() {
     // CHA-5 : le bilan quotidien du gibier, et ce qu'en porte le pays autour
     // des humains (fourrage produit et demandé dans le périmètre de la faune).
     let mut fauna_log = std::fs::File::create(format!("{out}.faune.csv")).expect("bilan de la faune");
-    writeln!(fauna_log, "jour,tetes,troupeaux,predateurs,meutes,croit,predation,chasse,ote,dissous,abandonnes,immigres,predateurs_immigres,mailles_perimetre,production_kg,demande_kg,satiete,tetes_4km5,tetes_10km").unwrap();
+    writeln!(fauna_log, "jour,tetes,troupeaux,predateurs,meutes,croit,predation,chasse,ote,dissous,abandonnes,immigres,predateurs_immigres,mailles_perimetre,production_kg,demande_kg,satiete,tetes_4km5,tetes_10km,endormis,reveilles,tetes_dormantes,champ_cree,champ_croit").unwrap();
     let mut abandon_log = std::fs::File::create(format!("{out}.abandons.csv")).expect("journal des abandons");
     writeln!(abandon_log, "tick,ne,origine,tetes,humain_km,humain_en_clan,foyer_km").unwrap();
     let mut seen_nights = 0usize;
@@ -438,7 +438,7 @@ fn main() {
             }
             writeln!(
                 fauna_log,
-                "{day},{heads:.1},{herds},{predators:.1},{packs},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.1},{:.1},{},{production:.0},{demand:.0},{:.3},{near45:.0},{near10:.0}",
+                "{day},{heads:.1},{herds},{predators:.1},{packs},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.1},{:.1},{},{production:.0},{demand:.0},{:.3},{near45:.0},{near10:.0},{:.2},{:.2},{:.1},{:.1},{:.2}",
                 flows.growth,
                 flows.predation,
                 flows.hunted,
@@ -449,6 +449,11 @@ fn main() {
                 flows.predators_immigrated,
                 perimeter.len(),
                 if weight > 0.0 { sat / weight } else { 0.0 },
+                flows.slept,
+                flows.woke,
+                sim.fauna_field.dormant_heads(),
+                sim.fauna_field.flows.created,
+                sim.fauna_field.flows.grown,
             )
             .unwrap();
         }

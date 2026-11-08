@@ -1029,3 +1029,25 @@ il manque le lynx, l'ours, la prédation des nouveau-nés, et la sélection des 
 loup), la maladie, et le **niveau du fourrage accessible** (non sourcé, capacité 55 /km²). Question
 pour l'utilisateur au réveil : l'ordre suivant (proposition : sélection des proies par le loup et
 prédateurs des faons ; puis NEI).
+
+## Validation du champ sur 5 ans — prédictions (écrites avant, 2026-11-08, nuit)
+
+Instrument (observation seule) : `longue` écrit dans `<out>.faune.csv` les têtes endormies et
+réveillées du jour, les têtes dormantes, et les têtes créées et la croissance cumulées du champ.
+Essai (dev, seed 42 tempéré, 21 jours, `fafa2c5` + instrument) : **les deux bilans ferment** —
+vivants : Δ têtes = croît − ôté − dissous − endormis + réveillés à 0,1 tête par jour ; dormants =
+créées + croissance du champ + endormies − réveillées à 0,1 tête près.
+
+Régime : `longue` 5 ans, seeds 42, 7, 1337, 2024 × tempéré et froid, départ j135, une bande, Pi,
+binaire de `main` (B1 + B1b + instrument). Témoin du début de CHA-5 : `longue-instr` (f255a73, avant
+le champ), ans 3-5 : 100-300 têtes près du camp sur 5 runs sur 8.
+- **V1** bilan des vivants : écart cumulé ≤ 1 % des flux sur 5 ans, 8/8 ;
+- **V2** bilan des dormants : idem, 8/8 ;
+- **V3** gibier perçu : têtes à 10 km du point de départ, médiane de l'an 5 ≥ 1 000 (≥ 3 /km²) sur
+  8/8, et ≤ 16 000 (~50 /km², trois fois la boîte forêt de B1b à l'an 4) ;
+- **V4** les humains : aucune extinction de plus que le témoin ; têtes chassées par an au-dessus du
+  témoin là où la chasse manquait ;
+- **V5** coût : 5 ans en moins de ~4 h par run sur la Pi (4 en parallèle).
+Réfutée si un bilan s'écarte de plus de 1 % ou si le gibier perçu tombe sous 1 000 têtes sur une run.
+Ce que ce banc ne voit pas : l'équilibre (le gibier n'est pas borné), deux foyers, plus de 5 ans, le
+rodage (DEP).
