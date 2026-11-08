@@ -172,6 +172,12 @@ struct ChunkStats {
 }
 
 impl World {
+    /// Tailles des caches (observation de la mémoire) : chunks résidents,
+    /// deltas d'éviction, sources, repousses, coins d'humidité, sol.
+    pub fn cache_lens(&self) -> [usize; 6] {
+        [self.chunks.len(), self.deltas.len(), self.springs.len(), self.last_regrowth.len(), self.humidity_cache.len(), self.ground_cache.len()]
+    }
+
     pub fn new(seed: WorldSeed, capacity: usize) -> Self {
         Self::with_config(seed, capacity, WorldGenConfig::default())
     }

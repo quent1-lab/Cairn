@@ -1067,3 +1067,10 @@ pas le problème : 12-45 tps, 0,2 h pour ~1,6 an (V5 tenue sur le temps). La **m
   scissions et fusions (milliers par jour). À profiler (chantier PERF) : la machine de déploiement a
   2,9 Go.
 Relancé (2026-11-09, 00 h 38) avec le plafond à 2 500 Mo, 3 runs en parallèle, pour lire V1-V3.
+Relevé mémoire (dev, `longue` 42 tempéré, 240 jours, `cache_lens` + troupeaux + pistes + champ, tous
+les 30 jours, `out/cha5/mem/mem.err`) : la RSS suit les **chunks résidents** (4 769 → 13 980 ;
+338 → 1 115 Mo, ~75-80 Ko par chunk) ; les autres caches restent petits (sol 78 000 entrées,
+humidité 83 000, sources 25 000 : quelques Mo ; pistes 31 000-47 000 points ; 2 400-3 000 troupeaux ;
+deltas d'éviction 0 tant que le cache n'est pas plein). Avant le plafond, le champ ne fait donc pas
+croître la mémoire par lui-même ; la croissance **après** le plafond (vue sur la Pi) n'est pas
+couverte par ce relevé — suspect : les deltas d'éviction, qui n'apparaissent qu'avec le cache plein.

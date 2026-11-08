@@ -389,6 +389,10 @@ fn main() {
 
         {
             let flows = std::mem::take(&mut sim.fauna_flows);
+            if day % 30 == 0 {
+                let trail_pts: usize = sim.herd_trails.values().map(|t| t.len()).sum();
+                eprintln!("MEM jour {day} rss {} monde {:?} faune {} pistes {}/{} champ {:?} paturages {}", rss_kb / 1000, sim.world.cache_lens(), sim.fauna.len(), sim.herd_trails.len(), trail_pts, sim.fauna_field.len(), sim.rangeland.len());
+            }
             for a in std::mem::take(&mut sim.abandons) {
                 writeln!(
                     abandon_log,
