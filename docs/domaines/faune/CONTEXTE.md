@@ -25,3 +25,4 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   (proposition acceptée telle quelle).
 - 2026-11-08 : CAP 3.3 et VEN clos ; VEN-3c abandonné. Ordre validé : champ de CHA-5, chasse sans faim, BAN, D13 à deux foyers, orphelins, MOR-5c3, MOR-4c, SRV-2, PERF, puis VIA. Consigne : finir plus de chantiers qu'on n'en ouvre.
 - 2026-11-08 : CHA-5, le champ par maille (`chantiers/CHA-5.md`) : mailles dormantes sans loups, meutes inchangées à l'étape A, immigration de gibier retirée dans la même étape, maille jamais vue rejouée depuis le jour 0, renne dormant immobile. Attention au coût.
+- 2026-11-08 (soir) : ordre CHA-5 — coût (troupeaux à l'échelle de la maille), puis ce qui borne le gibier, puis validation 5 ans. Le gibier se borne par plusieurs processus ensemble (flore, chasse, prédation, maladie, saisons : la chaîne alimentaire réelle), jamais par un plafond.

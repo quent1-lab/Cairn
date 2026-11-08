@@ -429,3 +429,11 @@ Réalisme de la densité (SOURCES.md) : cerf en forêt ~10 /km² en moyenne sans
 localement (Highlands) ; 12,7 avec loups (Białowieża). Le modèle à l'an 4 (CAP 3.3) : 17-21 avec
 loups, 19-26 sans, **toujours en croissance** (capacité de fourrage 55). Le champ hérite de ce
 défaut de CAP (pas de régulation en 5 ans) et le rend visible autour des humains.
+
+**Décision de l'utilisateur (2026-11-08, soir)** : ordre validé — (1) coût : les troupeaux lisent
+le monde à l'échelle de la maille de 2 km ; (2) ce qui borne le gibier ; (3) validation du champ
+sur 5 ans. Sur le bornage : « on revient toujours sur le bornage du gibier depuis quasiment le début
+des chantiers, qui ont commencé par la performance. Le gibier doit se borner par plusieurs
+processus ensemble — la flore, la chasse, les proies, la maladie, les saisons… le cycle de la vie
+et la chaîne alimentaire comme dans la nature réelle. » Pas de borne unique ni de plafond : un
+produit de processus réels (règle 10).
