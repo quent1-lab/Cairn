@@ -1273,3 +1273,32 @@ CSV partiels (`out/clot33/`, binaire `ven2` = `38d8ca3`, Pi) :
 - Relancé (Pi, `out/clot33b/`, 4 ans) : témoins sans loups forêt 42 et 1337, taïga 42 et 7 avec
   loups ; relevé mémoire, tension et température toutes les 5 min (`sys.log`) pour le prochain
   arrêt. Après `out/ven3b/` (VEN-3b, `longue` 4 seeds).
+
+#### Run de clôture complétée (Pi, `out/clot33b/`, 4 ans, binaire `ven2` = `38d8ca3`, finie le 2026-11-08)
+Témoins sans loups (forêt 42, 1337) et taïga avec loups (42, 7). Taïga 1337 et 2024 non lancées.
+Carré, médiane de l'année (têtes/km²), avec loups → sans loups :
+
+| an | forêt 42 | forêt 1337 |
+|---|---|---|
+| 1 | 11,2 → 11,7 | 9,2 → 9,4 |
+| 2 | 14,1 → 15,3 | 11,1 → 11,8 |
+| 3 | 17,4 → 19,9 | 13,3 → 15,0 |
+| 4 | 21,3 → 26,0 (82 %) | 16,1 → 19,2 (84 %) |
+
+Taïga avec loups : loups méd. 23 → 34 (42) et 23 → 44 (7) à l'an 4 ; 14-18 cerfs par loup et par an ;
+carré 6,6 → 10,7 et 8,2 → 13,3.
+
+**Verdict des prédictions** (6 runs avec loups, 2 témoins) :
+- Loups vivants à la fin sur ≥ 4 runs : **tenue**, 6 sur 6 (forêt 4, taïga 2).
+- Gibier jamais éteint : **tenue**.
+- Médiane du gibier avec loups entre 20 et 100 % du témoin : **tenue** (82-84 % à l'an 4).
+- Prises par loup et par an entre 10 et 30 : **tenue** (14-20, stables d'une année à l'autre).
+- Densité de loups 0,01-0,06 /km² : **tenue sauf forêt 42 à l'an 4** (0,076, en hausse).
+
+**Ce que la run ne montre pas** : un équilibre. Avec ou sans loups, le gibier croît de 20-30 % par an
+pendant 4-5 ans (charge du pâturage 0,21 → 0,33) ; les loups le retiennent de ~16 % sans le borner.
+La borne, s'il y en a une, viendra du fourrage (3.1-3.2), au-delà de l'horizon mesurable ici
+(~2 h de Pi par année de jeu à cette densité). Réel : Białowieża, cerf 12,7 /km² avec loups contre
+10-35 sans — le modèle à l'an 4 est dans la fourchette sans loups, au-dessus avec.
+Le relevé système (`sys.log`) s'est arrêté à 18 h 12 le 2026-11-07 (boucle morte), sans arrêt de la
+Pi ; à refaire autrement si besoin.
