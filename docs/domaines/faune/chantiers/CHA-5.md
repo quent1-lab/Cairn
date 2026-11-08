@@ -413,3 +413,19 @@ n'est que ×2 sur le débit, pas ×4** : les mailles ne s'endorment qu'au double
 la bande qui se déplace garde vivante une couronne de 4 à 8 km. Projection, à confirmer : le gibier
 monte de 11 à ~26 /km² en 4 ans (CAP) ; à 8 km, ~6 000 troupeaux, ~1,7 tps ici, ~4 tps sur la Pi,
 ~35 min de Pi par année de jeu ; 8 runs de 5 ans, 4 en parallèle : une nuit.
+
+### Où passe le temps (profil, `longue` seed 42 tempéré, 30 jours, bord 8 km, `1aa37f2`, machine de dev ; `out/cha5/champA/prof42.log`)
+
+Troupeaux 1 054 → 2 995, têtes 3 651 → 12 120 en 30 jours ; 2,7-4,3 tps.
+- Phase des troupeaux **74 %** du temps (145 s sur 197) ; exécution des humains 16 %.
+- Dans les troupeaux : **pâture 80 s** (`best_pasture`, lecture des tuiles), broutage des tuiles 24 s,
+  satiété 21 s (lecture du biome de la tuile pour la demande), fuite 1 s.
+- **547 766 chunks régénérés par les troupeaux en 720 ticks, soit ~760 par tick** : le cache de
+  16 384 chunks de 128 m ne tient pas les ~12 000 que couvre l'aire de 8 km plus le reste. Le coût
+  n'est pas la logique d'un troupeau, c'est le monde qu'il lit à l'échelle de la tuile (2 m).
+- Les têtes montent de ×3,3 en 30 jours : réveils le long des déplacements, et naissances.
+
+Réalisme de la densité (SOURCES.md) : cerf en forêt ~10 /km² en moyenne sans loups, 20-30
+localement (Highlands) ; 12,7 avec loups (Białowieża). Le modèle à l'an 4 (CAP 3.3) : 17-21 avec
+loups, 19-26 sans, **toujours en croissance** (capacité de fourrage 55). Le champ hérite de ce
+défaut de CAP (pas de régulation en 5 ans) et le rend visible autour des humains.
