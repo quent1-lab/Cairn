@@ -891,3 +891,11 @@ Née de B1b (troupeaux posés à la mi-mai sans gestation : une cohorte perdue).
   enfants, ni mémoire des lieux, ni technique, ni clan, ni foi : aucun passé.
 Aujourd'hui, le départ n'est donc ni une genèse ni une continuité : chaque système a son choix.
 Réponse de l'utilisateur attendue.
+
+**Décision de l'utilisateur (2026-11-08)** : la nature commence par un **rodage** (le monde vit N années
+par ses propres lois avant le premier jour observé) ; les humains sont **une bande qui arrive** (passé
+de personnes, rien du lieu) — « ça rouvre des chantiers, mais c'est nécessaire à ce stade ». Ordre :
+finir ce qui borne le gibier (flore, faim progressive), puis un chantier « départ du monde » ; B1b
+gardé, les écarts des premières années mis sur le compte de l'état initial. Contre-lecture demandée
+sur l'ensemble. Non tranché : ce que la bande sait en arrivant (rien, ou le savoir-faire d'un peuple
+de chasseurs-cueilleurs).
