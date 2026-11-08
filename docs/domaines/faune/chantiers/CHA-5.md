@@ -542,3 +542,69 @@ comme acquis. Suite complète : 357 s (681 s avant).
 **Où en est CHA-5** (2026-11-08) : étape A (le champ) et le coût faits. Suivant (ordre validé) :
 ce qui borne le gibier — plusieurs processus ensemble (flore, chasse, prédation, maladie, saisons),
 puis la validation du champ sur 5 ans (8 runs, Pi).
+
+## Ce qui borne le gibier — lecture (2026-11-08, `main` 20dbad8, proposition à valider)
+
+Référence : la réalité sourcée (`../SOURCES.md`) ; règle 10, aucun plafond. Lu : `herd_life_tick`,
+`herd_condition_step`, `Species::vital`, `Rangeland` (`stock`, `graze`, `grow_one_day`),
+`apply_kills`, `climate.rs`, `weather.rs`. Point de départ mesuré (clôture de CAP 3.3) : avec ou
+sans loups, +20-30 % par an pendant 4-5 ans, charge du pâturage 0,21 → 0,33 ; le fourrage ne
+mord pas encore, les loups retiennent ~16 %.
+
+**Ce que le code fait, processus par processus, contre le réel :**
+
+1. **Démographie à pleine condition (amont de tout le reste).** Au reverdissement, les jeunes de
+   l'an passé passent adultes **puis** la portée est calculée sur tous les adultes : un cerf met
+   bas à 1 an. Réel : première mise bas du cerf à 2-4 ans (Rùm, plus tard à forte densité), bison
+   gravide à 14 % à 2,5 ans, 71 % à 4,5 (Fuller, lu en entier). Mortalité des jeunes hors faim
+   0,10 (choix) contre 19-35 % de faons morts avant 1 an à Rùm sans prédateurs (moyenne 28 %).
+   Calculé (Leslie, recensement avant naissances) : modèle λ = 0,97 + 0,45 × 0,90 = **1,375** ;
+   mêmes taux avec une première mise bas à 2 ans et 28 % de faons morts : λ ≈ 1,17 ; à 3 ans :
+   λ ≈ 1,15 (réel sourcé : bison +14,5 %/an, λ 1,16 sans régulation). Le modèle croît **deux fois
+   plus vite** que le réel avant toute borne : chaque processus de régulation a deux fois plus à
+   retenir. Calculé, pas mesuré.
+2. **Faim : tout ou rien à la maille.** `graze` rend `min(demande, stock) / demande` : tant qu'il
+   reste un kilo sur pied dans la maille de 4 km², chaque bête trouve sa ration entière. Réel :
+   l'ingestion par heure baisse avec la biomasse par m² (taille de bouchée, temps de recherche —
+   réponse fonctionnelle de l'herbivore, physique de la bouche et du temps ; à sourcer). Sans
+   elle, la densité-dépendance n'arrive qu'à la maille vide, d'un coup.
+3. **Hiver bénin.** Pas de neige dans le monde (`grep` : aucune) ; l'hiver ne fait qu'arrêter la
+   pousse, et le stock d'été décroît sur 300 jours. Entretien constant toute l'année. Réel : la
+   neige cache le fourrage (creusement surtout sous 20 cm, accès bloqué au-delà de ~50 cm pour le
+   renne, sourcé) et coûte à la marche ; les morts de faons de Rùm se concentrent de janvier à mars.
+4. **Toutes les années sont la même année.** `Climate::seasonal_offset` ne dépend que de la phase
+   de l'année ; la météo (`weather.rs`) ne touche ni `Pasture` (en cache, pur) ni la saison. Réel :
+   les hivers durs font les crises (Svalbard −78 % un hiver de pluie sur neige ; wapiti de
+   Yellowstone −42 % en 1988-89, jusqu'à 25 % de mortalité un hiver sévère).
+5. **La flore ne garde pas la mémoire du broutage.** `grow_one_day` ajoute la même pousse quel que
+   soit ce qui reste sur pied : une maille rasée repousse comme une maille intacte l'année
+   suivante. Réel : la repousse dépend de ce qui reste (réserves des plantes, jeunes pousses
+   abroutis, lichen à 5 mm/an, sourcé) ; c'est le retard qui fait les dépassements et les
+   effondrements. Sans lui, pas de rétroaction différée.
+6. **Les prédateurs prennent au hasard des âges.** `apply_kills` ôte les jeunes à proportion des
+   têtes. Réel : le loup prend surtout faons, vieux et affaiblis (à sourcer pour Białowieża) ; la
+   condition de la proie ne joue pas. Et le loup est le seul prédateur : ni lynx, ni ours, ni
+   prédation des nouveau-nés (renard, aigle, sanglier). Białowieża : le loup seul prélève
+   0,57-1,05 cerf /km²/an, 9-13 % de la densité ; le modèle prélève un nombre voisin en absolu
+   (15-20 par loup à 0,04-0,07 loup /km²), 3-5 % d'une densité plus haute.
+7. **Aucune maladie de la faune.** Le module `disease` (exposition, virulence, clairance) ne
+   touche que les humains. Réel : parasites dont la charge suit la densité et la condition ;
+   épizooties. Peu de chiffres à attendre.
+8. **Pas de sénescence.** 3 %/an à tout âge : espérance de vie adulte ~33 ans (réel 15-20).
+   Second ordre devant 1.
+
+**Proposition d'ordre** (amont d'abord, un changement mesuré à la fois, banc boîte `cap_nature`
+forêt et taïga, 4 seeds, 2-4 ans, jugé sur la pente et la médiane annuelle, règle 8) :
+- **(1) les âges** : maturité, mortalité des jeunes ; demande de sources au `sourceur` (âge de
+  première mise bas du cerf et du renne, survie des faons par cause, sénescence) ;
+- **(2)+(3)+(4) l'hiver** : la neige (accès et coût) et une variabilité d'une année à l'autre du
+  climat — trois changements séparés, mais un même chantier ;
+- **(5) la flore qui se souvient** et **(2) la réponse fonctionnelle** ;
+- **(6) la sélection des proies** par âge et condition ;
+- **(7) la maladie** en dernier, faute de chiffres.
+Aucune prédiction chiffrée avant la validation de l'ordre.
+
+**Ce que j'ai pu manquer** : le facteur d'habitat (`habitat_factor`) qui rabote la satiété hors de
+la niche — non relu ; les fractions de fourrage non sourcées restent l'écart de niveau le plus gros
+(capacité ×2-5 en forêt), et aucun des processus ci-dessus ne le corrige : ils changent la vitesse
+et la forme de l'approche, la flore (5) seule touche au niveau.
