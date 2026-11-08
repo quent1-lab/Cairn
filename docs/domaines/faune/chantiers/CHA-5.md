@@ -964,3 +964,38 @@ est plate parce que naissances ≈ prédation + dissous ; ce qui fixe son niveau
 **Décision de l'utilisateur (2026-11-08, soir)** : plan validé — deux tests manquants (hémisphère sud,
 fusion des gestations), puis B2 la flore qui se souvient du broutage, B3 la faim progressive, puis la
 validation 5 ans. « Je te laisse la main cette nuit. »
+
+## B2 — la flore qui se souvient : lecture des sources (2026-11-08, nuit)
+
+Code (`Rangeland::stock`, `grow_one_day`) : `stock(j+1) = stock(j) × e^(−1/300) + pousse du jour`, la
+pousse ne dépendant que du biome et du jour — aucune mémoire du broutage. Sources (`../SOURCES.md`,
+« Repousse après broutage ») :
+- **Herbe** : à broutage modéré, la repousse **compense** (Serengeti ~60 % du mangé remplacé dans
+  l'année ; Konza-Kruger : aucune relation entre intensité 10-60 % et production). Le seuil de
+  surpâturage n'est pas chiffré. **Pas d'écart démontré** avec la production fixe du modèle aux
+  charges mesurées (0,2-0,4).
+- **Rameaux en forêt** : production des arbustes peu touchée (Isle Royale 0,4 contre 0,3 Mg/ha/an,
+  non significatif) ; ce qui change sur des décennies, c'est la **strate des jeunes arbres** (sapin
+  24 → 2 Mg/ha ; régénération impossible au-delà de 4 à 20 cerfs /km² selon les sites). Mécanisme lent
+  et structurel (la forêt elle-même), non chiffré en fourrage.
+- **Lichen** : la seule mémoire **forte et chiffrée** — croissance logistique, ~11 %/an à faible
+  biomasse, rendement maximal ~175 kg/ha/an vers 2 600-2 800 kg/ha, climax ~7 000 kg/ha en ~100 ans ;
+  Saint-Matthew : 6-12 % de la biomasse témoin des décennies après. Vérifié par calcul : une
+  logistique r = 0,1 /an, K = 7 000 kg/ha donne un rendement maximal de rK/4 = 175 kg/ha/an à K/2 :
+  les trois chiffres de Kumpula sont cohérents entre eux.
+
+**Conclusion** : pour le **cerf en forêt** (la boîte de référence de CAP), les sources ne montrent
+**pas** de mémoire de la flore aux charges du modèle ; B2 n'y bornerait rien, et le fourrage
+accessible non sourcé (55 cerfs /km² de capacité) reste l'écart de niveau. La mémoire réelle est
+celle du **lichen** (renne, taïga et toundra, fourrage d'hiver) et, sur des décennies, de la
+régénération forestière.
+
+**Proposition B2 (à valider, aucun code)** : un compartiment **lichen** dans les mailles de taïga et de
+toundra — biomasse sur pied qui croît en logistique (r = 0,1 /an, K = 7 000 kg/ha, sourcés), broutée
+**l'hiver** par le renne (la pousse d'herbe reste l'été) : manger le lichen, c'est manger ce qui
+produit. Ce qu'il faut décider : (1) part du lichen dans la ration d'hiver du renne (non sourcée
+ici) ; (2) part de la maille couverte de forêt à lichens ; (3) son lien avec la neige (accès au
+lichen sous la neige, chantier NEI) — ce qui plaide pour faire B2-lichen **avec ou après NEI**.
+La régénération forestière (décennies) relève d'un chantier flore à part.
+**Je ne l'implémente pas cette nuit** : trois choix de modèle sans source, et un lien avec la neige
+dont l'utilisateur a fait un chantier. Je passe à B3 (la faim progressive).
