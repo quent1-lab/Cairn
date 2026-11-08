@@ -977,13 +977,38 @@ pub fn herd_condition_step(condition: f32, food: f32) -> f32 {
 /// banc réduit `cap_demo`.
 /// Ce qu'un tick de vie a fait aux têtes d'un troupeau (observation : la
 /// simulation l'ignore, les bancs le cumulent — contre-lecture du jalon 3.1-3.2).
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct LifeFlows {
     pub born: f32,
     pub adults_died: f32,
     pub adults_starved: f32,
     pub young_died: f32,
     pub young_starved: f32,
+    /// Subadultes devenus adultes (CHA-5 B1).
+    pub matured: f32,
+    /// Naissances à venir des seules primipares (`matured × fécondité × c`).
+    pub primiparous: f32,
+    /// Têtes qui ont vu un reverdissement ouvrir leur saison, et ces têtes
+    /// pondérées par leurs réserves (moyenne de `c` au reverdissement).
+    pub greenup_heads: f32,
+    pub greenup_condition: f32,
+    /// Têtes dont le reverdissement a été refusé par `BIRTH_INTERVAL_DAYS`.
+    pub skipped_heads: f32,
+}
+
+impl LifeFlows {
+    pub fn add(&mut self, o: &LifeFlows) {
+        self.born += o.born;
+        self.adults_died += o.adults_died;
+        self.adults_starved += o.adults_starved;
+        self.young_died += o.young_died;
+        self.young_starved += o.young_starved;
+        self.matured += o.matured;
+        self.primiparous += o.primiparous;
+        self.greenup_heads += o.greenup_heads;
+        self.greenup_condition += o.greenup_condition;
+        self.skipped_heads += o.skipped_heads;
+    }
 }
 
 /// Mortalité de faim, par jour, à la condition `c` pour un seuil `threshold`.
@@ -1008,6 +1033,7 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
     let mut subadults = herd.subadults.clamp(0.0, herd.population - young);
     let mut continuous_born = 0.0;
     let mut adults = herd.population - young - subadults;
+    let mut seen = LifeFlows::default();
     herd.since_birth_season = herd.since_birth_season.saturating_add(1);
     match spring {
         Spring::GreenUp if herd.since_birth_season >= BIRTH_INTERVAL_DAYS * cairn_core::TICKS_PER_DAY as u32 => {
@@ -1020,6 +1046,10 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
             subadults += young - matured;
             young = 0.0;
             herd.bearing = adults * v.births * c;
+            seen.matured = matured;
+            seen.primiparous = matured * v.births * c;
+            seen.greenup_heads = herd.population;
+            seen.greenup_condition = herd.population * c;
             herd.bearing_ticks = BIRTH_WINDOW_DAYS * cairn_core::TICKS_PER_DAY as u16;
         }
         Spring::Continuous => {
@@ -1030,10 +1060,13 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
             subadults += grown - matured;
             adults += matured;
             continuous_born = born;
+            seen.matured = matured;
+            seen.primiparous = matured * v.births * c * DT_DAYS / year;
         }
-        Spring::GreenUp | Spring::None => {}
+        Spring::GreenUp => seen.skipped_heads = herd.population,
+        Spring::None => {}
     }
-    let mut flows = LifeFlows { born: continuous_born, ..LifeFlows::default() };
+    let mut flows = LifeFlows { born: continuous_born, ..seen };
     if herd.bearing_ticks > 0 {
         let born = herd.bearing / f32::from(herd.bearing_ticks);
         young += born;
@@ -1431,7 +1464,7 @@ pub fn update_herds(
     stats: &mut FaunaStats,
     range: &mut Rangeland,
     fence: Option<(&[(f64, f64)], f64)>,
-) -> (Vec<hecs::Entity>, Vec<Fission>) {
+) -> (Vec<hecs::Entity>, Vec<Fission>, LifeFlows) {
     // Sans la feature, `stats` est un type vide : le paramètre ne coûte rien et
     // évite une seconde signature.
     let _ = &stats;
@@ -1440,6 +1473,7 @@ pub fn update_herds(
     let air = crate::weather::wind_offset(seed, time.tick / cairn_core::TICKS_PER_DAY);
     let mut doomed = Vec::new();
     let mut fissions = Vec::new();
+    let mut life = LifeFlows::default();
     #[cfg(feature = "profile")]
     let mut prof = [0u64; 4];
 
@@ -1687,7 +1721,7 @@ pub fn update_herds(
         // — Démographie : la nourriture remplit ou vide les réserves, les
         //   réserves commandent (CAP 3.1a), la saison ouvre les naissances
         //   (CAP 3.2). —
-        let _ = herd_life_tick(herd, herd.satiation, spring);
+        life.add(&herd_life_tick(herd, herd.satiation, spring));
         // Sous une bête (GRP-1c) : la mortalité continue a ôté une fraction de
         // tête, mais une bête vit ou meurt entière. Elle reste une bête avec
         // la probabilité de ce qu'il en reste, sinon elle meurt : l'espérance
@@ -1737,7 +1771,7 @@ pub fn update_herds(
     for (acc, ns) in HERD_PROF.iter().zip(prof) {
         acc.fetch_add(ns, std::sync::atomic::Ordering::Relaxed);
     }
-    (doomed, fissions)
+    (doomed, fissions, life)
 }
 
 /// Chronométrage interne de [`update_herds`] (M2-faune), sous `profile` :
@@ -2467,6 +2501,8 @@ pub struct FaunaFlows {
     pub predators_immigrated: f64,
     /// Ce que font les meutes affamées (CAP 3.3, piste n° 1).
     pub hunt: HuntFlows,
+    /// Ce que la démographie des troupeaux vivants a fait (CHA-5 B1).
+    pub life: LifeFlows,
 }
 
 /// Les heures de faim des meutes, en meute-ticks (CAP 3.3, observation

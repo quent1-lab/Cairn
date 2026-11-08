@@ -111,7 +111,7 @@ fn main() {
         csv,
         "seed,biome,day,season,heads,herds,predators,packs,sq_heads,sq_density,sq_load,sq_satiation,\
          occ_zones,occ_density,growth,predation,dissolved,pack_condition,pack_meat_days,pack_young,pack_share,pack_local,\
-         hungry,roaming,held,acq_fresh,acq_winded,attacks,kills"
+         hungry,roaming,held,acq_fresh,acq_winded,attacks,kills,young,subadults,condition,matured,primiparous,greenup_heads,greenup_c,skipped_heads"
     )
     .unwrap();
 
@@ -201,10 +201,15 @@ fn main() {
                 let mut sq_heads = 0.0f32;
                 let mut sq_demand = 0.0f32;
                 let mut sq_sat = 0.0f32;
+                // Structure d'âge et réserves (CHA-5 B1, observation seule).
+                let (mut all_young, mut all_sub, mut all_cond) = (0.0f32, 0.0f32, 0.0f32);
                 let mut occ: BTreeMap<(i64, i64), f32> = BTreeMap::new();
                 for (_, (h, p)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
                     heads += h.population;
                     herds += 1;
+                    all_young += h.young;
+                    all_sub += h.subadults;
+                    all_cond += h.condition * h.population;
                     *occ.entry(fauna::range_zone((p.x, p.y))).or_insert(0.0) += h.population;
                     if in_square((p.x, p.y)) {
                         sq_heads += h.population;
@@ -253,7 +258,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1}",
                     day + 1,
                     occ.len(),
                     f.growth,
@@ -265,7 +270,15 @@ fn main() {
                     f.hunt.acquired_fresh,
                     f.hunt.acquired_winded,
                     f.hunt.attacks,
-                    f.hunt.kills
+                    f.hunt.kills,
+                    all_young,
+                    all_sub,
+                    if heads > 0.0 { all_cond / heads } else { 0.0 },
+                    f.life.matured,
+                    f.life.primiparous,
+                    f.life.greenup_heads,
+                    if f.life.greenup_heads > 0.0 { f.life.greenup_condition / f.life.greenup_heads } else { f32::NAN },
+                    f.life.skipped_heads
                 )
                 .unwrap();
                 csv.flush().unwrap();

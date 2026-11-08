@@ -1684,7 +1684,7 @@ impl Sim {
         let heads_before = self.fauna_census().0;
         // Les positions humaines seules (pas les meutes) : c'est la présence
         // d'un observateur qui décide de la finesse, pas celle d'un prédateur.
-        let (dead_herds, fissions) = fauna::update_herds(
+        let (dead_herds, fissions, life) = fauna::update_herds(
             &mut self.fauna,
             &mut self.world,
             &self.climate,
@@ -1702,6 +1702,7 @@ impl Sim {
         // troupeaux condamnés sortent avec eux.
         let born = self.fauna_census().0 + fissions.iter().map(|f| f.2.population).sum::<f32>() - heads_before;
         self.fauna_flows.growth += f64::from(born);
+        self.fauna_flows.life.add(&life);
         for &entity in &dead_herds {
             if let Ok(h) = self.fauna.get::<&Herd>(entity) {
                 self.fauna_flows.dissolved += f64::from(h.population);

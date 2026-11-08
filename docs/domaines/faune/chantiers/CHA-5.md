@@ -733,3 +733,8 @@ l'ajoute pas en passant.
    ni c au reverdissement, ni primipares. → **Retenu** : commit d'observation seule avant la
    prochaine étape mesurée. La mortalité des subadultes égale à celle des adultes reste un choix,
    à sourcer (yearlings plus vulnérables l'hiver ?).
+
+**Décision de l'utilisateur (2026-11-08)** : B1 validé sur ce verdict ; la saison des naissances des
+cervidés suit la durée du jour, pas la pousse (corrige aussi le point 2) ; ordre : instruments
+(observation seule), puis la saison par la durée du jour, puis la flore qui se souvient, puis la
+réponse fonctionnelle. La neige : chantier à part.
