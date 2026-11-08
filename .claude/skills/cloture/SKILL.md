@@ -25,6 +25,9 @@ description: Reboucher un jalon ou clore un chantier de Cairn — les traces du 
 - `git push -q origin main` ; les branches `exp/*` restent locales sauf demande.
 
 ## Fin de chantier
+- **Lancer l'agent `documentaliste`** (Sonnet) avec les codes clos, leurs fichiers et la plage de
+  commits : il met en cohérence le domaine, `docs/CODE.md` et `docs/carte.html`. Relire son rendu
+  (`git diff`), trancher ce qu'il signale, commiter (`docs:`).
 - Republier la carte lisible : `docs/carte.html` → Artifact, URL
   https://claude.ai/artifact/DrkwRMxW6arnfgaXbsePAi (passer `url` depuis une autre session).
 - Mémoire : seulement ce qui n'est pas dans le dépôt (préférence, retour de méthode).

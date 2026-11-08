@@ -16,6 +16,7 @@ Simulateur d'évolution culturelle et technologique **émergente** : monde infin
     1. **`sourceur`** (Sonnet) : un chiffre réel, son unité, sa population, son lien, sans interprétation. Il va dans `SOURCES.md`.
     2. **`contradicteur`** (Opus) : débat sur un chantier — conteste les conclusions, propose d'autres explications et des axes d'amélioration, à partir des seuls fichiers. À la fin d'un jalon mesuré, après deux réfutations de suite, ou avant une question de vision (skill `debat`, deux tours au plus).
     3. **`chercheur`** (Haiku) : « où est X » quand cela balaierait beaucoup de fichiers.
+    4. **`documentaliste`** (Sonnet ; décision de l'utilisateur, 2026-11-08) : **à chaque fin de chantier**, met en cohérence les traces du domaine, `docs/CODE.md` et la page lisible `docs/carte.html`, en recopiant les fichiers du chantier (aucun fait créé, aucun code, aucun commit). Je relis son rendu, je commite et je republie la page (règle 9).
     Jamais pour lire du code à diagnostiquer (les bugs de ce projet sont dans les détails), écrire du code de simulation, lancer un banc (2 vCPU, risque de manque de mémoire) ni décider. Ce qu'ils rendent va dans les fichiers du domaine ; seule la conclusion entre dans la réponse.
   - **Fin de chantier** : tout l'état étant écrit dans les fichiers, proposer `/clear`.
 
