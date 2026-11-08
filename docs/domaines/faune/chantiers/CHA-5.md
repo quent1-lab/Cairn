@@ -899,3 +899,56 @@ finir ce qui borne le gibier (flore, faim progressive), puis un chantier « dép
 gardé, les écarts des premières années mis sur le compte de l'état initial. Contre-lecture demandée
 sur l'ensemble. Non tranché : ce que la bande sait en arrivant (rien, ou le savoir-faire d'un peuple
 de chasseurs-cueilleurs).
+
+## Débat (2026-11-08, contre-lecture de B1b et du départ du monde, contradicteur Opus)
+
+Mesures gratuites faites sur les CSV de `out/cha5/b1b/` (têtes **totales**, pas la médiane du carré) :
+
+| boîte | têtes après la 1ʳᵉ / 2ᵉ / 3ᵉ impulsion de naissances, B1 | B1b | B1b ÷ B1 à la 3ᵉ | reverdissements refusés sous B1 (têtes, 4 ans) |
+|---|---|---|---|---|
+| forêt 7 | 2 020 / 2 309 / 2 652 | 2 037 / 2 395 / 2 867 | 1,08 | 1 109 |
+| forêt 2024 | 1 997 / 2 221 / 2 513 | 2 014 / 2 352 / 2 792 | 1,11 | 1 679 |
+| taïga 42 | 1 985 / 2 314 / 2 603 | 1 994 / 2 305 / 2 736 | 1,05 | 1 279 |
+| taïga 7 | 1 927 / 2 091 / 2 231 | 1 993 / 2 256 / 2 683 | 1,20 | 2 421 |
+| taïga 1337 | 1 048 / 1 131 / 1 345 | 1 023 / 1 188 / 1 450 | 1,08 | 393 |
+| taïga 2024 | 1 892 / 2 035 / 2 375 | 1 993 / 2 251 / 2 725 | 1,15 | 2 556 |
+
+Forêt 42 et 1337 (mode continu sous B1, pas d'impulsion) : têtes à l'an 4, B1b ÷ B1 = 0,77 et 0,71 ;
+croissance nette des ans 2-4 sous B1b plus basse en forêt 42 (528/457/557 contre 579/601/653).
+
+1. **« Q2-Q3 réfutées par l'état initial » n'est qu'à moitié vrai.** → **Retenu, lecture corrigée** :
+   dans les boîtes à saison, **aucune cohorte n'est perdue** (après la 1ʳᵉ impulsion, B1 et B1b sont à
+   ±5 %) ; B1 naissait vers les jours 260-355 du départ, B1b vers 380-420. Le déficit des têtes à
+   l'an 4 vient de **la phase** : B1 a vu 4 impulsions dans l'horizon, B1b 3. L'état initial ne pèse
+   que dans les boîtes sans saison, où B1 faisait naître dès le jour 0, mêlé au retrait du mode continu.
+2. **Q1 (+4 à +12 %) non expliqué.** → **Retenu, mesuré** : à phase égale, B1b est **plus haut de 5 à
+   20 %** dans les boîtes à saison, et l'écart suit à peu près les reverdissements refusés sous B1
+   (taïga 7 : 2 421 têtes refusées, +20 % ; taïga 1337 : 393, +8 % — rang imparfait). Lecture : sous B1,
+   une fusion prenait le `since_birth_season` le plus petit et privait de saison la part qui ne l'avait
+   pas eue ; sous B1b, le calendrier est commun (même hémisphère), rien n'est refusé. **Défaut de B1
+   corrigé par B1b**, pas un effet propre de la photopériode. Et la médiane du carré trompait : sur les
+   têtes totales à l'an 4, B1b est **plus bas** (0,85-0,98) par la phase.
+3. **Forêt 1337, « probablement les loups ».** → **Retenu, non expliqué** : croissance nette moins
+   prédation positive (+90 à +130 par an sous B1b) pour des têtes totales plates (1 067 → 1 059) : il
+   manque un flux (dissous, sortie du monde suivi ?). À lire au bilan avant toute affirmation.
+4. **Cas limites.** Q4 vraie par construction → c'est un test (`les_cerfs_mettent_bas_…`), plus un
+   critère de banc. La latitude ne joue que par l'hémisphère : le rut tombe le même jour de 30° à 70° N,
+   alors que le réel met bas plus tard au nord (Loe : Norvège contre France ; à sourcer en jours) →
+   **retenu** (limite écrite). Pas de test de l'hémisphère sud ni de la fusion de `pregnant`/`since_rut`
+   → **retenu**, à ajouter. Les mailles du champ rejouées depuis le jour 0 ont leurs ruts d'avant le
+   départ, les troupeaux de `populate` non : **deux états initiaux coexistent** → retenu pour le chantier
+   « départ du monde ».
+5. **Rodage** : tant que le gibier n'a pas de borne, choisir N règle une densité ; un couple loups-cerfs
+   peut sortir effondré ou à une phase de cycle tirée ; rodage de quelle étendue (le champ dormant n'a
+   pas de loups, la boîte rodée en a) ; coût et invalidation à chaque commit. → **Retenu** pour le
+   chantier « départ du monde » : critère écrit d'avance, N et 2N donnent le même minimum et la même
+   médiane sur 4 seeds ; même étendue et mêmes lois que le monde observé.
+6. **La bande qui arrive** : immunité acquise (`Illness::founder`) qui suppose les maladies du lieu ;
+   adultes seuls (l'artefact de B1b chez les humains) ; date d'arrivée qui pèse. → **Retenu** pour le
+   chantier : enfants, grossesses, parenté ; immunité des maladies **portées**, pas de celles du lieu ;
+   date affichée et variée.
+7. **L'ordre** : chaque banc des étapes suivantes garde l'artefact de l'an 1. → **Retenu** : les bancs
+   suivants se jugent **à phase égale** (après le même nombre d'impulsions) et sur la croissance entre
+   impulsions (règle 8), têtes totales à côté de la médiane du carré. Proposition à l'utilisateur :
+   poser d'ici là les troupeaux avec la structure d'âge stable de leurs propres lois (non retenue sans
+   son accord : c'est déjà un morceau du départ du monde).
