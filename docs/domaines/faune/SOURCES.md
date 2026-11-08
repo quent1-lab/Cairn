@@ -196,3 +196,22 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - Île Saint-Matthew : lichen à 10 % de l'île Hall (non pâturée) 22 ans après l'effondrement des rennes (Klein 1987) ; 6 % en 1985, ~12 % ensuite (Klein & Shulski 2009, AMBIO)
 - Lichen, broutage simulé (Danell et al. 2006) : repousse 62 g/m² en 4 mois si le haut des thalles reste, 3 g/m² s'il ne reste que le bas · [SLU](https://research.slu.se/en/publications/effect-of-simulated-reindeer-grazing-on-the-re-growth-capacity-of/)
 - Non trouvé : ANPP de l'année suivante selon la part retirée ; seuil de surpâturage chiffré ; années de récupération d'une prairie ; part de rameaux broutés qui tue l'arbuste ; biomasse de broutilles selon la densité de cerfs.
+
+## Réponse fonctionnelle des herbivores (CHA-5 B3, 2026-11-08, `sourceur` ; tout de seconde main)
+- Wilmshurst et al. 2000 (Proc. R. Soc. B, table 1, lue via une transcription) : réponse de type II,
+  taux maximal Rmax (g/min) et biomasse d'herbe à mi-maximum b (g/m²), **à l'échelle de la parcelle** :
+  gazelle de Thomson 20 kg 6,42 / 16,6 ; cerf mulet 42 kg 2,22 / 1,97 ; cerf de Virginie 45 kg 9,17 /
+  3,03 ; cerf axis 53 kg 8,42 / 2,27 ; renne 70 kg 6,37 / 31,7 ; caribou 104 kg 16,3 / 7,82 ; wapiti
+  (1 an) 170 kg 31,2 / 160,4 ; bison (1 an) 180 kg 54,8 / 99,2 ; wapiti 266 kg 47,4 / 71,2 ; vache
+  548 kg 74,6 / 24,6 ; vache 750 kg 129,5 / 688,6 ; topi, bubale, gnou b 8,5-10,6 · [SlideShare](https://www.slideshare.net/slideshow/wilmshurst-et-al-2000/49813321)
+- Wapiti (Wilmshurst, Fryxell & Hudson 1995, Behav. Ecol. 6:209) : ingestion décélérante (type II) ;
+  préfère des parcelles de ~1 200 kg/ha
+- Spalinger & Hobbs 1992 (Am. Nat. 140:325) : la forme vient de la concurrence entre prélèvement et
+  mastication (extraits sans paramètres) ; brouteurs : ingestion maximale ∝ masse^0,76 (Shipley &
+  Spalinger 1992) ; orignal ~6 bouchées/min (Kielland & Osborne 1998)
+- Caribou des bois, lichen arboricole : 0,85 à 4,54 g MS/min de la plus basse à la plus haute biomasse
+  (Rominger & Robbins 1996, extrait) ; renne captif, lichen à volonté : 15,7 g MS/kg/j (médiane)
+- Bovins : 10,0 h de pâturage par jour (vaches laitières), 8,9 h (génisses) ; le temps augmente quand
+  l'herbe est rase, plafond non trouvé
+- Non trouvé : b du cerf élaphe ; ingestion selon la densité de rameaux ; plafond de temps de pâturage
+  des herbivores sauvages ; lichen sous la neige.

@@ -999,3 +999,33 @@ lichen sous la neige, chantier NEI) — ce qui plaide pour faire B2-lichen **ave
 La régénération forestière (décennies) relève d'un chantier flore à part.
 **Je ne l'implémente pas cette nuit** : trois choix de modèle sans source, et un lien avec la neige
 dont l'utilisateur a fait un chantier. Je passe à B3 (la faim progressive).
+
+## B3 — la faim progressive : lecture des sources (2026-11-08, nuit)
+
+Sources : `../SOURCES.md`, « Réponse fonctionnelle des herbivores ». Ce qu'elles mesurent est le taux
+d'ingestion **instantané sur une parcelle** (g/min selon g/m² de la parcelle), pas l'ingestion
+quotidienne selon la biomasse **moyenne** d'une maille de 4 km². Deux traductions manquent : la
+répartition du fourrage dans la maille (les bêtes choisissent leurs parcelles : le wapiti vise
+~1 200 kg/ha) et le temps de pâturage qu'elles allongent quand l'herbe est rase (bovins 9-10 h/j,
+plafond non trouvé). Ordres de grandeur, calculés : le stock de la maille sans broutage vaut, en
+forêt tempérée, 60 g/m²/an × 300/360 ≈ 50 g/m² ; avec b = 2-3 g/m² (cervidés de 42-53 kg),
+l'ingestion instantanée y vaut 94-96 % du maximum et ne tombe à moitié qu'à 2-3 g/m² : **pour le
+cerf, la marche « ration entière puis rien » du modèle est proche du type II à cette échelle**. Pour
+le bison, le wapiti adulte et le renne (b = 32-160 g/m²), appliquer b à la moyenne de la maille
+donnerait 24-60 % de la ration **sans broutage** : une erreur d'échelle (b de parcelle sur moyenne de
+paysage), pas un résultat.
+
+**Conclusion** : B3 ne bornerait pas le cerf en forêt (b trop petit devant le stock) ; pour les grands
+brouteurs, la traduction parcelle → maille et le temps de pâturage sont à modéliser avant (mécanisme :
+distribution des parcelles dans la maille et budget de temps). **Pas de code cette nuit** : aucune
+traduction sourcée, et l'effet sur la boîte de référence (cerf, forêt) serait nul par construction.
+
+## Ce que B2 et B3 disent ensemble (2026-11-08, nuit)
+
+Les sources trouvées ne donnent, **pour le cerf en forêt**, ni mémoire de la flore aux charges du
+modèle, ni faim progressive au-dessus de quelques g/m². Ce qui reste comme bornes réelles du cerf :
+la neige et l'hiver (NEI), la prédation (Sinclair : sous 150 kg, les ongulés sont bornés par le haut ;
+il manque le lynx, l'ours, la prédation des nouveau-nés, et la sélection des proies faibles par le
+loup), la maladie, et le **niveau du fourrage accessible** (non sourcé, capacité 55 /km²). Question
+pour l'utilisateur au réveil : l'ordre suivant (proposition : sélection des proies par le loup et
+prédateurs des faons ; puis NEI).
