@@ -608,3 +608,8 @@ Aucune prédiction chiffrée avant la validation de l'ordre.
 la niche — non relu ; les fractions de fourrage non sourcées restent l'écart de niveau le plus gros
 (capacité ×2-5 en forêt), et aucun des processus ci-dessus ne le corrige : ils changent la vitesse
 et la forme de l'approche, la flore (5) seule touche au niveau.
+
+**Décision de l'utilisateur (2026-11-08)** : ordre accepté (les âges d'abord, puis l'hiver, la flore
+qui se souvient et la réponse fonctionnelle, la sélection des proies, la maladie). La variabilité
+du climat d'une année à l'autre attend le résultat des deux premiers et ira probablement dans un
+chantier à part.
