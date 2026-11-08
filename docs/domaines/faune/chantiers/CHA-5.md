@@ -877,3 +877,17 @@ correction de réalisme (sources), le banc vérifie qu'il ne déplace rien d'ina
 toute comparaison qui change le calendrier ; les deux réfutations de suite (Q2, Q3) appellent une
 contre-lecture (règle) ; l'écart de Q1 (+4 à +12 %) n'est pas expliqué ; la scène à humains n'est pas
 mesurée (le cheptel domestiqué, les naissances que voient les chasseurs).
+
+## Question de vision : comment le monde commence (posée par l'utilisateur, 2026-11-08)
+
+Née de B1b (troupeaux posés à la mi-mai sans gestation : une cohorte perdue). Lu dans le code :
+- **Faune** : posée sans passé — adultes seuls, réserves pleines, ni jeunes, ni subadultes, ni
+  gestation (`spawn_heads`, `Herd::new`) ; 25 têtes par site ; 4 meutes de 5 ; une maille jamais vue
+  du champ naît au jour 0 à 11 têtes /km², puis est rejouée.
+- **Flore** : posée **avec** un passé — le fourrage sur pied d'une maille est une année de pousse
+  rejouée **sans broutage** (`fresh_stock`) ; la biomasse des tuiles sort du worldgen.
+- **Humains** (`spawn_agent`) : mélange — âges adultes tirés, immunité acquise (`Illness::founder`),
+  savoir-faire à moitié de leur plafond (`Skills::founder`) : un passé supposé ; mais ni parents, ni
+  enfants, ni mémoire des lieux, ni technique, ni clan, ni foi : aucun passé.
+Aujourd'hui, le départ n'est donc ni une genèse ni une continuité : chaque système a son choix.
+Réponse de l'utilisateur attendue.
