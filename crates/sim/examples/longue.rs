@@ -54,6 +54,8 @@ fn main() {
     let out = args.next().unwrap_or_else(|| format!("out/longue_{scene}_{seed}.csv"));
     let horizon_days: Option<u64> =
         args.next().and_then(|s| s.parse::<u64>().ok()).filter(|&y| y > 0).map(|y| y * 360);
+    // Diagnostic (profil court) : un horizon en jours, prioritaire.
+    let horizon_days = std::env::var("HORIZON_JOURS").ok().and_then(|v| v.parse::<u64>().ok()).or(horizon_days);
     // Options (2026-10-18, demande de l'utilisateur : deux foyers de départ plus
     // ou moins proches, plus d'humains) : agents par foyer, distance du second
     // foyer en km (0 : un seul), plafond mémoire en Mo.
@@ -64,6 +66,11 @@ fn main() {
     // Même scène que `acceptation`.
     let n_agents = agents_arg.unwrap_or(scenario::reference_agents(cold));
     let mut sim = Sim::new(WorldSeed(seed), scenario::REFERENCE_CAPACITY);
+    // Diagnostic de coût (CHA-5) : le rayon du bord de la faune, en km.
+    if let Some(km) = std::env::var("FAUNE_KM").ok().and_then(|v| v.parse::<f64>().ok()) {
+        sim.fauna_reach = km_to_tiles(km);
+        println!("# bord de la faune : {km} km (FAUNE_KM)");
+    }
     scenario::start_on_day(&mut sim, start_day);
     let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
     let mut homes = vec![home];
@@ -397,7 +404,7 @@ fn main() {
                 .unwrap();
             }
             let humans: Vec<(f64, f64)> = sim.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).collect();
-            let r = cairn_sim::fauna::FAUNA_PERIMETER_TILES;
+            let r = sim.fauna_reach;
             let side = cairn_sim::fauna::RANGE_ZONE_TILES;
             let mut perimeter: BTreeSet<(i64, i64)> = BTreeSet::new();
             for h in &humans {
@@ -744,7 +751,13 @@ fn main() {
     );
     // Où passe le temps, par phase (sous la feature `profile`).
     #[cfg(feature = "profile")]
-    print!("{}", sim.prof.report());
+    {
+        print!("{}", sim.prof.report());
+        // Dans la phase des troupeaux : fuite, pâture, broutage, satiété (ms),
+        // et les chunks qu'ils font régénérer.
+        let h: Vec<u64> = cairn_sim::fauna::HERD_PROF.iter().map(|a| a.load(std::sync::atomic::Ordering::Relaxed) / 1_000_000).collect();
+        println!("troupeaux (ms) : fuite {} · pâture {} · broutage {} · satiété {} ; chunks régénérés par eux {:?}", h[0], h[1], h[2], h[3], sim.prof.counts.get("4d regen"));
+    }
     let mut log = std::fs::File::create(format!("{out}.morts.csv")).expect("journal des morts lentes");
     writeln!(log, "jour,age,km_source_connue,km_source_reelle,km_camp,jours_depuis_levee,en_marche,cause,activite,tache,soif,faim,froid,sante,h_depuis_gorgee,porteur,stock_clan,km_troupeau,fourrage_tuile").unwrap();
     for (r, extra) in &thirst_log {

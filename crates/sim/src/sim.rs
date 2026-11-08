@@ -414,10 +414,18 @@ pub struct Sim {
     /// Production de fourrage des mailles de pâturage (cache pur du worldgen,
     /// voir `fauna::Rangeland`).
     pub rangeland: crate::fauna::Rangeland,
-    /// Le monde est-il **ouvert** aux flux de faune ? L'immigration de gibier
-    /// et de prédateurs (`fauna::daily_immigration`), le bord qui retient le
-    /// gibier autour des humains (`fauna::FAUNA_PERIMETER_TILES`) et le retrait
-    /// des troupeaux qu'ils ont abandonnés (`fauna::FAUNA_ABANDON_TILES`). Vrai
+    /// Le gibier hors de vue, maille par maille (CHA-5, `crate::field`).
+    pub fauna_field: crate::field::FaunaField,
+    /// Rayon du bord de la faune, en tuiles (`fauna::FAUNA_PERIMETER_TILES`
+    /// par défaut) : les mailles se réveillent en deçà de ce rayon plus une
+    /// demi-diagonale de maille, s'endorment au-delà du double. Réglage de
+    /// coût (CHA-5), à mesurer avant de le changer.
+    pub fauna_reach: f64,
+    /// Le monde est-il **ouvert** aux flux de faune ? Le champ de gibier
+    /// (`crate::field` : les mailles s'endorment loin des humains et se
+    /// réveillent quand ils approchent), l'immigration des prédateurs, et le
+    /// bord qui retient le gibier autour des humains
+    /// (`fauna_reach`). Vrai
     /// par défaut (le monde est censé être habité) ; les scènes de test qui veulent isoler une mécanique de
     /// toute interférence de faune le mettent à faux explicitement — voir
     /// `sim::tests::scenario_setup`. Ce n'est plus déduit indirectement
@@ -578,6 +586,8 @@ impl Sim {
             prof: Profiler::default(),
             fauna_stats: Default::default(),
             rangeland: Default::default(),
+            fauna_field: crate::field::FaunaField::default(),
+            fauna_reach: crate::fauna::FAUNA_PERIMETER_TILES,
             allow_fauna_immigration: true,
             fauna_flows: Default::default(),
             fauna_box: None,
@@ -742,6 +752,87 @@ impl Sim {
         self.fauna.spawn((id, Position { x, y }, herd));
         self.herd_births.insert(id.0, (self.time.tick, 0));
         id
+    }
+
+    /// La passe quotidienne du champ de gibier (CHA-5, `crate::field`) :
+    /// 1. les mailles vivantes dont le centre est au-delà de
+    ///    `field::sleep_radius` de tout humain s'endorment, avec leurs troupeaux
+    ///    sauvages et leur fourrage ;
+    /// 2. un troupeau sauvage égaré dans une maille non vivante la réveille si
+    ///    elle est en deçà de ce rayon, sinon il y est déposé ;
+    /// 3. les mailles dont le centre est à moins de `field::wake_radius` d'un
+    ///    humain se réveillent : leurs comptes redeviennent des troupeaux.
+    /// Le cheptel ancré à un foyer n'est jamais endormi.
+    fn field_pass(&mut self, humans: &[(f64, f64)], seed: WorldSeed, time: SimTime) {
+        use crate::field::{sleep_radius, wake_radius, zone_center, zones_near};
+        let today = time.tick / TICKS_PER_DAY;
+        let sleep_r2 = sleep_radius(self.fauna_reach).powi(2);
+        let mut wake = zones_near(humans, wake_radius(self.fauna_reach));
+        let sleeping: BTreeSet<(i64, i64)> = self
+            .fauna_field
+            .live_zones()
+            .filter(|&&z| fauna::nearest_human_d2(zone_center(z), humans) > sleep_r2)
+            .copied()
+            .collect();
+        // Les troupeaux sauvages hors des mailles qui restent vivantes, par maille.
+        let mut leaving: BTreeMap<(i64, i64), Vec<(hecs::Entity, Herd)>> = BTreeMap::new();
+        for (e, (h, p)) in self.fauna.query::<(&Herd, &Position)>().iter() {
+            if h.anchor.is_some() {
+                continue;
+            }
+            let z = fauna::range_zone((p.x, p.y));
+            if sleeping.contains(&z) || !self.fauna_field.is_live(z) {
+                leaving.entry(z).or_default().push((e, *h));
+            }
+        }
+        for &z in &sleeping {
+            let herds: Vec<Herd> = leaving.remove(&z).unwrap_or_default().into_iter().map(|(e, h)| {
+                let _ = self.fauna.despawn(e);
+                h
+            }).collect();
+            self.fauna_flows.slept += herds.iter().map(|h| f64::from(h.population)).sum::<f64>();
+            let stock = self.rangeland.take_stock(self.world.worldgen(), &self.climate, z, today);
+            self.fauna_field.sleep(z, &herds, stock, today);
+        }
+        for (z, herds) in leaving {
+            if fauna::nearest_human_d2(zone_center(z), humans) <= sleep_r2 {
+                // L'égaré réveille sa maille : il y reste, elle le rejoint.
+                wake.insert(z);
+                continue;
+            }
+            for (e, h) in herds {
+                let _ = self.fauna.despawn(e);
+                self.fauna_flows.slept += f64::from(h.population);
+                self.fauna_field.deposit(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, z, &h, today);
+            }
+        }
+        for z in wake {
+            if self.fauna_field.is_live(z) {
+                continue;
+            }
+            let d = self.fauna_field.wake(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, z, today);
+            self.rangeland.put_stock(z, d.stock, d.day);
+            let mut rng = Pcg32::new(seed.derive(salt::FIELD) ^ splitmix64(today), splitmix64(z.0 as u64) ^ z.1 as u64);
+            for agg in &d.herds {
+                self.fauna_flows.woke += f64::from(agg.population);
+                for g in crate::field::split(agg) {
+                    // Une place sur la terre ferme de la maille, tirée au hasard.
+                    let mut at = zone_center(z);
+                    for _ in 0..16 {
+                        let p = (
+                            z.0 as f64 * fauna::RANGE_ZONE_TILES + rng.next_f64() * fauna::RANGE_ZONE_TILES,
+                            z.1 as f64 * fauna::RANGE_ZONE_TILES + rng.next_f64() * fauna::RANGE_ZONE_TILES,
+                        );
+                        at = p;
+                        if self.world.tile(p.0.floor() as i64, p.1.floor() as i64).is_walkable() {
+                            break;
+                        }
+                    }
+                    let id = self.spawn_herd_from(at.0, at.1, g);
+                    self.herd_births.insert(id.0, (time.tick, 3));
+                }
+            }
+        }
     }
 
     /// Fait naître une meute dont l'espèce de prédateur est choisie selon le
@@ -1589,7 +1680,7 @@ impl Sim {
         } else {
             Vec::new()
         };
-        let fence = (!fence_humans.is_empty()).then_some(fence_humans.as_slice());
+        let fence = (!fence_humans.is_empty()).then_some((fence_humans.as_slice(), self.fauna_reach));
         let heads_before = self.fauna_census().0;
         // Les positions humaines seules (pas les meutes) : c'est la présence
         // d'un observateur qui décide de la finesse, pas celle d'un prédateur.
@@ -1694,61 +1785,15 @@ impl Sim {
         }
 
         self.end("4d troupeaux", _ph);
-        // 4 bis. Immigration de gibier, quotidienne : sans elle, une zone
+        // 4 bis. Le champ de gibier (CHA-5), quotidien : les mailles laissées
+        // loin des humains s'endorment, celles qu'ils approchent se réveillent
+        // — le gibier d'un pays revient de ce pays, pas de nulle part. Puis
+        // l'immigration des prédateurs. Gardé par `allow_fauna_immigration`.
         let _ph = phase(); // 4b immigration
-        // qui perd tous ses troupeaux (chasse sous `HERD_MIN`, prédation
-        // comprise) reste vide pour toujours — rien ne fait *repousser* un
-        // troupeau depuis zéro individu, contrairement à la végétation
-        // (banque de graines). Gardée par `allow_fauna_immigration` — voir
-        // le commentaire du champ : un choix explicite du contexte
-        // d'exécution, pas une heuristique déduite de l'état de la sim.
         if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
             let human_positions: Vec<(f64, f64)> = humans.iter().map(|h| h.pos).collect();
-            // Les abandonnés (D′) : le bord suit les humains ; un troupeau
-            // sauvage qu'ils ont laissé au-delà de deux fois le bord quitte la
-            // simulation. Le bord interdit d'y aller seul : seul un
-            // déplacement des humains peut l'y laisser. Le cheptel
-            // domestiqué appartient à un clan et reste, où qu'il soit.
             if !human_positions.is_empty() {
-                let r2 = fauna::FAUNA_ABANDON_TILES * fauna::FAUNA_ABANDON_TILES;
-                let gone: Vec<(hecs::Entity, u64, f32, (f64, f64))> = self
-                    .fauna
-                    .query::<(&FaunaId, &Herd, &Position)>()
-                    .iter()
-                    .filter(|(_, (_, h, p))| {
-                        h.anchor.is_none() && fauna::nearest_human_d2((p.x, p.y), &human_positions) > r2
-                    })
-                    .map(|(e, (id, h, p))| (e, id.0, h.population, (p.x, p.y)))
-                    .collect();
-                for (e, id, population, pos) in gone {
-                    self.fauna_flows.abandoned += f64::from(population);
-                    // Qui le tenait dans la simulation : l'humain le plus proche,
-                    // et le foyer de clan le plus proche.
-                    let nearest = humans
-                        .iter()
-                        .min_by(|a, b| {
-                            let da = (a.pos.0 - pos.0).hypot(a.pos.1 - pos.1);
-                            let db = (b.pos.0 - pos.0).hypot(b.pos.1 - pos.1);
-                            da.total_cmp(&db)
-                        })
-                        .map(|h| (h.pos, h.clan.is_some()));
-                    let home = self
-                        .clans
-                        .iter()
-                        .map(|c| (c.home.0 - pos.0).hypot(c.home.1 - pos.1))
-                        .fold(f64::INFINITY, f64::min);
-                    let (born, origin) = self.herd_births.remove(&id).unwrap_or((0, 0));
-                    self.abandons.push(fauna::Abandon {
-                        tick: time.tick,
-                        born,
-                        origin,
-                        population,
-                        nearest_human: nearest.map_or(f64::INFINITY, |(p, _)| (p.0 - pos.0).hypot(p.1 - pos.1)),
-                        nearest_in_clan: nearest.is_some_and(|(_, c)| c),
-                        nearest_home: home,
-                    });
-                    let _ = self.fauna.despawn(e);
-                }
+                self.field_pass(&human_positions, seed, time);
             }
             let herd_positions: Vec<(f64, f64)> = self
                 .fauna
@@ -1756,14 +1801,6 @@ impl Sim {
                 .iter()
                 .map(|(_, (_, pos))| (pos.x, pos.y))
                 .collect();
-            if let Some((x, y)) =
-                fauna::daily_immigration(&human_positions, &herd_positions, &mut self.world, seed, time)
-            {
-                for id in self.spawn_heads(x, y, fauna::SITE_HEADS) {
-                    self.herd_births.insert(id.0, (time.tick, 1));
-                }
-                self.fauna_flows.immigrated += f64::from(fauna::SITE_HEADS);
-            }
             // Symétrique : sans réensemencement des meutes, une extinction de
             // prédateurs (boom-bust de Lotka-Volterra) est définitive et le
             // gibier explose sans frein (mesuré sur un run long — voir
@@ -2874,29 +2911,81 @@ mod tests {
         );
     }
 
-    /// Chantier de dérive, D′ : **les abandonnés sortent**. Un troupeau sauvage
-    /// à 20 km du seul humain — au-delà du double du bord : les humains sont
-    /// partis — quitte la simulation dans la journée ; un troupeau à 2 km reste.
+    /// CHA-5, le champ par maille : **le gibier laissé au loin n'est pas
+    /// effacé**. Deux mondes identiques, l'un avec 30 cerfs de plus à 20 km du
+    /// seul humain ; dix jours après, l'humain vient à 3 km de leur maille.
+    /// L'écart des têtes de cette maille entre les deux mondes vaut les 30
+    /// bêtes, moins dix jours de mortalité (moins de 5 %). Sur `main` avant le
+    /// champ, le troupeau était retiré de la simulation : écart nul.
     #[test]
-    fn un_troupeau_abandonne_par_les_humains_sort_de_la_simulation() {
+    fn le_gibier_laisse_au_loin_revient_quand_les_humains_reviennent() {
+        let run = |extra: bool| -> f32 {
+            let (mut sim, home) = scenario_setup(5, 1, 0);
+            sim.allow_fauna_immigration = true;
+            let (fx, fy) = land_near(&mut sim, home, cairn_core::km_to_tiles(20.0));
+            let zone = crate::fauna::range_zone((fx, fy));
+            if extra {
+                // Des bêtes seules : rien ne se scinde ni ne fusionne hors de la maille.
+                for k in 0..30 {
+                    sim.spawn_herd_species(fx + f64::from(k % 6) * 3.0, fy + f64::from(k / 6) * 3.0, 1.0, crate::fauna::Species::Deer);
+                }
+            }
+            for _ in 0..10 * TICKS_PER_DAY {
+                sim.step();
+            }
+            // L'humain vient à 3 km de la maille : elle et ses voisines se réveillent.
+            let (hx, hy) = land_near(&mut sim, (fx as i64, fy as i64), -cairn_core::km_to_tiles(3.0));
+            for (_, p) in sim.agents.query_mut::<&mut Position>() {
+                p.x = hx;
+                p.y = hy;
+            }
+            // Un tour : celui de la passe quotidienne, qui réveille la maille.
+            sim.step();
+            sim.fauna
+                .query::<(&Herd, &Position)>()
+                .iter()
+                .filter(|(_, (_, p))| {
+                    // La maille et ses voisines : les bêtes ont pu passer la limite le premier jour.
+                    let z = crate::fauna::range_zone((p.x, p.y));
+                    (z.0 - zone.0).abs() <= 1 && (z.1 - zone.1).abs() <= 1
+                })
+                .map(|(_, (h, _))| h.population)
+                .sum()
+        };
+        let gap = run(true) - run(false);
+        assert!(
+            (28.5..=30.5).contains(&gap),
+            "la maille laissée au loin rend {gap:.1} têtes de ses 30 cerfs : le gibier hors de vue est effacé"
+        );
+    }
+
+    /// Chantier de dérive, D′, revu par CHA-5 : **les abandonnés s'endorment**.
+    /// Un troupeau sauvage à 20 km du seul humain — au-delà du double du bord :
+    /// les humains sont partis — quitte la simulation dans la journée et passe
+    /// au champ (il n'est plus effacé) ; la maille d'un troupeau à 2 km reste
+    /// vivante. (Avec le champ, le gibier est dense autour de l'humain : le
+    /// troupeau proche peut fusionner avec ses voisins, on regarde sa maille.)
+    #[test]
+    fn un_troupeau_abandonne_par_les_humains_passe_au_champ() {
         let (mut sim, home) = scenario_setup(5, 1, 0);
         sim.allow_fauna_immigration = true;
         let (nx, ny) = land_near(&mut sim, home, cairn_core::km_to_tiles(2.0));
         let (fx, fy) = land_near(&mut sim, home, cairn_core::km_to_tiles(20.0));
-        // Des bêtes seules : un groupe de 40 se scinde dans la journée (GRP-1b)
-        // et son identifiant peut disparaître dans une fusion ; le test ne
-        // regarde que la sortie de la simulation.
-        let proche = sim.spawn_herd(nx, ny, 1.0);
+        sim.spawn_herd(nx, ny, 1.0);
         let lointain = sim.spawn_herd(fx, fy, 1.0);
         for _ in 0..TICKS_PER_DAY + 1 {
             sim.step();
         }
         let vivants: Vec<FaunaId> = sim.fauna.query::<(&FaunaId, &Herd)>().iter().map(|(_, (id, _))| *id).collect();
-        assert!(vivants.contains(&proche), "le troupeau à 2 km d'un humain doit rester simulé");
+        assert!(
+            sim.fauna_field.is_live(crate::fauna::range_zone((nx, ny))),
+            "la maille d'un troupeau à 2 km d'un humain doit rester vivante"
+        );
         assert!(
             !vivants.contains(&lointain),
             "un troupeau à 20 km de tout humain est encore simulé : l'aire de la faune n'a pas de borne"
         );
+        assert!(sim.fauna_flows.slept >= 1.0, "le troupeau lointain n'est pas passé au champ : il a été effacé");
     }
 
     /// Chantier de dérive, C3 : **un territoire ne porte qu'une poignée de

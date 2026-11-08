@@ -97,8 +97,11 @@ pub fn populate(sim: &mut Sim, home: (i64, i64), agents: usize, herd_grid: i64) 
         }
     }
 
-    // Gibier sur une grille à ~1,5 km de pas, sur les terres fournies en herbe.
+    // Gibier sur une grille à ~1,5 km de pas, sur les terres fournies en herbe
+    // — sauf dans un monde ouvert, où le champ (CHA-5) réveille les mailles
+    // autour des humains au premier jour, à la même densité.
     let pas = km_to_tiles(1.5) as i64;
+    let herd_grid = if sim.allow_fauna_immigration { -1 } else { herd_grid };
     for gy in -herd_grid..=herd_grid {
         for gx in -herd_grid..=herd_grid {
             let (x, y) = (home.0 + gx * pas, home.1 + gy * pas);

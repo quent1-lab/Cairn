@@ -371,3 +371,45 @@ tempérée (cerf) et taïga (renne) ; 4 seeds de conditions initiales.
 - Ce que A0 ne voit pas : le facteur d'habitat lu par tuile (lisière de biome), deux espèces dans
   une maille, et l'arrivée de groupes venus d'ailleurs pendant le sommeil (impossible par
   construction : une maille dormante ne reçoit que les abandons, à l'endormissement).
+
+## Étape A — implémentation (2026-11-08, non commitée au moment de la mesure de coût)
+
+`crates/sim/src/field.rs` (le champ), `Sim::field_pass` (passe quotidienne : endormir, déposer
+les égarés, réveiller), `Rangeland::{initial_stock, grow_day, take_stock, put_stock}`, immigration
+de gibier retirée (`daily_immigration` et ses 5 tests), `populate` ne place plus de gibier dans un
+monde ouvert, sel `FIELD` (ancien `IMMIGRATION`), `Sim::fauna_reach` (rayon du bord, 8 km par
+défaut ; variable `FAUNE_KM` du banc `longue` pour le diagnostic de coût).
+Choix non sourcé : une maille neuve porte au jour 0 la densité du placement d'une scène
+(11,1 têtes /km²) sur **toute terre qui porte du fourrage** — `populate` exigeait une biomasse de
+tuile > 40, ce qui laissait la toundra (25) sans renne pour toujours.
+Approximation écrite : à l'endormissement et au réveil, la maille perd environ un jour de vie
+(23 ticks à l'endormissement, 1 tick au réveil).
+
+**Test rouge** `le_gibier_laisse_au_loin_revient_quand_les_humains_reviennent` (deux mondes, l'un
+avec 30 cerfs de plus à 20 km ; l'humain revient au bout de 10 jours ; écart des têtes de la
+maille et de ses voisines) : **0,0 tête sur `main`** ; vert avec le champ (28,5-30,5). Premier
+essai à 20,2 : le test ne comptait qu'une maille, et 9 cerfs avaient passé la limite le premier
+jour (défaut du test, corrigé en comptant les voisines).
+
+**Coût mesuré** (`longue` seed 42 tempéré, départ j135, 40 humains, binaire `out/bin/champA/`,
+machine de dev, bord à 8 km) :
+
+| jour | troupeaux | têtes | chunks | tps | RSS Mo |
+|---|---|---|---|---|---|
+| 1 | 1 054 | 3 651 | 9 520 | 2,5 | 625 |
+| 2 | 1 646 | 5 654 | 16 384 (plafond) | 2,7 | 1 065 |
+| 4 | 2 266 | 7 311 | 16 384 | 4,3 | 1 077 |
+| 6 | 2 524 | 8 469 | 16 384 | 4,2 | 1 081 |
+
+Sur `main` : 25-80 tps (runs `t5`). **×10 à ×20 plus lent**, et le cache de chunks plein dès le
+2ᵉ jour (16 384 chunks de 128 m : l'aire de 8 km en demande ~12 000). ~90 µs par troupeau et par
+tick, l'ordre de grandeur de CAP. Le gibier perçu revient à la densité de départ des scènes
+(11 /km²) sur tout le rayon, au lieu de 3 % de la capacité autour du foyer.
+Le test rouge coûte 146 s (2,3 s sur `main`) pour la même raison.
+
+Bord à 4 km (`FAUNE_KM=4`, même binaire, même scène) : jour 1 321 troupeaux, 7,5 tps ; jours 6-10
+1 380-1 530 troupeaux, 5 000-5 250 têtes, 6-10 tps ; chunks au plafond dès le jour 5. **Le gain
+n'est que ×2 sur le débit, pas ×4** : les mailles ne s'endorment qu'au double du bord (8 km), et
+la bande qui se déplace garde vivante une couronne de 4 à 8 km. Projection, à confirmer : le gibier
+monte de 11 à ~26 /km² en 4 ans (CAP) ; à 8 km, ~6 000 troupeaux, ~1,7 tps ici, ~4 tps sur la Pi,
+~35 min de Pi par année de jeu ; 8 runs de 5 ans, 4 en parallèle : une nuit.

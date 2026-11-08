@@ -1,0 +1,386 @@
+//! **Le champ de gibier par maille** (CHA-5). Le gibier n'est simulé en
+//! troupeaux que près des humains ; hors de vue, chaque maille de pâturage de
+//! 2 km garde un compte de têtes par espèce qui vit **selon les mêmes lois**
+//! que les troupeaux — le fourrage de la maille (`Rangeland`) et la
+//! démographie (`herd_life_tick`) — et garde l'histoire : ce qu'on a chassé,
+//! ce qu'on a laissé.
+//!
+//! Une maille est **vivante** (ses têtes sont des troupeaux) ou **dormante**
+//! (ses têtes sont un compte), d'un bloc : le fourrage d'une maille n'a qu'un
+//! seul propriétaire à la fois. Elle s'endort quand son centre passe au-delà
+//! de `sleep_radius` de tout humain, se réveille quand il revient à
+//! moins de `wake_radius` ; l'écart entre les deux évite le va-et-vient.
+//! Une maille jamais vue naît au jour 0 avec la densité du placement d'une
+//! scène, puis vit jusqu'au jour où on la rencontre : elle a l'âge du monde,
+//! pas celui de la visite.
+//!
+//! **Sans prédateurs** (décision de l'utilisateur, 2026-11-08) : un couple
+//! proie-prédateur ne se grossit pas (`docs/ETAT.md`, six biais mesurés). Les
+//! meutes restent des entités ; le gibier dormant suit la loi sans loups. Le
+//! biais est mesuré (CAP 3.3) : avec loups, le gibier vaut 96 % de ce qu'il
+//! vaut sans à l'an 1, 82-84 % à l'an 4. **Le renne dormant ne migre pas.**
+//!
+//! Une maille dormante est rejouée **à la demande** (dépôt, réveil), jour par
+//! jour depuis sa dernière date, tick par tick comme les troupeaux vivants :
+//! aucun tirage ne dépend du moment du rejeu, la trajectoire est la même
+//! quelle que soit la date de la visite.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use cairn_core::{Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
+
+use crate::climate::Climate;
+use crate::fauna::{
+    FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES, Rangeland, SITE_HEADS,
+    Species, Spring, accessible_forage_g_m2_yr, herd_life_tick,
+};
+use crate::salt;
+
+/// Une maille se réveille quand son centre passe à moins de cette distance
+/// d'un humain : le bord de la faune (`reach`, 8 km par défaut) plus la
+/// demi-diagonale d'une maille, pour que tout point en deçà du bord soit dans
+/// une maille vivante.
+pub fn wake_radius(reach: f64) -> f64 {
+    reach + RANGE_ZONE_TILES * std::f64::consts::FRAC_1_SQRT_2
+}
+
+/// Une maille s'endort quand son centre est au-delà de cette distance de tout
+/// humain : le double du bord (la distance où l'on retirait les troupeaux
+/// abandonnés, `FAUNA_ABANDON_TILES`).
+pub fn sleep_radius(reach: f64) -> f64 {
+    2.0 * reach
+}
+
+/// Densité d'une maille au jour 0 : celle du placement d'une scène
+/// (`scenario::populate`, `SITE_HEADS` têtes par site, un site tous les
+/// 1,5 km), sur toute terre qui porte du fourrage. Une condition initiale,
+/// pas un équilibre : la maille vit ensuite selon les lois du modèle.
+const DAY0_HEADS_PER_KM2: f32 = SITE_HEADS / (1.5 * 1.5);
+
+/// Échantillons par côté d'une maille (4 × 4, un tous les 500 m), comme la
+/// production de `Rangeland`.
+const SAMPLES: i64 = 4;
+const SAMPLE_KM2: f32 = 4.0 / (SAMPLES * SAMPLES) as f32;
+
+const DT_DAYS: f32 = 1.0 / TICKS_PER_DAY as f32;
+
+/// Une maille dormante : son fourrage sur pied et ses têtes, par espèce, au
+/// soir du jour `day`.
+#[derive(Debug, Clone)]
+pub struct Dormant {
+    pub day: u64,
+    pub stock: f32,
+    pub herds: Vec<Herd>,
+}
+
+/// Ce que le champ a fait aux têtes (observation, bilan de CHA-5) : têtes
+/// nées au jour 0 dans les mailles créées, et croît net des rejeux.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct FieldFlows {
+    pub created: f64,
+    pub grown: f64,
+}
+
+#[derive(Default)]
+pub struct FaunaField {
+    live: BTreeSet<(i64, i64)>,
+    dormant: BTreeMap<(i64, i64), Dormant>,
+    pub flows: FieldFlows,
+}
+
+/// Centre d'une maille, en tuiles.
+pub fn zone_center(zone: (i64, i64)) -> (f64, f64) {
+    ((zone.0 as f64 + 0.5) * RANGE_ZONE_TILES, (zone.1 as f64 + 0.5) * RANGE_ZONE_TILES)
+}
+
+/// Les points d'échantillon d'une maille (tuiles).
+fn samples(zone: (i64, i64)) -> impl Iterator<Item = (usize, i64, i64)> {
+    let step = RANGE_ZONE_TILES / SAMPLES as f64;
+    (0..SAMPLES * SAMPLES).map(move |k| {
+        let (i, j) = (k % SAMPLES, k / SAMPLES);
+        let x = (zone.0 as f64 * RANGE_ZONE_TILES + (i as f64 + 0.5) * step) as i64;
+        let y = (zone.1 as f64 * RANGE_ZONE_TILES + (j as f64 + 0.5) * step) as i64;
+        (k as usize, x, y)
+    })
+}
+
+fn zone_rng(seed: WorldSeed, zone: (i64, i64), a: u64, b: u64) -> Pcg32 {
+    let h = splitmix64(zone.0 as u64 ^ splitmix64(zone.1 as u64 ^ splitmix64(a ^ splitmix64(b))));
+    Pcg32::new(seed.derive(salt::FIELD) ^ h, 0)
+}
+
+/// Fusionne `o` dans `into` : la règle de la fusion des troupeaux
+/// (`Sim::step`) — réserves à proportion des têtes, jeunes et naissances à
+/// venir additionnés.
+pub fn merge_into(into: &mut Herd, o: &Herd) {
+    let total = into.population + o.population;
+    if total > 0.0 {
+        into.condition = (into.condition * into.population + o.condition * o.population) / total;
+    }
+    into.young += o.young;
+    into.bearing += o.bearing;
+    into.bearing_ticks = into.bearing_ticks.max(o.bearing_ticks);
+    into.since_birth_season = into.since_birth_season.min(o.since_birth_season);
+    into.population = total;
+}
+
+/// Coupe un compte en groupes d'au plus `HERD_START` têtes (le placement
+/// d'une scène) ; chacun emporte sa part des jeunes et des naissances. La
+/// scission et la fusion (GRP-1b) refont ensuite la taille réelle.
+pub fn split(herd: &Herd) -> Vec<Herd> {
+    let n = (herd.population / HERD_START).ceil().max(1.0);
+    let f = 1.0 / n;
+    (0..n as usize)
+        .map(|_| {
+            let mut g = *herd;
+            g.population *= f;
+            g.young *= f;
+            g.bearing *= f;
+            g.home = None;
+            g.flee_ticks = 0;
+            g
+        })
+        .collect()
+}
+
+/// Ce que mange une espèce dans la maille : la moyenne de son facteur
+/// d'habitat sur les échantillons qui portent du fourrage.
+fn habitat(worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64), species: Species) -> f32 {
+    let (mut sum, mut n) = (0.0f32, 0u32);
+    for (_, x, y) in samples(zone) {
+        let biome = worldgen.biome(x, y);
+        if accessible_forage_g_m2_yr(biome) > 0.0 {
+            sum += species.habitat_factor(biome);
+            n += 1;
+        }
+    }
+    if n == 0 { 0.0 } else { sum / n as f32 }
+}
+
+impl FaunaField {
+    pub fn is_live(&self, zone: (i64, i64)) -> bool {
+        self.live.contains(&zone)
+    }
+
+    pub fn live_zones(&self) -> impl Iterator<Item = &(i64, i64)> {
+        self.live.iter()
+    }
+
+    /// Mailles vivantes et dormantes.
+    pub fn len(&self) -> (usize, usize) {
+        (self.live.len(), self.dormant.len())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.live.is_empty() && self.dormant.is_empty()
+    }
+
+    /// Têtes dormantes, à la date de leur dernier rejeu (observation).
+    pub fn dormant_heads(&self) -> f64 {
+        self.dormant.values().flat_map(|d| d.herds.iter()).map(|h| f64::from(h.population)).sum()
+    }
+
+    /// Une maille jamais vue, au soir du jour 0.
+    fn create(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        zone: (i64, i64),
+    ) -> Dormant {
+        let mut herds: Vec<Herd> = Vec::new();
+        for (k, x, y) in samples(zone) {
+            let biome = worldgen.biome(x, y);
+            if accessible_forage_g_m2_yr(biome) <= 0.0 {
+                continue;
+            }
+            let species = Species::herbivore_for_biome(biome, &mut zone_rng(seed, zone, 0, k as u64));
+            let heads = DAY0_HEADS_PER_KM2 * SAMPLE_KM2;
+            match herds.iter_mut().find(|h| h.species == species) {
+                Some(h) => h.population += heads,
+                None => herds.push(Herd::new(heads, species)),
+            }
+        }
+        self.flows.created += herds.iter().map(|h| f64::from(h.population)).sum::<f64>();
+        Dormant { day: 0, stock: range.initial_stock(worldgen, climate, zone, 0), herds }
+    }
+
+    /// Fait vivre une maille dormante jusqu'au soir du jour `through`, tick
+    /// par tick, comme `fauna::update_herds` fait vivre un troupeau : la
+    /// maille offre sa part de fourrage à la demande de toutes ses têtes, la
+    /// saison ouvre les naissances, une bête vit ou meurt entière (GRP-1c).
+    #[allow(clippy::too_many_arguments)]
+    fn replay(
+        flows: &mut FieldFlows,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        zone: (i64, i64),
+        d: &mut Dormant,
+        through: u64,
+    ) {
+        if through <= d.day {
+            return;
+        }
+        let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
+        let hab: Vec<f32> = d.herds.iter().map(|h| habitat(worldgen, zone, h.species)).collect();
+        for day in d.day + 1..=through {
+            d.stock = range.grow_day(worldgen, climate, zone, d.stock, day);
+            if d.herds.is_empty() {
+                continue;
+            }
+            let spring = range.spring(worldgen, climate, zone, day);
+            for t in 0..TICKS_PER_DAY {
+                let demand: f32 = d
+                    .herds
+                    .iter()
+                    .zip(&hab)
+                    .map(|(h, f)| h.population * h.species.daily_ration_kg() * f)
+                    .sum();
+                let share = if demand > 0.0 {
+                    let want = demand * DT_DAYS;
+                    let eaten = want.min(d.stock);
+                    d.stock -= eaten;
+                    eaten / want
+                } else {
+                    1.0
+                };
+                let sp = match spring {
+                    Spring::Continuous => Spring::Continuous,
+                    Spring::GreenUp if t == 0 => Spring::GreenUp,
+                    _ => Spring::None,
+                };
+                for (i, (h, f)) in d.herds.iter_mut().zip(&hab).enumerate() {
+                    if h.population <= 0.0 {
+                        continue;
+                    }
+                    let _ = herd_life_tick(h, (share * f).min(1.0), sp);
+                    if h.population < HERD_MIN && h.population > 0.0 {
+                        let tick = day * TICKS_PER_DAY + t;
+                        let keep = h.population / HERD_MIN;
+                        if zone_rng(seed, zone, tick, i as u64 + 1).next_f32() < keep {
+                            let k = HERD_MIN / h.population;
+                            h.young *= k;
+                            h.bearing *= k;
+                            h.population = HERD_MIN;
+                        } else {
+                            h.population = 0.0;
+                        }
+                    }
+                }
+            }
+        }
+        d.herds.retain(|h| h.population > 0.0);
+        d.day = through;
+        let after: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
+        flows.grown += after - before;
+    }
+
+    /// La maille dormante `zone`, rejouée jusqu'au soir du jour `through`
+    /// (créée au jour 0 si on ne l'a jamais vue).
+    fn dormant_through(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        zone: (i64, i64),
+        through: u64,
+    ) -> Dormant {
+        let mut d = match self.dormant.remove(&zone) {
+            Some(d) => d,
+            None => self.create(worldgen, climate, range, seed, zone),
+        };
+        Self::replay(&mut self.flows, worldgen, climate, range, seed, zone, &mut d, through);
+        d
+    }
+
+    /// Endort une maille vivante au jour `today` : ses troupeaux sauvages
+    /// deviennent un compte par espèce, son fourrage passe au champ.
+    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: f32, today: u64) {
+        self.live.remove(&zone);
+        let mut d = Dormant { day: today, stock, herds: Vec::new() };
+        for h in herds {
+            deposit_into(&mut d, h);
+        }
+        self.dormant.insert(zone, d);
+    }
+
+    /// Dépose dans une maille non vivante un troupeau qui s'y trouve (un
+    /// égaré hors des mailles vivantes) : la maille est d'abord rejouée
+    /// jusqu'à `today`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn deposit(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        zone: (i64, i64),
+        herd: &Herd,
+        today: u64,
+    ) {
+        debug_assert!(!self.is_live(zone));
+        let mut d = self.dormant_through(worldgen, climate, range, seed, zone, today);
+        deposit_into(&mut d, herd);
+        self.dormant.insert(zone, d);
+    }
+
+    /// Réveille une maille au jour `today` : rejouée jusqu'au soir de la
+    /// veille, elle rend ses comptes (par espèce) et son fourrage, que
+    /// l'appelant rend à `Rangeland` et fait naître en troupeaux.
+    pub fn wake(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        zone: (i64, i64),
+        today: u64,
+    ) -> Dormant {
+        debug_assert!(!self.is_live(zone));
+        let d = self.dormant_through(worldgen, climate, range, seed, zone, today.saturating_sub(1));
+        self.live.insert(zone);
+        d
+    }
+}
+
+fn deposit_into(d: &mut Dormant, h: &Herd) {
+    match d.herds.iter_mut().find(|a| a.species == h.species) {
+        Some(a) => merge_into(a, h),
+        None => {
+            let mut a = *h;
+            a.home = None;
+            a.anchor = None;
+            a.flee_ticks = 0;
+            a.state = crate::fauna::HerdState::Grazing;
+            d.herds.push(a);
+        }
+    }
+}
+
+/// Les mailles dont le centre est à moins de `radius` d'un des `humans`.
+pub fn zones_near(humans: &[(f64, f64)], radius: f64) -> BTreeSet<(i64, i64)> {
+    let reach = (radius / RANGE_ZONE_TILES).ceil() as i64 + 1;
+    let around: BTreeSet<(i64, i64)> = humans.iter().map(|&p| crate::fauna::range_zone(p)).collect();
+    let mut out = BTreeSet::new();
+    for z in around {
+        for dy in -reach..=reach {
+            for dx in -reach..=reach {
+                let c = (z.0 + dx, z.1 + dy);
+                if out.contains(&c) {
+                    continue;
+                }
+                if crate::fauna::nearest_human_d2(zone_center(c), humans) <= radius * radius {
+                    out.insert(c);
+                }
+            }
+        }
+    }
+    out
+}
+
+// Le réveil se fait en deçà du sommeil au rayon par défaut : pas de va-et-vient.
+const _: () = assert!(FAUNA_PERIMETER_TILES + RANGE_ZONE_TILES < FAUNA_ABANDON_TILES);

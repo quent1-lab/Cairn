@@ -36,6 +36,7 @@ pub mod ecology;
 pub mod exposure;
 pub mod faith;
 pub mod fauna;
+pub mod field;
 pub mod fire;
 pub mod food_stats;
 pub mod gathering;
@@ -110,8 +111,10 @@ pub(crate) mod salt {
     pub const SENESCENCE: u64 = 1008;
     /// Exploration : choix de l'azimut vers l'inconnu.
     pub const EXPLORE: u64 = 1009;
-    /// Immigration de gibier : tirage du site candidat quotidien.
-    pub const IMMIGRATION: u64 = 1010;
+    /// Champ de gibier par maille (CHA-5) : espèces des mailles neuves, bêtes
+    /// seules des mailles dormantes, places des troupeaux au réveil. Reprend
+    /// le numéro de l'immigration de gibier, que le champ remplace.
+    pub const FIELD: u64 = 1010;
     /// Immigration de prédateurs : réensemencement des meutes près du gibier.
     pub const PREDATOR_IMMIGRATION: u64 = 1011;
     /// Insight : tirage quotidien de découverte technologique (Phase 5).

@@ -330,23 +330,41 @@ impl Rangeland {
         // marche aussi avant le jour 360 (contre-lecture, point 8 : rejouée
         // depuis le jour 0, la maille visitée au jour 135 n'en avait que 135).
         if stock.0.is_nan() || today.saturating_sub(stock.1) > 360 {
-            let mut kg = 0.0f32;
-            for d in today + 1..=today + 360 {
-                kg *= keep;
-                if crate::gathering::grows(climate, p.mean_temp, p.y, d) {
-                    kg += p.per_growing_day;
-                }
-            }
-            *stock = (kg, today);
+            *stock = (fresh_stock(climate, &p, today), today);
         }
         while stock.1 < today {
             stock.1 += 1;
-            stock.0 *= keep;
-            if crate::gathering::grows(climate, p.mean_temp, p.y, stock.1) {
-                stock.0 += p.per_growing_day;
-            }
+            stock.0 = grow_one_day(climate, &p, keep, stock.0, stock.1);
         }
         stock
+    }
+
+    /// Le fourrage sur pied d'une maille qui n'a jamais été broutée : une
+    /// année de pousse sans broutage avant `day` (CHA-5, mailles du champ).
+    pub fn initial_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), day: u64) -> f32 {
+        let p = self.pasture(worldgen, climate, zone);
+        fresh_stock(climate, &p, day)
+    }
+
+    /// Un jour de la vie du fourrage sur pied (perte, puis pousse du jour
+    /// `day`), pour le rejeu d'une maille dormante (CHA-5).
+    pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: f32, day: u64) -> f32 {
+        let p = self.pasture(worldgen, climate, zone);
+        grow_one_day(climate, &p, (-1.0 / FORAGE_PERSISTENCE_DAYS).exp(), kg, day)
+    }
+
+    /// Retire le fourrage sur pied de `zone`, avancé jusqu'à `today` : la
+    /// maille s'endort et le champ le garde (CHA-5).
+    pub fn take_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), today: u64) -> f32 {
+        let kg = self.stock(worldgen, climate, zone, today).0;
+        self.stocks.remove(&zone);
+        kg
+    }
+
+    /// Rend à `zone` le fourrage que le champ a fait vivre jusqu'au jour
+    /// `day` : la maille se réveille (CHA-5).
+    pub fn put_stock(&mut self, zone: (i64, i64), kg: f32, day: u64) {
+        self.stocks.insert(zone, (kg, day));
     }
 
     /// Les bêtes de la maille `zone` broutent pendant un tick, pour une demande
@@ -426,6 +444,26 @@ impl Rangeland {
     pub fn is_empty(&self) -> bool {
         self.production.is_empty()
     }
+}
+
+/// Une année de pousse sans broutage, rejouée sur les 360 jours qui précèdent
+/// `today` (mêmes jours de l'année : `today + 1 ..= today + 360`).
+fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
+    let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp();
+    let mut kg = 0.0f32;
+    for d in today + 1..=today + 360 {
+        kg = grow_one_day(climate, p, keep, kg, d);
+    }
+    kg
+}
+
+/// Perte d'un jour, puis la pousse du jour `day` s'il pousse.
+fn grow_one_day(climate: &Climate, p: &Pasture, keep: f32, kg: f32, day: u64) -> f32 {
+    let mut kg = kg * keep;
+    if crate::gathering::grows(climate, p.mean_temp, p.y, day) {
+        kg += p.per_growing_day;
+    }
+    kg
 }
 
 // — Déplacements (tuiles par tick, soit par heure) —
@@ -1366,7 +1404,7 @@ pub fn update_herds(
     threats: &[(f64, f64)],
     stats: &mut FaunaStats,
     range: &mut Rangeland,
-    fence: Option<&[(f64, f64)]>,
+    fence: Option<(&[(f64, f64)], f64)>,
 ) -> (Vec<hecs::Entity>, Vec<Fission>) {
     // Sans la feature, `stats` est un type vide : le paramètre ne coûte rien et
     // évite une seconde signature.
@@ -1586,9 +1624,9 @@ pub fn update_herds(
         // — Le bord de la faune (D′) : un troupeau sauvage ne franchit pas le
         //   bord vers l'extérieur. Le pas est refusé, comme devant l'eau ; le
         //   cheptel domestiqué, qui suit son clan, n'est pas concerné. —
-        if let Some(humans) = fence
+        if let Some((humans, perimeter)) = fence
             && herd.anchor.is_none()
-            && crosses_perimeter(start, (pos.x, pos.y), humans)
+            && crosses_perimeter(start, (pos.x, pos.y), humans, perimeter)
         {
             pos.x = start.0;
             pos.y = start.1;
@@ -2377,8 +2415,12 @@ pub struct FaunaFlows {
     pub taken: f64,
     /// Restes des troupeaux tombés sous `HERD_MIN`.
     pub dissolved: f64,
-    /// Têtes des troupeaux abandonnés par les humains (`FAUNA_ABANDON_TILES`).
+    /// Têtes des troupeaux abandonnés par les humains (avant le champ).
     pub abandoned: f64,
+    /// Têtes endormies dans le champ (mailles qui s'endorment, égarés
+    /// déposés) et têtes réveillées (CHA-5).
+    pub slept: f64,
+    pub woke: f64,
     /// Têtes arrivées par l'immigration, et prédateurs arrivés de même.
     pub immigrated: f64,
     pub predators_immigrated: f64,
@@ -2419,28 +2461,13 @@ pub struct Abandon {
     pub nearest_home: f64,
 }
 
-// — Immigration —
+// — Le bord de la faune —
 //
-// Un troupeau qui tombe sous `HERD_MIN` disparaît, et rien d'autre ne le
-// remplace : contrairement à la végétation, qui repart toujours d'une
-// banque de graines (`ecology::logistic_step`), un troupeau à 0 individu
-// n'a pas de descendance possible. Une zone surchassée au point de perdre
-// tous ses troupeaux restait donc vide *pour toujours* — observé et déjà
-// noté comme limite en Phase 2 (« la coexistence durable suppose... un
-// afflux de gibier »). Ce module ajoute cet afflux : chaque jour, une petite
-// chance qu'un troupeau apparaisse près de la population, sur une tuile
-// giboyeuse loin de tout troupeau existant. **`Sim::step` (pas ce module)
-// garde l'appel derrière `Sim::allow_fauna_immigration`** (vrai par défaut) :
-// les scènes de test qui veulent isoler une mécanique de toute interférence
-// de faune (`herd_grid=0`, tests de cohésion sociale) le désactivent
-// explicitement — voir le commentaire du champ. Une première version
-// gardait l'appel derrière `hunted_head > 0` (« ça n'a jamais tué de gibier
-// depuis le néant si personne n'a jamais chassé ») : heuristique séduisante
-// mais fausse deux fois — une zone où *seuls les prédateurs* ont vidé le
-// gibier ne voit jamais `hunted_head` monter, et une scène qui démarre à
-// densité de gibier nulle (`herd_grid=0`, y compris côté client) n'a
-// simplement personne à qui donner une chance de chasser. Le drapeau
-// explicite règle les deux cas sans deviner l'intention depuis l'état.
+// L'immigration de gibier (un troupeau de 25 têtes apparu près d'un humain,
+// une chance de 0,15 par jour) a été retirée par CHA-5 : c'était une garde de
+// performance, plancher par jour et non par surface. Le champ par maille
+// (`crate::field`) la remplace : un pays se repeuple par les bêtes des pays
+// voisins, qui gardent leur histoire hors de vue.
 
 /// **Bord de la faune** (chantier de dérive, D′). Le gibier est simulé autour
 /// des humains — l'immigration le fait naître à 1-4 km d'eux — et ce bord
@@ -2480,80 +2507,9 @@ pub fn nearest_human_d2(pos: (f64, f64), humans: &[(f64, f64)]) -> f64 {
 /// Le pas de `from` à `to` franchit-il le bord vers l'extérieur ? Refusé s'il
 /// mène au-delà de `FAUNA_PERIMETER_TILES` **et** éloigne des humains ; un pas
 /// qui rentre, ou qui reste dedans, passe toujours.
-pub fn crosses_perimeter(from: (f64, f64), to: (f64, f64), humans: &[(f64, f64)]) -> bool {
+pub fn crosses_perimeter(from: (f64, f64), to: (f64, f64), humans: &[(f64, f64)], perimeter: f64) -> bool {
     let d2_to = nearest_human_d2(to, humans);
-    d2_to > FAUNA_PERIMETER_TILES * FAUNA_PERIMETER_TILES && d2_to > nearest_human_d2(from, humans)
-}
-
-/// Chance qu'un site candidat soit tenté par jour (indépendante du succès :
-/// la plupart des tentatives échouent simplement le test de distance dans
-/// une zone déjà giboyeuse — voir plus bas pourquoi c'est voulu).
-const IMMIGRATION_CHANCE_PER_DAY: f32 = 0.15;
-/// Le site candidat est tiré autour d'un humain vivant pris au hasard, entre
-/// ces deux rayons : assez loin pour ne pas apparaître sous les pieds de
-/// quelqu'un, assez proche pour rester dans la zone chargée (chunks déjà
-/// résidents pour la plupart — pas de génération forcée au loin).
-///
-/// **L'ancrage sur un humain est une garde de performance, pas un choix de
-/// modélisation — ne pas le remplacer par « là où il y a de l'herbe ».** Ce
-/// serait plus réaliste et ce serait ruineux : le monde est infini et l'herbe y
-/// est partout, donc le gibier peuplerait des régions que personne ne regarde,
-/// chacune coûtant des chunks résidents et des herd-ticks à chaque tour. On ne
-/// simule la faune que là où quelqu'un peut la voir ; c'est le même principe
-/// que pour les feux et la météo, qui ne naissent eux aussi qu'à proximité des
-/// habitants. Corollaire à garder en tête en lisant la **fraction de refuge** :
-/// le gibier réapparaît autour des humains alors que les prédateurs
-/// réapparaissent autour du gibier, donc le refuge ne peut que décroître — et
-/// cette asymétrie-là est assumée, pas un oubli.
-const IMMIGRATION_MIN_RADIUS_TILES: f64 = km_to_tiles(1.0);
-const IMMIGRATION_MAX_RADIUS_TILES: f64 = km_to_tiles(4.0);
-/// Aucun troupeau ne doit déjà se trouver à moins de cette distance du site
-/// candidat. **C'est ce qui rend le mécanisme auto-limitant** : une zone
-/// déjà giboyeuse n'a simplement jamais de site candidat valide — pas besoin
-/// d'écrire « seulement si le gibier local est rare », l'effet en découle.
-const IMMIGRATION_MIN_HERD_DISTANCE_TILES: f64 = km_to_tiles(3.0);
-/// Biomasse minimale du site pour valoir la peine (même seuil que le
-/// placement initial des troupeaux, `scenario::populate`).
-const IMMIGRATION_MIN_BIOMASS: u8 = 40;
-
-/// Le site `candidate` convainc-il ? Fonction pure (pas de RNG) : testable
-/// sans tirage, séparée de [`daily_immigration`] qui, elle, choisit le site.
-fn is_valid_immigration_site(
-    candidate: (f64, f64),
-    tile: &crate::Tile,
-    herds: &[(f64, f64)],
-) -> bool {
-    if !tile.is_walkable() || tile.biomass < IMMIGRATION_MIN_BIOMASS {
-        return false;
-    }
-    !herds.iter().any(|&(hx, hy)| {
-        let d2 = (hx - candidate.0).powi(2) + (hy - candidate.1).powi(2);
-        d2 < IMMIGRATION_MIN_HERD_DISTANCE_TILES * IMMIGRATION_MIN_HERD_DISTANCE_TILES
-    })
-}
-
-/// Passe quotidienne : tire un site candidat près d'un humain au hasard, le
-/// valide, et renvoie sa position si un troupeau doit y apparaître (au
-/// crate appelant de le faire naître — ce module ne connaît pas
-/// `Sim::spawn_herd`, comme le reste de `fauna` ne connaît pas `Sim`).
-pub fn daily_immigration(
-    humans: &[(f64, f64)],
-    herds: &[(f64, f64)],
-    world: &mut World,
-    seed: WorldSeed,
-    time: SimTime,
-) -> Option<(f64, f64)> {
-    let mut rng = Pcg32::new(seed.derive(salt::IMMIGRATION) ^ splitmix64(time.tick), 0);
-    if humans.is_empty() || rng.next_f32() >= IMMIGRATION_CHANCE_PER_DAY {
-        return None;
-    }
-    let anchor = humans[(rng.next_u32() as usize) % humans.len()];
-    let angle = rng.next_f64() * std::f64::consts::TAU;
-    let r = IMMIGRATION_MIN_RADIUS_TILES
-        + rng.next_f64() * (IMMIGRATION_MAX_RADIUS_TILES - IMMIGRATION_MIN_RADIUS_TILES);
-    let candidate = (anchor.0 + angle.cos() * r, anchor.1 + angle.sin() * r);
-    let tile = world.tile(candidate.0.floor() as i64, candidate.1.floor() as i64);
-    is_valid_immigration_site(candidate, &tile, herds).then_some(candidate)
+    d2_to > perimeter * perimeter && d2_to > nearest_human_d2(from, humans)
 }
 
 // — Immigration de prédateurs —
@@ -3388,103 +3344,12 @@ mod tests {
             ] {
                 let p = (from.0 + x, from.1 + y);
                 let tile = world.tile(p.0, p.1);
-                if tile.is_walkable() && tile.biomass >= IMMIGRATION_MIN_BIOMASS {
+                if tile.is_walkable() && tile.biomass >= 40 {
                     return p;
                 }
             }
         }
         panic!("aucune tuile giboyeuse trouvée près de {from:?}");
-    }
-
-    #[test]
-    fn un_site_giboyeux_sans_troupeau_voisin_est_valide() {
-        let mut world = World::new(WorldSeed(42), 64);
-        let lush = find_lush(&mut world, (0, 0));
-        let tile = world.tile(lush.0, lush.1);
-        let candidate = (lush.0 as f64 + 0.5, lush.1 as f64 + 0.5);
-        assert!(
-            is_valid_immigration_site(candidate, &tile, &[]),
-            "une tuile giboyeuse sans troupeau à proximité doit être un site valide"
-        );
-    }
-
-    #[test]
-    fn un_troupeau_proche_invalide_le_site_mais_pas_un_troupeau_lointain() {
-        let mut world = World::new(WorldSeed(42), 64);
-        let lush = find_lush(&mut world, (0, 0));
-        let tile = world.tile(lush.0, lush.1);
-        let candidate = (lush.0 as f64 + 0.5, lush.1 as f64 + 0.5);
-
-        let tout_pres = [(candidate.0 + 10.0, candidate.1)];
-        assert!(
-            !is_valid_immigration_site(candidate, &tile, &tout_pres),
-            "un troupeau à 10 tuiles doit invalider le site (bien sous IMMIGRATION_MIN_HERD_DISTANCE_TILES)"
-        );
-
-        let tres_loin = [(candidate.0 + km_to_tiles(50.0), candidate.1)];
-        assert!(
-            is_valid_immigration_site(candidate, &tile, &tres_loin),
-            "un troupeau à 50 km ne doit pas gêner un site par ailleurs valide"
-        );
-    }
-
-    /// LE critère de ce mécanisme : une zone vidée de tout troupeau finit par
-    /// être réensemencée. Beaucoup de jours simulés (le tirage n'a que 15 %
-    /// de chances par jour) pour une confiance statistique, comme les autres
-    /// tests stochastiques de ce projet (émergence de clan, exploration…).
-    #[test]
-    fn une_zone_giboyeuse_sans_troupeau_finit_par_etre_reensemencee() {
-        let mut world = World::new(WorldSeed(42), 64);
-        let lush = find_lush(&mut world, (0, 0));
-        let anchor = (lush.0 as f64 + 0.5, lush.1 as f64 + 0.5);
-        let humans = [anchor];
-
-        let mut found = false;
-        for day in 0..2000u64 {
-            let time = SimTime { tick: day * 24 };
-            if daily_immigration(&humans, &[], &mut world, WorldSeed(42), time).is_some() {
-                found = true;
-                break;
-            }
-        }
-        assert!(found, "aucune immigration en ~5,5 ans simulés sur une zone giboyeuse vide");
-    }
-
-    /// Le pendant du critère précédent : une zone déjà dense en troupeaux
-    /// (tous les candidats retombent à moins d'`IMMIGRATION_MIN_HERD_DISTANCE_TILES`)
-    /// ne doit **jamais** recevoir d'immigrant — le mécanisme est
-    /// auto-limitant sans qu'aucune règle ne dise « pas si déjà peuplé ».
-    #[test]
-    fn une_zone_deja_dense_en_troupeaux_ne_recoit_jamais_d_immigrant() {
-        let mut world = World::new(WorldSeed(42), 64);
-        let lush = find_lush(&mut world, (0, 0));
-        let anchor = (lush.0 as f64 + 0.5, lush.1 as f64 + 0.5);
-        let humans = [anchor];
-        // Un quadrillage serré de troupeaux couvrant largement le rayon
-        // d'apparition possible (jusqu'à IMMIGRATION_MAX_RADIUS_TILES).
-        let step = km_to_tiles(2.0);
-        let mut herds = Vec::new();
-        for gy in -3..=3 {
-            for gx in -3..=3 {
-                herds.push((anchor.0 + gx as f64 * step, anchor.1 + gy as f64 * step));
-            }
-        }
-        for day in 0..2000u64 {
-            let time = SimTime { tick: day * 24 };
-            assert!(
-                daily_immigration(&humans, &herds, &mut world, WorldSeed(42), time).is_none(),
-                "jour {day} : une zone déjà dense en troupeaux ne doit jamais recevoir d'immigrant"
-            );
-        }
-    }
-
-    #[test]
-    fn sans_humain_aucune_immigration() {
-        let mut world = World::new(WorldSeed(42), 16);
-        for day in 0..500u64 {
-            let time = SimTime { tick: day * 24 };
-            assert!(daily_immigration(&[], &[], &mut world, WorldSeed(42), time).is_none());
-        }
     }
 
     // — Immigration de prédateurs (symétrie avec le gibier) —
