@@ -952,3 +952,11 @@ croissance nette des ans 2-4 sous B1b plus basse en forêt 42 (528/457/557 contr
    impulsions (règle 8), têtes totales à côté de la médiane du carré. Proposition à l'utilisateur :
    poser d'ici là les troupeaux avec la structure d'âge stable de leurs propres lois (non retenue sans
    son accord : c'est déjà un morceau du départ du monde).
+
+**Décision de l'utilisateur (2026-11-08)** : l'état initial reste tel quel jusqu'au chantier « départ du
+monde » ; les bancs des étapes suivantes se jugent à phase égale, sur les têtes totales.
+Point 3 du débat, lu au bilan (forêt 1337, `out/cha5/b1b/`) : le flux manquant est **`dissolved`** — les
+bêtes seules qui meurent entières sous une tête (GRP-1c), 96-162 têtes par an, autant que la
+prédation (143-214) ; il est compté brut (l'arrondi vers le haut des bêtes gardées est dans
+`growth`). Le bilan ferme (an 2 : 297 − 143 − 154 = 0 ; B1b an 2 : 326 − 195 − 129 = +2). Forêt 1337
+est plate parce que naissances ≈ prédation + dissous ; ce qui fixe son niveau n'est pas lu.
