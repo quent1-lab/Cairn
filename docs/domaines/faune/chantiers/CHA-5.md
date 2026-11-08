@@ -840,3 +840,40 @@ exponentielles **ne change presque pas la vitesse** : le 0,79 de forêt 42 n'en 
 Réfutée si une boîte sort de 0,85-1,30, ou si des naissances tombent hors fenêtre.
 Seuil de décision : B1b gardé si Q4 tient et qu'aucune boîte n'est réfutée ; B1b est d'abord une
 correction de réalisme (sources), le banc vérifie qu'il ne déplace rien d'inattendu.
+
+### B1b — mesuré (Pi, `cap_nature` boîte 12 km, avec loups, départ j135, 4 ans ; témoin B1 instrumenté `8e42348`, variante `c2ef91b` ; `out/cha5/b1b/`)
+
+| boîte | médiane du carré an 1 → an 4, B1 | B1b | an 4 B1b ÷ B1 | c moyen à l'ouverture de la saison B1 → B1b (rut) |
+|---|---|---|---|---|
+| forêt 42 (sans saison) | 11,5 / 14,1 / 15,8 / 17,2 | 9,5 / 11,5 / 13,0 / 14,9 | **0,87** | — → 0,99 |
+| forêt 7 | 10,1 / 12,4 / 14,4 / 16,4 | 9,9 / 12,6 / 14,7 / 17,7 | 1,08 | 1,00 → 1,00 |
+| forêt 1337 (moitié sans saison) | 9,6 / 10,3 / 9,8 / 9,6 | 8,1 / 7,7 / 8,0 / 7,7 | **0,80** | 0,33 → 0,95 |
+| forêt 2024 | 9,9 / 12,3 / 13,6 / 15,3 | 9,6 / 12,2 / 14,4 / 17,1 | 1,12 | 1,00 → 1,00 |
+| taïga 42 | 5,8 / 6,8 / 7,9 / 8,5 | 5,8 / 7,1 / 7,9 / 9,2 | 1,08 | 1,00 → 1,00 |
+| taïga 7 | 6,2 / 6,8 / 8,6 / 8,4 | 6,2 / 7,1 / 7,9 / 9,1 | 1,09 | 1,00 → 1,00 |
+| taïga 1337 | 7,4 / 6,1 / 6,9 / 8,0 | 7,4 / 6,1 / 7,2 / 8,7 | 1,08 | 0,94 → 0,95 |
+| taïga 2024 | 5,7 / 6,5 / 6,8 / 8,5 | 5,7 / 9,1 / 7,5 / 8,8 | 1,04 | 1,00 → 1,00 |
+
+- **Q4 tenue** : réserves au rut 0,95-1,00 ; sur les 8 boîtes, les naissances d'une année tombent dans
+  une seule fenêtre de 30 jours (jours 380-415, 740-770, 1 100-1 135 après le départ).
+- **Q1 réfutée dans sa lettre** : 1,04-1,12 au lieu de 0,90-1,05 (4 sur 6 au-dessus) ; sens commun :
+  B1b un peu plus haut. Non expliqué (mise bas plus tardive : fin mai au lieu de février-mai).
+- **Q2 réfutée** (0,87 au lieu de 0,95-1,10) et **Q3 réfutée** (0,80, sous le seuil de 0,85). Lecture :
+  l'écart est **déjà là à l'an 1** (forêt 42 : 9,5 contre 11,5 ; 1337 : 8,1 contre 9,6), puis la
+  croissance d'une année à l'autre est la même (forêt 42 : +21, +13, +15 % contre +23, +12, +9 %).
+  Sous B1, les mailles sans saison faisaient naître **dès le départ** ; sous B1b, le premier rut est au
+  jour 145 après le départ et les premières naissances au jour ~380. Les troupeaux posés au jour 135
+  (mi-mai) sont des adultes **sans gestation** : la cohorte de leur premier printemps est perdue. Le
+  banc a mesuré un défaut de **l'état initial** (point 7 du débat : départ tout adultes), pas de B1b.
+  Forêt 1337 reste ensuite plate à ~7,7-8,0 (B1 : ~9,6-10) avec des réserves à 0,92-0,96 toute
+  l'année : ce n'est pas la faim qui la borne — probablement les loups (8-12, ~18 cerfs par loup et
+  par an, du même ordre que la croissance) ; un niveau plus bas au départ y reste plus bas.
+- **Correction d'une lecture précédente** : « forêt 1337, l'hiver y affame déjà » (instruments) était
+  faux : le c = 0,27-0,33 au reverdissement ne concernait que les troupeaux des quelques mailles à
+  saison ; la boîte entière vit à c ≈ 0,94.
+- Suite complète (`c2ef91b`) : 323 verts, 2 rouges connus.
+
+**Ce que j'ai pu manquer** : l'état initial (troupeaux sans gestation ni structure d'âge) pèse sur
+toute comparaison qui change le calendrier ; les deux réfutations de suite (Q2, Q3) appellent une
+contre-lecture (règle) ; l'écart de Q1 (+4 à +12 %) n'est pas expliqué ; la scène à humains n'est pas
+mesurée (le cheptel domestiqué, les naissances que voient les chasseurs).
