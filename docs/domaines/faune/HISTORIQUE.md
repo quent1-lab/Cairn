@@ -7,3 +7,5 @@ récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par 
   détection selon le vent (`38d8ca3`) : rencontres fraîches ×7-23, loups vivants à l'an 1 sur 4
   seeds sur 4, ~15-20 cerfs par loup et par an ; insensible au cône (±10 %) ; la borne de vue seule
   fait ×3-5,5, l'odorat au vent le reste. Contre-lecture faite. Run de clôture de CAP 3.3 lancée.
+- 2026-11-07 : VEN-3a/3b (le chasseur humain borné par le couvert ; viande de forêt ramenée au réel).
+- 2026-11-08 : run de clôture finie (loups vivants 6/6, gibier à 82-84 % du témoin) ; **CAP 3.3 et VEN clos** (décision de l'utilisateur).
