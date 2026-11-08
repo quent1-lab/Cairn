@@ -112,7 +112,8 @@ fn main() {
                                 _ => fauna::Spring::None,
                             }
                         };
-                        let f = fauna::herd_life_tick(&mut herd, food, spring);
+                        let pd = fauna::photo_day(climate, ((zone.1 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64, tick / TICKS_PER_DAY);
+                        let f = fauna::herd_life_tick(&mut herd, food, spring, pd);
                         flows.born += f.born;
                         flows.adults_died += f.adults_died;
                         flows.adults_starved += f.adults_starved;

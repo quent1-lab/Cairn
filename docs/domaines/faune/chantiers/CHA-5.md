@@ -807,3 +807,36 @@ Prédictions chiffrées et test rouge après validation.
 **Questions de vision** : (1) les cervidés des tropiques (chital, cerf de Timor : naissances toute
 l'année avec un pic ; pas de signal de durée du jour à l'équateur) ; (2) la gazelle (Mongolie :
 saisonnière ; Thomson : rien trouvé) — hors du périmètre de CAP (savane, steppe).
+
+**Décision de l'utilisateur (2026-11-08)** : mécanisme validé ; cervidés des tropiques hors de B1b
+(limite écrite : ils suivent aussi le solstice ; voie future : conception étalée, freinée par les
+réserves) ; gazelle hors de B1b (sa saison suit la pousse).
+
+### B1b — implémentation et prédictions (écrites avant le banc, 2026-11-08)
+
+`Species::breeding` (cerf 100 + 233 j, renne 115 + 228, aurochs 45 + 285), `fauna::photo_day`
+(jours depuis le solstice d'été de la latitude ; nord : mi-année, sud : début d'année), `Herd.pregnant`
+et `since_rut` (partagés et fusionnés comme les naissances à venir ; une mère morte emporte sa
+gestation). Mises bas obtenues, en jours après le solstice : cerf 333 (~20 mai), renne 343 (~30 mai),
+aurochs 330 (~17 mai) — *la table de conception disait 22 mai, 31 mai, 10 mai : corrigée ici*.
+Instruments : les colonnes `greenup_*` lisent désormais le **rut** pour ces espèces.
+
+Tests rouges vus échouer (`breeding` neutralisé = comportement de B1) :
+`sans_hiver_les_faons_ne_mettent_pas_bas_avant_deux_ans` (104,4 adultes au second rut pour 96,2
+survivants de départ : ~8 faons mûris avant 2 ans) ; `les_cerfs_mettent_bas_une_gestation_apres_le_rut`
+(660 jours de croissance hors de la fenêtre). Adaptés à B1b : les tests de réserves et de maturité
+lisent le rut ; les tests du reverdissement passent à la gazelle (seule espèce qui le suit encore).
+Calculé : λ de cerfs repus en mode continu sous B1 = 1,266, saisonnier = 1,278 — la fuite des deux
+exponentielles **ne change presque pas la vitesse** : le 0,79 de forêt 42 n'en venait pas.
+
+**Banc** : mêmes 8 boîtes, 4 ans, Pi, témoin = B1 instrumenté (`out/bin/instr/`), variante B1b.
+- **Q1** boîtes à saison où c = 1 au reverdissement (forêt 7, 2024, taïga ×4) : an 4 B1b ÷ B1 entre
+  0,90 et 1,05 (mise bas décalée de quelques semaines, réserves pleines au rut comme au printemps) ;
+- **Q2** forêt 42 (sans saison) : entre 0,95 et 1,10 (λ 1,266 → 1,278 par construction) ;
+- **Q3** forêt 1337 : ≥ 1,0, jusqu'à 1,3 (c au rut d'automne bien au-dessus du 0,27 de printemps ;
+  confiance faible : les petits naissent ensuite après l'hiver qui affame) ;
+- **Q4** c moyen au rut ≥ 0,9 partout sauf forêt 1337 ; les naissances (`born`) d'une année tombent
+  toutes dans une fenêtre de 30 jours par boîte.
+Réfutée si une boîte sort de 0,85-1,30, ou si des naissances tombent hors fenêtre.
+Seuil de décision : B1b gardé si Q4 tient et qu'aucune boîte n'est réfutée ; B1b est d'abord une
+correction de réalisme (sources), le banc vérifie qu'il ne déplace rien d'inattendu.

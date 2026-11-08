@@ -120,6 +120,8 @@ pub fn merge_into(into: &mut Herd, o: &Herd) {
     into.young += o.young;
     into.subadults += o.subadults;
     into.bearing += o.bearing;
+    into.pregnant += o.pregnant;
+    into.since_rut = into.since_rut.min(o.since_rut);
     into.bearing_ticks = into.bearing_ticks.max(o.bearing_ticks);
     into.since_birth_season = into.since_birth_season.min(o.since_birth_season);
     into.population = total;
@@ -138,6 +140,7 @@ pub fn split(herd: &Herd) -> Vec<Herd> {
             g.young *= f;
             g.subadults *= f;
             g.bearing *= f;
+            g.pregnant *= f;
             g.home = None;
             g.flee_ticks = 0;
             g
@@ -234,6 +237,7 @@ impl FaunaField {
                 continue;
             }
             let spring = range.spring(worldgen, climate, zone, day);
+            let pd = crate::fauna::photo_day(climate, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
             for t in 0..TICKS_PER_DAY {
                 let demand: f32 = d
                     .herds
@@ -258,7 +262,7 @@ impl FaunaField {
                     if h.population <= 0.0 {
                         continue;
                     }
-                    let _ = herd_life_tick(h, (share * f).min(1.0), sp);
+                    let _ = herd_life_tick(h, (share * f).min(1.0), sp, pd);
                     if h.population < HERD_MIN && h.population > 0.0 {
                         let tick = day * TICKS_PER_DAY + t;
                         let keep = h.population / HERD_MIN;
@@ -267,6 +271,7 @@ impl FaunaField {
                             h.young *= k;
                             h.subadults *= k;
                             h.bearing *= k;
+                            h.pregnant *= k;
                             h.population = HERD_MIN;
                         } else {
                             h.population = 0.0;

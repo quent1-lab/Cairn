@@ -641,6 +641,26 @@ impl Species {
         Vital { adult_death, young_death, births }
     }
 
+    /// Reproduction calée par la durée du jour (CHA-5 B1b, `SOURCES.md`,
+    /// « Saison des naissances et photopériode ») : le rut s'ouvre un délai
+    /// fixe après le solstice d'été (le signal est la décroissance du jour ;
+    /// aucun seuil chiffré trouvé : les délais sont lus sur les dates du rut,
+    /// choix), la mise bas suit à gestation fixe (sourcée). Cerf : rut ~début
+    /// octobre, gestation 233 j ; renne : rut mi-octobre, 228 j ; aurochs
+    /// (bison) : rut début août, 285 j. La gazelle n'en a pas (Thomson : rien
+    /// trouvé) : sa saison suit la pousse. Limite écrite : les cerfs des
+    /// tropiques (chital, cerf de Timor) mettent bas toute l'année ; ici ils
+    /// suivent aussi le solstice.
+    pub fn breeding(self) -> Option<Breeding> {
+        let (rut_delay_days, gestation_days) = match self {
+            Species::Deer => (100, 233),
+            Species::Reindeer => (115, 228),
+            Species::Aurochs => (45, 285),
+            _ => return None,
+        };
+        Some(Breeding { rut_delay_days, gestation_days })
+    }
+
     /// Rayon d'alerte d'un herbivore : à quelle distance il repère une menace
     /// et détale. La gazelle voit loin, l'aurochs se laisse approcher. Sans
     /// objet pour un prédateur (il ne fuit pas dans ce modèle).
@@ -758,6 +778,22 @@ pub enum HerdState {
     Migrating,
 }
 
+/// Calendrier de reproduction d'une espèce (voir [`Species::breeding`]).
+#[derive(Debug, Clone, Copy)]
+pub struct Breeding {
+    pub rut_delay_days: u32,
+    pub gestation_days: u32,
+}
+
+/// Jours écoulés depuis le solstice d'été à la latitude de `y`, au jour `day`
+/// (0-359) : le solstice d'été « nord » tombe à mi-année (phase 0,5, comme
+/// `climate::declination_deg`), celui du sud en début d'année.
+pub fn photo_day(climate: &Climate, y: i64, day: u64) -> u32 {
+    let year = cairn_core::DAYS_PER_YEAR;
+    let solstice = if climate.latitude_deg(y) >= 0.0 { year / 2 } else { 0 };
+    ((day % year + year - solstice) % year) as u32
+}
+
 /// Taux vitaux annuels d'une espèce (voir [`Species::vital`]).
 #[derive(Debug, Clone, Copy)]
 pub struct Vital {
@@ -803,6 +839,10 @@ pub struct Herd {
     pub bearing_ticks: u16,
     /// Ticks depuis l'ouverture de la dernière saison des naissances (saturé).
     pub since_birth_season: u32,
+    /// Conceptions du dernier rut, qui naîtront à la fin de la gestation
+    /// (CHA-5 B1b) ; et ticks depuis ce rut (saturé).
+    pub pregnant: f32,
+    pub since_rut: u32,
     /// L'espèce (cerf, aurochs…) : paramètre l'habitat et la vigilance.
     pub species: Species,
     /// Apprivoisement, dans [0, 1] (domestication, `crate::pastoral`) : monte
@@ -831,6 +871,8 @@ impl Herd {
             bearing: 0.0,
             bearing_ticks: 0,
             since_birth_season: u32::MAX,
+            pregnant: 0.0,
+            since_rut: u32::MAX,
             species,
             tameness: 0.0,
             anchor: None,
@@ -1016,15 +1058,20 @@ fn starvation(c: f32, threshold: f32) -> f32 {
     HERB_STARVE_DEATH_PER_DAY * (1.0 - c / threshold).max(0.0)
 }
 
-/// Un tick de vie d'un troupeau (CAP 3.2) : `food` est la part de sa ration
-/// trouvée, `spring` le signal de saison de sa maille.
+/// Un tick de vie d'un troupeau (CAP 3.2, CHA-5 B1-B1b) : `food` est la part
+/// de sa ration trouvée, `spring` le signal de pousse de sa maille,
+/// `photo_day` les jours écoulés depuis le solstice d'été de sa latitude
+/// ([`photo_day`]).
 ///
-/// Les réserves suivent la nourriture ; au reverdissement, les jeunes de l'an
-/// passé deviennent adultes et la saison des naissances s'ouvre, pour
-/// `adultes × fécondité × réserves` petits étalés sur `BIRTH_WINDOW_DAYS` ;
-/// sans saison, naissances et maturation sont continues. Chaque classe meurt
-/// à sa mortalité de fond, plus la faim — les jeunes d'abord.
-pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
+/// Les réserves suivent la nourriture. Chez une espèce dont la reproduction
+/// suit la durée du jour ([`Species::breeding`]), le rut s'ouvre à un délai
+/// fixe après le solstice : les subadultes y mûrissent selon leurs réserves,
+/// et les adultes conçoivent `adultes × fécondité × réserves` petits ; la
+/// mise bas suit à gestation fixe, et c'est elle qui fait vieillir les jeunes
+/// de l'an passé. Chez les autres (la gazelle), la saison s'ouvre au
+/// reverdissement, et sans saison tout est continu. Chaque classe meurt à sa
+/// mortalité de fond, plus la faim — les jeunes d'abord.
+pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32) -> LifeFlows {
     herd.condition = herd_condition_step(herd.condition, food);
     let c = herd.condition;
     let v = herd.species.vital();
@@ -1034,37 +1081,70 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
     let mut continuous_born = 0.0;
     let mut adults = herd.population - young - subadults;
     let mut seen = LifeFlows::default();
+    let interval = BIRTH_INTERVAL_DAYS * cairn_core::TICKS_PER_DAY as u32;
     herd.since_birth_season = herd.since_birth_season.saturating_add(1);
-    match spring {
-        Spring::GreenUp if herd.since_birth_season >= BIRTH_INTERVAL_DAYS * cairn_core::TICKS_PER_DAY as u32 => {
+    herd.since_rut = herd.since_rut.saturating_add(1);
+    if let Some(b) = herd.species.breeding() {
+        // Le rut : les subadultes mûrissent selon leurs réserves d'automne
+        // (CHA-5 B1 ; Reimers, Albon : la conception suit le poids d'automne),
+        // puis les adultes conçoivent.
+        if photo_day == b.rut_delay_days {
+            if herd.since_rut >= interval {
+                herd.since_rut = 0;
+                let matured = subadults * c;
+                adults += matured;
+                subadults -= matured;
+                herd.pregnant = adults * v.births * c;
+                seen.matured = matured;
+                seen.primiparous = matured * v.births * c;
+                seen.greenup_heads = herd.population;
+                seen.greenup_condition = herd.population * c;
+            } else if herd.since_rut >= cairn_core::TICKS_PER_DAY as u32 {
+                seen.skipped_heads = herd.population;
+            }
+        }
+        // La mise bas, une gestation après le rut : les jeunes de l'an passé
+        // deviennent subadultes (conçus au plus tôt à leur second automne, ils
+        // mettent bas à 2 ans au plus tôt), et les petits naissent.
+        if photo_day == (b.rut_delay_days + b.gestation_days) % cairn_core::DAYS_PER_YEAR as u32
+            && herd.since_birth_season >= interval
+        {
             herd.since_birth_season = 0;
-            // Les subadultes mûrissent selon leurs réserves (CHA-5 B1) ; puis
-            // les jeunes de l'an passé deviennent subadultes : conçus au plus
-            // tôt à leur second automne, ils mettent bas à 2 ans au plus tôt.
-            let matured = subadults * c;
-            adults += matured;
-            subadults += young - matured;
+            subadults += young;
             young = 0.0;
-            herd.bearing = adults * v.births * c;
-            seen.matured = matured;
-            seen.primiparous = matured * v.births * c;
-            seen.greenup_heads = herd.population;
-            seen.greenup_condition = herd.population * c;
+            herd.bearing = herd.pregnant;
+            herd.pregnant = 0.0;
             herd.bearing_ticks = BIRTH_WINDOW_DAYS * cairn_core::TICKS_PER_DAY as u16;
         }
-        Spring::Continuous => {
-            let grown = young * DT_DAYS / year;
-            let matured = subadults * c * DT_DAYS / year;
-            let born = adults * v.births * c * DT_DAYS / year;
-            young += born - grown;
-            subadults += grown - matured;
-            adults += matured;
-            continuous_born = born;
-            seen.matured = matured;
-            seen.primiparous = matured * v.births * c * DT_DAYS / year;
+    } else {
+        match spring {
+            Spring::GreenUp if herd.since_birth_season >= interval => {
+                herd.since_birth_season = 0;
+                let matured = subadults * c;
+                adults += matured;
+                subadults += young - matured;
+                young = 0.0;
+                herd.bearing = adults * v.births * c;
+                seen.matured = matured;
+                seen.primiparous = matured * v.births * c;
+                seen.greenup_heads = herd.population;
+                seen.greenup_condition = herd.population * c;
+                herd.bearing_ticks = BIRTH_WINDOW_DAYS * cairn_core::TICKS_PER_DAY as u16;
+            }
+            Spring::Continuous => {
+                let grown = young * DT_DAYS / year;
+                let matured = subadults * c * DT_DAYS / year;
+                let born = adults * v.births * c * DT_DAYS / year;
+                young += born - grown;
+                subadults += grown - matured;
+                adults += matured;
+                continuous_born = born;
+                seen.matured = matured;
+                seen.primiparous = matured * v.births * c * DT_DAYS / year;
+            }
+            Spring::GreenUp => seen.skipped_heads = herd.population,
+            Spring::None => {}
         }
-        Spring::GreenUp => seen.skipped_heads = herd.population,
-        Spring::None => {}
     }
     let mut flows = LifeFlows { born: continuous_born, ..seen };
     if herd.bearing_ticks > 0 {
@@ -1082,6 +1162,8 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring) -> LifeFlows {
     flows.young_died = young * v.young_death / year * DT_DAYS;
     flows.young_starved = young * starvation(c, YOUNG_STARVING_CONDITION) * DT_DAYS;
     adults -= adults * (adult_death + adult_starve);
+    // Une mère morte emporte sa gestation.
+    herd.pregnant *= (1.0 - adult_death - adult_starve).max(0.0);
     subadults -= subadults * (adult_death + adult_starve);
     young -= flows.young_died + flows.young_starved;
     herd.young = young.max(0.0);
@@ -1721,7 +1803,8 @@ pub fn update_herds(
         // — Démographie : la nourriture remplit ou vide les réserves, les
         //   réserves commandent (CAP 3.1a), la saison ouvre les naissances
         //   (CAP 3.2). —
-        life.add(&herd_life_tick(herd, herd.satiation, spring));
+        let pd = photo_day(climate, start.1 as i64, time.tick / cairn_core::TICKS_PER_DAY);
+        life.add(&herd_life_tick(herd, herd.satiation, spring, pd));
         // Sous une bête (GRP-1c) : la mortalité continue a ôté une fraction de
         // tête, mais une bête vit ou meurt entière. Elle reste une bête avec
         // la probabilité de ce qu'il en reste, sinon elle meurt : l'espérance
@@ -1735,6 +1818,7 @@ pub fn update_herds(
             herd.young *= scale;
             herd.subadults *= scale;
             herd.bearing *= scale;
+            herd.pregnant *= scale;
             herd.population = HERD_MIN;
         }
         if herd.population < HERD_MIN {
@@ -1757,6 +1841,8 @@ pub fn update_herds(
             herd.subadults *= 1.0 - f;
             daughter.bearing = herd.bearing * f;
             herd.bearing *= 1.0 - f;
+            daughter.pregnant = herd.pregnant * f;
+            herd.pregnant *= 1.0 - f;
             stats.herd_fission(id.0);
             let angle = rng.next_f64() * std::f64::consts::TAU;
             let d = GROUP_CONTACT_TILES + 1.0;
@@ -1764,6 +1850,7 @@ pub fn update_herds(
             daughter.condition = herd.condition;
             daughter.bearing_ticks = herd.bearing_ticks;
             daughter.since_birth_season = herd.since_birth_season;
+            daughter.since_rut = herd.since_rut;
             fissions.push((pos.x + angle.cos() * d, pos.y + angle.sin() * d, daughter));
         }
     }
@@ -2470,6 +2557,7 @@ pub fn apply_kills(fauna: &mut hecs::World, kills: &[Kill]) {
             herd.young *= share;
             herd.subadults *= share;
             herd.bearing *= share;
+            herd.pregnant *= share;
             herd.population = left;
         }
     }
@@ -2779,12 +2867,17 @@ mod tests {
     }
 
     /// Fait vivre `herd` `days` jours à nourriture `food`, la pousse reprenant
-    /// au jour `green_up` s'il y en a un (au premier tick de ce jour).
+    /// au jour `green_up` s'il y en a un (au premier tick de ce jour) ; le
+    /// solstice d'été tombe au jour 0 (`photo_day` = jour modulo 360).
     fn live(herd: &mut Herd, days: u64, food: f32, green_up: Option<u64>, mut each_day: impl FnMut(u64, &Herd)) {
+        live_in(herd, days, food, |day, h| if green_up == Some(day) && h == 0 { Spring::GreenUp } else { Spring::None }, &mut each_day);
+    }
+
+    /// Comme `live`, avec le signal de pousse donné jour par jour et heure par heure.
+    fn live_in(herd: &mut Herd, days: u64, food: f32, spring: impl Fn(u64, u64) -> Spring, mut each_day: impl FnMut(u64, &Herd)) {
         for day in 0..days {
             for h in 0..24 {
-                let spring = if green_up == Some(day) && h == 0 { Spring::GreenUp } else { Spring::None };
-                herd_life_tick(herd, food, spring);
+                herd_life_tick(herd, food, spring(day, h), (day % 360) as u32);
             }
             each_day(day, herd);
         }
@@ -2796,19 +2889,19 @@ mod tests {
     #[test]
     fn un_troupeau_de_cerfs_repu_croit_d_au_plus_40_pour_cent_par_an() {
         let mut herd = Herd::new(100.0, Species::Deer);
-        live(&mut herd, 360, 1.0, Some(0), |_, _| {});
-        assert!(
-            (115.0..=140.0).contains(&herd.population),
-            "100 cerfs repus sont {:.0} au bout d'un an (attendu 115-140)",
-            herd.population
-        );
+        // Un cycle entier : d'un rut (jour 100) au suivant (jour 460).
+        let mut au_rut = 0.0;
+        live(&mut herd, 460, 1.0, None, |day, h| if day == 99 { au_rut = h.population });
+        let l = herd.population / au_rut;
+        assert!((1.15..=1.40).contains(&l), "cerfs repus : ×{l:.3} d'un rut au suivant (attendu 1,15-1,40)");
     }
 
-    /// CAP 3.2 : les naissances tombent dans les 30 jours qui suivent le
-    /// reverdissement ; hors de cette fenêtre, l'effectif ne monte jamais.
+    /// CAP 3.2 : chez une espèce sans rut calé par le jour (la gazelle), les
+    /// naissances tombent dans les 30 jours qui suivent le reverdissement ;
+    /// hors de cette fenêtre, l'effectif ne monte jamais.
     #[test]
     fn les_naissances_suivent_le_reverdissement() {
-        let mut herd = Herd::new(100.0, Species::Deer);
+        let mut herd = Herd::new(100.0, Species::Gazelle);
         let mut veille = herd.population;
         let mut hors_fenetre = 0;
         live(&mut herd, 360, 1.0, Some(100), |day, h| {
@@ -2826,13 +2919,13 @@ mod tests {
     /// doit finir l'année comme s'il n'avait reverdi qu'une fois (±1 %).
     #[test]
     fn un_second_reverdissement_dans_l_annee_ne_fait_pas_une_seconde_portee() {
-        let mut une = Herd::new(100.0, Species::Reindeer);
-        let mut deux = Herd::new(100.0, Species::Reindeer);
+        let mut une = Herd::new(100.0, Species::Gazelle);
+        let mut deux = Herd::new(100.0, Species::Gazelle);
         for day in 0..360u64 {
             for h in 0..24 {
-                herd_life_tick(&mut une, 1.0, if day == 0 && h == 0 { Spring::GreenUp } else { Spring::None });
+                herd_life_tick(&mut une, 1.0, if day == 0 && h == 0 { Spring::GreenUp } else { Spring::None }, 0);
                 let s = if (day == 0 || day == 20) && h == 0 { Spring::GreenUp } else { Spring::None };
-                herd_life_tick(&mut deux, 1.0, s);
+                herd_life_tick(&mut deux, 1.0, s, 0);
             }
         }
         assert!(
@@ -2908,17 +3001,18 @@ mod tests {
         );
     }
 
-    /// CAP 3.2 : les naissances suivent les réserves au reverdissement
-    /// (fécondité liée à la condition, Rùm) : à moitié de réserves, moitié de
-    /// naissances.
+    /// CAP 3.2, CHA-5 B1b : les conceptions suivent les réserves au rut
+    /// (fécondité liée au poids d'automne, Rùm, Reimers) : à moitié de
+    /// réserves, moitié de conceptions.
     #[test]
-    fn les_naissances_suivent_les_reserves_au_reverdissement() {
+    fn les_conceptions_suivent_les_reserves_au_rut() {
         let mut gras = Herd::new(100.0, Species::Deer);
         let mut maigre = Herd::new(100.0, Species::Deer);
         maigre.condition = 0.5;
-        herd_life_tick(&mut gras, HERD_UPKEEP, Spring::GreenUp);
-        herd_life_tick(&mut maigre, HERD_UPKEEP, Spring::GreenUp);
-        let ratio = maigre.bearing / gras.bearing;
+        let rut = Species::Deer.breeding().unwrap().rut_delay_days;
+        herd_life_tick(&mut gras, HERD_UPKEEP, Spring::None, rut);
+        herd_life_tick(&mut maigre, HERD_UPKEEP, Spring::None, rut);
+        let ratio = maigre.pregnant / gras.pregnant;
         assert!((ratio - 0.5).abs() < 0.02, "naissances à moitié de réserves : {ratio:.3} de celles d'un troupeau gras");
     }
 
@@ -2953,40 +3047,83 @@ mod tests {
         assert!((1.10..=1.15).contains(&l), "λ de cerfs à moitié de réserves : {l:.3} (attendu 1,10-1,15)");
     }
 
-    /// CHA-5 B1, contre-lecture point 1 : au reverdissement, la part des
-    /// subadultes qui mûrissent **est** la réserve `c` — ce que les tests de λ
-    /// ne distinguaient pas d'un âge fixe de première mise bas.
+    /// CHA-5 B1, contre-lecture point 1 : au rut, la part des subadultes qui
+    /// mûrissent **est** la réserve `c` — ce que les tests de λ ne
+    /// distinguaient pas d'un âge fixe de première mise bas.
     #[test]
-    fn au_reverdissement_la_part_des_subadultes_qui_murissent_est_la_reserve() {
+    fn au_rut_la_part_des_subadultes_qui_murissent_est_la_reserve() {
+        let rut = Species::Deer.breeding().unwrap().rut_delay_days;
         for c in [0.3f32, 0.6, 0.9] {
             let mut herd = Herd::new(100.0, Species::Deer);
             herd.subadults = 50.0;
             herd.condition = c;
-            herd_life_tick(&mut herd, HERD_UPKEEP, Spring::GreenUp);
+            herd_life_tick(&mut herd, HERD_UPKEEP, Spring::None, rut);
             let part = 1.0 - herd.subadults / 50.0;
             assert!((part - c).abs() < 0.005, "réserves {c} : {part:.3} des subadultes ont mûri");
         }
     }
 
-    /// CHA-5 B1 : la deuxième année d'un troupeau d'adultes repus, seuls les
-    /// adultes de départ mettent bas — pas les faons de l'an 1.
-    #[test]
-    fn les_faons_de_l_an_passe_ne_mettent_pas_bas() {
+    /// CHA-5 B1 : au second rut d'un troupeau d'adultes repus, seuls les
+    /// adultes de départ conçoivent — pas les faons nés entre les deux ruts.
+    /// `spring` : le signal de pousse de la maille (CHA-5 B1b : aussi dans
+    /// une maille qui pousse toute l'année).
+    fn naissances_du_second_cycle(spring: Spring) -> (f32, f32) {
         let mut herd = Herd::new(100.0, Species::Deer);
-        live(&mut herd, 360, 1.0, Some(0), |_, _| {});
-        let adultes = herd.population - herd.young - herd.subadults;
-        let mut nes = 0.0;
-        for day in 0..360u64 {
+        let (mut nes, mut adultes) = (0.0, 0.0);
+        for day in 0..2 * 360 + 60u64 {
             for h in 0..24 {
-                let spring = if day == 0 && h == 0 { Spring::GreenUp } else { Spring::None };
-                nes += herd_life_tick(&mut herd, 1.0, spring).born;
+                let s = if spring == Spring::Continuous || h == 0 { spring } else { Spring::None };
+                let f = herd_life_tick(&mut herd, 1.0, s, (day % 360) as u32);
+                if day >= 460 {
+                    nes += f.born;
+                }
+            }
+            if day == 459 {
+                adultes = herd.population - herd.young - herd.subadults;
             }
         }
+        (nes, adultes)
+    }
+
+    #[test]
+    fn les_faons_de_l_an_passe_ne_mettent_pas_bas() {
+        let (nes, adultes) = naissances_du_second_cycle(Spring::None);
+        assert!(nes > 0.0 && nes <= 0.45 * adultes * 1.01, "second cycle : {nes:.1} naissances pour {adultes:.1} adultes de départ (au plus {:.1})", 0.45 * adultes);
+    }
+
+    /// CHA-5 B1b : même dans une maille qui pousse toute l'année, les faons
+    /// ne mettent pas bas avant 2 ans (avant B1b : deux passages exponentiels,
+    /// ~26 % d'adultes avant 1 an).
+    #[test]
+    fn sans_hiver_les_faons_ne_mettent_pas_bas_avant_deux_ans() {
+        let (nes, adultes) = naissances_du_second_cycle(Spring::Continuous);
+        // Au second rut (jour 460), les adultes ne sont que les survivants
+        // des 100 de départ (3 %/an) : aucun faon n'a mûri.
+        let survivants = 100.0 * (1.0f32 - 0.03).powf(460.0 / 360.0);
         assert!(
-            nes <= 0.45 * adultes * 1.01,
-            "an 2 : {nes:.1} naissances pour {adultes:.1} adultes de départ (au plus {:.1})",
-            0.45 * adultes
+            nes > 0.0 && adultes <= survivants * 1.01,
+            "maille sans saison : {adultes:.1} adultes au second rut pour {survivants:.1} survivants de départ"
         );
+    }
+
+    /// CHA-5 B1b : les cerfs mettent bas une gestation après le rut (233 j
+    /// après le jour 100), dans la fenêtre de 30 jours, même là où l'herbe
+    /// pousse toute l'année ; jamais ailleurs.
+    #[test]
+    fn les_cerfs_mettent_bas_une_gestation_apres_le_rut() {
+        let mut herd = Herd::new(100.0, Species::Deer);
+        // Rut au jour 100, gestation de 233 jours (`Species::breeding`).
+        let debut = 333u64;
+        let (mut hors, mut dans) = (0, 0);
+        let mut veille = herd.population;
+        live_in(&mut herd, 2 * 360, 1.0, |_, _| Spring::Continuous, |day, h| {
+            let d = day % 360;
+            if h.population > veille {
+                if (debut..debut + 30).contains(&d) || d + 360 < debut + 30 { dans += 1 } else { hors += 1 }
+            }
+            veille = h.population;
+        });
+        assert!(dans > 0 && hors == 0, "{hors} jours de croissance hors de la saison des naissances ({dans} dedans)");
     }
 
     #[test]

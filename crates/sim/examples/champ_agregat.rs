@@ -50,6 +50,8 @@ fn merge(into: &mut Herd, o: &Herd) {
     into.young += o.young;
     into.subadults += o.subadults;
     into.bearing += o.bearing;
+    into.pregnant += o.pregnant;
+    into.since_rut = into.since_rut.min(o.since_rut);
     into.bearing_ticks = into.bearing_ticks.max(o.bearing_ticks);
     into.since_birth_season = into.since_birth_season.min(o.since_birth_season);
     into.population = total;
@@ -109,14 +111,16 @@ fn main() {
                     let demand: f32 = groups.iter().map(|g| g.population * ration).sum();
                     let food = r_ind.graze(wg, cl, zone, t, demand);
                     let sp = spring_at(&mut r_ind, &sim, zone, tick);
+                    let pd = fauna::photo_day(&sim.climate, ((zone.1 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64, tick / TICKS_PER_DAY);
                     for g in groups.iter_mut() {
-                        let _ = fauna::herd_life_tick(g, food, sp);
+                        let _ = fauna::herd_life_tick(g, food, sp, pd);
                         if g.population < fauna::HERD_MIN && g.population > 0.0 {
                             if rng.next_f32() < g.population / fauna::HERD_MIN {
                                 let k = fauna::HERD_MIN / g.population;
                                 g.young *= k;
                                 g.subadults *= k;
                                 g.bearing *= k;
+                                g.pregnant *= k;
                                 g.population = fauna::HERD_MIN;
                             } else {
                                 g.population = 0.0;
@@ -126,7 +130,7 @@ fn main() {
                     groups.retain(|g| g.population >= fauna::HERD_MIN);
                     let food_a = r_agg.graze(wg, cl, zone, t, agg.population * ration);
                     let sp_a = spring_at(&mut r_agg, &sim, zone, tick);
-                    let _ = fauna::herd_life_tick(&mut agg, food_a, sp_a);
+                    let _ = fauna::herd_life_tick(&mut agg, food_a, sp_a, pd);
                     if tick % (30 * TICKS_PER_DAY) == 0 {
                         let sum: f32 = groups.iter().map(|g| g.population).sum();
                         worst = worst.max(((agg.population - sum) / sum.max(1e-6)).abs());
