@@ -225,3 +225,105 @@ Question à l'utilisateur : l'ordre.
 **Décision de l'utilisateur (2026-11-01, soir)** : la capacité d'abord (chantier **CAP**,
 `CAP.md`), le champ par maille ensuite. CHA-5 en pause : instrument et diagnostics faits,
 conception du champ à écrire après CAP.
+
+## Le champ par maille — conception proposée (2026-11-08, `main` 05f9ce7, à valider)
+
+Reprise après la clôture de CAP 3.3. Lu dans le code : `fauna.rs` (`Herd`, `herd_life_tick`,
+`Rangeland`, périmètre, immigration), `sim.rs:1587-1795` (passe faune, abandon, immigration),
+`scenario::populate`.
+
+**Ce qui sert tel quel.** La vie d'un troupeau est déjà une fonction pure sans position ni hasard
+(`herd_life_tick(herd, food, spring)`) ; le fourrage d'une maille de 2 km est déjà un stock
+rejoué jour par jour (`Rangeland::stock`, `graze`, `spring`). Une maille dormante peut donc porter
+un `Herd` agrégé (têtes, jeunes, réserves, naissances à venir, espèce) que l'on fait vivre avec
+**la même fonction et le même fourrage** que les troupeaux vivants. La fusion de deux troupeaux
+(`sim.rs`, mêlée des réserves à proportion des têtes) donne la règle d'agrégation.
+
+**Proposition (étape A, un changement)** :
+1. *Dormir* : un troupeau sauvage laissé au-delà de `FAUNA_ABANDON_TILES` (16 km) n'est plus
+   retiré : ses têtes rejoignent le compte de sa maille (règle de la fusion). Le bilan
+   `abandoned` devient un flux vers le champ, plus une sortie.
+2. *Vivre hors de vue* : une maille dormante est rejouée **à la demande** (quand on la réveille
+   ou qu'on y dépose des têtes), jour par jour depuis sa dernière date : le stock de fourrage
+   avance d'un jour, la demande du jour est broutée, puis 24 ticks de `herd_life_tick`. Aucun
+   hasard : déterministe, et le coût ne se paie qu'au réveil (~0,4 ms par maille et par année de
+   sommeil, ordre de grandeur à mesurer).
+3. *Se réveiller* : une maille dont le centre passe à moins de `FAUNA_PERIMETER_TILES` (8 km)
+   d'un humain rend ses têtes en troupeaux vivants (écart de 8 à 16 km entre réveil et sommeil :
+   pas de va-et-vient). Taille des groupes au réveil : celle du placement initial
+   (`spawn_heads`, groupes de 5 posés par sites de 25) ; la scission et la fusion de GRP-1b
+   refont ensuite la taille réelle.
+4. *Les mailles jamais vues* : une maille qu'on rencontre pour la première fois naît au jour 0
+   avec la règle du placement initial (`populate` : 25 têtes par site de 1,5 km de biomasse
+   > 40, espèce du biome) et est **rejouée depuis le jour 0** : elle a l'âge du monde, pas celui
+   de la visite (sinon chaque levée trouverait un pays neuf — piège relevé au débat du
+   2026-11-01). `populate` devient le réveil des mailles autour du foyer de départ.
+
+**Ce que l'étape A ne change pas** (un changement, une chose ; étapes suivantes) : le bord à
+flux nul (8 km) reste ; l'immigration de gibier (plancher par jour, D9) reste — elle devient
+probablement inutile, mais son retrait se mesure à part (étape B) ; l'immigration des meutes
+reste.
+
+**Ce qui n'est pas tranché — questions de vision :**
+- **Q1, les loups hors de vue.** L'acquis négatif (`ETAT.md`) : un couple proie-prédateur ne se
+  grossit pas (six biais, +59 à +953 % sur les prédateurs). Trois voies :
+  (a) le champ sans prédation : les meutes laissées au-delà de 16 km dorment aussi, figées, et
+  se réveillent avec leur maille ; le gibier dormant suit la loi sans loups. Biais connu et
+  mesuré (CAP 3.3) : sans loups, le gibier vaut ~120 % de ce qu'il vaut avec, à 4 ans ;
+  (b) une prédation moyenne dans le champ (prises par loup et par jour, réponse fonctionnelle
+  tirée du modèle fin) : c'est le grossissement d'un couple, l'acquis négatif ;
+  (c) les meutes restent vivantes partout (comme aujourd'hui, jamais abandonnées) : il faudrait
+  réveiller le gibier autour de chacune, et la simulation suivrait les loups au lieu des humains.
+  **Recommandation : (a)**, avec le biais écrit et vérifiable.
+- **Q2, le renne qui migre** (`migrates_in_winter`) : une maille dormante ne bouge pas. Le renne
+  dormant passerait l'hiver sur place. Accepter pour l'étape A (limite écrite), ou faire suivre
+  la migration au champ (chantier à part) ?
+- **Q3, le coût.** Rendre au gibier perçu sa densité naturelle (11 têtes /km² au départ, jusqu'à
+  la capacité de fourrage ensuite, 26-55 /km² en forêt et taïga) dans un rayon de 8 km, c'est
+  ~2 000 à 11 000 têtes vivantes autour d'une bande, en groupes de ~3 : de l'ordre de 700 à
+  3 700 troupeaux, contre 3 à 27 aujourd'hui (runs `t5`). Ordre de grandeur de CAP : ~4 500
+  groupes = ~25 min de Pi par année de jeu. Le rayon de réveil peut devenir le réglage de coût
+  (un chasseur voit à ~2 km ; le loup sent à 2 km) **sans fausser ce qu'un humain perçoit**,
+  puisque le champ garde l'histoire : réveil à 4 km et sommeil à 8, par exemple. À décider
+  avec la mesure, ou dès maintenant ?
+
+## Pré-mortem du champ (2026-11-08, contradicteur Opus) et réponses
+
+1. **Rejeu paresseux sur un stock de fourrage partagé** : un troupeau vivant qui broute une maille
+   dormante avance la date du stock ; au réveil, les dormants ne mangent rien ou mangent 365 fois
+   un jour ; l'oubli à 360 jours contredit un rejeu exact. → **Retenu** : l'état est **par maille**
+   (dormante ou vivante, d'un bloc) ; une maille dormante est rejouée avant tout broutage vivant ;
+   pas d'oubli pour une maille dormante. Test rouge : maille dormante + 30 jours de broutage d'un
+   troupeau vivant + réveil = maille restée vivante.
+2. **Un agrégat n'est pas la somme** (faim convexe en la réserve : Jensen ; habitat lu par tuile ;
+   l'agrégat échappe à `HERD_MIN` et au tirage entier de GRP-1c). → **Retenu** : un agrégat par
+   (maille, espèce) ; banc pur N troupeaux hétérogènes contre leur agrégat, 2 ans, deux régimes
+   (fourrage jamais limitant, hiver limitant), 4 seeds ; seuil écrit avant : **5 % sur les
+   têtes**. Au-delà, l'agrégat garde une distribution (classes de réserves) au lieu d'une moyenne.
+3. **Maille jamais vue rejouée depuis le jour 0** : sa densité dépend de la date de première
+   visite, puisque rien n'est à l'équilibre en 5 ans ; grille ancrée sur le foyer → crénelage.
+   → **Retenu pour la grille** (grille globale, alignée sur les mailles). **Sur la date** : c'est
+   ce que les lois du modèle donnent à cet âge du monde ; l'absence d'équilibre est un défaut du
+   modèle (CAP), pas du champ. Mesurer la densité au réveil selon l'âge et le biome contre le
+   témoin sans loups de CAP au même âge. Question à l'utilisateur (Q4).
+4. **Q1 (a), le biais se creuse** (96 % du témoin à l'an 1, 82-84 % à l'an 4) ; une maille jamais
+   vue n'a jamais eu de loups : chaque levée réveille une impulsion de proies sans prédateurs ;
+   figer les meutes est une mécanique de plus. → **Retenu** : chiffres corrigés ; l'étape A ne
+   touche pas aux meutes ; mesurer meutes/gibier dans les 60 jours après un réveil. Q1 reste à
+   l'utilisateur.
+5. **L'immigration devient une pompe vers le champ** (25 têtes de nulle part, abandonnées puis
+   dormantes, s'accumulent d'une levée à l'autre). → **Retenu** : instrumenter les têtes immigrées
+   déposées dans le champ. Mon avis : l'étape A rend l'immigration sans objet ; la garder fausse
+   ce qu'on mesure. Proposer à l'utilisateur de retirer l'immigration de gibier **dans la même
+   étape** (le réveil la remplace), mesuré comme un seul changement : « le champ remplace
+   l'abandon et l'immigration ».
+6. **Le rayon de réveil n'est pas qu'un réglage de coût** (part exposée aux loups, à la fuite, à
+   la chasse ; les isolés réveillent le long de leur trajet). → **Retenu** : réveil à 8 km pour
+   l'étape A ; 4 contre 8 km mesuré ensuite (têtes à 10 km, prises humaines, 4 seeds).
+7. **Coût** : 0,4 ms par maille-an est une estimation ; le vrai coût est dans les centaines de
+   troupeaux vivants, `merge_plan`, les cascades fusion-scission au réveil. → **Retenu** : profil
+   30 jours après une levée ; tailles de groupes 30 jours après un réveil.
+8. **Validation** : deux compteurs — bilan vivants + dormants = croît − ôté − dissous (+ immigrés)
+   à 1 % ; un jumeau (maille forcée vivante, sans humains ni loups, contre son rejeu dormant).
+   Prédiction jugée sur la **pente** selon l'âge (règle 8). `longue` ne voit pas : mailles jamais
+   revisitées, plus de 5 ans, deux foyers, renne (Q2). → **Retenu**.
