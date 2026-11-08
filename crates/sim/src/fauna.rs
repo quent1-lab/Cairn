@@ -1260,7 +1260,7 @@ fn best_pasture(
         (r, r), (-r, r), (r, -r), (-r, -r),
     ] {
         let p = (here.0 + dx, here.1 + dy);
-        let tile = world.tile(p.0, p.1);
+        let tile = world.peek_tile(p.0, p.1);
         if !tile.is_walkable() {
             continue;
         }
@@ -1289,7 +1289,7 @@ fn best_pasture(
     }
     #[cfg(feature = "fauna-stats")]
     if acc.2 > 0 {
-        let biome = world.tile(here.0, here.1).biome;
+        let biome = world.peek_tile(here.0, here.1).biome;
         stats.pasture_sample(biome, acc.0 / f64::from(acc.2), acc.1);
     }
     if n == 0 {
@@ -1306,11 +1306,11 @@ fn migration_heading(world: &mut World, climate: &Climate, pos: (f64, f64), time
     let here = (pos.0.floor() as i64, pos.1.floor() as i64);
     let (north, south) = (here.1 - MIGRATE_PROBE_TILES, here.1 + MIGRATE_PROBE_TILES);
     let t_north = {
-        let tile = world.tile(here.0, north);
+        let tile = world.peek_tile(here.0, north);
         climate.daily_mean(&tile, north, time)
     };
     let t_south = {
-        let tile = world.tile(here.0, south);
+        let tile = world.peek_tile(here.0, south);
         climate.daily_mean(&tile, south, time)
     };
     if t_north > t_south { (0.0, -1.0) } else { (0.0, 1.0) }
@@ -1426,7 +1426,7 @@ pub fn update_herds(
     // d'habitat) : c'est elle qu'il demande à la maille, pas sa ration entière
     // (contre-lecture du jalon 3.1-3.2 : il retirait le reste pour rien).
     for (_, (herd, pos)) in fauna.query::<(&Herd, &Position)>().iter() {
-        let biome = world.tile(pos.x.floor() as i64, pos.y.floor() as i64).biome;
+        let biome = world.peek_tile(pos.x.floor() as i64, pos.y.floor() as i64).biome;
         *demand.entry(range_zone((pos.x, pos.y))).or_insert(0.0) +=
             herd.population * herd.species.daily_ration_kg() * herd.species.habitat_factor(biome);
     }
@@ -1487,7 +1487,7 @@ pub fn update_herds(
         // Où il était avant de bouger : le bord de la faune se juge sur le pas
         // entier du tick (fuite, pâture ou migration — un seul par tick).
         let start = (pos.x, pos.y);
-        let here_tile = world.tile(start.0.floor() as i64, start.1.floor() as i64);
+        let here_tile = world.peek_tile(start.0.floor() as i64, start.1.floor() as i64);
 
         // — Fuite : elle prime sur tout le reste, y compris la faim — mais
         //   seulement si la bête a encore du souffle.
@@ -1545,7 +1545,7 @@ pub fn update_herds(
             //   capacité : ce coût-là ne doit pas exister hors de la feature. —
             #[cfg(feature = "fauna-stats")]
             {
-                let t = world.tile(target.0, target.1);
+                let t = world.peek_tile(target.0, target.1);
                 stats.forage_sample(
                     here_tile.biome,
                     herd.satiation,
@@ -1793,6 +1793,11 @@ pub fn merge_plan(herds: &[MergeView]) -> Vec<(usize, usize)> {
 fn graze(world: &mut World, pos: (f64, f64), population: f32) {
     let here = (pos.0.floor() as i64, pos.1.floor() as i64);
     let per_tile = (GRAZE_PER_HEAD * population / 5.0) as u16;
+    // Moins de cinq têtes ne retirent rien (troncature) : ne pas charger ni
+    // salir cinq tuiles pour une écriture nulle (CHA-5, coût).
+    if per_tile == 0 {
+        return;
+    }
     for (dx, dy) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
         let tile = world.tile_mut(here.0 + dx, here.1 + dy);
         tile.biomass = tile.biomass.saturating_sub(per_tile.min(255) as u8);

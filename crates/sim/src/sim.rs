@@ -824,7 +824,7 @@ impl Sim {
                             z.1 as f64 * fauna::RANGE_ZONE_TILES + rng.next_f64() * fauna::RANGE_ZONE_TILES,
                         );
                         at = p;
-                        if self.world.tile(p.0.floor() as i64, p.1.floor() as i64).is_walkable() {
+                        if self.world.peek_tile(p.0.floor() as i64, p.1.floor() as i64).is_walkable() {
                             break;
                         }
                     }

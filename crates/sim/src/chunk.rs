@@ -150,11 +150,26 @@ impl Chunk {
     /// sont demandées. C'est cette pureté qui rend la génération paresseuse
     /// sûre vis-à-vis du déterminisme bit-à-bit.
     fn compute_tile(&self, lx: usize, ly: usize, world: &WorldGen) -> Tile {
-        let (x0, y0) = self.coord.origin();
+        Self::baseline_tile(self.coord, self.humidity_corners, self.spring_seed, lx, ly, world)
+    }
+
+    /// La tuile de baseline (lx, ly) du chunk `coord`, sans le chunk : il ne
+    /// faut que ses coins d'humidité et le sel des sources. Sert
+    /// `World::peek_tile` (CHA-5, coût) : lire une tuile sans générer les
+    /// 4 096 autres ni évincer un chunk.
+    pub(crate) fn baseline_tile(
+        coord: ChunkCoord,
+        humidity_corners: [f64; 4],
+        spring_seed: u64,
+        lx: usize,
+        ly: usize,
+        world: &WorldGen,
+    ) -> Tile {
+        let (x0, y0) = coord.origin();
         let (x, y) = (x0 + lx as i64, y0 + ly as i64);
         let fx = lx as f64 / CHUNK_SIZE as f64;
         let fy = ly as f64 / CHUNK_SIZE as f64;
-        let humidity = bilerp(self.humidity_corners, fx, fy);
+        let humidity = bilerp(humidity_corners, fx, fy);
 
         let elevation = world.elevation(x, y);
         let temperature = world.mean_temperature(x, y, elevation);
@@ -169,7 +184,7 @@ impl Chunk {
             if temperature < cairn_worldgen::FREEZE_STILL_C {
                 flags.set(TileFlags::FROZEN);
             }
-        } else if is_spring(self.spring_seed, x, y, humidity) {
+        } else if is_spring(spring_seed, x, y, humidity) {
             flags.set(TileFlags::FRESH_WATER);
         }
 

@@ -461,3 +461,21 @@ met en pause pendant l'éviction, `world.rs`), donc la trajectoire n'est pas ide
 - Test : `peek_tile` = `tile` sur un chunk jamais généré, un chunk résident modifié, un chunk évincé
   avec delta ; et `peek_tile` ne rend pas le chunk résident.
 - Réfuterait : C1 tenu sans C2 (le coût est ailleurs : `worldgen.biome`, vent, menaces).
+
+### Lecture sans chargement — mesuré (profil 30 jours seed 42, binaire `out/bin/champB/`, dev)
+
+| | avant (`1aa37f2`) | après (`peek_tile`) |
+|---|---|---|
+| chunks régénérés par les troupeaux | 547 766 | 95 513 (17 %) |
+| temps des troupeaux | 145 s | 103 s |
+| dont pâture / broutage / satiété | 80 / 24 / 21 s | 48 / 21 / 13 s |
+| débit, jours 6-30 | 3,3-4,3 tps | 4,5-5,3 tps |
+| chunks résidents | 16 384 (plafond) | 16 384 dès le jour 11 |
+
+- **C1 réfutée** (17 %, pas < 5 %) et **C2 réfutée** (×1,3, pas ×2,5). Deux causes lues dans le code :
+  (1) un troupeau réveillé naît en groupes de 5 têtes, et la fusion en fait de plus gros :
+  `graze` écrit alors 1 par tuile et charge le chunk ; (2) une tuile lue hors cache est **calculée
+  entière** (élévation, température, humidité, roche, gisement) : neuf sondes par troupeau et par
+  tick paient le bruit du worldgen, chunk ou pas.
+- Conclusion : lire la tuile, résidente ou non, coûte trop à cette densité de troupeaux. C'est
+  l'échelle de lecture qu'il faut changer (ce que l'utilisateur a validé : la maille), pas le cache.

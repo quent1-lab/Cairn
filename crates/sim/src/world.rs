@@ -403,6 +403,32 @@ impl World {
         t
     }
 
+    /// La valeur d'une tuile **sans rendre son chunk résident** (CHA-5, coût).
+    /// Résident : la tuile du chunk. Sinon : le baseline pur, plus le delta
+    /// d'éviction de la tuile s'il existe — exactement ce que `tile` rendrait
+    /// après avoir régénéré le chunk, sans en générer 4 096 tuiles ni en
+    /// évincer un autre. Pour les lecteurs nombreux et dispersés (les
+    /// troupeaux), comme `springs_for` pour les sources. N'entre pas dans le
+    /// LRU.
+    pub fn peek_tile(&mut self, x: i64, y: i64) -> Tile {
+        let (coord, lx, ly) = split(x, y);
+        if self.chunks.contains_key(&coord) {
+            let Self { chunks, worldgen, .. } = self;
+            return *chunks.get_mut(&coord).expect("résident").tile(lx, ly, worldgen);
+        }
+        let corners = Chunk::corner_coords(coord).map(|(cx, cy)| self.corner_humidity(cx, cy));
+        let spring_seed = self.worldgen.seed().derive(crate::salt::SPRINGS);
+        let mut t = Chunk::baseline_tile(coord, corners, spring_seed, lx, ly, &self.worldgen);
+        if let Some(delta) = self.deltas.get(&coord)
+            && let Some(&(_, _, biomass, soil_fertility)) =
+                delta.tiles.iter().find(|d| usize::from(d.0) == lx && usize::from(d.1) == ly)
+        {
+            t.biomass = biomass;
+            t.soil_fertility = soil_fertility;
+        }
+        t
+    }
+
     /// Accès **mutable** à une tuile : marque le chunk sale (une éviction
     /// ultérieure en sauvera un instantané plutôt que de le perdre, voir le
     /// commentaire de module). C'est l'unique porte d'entrée de la
@@ -671,6 +697,27 @@ mod tests {
         }
         assert_eq!(world.generated, 144);
         assert!(world.evicted >= 144 - 16);
+    }
+
+    /// CHA-5, coût : **lire une tuile sans charger son chunk** rend la même
+    /// tuile que `tile`, qu'elle n'ait jamais été générée, qu'elle soit
+    /// résidente et modifiée, ou évincée avec son delta — et ne génère rien.
+    #[test]
+    fn lire_sans_charger_rend_la_meme_tuile() {
+        let mut world = World::new(WorldSeed(42), 4);
+        let jamais = world.peek_tile(100, 200);
+        assert_eq!(world.generated, 0, "peek_tile a généré un chunk");
+        assert_eq!(jamais, world.tile(100, 200));
+        world.tile_mut(100, 200).biomass = 7;
+        assert_eq!(world.peek_tile(100, 200).biomass, 7, "résident modifié");
+        for cx in 50..80 {
+            world.chunk(ChunkCoord { x: cx, y: cx });
+        }
+        let generated = world.generated;
+        let evincee = world.peek_tile(100, 200);
+        assert_eq!(world.generated, generated, "peek_tile a régénéré le chunk évincé");
+        assert_eq!(evincee.biomass, 7, "le delta d'éviction est perdu");
+        assert_eq!(evincee, world.tile(100, 200));
     }
 
     #[test]
