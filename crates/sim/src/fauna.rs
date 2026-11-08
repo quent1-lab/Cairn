@@ -3106,6 +3106,38 @@ mod tests {
         );
     }
 
+    /// CHA-5 B1b, contre-lecture point 4 : le solstice d'été tombe à mi-année
+    /// au nord et en début d'année au sud ; un cerf du sud met bas six mois
+    /// après un cerf du nord.
+    #[test]
+    fn le_solstice_d_ete_du_sud_tombe_six_mois_apres_celui_du_nord() {
+        let sim = Sim::new(WorldSeed(42), 64);
+        let lat = |y: i64| sim.climate.latitude_deg(y);
+        let nord = (0..2_000_000i64).step_by(1000).find(|&y| lat(y) > 30.0).expect("une latitude nord");
+        let sud = (0..2_000_000i64).step_by(1000).map(|y| -y).find(|&y| lat(y) < -30.0).expect("une latitude sud");
+        assert_eq!(photo_day(&sim.climate, nord, 180), 0, "nord : solstice d'été au jour 180");
+        assert_eq!(photo_day(&sim.climate, sud, 0), 0, "sud : solstice d'été au jour 0");
+        assert_eq!(photo_day(&sim.climate, sud, 180), 180);
+        assert_eq!((photo_day(&sim.climate, nord, 100) + 180) % 360, photo_day(&sim.climate, sud, 100));
+    }
+
+    /// CHA-5 B1b, contre-lecture point 4 : une fusion additionne les
+    /// gestations et garde le rut le plus récent ; une coupe en groupes
+    /// conserve les gestations.
+    #[test]
+    fn fusion_et_coupe_conservent_les_gestations() {
+        let mut a = Herd::new(20.0, Species::Deer);
+        a.pregnant = 8.0;
+        a.since_rut = 50;
+        let b = Herd::new(10.0, Species::Deer);
+        crate::field::merge_into(&mut a, &b);
+        assert_eq!(a.pregnant, 8.0);
+        assert_eq!(a.since_rut, 50, "le rut d'un troupeau neuf (jamais ruté) ne masque pas le dernier rut");
+        let groupes = crate::field::split(&a);
+        let total: f32 = groupes.iter().map(|g| g.pregnant).sum();
+        assert!((total - 8.0).abs() < 1e-4 && groupes.iter().all(|g| g.since_rut == 50), "coupe : {total} gestations");
+    }
+
     /// CHA-5 B1b : les cerfs mettent bas une gestation après le rut (233 j
     /// après le jour 100), dans la fenêtre de 30 jours, même là où l'herbe
     /// pousse toute l'année ; jamais ailleurs.

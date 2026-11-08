@@ -960,3 +960,7 @@ bêtes seules qui meurent entières sous une tête (GRP-1c), 96-162 têtes par a
 prédation (143-214) ; il est compté brut (l'arrondi vers le haut des bêtes gardées est dans
 `growth`). Le bilan ferme (an 2 : 297 − 143 − 154 = 0 ; B1b an 2 : 326 − 195 − 129 = +2). Forêt 1337
 est plate parce que naissances ≈ prédation + dissous ; ce qui fixe son niveau n'est pas lu.
+
+**Décision de l'utilisateur (2026-11-08, soir)** : plan validé — deux tests manquants (hémisphère sud,
+fusion des gestations), puis B2 la flore qui se souvient du broutage, B3 la faim progressive, puis la
+validation 5 ans. « Je te laisse la main cette nuit. »
