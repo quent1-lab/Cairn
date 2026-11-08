@@ -479,3 +479,57 @@ met en pause pendant l'éviction, `world.rs`), donc la trajectoire n'est pas ide
   tick paient le bruit du worldgen, chunk ou pas.
 - Conclusion : lire la tuile, résidente ou non, coûte trop à cette densité de troupeaux. C'est
   l'échelle de lecture qu'il faut changer (ce que l'utilisateur a validé : la maille), pas le cache.
+
+**Décision de l'utilisateur (2026-11-08)** : d'accord pour (1) le gibier sauvage erre dans son
+domaine sans viser la tuile la plus verte, (2) il ne broute plus les tuiles (le cheptel ancré, oui).
+Le broutage des tuiles devait servir à l'affichage du site ; vérifié : le client ne reçoit ni ne
+dessine la biomasse des tuiles (terrain tiré du worldgen, points de faune seulement). Si l'on veut
+montrer un pays brouté, c'est le fourrage sur pied de la maille (`Rangeland`) qu'il faudrait
+transmettre : c'est ce que les bêtes mangent.
+
+### Le sol à l'échelle du troupeau — prédictions (écrites avant)
+
+Changement : `World::ground` (tuile de baseline au centre du chunk de 128 m, en cache) pour le biome,
+la température et l'hiver d'un troupeau ; le gibier sauvage tire une des neuf sondes au hasard
+(même tirage que `best_pasture` à terrain uniforme) et ne broute plus les tuiles.
+- **C1'** : chunks régénérés par les troupeaux < 1 % de 547 766 (profil 30 j seed 42).
+- **C2'** : débit ≥ ×2 celui de `peek_tile` (4,5-5,3 → ≥ 9 tps).
+- **C3** : banc boîte CAP (`cap_nature` forêt, 1 an, 4 seeds, sans humains), médiane annuelle des
+  têtes et prises par loup dans ±5 % du témoin `1aa37f2`, 4/4.
+
+### Le sol à l'échelle du troupeau — mesuré (profil 30 j seed 42, binaire `out/bin/champC/`, dev)
+
+| | `1aa37f2` | `peek_tile` | sol par chunk |
+|---|---|---|---|
+| chunks régénérés par les troupeaux | 547 766 | 95 513 | **0** |
+| temps des troupeaux | 145 s | 103 s | **31 s** |
+| pâture / broutage / satiété | 80 / 24 / 21 s | 48 / 21 / 13 s | 0,1 / 0 / 18 s |
+| débit, jours 6-30 | 3,3-4,3 tps | 4,5-5,3 | **9,6-12,6** |
+| RSS jour 30 | 1 081 Mo | 1 107 | **338** |
+
+- **C1' tenue** (0 chunk) ; **C2' tenue** (×2,1-2,4 sur `peek_tile`, ×2,9 sur `1aa37f2`).
+- Les troupeaux ne pèsent plus que 39 % du tick (l'exécution des humains, 43 %) ; ce qui reste chez
+  eux : la satiété de maille (18 s : demande, broutage du `Rangeland`, saison, par tick et par maille).
+- Par rapport à `main` d'avant le champ (25-80 tps avec 3-27 troupeaux), le champ à 8 km coûte
+  encore ×3-8, pour ~3 200 troupeaux au lieu de 3-27.
+
+**C3 — banc boîte CAP** (`cap_nature` forêt, scène par défaut 12 km, 1 an, avec loups, sans humains ;
+témoin `out/bin/champA/cap_nature` = `1aa37f2`, variante `out/bin/champC/` ; `out/cha5/c3/`) :
+
+| seed | têtes méd. /km² témoin → variante | prises par loup et par an | loups en fin d'année | durée |
+|---|---|---|---|---|
+| 42 | 3,2 → 3,2 (0 %) | 14,2 → 13,9 (−2 %) | 6,1 → 7,6 | 334 → 61 s |
+| 7 | 4,4 → 3,5 (**−20 %**) | 11,9 → 12,9 (+8 %) | **0** → 5,3 | 320 → 62 s |
+| 1337 | 4,7 → 4,9 (+4 %) | 15,2 → 14,7 (−3 %) | 7,6 → 7,3 | 197 → 40 s |
+| 2024 | 3,5 → 3,7 (+6 %) | 12,4 → 12,7 (+2 %) | 7,4 → 6,7 | 293 → 63 s |
+
+- **C3 réfutée dans sa lettre** (±5 % sur 4/4) : seed 7 hors bande, 2024 à +6 % sur les têtes. Lecture :
+  sur seed 7 les loups du **témoin** s'éteignent dans l'année (0 en fin), d'où plus de cerfs ; la
+  variante les garde. Les écarts n'ont pas de sens commun (têtes 0, −20, +4, +6 % ; prises −2, +8, −3,
+  +2 %) : c'est le tirage d'un système chaotique (règle 7), pas un effet du changement. Rien ne
+  montre que le gibier ou les loups se comportent autrement ; un an ne le prouve pas non plus.
+- Le banc boîte va **×4,7 à ×5,5** plus vite.
+- Ce que j'ai pu manquer : le gibier ne vise plus la tuile la plus verte — sans effet là où la
+  biomasse est uniforme (forêt), mais près des feux, des lisières et des cueillettes il ne les
+  évite plus à 40 m ; le biome lu au centre du chunk décale les lisières de 64 m au plus ; le
+  cheptel ancré, seul à brouter encore les tuiles, n'est pas dans ce banc.

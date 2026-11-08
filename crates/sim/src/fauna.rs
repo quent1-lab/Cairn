@@ -1236,6 +1236,15 @@ pub(crate) fn pursue(worldgen: &cairn_worldgen::WorldGen, pos: &mut Position, di
 /// monde marchaient **plein est en ligne droite à 1,9 km/jour** — une dérive
 /// balistique au lieu d'une errance. Le hasard rend la marche diffusive,
 /// c'est-à-dire un vrai domaine vital.
+/// Les neuf sondes de pâture autour d'un troupeau : sur place et à
+/// `GRAZE_SAMPLE_TILES` dans les huit directions.
+const PASTURE_PROBES: [(i64, i64); 9] = [
+    (0, 0),
+    (GRAZE_SAMPLE_TILES, 0), (-GRAZE_SAMPLE_TILES, 0), (0, GRAZE_SAMPLE_TILES), (0, -GRAZE_SAMPLE_TILES),
+    (GRAZE_SAMPLE_TILES, GRAZE_SAMPLE_TILES), (-GRAZE_SAMPLE_TILES, GRAZE_SAMPLE_TILES),
+    (GRAZE_SAMPLE_TILES, -GRAZE_SAMPLE_TILES), (-GRAZE_SAMPLE_TILES, -GRAZE_SAMPLE_TILES),
+];
+
 fn best_pasture(
     world: &mut World,
     rng: &mut Pcg32,
@@ -1306,11 +1315,11 @@ fn migration_heading(world: &mut World, climate: &Climate, pos: (f64, f64), time
     let here = (pos.0.floor() as i64, pos.1.floor() as i64);
     let (north, south) = (here.1 - MIGRATE_PROBE_TILES, here.1 + MIGRATE_PROBE_TILES);
     let t_north = {
-        let tile = world.peek_tile(here.0, north);
+        let tile = world.ground(here.0, north);
         climate.daily_mean(&tile, north, time)
     };
     let t_south = {
-        let tile = world.peek_tile(here.0, south);
+        let tile = world.ground(here.0, south);
         climate.daily_mean(&tile, south, time)
     };
     if t_north > t_south { (0.0, -1.0) } else { (0.0, 1.0) }
@@ -1426,7 +1435,7 @@ pub fn update_herds(
     // d'habitat) : c'est elle qu'il demande à la maille, pas sa ration entière
     // (contre-lecture du jalon 3.1-3.2 : il retirait le reste pour rien).
     for (_, (herd, pos)) in fauna.query::<(&Herd, &Position)>().iter() {
-        let biome = world.peek_tile(pos.x.floor() as i64, pos.y.floor() as i64).biome;
+        let biome = world.ground(pos.x.floor() as i64, pos.y.floor() as i64).biome;
         *demand.entry(range_zone((pos.x, pos.y))).or_insert(0.0) +=
             herd.population * herd.species.daily_ration_kg() * herd.species.habitat_factor(biome);
     }
@@ -1487,7 +1496,9 @@ pub fn update_herds(
         // Où il était avant de bouger : le bord de la faune se juge sur le pas
         // entier du tick (fuite, pâture ou migration — un seul par tick).
         let start = (pos.x, pos.y);
-        let here_tile = world.peek_tile(start.0.floor() as i64, start.1.floor() as i64);
+        // Le pays où il est, à son échelle (CHA-5, coût) : biome et
+        // température du chunk de 128 m, pas la tuile de 2 m.
+        let here_tile = world.ground(start.0.floor() as i64, start.1.floor() as i64);
 
         // — Fuite : elle prime sur tout le reste, y compris la faim — mais
         //   seulement si la bête a encore du souffle.
@@ -1531,9 +1542,20 @@ pub fn update_herds(
             //   fondre puis dériver le troupeau, sans stampede.
             #[cfg(feature = "profile")]
             let t0 = std::time::Instant::now();
-            // L'herbe de la tuile ne dit plus que **où** brouter (CAP 3.1b) :
-            // ce que le troupeau mange vient du fourrage de sa maille.
-            let (target, biomass) = best_pasture(world, &mut rng, (pos.x, pos.y), stats);
+            // Ce que le troupeau mange vient du fourrage de sa maille (CAP
+            // 3.1b). Le cheptel ancré vise encore l'herbe la plus fournie des
+            // tuiles autour du camp et la broute ; le gibier sauvage erre dans
+            // son domaine, d'une des neuf sondes tirée au hasard (CHA-5, coût :
+            // décision de l'utilisateur du 2026-11-08 — il ne vise plus la tuile
+            // la plus verte et ne broute plus les tuiles, double compte de son
+            // fourrage de maille).
+            let (target, biomass) = if herd.anchor.is_some() {
+                best_pasture(world, &mut rng, (pos.x, pos.y), stats)
+            } else {
+                let here = (pos.x.floor() as i64, pos.y.floor() as i64);
+                let (dx, dy) = PASTURE_PROBES[(rng.next_u32() as usize) % PASTURE_PROBES.len()];
+                ((here.0 + dx, here.1 + dy), 0)
+            };
             let _ = biomass;
             #[cfg(feature = "profile")]
             {
@@ -1610,13 +1632,6 @@ pub fn update_herds(
                 let len = (dx * dx + dy * dy).sqrt();
                 if len > 1e-6 {
                     try_move(world, pos, (dx / len, dy / len), GRAZE_STEP_TILES.min(len));
-                }
-                #[cfg(feature = "profile")]
-                let t0 = std::time::Instant::now();
-                graze(world, (pos.x, pos.y), herd.population);
-                #[cfg(feature = "profile")]
-                {
-                    prof[2] += t0.elapsed().as_nanos() as u64;
                 }
             }
         }

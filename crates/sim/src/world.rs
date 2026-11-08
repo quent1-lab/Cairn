@@ -118,6 +118,9 @@ pub struct World {
     /// depuis la création du monde.
     pub springs_computed: u64,
     humidity_cache: BTreeMap<(i64, i64), f64>,
+    /// Le sol à l'échelle d'un troupeau (CHA-5, coût) : la tuile de baseline
+    /// au centre de chaque chunk, voir [`ground`](World::ground).
+    ground_cache: BTreeMap<ChunkCoord, Tile>,
     /// Nourriture végétale des humains, maille par maille (défaut D10) : un
     /// état de la terre, à une échelle plus grossière que la tuile.
     gathering: crate::gathering::Gathering,
@@ -189,6 +192,7 @@ impl World {
             springs_computed: 0,
             gathering: Default::default(),
             humidity_cache: BTreeMap::new(),
+            ground_cache: BTreeMap::new(),
             clock: 0,
             capacity: capacity.max(1),
             generated: 0,
@@ -400,6 +404,29 @@ impl World {
         let Self { chunks, worldgen, .. } = self;
         let t = *chunks.get_mut(&coord).expect("résident").tile(lx, ly, worldgen);
         self.note_access(coord, lx, ly, false);
+        t
+    }
+
+    /// **Le sol à l'échelle d'un troupeau** (CHA-5, coût) : la tuile de
+    /// baseline au centre du chunk de 128 m qui contient (x, y) — biome,
+    /// température moyenne, élévation —, jamais l'état mutable (biomasse).
+    /// Fonction pure de la coordonnée, mise en cache (vidé au-delà de
+    /// `HUMIDITY_CACHE_MAX` entrées, sans effet sur la trajectoire). Pour les
+    /// lecteurs nombreux qui n'ont besoin que du pays où ils sont : un
+    /// troupeau broute une maille de 2 km, il n'a que faire de la tuile de 2 m.
+    pub fn ground(&mut self, x: i64, y: i64) -> Tile {
+        let (coord, _, _) = split(x, y);
+        if let Some(&t) = self.ground_cache.get(&coord) {
+            return t;
+        }
+        if self.ground_cache.len() >= HUMIDITY_CACHE_MAX {
+            self.ground_cache.clear();
+        }
+        let corners = Chunk::corner_coords(coord).map(|(cx, cy)| self.corner_humidity(cx, cy));
+        let spring_seed = self.worldgen.seed().derive(crate::salt::SPRINGS);
+        let half = CHUNK_SIZE as usize / 2;
+        let t = Chunk::baseline_tile(coord, corners, spring_seed, half, half, &self.worldgen);
+        self.ground_cache.insert(coord, t);
         t
     }
 
