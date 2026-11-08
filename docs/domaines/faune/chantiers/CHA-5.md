@@ -327,3 +327,12 @@ reste.
    à 1 % ; un jumeau (maille forcée vivante, sans humains ni loups, contre son rejeu dormant).
    Prédiction jugée sur la **pente** selon l'âge (règle 8). `longue` ne voit pas : mailles jamais
    revisitées, plus de 5 ans, deux foyers, renne (Q2). → **Retenu**.
+
+**Décision de l'utilisateur (2026-11-08)** : recommandations acceptées — Q1 (a) les mailles
+dormantes vivent sans loups, les meutes ne sont pas touchées à l'étape A ; l'immigration de gibier
+est retirée dans la même étape (« le champ remplace l'effacement et l'immigration ») ; une maille
+jamais vue est rejouée depuis le jour 0 ; le renne dormant ne migre pas (limite écrite).
+« Fais attention au coût. » Question posée : l'apparition de gibier près des humains est-elle
+réaliste ? Non : le code la dit garde de performance (`fauna.rs`, commentaire de
+`IMMIGRATION_MIN_RADIUS_TILES`) ; dans le réel, un pays se repeuple par les bêtes des pays voisins
+qui y entrent — ce que le réveil des mailles rend.
