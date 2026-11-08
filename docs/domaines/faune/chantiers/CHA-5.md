@@ -767,3 +767,43 @@ identiques au bit, an 1 forêt 42, à la run B1 de la Pi (le déterminisme passe
   reverdit 5 à 20 jours plus tard (une portée par an, voulu). Non séparé : la fusion, qui prend le
   `since_birth_season` le plus petit, peut aussi priver de saison la part d'un troupeau qui ne l'a
   pas eue.
+
+## B1b — la saison des naissances suit la durée du jour (conception proposée, 2026-11-08, à valider)
+
+Référence : `../SOURCES.md`, « Saison des naissances et photopériode ». Défaut (lecture + instruments) :
+la saison s'ouvre au reverdissement de la maille ; une maille qui pousse toute l'année met bas en
+continu (forêt 42 entière) et fait mûrir par deux exponentielles (débat B1, point 2). Réel : le rut
+des cervidés, du renne et du bison est calé par la durée du jour, la mise bas suit à gestation fixe.
+
+**Mécanisme proposé** :
+1. **Le rut** s'ouvre un nombre de jours fixe après le solstice d'été de la latitude (le signal est
+   la décroissance du jour ; aucun seuil chiffré trouvé, la réponse est un délai propre à l'espèce).
+   C'est là que se décident les conceptions : `adultes × fécondité × c_rut`, et la maturité des
+   subadultes à `c_rut` — les sources lient la conception au poids d'**automne** (Reimers, Albon),
+   pas au printemps. La gestation (constante physiologique, règle 10) fixe la date de mise bas.
+2. **Les âges avancent à la mise bas** (une seule fois par an, plus de mode continu) : jeunes →
+   subadultes, et les gestations en cours donnent les jeunes de l'année, étalés sur la fenêtre de
+   mise bas (30 j aujourd'hui ; sources : 10 j à 3 semaines).
+3. Le reverdissement ne sert plus aux troupeaux (la pousse continue de nourrir via le fourrage).
+   Les meutes gardent le leur (hors de ce changement).
+
+| espèce | délai solstice → rut (choix, d'après les dates) | gestation (source) | mise bas obtenue à ~50° N | réel |
+|---|---|---|---|---|
+| cerf | ~100 j (rut ~1ᵉʳ octobre) | 233 j | ~22 mai | fin mai-juin (Rùm, NZ ramené à l'hémisphère nord) |
+| renne | ~115 j (mi-octobre) | 228 j | ~31 mai | 15 mai-14 juin |
+| aurochs (bison) | ~45 j (début août) | 285 j | ~10 mai | médiane début mai |
+
+**Choix non sourcés** : les délais (lus sur des dates de rut, pas sur un mécanisme) ; la même
+fenêtre de mise bas (30 j) ; les conceptions perdues entre rut et mise bas : aucune hors la mort de
+la mère (pas d'avortement de faim).
+**Ce que ça change, attendu** : la mise bas tombe après l'hiver au lieu d'après le reverdissement
+(quelques jours d'écart en pays à hiver) ; les mailles sans saison mettent bas une fois par an au
+lieu d'en continu ; c lu en automne (haut) plutôt qu'au printemps (bas) : **la dépendance aux
+réserves s'affaiblit là où l'hiver affame** (forêt 1337 : c = 0,27 au printemps) — c'est ce que disent
+les sources (Svalbard : la graisse joue peu sur la conception), mais c'est un changement de sens
+pour B1 ; les jeunes nés de mères affamées meurent ensuite par le seuil de faim des jeunes.
+Prédictions chiffrées et test rouge après validation.
+
+**Questions de vision** : (1) les cervidés des tropiques (chital, cerf de Timor : naissances toute
+l'année avec un pic ; pas de signal de durée du jour à l'équateur) ; (2) la gazelle (Mongolie :
+saisonnière ; Thomson : rien trouvé) — hors du périmètre de CAP (savane, steppe).
