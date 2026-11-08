@@ -1051,3 +1051,19 @@ le champ), ans 3-5 : 100-300 têtes près du camp sur 5 runs sur 8.
 Réfutée si un bilan s'écarte de plus de 1 % ou si le gibier perçu tombe sous 1 000 têtes sur une run.
 Ce que ce banc ne voit pas : l'équilibre (le gibier n'est pas borné), deux foyers, plus de 5 ans, le
 rodage (DEP).
+
+### Validation 5 ans — premier essai arrêté par la mémoire (Pi, `6b10426`, `out/cha5/val/essai1/` sur la Pi)
+
+7 runs sur 8 se sont arrêtées sur le plafond de `longue` (1 700 Mo), entre 1,4 et 3,2 ans ; seule
+froid 1337 (gibier bas, 1 300-3 500 têtes) a fait ses 5 ans (0,5 h, RSS 851 Mo). Le **débit** n'est
+pas le problème : 12-45 tps, 0,2 h pour ~1,6 an (V5 tenue sur le temps). La **mémoire** l'est :
+- le témoin d'avant le champ (`t5_*`, f255a73) plafonnait à ~1 090-1 100 Mo une fois le cache de
+  chunks plein (16 384, dès le jour ~360) ;
+- avec le champ, tempéré 42 : 1 317 Mo au jour 361, 1 489 au jour 451 (cache plein), **1 626 au jour
+  541** — **+137 Mo en 90 jours après le plafond du cache**, avec 2 400-3 600 troupeaux ;
+- les troupeaux ne chargent plus de chunks (CHA-5, coût) ; ce qui croît n'est pas identifié. Pas
+  `FaunaStats` (feature absente) ni les pistes (élaguées par troupeau vivant). Candidats non mesurés :
+  caches du monde sans éviction (`ground_cache`, `masks`, `deltas`), archétypes de `hecs` sous les
+  scissions et fusions (milliers par jour). À profiler (chantier PERF) : la machine de déploiement a
+  2,9 Go.
+Relancé (2026-11-09, 00 h 38) avec le plafond à 2 500 Mo, 3 runs en parallèle, pour lire V1-V3.
