@@ -336,3 +336,38 @@ jamais vue est rejouée depuis le jour 0 ; le renne dormant ne migre pas (limite
 réaliste ? Non : le code la dit garde de performance (`fauna.rs`, commentaire de
 `IMMIGRATION_MIN_RADIUS_TILES`) ; dans le réel, un pays se repeuple par les bêtes des pays voisins
 qui y entrent — ce que le réveil des mailles rend.
+
+## Étape A0 — l'agrégat suit-il la somme ? (prédictions écrites avant, 2026-11-08)
+
+Banc pur `champ_agregat` (même construction que `cap_demo`) : une maille réelle, 2 ans, sans
+espace ni prédateur. Côté « troupeaux » : 12 groupes hétérogènes (têtes, réserves 0,3-1, part de
+jeunes 0-0,4), même fourrage de maille, règle GRP-1c sous une tête, dissolution. Côté « agrégat » :
+un seul `Herd`, fusion des 12 (règle de `sim.rs`), sa propre copie du fourrage. Régimes : départ
+11 /km² (fourrage jamais limitant) et 1,5 × la capacité annuelle (hiver limitant). Biomes forêt
+tempérée (cerf) et taïga (renne) ; 4 seeds de conditions initiales.
+- **Prédiction** : écart des têtes agrégat / somme à 2 ans < 3 % sur 16/16 ; les réserves des
+  groupes convergent en ~100 jours (même ration, remplissage en 120 j), d'où l'écart faible.
+- **Seuil** (pré-mortem) : 5 %. Au-delà, l'agrégat garde des classes de réserves.
+- Réfuterait : un écart systématique > 5 % dans le régime limitant (Jensen sur la faim).
+
+### A0 — mesuré (`champ_agregat`, 2 ans, seeds 1-4, `main` 05f9ce7 + le banc ; `out/cha5/a0.txt`)
+
+| cas | écart agrégat / somme à 2 ans | pire relevé mensuel |
+|---|---|---|
+| forêt, 11 /km² | +0,17 à +0,42 % | 0,52 % |
+| forêt, 1,5 × capacité (312 têtes) | −0,50 à −1,92 % | 2,31 % |
+| taïga, 11 /km² | +0,05 à +0,35 % | 0,35 % |
+| taïga, 1,5 × capacité (222 têtes) | **−9,9 à −22,7 %** | 22,4 % |
+
+- **Prédiction réfutée sur 4/16** (taïga limitante). Lecture de la trace (seed 2) : les deux
+  courbes se suivent à 1 % près pendant tout l'effondrement d'hiver (300 → 29 têtes du jour 300 au
+  jour 420) ; les réserves des 12 groupes sont identiques dès le jour 90 (même ration) : **pas
+  d'effet de Jensen**. L'écart naît sous 10 têtes (jour 450-480) : 7 bêtes entières (règle GRP-1c)
+  contre 5,5 têtes continues dans l'agrégat. C'est la discrétisation à l'extinction : 1,5 tête sur
+  une maille, 0,7 % du départ.
+- **Décision (dans la conception validée)** : un agrégat par (maille, espèce), qui applique la
+  règle d'une bête entière sous une tête (GRP-1c), comme demandé au pré-mortem. Pas de classes de
+  réserves : elles ne servent à rien quand la maille nourrit tout le monde à la même part.
+- Ce que A0 ne voit pas : le facteur d'habitat lu par tuile (lisière de biome), deux espèces dans
+  une maille, et l'arrivée de groupes venus d'ailleurs pendant le sommeil (impossible par
+  construction : une maille dormante ne reçoit que les abandons, à l'endormissement).
