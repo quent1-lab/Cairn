@@ -738,3 +738,32 @@ l'ajoute pas en passant.
 cervidés suit la durée du jour, pas la pousse (corrige aussi le point 2) ; ordre : instruments
 (observation seule), puis la saison par la durée du jour, puis la flore qui se souvient, puis la
 réponse fonctionnelle. La neige : chantier à part.
+
+## Instruments de la démographie (observation seule, 2026-11-08)
+
+`LifeFlows` gagne maturations, primipares, têtes et réserves au reverdissement, reverdissements
+refusés (`BIRTH_INTERVAL_DAYS`) ; `update_herds` les rend, `FaunaFlows.life` les cumule ;
+`cap_nature` écrit jeunes, subadultes, réserves moyennes et ces flux. Vérifié : 29 premières colonnes
+identiques au bit, an 1 forêt 42, à la run B1 de la Pi (le déterminisme passe aussi l'architecture).
+
+**Lu sur les 8 boîtes de B1** (Pi, `cap_nature` boîte, 2 ans, binaire `out/bin/instr/`, `out/cha5/instr/`) :
+
+| boîte | reverdissements (jours) | c moyen au reverdissement | têtes refusées (2 ans) |
+|---|---|---|---|
+| forêt 42 | **aucun** (toutes les mailles poussent toute l'année : mode continu) | — | 0 |
+| forêt 1337 | 355, 715 (une partie des mailles) | **0,27** | 0 |
+| forêt 7, 2024 | 260-295, 620-655 | 1,00 | 414, 670 |
+| taïga 42, 7, 1337, 2024 | 320-340, 680-700 | 1,00 (1337 : 0,91) | 135-1 160 |
+
+- **Point 1 du débat confirmé par la mesure** : c = 1,00 au reverdissement sur 6 boîtes sur 8 — le
+  banc B1 a mesuré l'année de retard, pas la dépendance aux réserves.
+- **Forêt 42, le plus fort effet de B1 (0,79), est entièrement en mode continu** : ce chiffre est
+  celui des deux passages exponentiels (point 2), pas de la physiologie. La saison par la durée du
+  jour (décidée) le changera.
+- **Forêt 1337** : réserves à 0,27 au reverdissement (sous le seuil de faim des jeunes, 0,5) :
+  l'hiver y affame déjà. C'est probablement ce qui bornait son témoin à 10,4 /km² (point 3 du débat),
+  à vérifier sur les morts de faim des jeunes.
+- Reverdissements refusés : des troupeaux qui passent d'une maille déjà reverdie à une maille qui
+  reverdit 5 à 20 jours plus tard (une portée par an, voulu). Non séparé : la fusion, qui prend le
+  `since_birth_season` le plus petit, peut aussi priver de saison la part d'un troupeau qui ne l'a
+  pas eue.
