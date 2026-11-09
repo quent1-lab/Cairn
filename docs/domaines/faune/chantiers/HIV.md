@@ -369,3 +369,30 @@ faim — c'est l'objet de HIV-2 (persistance du fourrage) et de LCH, pas de HIV-
 
 Tests : `cairn-sim` complet, 326 verts, 2 rouges, les deux connus (`la_chasse_nourrit…`,
 `les_curieux…`).
+
+### Contre-lecture (`contradicteur`, 2026-11-09) et réponses
+
+1. **« −1/85 à f ≈ 0 quel que soit m » vient de la normalisation** (R = 85 jours de MEm, qui grandit
+   avec m) ; à réserve fixe en énergie, le jeûne viderait en 70 j à 0,71 et 209 j à 0,24. → **Retenu** :
+   la lecture du plafond est conditionnelle à ce choix ; la réserve du cerf en énergie (graisse ×
+   densité) est à sourcer avant d'en dire plus.
+2. **La bimodalité peut venir de la porte `graze = min(demande, stock)`** (tout ou rien, règle 10)
+   plutôt que du monde, ou d'un troupeau qui reste sur une maille vide. → **Retenu comme question** :
+   c'est un mécanisme amont, hors de HIV-1 ; le trancher demande la durée sous 0,24 par troupeau et
+   l'état des mailles voisines.
+3. **Q2 vraie par construction** (appétit constant, maille ≈ 1, condition plafonnée à 1). → **Accepté** :
+   Q2 est un contrôle, elle ne dit rien de HIV-1b.
+4. **Q4 : écarts sans sens commun ; le seuil n'avait pas de règle de sens.** → **Retenu** : avant HIV-1b,
+   un plancher de bruit (m = 0,585 et 0,595 sur les 8 boîtes, ~30 min de Pi), et une règle écrite avant :
+   un écart ne compte que hors de l'enveloppe et dans le même sens sur ≥ 4 seeds. La décision « quatre
+   coins » est suspendue à ce plancher.
+5. **Forêt 1337 et taïga 1337 ne sont pas en croissance** (faim déjà au témoin). → **Accepté** : le 1,31
+   vient d'une boîte limitée, une seule seed ; classer les boîtes selon la satiété minimale avant de juger.
+6. **Le −20 % de l'an 10 à m = 0,71 mesure le produit (facteur d'habitat 0,6, m).** → **Accepté comme
+   limite** écrite.
+7. **`forage_sample` et `potential_sum` comparent à `HERD_UPKEEP`.** → Sans effet sur ce banc :
+   `cap_nature` ne les lit pas (diagnostics de `derive`). À aligner sur `upkeep_share` si `derive` sert à
+   juger le cerf.
+8. **0,47 vient de jeunes (m adulte probablement plus haut) ; 0,59 n'a pas de statut propre.** → **Retenu** :
+   m par défaut reste 0,59, écrit « dans la fourchette, non choisi » ; un tour de `sourceur` sur MEm/EI
+   de l'adulte le trancherait.
