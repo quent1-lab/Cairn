@@ -105,6 +105,13 @@ const GRAZE_PER_HEAD: f32 = 1.0;
 /// bougent pas ; en dessous elles se vident, au-dessus elles se remplissent
 /// (voir `HERD_REFILL_DAYS`).
 pub const HERD_UPKEEP: f32 = HERD_REFILL_DAYS / (HERD_RESERVE_DAYS + HERD_REFILL_DAYS);
+/// Part d'entretien du **cerf** dans le bilan en énergie (HIV-1a) :
+/// `m = MEm / EI`, entretien sur énergie ingérée à ration entière l'été.
+/// Webster 2000 (jeunes mâles captifs ; `SOURCES.md`, « Bilan d'hiver des
+/// cervidés ») : EI 0,95, MEm 0,45 ± 0,22 MJ EM/kg^0,75/j, d'où m dans
+/// 0,24-0,71 (centre 0,47). La valeur du témoin (0,59) est dans la fourchette
+/// et reste celle par défaut (choix de l'utilisateur en attente, HIV.md).
+pub const DEER_UPKEEP: f32 = HERD_UPKEEP;
 
 // — Démographie des prédateurs —
 
@@ -605,6 +612,17 @@ impl Species {
         }
     }
 
+    /// Part d'entretien de la ration (HIV-1a) : à cette nourriture, les
+    /// réserves ne bougent pas. Le cerf a la sienne (`DEER_UPKEEP`, sourcée en
+    /// fourchette) ; renne, aurochs et gazelle gardent `HERD_UPKEEP` (aucune
+    /// source, ou sources contradictoires).
+    pub fn upkeep_share(self) -> f32 {
+        match self {
+            Species::Deer => DEER_UPKEEP,
+            _ => HERD_UPKEEP,
+        }
+    }
+
     /// Ration quotidienne d'une tête, en kg de matière sèche : l'ordre de
     /// grandeur réel (~2-3 % de la masse corporelle). Cerf ~120 kg, aurochs
     /// ~700 kg, gazelle ~25 kg, renne ~100 kg. Nulle pour un prédateur : il ne
@@ -1004,17 +1022,19 @@ pub type Fission = (f64, f64, Herd);
 
 // — Équations pures (testables sans monde) —
 
-/// Un tick de réserves : `(food − m) / T`, où `m` est la part d'entretien de la
-/// ration ; elles se vident en `HERD_RESERVE_DAYS` sans rien manger et se
-/// remplissent en `HERD_REFILL_DAYS` à ration entière. Linéaire dans `food`
+/// Un tick de réserves, bilan en énergie (HIV-1a) : `(food · EI − MEm) / R`,
+/// avec `R` = `HERD_RESERVE_DAYS` jours d'entretien, soit `(food − m) / (R·m)`
+/// où `m = MEm / EI` est la part d'entretien de l'espèce
+/// ([`Species::upkeep_share`]). Les réserves se vident en `HERD_RESERVE_DAYS`
+/// sans rien manger et se remplissent en `R·m / (1 − m)` jours à ration
+/// entière (120 j à m = 0,59). Linéaire dans `food`
 /// (CAP 3.1a, défaut trouvé par le stock saisonnier) : sous la forme
 /// précédente, qui ne remplissait qu'à ration entière, des repas alternés
 /// (rassasié 14 h, rien 10 h) gardaient les réserves qu'une ration régulière de
 /// même total vidait.
-pub fn herd_condition_step(condition: f32, food: f32) -> f32 {
+pub fn herd_condition_step(condition: f32, food: f32, upkeep: f32) -> f32 {
     let f = food.clamp(0.0, 1.0);
-    let rate = 1.0 / HERD_RESERVE_DAYS + 1.0 / HERD_REFILL_DAYS;
-    let upkeep = HERD_REFILL_DAYS / (HERD_RESERVE_DAYS + HERD_REFILL_DAYS);
+    let rate = 1.0 / (HERD_RESERVE_DAYS * upkeep);
     (condition + (f - upkeep) * rate * DT_DAYS).clamp(0.0, 1.0)
 }
 
@@ -1077,7 +1097,7 @@ fn starvation(c: f32, threshold: f32) -> f32 {
 /// reverdissement, et sans saison tout est continu. Chaque classe meurt à sa
 /// mortalité de fond, plus la faim — les jeunes d'abord.
 pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32) -> LifeFlows {
-    herd.condition = herd_condition_step(herd.condition, food);
+    herd.condition = herd_condition_step(herd.condition, food, herd.species.upkeep_share());
     let c = herd.condition;
     let v = herd.species.vital();
     let year = cairn_core::DAYS_PER_YEAR as f32;
@@ -2962,6 +2982,31 @@ mod tests {
         );
     }
 
+    /// HIV-1a : bilan en énergie. À toute part d'entretien `m` de la
+    /// fourchette sourcée (0,24-0,71, Webster 2000), des réserves pleines se
+    /// vident en `HERD_RESERVE_DAYS` (85 j) sans rien manger, et des réserves
+    /// vides se remplissent en `85 · m / (1 − m)` jours à ration entière
+    /// (27 j à 0,24, 120 j à 0,59, 208 j à 0,71), à un jour près.
+    #[test]
+    fn le_bilan_en_energie_recharge_en_85_m_sur_1_moins_m_jours() {
+        let ticks_to = |start: f32, food: f32, m: f32, done: fn(f32) -> bool| {
+            let mut c = start;
+            let mut t = 0u32;
+            while !done(c) && t < 10_000 * cairn_core::TICKS_PER_DAY as u32 {
+                c = herd_condition_step(c, food, m);
+                t += 1;
+            }
+            t as f32 / cairn_core::TICKS_PER_DAY as f32
+        };
+        for m in [0.24f32, 0.47, 0.59, 0.71] {
+            let vide = ticks_to(1.0, 0.0, m, |c| c <= 0.0);
+            let plein = ticks_to(0.0, 1.0, m, |c| c >= 1.0);
+            let attendu = HERD_RESERVE_DAYS * m / (1.0 - m);
+            assert!((vide - HERD_RESERVE_DAYS).abs() <= 1.0, "m = {m} : vidées en {vide:.1} j (attendu 85)");
+            assert!((plein - attendu).abs() <= 1.0, "m = {m} : remplies en {plein:.1} j (attendu {attendu:.1})");
+        }
+    }
+
     /// CAP 3.1a, défaut trouvé par le stock saisonnier : les réserves doivent
     /// suivre ce que le troupeau mange **dans la journée**, pas la façon dont
     /// ses repas s'y répartissent. Deux troupeaux trouvent en moyenne 58 % de
@@ -2973,8 +3018,8 @@ mod tests {
         let (mut reguliere, mut alternee) = (0.8f32, 0.8f32);
         for _ in 0..30 {
             for h in 0..24 {
-                reguliere = herd_condition_step(reguliere, 14.0 / 24.0);
-                alternee = herd_condition_step(alternee, if h < 14 { 1.0 } else { 0.0 });
+                reguliere = herd_condition_step(reguliere, 14.0 / 24.0, HERD_UPKEEP);
+                alternee = herd_condition_step(alternee, if h < 14 { 1.0 } else { 0.0 }, HERD_UPKEEP);
             }
         }
         assert!(
