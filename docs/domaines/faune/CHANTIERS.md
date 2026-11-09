@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, FOU, PRE, et la maladie de la faune (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, FOU, LCH, PRE, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-16) | Fichier |
 |---|---|---|
@@ -14,6 +14,7 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | VEN | ✔ qui sent l'autre d'abord (clos le 2026-11-08) : VEN-1 vent du jour, VEN-2 détection selon le vent, VEN-3a/3b portée sous couvert pour tous ; VEN-3c (valeur 100/300 m) abandonné : sans effet sur les conclusions | chantiers/VEN.md |
 | DEP | ○ ouvert le 2026-11-08 : le départ du monde, coupé en deux le 2026-11-09 — **DEP-a** le rodage de la nature (avec SRV-2 : un monde rodé sauvegardé ; critère écrit d'avance : N et 2N années de rodage donnent le même minimum et la même médiane sur 4 seeds) · **DEP-b** la bande qui arrive (enfants, grossesses, parenté, immunité des maladies portées ; avec les orphelins ; non tranché : ce que la bande sait en arrivant) | chantiers/CHA-5.md (question de vision, débat) |
 | NEI | ○ ouvert le 2026-11-08 : la neige (accès au fourrage, coût de la marche), « bien faite et réaliste » | chantiers/CHA-5.md |
-| FOU | ▶ ouvert le 2026-11-09 : le fourrage accessible (5 % de la PPN en forêt, non sourcé ; 45-67 têtes /km² en forêt tempérée contre 10-35 réels sans loups) ; sources demandées | chantiers/FOU.md |
+| FOU | ✔ clos sans code le 2026-11-09 : aucun écart démontrable contre des cervidés tenus par la nourriture (×1,5-2,3 en ingestion, sans offre sourcée) ; persistance du fourrage, ingestion d'hiver et taïga renvoyées à NEI | chantiers/FOU.md |
+| LCH | ▶ ouvert le 2026-11-09 : des loups dans les mailles dormantes du champ (limite Q1a de CHA-5) ; avant la chasse sans faim | chantiers/LCH.md |
 | PRE | ○ plus tard (après NEI) : sélection des proies par âge et condition, prédateurs des faons (lynx, ours, renard, aigle) ; remonte avant la chasse sans faim si FOU fait tomber les loups | chantiers/CHA-5.md (« Ce qui borne le gibier ») |
 | Autres bornes | ○ plus tard : maladie de la faune (peu de chiffres) ; lichen (B2) avec NEI ; B3 parcelle → maille (limite écrite, hors de l'ordre) | chantiers/CHA-5.md (« Ce que B2 et B3 disent ensemble », « Clôture ») |

@@ -4,6 +4,19 @@ Ce qui est acquis, mesuré : tableau témoin/variante, **régime affiché** (sc�
 saison, horizon), verdict. Et les acquis négatifs : hypothèses réfutées, corrections
 annulées — à ne pas retenter sans raison nouvelle.
 
+## FOU — le fourrage accessible (clos sans code le 2026-11-09 ; `chantiers/FOU.md`)
+- **Acquis négatif** : l'écart de densité 45-67 cerfs/km² (modèle sans loups, mailles dormantes) contre
+  10-35 réels comparait un modèle tenu par la nourriture à des cerfs tenus par la chasse ou les
+  prédateurs. Contre des cervidés tenus par la nourriture (George Reserve ~29, Anticosti 5-34
+  équivalents cerf élaphe /km², calculé par l'ingestion ∝ masse^0,75), le modèle est ×1,5-2,3 au-dessus
+  d'un pic de mosaïque. Aucune offre de fourrage en forêt sourcée (brout = résidu après broutage) :
+  rien à corriger sans calibrer.
+- **Lu sur le témoin boîte de B1b** (`c2ef91b`, avec loups, 4 ans, forêt et taïga × 4 seeds) :
+  6,7-17,1 /km² à l'an 4, encore +15-20 %/an ; satiété 0,84-0,98, plate toute l'année (l'hiver ne
+  manque de rien). Le gibier en excès autour de la bande vient des mailles dormantes **sans loups** (LCH).
+- **Limites** : 5 % de la PPN en forêt et taïga non sourcés ; fourrage persistant 300 j quelle que soit
+  sa nature ; ration de 3 kg toute l'année (réel : ~2,1 kg l'hiver, ~3,2 l'été).
+
 ## CHA-5 — le gibier perçu suit la nature (clos le 2026-11-09 ; `chantiers/CHA-5.md`)
 Le gibier qu'un humain perçoit ne dépend plus du périmètre simulé autour de lui. Machines : dev pour
 le coût et les essais courts, Pi pour les bancs ; départ j135 ; commits cités par ligne.

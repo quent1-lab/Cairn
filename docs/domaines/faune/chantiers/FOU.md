@@ -168,3 +168,13 @@ l'utilisateur.
 **Ce que j'ai pu manquer** : George Reserve est un pic, pas un équilibre (le plafond durable est plus
 bas) ; la masse des cerfs d'Anticosti n'est pas sourcée ; la boîte avec loups n'a pas atteint son
 plafond en 4 ans, on ne sait pas encore où les loups la tiennent.
+
+## Clôture (2026-11-09, décision de l'utilisateur)
+
+FOU est clos **sans code**. Acquis négatif : comparé à des cervidés tenus par la nourriture (George
+Reserve, Anticosti, en équivalents d'ingestion), le modèle sans loups n'est que ×1,5-2,3 au-dessus d'un
+pic de mosaïque, pas ×2-5 ; aucune offre de fourrage en forêt n'est sourcée (relevés de brout = résidus
+après broutage) : rien à corriger sans calibrer. Limite écrite : les 5 % de la PPN en forêt et en taïga
+restent non sourcés. Renvoyé : persistance du fourrage par nature et ingestion d'hiver (avec NEI) ;
+taïga (avec NEI) ; mosaïque forêt fermée / ouverte (plus tard, comme mécanisme). Suivant, décidé le même
+jour : **LCH**, des loups dans les mailles dormantes du champ, avant la chasse sans faim.

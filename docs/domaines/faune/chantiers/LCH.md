@@ -1,0 +1,126 @@
+# LCH — des loups dans les mailles dormantes
+
+Ouvert le 2026-11-09 (décision de l'utilisateur, à la clôture de FOU : « mettre des loups en zone
+éloignée »), avant la chasse sans faim. Revient sur la question Q1 de CHA-5 (`CHA-5.md`, « Le champ par
+maille — conception proposée »), où la voie (a) « le champ sans prédation » avait été retenue.
+
+## Lecture (2026-11-09, `main` 0f81f4b)
+
+Référence : la nature réelle (le gibier qu'une bande rencontre vit sous ses prédateurs) et la
+règle 10 (« le périmètre de simulation ne doit pas changer ce qu'un humain en perçoit »).
+
+Lu : `field.rs` (`create`, `replay`, `dormant_through`, `sleep`, `deposit`, `wake`), `Sim::step`
+phases 4d et 4 bis (`field_pass`, `daily_predator_immigration`, `spawn_pack`).
+
+- Une maille dormante (2 km de côté) est un compte de têtes par espèce et un stock de fourrage. Elle
+  est **rejouée à la demande** (dépôt, réveil), jour par jour et tick par tick, depuis sa dernière
+  date. Une maille jamais vue naît au jour 0 et est rejouée jusqu'à la visite. Le rejeu d'une maille
+  ne dépend d'aucune autre : c'est ce qui le rend possible.
+- **Aucun prédateur** dans le rejeu. Les meutes sont des entités : posées au départ et immigrées
+  (`daily_predator_immigration`, ancrées sur un troupeau vivant) ; elles ne vivent que là où il y a des
+  troupeaux vivants, donc près des humains.
+- Conséquence mesurée : autour de la bande (`longue`, 10 km), le gibier est au plafond de sa
+  nourriture, 45-67 /km² en forêt tempérée ; dans la boîte avec loups (`cap_nature`, B1b), 6,7-17,1
+  /km² à l'an 4 (encore en croissance). **Chaque pays neuf où la bande entre a vécu sans loups depuis
+  le jour 0.** Classement : défaut de **modèle** à l'amont de la chasse.
+
+## La difficulté
+
+Acquis négatif (`docs/ETAT.md`) : six tentatives de grossir un couple proie-prédateur **dans le
+temps** (rattrapage par fenêtres), six biais de +59 à +953 % sur les prédateurs. « Ce qui se grossit
+est ce qui n'a pas de partenaire couplé. » Ici, le rejeu est déjà tick par tick : le grossissement
+serait **dans l'espace** (pas de positions dans une maille), pas dans le temps. C'est un autre
+grossissement, jamais essayé, pas forcément sans biais.
+
+Un territoire de meute réel fait 100-300 km², soit 25-75 mailles : une meute n'appartient pas à une
+maille. Si les loups se déplacent d'une maille à l'autre, les mailles se couplent et le rejeu à la
+demande, maille par maille, tombe.
+
+## Trois voies
+
+- **(A) Une densité de loups par maille, rejouée avec le gibier.** Chaque maille dormante porte des
+  loups en densité (en moyenne 0,1-0,25 loup par maille de 4 km² ; réel 0,02-0,06 /km²), avec leur
+  réserve de viande, leurs naissances et leurs morts par les mêmes lois que les meutes. La prédation
+  par tick vient d'un **taux de rencontre physique** (surface balayée par un loup en un tick = vitesse ×
+  portée de détection, sous le vent et le couvert de VEN), multiplié par la densité de proies de la
+  maille et par la réussite d'une attaque prise au mécanisme du modèle fin. Ce n'est pas un taux de prises
+  posé : c'est une **réponse fonctionnelle qui naît de la physique des rencontres**. Les mailles restent
+  indépendantes (pas d'échange de loups entre mailles dormantes, la dispersion ignorée ou traitée plus
+  tard) et le rejeu à la demande tient.
+  - Risques : un mélange parfait dans 4 km² surestime les rencontres (pas de refuges, pas de groupes)
+    et peut faire osciller ou éteindre le couple ; une maille isolée n'a pas de recolonisation.
+  - Vérification : une étape **A0** comme pour CHA-5, avant d'intégrer. La même boîte est simulée deux
+    fois, en fin (`cap_nature` avec loups) et en dormant pur. Les têtes, la densité de loups et les
+    prises par loup doivent concorder.
+- **(B) Les meutes restent des entités partout où le champ existe.** Une meute dans une maille dormante
+  y force le rejeu jusqu'au tick présent et y chasse par le même taux de rencontre. C'est plus fidèle
+  (territoires, meutes entières), mais le rejeu n'est plus à la demande dans les territoires de meute.
+  Surtout, **le front reste sans loups** : une maille jamais vue n'a pas de meute dans son passé, à
+  moins de simuler des meutes depuis le jour 0 sur tout le monde à venir, qui est infini.
+- **(C) Agrandir le rayon vivant.** Cela coûte cher et ne règle pas le front.
+
+**Recommandation : (A)**, par la vérification A0 d'abord. C'est la seule voie qui donne des loups au
+**passé** d'un pays neuf. Le seuil est écrit d'avance : sur 4 seeds × forêt et taïga, à 4 ans, la
+médiane des têtes, la densité de loups et les prises par loup et par an du dormant doivent tomber
+dans ±25 % du modèle fin, avec le même sens d'évolution. Sinon, retour à l'utilisateur avant tout
+code dans le champ.
+
+## Ce qui n'est pas tranché
+
+- Au réveil d'une maille, que deviennent ses loups ? Ils pourraient se fondre dans une meute vivante
+  proche, former une meute si la densité accumulée suffit (taille de départ `PACK_START`), ou rester
+  au champ. Et au sommeil, une meute vivante se dépose-t-elle en densité dans les mailles de son
+  territoire ?
+- L'immigration des meutes près des humains (`daily_predator_immigration`) pourrait devenir inutile,
+  comme celle du gibier à CHA-5. Son retrait se mesurera à part.
+- Le coût : un rejeu de maille avec loups coûte un peu plus par tick, et le nombre de mailles reste
+  le même.
+
+## Débat (2026-11-09, pré-mortem de la conception, contradicteur Opus)
+
+Mesure gratuite faite sur le témoin boîte de B1b (`out/cha5/b1b/`, `c2ef91b`, deux dernières années,
+sommes des relevés tous les 5 j) : sur les relevés où une meute a faim, elle **erre** dans 75 à 83 % des
+cas (forêt 42 : 10 813 sur 13 170 ; taïga 7 : 6 400 sur 7 908) ; 0 tenue. La prédation fine est donc
+**limitée par les rencontres**, pas rassasiée : une formule de rencontre ferait tout le résultat.
+Taïga 1337 : plus aucun loup à l'an 4. Coût du modèle fin : ~15 s de Pi par année pour une boîte de
+144 km² (~50 mailles, ~600 troupeaux, forêt 42).
+
+1. Les lois du loup sont écrites par meute (portée par meute, réussite selon la taille, corbeaux par
+   carcasse, porte de la faim) ; une densité de 0,1-0,25 loup par maille demanderait des taux par loup
+   inventés. → **Retenu** : la voie A est écartée sous sa forme proposée.
+2. Ce qui borne les loups est spatial (territoire exclusif, dispersion à 16-40 km) ; une maille isolée
+   redonne le couple non amorti. → **Retenu**, même conclusion.
+3. Le champ moyen efface l'état des proies (essoufflée, testée) et compte des têtes au lieu de groupes.
+   → **Retenu, confirmé par la mesure** : rencontres limitantes (75-83 % d'errance).
+4. ±25 % ne départage pas A de « sans loups » (82-84 %). → **Retenu** : toute variante se juge sur
+   l'**effet des loups**, (sans − variante) ÷ (sans − fin avec), et sur la pente annuelle, contre trois bras.
+5. Les deux bouts (mailles éteintes, loups trop hauts, état initial). → **Retenu** : distribution des loups
+   par bloc ou par maille, deux états initiaux.
+6. La voie B n'est pas exclue par le front (A pose aussi des loups au jour 0) ; une voie D manque : un
+   **bloc de la taille d'un territoire**, rejoué d'un pas. → **Retenu** : voie D ci-dessous.
+7. Réveil et sommeil : arrondis des meutes, ordre de réveil, double chasse au bord. → **Retenu** : bilan
+   des loups fermé à 0,1 %, test rouge sommeil puis réveil sans jour écoulé = identité au bit, `BTreeMap`.
+8. Règle 10 : une formule de rencontre retouchée après un échec deviendrait un calibrage. → **Retenu** ;
+   la voie D n'en a pas besoin.
+
+## Voie D, révisée (proposition à l'utilisateur)
+
+**Des blocs rejoués en fin.** Le monde hors de vue est découpé en blocs d'environ 16 km de côté
+(64 mailles, la taille d'un territoire de meute). Un bloc dormant est rejoué à la demande, depuis sa
+dernière date, avec **le modèle fin lui-même** : troupeaux et meutes comme entités, rencontres, vent,
+attaques, comme dans la boîte `cap_nature`. Il n'y a **aucun grossissement**, donc aucun biais de champ
+moyen. Seul le bord du bloc (fermé) le distingue du monde.
+- Le front : un bloc jamais vu naît au jour 0 avec son gibier et ses meutes, posés par la règle du
+  placement (comme la boîte), puis il vit tout le passé du monde. **Le pays neuf a des loups dans son
+  passé.**
+- Le coût : ~15 s de Pi par année et par bloc de 144 km² au niveau d'aujourd'hui (mesuré ci-dessus),
+  donc ~30 s pour 256 km², et plus quand le gibier monte. Un bloc neuf, rencontré à l'année N du monde,
+  coûte N fois cela d'un coup. Par exemple, l'an 10 donne quelques minutes au premier pas dans un pays
+  neuf. C'est le point faible pour un serveur qui tourne des années : il faudra soit le payer d'avance,
+  soit borner le passé rejoué. Les deux sont à décider.
+- À mesurer avant tout code dans la simulation (A0 de la voie D) : le bord d'un bloc fermé fausse-t-il
+  le centre ? On compare les prises et le gibier près du bord et au centre, et un bloc contre la même
+  surface prise dans une boîte plus grande, le tout sur 4 seeds. La règle 8 s'applique : on juge sur
+  l'effet des loups et sur la pente.
+- Ce qui disparaît : les mailles dormantes en compte (`field.rs`) deviendraient des blocs, avec la même
+  idée de réveil et de sommeil, à une autre échelle.

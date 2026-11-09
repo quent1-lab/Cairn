@@ -15,3 +15,7 @@ récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par 
   validation 5 ans sur 8 runs : bilans fermés, gibier ≥ 1 179 têtes à 10 km, borné par le fourrage
   dès l'an 3 ; fuite mémoire (`Sim::herd_births`) trouvée et retirée (`ef904f0`). Détail :
   `RESULTATS.md`. DEP et NEI ouverts ; les bornes restantes du gibier à ouvrir.
+- 2026-11-09 : ordre validé (FOU, chasse sans faim, NEI, …) ; FOU ouvert, deux tours de `sourceur`,
+  pré-mortem du contradicteur ; clos sans code le même jour (l'écart venait de la référence : cerfs
+  réels tenus par les prédateurs). LCH ouvert : des loups dans les mailles dormantes, avant la chasse
+  sans faim. Détail : `RESULTATS.md`.
