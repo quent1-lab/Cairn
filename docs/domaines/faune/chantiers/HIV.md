@@ -396,3 +396,14 @@ Tests : `cairn-sim` complet, 326 verts, 2 rouges, les deux connus (`la_chasse_no
 8. **0,47 vient de jeunes (m adulte probablement plus haut) ; 0,59 n'a pas de statut propre.** → **Retenu** :
    m par défaut reste 0,59, écrit « dans la fourchette, non choisi » ; un tour de `sourceur` sur MEm/EI
    de l'adulte le trancherait.
+
+### Plancher de bruit (décision de l'utilisateur, 2026-11-09) — écrit avant
+
+Variantes `hiv1a-m0585` et `hiv1a-m0595` (`9058806` + `DEER_UPKEEP` à 0,585 et 0,595), mêmes 8 boîtes,
+Pi. **Enveloppe** d'une boîte = le plus grand |écart au témoin| des deux variantes (densité an 4,
+condition d'hiver min). **Règle** : un écart de m = 0,24 ou 0,71 ne compte que s'il sort de l'enveloppe
+de sa boîte **et** va dans le même sens sur ≥ 4 boîtes. Prédiction : enveloppe de la densité an 4 de
+5 à 15 % (le chaos d'un changement minime) ; forêt 1337 à 0,24 (1,31) en sort, forêt 42 et taïga 7 à
+0,71 (1,10 ; 1,16) y restent ; aucun sens commun ne passe la règle → HIV-1b n'a pas besoin des quatre
+coins pour la densité, seulement des deux bouts de a (à m par défaut) et du coin (a 0,50 ; m 0,71).
+Réfuterait : enveloppe < 5 % partout (les écarts de 0,71 seraient alors réels).
