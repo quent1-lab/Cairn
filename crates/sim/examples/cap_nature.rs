@@ -111,7 +111,8 @@ fn main() {
         csv,
         "seed,biome,day,season,heads,herds,predators,packs,sq_heads,sq_density,sq_load,sq_satiation,\
          occ_zones,occ_density,growth,predation,dissolved,pack_condition,pack_meat_days,pack_young,pack_share,pack_local,\
-         hungry,roaming,held,acq_fresh,acq_winded,attacks,kills,young,subadults,condition,matured,primiparous,greenup_heads,greenup_c,skipped_heads"
+         hungry,roaming,held,acq_fresh,acq_winded,attacks,kills,young,subadults,condition,matured,primiparous,greenup_heads,greenup_c,skipped_heads,\
+         adults_died,adults_starved,young_died,young_starved,sq_forage,deer_heads,deer_condition,deer_satiation,deer_f_lt24,deer_f_lt47,deer_f_lt59,deer_f_lt71"
     )
     .unwrap();
 
@@ -203,6 +204,11 @@ fn main() {
                 let mut sq_sat = 0.0f32;
                 // Structure d'âge et réserves (CHA-5 B1, observation seule).
                 let (mut all_young, mut all_sub, mut all_cond) = (0.0f32, 0.0f32, 0.0f32);
+                // Le cerf seul (HIV-0) : la taïga mêle renne et cerf.
+                // Part d'entretien m du bilan d'énergie de HIV-1a : têtes de cerf dont
+                // la nourriture est sous chaque valeur de m (0,24 ; 0,47 ; 0,59 ; 0,71).
+                let (mut deer, mut deer_cond, mut deer_sat) = (0.0f32, 0.0f32, 0.0f32);
+                let mut deer_below = [0.0f32; 4];
                 let mut occ: BTreeMap<(i64, i64), f32> = BTreeMap::new();
                 for (_, (h, p)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
                     heads += h.population;
@@ -210,6 +216,16 @@ fn main() {
                     all_young += h.young;
                     all_sub += h.subadults;
                     all_cond += h.condition * h.population;
+                    if h.species == fauna::Species::Deer {
+                        deer += h.population;
+                        deer_cond += h.condition * h.population;
+                        deer_sat += h.satiation.min(1.0) * h.population;
+                        for (k, m) in [0.24f32, 0.47, 0.59, 0.71].into_iter().enumerate() {
+                            if h.satiation < m {
+                                deer_below[k] += h.population;
+                            }
+                        }
+                    }
                     *occ.entry(fauna::range_zone((p.x, p.y))).or_insert(0.0) += h.population;
                     if in_square((p.x, p.y)) {
                         sq_heads += h.population;
@@ -253,12 +269,20 @@ fn main() {
                 let sq_density = sq_heads / area_km2;
                 let sq_load = sq_demand / production.max(1e-6);
                 let sq_satiation = if sq_heads > 0.0 { sq_sat / sq_heads } else { 0.0 };
+                // Fourrage sur pied moyen du carré, kg/km² (HIV-0) : lu sans
+                // rien écrire ; sans humains, le champ ne s'endort pas, toutes
+                // les mailles du carré sont vivantes.
+                let sq_forage = zones
+                    .iter()
+                    .map(|&z| sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, z, sim.time))
+                    .sum::<f32>()
+                    / area_km2;
                 let occ_density = if occ.is_empty() { 0.0 } else { heads / (occ.len() as f32 * 4.0) };
                 let f = sim.fauna_flows;
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}",
                     day + 1,
                     occ.len(),
                     f.growth,
@@ -278,7 +302,17 @@ fn main() {
                     f.life.primiparous,
                     f.life.greenup_heads,
                     if f.life.greenup_heads > 0.0 { f.life.greenup_condition / f.life.greenup_heads } else { f32::NAN },
-                    f.life.skipped_heads
+                    f.life.skipped_heads,
+                    f.life.adults_died,
+                    f.life.adults_starved,
+                    f.life.young_died,
+                    f.life.young_starved,
+                    if deer > 0.0 { deer_cond / deer } else { f32::NAN },
+                    if deer > 0.0 { deer_sat / deer } else { f32::NAN },
+                    deer_below[0] / deer.max(1e-6),
+                    deer_below[1] / deer.max(1e-6),
+                    deer_below[2] / deer.max(1e-6),
+                    deer_below[3] / deer.max(1e-6)
                 )
                 .unwrap();
                 csv.flush().unwrap();

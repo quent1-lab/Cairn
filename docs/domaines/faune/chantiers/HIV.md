@@ -189,3 +189,103 @@ ration, soit un bilan d'hiver de **+41 %** de la ration — et il est **hors** d
 Ordre validé : **HIV-0** (instrument et témoin), HIV-1a (énergie, appétit constant), HIV-1b (appétit
 saisonnier, cerf), HIV-1c à décider ; puis la variabilité du climat d'une année à l'autre, puis NEI,
 puis la chasse sans faim (à repasser par la porte). Le pré-mortem ci-dessus s'applique tel quel.
+
+## HIV-0 — instrument (2026-11-09)
+
+`cap_nature` écrit en plus, par pas de 5 jours (la colonne `season` donne la saison) :
+`adults_died`, `adults_starved`, `young_died`, `young_starved` (têtes du pas, toutes espèces : en
+forêt, le cerf seul ; en taïga, renne et cerf mêlés) ; `sq_forage`, le fourrage sur pied moyen du
+carré (kg/km², lu par `Rangeland::peek_stock`, qui n'écrit rien ; sans humains le champ ne s'endort
+pas, toutes les mailles du carré sont vivantes) ; `deer_heads`, `deer_condition`, `deer_satiation`
+(le cerf seul, puisque HIV-1 ne touche que lui) ; `deer_f_lt24` … `deer_f_lt71`, la part des têtes de
+cerf dont la nourriture du tick est sous 0,24, 0,47, 0,59 et 0,71 (les valeurs de m ci-dessous : ce
+sont elles qui perdent des réserves sous chaque hypothèse).
+
+La **condition au rut** existait déjà : `greenup_c` (et `greenup_heads`) est relevée au rut chez les
+espèces dont la reproduction suit la durée du jour (CHA-5 B1b) ; en taïga, les ruts du cerf et du renne
+tombent à des jours différents, donc sur des lignes différentes.
+
+Ajouté en cours de route : le rejeu de la condition sur la nourriture **moyenne** du témoin ne reproduit
+pas ses creux (LCH forêt 2024 : 0,87 rejoué contre 0,59 mesuré ; b1b taïga 1337 : 1,00 contre 0,61).
+Les pertes viennent de troupeaux dont la nourriture tombe sous m, que la moyenne cache ; d'où les
+colonnes `deer_f_lt*`.
+
+**Vérifié** (ici, `cap_nature 42 foret,taiga 2 … 6 boite`, binaires `out/bin/hiv0-avant/` = `c7cb212` et
+`out/bin/hiv0/`, `out/hiv/hiv0/`) : les 37 colonnes du témoin sont **identiques au bit près** sur
+288 lignes. Première lecture (une seed, 2 ans, à ne pas généraliser) : en forêt, 3-4 % des têtes de
+cerf sont sous 0,47 en toute saison (lt47 = lt59 = lt71 : des cerfs vers 0,35, sur des tuiles hors
+herbe) et 1,9 jeune mort de faim en 2 ans ; en taïga, 13-15 % des cerfs entre 0,59 et 0,71 (le
+facteur 0,6), aucun sous 0,59, aucune mort de faim. Le facteur d'habitat place donc une part du cerf
+juste sous m = 0,71 : c'est la population qu'un bout de la fourchette fera maigrir.
+
+## HIV-1a — prédictions, écrites avant tout banc (2026-11-09)
+
+**Le changement.** Les réserves suivent `énergie ingérée − entretien`, à appétit constant toute
+l'année : `dc/dt = (f · EI − MEm) / R`, avec `f` la part de ration trouvée (inchangée), `EI` l'énergie
+ingérée à ration entière, `MEm` l'entretien, `R` la réserve pleine. `R` reste définie comme aujourd'hui
+(85 jours d'entretien à jeun, renne de Svalbard, choix non sourcé pour le cerf), d'où
+**`dc/dt = (f/m − 1) / 85` par jour, avec `m = MEm / EI`**. `HERD_REFILL_DAYS` disparaît : la recharge
+de 0 à 1 à ration entière prend `85 · m / (1 − m)` jours. Cerf seulement ; renne, aurochs et gazelle
+gardent le bilan actuel.
+
+**Entrées** (`SOURCES.md`, Webster 2000, jeunes mâles captifs) : `EI` d'été 0,95 MJ EM/kg^0,75/j ;
+`MEm` 0,45 ± 0,22. **Bouts de la fourchette : m = 0,23/0,95 = 0,24 et m = 0,67/0,95 = 0,71** (centre
+0,47). Recharge complète : 27 j à m = 0,24, 208 j à 0,71.
+
+**Ce que la lecture montre avant tout banc.** Le témoin est déjà cette forme : `HERD_UPKEEP` = 0,59
+donne `(f − 0,59)(1/85 + 1/120) = (f/0,59 − 1)/85` à l'arrondi près. **HIV-1a au m du témoin est le
+témoin**, et 0,59 est **dans** la fourchette sourcée (0,24-0,71). HIV-1a ne corrige donc rien par
+lui-même (règle 11, B3 : le statu quo n'est pas hors de la fourchette) ; il pose l'unité dont HIV-1b a
+besoin et mesure combien le modèle dépend de m. Ce qui est hors de la fourchette, c'est l'appétit
+d'hiver égal à l'appétit d'été (HIV-1b). Conséquence pour HIV-1b, calculée sur les mêmes entrées : le
+bilan d'hiver vaut `(1 − a) − m` de l'ingestion d'été, `a` étant la baisse d'appétit (0,14 à 0,50) ;
+aux quatre coins : +0,62 (a 0,14, m 0,24), +0,15 (0,14 ; 0,71), +0,26 (0,50 ; 0,24), **−0,21 (0,50 ;
+0,71)**. Le cerf à volonté ne perd l'hiver qu'à un seul coin : « le cerf maigrit l'hiver » ne tiendra
+probablement pas aux deux bouts (à trancher avant HIV-1b).
+
+**Régimes.** (i) Les 8 boîtes en croissance de B1b (12 km, avec loups, sans humains, départ j135,
+4 ans, forêt et taïga × 42, 7, 1337, 2024) : charge 0,17-0,35, satiété moyenne 0,79-0,98, jamais sous
+0,71 ; (ii) deux blocs au plafond du fourrage (LCH, 16 km, forêt 7 et 2024, 10 ans) : satiété d'hiver
+min 0,47-0,54, condition min 0,54-0,59, condition au rut de l'an 10 0,67-0,86.
+
+**Le calcul.** Un cerf trouve `f` = part de sa maille × facteur d'habitat (1, ou **0,6 hors habitat**,
+choix non sourcé). En croissance, la part de la maille est ≈ 1 : un cerf dans son habitat est à `f ≈ 1`,
+hors habitat à `f ≈ 0,6`. Il perd si `f < m` :
+- m = 0,24 : aucun cerf sous m tant que la maille donne plus de 0,4 ; hors habitat il gagne
+  +0,018 /j (`(0,6/0,24 − 1)/85`).
+- m = 0,71 : dans l'habitat +0,0048 /j ; **hors habitat −0,0018 /j** (de 1 à 0,5 en 275 j, à 0,2 en
+  440 j). Un troupeau perd en moyenne s'il passe plus de 72,5 % de son temps hors habitat
+  (`(1 − 0,4 p)/0,71 < 1`) ; au témoin (0,59), jamais. La satiété moyenne du cerf en forêt (0,85-0,98,
+  maille ≈ 1) dit 5 à 37 % du temps hors habitat en moyenne : la plupart gagnent.
+- Au plafond, à `f` = 0,5, la perte vaut −0,0035 /j à 0,71 contre −0,0018 au témoin (×1,9) et devient
+  un gain (+0,0127 /j) à 0,24 ; à `f` = 0,85, la recharge vaut +0,0023 /j à 0,71 contre +0,0052 (×0,45).
+  À l'équilibre du plafond, le fourrage trouvé se fixe vers `f ≈ m` : l'effectif plafond suit `1/m`
+  (×0,83 à 0,71, ×2,5 à 0,24 par rapport au témoin).
+
+**Prédictions** (grandeurs du cerf : `deer_condition`, `deer_f_lt*` ; morts de faim : forêt seule,
+où le cerf est seul) :
+
+| | m = 0,24 | m = 0,71 |
+|---|---|---|
+| **Q1** condition du cerf en hiver, boîtes en croissance (témoin 0,93-1,00) | ≥ 0,97 sur 8/8 | 0,85-1,00 sur 8/8 |
+| **Q2** écart hiver − été de la condition du cerf, boîtes en croissance | ≤ 0,03 (pas d'hiver) | ≤ 0,05 (pas d'hiver) |
+| **Q3** morts de faim, boîtes forêt, 4 ans | 0 (≤ témoin) | adultes 0 ; jeunes ≤ 1 % des jeunes par an |
+| **Q4** densité du carré an 4 ÷ témoin, boîtes en croissance | 1,00-1,15 | 0,90-1,02 |
+| **Q5** blocs plafonnés : condition min ans 8-10 (témoin 0,54-0,59) | ≥ 0,95 | 0,10-0,35, morts de faim des jeunes et des adultes |
+| **Q6** blocs plafonnés : densité an 10 ÷ témoin | ≥ 1,10, fourrage sur pied plus bas | 0,75-0,95 |
+
+**Ce qui réfuterait.** Q1 sous 0,85 à m = 0,71 en croissance : le facteur d'habitat 0,6 (un choix)
+deviendrait l'entrée dominante — à lire dans `deer_f_lt71` avant toute autre explication. Q2 dépassée :
+un effet de saison que le calcul ne voit pas (part de la maille qui baisse l'hiver). Q4 hors fourchette
+alors que la condition au rut reste ≥ 0,95 : un autre chemin que les réserves (la recharge plus rapide
+après une mise bas, la maturation). Q5-Q6 à l'envers : le plafond ne se fixe pas à `f ≈ m`.
+
+**Seuil de décision** (écrit avant). Si en croissance les deux bouts restent à moins de 10 % du témoin
+en densité an 4 et à moins de 0,05 en condition d'hiver, **m ne compte pas dans ce régime** : HIV-1a
+s'intègre comme forme du bilan, et HIV-1b se juge en croissance à m quelconque. Si un bout s'en écarte,
+HIV-1b devra tourner aux quatre coins (a × m). Le choix de m par défaut (0,59 du témoin, dans la
+fourchette, ou 0,47 du centre sourcé) est une question à l'utilisateur.
+
+**Ce que j'ai pu manquer.** `EI` et `MEm` viennent de jeunes en croissance, pas d'adultes ; la réserve
+de 85 jours, prise au renne, fixe la vitesse de tout le reste et n'est pas en fourchette ; le facteur
+d'habitat 0,6 devient décisif à m = 0,71 alors qu'il n'a jamais été sourcé.
