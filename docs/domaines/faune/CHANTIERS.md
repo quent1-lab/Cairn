@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI et les bornes du gibier à ouvrir
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, FOU, PRE, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-16) | Fichier |
 |---|---|---|
@@ -12,6 +12,8 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | CAP | ✔ ce qui borne les ongulés : 1, 2, 3.1, 3.2, 3.3 (prédateurs, clos le 2026-11-08 : loups vivants 6/6, 14-20 cerfs par loup ; pas d'équilibre en 5 ans) | chantiers/CAP.md |
 | GRP | ✔ la taille des groupes d'ongulés : GRP-0, GRP-1a, GRP-1b (groupes de 2,7-3,3), GRP-1c (une bête vit ou meurt entière) | chantiers/GRP.md |
 | VEN | ✔ qui sent l'autre d'abord (clos le 2026-11-08) : VEN-1 vent du jour, VEN-2 détection selon le vent, VEN-3a/3b portée sous couvert pour tous ; VEN-3c (valeur 100/300 m) abandonné : sans effet sur les conclusions | chantiers/VEN.md |
-| DEP | ○ ouvert le 2026-11-08 : le départ du monde (rodage de la nature, bande qui arrive) ; critère écrit d'avance : N et 2N années de rodage donnent le même minimum et la même médiane sur 4 seeds | chantiers/CHA-5.md (question de vision, débat) |
+| DEP | ○ ouvert le 2026-11-08 : le départ du monde, coupé en deux le 2026-11-09 — **DEP-a** le rodage de la nature (avec SRV-2 : un monde rodé sauvegardé ; critère écrit d'avance : N et 2N années de rodage donnent le même minimum et la même médiane sur 4 seeds) · **DEP-b** la bande qui arrive (enfants, grossesses, parenté, immunité des maladies portées ; avec les orphelins ; non tranché : ce que la bande sait en arrivant) | chantiers/CHA-5.md (question de vision, débat) |
 | NEI | ○ ouvert le 2026-11-08 : la neige (accès au fourrage, coût de la marche), « bien faite et réaliste » | chantiers/CHA-5.md |
-| Bornes du gibier | ○ à ouvrir (non codés, non ordonnés) : prédation par âge et prédateurs des faons (lynx, ours, renard, aigle) ; maladie de la faune ; niveau du fourrage accessible (non sourcé, 45-67 têtes /km² en forêt tempérée contre 10-35 réels sans loups) ; lichen (B2) avec NEI ; B3 parcelle → maille (distribution des parcelles dans la maille, temps de pâturage) | chantiers/CHA-5.md (« Ce que B2 et B3 disent ensemble », « Clôture ») |
+| FOU | ▶ ouvert le 2026-11-09 : le fourrage accessible (5 % de la PPN en forêt, non sourcé ; 45-67 têtes /km² en forêt tempérée contre 10-35 réels sans loups) ; sources demandées | chantiers/FOU.md |
+| PRE | ○ plus tard (après NEI) : sélection des proies par âge et condition, prédateurs des faons (lynx, ours, renard, aigle) ; remonte avant la chasse sans faim si FOU fait tomber les loups | chantiers/CHA-5.md (« Ce qui borne le gibier ») |
+| Autres bornes | ○ plus tard : maladie de la faune (peu de chiffres) ; lichen (B2) avec NEI ; B3 parcelle → maille (limite écrite, hors de l'ordre) | chantiers/CHA-5.md (« Ce que B2 et B3 disent ensemble », « Clôture ») |
