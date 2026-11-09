@@ -19,3 +19,4 @@ récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par 
   pré-mortem du contradicteur ; clos sans code le même jour (l'écart venait de la référence : cerfs
   réels tenus par les prédateurs). LCH ouvert : des loups dans les mailles dormantes, avant la chasse
   sans faim. Détail : `RESULTATS.md`.
+- 2026-11-09 : LCH suspendu sans code après la mesure des blocs fermés (les loups retardent le gibier, ne le bornent pas) ; PRE-1 clos sans code (sources de Białowieża). Suivant : NEI.

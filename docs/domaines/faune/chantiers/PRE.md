@@ -58,3 +58,5 @@ sera une connaissance (l'amont est alors l'hiver, NEI, et les prédateurs des fa
 sexe ni les vieux ; sur les jeunes seuls, l'écart au réel est un facteur ~1,4), mais il ne changera pas
 le niveau du gibier de façon notable. Ce qui borne le cerf réel en forêt tempérée est la chasse
 humaine, puis l'hiver de neige profonde. Question posée à l'utilisateur.
+
+**Décision de l'utilisateur (2026-11-09)** : PRE-1 clos sans code (limite écrite : ni sexe ni âge des adultes, faons pris à leur part au lieu de ~×1,4) ; PRE-2 reste à faire plus tard. Suivant : **NEI**.

@@ -4,6 +4,16 @@ Ce qui est acquis, mesuré : tableau témoin/variante, **régime affiché** (sc�
 saison, horizon), verdict. Et les acquis négatifs : hypothèses réfutées, corrections
 annulées — à ne pas retenter sans raison nouvelle.
 
+## LCH et PRE-1 (suspendu et clos sans code le 2026-11-09 ; `chantiers/LCH.md`, `chantiers/PRE.md`)
+- **LCH** (bloc fermé de 16 km, avec loups, sans humains, 10 ans, forêt et taïga × 4 seeds, Pi, `fc61f7a`) :
+  loups gardés 7/8 (la part sans loups ne croît pas) ; gibier non borné, +10-30 %/an aux ans 7-10, forêt 7
+  et 2024 au plafond du fourrage à l'an 10 (63-65 /km², charge 0,96-0,98) avec 0,14-0,17 loup /km².
+  Avec loups, le modèle fin **retarde** le gibier, il ne le borne pas.
+- **PRE-1** (sources, Okarma et al. 1995, Białowieża 1984-1994) : le loup prend les faons à ×1,37 de leur
+  part (mâles ×0,52) ; la chasse humaine retire 4 859 cerfs contre 335 pour les loups ; un hiver de neige
+  > 70 cm pendant deux mois tue ~30 % des ongulés, les hivers doux ou moyens ne changent rien. Réussite
+  d'une attaque selon l'âge non sourcée : pas de code.
+
 ## FOU — le fourrage accessible (clos sans code le 2026-11-09 ; `chantiers/FOU.md`)
 - **Acquis négatif** : l'écart de densité 45-67 cerfs/km² (modèle sans loups, mailles dormantes) contre
   10-35 réels comparait un modèle tenu par la nourriture à des cerfs tenus par la chasse ou les
