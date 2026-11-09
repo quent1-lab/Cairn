@@ -124,3 +124,40 @@ moyen. Seul le bord du bloc (fermé) le distingue du monde.
   l'effet des loups et sur la pente.
 - Ce qui disparaît : les mailles dormantes en compte (`field.rs`) deviendraient des blocs, avec la même
   idée de réveil et de sommeil, à une autre échelle.
+
+## Débat, second tour (2026-11-09, pré-mortem de la voie D, contradicteur Opus)
+
+1. Un bloc de la taille d'un territoire est une île fermée à une meute (`cap_nature` : 1 meute par
+   ~200 km²) ; l'extinction y est absorbante (taïga 1337 sans loups à l'an 4). → **Retenu, mesuré
+   ci-dessous avant toute réponse à l'utilisateur.**
+2. Le critère de rodage N = 2N ne tient pas si l'extinction absorbe ; il peut concorder parce que tout
+   est éteint. → **Retenu** : le critère juge aussi la part de blocs sans loups et l'effet des loups.
+3. Le déterminisme casse tel quel (RNG `Pcg32::new(tick_seed, id.0)`, `id` d'un compteur global, ordre
+   hecs). → **Retenu** : sous-simulation isolée (identifiants locaux, son monde, son `Rangeland`), premier
+   livrable, avec un test rouge : le même bloc rejoué depuis deux états du monde = états égaux au bit.
+4. Un bloc ne s'éveille pas par morceaux ; entier, la zone vivante va jusqu'à ~32 km. → **Retenu** :
+   compter hors ligne les blocs vivants par jour sur les positions d'un `longue` déjà tourné.
+5. Une meute vivante qui entre dans un bloc dormant n'a pas de règle. → **Retenu** : mesurer la part des
+   relevés où une meute est hors des mailles vivantes.
+6. Terrain et mémoire d'un rejeu (`graze` écrit les tuiles ; ~15 600 chunks pour un cache de 16 384). →
+   **Retenu** : RSS et chunks pendant le rejeu d'un an d'un bloc, sur la machine cible.
+7. N ≥ 5 ans probablement ; 10 à 20 min de tick bloqué à la traversée. → **Retenu** : précalcul en fond
+   (voir Q5).
+8. Le bord de `fauna_box` est un disque qui ramène les bêtes sur sa circonférence, pas la jonction d'un
+   bloc avec la zone vivante. → **Retenu** : limite de la mesure ci-dessous.
+Q5 (voie plus simple) : aucune ; variante la moins coûteuse : blocs **précalculés en fond** pour un
+anneau autour du rayon de réveil, fonction pure de (seed, bloc, jour), rodés depuis max(0, T − N).
+Verdict du contradicteur : revenir à l'utilisateur, après la mesure des points 1-2.
+
+## Mesure : un bloc fermé garde-t-il ses loups ? (prédictions écrites avant, 2026-11-09)
+
+Banc : `cap_nature <seed> {foret,taiga} 10 … 8 boite` (bloc de 16 km, disque fermé, avec loups, sans
+humains, départ j135), seeds 42, 7, 1337, 2024, Pi, binaire `out/bin/lch0/` (`fc61f7a`, code identique
+à `ef904f0`), sorties `out/lch/blocs/` sur la Pi.
+- **P1** : à l'an 10, des loups vivent dans **6 à 8 blocs sur 8** ; la part de blocs sans loups croît
+  avec les années (absorbante) mais reste ≤ 2/8.
+- **P2** : la densité de gibier se stabilise (pente des ans 8-10 dans ±5 %/an) sur ≥ 6/8 blocs avec
+  loups ; N (an où la pente passe sous 5 %) entre 5 et 8 ans.
+- **Seuil de décision** (écrit avant) : ≥ 3 blocs sur 8 sans loups à l'an 10, ou une part sans loups qui
+  croît encore aux ans 8-10, réfute le bloc fermé → la question à l'utilisateur devient « blocs couplés
+  (dispersion des loups entre blocs) ou pays sans loups ». Sinon, la voie D tient avec les conditions 3-7.
