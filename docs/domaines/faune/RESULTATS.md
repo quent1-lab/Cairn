@@ -4,6 +4,57 @@ Ce qui est acquis, mesuré : tableau témoin/variante, **régime affiché** (sc�
 saison, horizon), verdict. Et les acquis négatifs : hypothèses réfutées, corrections
 annulées — à ne pas retenter sans raison nouvelle.
 
+## CHA-5 — le gibier perçu suit la nature (clos le 2026-11-09 ; `chantiers/CHA-5.md`)
+Le gibier qu'un humain perçoit ne dépend plus du périmètre simulé autour de lui. Machines : dev pour
+le coût et les essais courts, Pi pour les bancs ; départ j135 ; commits cités par ligne.
+- **Champ par maille** (`field.rs`, étape A) : les mailles de 2 km hors de vue dorment (un compte par
+  espèce) et sont rejouées jour par jour avec la même fonction et le même fourrage ; une maille jamais
+  vue est rejouée depuis le jour 0 ; l'effacement à 16 km et l'immigration de gibier sont retirés.
+  A0 (`champ_agregat`, 2 ans, seeds 1-4, `main` 05f9ce7) : l'agrégat suit la somme ; après B1 :
+  forêt +0,03 à +0,37 % et −0,16 à −1,01 %, taïga limitante −7 à −24 % sur 7-9 têtes (discrétisation
+  à l'extinction, déjà connue d'A0).
+- **Coût ×2,9** (`fddaa78` : `World::ground`, les troupeaux lisent le sol à l'échelle du chunk sans
+  le charger) : débit des jours 6-30 de 3,3-4,3 tps à 9,6-12,6 tps (profil 30 jours, seed 42 tempéré,
+  bord 8 km, dev) ; ×2,1-2,4 sur `peek_tile`. Le banc boîte va ×4,7 à ×5,5 plus vite.
+- **B1 — la maturité suit les réserves** (`19f5a9b`, témoin `200bc7b`, `cap_nature` boîte 12 km, avec
+  loups, sans humains, 4 ans, forêt et taïga × seeds 42, 7, 1337, 2024, Pi) : une classe de subadultes ;
+  λ de cerfs repus 1,375 → 1,278 (calculé). Carré à l'an 4, B1 ÷ témoin 0,79-0,92 (dans 0,75-0,90 sur
+  6/8) ; croissance des ans 3-4 plus basse de 4 à 12 points sur 8/8. Le seuil écrit (8/8) n'est pas
+  atteint dans sa lettre ; B1 gardé par l'utilisateur. Le banc a mesuré **l'année de retard**, pas la
+  dépendance aux réserves (c = 1,00 au reverdissement sur 6 boîtes sur 8).
+- **B1b — le calendrier par la durée du jour** (`c2ef91b`, témoin B1 instrumenté `8e42348`, mêmes 8
+  boîtes, 4 ans, Pi) : rut à 100 / 115 / 45 j après le solstice (cerf, renne, aurochs), mise bas à 233 /
+  228 / 285 j de gestation ; naissances d'une année dans une fenêtre de 30 jours sur 8/8, réserves au
+  rut 0,95-1,00. Carré à l'an 4, B1b ÷ B1 : 0,80-1,12 ; Q1, Q2, Q3 réfutées dans leur lettre.
+- **Validation 5 ans** (`longue`, seeds 42, 7, 1337, 2024 × tempéré et froid, une bande, Pi, `ef904f0`,
+  `out/cha5/val2/`) : bilans des vivants et des dormants fermés à 0,01 % au plus (8/8) ; gibier à 10 km
+  du départ ≥ 1 179 têtes (témoin d'avant le champ `f255a73` : 100-300 sur 5 runs sur 8) ; aucune
+  extinction de la bande ; **plafonné par le fourrage dès l'an 3** (satiété 0,62-0,77 ; 14-16 000 têtes,
+  ~45-67 /km² en forêt tempérée contre 10-35 réels sans loups) ; deux années au-dessus de la borne
+  haute (21 131 et 16 600 pour ≤ 16 000) ; 5 ans en moins d'1 h par run.
+- **Fuite mémoire** (`ef904f0`) : `Sim::herd_births`, table d'observation jamais vidée (~2 Mo et ~3 500
+  blocs par jour) ; retirée ; blocs de 257-512 octets 80 Mo → 10 Mo au jour 120, RSS 803 → 735 Mo,
+  trajectoire identique au bit sur 100 jours. Avant : 6 runs sur 8 arrêtées au plafond de 2 500 Mo ;
+  après : RSS en plateau à ~1,1 Go (témoin d'avant le champ : 1 090-1 100 Mo).
+- **Acquis négatifs** :
+  - **B2 (la flore qui se souvient) et B3 (la faim progressive) : aucun écart démontré pour le cerf en
+    forêt**. Herbe : la repousse compense à broutage modéré ; rameaux : production peu touchée ; seule
+    mémoire forte et chiffrée, le lichen (r ≈ 0,1 /an, K ≈ 7 000 kg/ha). B3 : le taux d'ingestion
+    sourcé est celui d'une parcelle, pas d'une maille de 4 km² ; pour le cerf, la marche « ration
+    entière puis rien » est proche du type II à cette échelle. Aucun code.
+  - **Lectures corrigées de B1b** (contre-lecture) : **pas de cohorte perdue** dans les boîtes à saison
+    (têtes après la 1ʳᵉ impulsion à ±5 %) ; le déficit à l'an 4 vient de **la phase** (B1 : 4
+    impulsions dans l'horizon, B1b : 3) ; à phase égale, B1b est **plus haut de 5 à 20 %** parce que les
+    fusions de B1 privaient de saison (reverdissements refusés), pas par la photopériode ; « l'hiver
+    affame forêt 1337 » était faux (c ≈ 0,94 sur la boîte entière) ; le flux manquant de forêt 1337
+    est `dissolved` (96-162 têtes par an), le bilan ferme.
+- **Limites écrites** : mailles dormantes sans loups ; renne dormant immobile ; cervidés des tropiques
+  calés sur le solstice ; rut à la même date à toutes les latitudes d'un hémisphère ; état initial sans
+  gestation ni structure d'âge (DEP) ; gibier mesuré autour du point de départ, pas du camp ; une seule
+  bande, 5 ans ; mortalité des subadultes = adultes (choix).
+- **Rouges connus** à la clôture : `la_chasse_nourrit…`, `les_curieux…` (suite complète à `c2ef91b` :
+  323 verts, 2 rouges).
+
 ## CAP 3.3 — les prédateurs (clos le 2026-11-08 ; `chantiers/CAP.md`, `GRP.md`, `VEN.md`)
 Grande scène boîte (1 024 km²), sans humains, départ j135, Pi ; `main` à `38d8ca3` (+ VEN-3a/3b).
 - **Une rencontre, une attaque** (b79e719) : le succès est un taux par rencontre (8-33 % mesuré).

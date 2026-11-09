@@ -9,3 +9,9 @@ récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par 
   fait ×3-5,5, l'odorat au vent le reste. Contre-lecture faite. Run de clôture de CAP 3.3 lancée.
 - 2026-11-07 : VEN-3a/3b (le chasseur humain borné par le couvert ; viande de forêt ramenée au réel).
 - 2026-11-08 : run de clôture finie (loups vivants 6/6, gibier à 82-84 % du témoin) ; **CAP 3.3 et VEN clos** (décision de l'utilisateur).
+- 2026-11-08/09 : **CHA-5 clos** (décision de l'utilisateur, 2026-11-09). Champ par maille (`field.rs`)
+  et coût ×2,9 (`fddaa78`) ; B1 maturité selon les réserves (`19f5a9b`) ; B1b naissances par la durée du
+  jour (`c2ef91b`) ; B2 (flore) et B3 (faim progressive) lus contre les sources, sans code ;
+  validation 5 ans sur 8 runs : bilans fermés, gibier ≥ 1 179 têtes à 10 km, borné par le fourrage
+  dès l'an 3 ; fuite mémoire (`Sim::herd_births`) trouvée et retirée (`ef904f0`). Détail :
+  `RESULTATS.md`. DEP et NEI ouverts ; les bornes restantes du gibier à ouvrir.
