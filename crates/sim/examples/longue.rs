@@ -391,6 +391,16 @@ fn main() {
             let flows = std::mem::take(&mut sim.fauna_flows);
             if day % 30 == 0 {
                 let trail_pts: usize = sim.herd_trails.values().map(|t| t.len()).sum();
+                let mut m = [0usize; 5];
+                for (_, mem) in sim.agents.query::<&cairn_sim::Memory>().iter() {
+                    m[0] += mem.springs.len();
+                    m[1] += mem.spring_seen.len();
+                    m[2] += mem.known.len();
+                    m[3] += mem.places.len();
+                    m[4] += mem.blocked.len();
+                }
+                let rs = sim.rangeland.debug_lens();
+                eprintln!("MEM2 jour {day} memoires {m:?} paturages {rs:?} chronique {} morts {} naissances {} nuits {} levees {}", sim.chronicle.len(), sim.deaths.len(), sim.births.len(), sim.camp_nights.len(), sim.camp_moves.len());
                 eprintln!("MEM jour {day} {} rss {} monde {:?} faune {} pistes {}/{} champ {:?} paturages {}", tas::resume(), rss_kb / 1000, sim.world.cache_lens(), sim.fauna.len(), sim.herd_trails.len(), trail_pts, sim.fauna_field.len(), sim.rangeland.len());
             }
             for a in std::mem::take(&mut sim.abandons) {

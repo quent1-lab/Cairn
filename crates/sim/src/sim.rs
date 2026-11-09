@@ -442,10 +442,7 @@ pub struct Sim {
     /// normale n'a pas de boîte. Sert à mesurer la nature sans humains sur une
     /// surface fixe, sans que le gibier s'étale vers un monde vide.
     pub fauna_box: Option<((f64, f64), f64)>,
-    /// CHA-5, observation seule : la naissance de chaque troupeau (tick,
-    /// origine : 0 placé, 1 immigré, 2 fission) et chaque abandon, que le banc
-    /// lit et vide.
-    pub herd_births: BTreeMap<u64, (u64, u8)>,
+    /// CHA-5, observation seule : chaque abandon, que le banc lit et vide.
     pub abandons: Vec<crate::fauna::Abandon>,
     pub(crate) next_agent_id: u64,
     next_fauna_id: u64,
@@ -591,7 +588,6 @@ impl Sim {
             allow_fauna_immigration: true,
             fauna_flows: Default::default(),
             fauna_box: None,
-            herd_births: BTreeMap::new(),
             abandons: Vec::new(),
             next_agent_id: 0,
             next_fauna_id: 0,
@@ -750,7 +746,6 @@ impl Sim {
         let id = FaunaId(self.next_fauna_id);
         self.next_fauna_id += 1;
         self.fauna.spawn((id, Position { x, y }, herd));
-        self.herd_births.insert(id.0, (self.time.tick, 0));
         id
     }
 
@@ -828,8 +823,7 @@ impl Sim {
                             break;
                         }
                     }
-                    let id = self.spawn_herd_from(at.0, at.1, g);
-                    self.herd_births.insert(id.0, (time.tick, 3));
+                    self.spawn_herd_from(at.0, at.1, g);
                 }
             }
         }
@@ -1712,8 +1706,7 @@ impl Sim {
             let _ = self.fauna.despawn(entity);
         }
         for (x, y, daughter) in fissions {
-            let id = self.spawn_herd_from(x, y, daughter);
-            self.herd_births.insert(id.0, (time.tick, 2));
+            self.spawn_herd_from(x, y, daughter);
         }
         // La boîte des bancs (CAP 3.3) : rien de sauvage n'en sort.
         if let Some((c, r)) = self.fauna_box {

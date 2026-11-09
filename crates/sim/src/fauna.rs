@@ -436,6 +436,11 @@ impl Rangeland {
         kg
     }
 
+    /// Tailles des trois caches (observation de la mémoire).
+    pub fn debug_lens(&self) -> [usize; 3] {
+        [self.production.len(), self.pastures.len(), self.stocks.len()]
+    }
+
     /// Mailles déjà évaluées (taille du cache).
     pub fn len(&self) -> usize {
         self.production.len()

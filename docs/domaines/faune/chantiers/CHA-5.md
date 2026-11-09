@@ -1122,3 +1122,18 @@ points. Aucun de ces comptes ne pèse 1,3 Go (quelques dizaines de Mo au plus, o
 **ce qui croît n'est dans aucun cache compté**. Hypothèse suivante : la fragmentation du tas (chunks
 de ~80 Ko évincés et régénérés en continu, scissions et fusions de troupeaux) — test : les gros blocs
 servis par `mmap` (`MALLOC_MMAP_THRESHOLD_=65536`), même run.
+
+### La mémoire — la fuite trouvée et corrigée (2026-11-09, nuit)
+
+Compteur du tas par classe de taille (`longue`, allocateur qui compte, observation seule) : la
+croissance est faite de **petits blocs de 257-512 octets**, ~2 Mo et ~3 500 blocs par jour, 2,5
+millions au jour 720 (741 Mo) — la forme des nœuds d'une `BTreeMap` à clé `u64` et valeur de 16 octets
+qui ne fait que grossir. Ni la mémoire des humains (sources, cellules, lieux : comptés, stables), ni
+les caches du pâturage, ni la fragmentation (`MALLOC_MMAP_THRESHOLD_` : même croissance, trajectoire
+identique). C'est **`Sim::herd_births`** : une table d'observation des diagnostics de CHA-5 (« que le
+banc lit et vide ») qu'**aucun banc ne lit plus** ; elle reçoit une entrée par troupeau né (scission,
+réveil), soit des milliers par jour depuis GRP-1b et le champ, et n'est jamais vidée. **Bug, retiré**
+(aucun lecteur). Vérifié (dev, `longue` 42 tempéré) : blocs de 257-512 octets 80 Mo au jour 120 →
+**10 Mo, stables** du jour 90 au jour 120 ; RSS 803 → 735 Mo au jour 120 ; trajectoire identique au
+bit sur 100 jours. Pas de test rouge : la structure n'a plus d'existence ; le compteur du tas reste
+dans `longue` pour la suite.
