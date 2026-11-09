@@ -144,29 +144,27 @@ plafonnées par le fourrage dès l'an 3).
 Mosaïque : **question de vision posée à l'utilisateur** (forêt fermée + mosaïque plus tard comme
 mécanisme, ou moyenne de paysage maintenant).
 
-## Second tour de sources : la prémisse de FOU tombe (2026-11-09 ; calculé, pas mesuré)
+## Second tour de sources : l'écart rétrécit (2026-11-09 ; calculé, pas mesuré)
 
-Les densités **limitées par la nourriture** (sans prédateurs, peu ou pas de chasse) encadrent le
-modèle, au lieu de le contredire :
-- George Reserve (Michigan, mosaïque de chênaie et de champs, sans prédateurs ni chasse) : 222 cerfs
-  sur 4,64 km² → **~48 /km²** au pic (calculé) ;
-- Anticosti (boréal, sans prédateurs) : 8-21 /km² en moyenne sur l'île, **27 et 56** en densités
-  locales de référence ;
+Densités **limitées par la nourriture** (sans prédateurs, peu ou pas de chasse), ramenées en
+équivalents cerf élaphe par l'ingestion (∝ masse^0,75 ; cerf de Virginie ~60 kg → 60^0,75 ÷ 120^0,75
+≈ 0,60 ; masse d'Anticosti non sourcée, prise à 60 kg aussi) :
+- George Reserve (Michigan, mosaïque de chênaie **et de champs**, pic de croissance) : 222 cerfs sur
+  4,64 km² → ~48 /km² → **~29 équivalents cerf élaphe /km²** ;
+- Anticosti (boréal) : 8-21 /km² sur l'île, 27-56 en densités locales de référence → **5-34 équivalents** ;
 - modèle sans loups (mailles dormantes, `longue`) : **45-67 /km²**, satiété 0,62-0,77.
-Les 10-35 /km² de la lecture comparaient un modèle tenu par la nourriture à des cerfs réels tenus par
-la chasse ou les prédateurs (objection 2 du pré-mortem). Les relevés de brout restent des résidus
-(objection 3), sans offre en exclos trouvée.
+Les 10-35 de la lecture comparaient un modèle tenu par la nourriture à des cerfs tenus par la chasse
+ou les prédateurs (objection 2) : l'écart n'est pas ×2-5. Mais en ingestion, le modèle reste
+**×1,5-2,3 au-dessus** du pic d'une mosaïque plus riche qu'une forêt fermée. L'écart est réel, plus
+petit, et toujours sans valeur sourcée pour le corriger : aucune offre en exclos trouvée (objection 3 ;
+tableaux de Horsley 2003 et Kuijper 2010 non lus), les relevés de brout sont des résidus.
 
-**Conclusion proposée** : aucun écart démontré pour le niveau du fourrage en forêt tempérée → **FOU
-clos sans code**, acquis négatif. Les 5 % restent non sourcés (limite écrite), mais leur effet, la
-densité au plafond de la nourriture, tombe dans le réel.
+**Ce que cela déplace** : l'excès de gibier que rencontre la bande dans `longue` vient surtout de ce
+que **les mailles dormantes du champ n'ont pas de loups** (limite Q1a de CHA-5) : autour du camp, le
+gibier vit à son plafond de nourriture, alors que dans la boîte avec loups il reste à 7-17 /km² après
+4 ans (encore en croissance). C'est ce régime que mesurerait la chasse sans faim. Question posée à
+l'utilisateur.
 
-**Ce que cela déplace** : l'excès de gibier que rencontre la bande dans `longue` ne vient pas du
-fourrage. Il vient de ce que **les mailles dormantes du champ n'ont pas de loups** (limite Q1a de
-CHA-5) : autour du camp, le gibier vit à son plafond de nourriture, alors qu'avec loups la boîte
-reste à 7-17 /km² après 4 ans. C'est ce régime-là que mesurerait la chasse sans faim. Question
-posée à l'utilisateur.
-
-**Ce que j'ai pu manquer** : George Reserve est une mosaïque avec des champs, pas une forêt fermée ;
-c'est un pic de croissance, pas un équilibre ; et Anticosti est boréal (le cerf de Virginie, ~60 kg,
-n'est pas le cerf élaphe de 120 kg : en biomasse, le modèle est ~2 fois plus haut que George Reserve).
+**Ce que j'ai pu manquer** : George Reserve est un pic, pas un équilibre (le plafond durable est plus
+bas) ; la masse des cerfs d'Anticosti n'est pas sourcée ; la boîte avec loups n'a pas atteint son
+plafond en 4 ans, on ne sait pas encore où les loups la tiennent.
