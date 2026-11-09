@@ -1168,3 +1168,19 @@ Les 8 runs vont au bout des 5 ans (0,4-0,8 h chacune sur la Pi).
 **Ce que j'ai pu manquer** : le gibier perçu est mesuré autour du point de départ, pas du camp ; les
 mailles du champ vivent sans loups (Q1 a), ce qui hâte la borne par le fourrage — la part des loups
 dans le niveau n'est pas mesurée ici ; une seule bande ; 5 ans.
+
+## Clôture (2026-11-09, décision de l'utilisateur)
+
+CHA-5 est clos. **Livré** : le champ par maille (`field.rs` : les mailles hors de vue dorment et sont
+rejouées, l'effacement et l'immigration de gibier retirés) ; son coût (×2,9, les troupeaux lisent le
+sol à l'échelle du chunk) ; B1 (maturité selon les réserves, `19f5a9b`) ; B1b (naissances par la
+durée du jour, `c2ef91b`) ; les instruments de la démographie et du bilan du champ ; le correctif de
+la fuite mémoire (`ef904f0`). **Mesuré** : validation 5 ans tenue (8 runs, Pi, `ef904f0`) — bilans
+fermés à 0,01 %, gibier perçu ≥ 1 179 têtes à 10 km (témoin 100-300), borné par le fourrage dès l'an 3,
+5 ans en moins d'1 h, mémoire en plateau à ~1,1 Go. **Non fait, renvoyé** : B2 (lichen) avec NEI ; B3
+(réponse fonctionnelle de parcelle → maille) sans source de traduction ; les bornes restantes du
+gibier — prédation par âge et prédateurs des faons, maladie, niveau du fourrage accessible (non
+sourcé, 45-67 têtes /km² en forêt contre 10-35 réels sans loups) — à ouvrir comme chantiers ; le
+départ du monde (DEP). **Limites écrites** : mailles dormantes sans loups (Q1 a) ; renne dormant
+immobile ; cervidés des tropiques calés sur le solstice ; rut à la même date à toutes les latitudes
+d'un hémisphère ; état initial sans gestation ni structure d'âge (DEP).
