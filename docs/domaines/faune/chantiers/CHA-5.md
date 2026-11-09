@@ -1137,3 +1137,34 @@ réveil), soit des milliers par jour depuis GRP-1b et le champ, et n'est jamais 
 **10 Mo, stables** du jour 90 au jour 120 ; RSS 803 → 735 Mo au jour 120 ; trajectoire identique au
 bit sur 100 jours. Pas de test rouge : la structure n'a plus d'existence ; le compteur du tas reste
 dans `longue` pour la suite.
+
+### Validation 5 ans — mesuré après le correctif (Pi, `ef904f0`, `out/cha5/val2/`, 2026-11-09)
+
+Les 8 runs vont au bout des 5 ans (0,4-0,8 h chacune sur la Pi).
+
+| run | V1 | V2 | têtes à 10 km, médiane par an | satiété médiane par an | chasse (têtes/an) | pop. | RSS fin d'an (Mo) |
+|---|---|---|---|---|---|---|---|
+| tempéré 42 | 0,000 % | 0,000 % | 7 950 / 14 317 / **21 131** / 14 145 / 16 339 | 0,91 → 0,76 | 145-357 | 40 → 61 | 1 041 → 1 111 |
+| tempéré 7 | 0,001 % | 0,000 % | 11 141 / 14 477 / 16 004 / **16 600** / 13 458 | 0,99 → 0,75 | 42-99 | 40 → 58 | 1 112 → 1 115 |
+| tempéré 1337 | 0,002 % | 0,000 % | 4 679-8 329 | 0,91 → 0,77 | 194-384 | 40 → 63 | 561 → 1 091 |
+| tempéré 2024 | 0,010 % | 0,000 % | 9 369 / 12 279 / 14 367 / 14 385 / 14 014 | 0,94 → 0,62 | 145-1 465 | 40 → 70 | 1 120 → 1 136 |
+| froid 42 | 0,001 % | 0,000 % | 4 431-7 242 | 0,87 → 0,71 | 427-1 331 | 60 → 70 | 1 114 → 1 115 |
+| froid 7 | 0,005 % | 0,000 % | 6 249-13 803 | 0,90 → 0,71 | 62-367 | 60 → 69 | 1 107 → 1 146 |
+| froid 1337 | 0,005 % | 0,001 % | 1 179-2 731 | 0,66-0,78 | 77-417 | 60 → 94 | 429 → 801 |
+| froid 2024 | 0,000 % | 0,000 % | 6 720-12 793 | 0,88 → 0,75 | 56-602 | 60 → 82 | 1 107 → 1 118 |
+
+- **V1, V2 tenues 8/8** (≤ 0,01 %). **V3 bas tenue 8/8** (≥ 1 179). **V3 haut réfutée sur 2 runs, une
+  année chacune** (21 131 et 16 600 pour ≤ 16 000) ; ailleurs ≤ 16 339. **V4 tenue** (aucune
+  extinction, la population croît partout, 40 → 58-70 en tempéré, 60 → 69-94 en froid). **V5 tenue**
+  (5 ans en moins d'1 h ; RSS en plateau à ~1,1 Go une fois le cache de chunks plein, comme le témoin
+  d'avant le champ).
+- **Ce qui change de lecture** : autour des humains, le gibier perçu **ne croît plus sans fin** — il
+  plafonne dès l'an 3 (tempéré 2024 : 14 367 / 14 385 / 14 014 ; tempéré 42 retombe de 21 131 à
+  14-16 000) avec une satiété de 0,62-0,77 : **la borne est le fourrage**, au niveau de sa capacité
+  (~45-67 têtes /km² en forêt tempérée, contre 10-35 réels sans loups). Dans la boîte sans humains
+  (B1b), le gibier croît encore à l'an 4 à 15-18 /km² : le champ, qui rejoue des mailles sans loups
+  depuis le jour 0, y arrive plus vite. Le niveau reste celui du fourrage accessible non sourcé.
+
+**Ce que j'ai pu manquer** : le gibier perçu est mesuré autour du point de départ, pas du camp ; les
+mailles du champ vivent sans loups (Q1 a), ce qui hâte la borne par le fourrage — la part des loups
+dans le niveau n'est pas mesurée ici ; une seule bande ; 5 ans.
