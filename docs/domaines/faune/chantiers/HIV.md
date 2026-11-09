@@ -289,3 +289,83 @@ fourchette, ou 0,47 du centre sourcé) est une question à l'utilisateur.
 **Ce que j'ai pu manquer.** `EI` et `MEm` viennent de jeunes en croissance, pas d'adultes ; la réserve
 de 85 jours, prise au renne, fixe la vitesse de tout le reste et n'est pas en fourchette ; le facteur
 d'habitat 0,6 devient décisif à m = 0,71 alors qu'il n'a jamais été sourcé.
+
+## HIV-1a — code et banc (2026-11-09)
+
+Décision de l'utilisateur : mesurer aux deux bouts ; m par défaut **non tranché** (« je ne sais pas »),
+laissé à 0,59 du témoin jusqu'à la mesure.
+
+Code (`9058806`) : `herd_condition_step(c, f, m)` = `c + (f − m) / (85 · m) · dt` ; `Species::upkeep_share`
+(cerf : `DEER_UPKEEP`, les autres : `HERD_UPKEEP`). Test `le_bilan_en_energie_recharge_en_85_m_sur_1_moins_m_jours` :
+rouge quand le bilan ignore m (120 j au lieu de 26,8 à m = 0,24), vert après. Tests de la faune : 48 verts.
+
+Banc (Pi, file `out/hiv/hiv1a/`, lancé à 20 h 44, heure de Paris) : quatre binaires figés —
+`hiv0` (`1814e46`, témoin), `hiv1a-m059` (`9058806`, même m que le témoin : la seule forme du calcul,
+**plancher de bruit** du chaos), `hiv1a-m024` et `hiv1a-m071` (`9058806` + `DEER_UPKEEP` à 0,24 et
+0,71). Chacun : 8 boîtes 12 km × 4 ans (forêt et taïga × 42, 7, 1337, 2024) et 2 blocs LCH 16 km ×
+10 ans (forêt 7 et 2024). Contrôle : les 37 premières colonnes des blocs `hiv0` doivent égaler celles
+de LCH (`fc61f7a`, même Pi).
+
+### HIV-1a — mesuré (Pi, 2026-11-09, file `out/hiv/hiv1a/`, `out/hiv/analyse_hiv1a.py`)
+
+Régimes : (i) 8 boîtes 12 km, avec loups, sans humains, départ j135, 4 ans, forêt et taïga × 42, 7,
+1337, 2024 ; (ii) 2 blocs LCH 16 km, 10 ans, forêt 7 et 2024 (ans 8-10). Témoin `hiv0` = `1814e46`,
+variantes `9058806` (+ `DEER_UPKEEP`).
+
+**Contrôles.** Les blocs `hiv0` égalent LCH au bit près sur les 37 colonnes communes (même Pi, code
+de faune inchangé depuis `fc61f7a`). **`hiv1a-m059` égale `hiv0` au bit près sur les 40 sorties** : la
+forme en énergie au m du témoin ne change aucun arrondi visible. Revers : ce banc n'a **pas de plancher
+de bruit** du chaos (aucune variante voisine du témoin).
+
+Boîtes (condition du cerf ; morts de faim, toutes espèces, sur 4 ans ; densité médiane du carré an 4) :
+
+| boîte | hiver min T / 0,24 / 0,71 | hiver − été, pire | faim adultes T / 0,24 / 0,71 | an 4 ÷ T, 0,24 / 0,71 |
+|---|---|---|---|---|
+| forêt 42 | 0,983 / 1,000 / 0,976 | −0,001 | 3,8 / 0 / 30,4 | 0,97 / 1,10 |
+| forêt 7 | 1,000 / 1,000 / 0,929 | −0,006 | 0 / 0 / 0 | 1,00 / 1,06 |
+| forêt 1337 | 0,920 / 0,964 / 0,927 | −0,010 | 425 / 333 / 443 | **1,31** / 0,99 |
+| forêt 2024 | 1,000 / 1,000 / 0,955 | −0,003 | 0 / 0 / 0 | 1,00 / 0,96 |
+| taïga 42 | 1,000 / 1,000 / 0,975 | −0,004 | 0 / 0 / 0 | 1,00 / 1,02 |
+| taïga 7 | 1,000 / 1,000 / 0,964 | −0,003 | 0 / 0 / 0 | 1,00 / **1,16** |
+| taïga 1337 | 0,946 / 0,982 / 0,946 | −0,011 | 786 / 771 / 856 | 1,03 / 0,95 |
+| taïga 2024 | 1,000 / 1,000 / 0,954 | −0,004 | 0 / 0 / 0 | 1,00 / 1,05 |
+
+Blocs plafonnés (ans 8-10) :
+
+| bloc | condition min T / 0,24 / 0,71 | faim adultes T / 0,24 / 0,71 | an 10 ÷ T, 0,24 / 0,71 | têtes de cerf sous 0,24, ans 8-10 (hiver) |
+|---|---|---|---|---|
+| forêt 7 | 0,53 / 0,76 / 0,40 | 962 / 1 009 / 1 264 | 0,99 / **0,81** | 8 % (21 %) |
+| forêt 2024 | 0,59 / 0,72 / 0,65 | 1 041 / 1 011 / 104 | 0,99 / **0,79** | 14 % (29 %) |
+
+**Verdict des prédictions.**
+- **Q1** : 0,71 tenue (0,93-0,98 sur 8/8) ; 0,24 tenue sur 7/8 (forêt 1337 à 0,964 pour ≥ 0,97).
+- **Q2 tenue aux deux bouts** : hiver − été ≤ 0,011 partout. **Le bilan en énergie à appétit constant
+  ne crée pas d'hiver**, quel que soit m dans la fourchette sourcée.
+- **Q3** : 0,24 tenue (0 ou moins que le témoin) ; 0,71 **réfutée dans sa lettre** : des adultes meurent
+  de faim en forêt 42 (30 contre 3,8 au témoin) ; jeunes 1,0 %/an (limite 1 %).
+- **Q4 réfutée sur 3/16** (0,24 forêt 1337 : 1,31 ; 0,71 forêt 42 : 1,10, taïga 7 : 1,16), **sans sens
+  commun à 0,71** (+10 à −5 %). Sans plancher de bruit, ces écarts ne se jugent pas, sauf forêt 1337 à
+  0,24, qui a un mécanisme lisible : 11 % de ses cerfs mangent entre 0,24 et 0,59 (moitié sans saison),
+  ils gagnent au lieu de perdre, et la faim baisse de 425 à 333 adultes.
+- **Q5 réfutée aux deux bouts** ; **Q6** : 0,24 réfutée (0,99 pour ≥ 1,10), 0,71 tenue (0,79-0,81
+  pour 0,75-0,95).
+
+**Ce qui réfute Q5-Q6 : au plafond, la nourriture est bimodale.** 8-15 % des cerfs (21-29 % l'hiver,
+jusqu'à 45 %) mangent sous 0,24 — mailles broutées à ras —, les autres au-dessus de 0,59, presque
+aucun entre les deux. À f ≈ 0, la perte vaut −1/85 par jour **quel que soit m** : le plafond n'est pas
+fixé par m (le calcul « f ≈ m » était faux), mais par les mailles vides. m = 0,71 abaisse l'an 10 de
+20 % par un autre chemin : les cerfs hors habitat (f ≈ 0,6, 20-30 %) y perdent, et la croissance des
+ans 5-10 ralentit (an 7 : 28,8 contre 35,3 en forêt 2024).
+
+**Seuil de décision** : la condition d'hiver reste à moins de 0,05 du témoin aux deux bouts ; la
+densité an 4 sort des 10 % sur 3 boîtes sur 16. Selon la règle écrite avant, **HIV-1b devra tourner
+aux quatre coins** (a × m) — à moins qu'un plancher de bruit montre ces 3 écarts dans le bruit.
+
+**Ce que j'ai pu manquer.** (1) Le plancher de bruit, absent : une variante à m = 0,5901 (10 runs,
+~15 min de Pi) le donnerait. (2) Les morts de faim sont comptées toutes espèces : en taïga 1337, les
+786 adultes du témoin sont surtout des rennes (le cerf y reste à 0,95). (3) Voisin révélé : au plafond,
+c'est le broutage à ras par maille (`graze` prend `min(demande, stock)`), pas le bilan, qui fixe la
+faim — c'est l'objet de HIV-2 (persistance du fourrage) et de LCH, pas de HIV-1.
+
+Tests : `cairn-sim` complet, 326 verts, 2 rouges, les deux connus (`la_chasse_nourrit…`,
+`les_curieux…`).
