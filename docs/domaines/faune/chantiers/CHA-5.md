@@ -1074,3 +1074,40 @@ humidité 83 000, sources 25 000 : quelques Mo ; pistes 31 000-47 000 points ; 2
 deltas d'éviction 0 tant que le cache n'est pas plein). Avant le plafond, le champ ne fait donc pas
 croître la mémoire par lui-même ; la croissance **après** le plafond (vue sur la Pi) n'est pas
 couverte par ce relevé — suspect : les deltas d'éviction, qui n'apparaissent qu'avec le cache plein.
+
+### Validation 5 ans — mesuré (Pi, `6b10426`, plafond 2 500 Mo, `out/cha5/val/`, 2026-11-09)
+
+| run | jours atteints (arrêt) | V1 écart des vivants | V2 dormants | têtes à 10 km, médiane par an | chasse (têtes/an) | pop. début → fin | RSS fin d'an (Mo) |
+|---|---|---|---|---|---|---|---|
+| tempéré 42 | 950 (mémoire) | 0,005 % | 0,000 % | 7 950 / 14 317 / **22 848** | 145-339 | 40 → 53 | 1 315 / 1 955 / 2 500 |
+| tempéré 7 | 1 213 (mémoire) | 0,005 % | 0,000 % | 11 141 / 14 477 / 16 004 / **18 522** | 99 → 11 | 40 → 50 | 1 406 → 2 501 |
+| tempéré 1337 | 1 800 (horizon) | 0,002 % | 0,000 % | 4 679-8 329 | 194-384 | 40 → 63 | 703 → 2 151 |
+| tempéré 2024 | 1 297 (mémoire) | 0,018 % | 0,000 % | 9 369 → 14 579 | 145-1 380 | 40 → 60 | 1 403 → 2 500 |
+| froid 42 | 1 792 (mémoire) | 0,001 % | 0,000 % | 4 431-7 242 | 427-1 331 | 60 → 70 | 1 358 → 2 500 |
+| froid 7 | 938 (mémoire) | 0,008 % | 0,000 % | 6 643-13 803 | 37-140 | 60 → 62 | 1 445 → 2 502 |
+| froid 1337 | 1 800 (horizon) | 0,005 % | 0,001 % | 1 179-2 731 | 77-417 | 60 → 94 | 466 → 940 |
+| froid 2024 | 1 554 (mémoire) | 0,000 % | 0,000 % | 6 720-12 793 | 56-602 | 60 → 76 | 1 368 → 2 500 |
+
+- **V1 et V2 tenues, 8/8** : les deux bilans ferment à 0,02 % au plus sur 1-5 ans (le champ ne crée
+  ni ne perd de têtes).
+- **V3 bas tenue (8/8 ≥ 1 000 ; minimum 1 179, froid 1337 an 5)** — le témoin d'avant le champ avait
+  100-300 têtes sur 5 runs sur 8 : **le défaut d'origine de CHA-5 est corrigé**. **V3 haut réfutée sur
+  2 runs** : tempéré 42 à l'an 3 (22 848 têtes, ~73 /km²) et tempéré 7 à l'an 4 (18 522, ~59 /km²).
+  Lecture : autour du camp, la demande atteint puis dépasse la production (tempéré 42, jour 841 :
+  92 000 kg/j demandés pour 60 000 produits ; satiété 0,57) — le gibier perçu monte jusqu'à la
+  capacité du fourrage, qui n'est pas sourcée (55 /km² en forêt). Les mailles du champ rejouées sans
+  loups (décision Q1 a) y contribuent probablement. C'est le défaut de niveau déjà connu, rendu
+  visible, pas un défaut du champ.
+- **V4 tenue** : aucune extinction ; la population croît sur les 8 runs ; chasse de 11 à 1 380 têtes
+  par an (le témoin : 0,03-0,07 tête par jour, soit 11-26 par an, là où la chasse manquait).
+- **V5 réfutée sur la mémoire** : 6 runs sur 8 s'arrêtent au plafond de 2 500 Mo entre 2,6 et 5 ans ;
+  la RSS croît de **~400-600 Mo par an** (froid 1337, gibier bas : ~120 Mo par an). Le débit est bon
+  (5 ans en 0,4-0,6 h sur la Pi). La machine de déploiement a 2,9 Go : **le champ, tel quel, ne tient
+  pas un serveur 24/7**. Cause non identifiée (avant le plafond du cache : les chunks, ~80 Ko chacun ;
+  après : non mesuré, la croissance suit la densité de gibier).
+
+**Ce que j'ai pu manquer** : les têtes à 10 km se mesurent autour du point de départ, pas du camp qui
+se déplace ; la réfutation haute de V3 est jugée contre une borne que j'ai tirée de la boîte avec
+loups, alors que les mailles du champ vivent sans loups ; la croissance de la mémoire peut venir de
+la faune (troupeaux, `hecs`) ou du monde (deltas d'éviction) — un relevé `cache_lens` sur une run
+qui dépasse le plafond du cache le dira (l'instrument est prêt, `longue` l'écrit sur stderr).
