@@ -195,3 +195,5 @@ humains, départ j135), seeds 42, 7, 1337, 2024, Pi, binaire `out/bin/lch0/` (`f
 **Conséquence proposée** : LCH suspendu, sans code (les mesures restent) ; ce qui borne le gibier sous
 les prédateurs (PRE : sélection par âge et condition, prédateurs des faons ; NEI : l'hiver) est
 l'amont. Question à l'utilisateur.
+
+**Décision de l'utilisateur (2026-11-09)** : (a) — LCH suspendu sans code ; PRE avancé, en commençant par la sélection des proies par le loup (PRE-1), puis NEI, puis la chasse sans faim.
