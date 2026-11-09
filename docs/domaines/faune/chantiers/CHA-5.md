@@ -1111,3 +1111,14 @@ se déplace ; la réfutation haute de V3 est jugée contre une borne que j'ai ti
 loups, alors que les mailles du champ vivent sans loups ; la croissance de la mémoire peut venir de
 la faune (troupeaux, `hecs`) ou du monde (deltas d'éviction) — un relevé `cache_lens` sur une run
 qui dépasse le plafond du cache le dira (l'instrument est prêt, `longue` l'écrit sur stderr).
+
+### La mémoire — relevé des caches (Pi, `longue` 42 tempéré, 3 ans, `e916750`, `out/cha5/mem/` sur la Pi)
+
+Cache de chunks plein au jour 450 (16 384). Ensuite, en 630 jours : RSS **1 488 → 2 791 Mo** (+1,3 Go),
+alors que les deltas d'éviction restent à **0**, les sources passent de 28 000 à 56 000 entrées,
+l'humidité de 86 000 à 139 000, le sol de 82 000 à 134 000, les repousses de 4 000 à 8 700, les
+mailles dormantes de 165 à 410, les troupeaux restent à 2 900-4 200, les pistes à 25 000-39 000
+points. Aucun de ces comptes ne pèse 1,3 Go (quelques dizaines de Mo au plus, ordre de grandeur) :
+**ce qui croît n'est dans aucun cache compté**. Hypothèse suivante : la fragmentation du tas (chunks
+de ~80 Ko évincés et régénérés en continu, scissions et fusions de troupeaux) — test : les gros blocs
+servis par `mmap` (`MALLOC_MMAP_THRESHOLD_=65536`), même run.
