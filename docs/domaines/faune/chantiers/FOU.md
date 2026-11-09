@@ -43,6 +43,47 @@ Si les sources donnent une valeur : **un changement, une chose** — remplacer l
 tempérée et de la taïga, rien d'autre. Si elles ne la donnent pas : écrire la limite, ne rien régler,
 clore.
 
+## Ce que disent les sources (2026-11-09, `../SOURCES.md` section FOU ; calculé, pas mesuré)
+
+| grandeur | réel (seconde main) | modèle | modèle ÷ réel |
+|---|---|---|---|
+| brout et sous-étage, forêt tempérée **fermée** | 141 (Ozarks), 147 (Tennessee, été), 225-560 (chênaie du Michigan) kg/ha **sur pied** → 14-56 g/m² | 60 g/m²/an **produits** | 1,1-4,3 |
+| même chose, coupe ou éclaircie | 392 (brout préféré, ×5 du témoin), 560-1 120 kg/ha | — | — |
+| brout, forêt boréale **mature** | 14-17 kg/ha/an → 1,4-1,7 g/m²/an | 40 g/m²/an | 24-29 |
+| brout d'hiver, boréal jeune après perturbation | 198 (1 an), 167 (11 ans), 66 (16 ans), < 10 (> 25 ans) kg/ha | — | — |
+| lichen terrestre (renne) | rendement annuel maximal 175 kg/ha (17,5 g/m²) | (même réserve que le brout) | — |
+| biomasse d'ongulés, Białowieża primaire, hiver, avec loups | 1 104-3 338 kg/km² (moyenne 2 286) | 45-67 cerfs × 120 kg = 5 400-8 000 sans loups ; ×0,83 avec | 1,6-7 |
+| ingestion du cerf de 120 kg (120^0,75 ≈ 36,3) | 59 g/kg^0,75/j l'hiver → 2,1 kg ; 89 l'été → 3,2 kg | 3,0 kg toute l'année | été 0,94 ; hiver 1,4 |
+
+Lecture :
+- **Le sens est sûr, le niveau ne l'est pas.** Toutes les routes indépendantes (brout mesuré, biomasse
+  d'ongulés, part de la PPN mangée par les grands herbivores : médiane 2 % contre ~3,5 % mangés dans le
+  modèle) disent « trop de fourrage en forêt ». Mais les relevés de brout sont des **stocks sur pied**
+  (été), pas une production annuelle ; aucune production annuelle de brout tempéré n'est trouvée.
+- **La forêt du modèle n'a pas de mosaïque.** Le réel passe de ×1 à ×5 entre forêt fermée et ouverte
+  (coupe, chablis, feu), et le boréal de < 10 à 200 kg/ha selon l'âge depuis la perturbation. Une
+  valeur par biome est forcément une moyenne de paysage, dont la part d'ouvert n'est pas sourcée.
+- **La taïga est un autre problème** : l'écart y va jusqu'à ×25 en forêt mature, il dépend de l'âge
+  des peuplements (feu), et la nourriture d'hiver du renne est le lichen (stock à croissance lente,
+  B2) — le lien naturel est NEI.
+- **Voisin relevé** : l'ingestion d'hiver du cerf est ~30 % plus basse que celle d'été (appétit
+  saisonnier, physiologie), le modèle mange 3 kg toute l'année. Ce n'est pas FOU (un changement, une
+  chose) : noté pour NEI.
+
+## Proposition (à valider par l'utilisateur après le pré-mortem)
+
+- **FOU-1, forêt tempérée seule** : remplacer 60 par une valeur tirée des relevés de forêt fermée
+  (14-56 g/m²). Choix non sourcé : quel point de la fourchette, et le fait de lire un stock d'été comme
+  une production annuelle. Proposé : ~30 g/m²/an (milieu géométrique de 14-56). La biomasse de
+  Białowieża **valide** ensuite, elle ne fixe rien.
+- **FOU-2, taïga** : avec NEI (lichen, perturbations, ingestion d'hiver), pas maintenant.
+- Les milieux ouverts (prairie, steppe : 30 % ; Yellowstone : 45 % de la PPN aérienne consommée) ne
+  sont pas touchés : pas d'écart démontré.
+
+Prédictions chiffrées de FOU-1 (si 30 g/m²/an ; fourrage ÷ 2) : P1 densité médiane des ans 4-5 sans
+loups, forêt, 4 seeds : 0,4-0,6 × témoin (≈ 22-34 cerfs/km², 2 700-4 000 kg/km²) ; P2 charge des mailles
+à ±15 % du témoin ; P3 loups vivants à 5 ans sur ≥ 3 boîtes sur 4, 7-20 cerfs par loup et par an.
+
 ## Banc prévu (à confirmer après les sources et le pré-mortem)
 
 `cap_nature`, boîte, forêt et taïga × seeds 42, 7, 1337, 2024, **avec et sans loups**, 5 ans, Pi ;
@@ -67,3 +108,65 @@ de la densité du carré (règle 8 : c'est un réservoir borné, on lit minimum 
   avec SRV-2, DEP-b la bande qui arrive avec les orphelins). Sur la chasse : « ça fonctionne dans le
   réel, donc on n'aura qu'à vérifier que le modèle est bon » — une chasse qui faiblit à la densité
   réelle est un défaut du modèle de chasse à lire, pas une raison de garder trop de gibier.
+
+## Débat (2026-11-09, pré-mortem, contradicteur Opus)
+
+Vérification gratuite faite sur le témoin boîte de B1b (`out/cha5/b1b/`, `c2ef91b`, avec loups, 4 ans,
+pas de 5 j) : densité du carré à l'an 4 **6,7-17,1 /km²**, charge 0,15-0,39, satiété **0,84-0,98 et
+plate d'un bout de l'année à l'autre** (aucune saison de disette), têtes encore +15-20 %/an sur 7/8
+boîtes. Le niveau 45-67 /km² ne vient que de `longue` (mailles dormantes du champ, **sans loups**,
+plafonnées par le fourrage dès l'an 3).
+
+1. Le banc boîte mesure une course, pas un plafond. → **Retenu, confirmé par la vérification** : en
+   4 ans avec loups, la boîte n'atteint pas le fourrage ; P1 y serait invérifiable. Témoin à refaire
+   **sans loups jusqu'au plateau** (~8-10 ans, à estimer sur la Pi), condition d'admissibilité écrite
+   avant : satiété médiane < 0,8 et pente des têtes des deux dernières années dans ±5 %/an sur 4/4 seeds.
+2. Białowieża est tenue par en haut, le modèle sans loups par la nourriture. → **Retenu** : FOU se
+   valide contre une densité **limitée par la nourriture** (forêt sans prédateurs ni chasse) ; demandée
+   au `sourceur`. Białowieża reste la cible de PRE.
+3. Les relevés sont un résidu après broutage, pas une offre. → **Retenu** : demandé au `sourceur`
+   (relevés en exclos contre témoin). Si l'offre vraie est ×1,5, la correction peut être presque nulle.
+4. Stock contre production : ±15 % ; la persistance de 300 j est suspecte (feuilles caduques). →
+   **Retenu comme voisin** : la satiété plate toute l'année le montre, l'hiver ne manque jamais de
+   rien. C'est un mécanisme (persistance par nature du fourrage), lié à NEI ; pas dans FOU-1.
+5. 30 est une calibration tant que la règle de choix n'est pas écrite avant. → **Retenu** : ~30 retiré.
+   Règle à écrire avec l'utilisateur, avant le banc et sans regarder la densité : ce que la valeur
+   représente (forêt fermée ou moyenne de paysage) et quels relevés comptent. Si plusieurs relevés
+   restent, le banc passe aux deux bouts et rend une bande.
+6. La ration d'hiver (2,1 kg) défera une partie de FOU. → **Retenu, non tranché** : à la charge
+   actuelle, la satiété ne montre aucun goulot d'hiver ; à relire sur le témoin au plateau (satiété par
+   mois) avant de dire dans quel ordre faire ration d'hiver, persistance et FOU-1.
+7. P2 vraie par construction ; P3 trop lâche ; carré pas pure forêt. → **Retenu** : P2 remplacée par la
+   satiété médiane et le bilan kg mangés ÷ kg produits ; part de forêt du carré affichée ; P3 réécrite en
+   densité de loups (Fuller : ∝ biomasse d'ongulés).
+8. Le voisin humain (`la_chasse_nourrit…`, faim en forêt). → **Retenu** : `acceptation` 1 an après
+   FOU-1, prédiction écrite avant.
+Mosaïque : **question de vision posée à l'utilisateur** (forêt fermée + mosaïque plus tard comme
+mécanisme, ou moyenne de paysage maintenant).
+
+## Second tour de sources : la prémisse de FOU tombe (2026-11-09 ; calculé, pas mesuré)
+
+Les densités **limitées par la nourriture** (sans prédateurs, peu ou pas de chasse) encadrent le
+modèle, au lieu de le contredire :
+- George Reserve (Michigan, mosaïque de chênaie et de champs, sans prédateurs ni chasse) : 222 cerfs
+  sur 4,64 km² → **~48 /km²** au pic (calculé) ;
+- Anticosti (boréal, sans prédateurs) : 8-21 /km² en moyenne sur l'île, **27 et 56** en densités
+  locales de référence ;
+- modèle sans loups (mailles dormantes, `longue`) : **45-67 /km²**, satiété 0,62-0,77.
+Les 10-35 /km² de la lecture comparaient un modèle tenu par la nourriture à des cerfs réels tenus par
+la chasse ou les prédateurs (objection 2 du pré-mortem). Les relevés de brout restent des résidus
+(objection 3), sans offre en exclos trouvée.
+
+**Conclusion proposée** : aucun écart démontré pour le niveau du fourrage en forêt tempérée → **FOU
+clos sans code**, acquis négatif. Les 5 % restent non sourcés (limite écrite), mais leur effet, la
+densité au plafond de la nourriture, tombe dans le réel.
+
+**Ce que cela déplace** : l'excès de gibier que rencontre la bande dans `longue` ne vient pas du
+fourrage. Il vient de ce que **les mailles dormantes du champ n'ont pas de loups** (limite Q1a de
+CHA-5) : autour du camp, le gibier vit à son plafond de nourriture, alors qu'avec loups la boîte
+reste à 7-17 /km² après 4 ans. C'est ce régime-là que mesurerait la chasse sans faim. Question
+posée à l'utilisateur.
+
+**Ce que j'ai pu manquer** : George Reserve est une mosaïque avec des champs, pas une forêt fermée ;
+c'est un pic de croissance, pas un équilibre ; et Anticosti est boréal (le cerf de Virginie, ~60 kg,
+n'est pas le cerf élaphe de 120 kg : en biomasse, le modèle est ~2 fois plus haut que George Reserve).
