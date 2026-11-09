@@ -112,6 +112,13 @@ pub const HERD_UPKEEP: f32 = HERD_REFILL_DAYS / (HERD_RESERVE_DAYS + HERD_REFILL
 /// 0,24-0,71 (centre 0,47). La valeur du témoin (0,59) est dans la fourchette
 /// et reste celle par défaut (choix de l'utilisateur en attente, HIV.md).
 pub const DEER_UPKEEP: f32 = HERD_UPKEEP;
+/// Baisse d'appétit d'hiver du **cerf** (HIV-1b), en part de la ration
+/// d'été : l'ingestion volontaire baisse l'hiver même à volonté, de 14 %
+/// (Webster 2000, EM ingérée, jeunes mâles captifs) à 50 % (Arnold 2019 ;
+/// Kay : ×2-3 chez les mâles, moins de ×2 chez les femelles ; `SOURCES.md`,
+/// « Bilan d'hiver des cervidés »). Valeur par défaut en attente de la
+/// décision de l'utilisateur après le banc aux quatre coins (HIV.md).
+pub const DEER_APPETITE_DROP: f32 = 0.0;
 
 // — Démographie des prédateurs —
 
@@ -623,6 +630,16 @@ impl Species {
         }
     }
 
+    /// Baisse d'appétit au solstice d'hiver (HIV-1b, voir [`appetite`]). Le
+    /// cerf seul : renne (sources contradictoires), aurochs et gazelle (aucune
+    /// source) gardent un appétit constant.
+    pub fn appetite_drop(self) -> f32 {
+        match self {
+            Species::Deer => DEER_APPETITE_DROP,
+            _ => 0.0,
+        }
+    }
+
     /// Ration quotidienne d'une tête, en kg de matière sèche : l'ordre de
     /// grandeur réel (~2-3 % de la masse corporelle). Cerf ~120 kg, aurochs
     /// ~700 kg, gazelle ~25 kg, renne ~100 kg. Nulle pour un prédateur : il ne
@@ -1038,6 +1055,23 @@ pub fn herd_condition_step(condition: f32, food: f32, upkeep: f32) -> f32 {
     (condition + (f - upkeep) * rate * DT_DAYS).clamp(0.0, 1.0)
 }
 
+/// Appétit du jour (HIV-1b), en part de la ration d'été : plein au solstice
+/// d'été, `1 − drop` au solstice d'hiver, en sinusoïde sur `photo_day` — il
+/// suit la durée du jour, comme le rut. La forme (sinusoïde, sans retard de
+/// phase) est un choix ; l'amplitude est sourcée en fourchette
+/// ([`DEER_APPETITE_DROP`]).
+pub fn appetite(drop: f32, photo_day: u32) -> f32 {
+    let phase = std::f32::consts::TAU * photo_day as f32 / cairn_core::DAYS_PER_YEAR as f32;
+    1.0 - drop * (1.0 - phase.cos()) / 2.0
+}
+
+/// Ce qui entre dans le bilan (HIV-1b) : la part de ration trouvée, au plus
+/// l'appétit du jour. L'appétit plafonne ce que le troupeau trouve, il ne le
+/// multiplie pas (le facteur d'habitat n'est pas un appétit).
+pub fn eaten(food: f32, drop: f32, photo_day: u32) -> f32 {
+    food.clamp(0.0, 1.0).min(appetite(drop, photo_day))
+}
+
 /// Un tick de vie d'un troupeau, tout compris : `food` est la part de sa
 /// ration qu'il trouve (0–1), `condition` ses réserves (0–1). Renvoie
 /// (effectif, condition). Le point d'entrée commun de `update_herds` et du
@@ -1097,6 +1131,7 @@ fn starvation(c: f32, threshold: f32) -> f32 {
 /// reverdissement, et sans saison tout est continu. Chaque classe meurt à sa
 /// mortalité de fond, plus la faim — les jeunes d'abord.
 pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32) -> LifeFlows {
+    let food = eaten(food, herd.species.appetite_drop(), photo_day);
     herd.condition = herd_condition_step(herd.condition, food, herd.species.upkeep_share());
     let c = herd.condition;
     let v = herd.species.vital();
@@ -3005,6 +3040,33 @@ mod tests {
             assert!((vide - HERD_RESERVE_DAYS).abs() <= 1.0, "m = {m} : vidées en {vide:.1} j (attendu 85)");
             assert!((plein - attendu).abs() <= 1.0, "m = {m} : remplies en {plein:.1} j (attendu {attendu:.1})");
         }
+    }
+
+    /// HIV-1b : un cerf nourri à volonté (toute sa ration trouvée) perd des
+    /// réserves l'hiver au coin `a` = 0,50, `m` = 0,71 — l'appétit passe sous
+    /// l'entretien 161 jours par an, le creux du cycle stable vaut 0,64
+    /// (calcul de `out/hiv/hiv1b_pred.py`) — et n'en perd pas au coin
+    /// `a` = 0,14, `m` = 0,24 (l'appétit ne descend qu'à 0,86).
+    #[test]
+    fn un_cerf_a_volonte_maigrit_l_hiver_seulement_si_l_appetit_passe_sous_l_entretien() {
+        let creux = |a: f32, m: f32| {
+            let mut c = 1.0f32;
+            let mut min = 1.0f32;
+            for year in 0..6 {
+                for t in 0..cairn_core::DAYS_PER_YEAR as u32 * cairn_core::TICKS_PER_DAY as u32 {
+                    let pd = t / cairn_core::TICKS_PER_DAY as u32;
+                    c = herd_condition_step(c, eaten(1.0, a, pd), m);
+                    if year == 5 {
+                        min = min.min(c);
+                    }
+                }
+            }
+            min
+        };
+        let maigre = creux(0.50, 0.71);
+        assert!((0.60..=0.68).contains(&maigre), "a 0,50, m 0,71 : creux d'hiver {maigre:.3} (calcul : 0,64)");
+        let gras = creux(0.14, 0.24);
+        assert!(gras >= 0.999, "a 0,14, m 0,24 : creux d'hiver {gras:.3} (calcul : aucune perte)");
     }
 
     /// CAP 3.1a, défaut trouvé par le stock saisonnier : les réserves doivent

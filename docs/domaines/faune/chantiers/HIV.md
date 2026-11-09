@@ -437,3 +437,111 @@ d'une trajectoire déviée, pas un effet de m ; la règle « ≥ 4 boîtes de m�
 aux quatre coins** (a 0,14 / 0,50 × m 0,24 / 0,71), ~50 min de Pi. La densité se juge au sens sur les
 seeds, pas à l'enveloppe. Le bon plancher de bruit, s'il en faut un, perturbe tous les troupeaux sans
 toucher à la physique (placement initial décalé d'une tuile, par exemple).
+
+## HIV-1b — l'appétit d'hiver du cerf : forme et prédictions, écrites avant tout code (2026-11-09)
+
+**Le changement (une chose).** Le cerf mange au plus son appétit du jour : la part de ration qui entre
+dans le bilan devient `min(f, A(pd))`, où `f` est la part trouvée (maille × facteur d'habitat,
+inchangée) et `A` l'appétit, en part de la ration d'été. Le bilan reste celui de HIV-1a :
+`dc/dt = (min(f, A) − m) / (85 · m)`, entretien constant toute l'année. Renne, aurochs et gazelle :
+`A = 1` (inchangés). Le prélèvement sur la maille ne bouge pas (la demande reste la ration entière :
+c'est HIV-1c, à décider à part) ; `satiation` reste l'offre, ce qui garde les colonnes `deer_f_lt*`
+comparables à HIV-1a.
+
+**La forme.** `A(pd) = 1 − a · (1 − cos(2π · pd / 360)) / 2`, `pd` = `photo_day` (jours depuis le
+solstice d'été de la latitude, déjà lu par le rut). Appétit plein au solstice d'été, minimal
+(`1 − a`) au solstice d'hiver, moyenne annuelle `1 − a/2`. La durée du jour est elle-même une
+sinusoïde en `pd` : l'appétit suit la durée du jour, sans retard.
+
+**Ce qui est sourcé** : l'existence de la baisse, même à volonté, et son amplitude en fourchette,
+`a` = 0,14 (Webster 2000, EM ingérée des jeunes mâles) à 0,50 (Arnold 2019, « de moitié » ; Kay :
+×2-3 chez les mâles, < ×2 chez les femelles) ; le signal, la durée du jour (photopériode, comme le rut).
+**Ce qui reste un choix non sourcé** : (1) la sinusoïde plutôt que des paliers ou une courbe plus
+plate en été ; (2) l'absence de retard de phase (le creux réel de l'ingestion tombe plutôt en fin
+d'hiver qu'au solstice ; aucune date sourcée) ; (3) l'appétit qui **plafonne** ce que le cerf trouve
+(`min`) plutôt qu'il ne le multiplie (`A · f`) : le facteur d'habitat est une adéquation du biome,
+pas un appétit, et un cerf hors habitat qui trouve 0,6 n'a pas de raison de manger moins s'il a faim
+de 0,86 ; (4) l'entretien constant (le −22 % du pré-mortem, point 2, n'est pas dans ce jalon : un
+changement, une chose) ; (5) la même courbe pour tous les âges et les deux sexes (troupeau sans sexe ;
+les jeunes de Webster gagnent l'hiver).
+
+**Calcul, des seules entrées** (`out/hiv/hiv1b_pred.py`, intégré au pas d'une heure sur huit ans
+jusqu'au cycle stable ; `f = 1` dans l'habitat, `0,6` hors habitat, `p` la part du temps passée hors
+habitat ; seuil de faim des adultes 0,2, des jeunes 0,5, intacts ; jeunes nés de `pd` 333 à 363,
+exposés jusqu'à la mise bas suivante) :
+
+- Le cerf perd des réserves dans l'habitat si `1 − a < m` : **un seul coin**, (0,50 ; 0,71), où
+  l'appétit est sous l'entretien 161 jours par an (de `pd` 99 à 261). Aux trois autres, `A_min`
+  (0,86 ou 0,50) reste au-dessus de `m` (0,24 ou 0,71 ; 0,86 > 0,71) : aucun hiver dans l'habitat.
+- Hors habitat (`f` = 0,6), l'appétit ne change rien tant que `A ≥ 0,6` : à `a` = 0,14, jamais
+  atteint ; à `a` = 0,50, l'apport tombe sous 0,6 de `pd` 133 à 227.
+- Un troupeau perd en moyenne sur l'année, donc s'use d'hiver en hiver, au-delà d'une part `p` du
+  temps hors habitat de **24 %** au coin (0,50 ; 0,71) (contre 72,5 % à appétit constant, HIV-1a ; 67 %
+  à (0,14 ; 0,71) ; 95 % au défaut (0,50 ; 0,59)). **À ce coin, le facteur d'habitat 0,6 (choix non
+  sourcé) devient l'entrée qui décide** : la satiété moyenne du cerf en forêt (HIV-1a) dit 5 à 37 % du
+  temps hors habitat.
+
+| coin (a ; m) | condition min, `p` = 0 / 0,2 / 0,3 | date du min (`pd`) | retour à 1 (`pd`) | condition au rut (`pd` 100) | à la mise bas (`pd` 333) | morts de faim des jeunes / an |
+|---|---|---|---|---|---|---|
+| 0,14 ; 0,24 | 1 / 1 / 1 | — | — | 1 | 1 | 0 |
+| 0,14 ; 0,71 | 1 / 1 / 1 | — | — | 1 | 1 | 0 (comme HIV-1a à 0,71) |
+| 0,50 ; 0,24 | 1 / 1 / 1 | — | — | 1 | 1 | 0 |
+| **0,50 ; 0,71** | **0,64 / 0,63 / 0,17** | 261-272 (≈ 80-90 j après le solstice d'hiver) | 13 / 57 / jamais | 1,00 / 1,00 / 0,55 | 0,81 / 0,74 / 0,25 | 0 / 0 / 0,97 |
+| défaut 0,50 ; 0,59 (pour mémoire) | 0,88 / 0,88 / 0,88 | 230 | 285-294 | 1 | 1 | 0 |
+
+Pour l'ordre de grandeur (jamais pour régler) : au coin (0,50 ; 0,71), la perte de 0,36 des réserves
+en un hiver se compare aux ~13 % de masse de Turbill (biches à volonté) ; aux trois autres coins, le
+cerf à volonté ne maigrit pas, ce que Webster dit des jeunes (ils gagnent l'hiver).
+
+**Prédictions** (régimes et binaires de HIV-1a ; chaque coin se compare à HIV-1a **au même m**,
+`hiv1a-m024` ou `hiv1a-m071`, déjà mesurés : seule l'appétit change ; grandeurs du cerf :
+`deer_condition`, `greenup_c` au rut du cerf ; morts de faim : forêt seule, où le cerf est seul) :
+
+| | (0,14 ; 0,24) | (0,14 ; 0,71) | (0,50 ; 0,24) | (0,50 ; 0,71) |
+|---|---|---|---|---|
+| **R1** condition du cerf, min d'hiver, boîtes | HIV-1a ± 0,03 | HIV-1a ± 0,03 | HIV-1a ± 0,03 | **0,50-0,70** sur ≥ 6/8 |
+| **R2** creux hiver − été de la condition, boîtes | ≤ 0,03 | ≤ 0,03 | ≤ 0,03 | **≥ 0,20** sur 8/8 |
+| **R3** date du min, puis du retour à ≥ 0,95 (moyenne du carré) | — | — | — | min `pd` 250-280 ; retour `pd` 0-60 |
+| **R4** condition au rut (`greenup_c` du cerf) | ≥ 0,95 | ≥ 0,95 | ≥ 0,95 | ≥ 0,90 en forêt ; taïga 0,6-0,95 |
+| **P4** morts de faim des jeunes, forêt, 4 ans | ≤ HIV-1a | ≤ HIV-1a | ≤ HIV-1a | > HIV-1a sur ≥ 3/4 seeds, venus des troupeaux hors habitat |
+| **R5** densité an 4 ÷ HIV-1a même m, boîtes | pas de sens commun (≤ 2/4 seeds par biome) | idem | idem | **< 1 sur ≥ 3/4 seeds par biome** |
+| **R6** blocs plafonnés, ans 8-10 : condition min, faim des adultes, an 10 ÷ HIV-1a | ± 0,05, ± 15 %, 0,9-1,1 | idem | idem | plus basse, plus de faim, < 1 sur 2/2 |
+
+Pourquoi P4 monte au coin (0,50 ; 0,71) alors que le calcul à `p` ≤ 0,2 donne 0 : les jeunes nés en
+fin de printemps passent leur premier hiver à la condition de leur troupeau, et un troupeau qui passe
+plus de 24 % du temps hors habitat descend sous 0,5 dès son deuxième hiver ; en taïga (13-15 % des cerfs
+à 0,6 en HIV-0), plus encore.
+
+**Ce qui réfuterait.** R1-R2 hors fourchette aux trois coins « sans hiver » : un effet que le calcul ne
+voit pas (la recharge d'été plus lente parce que `min(1, A) < 1` dès la fin de l'été, qui pourrait
+abaisser le rut ou la densité sans créer d'hiver). R2 < 0,20 au coin (0,50 ; 0,71) : le changement
+ne touche pas le bilan (ou la part du temps hors habitat est plus grande et les troupeaux sont déjà
+au plancher). Des **adultes** morts de faim au coin (0,50 ; 0,71) dans une boîte en croissance, plus
+qu'en HIV-1a à 0,71 sur ≥ 3/4 seeds d'un biome : le garde-fou d'Okarma tombe — la cause à lire d'abord
+dans `deer_f_lt71` (facteur d'habitat) avant toute autre.
+
+**Seuil de décision** (écrit avant). La conclusion ne compte que si elle tient aux quatre coins.
+1. Si R1-R2 tiennent aux quatre coins, **« le cerf à volonté maigrit l'hiver » ne se décide pas avec
+   les entrées sourcées** : il ne maigrit qu'à un coin sur quatre. Le mécanisme s'intègre quand même
+   (règle 11, B3 : le statu quo `a` = 0 est hors de la fourchette 0,14-0,50) ; la valeur de `a` par
+   défaut, et celle de `m`, sont des questions à l'utilisateur, avec ce tableau.
+2. Si le coin (0,50 ; 0,71) fait mourir de faim des adultes ou des jeunes en croissance (P4, garde-fou),
+   on ne touche ni à 0,5 ni à 0,2 : la cause est le facteur d'habitat 0,6 (choix), à trancher avant
+   d'intégrer ce coin ; c'est une question à l'utilisateur, pas un réglage.
+3. La densité se juge **au sens sur les seeds** (≥ 3/4 par biome), pas à une enveloppe.
+
+**Ce que j'ai pu manquer.** Le creux sans retard de phase place la perte avant le printemps réel ; un
+retard d'un ou deux mois (fin d'hiver) déplacerait le min vers la mise bas et toucherait les naissances
+plus que le rut. Le `min` fait que l'appétit d'été (`A` < 1 dès que `pd` > 0) ralentit aussi la
+recharge d'automne, même aux coins sans hiver. La réserve de 85 jours (renne) fixe encore la vitesse de
+tout.
+
+## HIV-1b — code (2026-11-09)
+
+`appetite(drop, pd)`, `eaten(food, drop, pd) = min(food, appetite)` et `Species::appetite_drop` (cerf :
+`DEER_APPETITE_DROP`, les autres 0) ; `herd_life_tick` passe la nourriture par `eaten` avant le bilan.
+`DEER_APPETITE_DROP` = 0 par défaut (en attente de la décision après le banc) : à 0, `eaten` rend la
+nourriture telle quelle, la trajectoire est celle de `9058806` par construction. Test
+`un_cerf_a_volonte_maigrit_l_hiver_seulement_si_l_appetit_passe_sous_l_entretien` : rouge quand `eaten`
+ignore l'appétit (creux 1,000 au coin (0,50 ; 0,71)), vert après (creux dans 0,60-0,68, calcul 0,64 ;
+aucune perte au coin (0,14 ; 0,24)). Tests de la faune : 49 verts.
