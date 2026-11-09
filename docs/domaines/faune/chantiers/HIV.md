@@ -407,3 +407,33 @@ de sa boîte **et** va dans le même sens sur ≥ 4 boîtes. Prédiction : envel
 0,71 (1,10 ; 1,16) y restent ; aucun sens commun ne passe la règle → HIV-1b n'a pas besoin des quatre
 coins pour la densité, seulement des deux bouts de a (à m par défaut) et du coin (a 0,50 ; m 0,71).
 Réfuterait : enveloppe < 5 % partout (les écarts de 0,71 seraient alors réels).
+
+### Plancher de bruit — mesuré (Pi, `hiv1a-m0585`, `hiv1a-m0595`, `out/hiv/hiv1a/`)
+
+| boîte | bruit densité an 4 (0,585 / 0,595) | 0,24 : densité, c hiver min | 0,71 : densité, c hiver min |
+|---|---|---|---|
+| forêt 42 | 0 / +0,024 | −0,030, +0,017 | +0,098, −0,007 |
+| forêt 7 | 0 / 0 | 0, 0 | +0,057, **−0,071** |
+| forêt 1337 | −0,135 / −0,022 | **+0,306**, +0,044 | −0,010, +0,007 |
+| forêt 2024 | 0 / 0 | 0, 0 | −0,042, −0,045 |
+| taïga 42 | 0 / 0 | 0, 0 | +0,019, −0,025 |
+| taïga 7 | 0 / 0 | 0, 0 | +0,163, −0,036 |
+| taïga 1337 | −0,009 / −0,020 | +0,028, +0,036 | −0,051, 0 |
+| taïga 2024 | 0 / 0 | 0, 0 | +0,049, −0,046 |
+
+**Prédiction réfutée, et le plancher est mal conçu** : l'enveloppe est **nulle sur 5 boîtes sur 8**, car
+aucun cerf n'y mange entre 0,585 et 0,595 ; le changement ne touche aucun troupeau, la trajectoire
+reste identique. Une perturbation qui ne touche personne ne mesure pas le chaos. Là où des cerfs
+mangent sous 0,59 (forêt 42, forêt 1337, taïga 1337), le bruit atteint 2 à 13,5 %.
+
+**Lecture.** m = 0,71 touche toujours les cerfs nourris à 0,6 (hors habitat), donc chaque boîte. La
+condition d'hiver baisse sur 7/8 (−0,007 à −0,071) : **effet réel, de même sens**, au-delà de 0,05 en
+forêt 7. La densité bouge de −5 à +16 % **dans les deux sens** (5 hausses, 3 baisses) : c'est le chaos
+d'une trajectoire déviée, pas un effet de m ; la règle « ≥ 4 boîtes de même sens » passe à la lettre
+(5 hausses) mais pas dans son esprit. m = 0,24 ne touche que les 3 boîtes où des cerfs mangent sous
+0,59 ; il y relève densité et condition (même sens sur 3/3, sous le seuil de 4).
+
+**Décision tirée de la règle écrite** : la condition d'hiver dépasse 0,05 à un bout → **HIV-1b tourne
+aux quatre coins** (a 0,14 / 0,50 × m 0,24 / 0,71), ~50 min de Pi. La densité se juge au sens sur les
+seeds, pas à l'enveloppe. Le bon plancher de bruit, s'il en faut un, perturbe tous les troupeaux sans
+toucher à la physique (placement initial décalé d'une tuile, par exemple).
