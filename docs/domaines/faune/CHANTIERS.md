@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, FOU, LCH, PRE, et la maladie de la faune (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-16) | Fichier |
 |---|---|---|
@@ -13,7 +13,8 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | GRP | ✔ la taille des groupes d'ongulés : GRP-0, GRP-1a, GRP-1b (groupes de 2,7-3,3), GRP-1c (une bête vit ou meurt entière) | chantiers/GRP.md |
 | VEN | ✔ qui sent l'autre d'abord (clos le 2026-11-08) : VEN-1 vent du jour, VEN-2 détection selon le vent, VEN-3a/3b portée sous couvert pour tous ; VEN-3c (valeur 100/300 m) abandonné : sans effet sur les conclusions | chantiers/VEN.md |
 | DEP | ○ ouvert le 2026-11-08 : le départ du monde, coupé en deux le 2026-11-09 — **DEP-a** le rodage de la nature (avec SRV-2 : un monde rodé sauvegardé ; critère écrit d'avance : N et 2N années de rodage donnent le même minimum et la même médiane sur 4 seeds) · **DEP-b** la bande qui arrive (enfants, grossesses, parenté, immunité des maladies portées ; avec les orphelins ; non tranché : ce que la bande sait en arrivant) | chantiers/CHA-5.md (question de vision, débat) |
-| NEI | ⏸ porte non passée (2026-11-09) : l'hiver du modèle ne coûte rien (satiété et condition d'été, morts d'hiver = fond), mais les 30 % d'Okarma demandent des années qui varient (absentes) et la neige n'a pas d'entrée amont (précipitations) ; ce qui passe est l'ingestion d'hiver et la persistance du fourrage ; chemin à décider par l'utilisateur | chantiers/NEI.md |
+| NEI | ⏸ porte non passée (2026-11-09) : l'hiver du modèle ne coûte rien (satiété et condition d'été, morts d'hiver = fond), mais les 30 % d'Okarma demandent des années qui varient (absentes) et la neige n'a pas d'entrée amont (précipitations) ; ce qui passe est l'ingestion d'hiver et la persistance du fourrage ; chemin A choisi (HIV d'abord, puis la variabilité du climat, puis NEI) ; HIV suspendu, NEI attend | chantiers/NEI.md |
+| HIV | ⏸ suspendu sans code le 2026-11-09 : l'hiver du modèle ne coûte rien (mesuré) et le cerf captif à volonté perd ~13 % l'hiver (Turbill 2011), mais le signe du bilan d'hiver de l'adulte tient à une ingestion ou un entretien d'hiver non sourcés (deux tours) ; rouvrir sur l'EM ingérée par des adultes l'hiver et l'été | chantiers/HIV.md |
 | FOU | ✔ clos sans code le 2026-11-09 : aucun écart démontrable contre des cervidés tenus par la nourriture (×1,5-2,3 en ingestion, sans offre sourcée) ; persistance du fourrage, ingestion d'hiver et taïga renvoyées à NEI | chantiers/FOU.md |
 | LCH | ⏸ suspendu sans code le 2026-11-09 : bloc fermé avec loups sur 10 ans — loups gardés 7/8, mais gibier non borné (plafond du fourrage à l'an 10 sur 2 forêts) ; des loups au loin ne changeraient que les premières années | chantiers/LCH.md |
 | PRE | ✔ PRE-1 clos sans code le 2026-11-09 (Białowieża : le loup prend les faons à ×1,37 de leur part, la chasse humaine retire ×14,5 ce que prennent les loups ; réussite par âge non sourcée) · ○ PRE-2 prédateurs des faons (plus tard) | chantiers/PRE.md |
