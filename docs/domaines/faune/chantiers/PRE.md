@@ -38,3 +38,23 @@ pèse moins : pour la même viande, une meute doit tuer plus de têtes, ce qui *
 prédation en nombre. Le bilan des deux se mesure, il ne se déduit pas. PRE-1 n'est pas fait pour
 borner le gibier : il est fait pour que la prédation soit juste. Si le gibier reste non borné, ce
 sera une connaissance (l'amont est alors l'hiver, NEI, et les prédateurs des faons, PRE-2).
+
+## Ce que disent les sources (2026-11-09 ; `../SOURCES.md` section PRE-1 ; calculé, pas mesuré)
+
+- **À Białowieża, le loup choisit peu.** Rapport de sélection (part tuée ÷ part vivante) du cerf
+  élaphe : jeunes 37/27 = **1,37**, femelles 49/46 = 1,07, mâles 14/27 = 0,52. Le lynx choisit fort les
+  faons (67/27 = 2,5). Au nord de Yellowstone, la sélection est plus forte : faons 46-51 % des tués en
+  début d'hiver, et des vaches âgées (13-15 ans de moyenne, contre 6,5 chez les chasseurs).
+- **Ce qui retire les cerfs à Białowieża, c'est la chasse humaine** : sur 10 ans, 4 859 cerfs pris au
+  tableau de chasse contre 335 tués par les loups (×14,5). Les densités réelles de forêt européenne
+  qui servaient de référence sont **tenues par les hommes**.
+- **L'hiver tue par à-coups** : un hiver de neige profonde (> 70 cm pendant deux mois) a tué ~30 % des
+  ongulés ; les hivers doux ou moyens ne changent pas la mortalité.
+- **Le mécanisme manque de sa donnée d'entrée** : la réussite d'une attaque selon l'âge (MacNulty) n'est
+  pas trouvée ; seul le rapport de sélection, qui **valide**, l'est. Une vulnérabilité réglée pour
+  retrouver 1,37 serait une calibration.
+
+**Lecture** : PRE-1 rendrait la prédation plus juste dans sa composition (le modèle ne connaît ni le
+sexe ni les vieux ; sur les jeunes seuls, l'écart au réel est un facteur ~1,4), mais il ne changera pas
+le niveau du gibier de façon notable. Ce qui borne le cerf réel en forêt tempérée est la chasse
+humaine, puis l'hiver de neige profonde. Question posée à l'utilisateur.
