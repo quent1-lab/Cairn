@@ -169,3 +169,23 @@ Loudon, Fennessy ; PDF scannés illisibles cette fois), ou leur entretien selon 
 Ce que j'ai pu manquer : les 89/59 g/kg^0,75 viennent d'une étude non retrouvée (pas Webster 2000) ;
 s'il s'agit d'adultes avec la densité du régime donnée, la porte se rouvre. Et Webster mesure des
 jeunes en croissance, dont l'entretien et la priorité de croissance ne sont pas ceux d'un adulte.
+
+## Rouvert le 2026-11-09 (règle 11 révisée, décision de l'utilisateur)
+
+La suspension ci-dessus était une erreur de porte : elle jugeait la correction contre la perfection.
+Le modèle en place est lui aussi un choix — appétit d'hiver = appétit d'été, entretien 0,59 de la
+ration, soit un bilan d'hiver de **+41 %** de la ration — et il est **hors** de la fourchette sourcée
+(−20 à +25 %). HIV est un chantier de **type B** (mécanisme faux par construction) :
+
+1. phénomène réel et sourcé : l'appétit du cerf baisse l'hiver même à volonté (Webster 2000 −14 %
+   d'EM chez les jeunes ; Arnold 2019 « de moitié » ; Kay : amplitude ×2-3 chez les mâles, < ×2 chez
+   les femelles), et les adultes à volonté perdent de la masse (Turbill 2011, ~13 %) ;
+2. entrées en fourchette, banc aux deux bouts, valeurs écrites avant : baisse d'appétit d'hiver
+   **14 % et 50 %** ; entretien **0,45 MJ EM/kg^0,75/j** (Webster), constant puis −22 % (pré-mortem,
+   point 2) — les bornes exactes s'écrivent dans HIV-1a/1b avant tout banc ;
+3. jugé contre le statu quo (le témoin b1b/LCH) ;
+4. Turbill valide en ordre de grandeur, ne règle rien.
+
+Ordre validé : **HIV-0** (instrument et témoin), HIV-1a (énergie, appétit constant), HIV-1b (appétit
+saisonnier, cerf), HIV-1c à décider ; puis la variabilité du climat d'une année à l'autre, puis NEI,
+puis la chasse sans faim (à repasser par la porte). Le pré-mortem ci-dessus s'applique tel quel.
