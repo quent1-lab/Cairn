@@ -161,3 +161,37 @@ humains, départ j135), seeds 42, 7, 1337, 2024, Pi, binaire `out/bin/lch0/` (`f
 - **Seuil de décision** (écrit avant) : ≥ 3 blocs sur 8 sans loups à l'an 10, ou une part sans loups qui
   croît encore aux ans 8-10, réfute le bloc fermé → la question à l'utilisateur devient « blocs couplés
   (dispersion des loups entre blocs) ou pays sans loups ». Sinon, la voie D tient avec les conditions 3-7.
+
+### Mesuré (Pi, `out/bin/lch0/` = `fc61f7a`, 10 ans, bloc fermé de 16 km, avec loups ; `out/lch/blocs/`)
+
+| bloc | densité médiane du carré, an 4 / 7 / 10 (têtes /km²) | charge an 10 | loups an 4 / 7 / 10 | durée 10 ans (Pi) |
+|---|---|---|---|---|
+| forêt 42 | 14,5 / 21,6 / 32,0 | 0,64 | 16 / 30 / 43 | 420 s |
+| forêt 7 | 19,4 / 36,2 / 64,9 | 0,98 | 8 / 14 / 37 | 620 s |
+| forêt 1337 | 9,4 / 11,6 / 12,9 | 0,32 | 10 / 14 / 27 | 293 s |
+| forêt 2024 | 19,0 / 35,4 / 63,0 | 0,96 | 6 / 10 / 44 | 614 s |
+| taïga 42 | 11,5 / 18,0 / 27,8 | 0,55 | 22 / 23 / 22 | 428 s |
+| taïga 7 | 14,1 / 22,0 / 32,9 | 0,60 | 6 / 9 / 11 | 471 s |
+| taïga 1337 | 7,5 / 12,3 / 21,9 | 0,60 | 0 / 0 / 0 | 245 s |
+| taïga 2024 | 10,7 / 16,4 / 25,9 | 0,68 | 12 / 21 / 28 | 415 s |
+
+- **P1 tenue** : des loups dans 7 blocs sur 8 à l'an 10 ; le seul bloc sans loups (taïga 1337) l'est
+  dès l'an 4, la part sans loups ne croît pas (1/8 de l'an 4 à l'an 10). L'île à une meute n'est pas
+  réfutée par l'extinction.
+- **P2 réfutée** : aucun bloc ne se stabilise ; le gibier croît encore de 10 à 30 %/an aux ans 7-10 sur
+  7/8, et **deux forêts atteignent le plafond du fourrage à l'an 10** (charge 0,96-0,98 ; 63-65 /km²),
+  avec 37-44 loups sur 256 km² (0,14-0,17 /km², réel 0,02-0,06).
+- **Lecture** : avec loups, le modèle fin ne borne pas le gibier, il le **retarde** (CAP l'avait vu sur
+  5 ans, la mesure l'étend à 10). Les 7-17 /km² de la boîte de B1b étaient une phase de croissance,
+  pas un niveau tenu par les loups. Des loups dans les mailles dormantes ne changeraient donc le gibier
+  que les premières années du monde ; à l'an 10, le pays neuf serait au plafond du fourrage avec ou
+  sans eux (forêt 7 et 2024), ou en route (les autres).
+- **Coût** : 10 ans d'un bloc = 245-620 s de Pi (×2,4 sur la machine cible : 10-25 min), croissant
+  avec le gibier.
+- **Ce que j'ai pu manquer** : un seul horizon (10 ans) ; le bord en disque (objection 8) ; les loups
+  à 0,14-0,17 /km², trois fois le réel, ne bornent toujours pas, ce qui pointe la prédation elle-même
+  (sélection des proies faibles, faons) et l'hiver, pas la place des loups dans le champ.
+
+**Conséquence proposée** : LCH suspendu, sans code (les mesures restent) ; ce qui borne le gibier sous
+les prédateurs (PRE : sélection par âge et condition, prédateurs des faons ; NEI : l'hiver) est
+l'amont. Question à l'utilisateur.
