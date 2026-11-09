@@ -391,7 +391,7 @@ fn main() {
             let flows = std::mem::take(&mut sim.fauna_flows);
             if day % 30 == 0 {
                 let trail_pts: usize = sim.herd_trails.values().map(|t| t.len()).sum();
-                eprintln!("MEM jour {day} rss {} monde {:?} faune {} pistes {}/{} champ {:?} paturages {}", rss_kb / 1000, sim.world.cache_lens(), sim.fauna.len(), sim.herd_trails.len(), trail_pts, sim.fauna_field.len(), sim.rangeland.len());
+                eprintln!("MEM jour {day} {} rss {} monde {:?} faune {} pistes {}/{} champ {:?} paturages {}", tas::resume(), rss_kb / 1000, sim.world.cache_lens(), sim.fauna.len(), sim.herd_trails.len(), trail_pts, sim.fauna_field.len(), sim.rangeland.len());
             }
             for a in std::mem::take(&mut sim.abandons) {
                 writeln!(
@@ -775,6 +775,55 @@ fn main() {
 }
 
 /// Mémoire résidente du processus, en ko (`/proc/self/status`, Linux).
+
+// Observation de la mémoire (CHA-5) : octets et blocs vivants par classe de
+// taille (puissances de deux), comptés à l'allocation et à la libération.
+mod tas {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
+    pub static BYTES: [AtomicI64; 40] = [const { AtomicI64::new(0) }; 40];
+    pub static COUNT: [AtomicI64; 40] = [const { AtomicI64::new(0) }; 40];
+    fn class(n: usize) -> usize { (usize::BITS - n.max(1).leading_zeros()) as usize }
+    pub struct Compte;
+    unsafe impl GlobalAlloc for Compte {
+        unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+            let c = class(l.size());
+            BYTES[c].fetch_add(l.size() as i64, Relaxed);
+            COUNT[c].fetch_add(1, Relaxed);
+            unsafe { System.alloc(l) }
+        }
+        unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+            let c = class(l.size());
+            BYTES[c].fetch_sub(l.size() as i64, Relaxed);
+            COUNT[c].fetch_sub(1, Relaxed);
+            unsafe { System.dealloc(p, l) }
+        }
+        unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+            let (a, b) = (class(l.size()), class(n));
+            BYTES[a].fetch_sub(l.size() as i64, Relaxed);
+            COUNT[a].fetch_sub(1, Relaxed);
+            BYTES[b].fetch_add(n as i64, Relaxed);
+            COUNT[b].fetch_add(1, Relaxed);
+            unsafe { System.realloc(p, l, n) }
+        }
+    }
+    /// Les classes qui pèsent plus de 10 Mo : (taille max, Mo, blocs).
+    pub fn resume() -> String {
+        let mut s = String::new();
+        let mut total = 0i64;
+        for c in 0..40 {
+            let b = BYTES[c].load(Relaxed);
+            total += b;
+            if b > 10_000_000 {
+                s += &format!(" ≤{}:{}Mo/{}", 1u64 << c, b / 1_000_000, COUNT[c].load(Relaxed));
+            }
+        }
+        format!("tas {} Mo{s}", total / 1_000_000)
+    }
+}
+#[global_allocator]
+static TAS: tas::Compte = tas::Compte;
+
 fn rss_kb() -> u64 {
     std::fs::read_to_string("/proc/self/status")
         .ok()
