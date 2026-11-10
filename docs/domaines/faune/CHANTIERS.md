@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, et la maladie de la faune (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-16) | Fichier |
 |---|---|---|
@@ -19,3 +19,4 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | LCH | ⏸ suspendu sans code le 2026-11-09 : bloc fermé avec loups sur 10 ans — loups gardés 7/8, mais gibier non borné (plafond du fourrage à l'an 10 sur 2 forêts) ; des loups au loin ne changeraient que les premières années | chantiers/LCH.md |
 | PRE | ✔ PRE-1 clos sans code le 2026-11-09 (Białowieża : le loup prend les faons à ×1,37 de leur part, la chasse humaine retire ×14,5 ce que prennent les loups ; réussite par âge non sourcée) · ○ PRE-2 prédateurs des faons (plus tard) | chantiers/PRE.md |
 | Autres bornes | ○ plus tard : maladie de la faune (peu de chiffres) ; lichen (B2) avec NEI ; B3 parcelle → maille (limite écrite, hors de l'ordre) | chantiers/CHA-5.md (« Ce que B2 et B3 disent ensemble », « Clôture ») |
+| HAB | ○ ouvert le 2026-11-10 depuis HIV-1b : le facteur d'habitat (1 / 0,6 / 0,35), posé sans source, freine la recharge du cerf hors habitat ; piste : qualité du fourrage par biome, ingestion compensatrice bornée par le rumen ; porte de la règle 11 à passer | chantiers/HAB.md |
