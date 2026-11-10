@@ -4,6 +4,17 @@ Ce qui est acquis, mesuré : tableau témoin/variante, **régime affiché** (sc�
 saison, horizon), verdict. Et les acquis négatifs : hypothèses réfutées, corrections
 annulées — à ne pas retenter sans raison nouvelle.
 
+## L50 — 50 ans de nature sans humains (mesuré le 2026-11-10 ; `chantiers/L50.md`)
+- **Régime** : `cap_nature` grande scène en boîte (1 024 km²), avec loups, départ j135, 50 ans ; forêt et
+  taïga × seeds 42, 7, 1337, 2024 ; Pi, `bcb8ca5`.
+- **Tenu** : loups vivants 8/8 ; gibier jamais éteint (min 3,3 /km²) ; plateau dès la décennie 2, sans
+  croissance ni amplitude qui grandit ; 17-21 cerfs par loup et par an, stables sur 50 ans.
+- **Hors fourchette** : niveau du gibier en décennie 5 : forêt 19-67 /km² (deux forêts à 58-67), taïga
+  9-30 ; loups 0,05-0,12 /km² (réel : jusqu'à 0,054). Le gibier est tenu par le fourrage (morts de faim
+  massives là où il est riche), le loup suit sans réguler.
+- **Ouvert** : densité de loups (boîte fermée sans dispersion, ou territoire non défendu) ; niveau du gibier
+  à rejuger avec humains, HIV et les années qui varient.
+
 ## RFH — la réponse fonctionnelle de l'herbivore (clos sans code le 2026-11-10 ; `chantiers/RFH.md`)
 - **Point de départ** : HIV, « Condition par troupeau » : 13-19 % des cerfs restent dans leur habitat sur
   des mailles partagées où ils ne trouvent que 60-70 % de leur ration, toute l'année.
