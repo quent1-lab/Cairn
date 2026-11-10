@@ -728,3 +728,20 @@ ne marche plus quand l'appétit d'hiver passe sous m : il tient maintenant la co
 Facteur d'habitat : chantier à part, HAB (`HAB.md`). Suite de HIV, dans cet ordre : `sourceur` sur
 l'entretien de l'adulte (Fennessy 1981, Freudenberger 1994), condition par troupeau (observation seule),
 entretien saisonnier.
+
+### `sourceur` sur l'entretien de l'adulte (2026-11-10) — la prémisse de « a = 0,50, valeur des adultes » tombe
+
+Retour (`SOURCES.md`, « second tour ») : le 89/59 g MS/kg^0,75/j vient de **Freudenberger 1994, six mâles
+adultes castrés, luzerne à volonté**, digestibilité de l'énergie **0,60 en toute saison**. Même régime,
+même digestibilité : le rapport d'énergie ingérée est celui de la matière sèche, **a adulte = 1 − 59/89 =
+0,34** (une étude, des castrats). Le 0,50 venait d'une revue (Arnold 2019, « de moitié »), sans doute
+arrondie de la même famille d'études ; Kay (×2-3 chez les mâles) reste de seconde main.
+
+L'énergie de la luzerne n'est pas dans le résumé ; avec 8,5-10,5 MJ EM/kg MS (fourchette de régimes,
+non sourcée pour ce foin) et MEm 0,45-0,57 (jeunes), **m adulte ≈ 0,48-0,75** — pas plus étroit
+qu'avant. Toujours aucun MEm adulte.
+
+Conséquence, par le seul calcul : à a = 0,34, le cerf ne perd l'hiver que si m > 0,66. **Au m en place
+(0,59), aucun hiver** (il en avait un de 0,11 à a = 0,50). « Le cerf adulte à volonté maigrit l'hiver »
+reste indécidable : tout tient au m adulte. Question à l'utilisateur : garder 0,50 (revue) ou passer à
+0,34 (la mesure sur adultes). Le code reste à 0,50 en attendant.

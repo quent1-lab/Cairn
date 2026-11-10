@@ -278,3 +278,20 @@ Tout est de **seconde main** (extraits), sauf mention contraire.
 - Écosse, biches abattues : gestation « constamment plus basse » en lande qu'en forêt, attribuée à une masse plus faible ; pas de pourcentage par habitat (https://www.programme3.ac.uk/heritage/longterm_deer_network.php, lu en entier).
 - Biches de forêt : première conception après le 2ᵉ rut et un vêlage par an ; en milieu ouvert, après le 3ᵉ rut, puis peut-être un an sur deux ; les cerfs de forêt sont plus grands (https://bestpracticeguides.scot/deer-ecology/red-deer/).
 - Chevreuil (pas le cerf), Bavière (König et al. 2020, Anim. Prod. Sci.) : EM du contenu du rumen 5,4 MJ/kg MS en forêt contre 6,2 en milieu agricole (rapport 0,87), compensée par une ingestion plus forte en forêt (https://publish.csiro.au/an/Fulltext/an19375).
+
+## Entretien et ingestion du cerf adulte, second tour (`sourceur`, 2026-11-10, pour HIV ; tout de seconde main, résumés)
+
+- **Freudenberger, Toyakawa, Barry, Ball, Suttie 1994**, Br. J. Nutr. 71(4):489-499 : **6 mâles adultes castrés**,
+  canulés, foin de luzerne haché **à volonté**, Massey (NZ). Ingestion **hiver 59, été 89 g MS/kg PV^0,75/j**
+  (c'est la source du 89/59 cherchée depuis le pré-mortem) ; digestibilité apparente de l'énergie brute
+  **0,60**, de la fibre 0,41, **sans effet de la saison**. Énergie du régime en MJ : non donnée dans le
+  résumé. https://www.cambridge.org/core/journals/british-journal-of-nutrition/article/seasonality-in-digestion-and-rumen-metabolism-in-red-deer-cervus-elaphus-fed-on-a-forage-diet/027E3F880C650D3FF1E8EA1C96B1B8F0
+- Fennessy, Moore, Corson 1981 (Proc. NZ Soc. Anim. Prod. 41:167-173) : entretien d'hiver des mâles dehors
+  ≈ +50 % contre en bâtiment ; pas de MJ dans le résumé (texte réservé aux abonnés).
+- Webster et al. 2000 (Anim. Sci. 70:547-554), précisions : 48 veaux mâles en bâtiment, granulés 8,5-11 MJ
+  EM/kg MS ; MEm 0,45 (e.s. 0,22) toutes saisons ; EI hiver (24 mai-31 août, hémisphère sud) 0,82, printemps
+  0,95 MJ EM/kg^0,75/j ; MS 83,5 contre 97,2 g/kg^0,75/j.
+- CSIRO (sans lien) : énergie **nette** d'entretien des cervidés adultes non allaitants ≈ 0,39 MJ/kg^0,75/j
+  en hiver-printemps, plus haute en été-automne chez les espèces tempérées.
+- Massey (J. Agric. Sci., jeunes élaphes, été) : MEm 567 kJ/kg^0,75/j (sambar 474).
+- deernz 1551.pdf : 404. Non essayés : Suttie 1978, Brelurut, Simpson, Kay, Milne, Pekins.
