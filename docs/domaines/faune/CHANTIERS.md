@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, et la maladie de la faune (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-16) | Fichier |
 |---|---|---|
@@ -21,3 +21,4 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | Autres bornes | ○ plus tard : maladie de la faune (peu de chiffres) ; lichen (B2) avec NEI ; B3 parcelle → maille (limite écrite, hors de l'ordre) | chantiers/CHA-5.md (« Ce que B2 et B3 disent ensemble », « Clôture ») |
 | HAB | ⏸ suspendu sans code le 2026-11-10 (décision de l'utilisateur ; à rouvrir si une mesure montre une espèce absente d'un milieu où elle devrait vivre, ou présente où elle ne devrait pas) ; ouvert le même jour depuis HIV-1b : le facteur d'habitat (1 / 0,6 / 0,35), posé sans source (le symptôme qui l'avait fait ouvrir est réfuté le 2026-11-10 : les cerfs maigres sont dans leur habitat) ; piste : qualité du fourrage par biome, ingestion compensatrice bornée par le rumen ; porte de la règle 11 à passer | chantiers/HAB.md |
 | RFH | ✔ clos sans code le 2026-11-10 (décision de l'utilisateur) : la prise n'est pas en cause (CHA-5 B3) ; les troupeaux restent sur leur domaine et la densité agit par la fécondité et la survie des faons, comme à Rùm ; dispersion des jeunes mâles et élargissement du domaine laissés de côté, faute de chiffres | chantiers/RFH.md |
+| L50 | ▶ ouvert le 2026-11-10 : runs de 50 ans sans humains, forêt et taïga × 4 seeds, grande scène en boîte ; prédictions écrites avant | chantiers/L50.md |
