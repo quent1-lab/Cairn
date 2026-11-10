@@ -57,3 +57,23 @@ Le comportement du modèle (rester, maigrir, moins mettre bas) est **conforme à
 **Question pour l'utilisateur** (2026-11-10) : clore RFH sans code (la prise n'est pas en cause, le
 maintien sur la maille est réel ; le « 60-70 % » est la dépendance à la densité locale que Rùm décrit), ou
 ouvrir la dispersion des jeunes mâles comme chantier à part (non sourcé en chiffres).
+
+## Clôture (2026-11-10) — clos sans code
+
+**Décision de l'utilisateur** : RFH clos sans code. La façon dont les cerfs prennent le fourrage
+(`min(demande, stock)` par maille) n'est pas en cause (B3), et le maintien des troupeaux sur leur domaine
+est conforme à Rùm en qualité : ils restent, maigrissent et mettent moins bas. Le « 60-70 % toute
+l'année » des troupeaux sur mailles partagées est la dépendance à la densité locale, pas un défaut.
+Aucun banc lancé, aucun code touché.
+
+**Ce que j'ai pu manquer.**
+- Le modèle n'a ni dispersion des jeunes mâles, ni élargissement graduel du domaine : ce sont les deux
+  phénomènes réels que la clôture laisse de côté, faute de chiffres. À rouvrir si les runs de 50 ans
+  montrent des carrés surpeuplés à côté de carrés vides dans le même habitat.
+- La fille d'une scission s'installe à 200 m de sa mère : sur 50 ans, c'est le seul moyen pour le gibier
+  de recoloniser une zone vidée (par les loups, la chasse, un hiver). Personne n'a mesuré à quelle
+  vitesse cela se fait.
+- Le domaine du cerf de Virginie rétrécit quand la densité monte (×0,26). Le modèle garde 3 km² à toute
+  densité : un rayon fixe, qui n'est pas vérifié aux deux bouts.
+- Le commentaire de `fauna.rs` (l. 1755, « un creux de pâture pousse le troupeau vers le voisin le plus
+  vert ») est périmé pour le gibier sauvage depuis CHA-5 : à corriger au prochain passage dans ce module.
