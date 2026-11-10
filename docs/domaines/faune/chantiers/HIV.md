@@ -749,3 +749,25 @@ reste indécidable : tout tient au m adulte. Question à l'utilisateur : garder 
 **Décision (utilisateur, 2026-11-10)** : a = **0,34** (mesure sur adultes) ; « si la suite ne donne pas ce
 qu'il faut, on en rediscutera ». Au m en place (0,59), le cerf à volonté n'a pas d'hiver : c'est
 l'entretien saisonnier qui le dira.
+
+## Condition par troupeau — observation (2026-11-10)
+
+Instrument (`d3ed55f`, `86262de`, observation seule) : `Herd.obs_off_habitat` et `Herd.obs_bare`, moyennes
+glissantes sur 90 j du temps passé hors du biome préféré et sur une maille rase (part de maille sous
+0,24) ; dans `cap_nature`, `deer_c_lt20/50/80` (part des têtes de cerf sous 0,2, 0,5, 0,8 de réserves),
+`lowc_off`, `lowc_bare` (troupeaux sous 0,5), `highc_off`, `highc_bare` (troupeaux à 0,8 ou plus),
+`mid_sat_off` (temps hors habitat des cerfs dont la satiété est entre 0,59 et 0,71). **Vérifié** (Pi,
+`cap_nature 42 foret|taiga 2 … 6 boite`, `822d1c6` contre `d3ed55f`) : les 49 colonnes communes sont
+identiques au bit près (144 lignes par biome).
+
+**Premier signe, qui met en doute l'attribution du débat.** Au défaut (a 0,34 ; m 0,59), les troupeaux gras
+passent 0,1-0,4 % de leur temps hors habitat, en forêt comme en taïga, et **le cerf a la taïga dans son
+habitat préféré**. Les 13-21 % de cerfs « à 0,6 » (`deer_f_lt71 − deer_f_lt59`) que HIV-0 et le débat
+lisaient comme hors habitat pourraient être des cerfs dans leur habitat, sur une maille dont la part vaut
+0,6-0,7. Dans ce cas, c'est le partage de la maille qui freine la recharge, pas le facteur d'habitat.
+
+**Prédiction, écrite avant** (Pi, `86262de`, 4 ans : défaut forêt 42 et taïga 42 ; coin (0,50 ; 0,71) forêt 7
+et taïga 42) : `mid_sat_off` ≤ 0,1 partout, donc la bande 0,59-0,71 vient de la maille. Au coin maigre,
+`lowc_off` ≤ 0,2 et `lowc_bare` ≤ 0,1, donc les troupeaux maigres sont dans leur habitat, sur des mailles
+partagées. **Réfuterait** : `mid_sat_off` ≥ 0,5, c'est-à-dire bien le facteur d'habitat, et l'attribution
+du débat tiendrait.
