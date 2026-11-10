@@ -260,3 +260,21 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - Amplitude annuelle de l'ingestion du cerf élaphe : ×2 à ×3 chez les mâles entiers, < ×2 chez les femelles ; « réduction saisonnière du métabolisme » (Simpson, cité) · Kay et al., Proc Nutr Soc · [PDF](https://cambridge.org/core/services/aop-cambridge-core/content/view/5B28C065F7DD41DE8FF4ABA68E657AB7/S0029665194000649a.pdf/photoperiod-and-the-regulation-of-annual-and-circannual-cycles-of-food-intake.pdf) (seconde main) ; Turbill 2011 : fréquence cardiaque −60 % au creux d'hiver contre le pic d'été (seconde main, à concilier avec les −30 % lus) ; ingestion de Turbill en figure seulement (pic en fin d'été, chute au rut) ; granulés 21,5 et 19,5 kJ/g d'énergie brute
 - Énergie nette d'entretien 0,39 MJ/kg^0,75/j, adultes non allaitants, hiver-printemps (fiche CSIRO non identifiée, seconde main) ; mâles en rut jusqu'à −30 % de masse vive (DINZ Deer Hub, lu)
 - Non trouvé : entretien du cerf adulte selon la saison ; EM ingérée par des adultes l'hiver et l'été ; graisse corporelle du cerf à l'automne et en fin d'hiver ; énergie par kg de masse perdue.
+
+## Entretien du cerf adulte et habitat médiocre (`sourceur`, 2026-11-10, pour HIV-1b)
+
+Tout est de **seconde main** (extraits), sauf mention contraire.
+
+**Entretien et ingestion (Q1)** : aucun MEm adulte, aucun rapport MEm/EI adulte trouvé.
+- MEm 0,52 MJ EM/kg^0,75/j, jeunes biches de 5 à 17 mois en bâtiment, semblable entre sexes (NZ, 1987, rattaché à Wolff et al.) : https://nzsap.org/node/2223 ; https://researcharchive.lincoln.ac.nz/items/eb942c0d-54dd-444f-ae82-247fd73575bf
+- MEm 0,41 (élaphe) et 0,52 (élaphe × wapiti) MJ EM/W^0,75/j, jeunes captifs ; au printemps 0,35 et 0,47 (Judson ; même lien Lincoln).
+- Métabolisme à jeun 0,33-0,40 MJ/kg^0,75 (laboratoire, source primaire inconnue) : https://deerfarming.com.au/wp-content/uploads/2016/11/21-Nutrition.pdf (403).
+- Corson 1981 : entretien d'hiver des mâles dehors +50 % par rapport aux mâles en bâtiment (sans lien).
+- Arnold 2019 (revue) : ingestion d'hiver de moitié même à volonté ; baisse du métabolisme mesurée par la fréquence cardiaque seulement.
+- Sibbald et al. 1993 (biches d'un an) : dépense au repos, corrigée de l'ingestion, semblable toute l'année.
+- Pistes non lues : Freudenberger et al. 1994, Br. J. Nutr. (six mâles adultes castrés, luzerne à volonté, ingestion d'hiver plus basse) ; Fennessy, Moore et Corson 1981, Proc. NZ Soc. Anim. Prod. 41:167-173 (besoins saisonniers ; accès par connexion) ; https://deernz.org/public/assets/research/1551.pdf.
+
+**Habitat médiocre (Q2)** : aucun rapport d'apport ou de masse entre habitats chiffré pour l'élaphe.
+- Écosse, biches abattues : gestation « constamment plus basse » en lande qu'en forêt, attribuée à une masse plus faible ; pas de pourcentage par habitat (https://www.programme3.ac.uk/heritage/longterm_deer_network.php, lu en entier).
+- Biches de forêt : première conception après le 2ᵉ rut et un vêlage par an ; en milieu ouvert, après le 3ᵉ rut, puis peut-être un an sur deux ; les cerfs de forêt sont plus grands (https://bestpracticeguides.scot/deer-ecology/red-deer/).
+- Chevreuil (pas le cerf), Bavière (König et al. 2020, Anim. Prod. Sci.) : EM du contenu du rumen 5,4 MJ/kg MS en forêt contre 6,2 en milieu agricole (rapport 0,87), compensée par une ingestion plus forte en forêt (https://publish.csiro.au/an/Fulltext/an19375).
