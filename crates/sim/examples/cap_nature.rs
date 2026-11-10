@@ -112,7 +112,8 @@ fn main() {
         "seed,biome,day,season,heads,herds,predators,packs,sq_heads,sq_density,sq_load,sq_satiation,\
          occ_zones,occ_density,growth,predation,dissolved,pack_condition,pack_meat_days,pack_young,pack_share,pack_local,\
          hungry,roaming,held,acq_fresh,acq_winded,attacks,kills,young,subadults,condition,matured,primiparous,greenup_heads,greenup_c,skipped_heads,\
-         adults_died,adults_starved,young_died,young_starved,sq_forage,deer_heads,deer_condition,deer_satiation,deer_f_lt24,deer_f_lt47,deer_f_lt59,deer_f_lt71"
+         adults_died,adults_starved,young_died,young_starved,sq_forage,deer_heads,deer_condition,deer_satiation,deer_f_lt24,deer_f_lt47,deer_f_lt59,deer_f_lt71,\
+         deer_c_lt20,deer_c_lt50,deer_c_lt80,lowc_off,lowc_bare,highc_off,highc_bare"
     )
     .unwrap();
 
@@ -209,6 +210,12 @@ fn main() {
                 // la nourriture est sous chaque valeur de m (0,24 ; 0,47 ; 0,59 ; 0,71).
                 let (mut deer, mut deer_cond, mut deer_sat) = (0.0f32, 0.0f32, 0.0f32);
                 let mut deer_below = [0.0f32; 4];
+                // Condition par troupeau (HIV, observation) : têtes de cerf sous 0,2,
+                // 0,5 et 0,8 de réserves ; et, chez les troupeaux maigres (< 0,5) et
+                // gras (≥ 0,8), leur temps récent hors habitat et sur maille rase.
+                let mut deer_c_below = [0.0f32; 3];
+                let (mut low, mut low_off, mut low_bare) = (0.0f32, 0.0f32, 0.0f32);
+                let (mut high, mut high_off, mut high_bare) = (0.0f32, 0.0f32, 0.0f32);
                 let mut occ: BTreeMap<(i64, i64), f32> = BTreeMap::new();
                 for (_, (h, p)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
                     heads += h.population;
@@ -224,6 +231,20 @@ fn main() {
                             if h.satiation < m {
                                 deer_below[k] += h.population;
                             }
+                        }
+                        for (k, c) in [0.2f32, 0.5, 0.8].into_iter().enumerate() {
+                            if h.condition < c {
+                                deer_c_below[k] += h.population;
+                            }
+                        }
+                        if h.condition < 0.5 {
+                            low += h.population;
+                            low_off += h.obs_off_habitat * h.population;
+                            low_bare += h.obs_bare * h.population;
+                        } else if h.condition >= 0.8 {
+                            high += h.population;
+                            high_off += h.obs_off_habitat * h.population;
+                            high_bare += h.obs_bare * h.population;
                         }
                     }
                     *occ.entry(fauna::range_zone((p.x, p.y))).or_insert(0.0) += h.population;
@@ -282,7 +303,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}",
                     day + 1,
                     occ.len(),
                     f.growth,
@@ -312,7 +333,14 @@ fn main() {
                     deer_below[0] / deer.max(1e-6),
                     deer_below[1] / deer.max(1e-6),
                     deer_below[2] / deer.max(1e-6),
-                    deer_below[3] / deer.max(1e-6)
+                    deer_below[3] / deer.max(1e-6),
+                    deer_c_below[0] / deer.max(1e-6),
+                    deer_c_below[1] / deer.max(1e-6),
+                    deer_c_below[2] / deer.max(1e-6),
+                    if low > 0.0 { low_off / low } else { f32::NAN },
+                    if low > 0.0 { low_bare / low } else { f32::NAN },
+                    if high > 0.0 { high_off / high } else { f32::NAN },
+                    if high > 0.0 { high_bare / high } else { f32::NAN }
                 )
                 .unwrap();
                 csv.flush().unwrap();

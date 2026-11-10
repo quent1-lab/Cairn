@@ -899,7 +899,16 @@ pub struct Herd {
     /// né ou arrivé ; posé au premier tour. Il y revient après une fuite, et
     /// n'en sort pas pour brouter — la fidélité au site des ongulés.
     pub home: Option<(f64, f64)>,
+    /// Observation seule (HIV, condition par troupeau) : part récente du
+    /// temps passé hors du biome préféré, et sur une maille rase (part de la
+    /// maille sous 0,24), en moyennes glissantes de [`HERD_OBS_DAYS`] jours.
+    /// La simulation ne les lit pas.
+    pub obs_off_habitat: f32,
+    pub obs_bare: f32,
 }
+
+/// Mémoire des moyennes glissantes d'observation d'un troupeau : une saison.
+pub const HERD_OBS_DAYS: f32 = 90.0;
 
 impl Herd {
     pub fn new(population: f32, species: Species) -> Self {
@@ -920,6 +929,8 @@ impl Herd {
             tameness: 0.0,
             anchor: None,
             home: None,
+            obs_off_habitat: 0.0,
+            obs_bare: 0.0,
         }
     }
 }
@@ -1857,7 +1868,11 @@ pub fn update_herds(
         let t0 = std::time::Instant::now();
         let zone_share = food.get(&range_zone(start)).copied().unwrap_or(1.0);
         let spring = springs.get(&range_zone(start)).copied().unwrap_or(Spring::None);
-        herd.satiation = (zone_share * herd.species.habitat_factor(here_tile.biome)).min(1.0);
+        let habitat = herd.species.habitat_factor(here_tile.biome);
+        herd.satiation = (zone_share * habitat).min(1.0);
+        let k = DT_DAYS / HERD_OBS_DAYS;
+        herd.obs_off_habitat += (f32::from(u8::from(habitat < 1.0)) - herd.obs_off_habitat) * k;
+        herd.obs_bare += (f32::from(u8::from(zone_share < 0.24)) - herd.obs_bare) * k;
         #[cfg(feature = "profile")]
         {
             prof[3] += t0.elapsed().as_nanos() as u64;
