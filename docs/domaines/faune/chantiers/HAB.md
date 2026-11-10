@@ -21,8 +21,10 @@ mangeant plus. Le coût d'un milieu médiocre se lit dans la masse et la gestati
 dans un apport à 0,6. Le classement de la prairie en « médiocre » pour un brouteur mixte comme l'élaphe
 est lui-même à sourcer.
 
-Ce que HIV-1b a montré : au coin (a 0,50 ; m 0,71), le facteur 0,6 freine la recharge d'automne et de
-printemps, et cela fait l'usure du cerf et la mort de faim des jeunes (calcul, `HIV.md`).
+Ce que HIV-1b semblait montrer (au coin (a 0,50 ; m 0,71), le facteur 0,6 freinerait la recharge et ferait
+l'usure du cerf) est **réfuté par l'observation par troupeau** (`HIV.md`, 2026-11-10) : les cerfs maigres sont
+dans leur habitat 98-99 % du temps, et leur satiété de 0,6-0,7 vient de la part de leur maille. **HAB n'a
+donc plus de symptôme mesuré** : il ne reste que le défaut par construction (valeur posée sans source).
 
 ## Piste (à passer par la porte)
 

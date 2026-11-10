@@ -771,3 +771,32 @@ et taïga 42) : `mid_sat_off` ≤ 0,1 partout, donc la bande 0,59-0,71 vient de 
 `lowc_off` ≤ 0,2 et `lowc_bare` ≤ 0,1, donc les troupeaux maigres sont dans leur habitat, sur des mailles
 partagées. **Réfuterait** : `mid_sat_off` ≥ 0,5, c'est-à-dire bien le facteur d'habitat, et l'attribution
 du débat tiendrait.
+
+### Condition par troupeau — mesuré (Pi, `86262de`, 4 ans, `out/hiv/obs/obs2*.csv`, ans 2-4, moyennes par saison)
+
+| run | cerfs à satiété 0,59-0,71 | leur temps hors habitat | cerfs sous 0,5 (hiver / printemps) | troupeaux < 0,5 : hors habitat, maille rase |
+|---|---|---|---|---|
+| défaut, forêt 42 | 0 | — | 0,3 % | 22-40 %, 0 (une poignée de têtes) |
+| défaut, taïga 42 | 14-15 % | **1,5 %** | 0 | — |
+| (0,50 ; 0,71), forêt 7 | 19 % | **1 %** | 10 % / 32 % | **1 %, 0** |
+| (0,50 ; 0,71), taïga 42 | 13-14 % | **2 %** | 10 % / 22 % | **1-2 %, 0** |
+
+**Prédiction tenue.** La bande 0,59-0,71 n'est pas le facteur d'habitat : ces cerfs sont dans leur habitat
+98-99 % du temps. Au coin maigre, les troupeaux maigres aussi (1-2 % hors habitat), et jamais sur une maille
+rase. Leur satiété de 0,6-0,7 vient de **la part de la maille**, `eaten / want` de `Rangeland::graze` : une
+maille dont le fourrage du tick ne couvre que 60-70 % de la demande des troupeaux qui y paissent, et cela
+**toute l'année** (même part en été et en hiver).
+
+**L'attribution du débat (points 1 et 3, conclusion révisée 2) est fausse.** Elle lisait `deer_f_lt71 −
+deer_f_lt59` comme « à 0,6 = hors habitat » sans le mesurer, et le cerf a la taïga dans son habitat. Ce qui
+freine la recharge et fait l'usure au coin maigre, c'est **une part des cerfs (13-19 %) qui reste sur des
+mailles partagées où elle ne trouve que 60-70 % de sa ration toute l'année**. C'est exactement la question
+écrite pour le chantier suivant : « écarter d'abord le troupeau qui reste sur une maille vide » (réponse
+fonctionnelle de l'herbivore), et le point 2 de la contre-lecture de HIV-1a (fidélité au domaine vital).
+Le calcul « facteur aux épaules » reste juste, mais il s'applique à toute nourriture de 0,6, quelle qu'en
+soit la cause.
+
+**Ce que j'ai pu manquer.** Une seed par biome et par variante ; la part de maille par troupeau n'est pas
+écrite : « 60-70 % toute l'année » se lit dans la satiété des troupeaux qui sont dans leur habitat, pas
+directement. Pourquoi ces troupeaux restent sur ces mailles (domaine vital, voisines aussi chargées) n'est
+pas mesuré.
