@@ -724,7 +724,7 @@ probablement là que vit l'hiver réel, plus que dans l'appétit à m constant.
 `a` = 0,50 intégré (valeur des adultes) ; m reste 0,59, non sourcé. Le test
 `a_moitie_de_reserves_la_maturite_recule` tenait les réserves à 0,5 en nourrissant à l'entretien, ce qui
 ne marche plus quand l'appétit d'hiver passe sous m : il tient maintenant la condition explicitement
-(son objet, la maturité à réserves fixées, ne change pas). `cairn-sim` : 326 verts, 2 rouges connus.
+(son objet, la maturité à réserves fixées, ne change pas). `cairn-sim` complet avant ce correctif : 326 verts, 3 rouges (celui-ci et les 2 connus) ; après : faune 49 verts.
 Facteur d'habitat : chantier à part, HAB (`HAB.md`). Suite de HIV, dans cet ordre : `sourceur` sur
 l'entretien de l'adulte (Fennessy 1981, Freudenberger 1994), condition par troupeau (observation seule),
 entretien saisonnier.
