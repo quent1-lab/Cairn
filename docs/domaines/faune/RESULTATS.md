@@ -4,6 +4,23 @@ Ce qui est acquis, mesuré : tableau témoin/variante, **régime affiché** (sc�
 saison, horizon), verdict. Et les acquis négatifs : hypothèses réfutées, corrections
 annulées — à ne pas retenter sans raison nouvelle.
 
+## RFH — la réponse fonctionnelle de l'herbivore (clos sans code le 2026-11-10 ; `chantiers/RFH.md`)
+- **Point de départ** : HIV, « Condition par troupeau » : 13-19 % des cerfs restent dans leur habitat sur
+  des mailles partagées où ils ne trouvent que 60-70 % de leur ration, toute l'année.
+- **Lecture du code** (`dd486cb`) : la prise `min(demande, stock)` par maille n'est pas en cause (B3,
+  `CHA-5.md`) ; `Herd.home` est posé au premier tour et ne bouge plus (seul le renne qui migre le déplace) ;
+  la part de maille n'entre que dans la satiété. Un troupeau né sur une maille surchargée y reste à vie.
+- **Sources** (`SOURCES.md`, « Domaine vital et densité ») : à forte densité le domaine des femelles est plus
+  petit (cerf de Virginie ~1 km² à 12-20 /km² contre ~3,9 km² à 1-3 /km²) ; à Rùm les biches restent et la
+  densité agit par la fécondité, l'âge de première reproduction et la survie d'hiver des faons ; ce sont les
+  mâles qui dispersent. Rien de chiffré sur un déplacement du domaine d'une année à l'autre.
+- **Verdict** : le modèle (rester, maigrir, moins mettre bas) est conforme à Rùm en qualité ; porte de la
+  règle 11, type B, condition 1 non passée. Aucun banc lancé, aucun code touché.
+- **Limites écrites** : pas de dispersion des jeunes mâles ni d'élargissement graduel du domaine (à rouvrir si
+  les runs de 50 ans montrent des carrés surpeuplés à côté de carrés vides dans le même habitat) ; vitesse de
+  recolonisation par scission (fille à ~200 m) non mesurée ; domaine fixe à 3 km² à toute densité (le cerf de
+  Virginie rétrécit ×0,26) ; commentaire périmé de `fauna.rs` l. 1755 (cheptel ancré seulement).
+
 ## LCH et PRE-1 (suspendu et clos sans code le 2026-11-09 ; `chantiers/LCH.md`, `chantiers/PRE.md`)
 - **LCH** (bloc fermé de 16 km, avec loups, sans humains, 10 ans, forêt et taïga × 4 seeds, Pi, `fc61f7a`) :
   loups gardés 7/8 (la part sans loups ne croît pas) ; gibier non borné, +10-30 %/an aux ans 7-10, forêt 7

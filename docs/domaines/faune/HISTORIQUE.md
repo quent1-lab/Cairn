@@ -20,3 +20,4 @@ récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par 
   réels tenus par les prédateurs). LCH ouvert : des loups dans les mailles dormantes, avant la chasse
   sans faim. Détail : `RESULTATS.md`.
 - 2026-11-09 : LCH suspendu sans code après la mesure des blocs fermés (les loups retardent le gibier, ne le bornent pas) ; PRE-1 clos sans code (sources de Białowieża). Suivant : NEI.
+- 2026-11-10 : **RFH clos sans code** (décision de l'utilisateur). Lecture du code : un troupeau sauvage garde son domaine à vie (`Herd.home` posé au premier tour), la part de maille n'entre que dans la satiété. Sources (`SOURCES.md`, « Domaine vital et densité ») : les biches de Rùm restent quand la densité monte, ce sont les mâles qui partent. Suivant : les runs de 50 ans sans humains. Détail : `RESULTATS.md`.
