@@ -116,9 +116,11 @@ pub const DEER_UPKEEP: f32 = HERD_UPKEEP;
 /// d'été : l'ingestion volontaire baisse l'hiver même à volonté, de 14 %
 /// (Webster 2000, EM ingérée, jeunes mâles captifs) à 50 % (Arnold 2019 ;
 /// Kay : ×2-3 chez les mâles, moins de ×2 chez les femelles ; `SOURCES.md`,
-/// « Bilan d'hiver des cervidés »). Valeur par défaut en attente de la
-/// décision de l'utilisateur après le banc aux quatre coins (HIV.md).
-pub const DEER_APPETITE_DROP: f32 = 0.0;
+/// « Bilan d'hiver des cervidés »). 0,50, la valeur des adultes (décision de
+/// l'utilisateur après le banc aux quatre coins, HIV.md) ; le cerf ne perd
+/// l'hiver que si `DEER_APPETITE_DROP + DEER_UPKEEP > 1` (0,11 de réserves à
+/// m = 0,59, dont la valeur adulte n'est pas sourcée).
+pub const DEER_APPETITE_DROP: f32 = 0.50;
 
 // — Démographie des prédateurs —
 
@@ -3155,7 +3157,20 @@ mod tests {
     /// (avant B1 : 1,173).
     #[test]
     fn a_moitie_de_reserves_la_maturite_recule() {
-        let l = lambda_asymptotique(0.5, HERD_UPKEEP);
+        // Les réserves sont tenues à 0,5 à chaque tick : nourrir à
+        // l'entretien ne les tient plus depuis l'appétit d'hiver (HIV-1b).
+        let mut herd = Herd::new(100.0, Species::Deer);
+        let mut veille = herd.population;
+        for _ in 0..19 {
+            veille = herd.population;
+            for day in 0..360u64 {
+                for _ in 0..24 {
+                    herd.condition = 0.5;
+                    herd_life_tick(&mut herd, DEER_UPKEEP, Spring::None, day as u32);
+                }
+            }
+        }
+        let l = herd.population / veille;
         assert!((1.10..=1.15).contains(&l), "λ de cerfs à moitié de réserves : {l:.3} (attendu 1,10-1,15)");
     }
 
