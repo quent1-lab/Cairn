@@ -745,3 +745,7 @@ Conséquence, par le seul calcul : à a = 0,34, le cerf ne perd l'hiver que si m
 (0,59), aucun hiver** (il en avait un de 0,11 à a = 0,50). « Le cerf adulte à volonté maigrit l'hiver »
 reste indécidable : tout tient au m adulte. Question à l'utilisateur : garder 0,50 (revue) ou passer à
 0,34 (la mesure sur adultes). Le code reste à 0,50 en attendant.
+
+**Décision (utilisateur, 2026-11-10)** : a = **0,34** (mesure sur adultes) ; « si la suite ne donne pas ce
+qu'il faut, on en rediscutera ». Au m en place (0,59), le cerf à volonté n'a pas d'hiver : c'est
+l'entretien saisonnier qui le dira.

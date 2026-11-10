@@ -116,11 +116,12 @@ pub const DEER_UPKEEP: f32 = HERD_UPKEEP;
 /// d'été : l'ingestion volontaire baisse l'hiver même à volonté, de 14 %
 /// (Webster 2000, EM ingérée, jeunes mâles captifs) à 50 % (Arnold 2019 ;
 /// Kay : ×2-3 chez les mâles, moins de ×2 chez les femelles ; `SOURCES.md`,
-/// « Bilan d'hiver des cervidés »). 0,50, la valeur des adultes (décision de
-/// l'utilisateur après le banc aux quatre coins, HIV.md) ; le cerf ne perd
-/// l'hiver que si `DEER_APPETITE_DROP + DEER_UPKEEP > 1` (0,11 de réserves à
-/// m = 0,59, dont la valeur adulte n'est pas sourcée).
-pub const DEER_APPETITE_DROP: f32 = 0.50;
+/// « Bilan d'hiver des cervidés »). 0,34 : la mesure sur des **adultes**
+/// (Freudenberger 1994, mâles castrés, luzerne à volonté : 59 contre 89 g
+/// MS/kg^0,75/j, digestibilité constante ; décision de l'utilisateur, HIV.md).
+/// Le cerf ne perd l'hiver que si `DEER_APPETITE_DROP + DEER_UPKEEP > 1` :
+/// pas au m en place (0,59, valeur adulte non sourcée).
+pub const DEER_APPETITE_DROP: f32 = 0.34;
 
 // — Démographie des prédateurs —
 
