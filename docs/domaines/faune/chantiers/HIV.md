@@ -628,3 +628,53 @@ sur la recharge serait le même. (2) Quatre ans ne montrent pas où s'arrête l'
 et an 4 voisins : 0,49 et 0,51) ; le plancher pourrait être un nouvel équilibre ou une lente descente.
 (3) Les morts de faim restent comptées toutes espèces en taïga ; en forêt, les adultes affamés de 42 et
 1337 l'étaient déjà en base : le garde-fou tombe surtout par forêt 42 (×3,3).
+
+### Débat (2026-11-10, contre-lecture de HIV-1b, `contradicteur`) et réponses
+
+Vérifications faites sur les CSV existants (`deer_heads` à la place de `sq_density`, `greenup_c` moyen par
+boîte, part d'hiver à 0,6 = `deer_f_lt71 − deer_f_lt59`, part sur maille rase = `deer_f_lt59`, condition
+min du cerf par an dans les blocs).
+
+1. **« L'appétit plafonne la recharge » n'explique pas R5 à (0,14 ; 0,71) : le rut n'est pas plus bas.**
+   → **Retenu, l'explication est retirée.** `greenup_c` moyen par boîte = base à 0,008 près sur 8/8. Les
+   cerfs seuls à l'an 4 ÷ base : forêt 0,91 / 0,92 / 0,98 / 0,99, taïga 0,98 / 0,97 / 1,00 / 1,00. Deux
+   baisses nettes, sans chemin par les réserves : probablement la trajectoire déviée. Ce n'est pas démontré
+   tant qu'il n'y a pas de vrai plancher de bruit. **R5 à (0,14 ; 0,71) : non concluante** (au lieu de
+   réfutée).
+2. **R6 à m = 0,24 : même résultat à a = 0,14 et 0,50, donc aucun écart selon la dose.** → **Retenu.** Les
+   minimums par an sont identiques jusqu'à l'an 8 et ne s'écartent qu'aux ans 9-10, au plafond. Effet non
+   attribué ; l'explication par la recharge est retirée.
+3. **La satiété mêle hors habitat et mailles rases.** → **Retenu et vérifié.** Les boîtes qui s'usent au coin
+   maigre (forêt 7 et 2024, taïga 42, 7 et 2024) ont 10-21 % de cerfs à 0,6 l'hiver et **aucun** sur une
+   maille rase. Forêt 42 n'a aucun cerf à 0,6 et 4 % sur maille rase : elle ne s'use pas (min 0,60 / 0,60 /
+   0,59 / 0,59, max 0,97-0,98), ce qui est le calcul à `p` = 0 (0,64). **Le facteur d'habitat 0,6 est le
+   chemin de l'usure, par comparaison entre boîtes ; ce n'est pas encore une preuve par variante.** Une
+   variante au facteur 1 trancherait (8 boîtes, ~50 min de Pi, prédiction à écrire avant).
+4. **Le garde-fou visait les boîtes en croissance ; forêt 42 et 1337 n'en sont pas.** → **Retenu.** Adultes
+   affamés en croissance, forêt : 1 boîte sur 2 (2024 : 10,5 contre 0). Taïga 2024 en a 18 contre 0, mais
+   toutes espèces confondues. Ce qui tombe proprement, ce sont les jeunes (P4 : forêt 7 à 264 contre 0,
+   forêt 2024 à 324 contre 0).
+5. **Le critère est `a + m > 1` ; le défaut (0,50 ; 0,59) a aussi un hiver.** → **Retenu.** Avec `a` dans
+   0,14-0,50, l'hiver dépend surtout de `m` (de l'adulte, non sourcé). Le tableau pour l'utilisateur suit
+   `a + m`.
+6. **`sq_density` et la faim comptent toutes les espèces.** → **Retenu.** Cerfs seuls à l'an 4 au coin maigre :
+   forêt 0,95 / 0,77 / 0,83 / 0,86, taïga 0,93 / 0,95 / 0,96 / 0,87. R5 y tient sur 4/4 dans les deux biomes.
+   Rut moyen plus bas sur 6/8 (jusqu'à 0,90 contre 0,97).
+7. **R5 réfutée au bout bas empêche de conclure aux deux bouts.** → **Retenu sous la forme du point 1** : au
+   bout bas, R5 est non concluante, pas réfutée. Le mécanisme ne change rien quand `a + m ≤ 1`, hormis cet
+   écart non attribué.
+8. **Turbill : masse contre réserves, unités différentes ; l'horizon de l'usure.** → **Retenu.** La comparaison
+   à Turbill est retirée jusqu'à ce que la conversion soit sourcée (fraction grasse, énergie). Horizon, dans
+   les blocs au coin maigre : la condition min se stabilise à **0,52-0,54 des ans 2 à 8** (forêt 2024 jusqu'à
+   l'an 10). C'est un nouvel équilibre, juste au-dessus du seuil des jeunes (0,5). En forêt 7, le plafond
+   du fourrage l'abaisse aux ans 9-10 (0,37 puis 0,21).
+
+Axes retenus, sans les ouvrir : la condition par troupeau (temps hors habitat, temps sur maille rase), un
+plancher de bruit par départ décalé, les variantes `A · f` et creux en fin d'hiver (chacune seule, écrite
+avant).
+
+**Conclusions révisées de HIV-1b.** (1) Le mécanisme fait ce que le calcul dit : un hiver si et seulement si
+`a + m > 1`, à 0,01 près de la forme calculée. (2) Quand il y a un hiver, ses conséquences passent par le
+facteur d'habitat 0,6 (choix). À 0,6, un cerf qui passe ~15-20 % de l'hiver hors habitat s'use jusqu'à un
+équilibre de 0,52-0,54, et 20-26 % des jeunes meurent de faim chaque année. Sans 0,6, la condition min
+reste à 0,6. (3) `a` et `m` par défaut, et le sort du facteur d'habitat : questions à l'utilisateur.
