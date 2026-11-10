@@ -32,3 +32,10 @@ Remplacer le facteur par la **qualité du fourrage par biome** (énergie par kil
 maille, avec une ingestion compensatrice bornée par le rumen (capacité, constante physiologique).
 Entrées à sourcer en fourchette : la qualité du fourrage par biome pour le cerf, et la capacité du rumen.
 Sans elles, la porte ne passe pas.
+
+## Suspendu sans code (2026-11-10, décision de l'utilisateur)
+
+Aucun symptôme mesuré : les cerfs passent 0 à 2 % de leur temps hors habitat. Le rôle réel du facteur est de
+décider où vit chaque espèce, ce qui comptera quand les humains chasseront selon les milieux. **À rouvrir**
+si une mesure montre une espèce absente d'un milieu où elle devrait vivre, ou présente là où elle ne
+devrait pas.
