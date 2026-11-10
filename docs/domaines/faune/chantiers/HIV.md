@@ -678,3 +678,43 @@ avant).
 facteur d'habitat 0,6 (choix). À 0,6, un cerf qui passe ~15-20 % de l'hiver hors habitat s'use jusqu'à un
 équilibre de 0,52-0,54, et 20-26 % des jeunes meurent de faim chaque année. Sans 0,6, la condition min
 reste à 0,6. (3) `a` et `m` par défaut, et le sort du facteur d'habitat : questions à l'utilisateur.
+
+### Débat, second tour (2026-11-10, sur les questions de fin de HIV-1b) — `sourceur` puis `contradicteur`
+
+`sourceur` (`SOURCES.md`, « Entretien du cerf adulte et habitat médiocre ») : **ni MEm ni MEm/EI de
+l'adulte**, ni rapport d'apport entre habitats pour l'élaphe. Seuls des jeunes : MEm 0,41-0,52 MJ
+EM/kg^0,75/j, soit m ≈ 0,43-0,55 avec l'EI d'été de Webster. Corson : entretien d'hiver +50 % dehors
+contre en bâtiment. Chevreuil : EM du rumen 0,87 en forêt, compensée par l'ingestion. Lande : gestation
+plus basse. Pistes non lues : Fennessy 1981, Freudenberger 1994.
+
+Calculs (`out/hiv/hiv1b_pred.py`, modifié pour séparer les fenêtres) :
+
+| m (a = 0,50) | 0,43 | 0,50 | 0,52 | 0,55 | 0,59 |
+|---|---|---|---|---|---|
+| creux d'hiver (p = 0 et 0,2) | 0 | 0 | 0,014 | 0,052 | 0,119 |
+
+Au coin (0,50 ; 0,71), p = 0,3 : facteur 0,6 seulement au creux (`pd` 133-227) → min 0,64, rut 1,00, comme
+sans facteur ; seulement aux épaules → min 0,17, rut 0,55, comme partout.
+
+1. **Le facteur 0,6 ne joue pas au creux** (où `A` < 0,6) **mais aux épaules, sur la recharge.** → **Retenu,
+   démontré par le calcul** : l'usure vient d'un troupeau qui ne se refait pas en automne et au printemps,
+   pas d'un hiver plus dur hors habitat. La conclusion révisée 2 se corrige ainsi.
+2. **La variante facteur = 1 change la carte** (le facteur entre dans la demande, le champ, et cantonne le
+   cerf à sa niche), pas une seule chose. → **Retenu : variante A écartée.** À la place : la condition par
+   troupeau, croisée avec son temps hors habitat et sur maille rase, sur les binaires existants
+   (observation seule, ~50 min de Pi).
+3. **Le facteur d'habitat est faux par construction** (valeur posée, une marche selon le biome, ni de
+   l'usage ni sourcée ; seule source : qualité 0,87 compensée par l'ingestion, chez le chevreuil). → **Retenu
+   comme question à l'utilisateur** : chantier de type B à part (qualité du fourrage par biome, ingestion
+   compensatrice bornée par le rumen).
+4. **Un troupeau à 0,6 qui a faim quitte-t-il son lieu ?** → Retenu : à lire dans le même passage instrumenté.
+5. **Les coins mêlent des populations** : jeunes (a 0,14, m 0,43-0,55) — aucun hiver, ce que Webster
+   observe ; adultes, a ≈ 0,50, m inconnu. → **Retenu.**
+6. **m constant toute l'année est mal posé** (Corson +50 % contre Arnold en baisse) ; ne pas choisir m d'après
+   l'hiver qu'il produit (règle 10). → **Retenu.** Recommandation : intégrer a = 0,50 (adultes), m inchangé
+   et déclaré non sourcé, en attendant un `sourceur` sur Fennessy 1981 et Freudenberger 1994.
+7. **Avec m de 0,43-0,55, l'hiver est au plus marginal.** → **Retenu, calculé** : creux 0 à 0,05.
+8. **Turbill reste retiré.** → Accepté.
+
+Axe retenu : l'entretien saisonnier (froid, marche dans la neige), changement seul, écrit avant ; c'est
+probablement là que vit l'hiver réel, plus que dans l'appétit à m constant.
