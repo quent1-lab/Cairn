@@ -545,3 +545,86 @@ nourriture telle quelle, la trajectoire est celle de `9058806` par construction.
 `un_cerf_a_volonte_maigrit_l_hiver_seulement_si_l_appetit_passe_sous_l_entretien` : rouge quand `eaten`
 ignore l'appétit (creux 1,000 au coin (0,50 ; 0,71)), vert après (creux dans 0,60-0,68, calcul 0,64 ;
 aucune perte au coin (0,14 ; 0,24)). Tests de la faune : 49 verts.
+
+## HIV-1b — banc (Pi, lancé le 2026-11-09 à 23 h 43, heure de Paris ; file `out/hiv/hiv1b/`, `out/hiv/analyse_hiv1b.py`)
+
+Cinq binaires figés, `732f011` + (`DEER_APPETITE_DROP` ; `DEER_UPKEEP`) : `hiv1b-a14-m024`, `hiv1b-a14-m071`,
+`hiv1b-a50-m024`, `hiv1b-a50-m071` (8 boîtes + 2 blocs chacun) et `hiv1b-a50-m059` (le m par défaut,
+8 boîtes ; décision de l'utilisateur). Bases : `hiv1a-m024`, `hiv1a-m071`, `hiv1a-m059` (= témoin au
+bit près), même Pi. 48 runs, 4 en parallèle, durée estimée 85-100 min.
+
+### HIV-1b — mesuré (Pi, 2026-11-10, 48 runs sans erreur, `out/hiv/hiv1b/`, `out/hiv/analyse_hiv1b.py`)
+
+Régimes de HIV-1a (8 boîtes 12 km × 4 ans, départ j135, avec loups, sans humains ; 2 blocs LCH 16 km ×
+10 ans, ans 8-10). Variantes `732f011` + (a ; m), chacune contre HIV-1a au même m, même Pi. Dates en
+`pd` (jours depuis le solstice d'été, nord).
+
+**Boîtes, par coin** (condition du cerf ; morts de faim sur 4 ans, base entre parenthèses ; densité
+an 4 ÷ base) :
+
+| coin | R1 hiver min | R2 creux (été − min) | R3 min ; retour ≥ 0,95 | R4 rut min | P4 faim jeunes, forêt 42/7/1337/2024 | R5 densité, forêt ; taïga |
+|---|---|---|---|---|---|---|
+| (0,14 ; 0,24) | = base à 0,004 près | ≤ 0,017 | — | ≥ 0,966 | 0/0/118/0 (0/0/117/0) | 1,00 1,00 1,02 1,00 ; 1,00 1,00 1,01 1,00 |
+| (0,14 ; 0,71) | base − 0,012 au plus | ≤ 0,064 (base ≤ 0,060) | — | ≥ 0,945 (base ≥ 0,928) | 26/0/168/0 (16/0/158/0) | **0,91 0,94 0,96 1,00 ; 0,95 0,85 1,01 0,96** |
+| (0,50 ; 0,24) | base ± 0,006 | ≤ 0,021 | — | ≥ 0,974 | 0/0/77/0 (0/0/117/0) | 1,00 1,00 0,88 1,00 ; 1,00 1,00 1,00 1,00 |
+| **(0,50 ; 0,71)** | **0,54-0,65** (base 0,93-0,98) | **0,36-0,41** | **`pd` 255-270** ; 15-70, ou jamais (5/8) | forêt **0,85**-0,97 ; taïga 0,91-0,96 | **98/264/170/324** (16/0/158/0) | **0,94 0,82 0,85 0,89 ; 0,92 0,82 0,96 0,90** |
+| (0,50 ; 0,59), défaut | 0,80-0,89 (base 0,92-1,00) | 0,110 (5 boîtes intouchées) ; 0,13-0,20 | `pd` 225-235 ; 275-285 | ≥ 0,935, 1,00 sur 5/8 | 22/0/170/0 (6/0/164/0) | 0,93 1,00 0,92 1,00 ; 1,00 1,00 0,97 1,10 |
+
+Faim des **adultes**, coin (0,50 ; 0,71), forêt : 100 / 0 / 494 / 10,5 (base 30 / 0 / 443 / 0).
+
+**Au coin (0,50 ; 0,71), le cerf s'use d'année en année** (forêt 7, de même en forêt 2024 et taïga 42) :
+condition max 1,00 / 0,91 / 0,86 / 0,88 et min 0,61 / 0,54 / 0,49 / 0,51 aux ans 1-4 ; 20-26 % des
+jeunes morts de faim par an dès l'an 3 (0 en base) ; satiété d'hiver (offre) 0,92-0,94, la même qu'en
+base. La base à 0,71 s'use déjà, lentement (max 0,94-0,97, jamais 1 après l'an 1).
+
+**Blocs plafonnés** (ans 8-10 ; condition min, faim adultes / jeunes, an 10 ÷ base) : (0,14 ; 0,24) et
+(0,50 ; 0,24) : condition min **0,64-0,69 contre 0,72-0,76**, faim des jeunes **+5 à +50 %**, densité
+1,00-1,01 ; (0,14 ; 0,71) : 0,36 / 0,71 contre 0,40 / 0,65, sens opposés selon la seed, densité 1,04 /
+0,93 ; **(0,50 ; 0,71) : 0,22 / 0,51 contre 0,40 / 0,65, faim des adultes +20 % / ×2, des jeunes ×2 /
+×5, densité an 10 0,65 / 0,54**.
+
+**Verdict des prédictions.**
+- **Le calcul tient aux quatre coins pour la forme** : aucun hiver aux trois coins où `1 − a > m` (R1 à
+  0,012 de la base au plus, R2 au niveau de la base) ; un hiver au seul coin (0,50 ; 0,71), creux
+  0,36-0,41 (calcul 0,36), min à `pd` 255-270 (calcul 261-272). Au défaut (0,50 ; 0,59), creux 0,110
+  à `pd` 225-235, retour à `pd` 275-285 (calcul 0,12, 230, 285) : le calcul se lit à 0,01 près.
+- **R1, R2, R3 (date du min) tenues ; R3 (retour) réfutée au coin maigre** : pas de retour à 0,95 sur
+  5/8 boîtes (calcul : `pd` 13-57). **R4 réfutée en forêt** (0,85 et 0,86 pour ≥ 0,90).
+- **P4 tombe** (prévue) : jeunes morts de faim plus nombreux que la base sur 4/4 seeds de forêt au coin
+  maigre. **Le garde-fou d'Okarma tombe aussi** : adultes morts de faim au-dessus de la base sur 3/4
+  seeds de forêt (dont deux boîtes déjà affamées en base).
+- **R5** : coin maigre tenu (< 1 sur 4/4 seeds dans les deux biomes, −4 à −18 %). **Réfutée au coin
+  (0,14 ; 0,71)**, sans hiver : densité plus basse sur 4/4 seeds de forêt et 3/4 de taïga (−4 à −15 %).
+- **R6** : coin maigre tenu, nettement (−35 à −46 %). **Réfutée à m = 0,24** : sans hiver, condition min
+  et faim des jeunes empirent au plafond (densité inchangée).
+
+**Ce qui réfute R3-R4 et R5 à (0,14 ; 0,71) : l'appétit plafonne aussi la recharge.** `min(f, A)` avec
+`A < 1` dès que `pd > 0` ralentit le regain d'été et d'automne de tout troupeau qui n'est pas plein —
+c'est le point noté dans « ce que j'ai pu manquer ». À m = 0,71, où la base ne revient déjà plus à 1, le
+regain d'été tombe de (1 − 0,71) à (A − 0,71) : le troupeau entre plus bas dans chaque hiver, et l'usure
+s'accumule (coin maigre), ou freine la croissance sans creux visible (0,14 ; 0,71). Au plafond, les
+troupeaux vidés par les mailles broutées à ras se refont plus lentement, même à m = 0,24. Le calcul
+supposait des troupeaux qui repartent pleins chaque été : faux dès que la base ne l'est pas.
+
+**Cause de l'usure au coin maigre : probable, non démontrée.** La satiété d'hiver (0,92-0,94) dit en
+moyenne 15-20 % du temps hors habitat, sous le seuil de 24 % où un troupeau perd sur l'année ; la
+moyenne cache des troupeaux au-dessus (ils s'usent) et la recharge plafonnée fait le reste. Le facteur
+d'habitat 0,6 (choix) y est donc décisif, mais le banc n'a pas la condition par troupeau pour le prouver.
+
+**Seuil de décision appliqué** (écrit avant) :
+1. **« Le cerf à volonté maigrit l'hiver » ne se décide pas avec les entrées sourcées** : un coin sur
+   quatre (et le défaut (0,50 ; 0,59), qui perd 0,11, sans mort de faim de plus en croissance hors
+   forêt 42).
+2. **Le coin (0,50 ; 0,71) fait mourir de faim des jeunes (4/4) et des adultes (3/4) en croissance** : on
+   ne touche ni à 0,5 ni à 0,2 ; le facteur d'habitat 0,6 est à trancher avant d'intégrer ce coin — question
+   à l'utilisateur.
+3. Le mécanisme s'intègre (le statu quo `a` = 0 est hors de la fourchette) ; `a` et `m` par défaut sont
+   des questions à l'utilisateur. Turbill (~13 % de masse) se compare en ordre de grandeur au creux de
+   0,11 (défaut) à 0,38 (coin maigre) des réserves.
+
+**Ce que j'ai pu manquer.** (1) Le `min` est un choix (`A · f` en était un autre) et il porte à lui seul
+la réfutation de R5 : avec `A · f`, un troupeau hors habitat mangerait aussi moins l'hiver, et l'effet
+sur la recharge serait le même. (2) Quatre ans ne montrent pas où s'arrête l'usure du coin maigre (an 3
+et an 4 voisins : 0,49 et 0,51) ; le plancher pourrait être un nouvel équilibre ou une lente descente.
+(3) Les morts de faim restent comptées toutes espèces en taïga ; en forêt, les adultes affamés de 42 et
+1337 l'étaient déjà en base : le garde-fou tombe surtout par forêt 42 (×3,3).
