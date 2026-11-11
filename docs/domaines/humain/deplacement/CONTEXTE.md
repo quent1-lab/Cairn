@@ -27,3 +27,6 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   débit passe au chantier PERF et reste suivi comme problème ouvert. D'accord pour le reste
   (instrument de la natalité, run « 256 seule » à 10 ans, report bloqué tant que natalité et
   débit ne sont pas expliqués).
+- 2026-11-11 : **le camp suit la bande** (aparté depuis L50-H, tempéré 1337 : un camp levé vers un lieu
+  hors d'atteinte liait la bande). Parmi trois options, celle-ci ; écartées : apprendre du blocage comme
+  pour les sources, et vérifier un chemin complet avant de choisir le lieu. Détail : `chantiers/CAMP.md`.

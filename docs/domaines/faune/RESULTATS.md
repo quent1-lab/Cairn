@@ -15,6 +15,15 @@ annulées — à ne pas retenter sans raison nouvelle.
 - **Ouvert** : densité de loups (boîte fermée sans dispersion, ou territoire non défendu) ; niveau du gibier
   à rejuger avec humains, HIV et les années qui varient.
 
+## L50-H — 50 ans avec humains (mesuré le 2026-11-11 ; `chantiers/L50.md`)
+- **Régime** : `longue` 50 ans, tempéré et froid × seeds 42, 7, 1337, 2024, départ j135, Pi, `out/bin/l50h/` = code de `bcb8ca5`.
+- **Tenu** : humains vivants à la fin 7/8 ; loups présents 7/7 à 50 ans (18 à 100 actifs) ; chasse de l'ordre de 1 % du gibier du rayon.
+- **Constaté sans prédiction** : population en baisse sur 5 runs sur 8 (les 4 froides et tempéré 7) ; tempéré 1337 éteinte (65 morts de soif sur ~300 jours, an 22 puis extinction à l'an 33,7).
+- **Relance tracée** (`feb21f4`) : un camp levé à 15 km jour 7 849, que la marche n'atteint pas, liait la bande (57 % des heures de marche sans bouger) ; piège de déplacement, corrigé par CAMP (`docs/domaines/humain/deplacement/RESULTATS.md`).
+- **Analyses à coût nul** : le déclin des froides vient de la mortalité (41-152 ‰), pas de la dispersion (94-100 % en clan) ; la chasse disparaît de l'alimentation sur 5 runs sur 7 ; deux compteurs de chasse ne concordent pas (non tranché).
+- **Réfuté** : prédiction 3 (gibier stable autour des humains, pentes des ans 30-50 sous ±2 %/an sur 1 run sur 7). La contre-lecture le disait non testable : le relevé suit le foyer du plus grand clan, pas le départ (correction du 2026-11-11).
+- **Ouvert** : boîte ×4 (2 seeds forêt × 15 ans, prédiction écrite, résultat non consigné) ; creux du gibier à 0,1-0,5 /km².
+
 ## RFH — la réponse fonctionnelle de l'herbivore (clos sans code le 2026-11-10 ; `chantiers/RFH.md`)
 - **Point de départ** : HIV, « Condition par troupeau » : 13-19 % des cerfs restent dans leur habitat sur
   des mailles partagées où ils ne trouvent que 60-70 % de leur ration, toute l'année.
