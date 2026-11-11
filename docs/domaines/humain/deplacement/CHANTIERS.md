@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : MAR, MAR-6b, MAR-7, MAR-5, MAR-3, D11
+Codes de ce domaine : MAR, MAR-6b, MAR-7, MAR-5, MAR-3, D11, CAMP
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-16) | Fichier |
 |---|---|---|
@@ -11,4 +11,4 @@ Codes de ce domaine : MAR, MAR-6b, MAR-7, MAR-5, MAR-3, D11
 | MAR-6b | ? lever le camp — (a), (a'), (a'') dérivent ; attend MEM (branches `exp/camp*`) | chantiers/MAR.md |
 | MAR-6d | ✔ le domaine vital, sur `main` le 2026-10-26 (désusage, 256 sources, lieu peu vécu jugé près de la moyenne, parole par union ; coût du départ réfuté) | chantiers/MAR.md |
 | CHA-5 | ◐ suivre le gibier → reformulé en faune (la bande ne vide pas son pays ; la boîte de faune autour des humains reste coincée en bas) ; reste ici : la chasse sans faim | chantiers/MAR.md ; ../../faune/chantiers/CHA-5.md |
-| (sans code) | ? relevé le 2026-11-11 par L50-H (tempéré 1337, an 22) et nommé par la relance tracée : un camp levé vers un lieu à 15 km que personne n'atteint ; la marche bloquée vers le camp n'apprend rien (`stuck_on` ne vaut que pour les sources) et le camp ne peut plus être remis en cause (`clan.camp.h ≥ evidence`) ; la bande marche sur place à 600 m de l'eau et meurt (cause enregistrée : soif) ; défaut par construction, test rouge à écrire, correction à décider | ../../faune/chantiers/L50.md (« Relance tracée ») |
+| CAMP | ✔ fait le 2026-11-11 (aparté, décision de l'utilisateur : « le camp suit la bande ») : un camp levé vers un lieu hors d'atteinte liait la bande pour toujours (L50-H, tempéré 1337 éteinte) ; lever le camp ne fait plus sauter le foyer, le camp est là où la bande dort en chemin (`0889e05`) ; tempéré 1337 : 66 humains à l'an 25 contre 6 ; levées par an hors de ±30 % sur 2 runs sur 8 ; voisin : la fréquence des levées (un camp tous les 2 à 17 jours) | chantiers/CAMP.md |
