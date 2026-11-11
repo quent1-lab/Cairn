@@ -104,6 +104,19 @@ fn main() {
     // CHA-5 : le bilan quotidien du gibier, et ce qu'en porte le pays autour
     // des humains (fourrage produit et demandé dans le périmètre de la faune).
     let mut fauna_log = std::fs::File::create(format!("{out}.faune.csv")).expect("bilan de la faune");
+    // Trace horaire de chaque humain sur une fenêtre de jours (`CAIRN_TRACE=a-b`,
+    // jours du CSV quotidien) : ce que le cerveau voit — source connue, source
+    // ouverte (non mise de côté), sources mises de côté, marche bloquée, camp.
+    // Observation seule (L50-H, extinction de tempéré 1337).
+    let trace_window: Option<(u64, u64)> = std::env::var("CAIRN_TRACE").ok().and_then(|s| {
+        let (a, b) = s.split_once('-')?;
+        Some((a.parse().ok()?, b.parse().ok()?))
+    });
+    let mut trace_log = trace_window.map(|_| {
+        let mut f = std::fs::File::create(format!("{out}.trace.csv")).expect("trace horaire");
+        writeln!(f, "tick,jour,id,age,clan,x,y,activite,tache,cible_km,soif,faim,sante,km_source_connue,km_source_ouverte,mises_de_cote,bloque_sur,km_camp,stock_clan").unwrap();
+        f
+    });
     writeln!(fauna_log, "jour,tetes,troupeaux,predateurs,meutes,croit,predation,chasse,ote,dissous,abandonnes,immigres,predateurs_immigres,mailles_perimetre,production_kg,demande_kg,satiete,tetes_4km5,tetes_10km,endormis,reveilles,tetes_dormantes,champ_cree,champ_croit").unwrap();
     let mut abandon_log = std::fs::File::create(format!("{out}.abandons.csv")).expect("journal des abandons");
     writeln!(abandon_log, "tick,ne,origine,tetes,humain_km,humain_en_clan,foyer_km").unwrap();
@@ -193,6 +206,43 @@ fn main() {
                     (c.id.0, (c.home, last))
                 })
                 .collect();
+            if let (Some((a, b)), Some(f)) = (trace_window, trace_log.as_mut())
+                && (a..=b).contains(&(day + 1))
+            {
+                let stock_of: BTreeMap<u64, f32> = sim.clans.iter().map(|c| (c.id.0, c.stock)).collect();
+                for (_, (id, pos, p, mem, demo, m, b)) in sim
+                    .agents
+                    .query::<(&AgentId, &Position, &Physiology, &cairn_sim::Memory, &Demographics, &ClanMembership, &Behavior)>()
+                    .iter()
+                {
+                    let here = (pos.x, pos.y);
+                    let km = |s: Option<(i64, i64)>| s.map_or(f64::NAN, |s| tiles_to_km((s.0 as f64 - pos.x).hypot(s.1 as f64 - pos.y)));
+                    let blocked = mem.blocked.iter().filter(|(_, until)| tick < *until).count();
+                    let clan = m.0.map(|c| c.0);
+                    let camp_km = clan.and_then(|c| camp_of.get(&c)).map_or(f64::NAN, |(h, _)| tiles_to_km((h.0 - pos.x).hypot(h.1 - pos.y)));
+                    let stock = clan.and_then(|c| stock_of.get(&c)).copied().unwrap_or(f32::NAN);
+                    writeln!(
+                        f,
+                        "{tick},{},{},{:.2},{},{:.0},{:.0},{:?},{},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{blocked},{},{camp_km:.2},{stock:.2}",
+                        day + 1,
+                        id.0,
+                        demo.age_years(tick),
+                        clan.map_or("-".to_string(), |c| c.to_string()),
+                        pos.x,
+                        pos.y,
+                        b.activity,
+                        b.task.map_or("-".to_string(), |t| format!("{:?}", t.kind)),
+                        km(b.task.map(|t| t.target)),
+                        p.thirst,
+                        p.hunger,
+                        p.health,
+                        km(mem.nearest_known_spring(here)),
+                        km(mem.nearest_open_spring(here, tick)),
+                        b.stuck_on.map_or(f64::NAN, |s| km(Some(s))),
+                    )
+                    .unwrap();
+                }
+            }
             type View = (u64, (f64, f64), Option<(i64, i64)>, f64, Option<u64>, Activity, String);
             let views: Vec<View> = sim
                 .agents
