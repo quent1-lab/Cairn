@@ -622,7 +622,9 @@ fn build_candidates(
     if let Some(clan_id) = clan
         && let Some(view) = clan_views.get(&clan_id)
     {
-        let d = (pos.x - view.home.0).hypot(pos.y - view.home.1);
+        // En chemin vers un nouveau camp, on rejoint le lieu choisi.
+        let goal = view.heading.unwrap_or(view.home);
+        let d = (pos.x - goal.0).hypot(pos.y - goal.1);
         // Deux raisons de rentrer, et la seconde manquait.
         //
         // 1. On s'est trop éloigné des siens (la distance au foyer).
@@ -641,7 +643,7 @@ fn build_candidates(
         if d > RESIDENCE_RADIUS_TILES || intruding {
             let far = ((d / RESIDENCE_RADIUS_TILES) as f32 - 1.0).clamp(0.0, 1.0);
             let score = far.max(if intruding { INTRUSION_URGENCY } else { 0.0 }).max(0.3);
-            let target = (view.home.0.floor() as i64, view.home.1.floor() as i64);
+            let target = (goal.0.floor() as i64, goal.1.floor() as i64);
             candidates.push((TaskKind::ReturnToClan, target, score));
         }
     }

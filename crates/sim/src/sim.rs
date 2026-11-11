@@ -993,7 +993,7 @@ impl Sim {
         let clan_views: BTreeMap<ClanId, ClanView> = self
             .clans
             .iter()
-            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len() }))
+            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len(), heading: c.camp.heading.map(|h| h.0) }))
             .collect();
         // On extrait les composants de l'agent (copies, plus un clone de la
         // mémoire) pour relâcher l'emprunt de `self.agents` avant d'appeler
@@ -1096,7 +1096,7 @@ impl Sim {
         let clan_views: BTreeMap<ClanId, ClanView> = self
             .clans
             .iter()
-            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len() }))
+            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len(), heading: c.camp.heading.map(|h| h.0) }))
             .collect();
 
         // L'id de l'agriculture, résolu une seule fois : sert à déballer un
@@ -2674,10 +2674,11 @@ mod tests {
                 chief: ids[0],
                 desired: None,
                 rivalry: 0.0,
-                camp: social::CampLedger { h: 8.0, net: 8.0 * rate, net_hunt: 0.0 },
+                camp: social::CampLedger { h: 8.0, net: 8.0 * rate, net_hunt: 0.0, heading: None },
             });
             crate::camp::daily(&mut sim);
-            (camp, sim.clans[0].home)
+            // Le camp levé : le lieu vers lequel la bande se met en marche.
+            (camp, sim.clans[0].camp.heading.map_or(sim.clans[0].home, |h| h.0))
         };
         let (avant, apres) = foyer_apres(true);
         let parti = cairn_core::tiles_to_km((apres.0 - avant.0).hypot(apres.1 - avant.1));
@@ -2827,6 +2828,69 @@ mod tests {
             crate::camp::daily(&mut sim);
         }
         assert_eq!(sim.clans[0].home, new_camp, "deux jours de marche ne jugent pas le camp où l'on va");
+    }
+
+    /// L50-H (tempéré 1337, an 22) : un camp levé vers un lieu que la marche
+    /// n'atteint pas — un détour par l'eau au-delà de la portée de l'A* — ne
+    /// doit pas lier la bande pour toujours. Le cas réel : la bande à
+    /// (723 115 ; 937 397), le camp levé à 15 km, en (718 597 ; 943 305), seed
+    /// 1337. La grandeur : la distance entre la bande et son camp après dix
+    /// jours (sous le témoin, ~15 km, et les adultes marchent sur place).
+    #[test]
+    fn un_camp_hors_d_atteinte_ne_lie_pas_la_bande() {
+        let mut sim = Sim::new(WorldSeed(1337), 2048);
+        sim.allow_fauna_immigration = false;
+        sim.allow_wildfires = false;
+        let band = (723_115i64, 937_397i64);
+        let (mut placed, mut k) = (0, 0i64);
+        while placed < 8 && k < 10_000 {
+            let (x, y) = (band.0 + (k % 20) * 6 - 60, band.1 + (k / 20) * 6 - 60);
+            k += 1;
+            if sim.world.tile(x, y).is_walkable() {
+                sim.spawn_agent(x as f64 + 0.5, y as f64 + 0.5);
+                placed += 1;
+            }
+        }
+        let ids: Vec<AgentId> = sim.agents.query::<&AgentId>().iter().map(|(_, a)| *a).collect();
+        for (_, membership) in sim.agents.query_mut::<&mut ClanMembership>() {
+            membership.0 = Some(social::ClanId(1));
+        }
+        // Une bande soudée : chacun lié à chacun, pour que la détection
+        // quotidienne des clans la reconnaisse.
+        for a in &ids {
+            for b in &ids {
+                if a.0 < b.0 {
+                    sim.social.bonds.insert((a.0, b.0), 1.0);
+                }
+            }
+        }
+        sim.clans.push(Clan {
+            id: social::ClanId(1),
+            founded_tick: 0,
+            members: ids.iter().copied().collect(),
+            home: (band.0 as f64 + 0.5, band.1 as f64 + 0.5),
+            stock: 0.0,
+            chief: ids[0],
+            desired: None,
+            rivalry: 0.0,
+            camp: Default::default(),
+        });
+        crate::camp::lift(&mut sim.clans[0], (718_597.5, 943_305.5));
+        for _ in 0..10 * cairn_core::TICKS_PER_DAY {
+            sim.step();
+        }
+        let home = sim.clans.iter().find(|c| c.id == social::ClanId(1)).map(|c| c.home).expect("le clan vit");
+        let mut d: Vec<f64> = sim
+            .agents
+            .query::<(&Position, &ClanMembership)>()
+            .iter()
+            .filter(|(_, (_, m))| m.0 == Some(social::ClanId(1)))
+            .map(|(_, (p, _))| cairn_core::tiles_to_km((p.x - home.0).hypot(p.y - home.1)))
+            .collect();
+        assert!(!d.is_empty(), "la bande est morte en dix jours");
+        d.sort_by(f64::total_cmp);
+        let median = d[d.len() / 2];
+        assert!(median <= 4.5, "dix jours après la levée, la bande est à {median:.1} km de son camp");
     }
 
     /// MAR-6b : le foyer d'un clan est son camp ; il ne suit pas le centroïde

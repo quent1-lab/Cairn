@@ -22,7 +22,10 @@
 //!
 //! Le foyer (`Clan::home`) est ce camp : la délibération du lendemain y ramène
 //! les membres (`ReturnToClan`, dormir au camp) et c'est de là que partent les
-//! sorties. La bande se déplace en y allant.
+//! sorties. Lever le camp ne fait pas sauter le foyer : la bande marche vers le
+//! lieu choisi, et chaque nuit du trajet le camp est là où elle dort ; il
+//! devient le lieu choisi quand elle y arrive, ou reste là où elle est si la
+//! marche ne la rapproche plus (L50-H).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -120,6 +123,8 @@ struct BandDay {
     day_net_hunt: f32,
     habit_net_hunt: f32,
     springs: BTreeSet<(i64, i64)>,
+    /// Où dorment ses adultes cette nuit (pour poser le camp en chemin).
+    sleeping: Vec<(f64, f64)>,
     /// Le gibier vu récemment, par maille de 2 km : un troupeau vu par dix
     /// adultes reste un troupeau.
     game: BTreeSet<(i64, i64)>,
@@ -200,6 +205,7 @@ pub(crate) fn daily(sim: &mut Sim) {
         let band = bands.entry(clan.0).or_default();
         let (hh, hn) = yields.habit_per_day();
         band.adults += 1;
+        band.sleeping.push((pos.x, pos.y));
         // Le jour ne compte pour le camp que si l'on y est : le jour de marche
         // vers un nouveau camp pèse dans l'habitude (trajets compris), pas
         // dans ce que rend le lieu où l'on arrive.
@@ -240,6 +246,10 @@ pub(crate) fn daily(sim: &mut Sim) {
     let mut clans = std::mem::take(&mut sim.clans);
     for clan in &mut clans {
         let Some(band) = bands.get(&clan.id.0) else { continue };
+        if clan.camp.heading.is_some() {
+            settle_on_the_way(clan, &band.sleeping);
+            continue;
+        }
         // Par jour d'adulte, et non par heure de travail : la valeur marginale
         // juge contre la moyenne **trajets compris** (Charnov) — un jour de
         // marche vers un nouveau camp ne rapporte rien, et il compte dans
@@ -280,12 +290,47 @@ pub(crate) fn daily(sim: &mut Sim) {
             let since = sim.camp_moves.iter().rev().find(|m| m.clan == clan.id.0).map_or(clan.founded_tick, |m| m.tick);
             choice.days_at_camp = tick.saturating_sub(since) as f64 / TICKS_PER_DAY as f64;
             sim.camp_moves.push(choice);
-            clan.home = dest;
-            clan.camp = Default::default();
+            lift(clan, dest);
         }
         sim.camp_nights.push(CampNight { moved, ..night });
     }
     sim.clans = clans;
+}
+
+/// Lever le camp vers `dest` : la bande se met en marche vers le lieu choisi ;
+/// le registre du camp repart de zéro. Le foyer ne saute pas : chaque nuit
+/// du trajet, le camp est là où la bande dort ([`settle_on_the_way`]).
+pub(crate) fn lift(clan: &mut crate::social::Clan, dest: (f64, f64)) {
+    let left = (dest.0 - clan.home.0).hypot(dest.1 - clan.home.1);
+    clan.camp = crate::social::CampLedger { heading: Some((dest, left)), ..Default::default() };
+}
+
+/// Une nuit de la bande en chemin : le camp est posé là où elle dort (la
+/// médiane des positions de ses adultes). Arrivée à moins du rayon de
+/// résidence du lieu choisi, elle y pose son camp ; si la journée de marche
+/// ne l'en a pas rapprochée, elle s'installe là où elle est (L50-H : un lieu
+/// que la marche n'atteint pas ne lie pas la bande pour toujours).
+fn settle_on_the_way(clan: &mut crate::social::Clan, sleeping: &[(f64, f64)]) {
+    let Some((dest, before)) = clan.camp.heading else { return };
+    if sleeping.is_empty() {
+        return;
+    }
+    let mut xs: Vec<f64> = sleeping.iter().map(|p| p.0).collect();
+    let mut ys: Vec<f64> = sleeping.iter().map(|p| p.1).collect();
+    xs.sort_by(f64::total_cmp);
+    ys.sort_by(f64::total_cmp);
+    let here = (xs[xs.len() / 2], ys[ys.len() / 2]);
+    let left = (dest.0 - here.0).hypot(dest.1 - here.1);
+    if left <= RESIDENCE_RADIUS_TILES {
+        clan.home = dest;
+        clan.camp = Default::default();
+    } else if left < before {
+        clan.home = here;
+        clan.camp.heading = Some((dest, left));
+    } else {
+        clan.home = here;
+        clan.camp = Default::default();
+    }
 }
 
 /// MAR-6d, observation seule : ce que la bande aurait décidé cette nuit sous

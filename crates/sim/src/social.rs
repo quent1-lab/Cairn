@@ -566,6 +566,11 @@ pub struct CampLedger {
     /// La part de `net` venue de la chasse (relevé pour les bancs : ce qui
     /// déclenche une levée).
     pub net_hunt: f32,
+    /// La bande en chemin (`crate::camp`) : le lieu choisi en levant le camp,
+    /// et la distance qui l'en séparait la nuit d'avant. Tant qu'elle marche,
+    /// le camp est là où elle dort ; il devient le lieu choisi quand elle y
+    /// arrive.
+    pub heading: Option<((f64, f64), f64)>,
 }
 
 /// Instantané minimal d'un clan pour la délibération (`brain::decide`) : ce
@@ -581,6 +586,9 @@ pub struct ClanView {
     /// un peuple nombreux revendique plus loin, sans qu'aucun seuil de taille
     /// ne soit lu (même arithmétique que `territory_strength`).
     pub members: usize,
+    /// Le lieu vers lequel la bande marche, si elle a levé le camp : c'est
+    /// lui que vise le retour au clan (`brain::decide`).
+    pub heading: Option<(f64, f64)>,
 }
 
 /// Le clan d'appartenance d'un agent, `None` s'il n'en a pas. Composant à
@@ -2113,6 +2121,7 @@ mod tests {
                         stock: c.stock,
                         desired: None,
                         members: c.members.len(),
+                        heading: None,
                     },
                 )
             })
