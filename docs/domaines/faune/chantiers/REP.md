@@ -142,3 +142,25 @@ bouts sur 3 seeds sur 4 ; elle se dit « contre » si elle monte d'au moins 30 %
 entre les deux, « sans effet lisible ». Dans les trois cas le mécanisme reste (porte passée) ; seul le
 sens de la suite change (« contre » ou « sans effet » : la courbe de conception ou les réserves des faons
 redeviennent candidates).
+
+## Pré-mortem (contradicteur, 2026-11-13) et réponses
+
+1. **Le faon est compté deux fois — accepté, et il renverse la porte.** Le faon est une tête entière dès
+   sa naissance : il broute sa ration (`GRAZE_PER_HEAD × effectif`) et paie l'entretien `m`. La paire mère
+   + faon coûte déjà **2 m** au troupeau ; la source donne 45-70 MJ pour la paire contre ~25 pour la biche
+   seule, soit **1,8 à 2,8** fois. **Le statu quo est dans la fourchette** : la condition 3 de la porte
+   tombe, REP-1 tel qu'écrit ajouterait 2,5 à 3 m. Le coût de la paire existe ; ce que le modèle n'a pas,
+   c'est **qui le paie** : le faon mange au troupeau, la mère ne puise pas dans ses réserves.
+2. **Coût brut contre statu quo net — accepté.** Sans ingestion des allaitantes, la fourchette nette n'est
+   pas connue ; sans objet après le point 1.
+3. **Le troupeau moyen dilue le mécanisme — accepté, c'est le fond.** Avec une condition unique par
+   troupeau, que la mère paie par son lait ou que le faon broute, la dépense tombe sur la même réserve
+   moyenne : les deux écritures sont presque équivalentes. Le « elle se refait » de Rùm repose sur
+   l'**hétérogénéité** entre biches suitées et biches sans faon, que le troupeau moyen ne peut pas porter.
+4. à 8. **Acceptés** (bouts qui mesurent deux mécanismes, 4/4 et dispersion du témoin, loups compensateurs,
+   test à ration pleine, témoin des ans 11-20) ; sans objet tant que le mécanisme n'est pas reposé.
+
+**Verdict.** REP-1 tel qu'écrit ne passe plus la porte (statu quo dans la fourchette, une fois le faon
+compté). Le mécanisme manquant est structurel : **deux réserves par troupeau**, celle des mères suitées et
+celle des autres (axe du contradicteur), pour que la conception et la faim d'hiver distinguent les biches
+qui ont allaité. Décision de l'utilisateur à prendre. Aucun code touché.
