@@ -512,3 +512,27 @@ fenêtre rut → mise bas (témoin : 1, 32, 10, 10 points pour 1337, 2024, 42, 7
 
 La densité se refait sur la nourriture libérée : à l'équilibre, la satiété revient vers celle du témoin,
 et l'effet par tête (S3, S4) peut être faible ; S2 est alors la grandeur principale.
+
+## Pré-mortem de REP-3 (contradicteur, 2026-11-13) et réponses
+
+1. **La fourchette varie la masse et fige l'échelle** — accepté : un jeune mange ~1,4 fois plus par
+   kg^0,75 qu'un adulte (83,5 contre 59 g MS/kg^0,75/j l'hiver, Webster 2000 et Freudenberger 1994 ;
+   deux sources, granulés contre luzerne, à confirmer). **Bouts révisés** : petit faon 6,5 kg, 0,26 kg/j,
+   échelle 1,0 → ration d'hiver 0,41 ; grand faon 8,9 kg, 0,37 kg/j, échelle 1,4 → 0,74 (au plus 1).
+   Milieu sur `main` : 7,7 kg, 0,31 kg/j, échelle 1,2.
+2. **S3 sans mécanisme** (une seule part par maille) — accepté : S3 prédit à 0 ± 3 points en valeur
+   absolue ; S2 reste la grandeur principale.
+3. **S2 se juge l'hiver** — accepté, recalculé sur REP-2 bas : la part de faons l'hiver est de 0,20-0,22
+   (4 seeds) ; la demande d'hiver baisse de 0,21 × (1 − 0,41) ≈ **12 %** (petit) et 0,21 × (1 − 0,74) ≈
+   **5,5 %** (grand). **S2 révisé** : densité +5 à +20 % (petit, 4/4 en hausse), 0 à +10 % (grand) ;
+   réfuté par une baisse sur 4/4 au petit bout.
+4. **`sq_demand` compte têtes × ration** — accepté : colonne laissée telle quelle (comparable au
+   témoin), une colonne `sq_load_eff` ajoutée en fin de ligne.
+5. **Horloge du faon** — accepté : âge borné au sevrage (`u32::MAX` couvert par un test) ; la mise bas
+   étalée sur 30 j vieillit les faons de ~15 j au début (plus de demande, un seul sens) et la fusion prend
+   la plus jeune horloge : limites écrites.
+6. **La marche des subadultes** (0,41-0,74 → 1 à la mise bas) — accepté : écrit comme le bout « statu
+   quo » de ce choix ; S1 relevé sur l'année (colonne `sq_load_eff`).
+- Axes notés : une faim du faon qui lit la réserve de sa mère et le lait (aujourd'hui `young_starved` lit
+  la réserve des autres) ; une scène à stock non épuisé comme témoin négatif ; un lait qui suit la taille
+  du faon.
