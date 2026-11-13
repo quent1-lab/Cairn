@@ -164,3 +164,76 @@ redeviennent candidates).
 compté). Le mécanisme manquant est structurel : **deux réserves par troupeau**, celle des mères suitées et
 celle des autres (axe du contradicteur), pour que la conception et la faim d'hiver distinguent les biches
 qui ont allaité. Décision de l'utilisateur à prendre. Aucun code touché.
+
+## Décision de l'utilisateur (2026-11-13) : deux réserves par troupeau (REP-2)
+
+## REP-2 — les mères suitées ont leurs réserves
+
+**Référence.** Froy et al. 2016 (Rùm, 636 biches, 43 ans, `SOURCES.md`) : élever un faon jusqu'en
+octobre coûte **−36,7 % de fécondité** l'année suivante et **−6,5 % de survie d'hiver**. Ces deux
+chiffres **valident** (règle 10) ; ils n'entrent pas dans le modèle.
+
+**Porte, type B.** (1) Réel et mesuré à Rùm (Froy) ; absent par construction : une réserve par troupeau,
+toutes les biches identiques. (2) L'entrée est la **dépense de lait**, sourcée en fourchette (ci-dessous).
+(3) Statu quo : aucune différence entre biches suitées et non suitées, hors de Froy ; toute valeur de
+la fourchette crée la différence. **Passe**, sous réserve du pré-mortem.
+
+**Le mécanisme.**
+- Deux réserves : `condition` (adultes sans faon, subadultes) et `nursing_condition` (mères suitées et
+  leurs faons). `mothers` : nombre de mères suitées.
+- À la mise bas, tout le troupeau se fond en une réserve (moyenne pondérée), puis les mères (autant que
+  de petits à naître, au plus les adultes) en sortent avec la même valeur.
+- Entretien de la réserve des mères, par tête (mère ou faon) : `m · (1 + L(t) · faons / (mères + faons))`.
+  Le faon reste une tête qui broute sa ration (statu quo) ; la mère paie en plus le lait. Une mère dont
+  le faon meurt cesse de payer (« elle se refait »), mais garde sa réserve jusqu'à la mise bas suivante :
+  c'est ce qui porte l'effet jusqu'au rut et à l'hiver.
+- Au rut : conceptions `mères · 0,45 · c_mères + (adultes − mères) · 0,45 · c_autres` ; maturation des
+  subadultes sur `c_autres`. Faim : mères et faons sur `c_mères` (seuils 0,2 et 0,5), les autres sur
+  `c_autres`.
+- Scission : la fille reçoit la moitié des mères et les deux réserves ; fusion : moyennes pondérées.
+- Cerf seul (`Species::lactation`), comme `appetite_drop`.
+
+**L(t), la dépense de lait en part de l'entretien de la biche.** Lait au pic (jours 0-35) 1,5-2,2 kg/j
+(Loudon 1984 ; 2-2,5 L/j, AgResearch), 0,5-1 kg/j au sevrage ; énergie du lait tirée de sa composition
+(Arman 1974 : 8,5-13,1 % de lipides, 21-27 % de MS), **5,8-7,8 MJ/kg** (coefficients standard
+39,3 / 24,5 / 16,5 kJ/g pour lipides, protéines, lactose ; protéines et lactose non sourcés pour la biche :
+7-8 % et 4-5 %, choix) ; rendement de l'EM en lait **0,6-0,7** (valeur des ruminants, à sourcer) ;
+entretien d'une biche de 120 kg 24,7 MJ EM/j (DEER NZ). D'où `L` au pic = lait × énergie / rendement /
+entretien, puis décroissance linéaire jusqu'au sevrage `T` :
+
+| bout | L au pic | L au sevrage | T | intégrale (m · jours) |
+|---|---|---|---|---|
+| bas | 0,50 (1,5 kg, 5,8 MJ, 0,7) | 0,17 (0,5 kg) | 116 j | ≈ 38 |
+| haut | 1,16 (2,2 kg, 7,8 MJ, 0,6) | 0,53 (1 kg) | 190 j | ≈ 160 |
+
+Contrôle de cohérence (pas une entrée) : la paire mère + faon coûte en moyenne 2,2 à 2,4 m dans le modèle
+au pic, contre 1,8-2,8 fois l'entretien de la biche (DEER NZ) : dedans.
+
+**Choix non sourcés** : ingestion de la mère inchangée (la biche réelle mange plus : bout fort de l'effet) ;
+le faon broute sa ration entière dès sa naissance (statu quo, limite écrite) ; la gestation reste gratuite ;
+la fonte de toutes les réserves à la mise bas.
+
+**Observation d'abord** (commit d'observation seule, témoin reproduit au bit près) : par bout, au rut
+`c_mères` et `c_autres`, au 1er décembre et au minimum d'hiver idem ; conceptions par mère et par non-mère
+(le rapport est le chiffre de Froy) ; faim des mères et des autres adultes en hiver ; mortalité totale des
+adultes par cause (faim, fond, loups) ; faim des faons d'été et d'hiver séparée.
+
+**Régime du banc.** Celui de L50, forêt × 42, 7, 1337, 2024, boîte, avec loups, j135, **20 ans** ; témoin
+= la même série au code de `main` (rejouée : les colonnes nouvelles n'existent pas dans L50) ; jugé sur les
+ans 11-20, médianes annuelles par run, **4/4 dans le même sens** (règle 7), et contre la dispersion
+interannuelle du témoin, relevée avant de fixer les seuils.
+
+**Prédictions** (écrites avant ; à resserrer sur le témoin des ans 11-20) :
+
+| grandeur, ans 11-20 | bas | haut | réfuterait |
+|---|---|---|---|
+| Q1 `c_mères` − `c_autres` au rut | −0,03 à −0,10 | −0,10 à −0,30 | écart < 0,02 au bout haut |
+| Q2 conceptions par mère ÷ par non-mère (Froy : 0,63) | 0,90-0,97 | 0,65-0,90 | ≥ 0,98 au bout haut |
+| Q3 faim d'hiver des mères ÷ des autres adultes | > 1 | > 1 | < 1 sur 4/4 |
+| Q4 faim des adultes, tous (témoin L50 ans 30-48 : 7,9-12,5 %/an) | sens non prédit | sens non prédit | — |
+| Q5 densité médiane du carré | 0 à −15 % | −5 à −30 % | extinction, ou hausse 4/4 |
+
+Q4 garde son seuil écrit : « vers Rùm » si la faim des adultes baisse d'au moins 30 % aux deux bouts sur
+4/4, « contre » si elle monte d'autant, sinon « sans effet lisible » ; jugée aussi sur la mortalité totale
+des adultes et les prises de loups (une baisse de la faim compensée par les loups n'est pas Rùm).
+Le mécanisme reste dans tous les cas (porte), sauf extinction.

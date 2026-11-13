@@ -335,3 +335,15 @@ Tout est de **seconde main** (extraits), sauf mention contraire.
 - Gestation, dernier tiers : +1,7 à 5,0 MJ EM/j · biches, Nouvelle-Zélande (Adam et al. 1988b) · [Lincoln](https://researcharchive.lincoln.ac.nz/server/api/core/bitstreams/9e5ac759-8f5f-4c8b-b04e-46470489794c/content) (extrait)
 - Rùm : coût de la gestation faible devant celui de la lactation (survie et reproduction suivantes) · Clutton-Brock, Albon & Guinness 1989, Nature 337:260 (résumé en extrait)
 - Non trouvé : courbe par semaine ; ingestion allaitante contre non allaitante ; poids d'automne, gestation et mortalité d'hiver des « milk » et « yeld hinds » ; sevrage des biches sauvages.
+
+## Biches allaitantes : ingestion, lait, réserves, Rùm (REP-2, 2026-11-13, `sourceur` ; seconde main sauf mention)
+
+- **Rùm, 43 ans, 636 biches** : avoir élevé un faon jusqu'au 1er octobre réduit la fécondité de l'année suivante de **36,7 %** et la survie d'hiver de **6,5 %** ; 80 % des morts d'hiver de février à avril ; plus de 85 % des morts de faons d'été dans les 2 semaines · Froy et al. 2016, Biol. Lett. · [PMC5046923](https://pmc.ncbi.nlm.nih.gov/articles/PMC5046923) (lu, résumé de la page)
+- Lait : 2-2,5 L/j en début de lactation, 0,5-1 L/j près du sevrage · AgResearch NZ · [ruraldelivery](https://ruraldelivery.net.nz/posts/AgResearch-Deer-Growth-Study-2017-04-09-21-40-47Z) (extrait)
+- Lait bu par des faons au biberon : 359 g MS/j (cerf élaphe), 312 (sambar) · J. Agric. Sci. · [Cambridge](https://www.cambridge.org/core/journals/journal-of-agricultural-science/article/abs/growth-milk-intake-and-behaviour-of-artificially-reared-sambar-deer-cervus-unicolorand-red-deercervus-elaphus-fawns/75581C4896FFCFBA7F79ADB13C3D0162) (extrait)
+- Croissance des faons 257-369 g/j selon la pâture de la mère · Loudon, Darroch & Milne 1984 (résumé lu)
+- Ingestion volontaire des biches (lactation non distinguée) : 60-70 g MS/kg^0,75/j fin mars, pic 92 en plein été, ~50 en hiver ; pic de lait et pic d'ingestion vers 30 j après la mise bas · Proc. Nutr. Soc. · [Cambridge](https://www.cambridge.org/core/journals/proceedings-of-the-nutrition-society/article/photoperiod-and-the-regulation-of-annual-and-circannual-cycles-of-food-intake/5B28C065F7DD41DE8FF4ABA68E657AB7) (extrait)
+- Biches ibériques captives : −4,4 % de poids pendant la lactation (groupe non précisé) ; restreintes à 50-60 % des besoins, plus de perte et moins de lait · Wildl. Biol. 9, 2003 (seconde main)
+- Sevrage précoce (NZ) : état corporel +0,3 à +0,5 point en mai-juin, conception avancée de 7 à 12 j · Pollard, Asher & Littlejohn 2002, Anim. Sci. 74:111 (résumé lu)
+- Poids d'automne allaitantes contre non allaitantes : 53,7 contre 62,5 kg sans ingesta, graisse 10,8 contre 14,5 kg (source non identifiée) ; Pologne : 72,2 contre 69,9 kg, non significatif (Acta Theriol., extrait) — contradictoires
+- Non trouvé : ingestion allaitante contre non allaitante ; herbe broutée par le faon selon l'âge ; poids de naissance ; taux de gestation des deux catégories ; Loudon & Kay 1984 non lu.
