@@ -341,7 +341,8 @@ Faons par mère au rut : 0,98-1,02 (bas), 1,00-1,19 (haut : des mères mortes la
   forte que prévu** (prévu −0,03 à −0,10 et −0,10 à −0,30). Le calcul d'avant le banc sous-estimait la
   part des troupeaux sous 90 % de leur ration.
 - **Q2** (conceptions mère ÷ autre ; Froy 0,63) : bas 0,67-0,88, haut 0,50-0,74 : **Froy est entre les
-  deux bouts** sur 4/4. Le canal de la conception est juste en ordre de grandeur.
+  deux bouts** sur 2/4 seulement (2024 et 42 ; sur 1337 et 7, les deux bouts sont au-dessus). Corrigé à la
+  contre-lecture : Q2 redit Q1 (conception linéaire en réserves), il ne valide rien d'indépendant.
 - **Q3** (faim d'hiver des mères ÷ des autres) : > 1 sur 4/4 aux deux bouts — tenue. Mais la **grandeur**
   est fausse : Froy donne 6,5 points de survie d'hiver en moins pour les mères ; le modèle en donne 1,7 à
   37 points au bout bas, 10 à 100 au bout haut. **Les mères meurent là où les biches de Rùm survivent.**
@@ -365,3 +366,41 @@ indépendant des réserves de la mère (axe 1 du second pré-mortem), choix écr
 - Les faons orphelins vivent sans mère sur la réserve des autres : sans effet ici, à regarder si la mort des
   mères reste forte.
 - La taïga (renne sans lactation) et les humains ne sont pas passés.
+
+## Contre-lecture de REP-2 (contradicteur, 2026-11-13) et réponses
+
+1. **« Froy entre les bouts sur 4/4 » est faux** — accepté : 2/4 ; Q2 se confond avec Q1 (corrigé
+   ci-dessus). La conception ne se dira juste qu'une fois la mort des mères corrigée.
+2. **D'autres explications de la mort des mères** :
+   - (a) **ration identique, surplus perdu** — accepté, et c'est la plus forte. Sur 2024 haut, jour 5 500 :
+     satiété 0,71 (> m = 0,59), autres à 0,997 (plafond), mères à 0,64. Le troupeau trouve plus que son
+     entretien ; les pleines n'en font rien, les mères se vident. Le choix « ingestion inchangée » (la biche
+     qui allaite ne mange pas plus) en est la cause autant que le lait.
+   - (b) **réserve commune sous un seuil** — accepté comme biais nommé, non mesuré : toutes les mères d'un
+     troupeau franchissent 0,2 ensemble.
+   - (c) **indicateur à 104 %** — accepté ; recalculé par cohorte, comme Froy (`cohorte.py`, rut → mise bas
+     suivante ; mères : toutes causes ; autres : faim seule) :
+
+     | run | bas : survie des mères / faim des autres | haut |
+     |---|---|---|
+     | 1337 | 0,86 / 7 % | 0,82 / 7 % |
+     | 2024 | 0,62 / 4 % | 0,32 / 1 % |
+     | 42 | 0,84 / 1 % | 0,58 / 1 % |
+     | 7 | 0,77 / 10 % | 0,44 / 0 % |
+
+     Écart de survie mères − autres (Froy : −6,5 points) : bas −7 à −34, haut −11 à −67. Le constat tient,
+     la grandeur est moindre que « 104 % ».
+   - (d) **sevrage tardif du bout haut** — accepté : son lait couvre la fenêtre où meurent les mères.
+   - (e) **lait plus grand que la réserve** — accepté : 131 m·j au bout haut contre 85 de réserve.
+3. **Fonte à la mise bas** — vérifié : pas de cliquet, la nouvelle cohorte repart à ~0,96.
+4. **Garder sur `main`** : les deux réserves, l'observation et le bout bas (plus proche de Froy que le
+   statu quo sur 3/4 pour la survie, 4/4 pour la conception) ; le bout haut reste sur sa branche. Le bas
+   est un bout, pas une valeur choisie. 2024, le run le plus dense, est l'exception (−34 points).
+5. **La suite** — accepté : un lait qui baisse avec les réserves de la mère, sans que personne ne paie,
+   rendrait la lactation gratuite dans les troupeaux maigres (faciliter, règle 10). Le faon doit payer :
+   sa survie suit le lait reçu. Et l'ingestion de la mère (2a) est à sourcer avant. Prédictions à écrire
+   alors : écart de survie à Froy sous 15 points sur 4/4 ; survie des faons en baisse dans les troupeaux
+   sous 0,9 de satiété ; réfuté si la survie des faons ne baisse pas.
+6. **Régime** — accepté (règle 2) : la satiété du carré est de 0,71-0,80 toute l'année ; tout le carré vit
+   sous 0,9, pas 13-19 % des cerfs. Le pari « les mères bien nourries ne perdent rien » visait un régime que
+   le banc n'avait pas.
