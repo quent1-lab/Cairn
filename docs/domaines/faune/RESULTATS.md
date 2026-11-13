@@ -14,6 +14,10 @@ annulées — à ne pas retenter sans raison nouvelle.
   massives là où il est riche), le loup suit sans réguler.
 - **Ouvert** : densité de loups (boîte fermée sans dispersion, ou territoire non défendu) ; niveau du gibier
   à rejuger avec humains, HIV et les années qui varient.
+- **Faim de fin d'hiver** : le gibier est tenu par une faim de fin d'hiver (15-20 % des adultes par an), pas par la reproduction comme à Rùm (clôture, `chantiers/L50.md`).
+- **Boîte ×4** (2026-11-13 ; Pi, 15 ans, forêt 42 et 7, `out/l50/box4/`, binaire `out/bin/l50/`) : loups par km² aux ans 11-15, 0,056 sur les deux seeds contre 0,114 (forêt 42, −51 %) et 0,081 (forêt 7, −31 %) dans la boîte de 1 024 km² ; le verdict « la boîte » (seuil écrit avant : −30 %) tient sur forêt 42 sans doute, sur forêt 7 par la règle seulement (−22 % à −42 % selon l'année). Isle Royale : 0,055 /km² (`SOURCES.md`). Le gibier du carré baisse aussi (18,4 contre 25,4 ; 39,1 contre 58,2) : non expliqué.
+- **Limites** : 15 ans ; ×16 non mesuré ; taïga non passée en ×4.
+- **Clos** le 2026-11-13. Pistes laissées : reproduction du cerf selon sa condition (REP, à passer par la porte), nombre de meutes qui ne suit pas la proie, deux compteurs de chasse de L50-H qui ne concordent pas, chasse absente de l'alimentation (voisin : « la chasse sans faim »).
 
 ## L50-H — 50 ans avec humains (mesuré le 2026-11-11 ; `chantiers/L50.md`)
 - **Régime** : `longue` 50 ans, tempéré et froid × seeds 42, 7, 1337, 2024, départ j135, Pi, `out/bin/l50h/` = code de `bcb8ca5`.
@@ -23,6 +27,14 @@ annulées — à ne pas retenter sans raison nouvelle.
 - **Analyses à coût nul** : le déclin des froides vient de la mortalité (41-152 ‰), pas de la dispersion (94-100 % en clan) ; la chasse disparaît de l'alimentation sur 5 runs sur 7 ; deux compteurs de chasse ne concordent pas (non tranché).
 - **Réfuté** : prédiction 3 (gibier stable autour des humains, pentes des ans 30-50 sous ±2 %/an sur 1 run sur 7). La contre-lecture le disait non testable : le relevé suit le foyer du plus grand clan, pas le départ (correction du 2026-11-11).
 - **Ouvert** : boîte ×4 (2 seeds forêt × 15 ans, prédiction écrite, résultat non consigné) ; creux du gibier à 0,1-0,5 /km².
+
+## HIV — l'hiver qui ne coûte rien (clos sans entretien saisonnier le 2026-11-13 ; `chantiers/HIV.md`)
+- **Écart de départ** : bilan d'hiver du modèle +41 % de la ration, hors de la fourchette sourcée −20 à +25 % ; chantier de type B (règle 11 révisée).
+- **Acquis dans le code** : le bilan d'énergie (HIV-1a, `1814e46`, `9058806`, mesuré `f334513` : pas d'hiver aux deux bouts de m ; m = 0,59 non choisi, non sourcé pour l'adulte) et l'appétit d'hiver du cerf (HIV-1b, `732f011`, banc `6166a0d`, contre-lecture `469c31a` : a = 0,34, Freudenberger 1994). Un hiver n'existe que si a + m > 1 ; au coin (0,50 ; 0,71), a + m = 1,21, 10-32 % des cerfs passent sous 0,5 de réserves en fin d'hiver et au printemps.
+- **Résultat** : le cerf adulte à volonté n'a pas d'hiver à a = 0,34 et m = 0,59 (a + m = 0,93 < 1).
+- **Condition par troupeau** (`86262de`, `e510b1d`, Pi, 4 ans) : l'usure vient de cerfs (13-19 %) restés sur des mailles partagées à 60-70 % de leur ration toute l'année, pas du facteur d'habitat (98-99 % du temps dans l'habitat) ; l'attribution du débat est réfutée.
+- **Entretien saisonnier refusé à la porte** (2026-11-13) : fourchette de l'entretien d'hiver −35 % à +50 % de l'été (`SOURCES.md`, « Thermorégulation et entretien saisonnier du cerf ») ; le statu quo (0 %) est dedans ; bout bas : aucun hiver ; bout haut (m d'hiver 0,89, a + m = 1,23) : au-delà du coin mesuré. Signes contraires aux deux bouts : la condition 2 ne peut pas être remplie. Calcul seul, pas de banc.
+- **Ouvert** : l'écart avec Turbill (biches à volonté qui perdent ~10 kg l'hiver) ; les deux mécanismes pourraient se compenser chez le cerf réel ; à rouvrir si Parker & Robbins 1984 ou un entretien adulte mesuré été/hiver devient lisible, ou avec NEI. HIV-2 (persistance du fourrage) non ouvert.
 
 ## RFH — la réponse fonctionnelle de l'herbivore (clos sans code le 2026-11-10 ; `chantiers/RFH.md`)
 - **Point de départ** : HIV, « Condition par troupeau » : 13-19 % des cerfs restent dans leur habitat sur
