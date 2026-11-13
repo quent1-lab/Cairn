@@ -312,3 +312,56 @@ Binaires figés : `out/bin/rep2-bas/` = `9e19490` (0,50 → 0,17, 116 j), `out/b
 … 16 boite`, seeds 42, 7, 1337, 2024, 4 en parallèle, scopes 1 700 Mo ; sorties `out/rep/`. Contrôle de
 déterminisme : forêt 42, 1 an, binaire du témoin rejoué contre les premières lignes de L50 : **identique au bit près** (73 lignes). Le contrôle
 « steppe sans cerf, bit à bit » a été arrêté (la recherche du carré en steppe bloquait la série) : non fait.
+
+## REP-2 — mesuré (Pi, fini le 2026-11-13 à 15 h 15 ; `out/rep/`, lecture `rep.py 10 20`)
+
+Régime : forêt (cerf seul), boîte de 1 024 km², avec loups, départ j135, ans 11-20, médianes annuelles
+par run ; témoin = L50 (`bcb8ca5`). Faim et fond en part des adultes et subadultes par an ; la faim des
+mères est rapportée à leur effectif moyen (elles se renouvellent à chaque mise bas, d'où des valeurs > 1).
+
+| run | variante | faim des adultes | faim des mères | faim des autres | c au rut mères / autres | conceptions mère ÷ autre | survie des faons | densité |
+|---|---|---|---|---|---|---|---|---|
+| 1337 | témoin | 9,6 % | — | — | 0,94 | 1 | 78 % | 21 |
+| 1337 | bas | 10,6 % | 11,7 % | 10,0 % | 0,82 / 0,93 | 0,88 | 79 % | 15 |
+| 1337 | haut | 13,6 % | 20,3 % | 10,0 % | 0,71 / 0,96 | 0,74 | 80 % | 16 |
+| 2024 | témoin | 13,9 % | — | — | 0,86 | 1 | 56 % | 67 |
+| 2024 | bas | 14,4 % | 42 % | 4,9 % | 0,53 / 0,81 | 0,67 | 63 % | 64 |
+| 2024 | haut | 19,5 % | 104 % | 1,4 % | 0,42 / 0,97 | 0,50 | 89 % | 35 |
+| 42 | témoin | 1,5 % | — | — | 0,83 | 1 | 59 % | 26 |
+| 42 | bas | 4,8 % | 12,6 % | 1,3 % | 0,75 / 0,90 | 0,84 | 75 % | 23 |
+| 42 | haut | 17,0 % | 66 % | 1,1 % | 0,51 / 0,93 | 0,57 | 86 % | 24 |
+| 7 | témoin | 13,2 % | — | — | 0,90 | 1 | 64 % | 64 |
+| 7 | bas | 13,0 % | 20 % | 9,9 % | 0,73 / 0,92 | 0,83 | 67 % | 60 |
+| 7 | haut | 15,4 % | 76 % | 0,6 % | 0,56 / 0,98 | 0,68 | 89 % | 32 |
+
+Faons par mère au rut : 0,98-1,02 (bas), 1,00-1,19 (haut : des mères mortes laissent des orphelins).
+
+**Prédictions.**
+- **Q1** (écart de réserves au rut) : bas −0,11 à −0,28, haut −0,25 à −0,55, 4/4 — **tenue en sens, plus
+  forte que prévu** (prévu −0,03 à −0,10 et −0,10 à −0,30). Le calcul d'avant le banc sous-estimait la
+  part des troupeaux sous 90 % de leur ration.
+- **Q2** (conceptions mère ÷ autre ; Froy 0,63) : bas 0,67-0,88, haut 0,50-0,74 : **Froy est entre les
+  deux bouts** sur 4/4. Le canal de la conception est juste en ordre de grandeur.
+- **Q3** (faim d'hiver des mères ÷ des autres) : > 1 sur 4/4 aux deux bouts — tenue. Mais la **grandeur**
+  est fausse : Froy donne 6,5 points de survie d'hiver en moins pour les mères ; le modèle en donne 1,7 à
+  37 points au bout bas, 10 à 100 au bout haut. **Les mères meurent là où les biches de Rùm survivent.**
+- **Q4** (faim de tous les adultes, « vers Rùm » si −30 % aux deux bouts sur 4/4) : bas +10 %, +4 %,
+  ×3,2, −2 % ; haut +42 %, +40 %, ×11, +17 % : **pas vers Rùm** ; au bout haut, hausse sur 4/4.
+- **Q5** (densité) : bas −28 %, −5 %, −11 %, −6 % (prévu 0 à −15 % : 3/4 dedans) ; haut −25 %, −49 %,
+  −8 %, −50 % (prévu −5 à −30 % : 2/4) ; aucune extinction.
+- **Q6** (survie des faons, réfute sous 46 %) : 63-80 % (bas), 80-89 % (haut) : tenue ; elle monte avec la
+  densité qui baisse.
+
+**Lecture.** La conception répond comme à Rùm ; la faim d'hiver, non : le modèle fait payer le lait à la
+mère quoi qu'elle trouve, jusqu'à la tuer. Les sources disent l'inverse : une biche restreinte produit
+moins de lait (0,97 kg/j contre 1,4-2,0, Arman 1974 ; biches ibériques à 50-60 % des besoins, Wildl. Biol.
+2003) — **c'est le faon qui paie** (croissance, survie), pas la mère. Le défaut suivant est donc un lait
+indépendant des réserves de la mère (axe 1 du second pré-mortem), choix écrit d'avance comme « bout fort ».
+
+**Ce que j'ai pu manquer.**
+- Q4 mêle deux effets de sens contraires (moins de faons à nourrir, plus de mères affamées) ; tant que le
+  second est faux par construction, Q4 ne dit rien de la régulation de Rùm.
+- Deux pics de rut par an sur 2024 et 7 (deux lignes de rut : latitude des troupeaux) : agrégés.
+- Les faons orphelins vivent sans mère sur la réserve des autres : sans effet ici, à regarder si la mort des
+  mères reste forte.
+- La taïga (renne sans lactation) et les humains ne sont pas passés.
