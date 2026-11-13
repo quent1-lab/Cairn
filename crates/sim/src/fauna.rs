@@ -132,7 +132,25 @@ pub const DEER_APPETITE_DROP: f32 = 0.34;
 /// par le coût de la paire mère + faon, 1,8-2,8 entretiens (DEER NZ), le faon
 /// broutant déjà sa ration entière. Bouts : bas 0,50 → 0,17 en 116 j, haut
 /// 0,80 → 0,53 en 190 j (`docs/domaines/faune/chantiers/REP.md`).
-pub const DEER_LACTATION: Lactation = Lactation { peak: 0.50, end: 0.17, weaning_days: 116.0 };
+///
+/// Le faon (REP-3) : né à `calf_birth_kg`, il prend `calf_gain_kg_day`
+/// jusqu'au sevrage, puis garde sa masse jusqu'à la mise bas suivante ; sa
+/// demande à la maille est `échelle × (masse / 120 kg)^0,75` rations, dont la
+/// part du lait décroît de 1 à 0 jusqu'au sevrage. Fourchette : naissance
+/// 6,5 (Rùm) à 8,9 kg (élevage), gain 0,26-0,37 kg/j (Loudon 1984), échelle
+/// d'ingestion du jeune 1,0 (Kleiber) à 1,4 (83,5 contre 59 g MS/kg^0,75/j,
+/// Webster 2000, Freudenberger 1994) ; ici le milieu.
+pub const DEER_LACTATION: Lactation = Lactation {
+    peak: 0.50,
+    end: 0.17,
+    weaning_days: 116.0,
+    calf_birth_kg: 7.7,
+    calf_gain_kg_day: 0.31,
+    calf_intake_scale: 1.2,
+};
+/// Masse de la biche adulte à laquelle se rapporte la ration (kg ; 115-130,
+/// DEER NZ ; `Species::daily_ration_kg`).
+const DEER_ADULT_KG: f32 = 120.0;
 /// Fin du plateau de lait (pic vers 30-40 j après la mise bas).
 const LACTATION_PEAK_DAYS: f32 = 35.0;
 
@@ -145,6 +163,11 @@ pub struct Lactation {
     pub end: f32,
     /// Jours de la saison des naissances au sevrage.
     pub weaning_days: f32,
+    /// Le faon (REP-3) : masse à la naissance (kg), gain jusqu'au sevrage
+    /// (kg/j), ingestion par kg^0,75 rapportée à celle de l'adulte.
+    pub calf_birth_kg: f32,
+    pub calf_gain_kg_day: f32,
+    pub calf_intake_scale: f32,
 }
 
 impl Lactation {
@@ -159,6 +182,17 @@ impl Lactation {
         } else {
             0.0
         }
+    }
+
+    /// Ce qu'un faon demande à la maille (REP-3), en rations adultes,
+    /// `days` jours après l'ouverture de la saison des naissances : sa part
+    /// d'herbe croît avec sa masse et le tarissement du lait ; après le
+    /// sevrage, sa masse est figée jusqu'à ce qu'il devienne subadulte.
+    pub fn calf_ration(&self, days: f32) -> f32 {
+        let t = days.clamp(0.0, self.weaning_days);
+        let mass = self.calf_birth_kg + self.calf_gain_kg_day * t;
+        let weaned = t / self.weaning_days;
+        (self.calf_intake_scale * (mass / DEER_ADULT_KG).powf(0.75) * weaned).min(1.0)
     }
 }
 
@@ -1003,6 +1037,20 @@ impl Herd {
             / self.population
     }
 
+    /// Têtes qui broutent, en rations adultes (REP-3) : les faons d'une
+    /// espèce qui allaite ne demandent que leur part d'herbe. Sans
+    /// lactation, l'effectif tel quel. La demande de la maille, dans
+    /// `update_herds` comme dans le champ, passe par ici.
+    pub fn forage_heads(&self) -> f32 {
+        match self.species.lactation() {
+            Some(l) if self.young > 0.0 => {
+                let days = self.since_birth_season as f32 / cairn_core::TICKS_PER_DAY as f32;
+                self.population - self.young + self.young * l.calf_ration(days)
+            }
+            _ => self.population,
+        }
+    }
+
     /// Ôte ou ajoute des têtes à proportion de chaque classe (prises, bête
     /// seule, placement) : jeunes, subadultes, mères et naissances à venir
     /// suivent le facteur `k` ; l'effectif est à fixer par l'appelant.
@@ -1833,7 +1881,7 @@ pub fn update_herds(
     for (_, (herd, pos)) in fauna.query::<(&Herd, &Position)>().iter() {
         let biome = world.ground(pos.x.floor() as i64, pos.y.floor() as i64).biome;
         *demand.entry(range_zone((pos.x, pos.y))).or_insert(0.0) +=
-            herd.population * herd.species.daily_ration_kg() * herd.species.habitat_factor(biome);
+            herd.forage_heads() * herd.species.daily_ration_kg() * herd.species.habitat_factor(biome);
     }
     // Ce que chaque maille offre ce tick : les bêtes y broutent le fourrage sur
     // pied (CAP 3.1b), une fois par maille, avant que chacune ne lise sa part.
@@ -3354,6 +3402,26 @@ mod tests {
             assert!(h.mothers <= h.population - h.young - h.subadults + 1e-3, "plus de mères que d'adultes");
         }
         (h.nursing_condition, h.condition)
+    }
+
+    /// REP-3 : un troupeau de 100 têtes dont 25 faons. À la naissance, les
+    /// faons ne demandent rien à la maille ; au sevrage (116 j), chacun
+    /// demande 1,2 × ((7,7 + 0,31 × 116) / 120)^0,75 ≈ 0,56 ration ; avant
+    /// toute saison (horloge saturée), la masse du sevrage.
+    #[test]
+    fn le_faon_broute_selon_sa_taille() {
+        let mut h = Herd::new(100.0, Species::Deer);
+        h.young = 25.0;
+        h.since_birth_season = 0;
+        assert!((h.forage_heads() - 75.0).abs() < 1e-3, "à la naissance : {:.2} têtes (attendu 75)", h.forage_heads());
+        h.since_birth_season = 116 * cairn_core::TICKS_PER_DAY as u32;
+        let sevre = (h.forage_heads() - 75.0) / 25.0;
+        assert!((sevre - 0.56).abs() < 0.01, "ration d'un faon sevré : {sevre:.3} (attendu 0,56)");
+        h.since_birth_season = u32::MAX;
+        let sature = (h.forage_heads() - 75.0) / 25.0;
+        assert!((sature - sevre).abs() < 1e-4, "horloge saturée : {sature:.3}");
+        let renne = Herd { young: 25.0, since_birth_season: 0, ..Herd::new(100.0, Species::Reindeer) };
+        assert_eq!(renne.forage_heads(), 100.0);
     }
 
     #[test]

@@ -229,7 +229,7 @@ impl FaunaField {
                     .herds
                     .iter()
                     .zip(&hab)
-                    .map(|(h, f)| h.population * h.species.daily_ration_kg() * f)
+                    .map(|(h, f)| h.forage_heads() * h.species.daily_ration_kg() * f)
                     .sum();
                 let share = if demand > 0.0 {
                     let want = demand * DT_DAYS;
