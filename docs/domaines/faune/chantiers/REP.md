@@ -43,3 +43,47 @@ le livre de 1982 (Clutton-Brock, Guinness & Albon).
   adultes (seuils 0,5 et 0,2).
 - Âge à la première mise bas : 2 ans dans le modèle repu (test `repus_les_cerfs…`), 3 ans en général à
   Rùm (habitat pauvre) ; non comparé au plateau de L50, où une part `c` ≈ 0,85 des subadultes mûrit.
+
+## Décision de l'utilisateur (2026-11-13)
+
+Un second tour de `sourceur` ; s'il ne trouve rien, faire le chantier quand même, sur des valeurs
+cohérentes simulées aux deux bouts, et tester. Second tour : rien sur la courbe poids → conception ;
+seule source lue, Coulson et al. 1997 (`SOURCES.md`) : survie du premier hiver des faons de Rùm 69 %,
+0,90-0,92 à faible densité locale contre 0,46-0,66 à forte ; c'est elle, d'après les auteurs, qui régule.
+
+## Témoin (L50, `out/l50/*.csv`, code de `bcb8ca5`, ans 30-48, médianes annuelles, hors prédation)
+
+| run | faim des adultes %/an | fond adultes | faim des faons % | fond faons | faons au pic / adulte | condition au rut |
+|---|---|---|---|---|---|---|
+| forêt 1337 | 9,6 | 3,0 | 15,5 | 8,2 | 0,34 | 0,87 |
+| forêt 2024 | 12,3 | 3,0 | 31,3 | 7,9 | 0,32 | 0,85 |
+| forêt 42 | 7,9 | 3,0 | 34,8 | 7,9 | 0,33 | 0,83 |
+| forêt 7 | 12,5 | 3,0 | 27,2 | 8,3 | 0,35 | 0,93 |
+| taïga 1337 | 12,8 | 3,0 | 19,0 | 8,3 | 0,37 | 0,96 |
+| taïga 2024 | 9,3 | 3,7 | 20,9 | 8,5 | 0,36 | 0,84 |
+| taïga 42 | 17,2 | 3,1 | 26,7 | 8,6 | 0,36 | 0,92 |
+| taïga 7 | 16,1 | 3,9 | 23,6 | 8,4 | 0,33 | 0,90 |
+
+(Faons au pic rapportés aux adultes et subadultes ; plafond du modèle 0,45. Taïga : cerf et renne mêlés.)
+
+**Lecture.** La survie du premier hiver des faons du modèle (57-76 % hors loups) est **dans** la
+fourchette de Rùm (46-92 %) : le canal de Coulson existe déjà. Ce qui sort, c'est la **faim des
+adultes** : 8-17 %/an contre ~3 % de morts toutes causes à Rùm. La reproduction ne réduit pas la
+dépense des mères : **le code n'a pas de coût de la lactation** (`fauna.rs` : l'entretien du troupeau
+ne dépend pas des faons ; `grep lact` vide). À Rùm, c'est le lien : les biches qui ont allaité
+(« milk hinds ») sont maigres à l'automne et conçoivent moins (Albon 1983, qualitatif) ; une biche
+qui perd son faon garde ses réserves et passe l'hiver.
+
+## Trois mécanismes possibles (un seul à la fois)
+
+1. **Une courbe de conception à seuil** au rut. Au rut, la condition est à 0,83-0,93 : une courbe
+   « cohérente » (seuil entre 0,5 et 0,7) n'y change rien ; seule une courbe raide vers 0,85-0,9 agirait,
+   et ce serait régler la courbe sur le résultat (règle 10). Prédiction : effet faible.
+2. **Le coût de la lactation** (mécanisme absent par construction, type B) : une mère qui allaite
+   dépense plus de juin à l'automne, arrive maigre au rut et conçoit moins, alors qu'une mère qui a perdu
+   son faon se refait. La boucle de Rùm sort de l'usage (règle 10) au lieu d'une courbe posée. Entrée :
+   le surcoût d'énergie de la lactation de la biche, à sourcer (l'élevage de cerfs le documente bien).
+3. **Les réserves des faons à part** de celles du troupeau. Le canal existe déjà en ordre de
+   grandeur ; il n'explique pas la faim des adultes.
+
+**Recommandation** : 2, la lactation, puis la courbe de conception seulement si la boucle ne suffit pas.
