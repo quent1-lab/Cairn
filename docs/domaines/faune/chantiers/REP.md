@@ -443,3 +443,28 @@ conceptions mère ÷ autre 0,88, 0,67, 0,84, 0,83 ; Froy −6,5 points et 0,63) 
 
 R1 ne passe dans −2 à −15 points qu'à `k` = 0,9 ; s'il passe aussi à 0,4, l'ingestion suffit et le lait
 selon les réserves (REP-3b) n'est pas nécessaire ; s'il ne passe à aucun bout, REP-3b reste à faire.
+
+## Pré-mortem de REP-3a (contradicteur, 2026-11-13) et réponses
+
+1. **Le faon broute une ration d'adulte dès sa naissance** (demande de la maille = têtes × 3 kg) — accepté,
+   et c'est l'amont : en régime épuisé (satiété 0,71-0,80), ces faons fantômes retirent de la maille la
+   part des mères ; c'est une autre explication de leur mort que REP-3a n'exclut pas, et REP-3a ajouterait
+   une troisième prise. **Ordre proposé : la ration du faon selon son âge (lait puis herbe) avant REP-3a**,
+   décision de l'utilisateur.
+2. **R1 mêle les causes** (mères toutes causes, autres faim seule) — accepté : une statistique de cohorte
+   par cause, recalculée sur REP-2 bas avant tout banc.
+3. **Deux réservoirs de demande** (`update_herds`, `field.rs`) — accepté : une seule fonction de demande
+   par troupeau, et un test qui casse si le surplus n'est pas ôté du stock.
+4. **Fourchette inversée** — accepté : « jusqu'à +2 h » est un plafond ; sur ~10 h de pâture (non
+   sourcé), `k` ≈ 0,6-0,7 au pic ; 0,9 est hors source (bout de contrôle), 0,4 sans source.
+5. **Choisir `k` d'après Froy serait régler** (règle 10) — accepté : la phrase « si R1 passe à 0,4,
+   REP-3b n'est pas nécessaire » est retirée ; la valeur sur `main` sera le milieu de la fourchette
+   sourcée, écrit avant le banc.
+6. **R2 en somme nulle** — accepté : conceptions par mère et par autre en valeur absolue, satiété d'été
+   contre le témoin, et `obs_bare` (déplacements) en voisin.
+7. **Clamps et appétit d'automne** — accepté : test à `f` = 1 en automne.
+8. **Témoin d'un autre commit** — accepté : un an à `k` = 0 contre rep2-bas, `cmp` avant la série ; `k`
+   effectif instrumenté.
+- Axe retenu : garder une scène où le stock n'est pas épuisé (l'autre bout de la distribution).
+
+**REP-3a suspendu avant code**, en attente de l'ordre.
