@@ -800,3 +800,34 @@ soit la cause.
 écrite : « 60-70 % toute l'année » se lit dans la satiété des troupeaux qui sont dans leur habitat, pas
 directement. Pourquoi ces troupeaux restent sur ces mailles (domaine vital, voisines aussi chargées) n'est
 pas mesuré.
+
+## Entretien saisonnier — porte (règle 11, type B), 2026-11-13
+
+Sources : `SOURCES.md`, « Thermorégulation et entretien saisonnier du cerf ». L'entretien saisonnier se
+décompose en deux mécanismes réels, qui tirent en sens contraires :
+
+1. **Le métabolisme propre baisse l'hiver** : wapiti −35 % (473 contre 728 kJ/kg^0,75/j, biches en enclos) ;
+   fréquence cardiaque de l'élaphe −30 % (Turbill) à −60 % (Arnold 2004) ; mais Sibbald 1993 : semblable
+   toute l'année une fois corrigé de l'ingestion.
+2. **Le froid coûte sous la température critique** : LCT de 8,9 °C (jeunes élaphes à ration d'entretien,
+   NZ) à −20 °C opératifs (wapiti) ; Corson : +50 % dehors contre en bâtiment, conditions inconnues.
+
+Fourchette de l'entretien d'hiver rapporté à l'été : **−35 % à +50 %**. Le statu quo (0 %, m = 0,59 toute
+l'année) est **dans** la fourchette : la condition 3 de la porte ne donne pas d'avantage à une valeur sur le
+modèle en place. Aux deux bouts, par le seul calcul (a = 0,34, ingestion d'hiver 0,66 de la ration) :
+- bout bas : m d'hiver 0,38, **aucun hiver** (le cerf à volonté engraisse) ;
+- bout haut : m d'hiver 0,89, a + m = 1,23, au-delà du coin (0,50 ; 0,71) mesuré en HIV-1b (a + m = 1,21),
+  où 10-32 % des cerfs passaient sous 0,5 de réserves en fin d'hiver et au printemps.
+Les deux bouts donnent des conclusions de signe contraire : la condition 2 (« la conclusion ne compte que si
+elle tient aux deux ») ne peut pas être remplie. Pour le froid seul, même constat : avec une LCT de −20 °C le
+coût est nul presque partout dans le modèle ; avec 8,9 °C et +16 % sur 15 °C, il pèse tout l'hiver tempéré.
+
+**Verdict de la porte : ce n'est pas un chantier en l'état**, c'est une vérification (celle-ci). Ce qui la
+rouvrirait : le texte de Parker & Robbins 1984 (pente sous la LCT, wapiti adulte) ou un entretien mesuré
+d'élaphes adultes été et hiver par calorimétrie, et, pour la marche, NEI (coût dans la neige, mieux
+documenté). Décision de clore HIV posée à l'utilisateur.
+
+**Ce que j'ai pu manquer** : les deux mécanismes pourraient se compenser chez le cerf réel (hypométabolisme
+qui existe pour payer le froid) ; c'est une autre explication du « pas de perte à volonté » de Webster,
+mais les chiffres ne permettent pas de la tester. Turbill (≈ 10 kg perdus par des biches à volonté) dit
+qu'un hiver existe ; dans le modèle, à a = 0,34 et m = 0,59, il n'y en a pas : l'écart reste ouvert.
