@@ -87,3 +87,58 @@ qui perd son faon garde ses réserves et passe l'hiver.
    grandeur ; il n'explique pas la faim des adultes.
 
 **Recommandation** : 2, la lactation, puis la courbe de conception seulement si la boucle ne suffit pas.
+
+## Décision de l'utilisateur (2026-11-13) : la lactation
+
+Le chantier porte sur **le coût de la lactation** (mécanisme 2). Sources : `SOURCES.md`, « Coût de la
+lactation de la biche ».
+
+## REP-1 — le coût de la lactation : conception
+
+**Porte, type B.** (1) Le phénomène est réel (« presque deux fois » l'entretien ; Rùm : la lactation coûte,
+la gestation peu) ; son absence se lit dans le code. (2) Fourchette : surcoût **+50 à +100 %** de
+l'entretien de la mère, sur **116 à 190 jours** (sevrage de septembre, Loudon 1984 ; lactation de 190 j et
+plus, Arman 1974). (3) Statu quo : surcoût 0, **hors** de la fourchette : toute valeur dedans est plus
+proche du réel. **La porte passe** ; le banc mesure l'impact, il ne décide pas de garder le mécanisme
+(sauf pathologie : extinction, ou sens contraire aux deux bouts).
+
+**Le changement.** Par troupeau, la dépense devient `m · (1 + L · jeunes / effectif)` tant que la saison
+des naissances date de moins de `T` jours (`since_birth_season`), puis `m` : une mère par faon vivant,
+donc une mère qui perd son faon cesse de payer (« elle se refait »). La taille des réserves (85 jours
+d'entretien) ne change pas. Cerf seul (`Species::lactation`, comme `appetite_drop`) ; renne, aurochs et
+gazelle sans coût (rien de sourcé).
+
+**Choix non sourcés** (écrits) : surcoût constant sur `T` (le lait réel culmine vers 40 jours puis
+décroît ; la constante sur une durée courte et celle sur une durée longue encadrent l'intégrale) ;
+**ingestion inchangée** (la biche réelle mange plus en lactation, chiffre introuvable : c'est le bout fort
+de l'effet) ; la gestation reste gratuite (faible, Clutton-Brock 1989).
+
+**Bouts** : bas `L` = 0,5, `T` = 116 j ; haut `L` = 1,0, `T` = 190 j.
+
+**Grandeur visée par le test rouge.** Troupeau à la nourriture d'entretien (`f = m`), un faon pour
+quatre têtes : sur `T` = 116 j à `L` = 0,5, les réserves baissent de `0,5 × 0,25 × 116 / 85` = **0,17**
+(± 0,02) ; sans faon, de 0. Sans le changement, le test échoue (0 au lieu de 0,17).
+
+**Régime du banc.** Celui de L50 : `cap_nature` forêt, grande scène en boîte, avec loups, départ j135,
+**20 ans**, seeds 42, 7, 1337, 2024 (forêt : le cerf seul) ; Pi ; témoin = les 20 premières années de L50
+(même code de simulation que `main` hors ce changement : déterminisme, vérifié par `cmp` des CSV d'une
+année avant la série). Jugé sur les **ans 11-20** (plateau dès la décennie 2), médianes annuelles par
+run ; taïga non passée (cerf et renne mêlés, le renne sans coût).
+
+**Prédictions** (écrites avant ; témoin forêt ans 30-48 : faim des adultes 7,9-12,5 %/an, condition au
+rut 0,83-0,93, faons au pic par adulte 0,32-0,35 ; le témoin des ans 11-20 se relira avant le banc) :
+
+| grandeur, ans 11-20 | bas (0,5 ; 116 j) | haut (1,0 ; 190 j) | réfuterait |
+|---|---|---|---|
+| P1 condition au rut | −0,03 à −0,10 contre le témoin, 4/4 | −0,08 à −0,20, 4/4 | baisse < 0,02 au bout haut (le coût ne touche pas le rut) |
+| P2 faons au pic par adulte | −5 à −20 %, 4/4 | −15 à −40 %, 4/4 | hausse sur 3/4 |
+| P3 faim des adultes %/an | sens **non prédit** : ±30 % | sens non prédit | — (voir ci-dessous) |
+| P4 densité médiane du carré | −0 à −20 % | −10 à −40 % | extinction du cerf, ou hausse sur 4/4 |
+
+P3 n'a pas de sens prédit, et c'est l'enjeu : moins de naissances veut dire moins de bouches l'hiver
+suivant, mais une condition plus basse en automne veut dire plus de faim en fin d'hiver à densité égale.
+**Seuil écrit** : la faim des adultes ne se dit « vers Rùm » que si elle baisse d'au moins 30 % aux deux
+bouts sur 3 seeds sur 4 ; elle se dit « contre » si elle monte d'au moins 30 % aux deux bouts sur 3/4 ;
+entre les deux, « sans effet lisible ». Dans les trois cas le mécanisme reste (porte passée) ; seul le
+sens de la suite change (« contre » ou « sans effet » : la courbe de conception ou les réserves des faons
+redeviennent candidates).
