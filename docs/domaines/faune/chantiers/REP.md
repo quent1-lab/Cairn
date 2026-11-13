@@ -237,3 +237,55 @@ Q4 garde son seuil écrit : « vers Rùm » si la faim des adultes baisse d'au m
 4/4, « contre » si elle monte d'autant, sinon « sans effet lisible » ; jugée aussi sur la mortalité totale
 des adultes et les prises de loups (une baisse de la faim compensée par les loups n'est pas Rùm).
 Le mécanisme reste dans tous les cas (porte), sauf extinction.
+
+## Pré-mortem de REP-2 (contradicteur, second et dernier tour, 2026-11-13) et réponses
+
+1. **`herd_condition_step` divise le lait par `1 + x`** — accepté : le lait se retire à part, au taux
+   `1 / (R · m)` (soit `L · faons par mère / 85` par jour). Test rouge écrit (ci-dessous).
+2. **Le faon payé deux fois au bout haut** (paire `2 + L` : jusqu'à 3,16 m au pic) — accepté : `L` au pic
+   est **borné par la paire** (≤ 2,8 m, DEER NZ), donc ≤ 0,8. Le faon qui boit au lieu de brouter est un
+   autre changement (limite écrite, chantier à part).
+3. **Le bout haut mêle prairie et forêt** — accepté : le pic sourcé en pâture de colline (1,5 kg) fait le
+   bout bas ; le bout haut est tenu par la borne de la paire (0,8). `L` indépendant de la nourriture de la
+   mère : choix, bout fort de l'effet (axe : un lait qui suit ce que la mère trouve).
+4. **Les faons paient le lait** — accepté : les faons restent sur la réserve des **autres** (statu quo) ;
+   seules les mères paient. Q6 ajoutée (survie du premier hiver des faons).
+5. **Q2 ≠ Froy** — accepté : relever la part de mères encore suitées au rut ; Q2 juge un produit (écart
+   de réserves × pente linéaire non sourcée de la conception) : un Q2 raté réfute l'un ou l'autre.
+6. **Scission, champ, gestation** — accepté : les mères suivent la part tirée `f` ; `merge_into`,
+   `split` et la remise à l'échelle du champ, `apply_kills`, la bête seule : mêmes règles ; deux gestations
+   (`pregnant` des autres, `pregnant_nursing` des mères), chacune ôtée à la mortalité de sa réserve ;
+   invariant `mères ≤ adultes` testé.
+7. **Les deux bouts testent deux canaux** — accepté, écrit : le bas sèvre 16 j avant le rut (canal :
+   conception) ; le haut déborde de 58 j sur l'hiver (canal : conception et entrée en hiver). Q4 se lit par
+   bout, le seuil « aux deux bouts » ne vaut que pour un même sens.
+8. **Loups par réserve** — les loups ne choisissent pas dans le troupeau (prise à proportion des têtes) :
+   sans objet dans ce modèle (limite écrite).
+- Intégrales recalculées avec le plateau des jours 0-35 : **45** (bas) et **131** (haut) m·jours.
+- Taille de la réserve (85 jours d'entretien contre 10-15 kg de graisse) : axe noté, non traité ici.
+
+**Ce que le calcul dit avant le banc.** À ration pleine (`f` = 1), le troupeau regagne
+`(1 − m) / (85 m)` ≈ 0,0082 par jour : plus que le lait du bout bas (≤ 0,0059) et à peine moins que le pic
+du haut (0,0094). **Les mères bien nourries ne perdent rien** ; l'effet se concentre sur les troupeaux qui
+trouvent moins de ~90 % de leur ration (13-19 % des cerfs sur L50, à 60-70 %) : là, au bout bas, les mères
+perdent ~0,38 de réserves d'ici le sevrage. Q1 en moyenne reste donc modeste ; on relève aussi Q1 sur les
+seuls troupeaux sous 0,9 de satiété d'été.
+
+**Mécanisme révisé** : mères seules sur `nursing_condition` ; faons, subadultes et adultes sans faon sur
+`condition`. `L` : plateau au pic jusqu'au jour 35, puis linéaire jusqu'au sevrage, payé par faon vivant.
+À la mise bas, les nouvelles mères prennent la réserve moyenne de celles qui ont conçu (`pregnant_nursing`
+au taux `c_mères`, `pregnant` au taux `c_autres`), le reste du troupeau garde le reste (réserve totale
+conservée).
+
+| bout | L au pic (j 0-35) | L au sevrage | sevrage | intégrale | canal |
+|---|---|---|---|---|---|
+| bas | 0,50 | 0,17 | 116 j | 45 m·j | conception |
+| haut | 0,80 (borne de la paire) | 0,53 | 190 j | 131 m·j | conception et entrée en hiver |
+
+**Q6** survie du premier hiver des faons (témoin 57-76 % hors loups) : réfute sous 46 % (bas de Coulson)
+aux deux bouts.
+
+**Test rouge** (`la_lactation_vide_les_reserves_des_meres_seules`) : 100 cerfs, 25 mères et 25 faons,
+réserves 0,8, nourriture d'entretien, 116 jours depuis la saison : `c_mères` baisse de 45 / 85 = 0,53
+(± 0,02), `c_autres` de 0 (± 0,01) ; sans faon, les mères ne perdent rien. Neutralisé (pas de lactation),
+il doit échouer.
