@@ -357,3 +357,14 @@ Tout est de **seconde main** (extraits), sauf mention contraire.
 - Biches allaitantes : jusqu'à 2 h de pâture de plus par jour (revue, extrait) ; à Rùm, pâturent plus longtemps sur l'herbe de qualité et se déplacent moins (ResearchGate 230057569, extrait) ; ingestion bornée par la qualité et par une limite de comportement (Loudon, Darroch & Milne 1984, résumé)
 - Biches gestantes : ingestion non accrue (Loudon 1994, via Scott et al. 2011, extrait)
 - Non trouvé : rapport d'ingestion allaitante ÷ non allaitante chez un cervidé à la même saison ; régulation de l'ingestion par la graisse chez les cervidés.
+
+## Croissance et ingestion du faon (REP-3, 2026-11-13, `sourceur` ; résumés lus ou extraits)
+
+- Masse à la naissance, Rùm (sauvage) : 6,476 kg + 0,0154 kg par heure d'âge à la capture · [PMC2603214](https://pmc.ncbi.nlm.nih.gov/articles/PMC2603214) (lu) ; élevage NZ (Invermay) : 8,94 kg (singleton), 6,27 (jumeau) (extrait)
+- Gain naissance → sevrage : 257-369 g/j selon la pâture de la mère (Loudon, Darroch & Milne 1984, résumé lu) ; 336-384 g/j, élevage NZ 1984-85 (extrait)
+- Sevrage : 37 et 46 kg en septembre, 48 faons, MLURI Écosse (Milne et al. 1987, Anim. Sci., résumé lu) ; 45-47 kg à ~3 mois, NZ (extrait) ; les faons perdent du poids en novembre (Milne 1987) ; gain d'hiver des sevrés d'élevage 40-145 g/j selon la ration (DEER NZ, lu)
+- Biche adulte reproductrice 115-130 kg (DEER NZ, lu)
+- Rumen du faon : croissance maximale entre 31 et 92 jours ; tube digestif encore en développement à 351 jours (Hammond et al., Animal, résumé lu)
+- Faons mâles, granulés : 83,5 g MS/kg^0,75/j l'hiver, 97,2 au printemps (Webster et al. 2000, résumé lu) ; adultes castrés, luzerne : 59 l'hiver, 89 l'été (Freudenberger 1994, résumé lu)
+- Échelle : métabolisme en masse^0,75 (Kleiber ; seconde main) ; exposant d'ingestion mesuré chez les cervidés non trouvé
+- Non trouvé : âge du premier brout, part du lait dans l'énergie du faon par semaine, ingestion de fourrage du faon par mois, poids du faon sauvage au printemps.

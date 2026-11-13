@@ -468,3 +468,47 @@ selon les réserves (REP-3b) n'est pas nécessaire ; s'il ne passe à aucun bout
 - Axe retenu : garder une scène où le stock n'est pas épuisé (l'autre bout de la distribution).
 
 **REP-3a suspendu avant code**, en attente de l'ordre.
+
+## Décision de l'utilisateur (2026-11-13) : la ration du faon d'abord (REP-3)
+
+## REP-3 — le faon boit, puis broute selon sa taille
+
+**Porte, type B.** (1) Réel : un faon naît à 6,5 kg et vit de lait, son rumen croît surtout entre 1 et
+3 mois ; il ne broute pas une ration de biche de 120 kg le jour de sa naissance. Absent par construction :
+la demande de la maille compte chaque faon pour 3 kg/j dès la naissance (`update_herds`, `field.rs`).
+(2) Entrées sourcées en fourchette (`SOURCES.md`, « Croissance et ingestion du faon ») : naissance 6,5
+(Rùm) à 8,9 kg (élevage) ; gain jusqu'au sevrage 0,26 à 0,37 kg/j (Loudon 1984), d'où 37 à 52 kg au
+sevrage à 116 j (Milne 1987 : 37 et 46 kg) ; biche 120 kg ; échelle en masse^0,75 (Kleiber).
+(3) Statu quo : une ration entière dès la naissance, hors de toute la fourchette. **Passe.**
+
+**Le mécanisme.** Demande d'un faon à la maille, en part d'une ration adulte :
+`(M(t) / 120)^0,75 × t / T` jusqu'au sevrage `T` (116 j), puis `(M(T) / 120)^0,75` jusqu'à ce qu'il
+devienne subadulte à la mise bas suivante, avec `M(t) = M0 + g · t`. Une seule fonction de demande par
+troupeau (`Herd::forage_heads`), appelée par `update_herds` et par le champ ; le faon garde la satiété du
+troupeau (même part de ce qu'il demande). Cerf seul (avec `Species::lactation`).
+
+**Choix non sourcés** : part du lait qui décroît linéairement de 1 à 0 jusqu'au sevrage ; masse figée
+du sevrage au printemps (« perdent du poids en novembre », gain d'hiver faible) ; subadultes à ration
+entière ; la dépense de lait de la mère ne suit pas la taille du faon (REP-2 tel quel).
+
+**Bouts** : petit faon (6,5 kg, 0,26 kg/j → 37 kg, ration d'hiver 0,41) ; grand faon (8,9 kg, 0,37 kg/j →
+52 kg, ration d'hiver 0,53). **Valeur sur `main` décidée avant le banc** : le milieu (7,7 kg, 0,31 kg/j),
+quels que soient les écarts à Froy (règle 10).
+
+**Régime** : celui de REP-2 (forêt × 4 seeds, 20 ans, boîte, loups, j135) ; témoin = REP-2 bas
+(`9e19490`). Lecture `rep.py 10 20` ; cohorte par cause : **faim des mères − faim des autres** sur la même
+fenêtre rut → mise bas (témoin : 1, 32, 10, 10 points pour 1337, 2024, 42, 7).
+
+**Prédictions** (écrites avant) :
+
+| grandeur, ans 11-20 | petit faon | grand faon | réfuterait |
+|---|---|---|---|
+| S1 demande de la maille, part ôtée par les faons | −25 % à la naissance, −12 à −15 % l'hiver | −25 %, −10 à −12 % | — (par construction) |
+| S2 densité du carré | +5 à +25 % | +3 à +20 % | baisse sur 4/4 |
+| S3 écart de faim mères − autres (cohorte) | réduit de 10-50 % | réduit de 5-40 % | hausse sur 4/4 |
+| S4 réserves des mères au rut | +0,02 à +0,10 | +0,01 à +0,08 | baisse sur 4/4 |
+| S5 survie des faons | ±5 points | ±5 points | sous 46 % |
+| S6 faim des adultes | sens non prédit | sens non prédit | — |
+
+La densité se refait sur la nourriture libérée : à l'équilibre, la satiété revient vers celle du témoin,
+et l'effet par tête (S3, S4) peut être faible ; S2 est alors la grandeur principale.
