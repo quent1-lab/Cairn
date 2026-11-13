@@ -113,7 +113,9 @@ fn main() {
          occ_zones,occ_density,growth,predation,dissolved,pack_condition,pack_meat_days,pack_young,pack_share,pack_local,\
          hungry,roaming,held,acq_fresh,acq_winded,attacks,kills,young,subadults,condition,matured,primiparous,greenup_heads,greenup_c,skipped_heads,\
          adults_died,adults_starved,young_died,young_starved,sq_forage,deer_heads,deer_condition,deer_satiation,deer_f_lt24,deer_f_lt47,deer_f_lt59,deer_f_lt71,\
-         deer_c_lt20,deer_c_lt50,deer_c_lt80,lowc_off,lowc_bare,highc_off,highc_bare,mid_sat_off"
+         deer_c_lt20,deer_c_lt50,deer_c_lt80,lowc_off,lowc_bare,highc_off,highc_bare,mid_sat_off,\
+         mothers,nursing_c,others_c,mothers_lowsat,nursing_c_lowsat,others_c_lowsat,\
+         rut_mothers,rut_mothers_c,rut_calves,rut_others,rut_others_c,conceived_mothers,conceived_others,mothers_starved"
     )
     .unwrap();
 
@@ -219,16 +221,31 @@ fn main() {
                 // Têtes de cerf dont la satiété est entre 0,59 et 0,71 : leur temps
                 // récent hors habitat dit si c'est le facteur d'habitat (0,6) ou la maille.
                 let (mut mid, mut mid_off) = (0.0f32, 0.0f32);
+                let (mut mothers, mut nursing_c, mut others, mut others_c) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+                let (mut mothers_ls, mut nursing_c_ls, mut others_ls, mut others_c_ls) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
                 let mut occ: BTreeMap<(i64, i64), f32> = BTreeMap::new();
                 for (_, (h, p)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
                     heads += h.population;
                     herds += 1;
                     all_young += h.young;
                     all_sub += h.subadults;
-                    all_cond += h.condition * h.population;
+                    all_cond += h.mean_condition() * h.population;
                     if h.species == fauna::Species::Deer {
                         deer += h.population;
-                        deer_cond += h.condition * h.population;
+                        deer_cond += h.mean_condition() * h.population;
+                        // REP-2 : les deux réserves, et sur les troupeaux qui
+                        // trouvent moins de 90 % de leur ration.
+                        let rest = h.population - h.mothers;
+                        mothers += h.mothers;
+                        nursing_c += h.nursing_condition * h.mothers;
+                        others += rest;
+                        others_c += h.condition * rest;
+                        if h.satiation < 0.9 {
+                            mothers_ls += h.mothers;
+                            nursing_c_ls += h.nursing_condition * h.mothers;
+                            others_ls += rest;
+                            others_c_ls += h.condition * rest;
+                        }
                         deer_sat += h.satiation.min(1.0) * h.population;
                         for (k, m) in [0.24f32, 0.47, 0.59, 0.71].into_iter().enumerate() {
                             if h.satiation < m {
@@ -236,7 +253,7 @@ fn main() {
                             }
                         }
                         for (k, c) in [0.2f32, 0.5, 0.8].into_iter().enumerate() {
-                            if h.condition < c {
+                            if h.mean_condition() < c {
                                 deer_c_below[k] += h.population;
                             }
                         }
@@ -244,11 +261,11 @@ fn main() {
                             mid += h.population;
                             mid_off += h.obs_off_habitat * h.population;
                         }
-                        if h.condition < 0.5 {
+                        if h.mean_condition() < 0.5 {
                             low += h.population;
                             low_off += h.obs_off_habitat * h.population;
                             low_bare += h.obs_bare * h.population;
-                        } else if h.condition >= 0.8 {
+                        } else if h.mean_condition() >= 0.8 {
                             high += h.population;
                             high_off += h.obs_off_habitat * h.population;
                             high_bare += h.obs_bare * h.population;
@@ -310,7 +327,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3}",
                     day + 1,
                     occ.len(),
                     f.growth,
@@ -348,7 +365,21 @@ fn main() {
                     if low > 0.0 { low_bare / low } else { f32::NAN },
                     if high > 0.0 { high_off / high } else { f32::NAN },
                     if high > 0.0 { high_bare / high } else { f32::NAN },
-                    if mid > 0.0 { mid_off / mid } else { f32::NAN }
+                    if mid > 0.0 { mid_off / mid } else { f32::NAN },
+                    mothers,
+                    if mothers > 0.0 { nursing_c / mothers } else { f32::NAN },
+                    if others > 0.0 { others_c / others } else { f32::NAN },
+                    mothers_ls,
+                    if mothers_ls > 0.0 { nursing_c_ls / mothers_ls } else { f32::NAN },
+                    if others_ls > 0.0 { others_c_ls / others_ls } else { f32::NAN },
+                    f.life.rut_mothers,
+                    if f.life.rut_mothers > 0.0 { f.life.rut_mothers_c / f.life.rut_mothers } else { f32::NAN },
+                    f.life.rut_calves,
+                    f.life.rut_others,
+                    if f.life.rut_others > 0.0 { f.life.rut_others_c / f.life.rut_others } else { f32::NAN },
+                    f.life.conceived_mothers,
+                    f.life.conceived_others,
+                    f.life.mothers_starved
                 )
                 .unwrap();
                 csv.flush().unwrap();

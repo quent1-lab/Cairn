@@ -1747,20 +1747,10 @@ impl Sim {
                 let gained = views[absorbed].1.2;
                 let other = self.fauna.get::<&Herd>(views[absorbed].0).map(|h| *h).ok();
                 if let (Ok(mut h), Some(o)) = (self.fauna.get::<&mut Herd>(views[absorber].0), other) {
-                    // Les réserves se mêlent à proportion des têtes (CAP 3.1a) ;
-                    // jeunes et naissances à venir s'additionnent (CAP 3.2).
-                    let total = h.population + gained;
-                    if total > 0.0 {
-                        h.condition = (h.condition * h.population + o.condition * gained) / total;
-                    }
-                    h.young += o.young;
-                    h.subadults += o.subadults;
-                    h.bearing += o.bearing;
-                    h.pregnant += o.pregnant;
-                    h.since_rut = h.since_rut.min(o.since_rut);
-                    h.bearing_ticks = h.bearing_ticks.max(o.bearing_ticks);
-                    h.since_birth_season = h.since_birth_season.min(o.since_birth_season);
-                    h.population += gained;
+                    // Les réserves se mêlent à proportion des têtes (CAP 3.1a,
+                    // REP-2) ; classes et naissances à venir s'additionnent.
+                    // L'effectif absorbé est celui de l'instantané du plan.
+                    h.absorb(&Herd { population: gained, ..o });
                 }
                 let _ = self.fauna.despawn(views[absorbed].0);
             }

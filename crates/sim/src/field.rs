@@ -113,18 +113,7 @@ fn zone_rng(seed: WorldSeed, zone: (i64, i64), a: u64, b: u64) -> Pcg32 {
 /// (`Sim::step`) — réserves à proportion des têtes, jeunes et naissances à
 /// venir additionnés.
 pub fn merge_into(into: &mut Herd, o: &Herd) {
-    let total = into.population + o.population;
-    if total > 0.0 {
-        into.condition = (into.condition * into.population + o.condition * o.population) / total;
-    }
-    into.young += o.young;
-    into.subadults += o.subadults;
-    into.bearing += o.bearing;
-    into.pregnant += o.pregnant;
-    into.since_rut = into.since_rut.min(o.since_rut);
-    into.bearing_ticks = into.bearing_ticks.max(o.bearing_ticks);
-    into.since_birth_season = into.since_birth_season.min(o.since_birth_season);
-    into.population = total;
+    into.absorb(o);
 }
 
 /// Coupe un compte en groupes d'au plus `HERD_START` têtes (le placement
@@ -137,10 +126,7 @@ pub fn split(herd: &Herd) -> Vec<Herd> {
         .map(|_| {
             let mut g = *herd;
             g.population *= f;
-            g.young *= f;
-            g.subadults *= f;
-            g.bearing *= f;
-            g.pregnant *= f;
+            g.scale_classes(f);
             g.home = None;
             g.flee_ticks = 0;
             g
@@ -268,10 +254,7 @@ impl FaunaField {
                         let keep = h.population / HERD_MIN;
                         if zone_rng(seed, zone, tick, i as u64 + 1).next_f32() < keep {
                             let k = HERD_MIN / h.population;
-                            h.young *= k;
-                            h.subadults *= k;
-                            h.bearing *= k;
-                            h.pregnant *= k;
+                            h.scale_classes(k);
                             h.population = HERD_MIN;
                         } else {
                             h.population = 0.0;

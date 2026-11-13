@@ -122,6 +122,45 @@ pub const DEER_UPKEEP: f32 = HERD_UPKEEP;
 /// Le cerf ne perd l'hiver que si `DEER_APPETITE_DROP + DEER_UPKEEP > 1` :
 /// pas au m en place (0,59, valeur adulte non sourcée).
 pub const DEER_APPETITE_DROP: f32 = 0.34;
+/// Dépense de lait de la biche (REP-2), en part de son entretien, payée par
+/// faon vivant sur la réserve des mères : plateau au pic jusqu'au jour
+/// `LACTATION_PEAK_DAYS` de la saison des naissances, puis linéaire jusqu'au
+/// sevrage. Tirée du lait (1,5-2,2 kg/j au pic, 0,5-1 au sevrage ; Loudon
+/// 1984, AgResearch), de son énergie (5,8-7,8 MJ/kg d'après sa composition,
+/// Arman 1974), d'un rendement EM → lait de 0,6-0,7 (ruminants) et d'un
+/// entretien de 24,7 MJ EM/j (biche de 120 kg, DEER NZ) ; le pic est borné
+/// par le coût de la paire mère + faon, 1,8-2,8 entretiens (DEER NZ), le faon
+/// broutant déjà sa ration entière. Bouts : bas 0,50 → 0,17 en 116 j, haut
+/// 0,80 → 0,53 en 190 j (`docs/domaines/faune/chantiers/REP.md`).
+pub const DEER_LACTATION: Lactation = Lactation { peak: 0.50, end: 0.17, weaning_days: 116.0 };
+/// Fin du plateau de lait (pic vers 30-40 j après la mise bas).
+const LACTATION_PEAK_DAYS: f32 = 35.0;
+
+/// Dépense de lait d'une espèce (REP-2) : voir [`DEER_LACTATION`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lactation {
+    /// Part de l'entretien de la mère au pic, jusqu'au jour 35.
+    pub peak: f32,
+    /// Part au sevrage.
+    pub end: f32,
+    /// Jours de la saison des naissances au sevrage.
+    pub weaning_days: f32,
+}
+
+impl Lactation {
+    /// Dépense de lait par mère suitée, en part de son entretien, `days`
+    /// jours après l'ouverture de la saison des naissances.
+    pub fn cost(&self, days: f32) -> f32 {
+        if days < LACTATION_PEAK_DAYS {
+            self.peak
+        } else if days < self.weaning_days {
+            let t = (days - LACTATION_PEAK_DAYS) / (self.weaning_days - LACTATION_PEAK_DAYS);
+            self.peak + (self.end - self.peak) * t
+        } else {
+            0.0
+        }
+    }
+}
 
 // — Démographie des prédateurs —
 
@@ -643,6 +682,15 @@ impl Species {
         }
     }
 
+    /// Dépense de lait (REP-2) : le cerf seul ; renne, aurochs et gazelle
+    /// n'ont rien de sourcé et gardent une réserve unique.
+    pub fn lactation(self) -> Option<Lactation> {
+        match self {
+            Species::Deer => Some(DEER_LACTATION),
+            _ => None,
+        }
+    }
+
     /// Ration quotidienne d'une tête, en kg de matière sèche : l'ordre de
     /// grandeur réel (~2-3 % de la masse corporelle). Cerf ~120 kg, aurochs
     /// ~700 kg, gazelle ~25 kg, renne ~100 kg. Nulle pour un prédateur : il ne
@@ -886,6 +934,14 @@ pub struct Herd {
     /// (CHA-5 B1b) ; et ticks depuis ce rut (saturé).
     pub pregnant: f32,
     pub since_rut: u32,
+    /// Mères suitées (REP-2) : adultes qui ont mis bas à la dernière saison,
+    /// comprises dans les adultes. Elles ont leur réserve, `nursing_condition`,
+    /// qui paie le lait tant que leur faon vit, et leurs conceptions,
+    /// `pregnant_nursing`. Tout le reste du troupeau (faons compris) vit sur
+    /// `condition`. Nulles chez une espèce sans [`Species::lactation`].
+    pub mothers: f32,
+    pub nursing_condition: f32,
+    pub pregnant_nursing: f32,
     /// L'espèce (cerf, aurochs…) : paramètre l'habitat et la vigilance.
     pub species: Species,
     /// Apprivoisement, dans [0, 1] (domestication, `crate::pastoral`) : monte
@@ -925,6 +981,9 @@ impl Herd {
             since_birth_season: u32::MAX,
             pregnant: 0.0,
             since_rut: u32::MAX,
+            mothers: 0.0,
+            nursing_condition: 1.0,
+            pregnant_nursing: 0.0,
             species,
             tameness: 0.0,
             anchor: None,
@@ -932,6 +991,54 @@ impl Herd {
             obs_off_habitat: 0.0,
             obs_bare: 0.0,
         }
+    }
+
+    /// Réserves moyennes du troupeau, pondérées par les têtes (REP-2) :
+    /// `condition` seule tant qu'il n'a pas de mère suitée.
+    pub fn mean_condition(&self) -> f32 {
+        if self.mothers <= 0.0 || self.population <= 0.0 {
+            return self.condition;
+        }
+        (self.nursing_condition * self.mothers + self.condition * (self.population - self.mothers))
+            / self.population
+    }
+
+    /// Ôte ou ajoute des têtes à proportion de chaque classe (prises, bête
+    /// seule, placement) : jeunes, subadultes, mères et naissances à venir
+    /// suivent le facteur `k` ; l'effectif est à fixer par l'appelant.
+    pub fn scale_classes(&mut self, k: f32) {
+        self.young *= k;
+        self.subadults *= k;
+        self.bearing *= k;
+        self.pregnant *= k;
+        self.mothers *= k;
+        self.pregnant_nursing *= k;
+    }
+
+    /// Fusionne `o` dans `self` (GRP-1b, REP-2) : chaque réserve se mêle à
+    /// proportion des têtes qui en vivent ; classes et naissances à venir
+    /// s'additionnent.
+    pub fn absorb(&mut self, o: &Herd) {
+        let total = self.population + o.population;
+        let mine = self.population - self.mothers;
+        let theirs = o.population - o.mothers;
+        if mine + theirs > 0.0 {
+            self.condition = (self.condition * mine + o.condition * theirs) / (mine + theirs);
+        }
+        if self.mothers + o.mothers > 0.0 {
+            self.nursing_condition = (self.nursing_condition * self.mothers + o.nursing_condition * o.mothers)
+                / (self.mothers + o.mothers);
+        }
+        self.young += o.young;
+        self.subadults += o.subadults;
+        self.bearing += o.bearing;
+        self.pregnant += o.pregnant;
+        self.mothers += o.mothers;
+        self.pregnant_nursing += o.pregnant_nursing;
+        self.since_rut = self.since_rut.min(o.since_rut);
+        self.bearing_ticks = self.bearing_ticks.max(o.bearing_ticks);
+        self.since_birth_season = self.since_birth_season.min(o.since_birth_season);
+        self.population = total;
     }
 }
 
@@ -1069,6 +1176,16 @@ pub fn herd_condition_step(condition: f32, food: f32, upkeep: f32) -> f32 {
     (condition + (f - upkeep) * rate * DT_DAYS).clamp(0.0, 1.0)
 }
 
+/// Un tick de réserves d'une mère suitée (REP-2) : le bilan de
+/// [`herd_condition_step`], moins le lait, `milk` en part de son entretien.
+/// Le lait se retire au taux d'un jour d'entretien sur `HERD_RESERVE_DAYS`,
+/// et non par la part d'entretien, qui le diviserait par `1 + milk`.
+pub fn nursing_condition_step(condition: f32, food: f32, upkeep: f32, milk: f32) -> f32 {
+    let f = food.clamp(0.0, 1.0);
+    let rate = 1.0 / (HERD_RESERVE_DAYS * upkeep);
+    (condition + ((f - upkeep) * rate - milk / HERD_RESERVE_DAYS) * DT_DAYS).clamp(0.0, 1.0)
+}
+
 /// Appétit du jour (HIV-1b), en part de la ration d'été : plein au solstice
 /// d'été, `1 − drop` au solstice d'hiver, en sinusoïde sur `photo_day` — il
 /// suit la durée du jour, comme le rut. La forme (sinusoïde, sans retard de
@@ -1109,6 +1226,18 @@ pub struct LifeFlows {
     pub greenup_condition: f32,
     /// Têtes dont le reverdissement a été refusé par `BIRTH_INTERVAL_DAYS`.
     pub skipped_heads: f32,
+    /// REP-2, au rut : mères suitées et leurs réserves (somme pondérée),
+    /// faons encore vivants, autres adultes et leurs réserves, conceptions
+    /// des unes et des autres ; et morts de faim des mères (comprises dans
+    /// `adults_starved`).
+    pub rut_mothers: f32,
+    pub rut_mothers_c: f32,
+    pub rut_calves: f32,
+    pub rut_others: f32,
+    pub rut_others_c: f32,
+    pub conceived_mothers: f32,
+    pub conceived_others: f32,
+    pub mothers_starved: f32,
 }
 
 impl LifeFlows {
@@ -1123,6 +1252,14 @@ impl LifeFlows {
         self.greenup_heads += o.greenup_heads;
         self.greenup_condition += o.greenup_condition;
         self.skipped_heads += o.skipped_heads;
+        self.rut_mothers += o.rut_mothers;
+        self.rut_mothers_c += o.rut_mothers_c;
+        self.rut_calves += o.rut_calves;
+        self.rut_others += o.rut_others;
+        self.rut_others_c += o.rut_others_c;
+        self.conceived_mothers += o.conceived_mothers;
+        self.conceived_others += o.conceived_others;
+        self.mothers_starved += o.mothers_starved;
     }
 }
 
@@ -1146,14 +1283,27 @@ fn starvation(c: f32, threshold: f32) -> f32 {
 /// mortalité de fond, plus la faim — les jeunes d'abord.
 pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32) -> LifeFlows {
     let food = eaten(food, herd.species.appetite_drop(), photo_day);
-    herd.condition = herd_condition_step(herd.condition, food, herd.species.upkeep_share());
+    let upkeep = herd.species.upkeep_share();
+    let lactation = herd.species.lactation();
+    herd.condition = herd_condition_step(herd.condition, food, upkeep);
+    if herd.mothers > 0.0 {
+        // REP-2 : la mère paie le lait de son faon tant qu'il vit ; sans faon,
+        // elle se refait au même bilan que les autres.
+        let milk = lactation.map_or(0.0, |l| {
+            let days = herd.since_birth_season as f32 / cairn_core::TICKS_PER_DAY as f32;
+            l.cost(days) * (herd.young / herd.mothers).min(1.0)
+        });
+        herd.nursing_condition = nursing_condition_step(herd.nursing_condition, food, upkeep, milk);
+    }
     let c = herd.condition;
+    let cm = herd.nursing_condition;
     let v = herd.species.vital();
     let year = cairn_core::DAYS_PER_YEAR as f32;
     let mut young = herd.young.clamp(0.0, herd.population);
     let mut subadults = herd.subadults.clamp(0.0, herd.population - young);
     let mut continuous_born = 0.0;
     let mut adults = herd.population - young - subadults;
+    let mut mothers = herd.mothers.clamp(0.0, adults.max(0.0));
     let mut seen = LifeFlows::default();
     let interval = BIRTH_INTERVAL_DAYS * cairn_core::TICKS_PER_DAY as u32;
     herd.since_birth_season = herd.since_birth_season.saturating_add(1);
@@ -1168,11 +1318,21 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32
                 let matured = subadults * c;
                 adults += matured;
                 subadults -= matured;
-                herd.pregnant = adults * v.births * c;
+                // REP-2 : chaque réserve conçoit à son taux.
+                let others = adults - mothers;
+                herd.pregnant = others * v.births * c;
+                herd.pregnant_nursing = mothers * v.births * cm;
                 seen.matured = matured;
                 seen.primiparous = matured * v.births * c;
                 seen.greenup_heads = herd.population;
-                seen.greenup_condition = herd.population * c;
+                seen.greenup_condition = herd.population * herd.mean_condition();
+                seen.rut_mothers = mothers;
+                seen.rut_mothers_c = mothers * cm;
+                seen.rut_calves = young;
+                seen.rut_others = others;
+                seen.rut_others_c = others * c;
+                seen.conceived_mothers = herd.pregnant_nursing;
+                seen.conceived_others = herd.pregnant;
             } else if herd.since_rut >= cairn_core::TICKS_PER_DAY as u32 {
                 seen.skipped_heads = herd.population;
             }
@@ -1186,8 +1346,27 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32
             herd.since_birth_season = 0;
             subadults += young;
             young = 0.0;
-            herd.bearing = herd.pregnant;
+            if lactation.is_some() {
+                // REP-2 : les mères de la saison sont celles qui mettent bas ;
+                // elles emportent la réserve de celles qui ont conçu, le reste
+                // du troupeau garde le reste (réserves totales conservées).
+                let (pm, po) = (herd.pregnant_nursing, herd.pregnant);
+                let carrying = pm + po;
+                let reserves = mothers * cm + (herd.population - mothers) * c;
+                let new_mothers = carrying.min(adults);
+                let new_cm = if carrying > 0.0 { (pm * cm + po * c) / carrying } else { c };
+                let rest = herd.population - new_mothers;
+                if rest > 0.0 {
+                    herd.condition = ((reserves - new_mothers * new_cm) / rest).clamp(0.0, 1.0);
+                }
+                herd.nursing_condition = new_cm;
+                mothers = new_mothers;
+                herd.bearing = carrying;
+            } else {
+                herd.bearing = herd.pregnant;
+            }
             herd.pregnant = 0.0;
+            herd.pregnant_nursing = 0.0;
             herd.bearing_ticks = BIRTH_WINDOW_DAYS * cairn_core::TICKS_PER_DAY as u16;
         }
     } else {
@@ -1229,19 +1408,29 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32
         flows.born += born;
     }
     // Les subadultes meurent comme les adultes (choix, CHA-5 B1).
+    // Les mères meurent de faim sur leur réserve, tous les autres (faons
+    // compris) sur la leur (REP-2).
+    let (c, cm) = (herd.condition, herd.nursing_condition);
     let adult_death = v.adult_death / year * DT_DAYS;
     let adult_starve = starvation(c, HERD_STARVING_CONDITION) * DT_DAYS;
+    let mother_starve = starvation(cm, HERD_STARVING_CONDITION) * DT_DAYS;
+    let mut others = adults - mothers;
     flows.adults_died = (adults + subadults) * adult_death;
-    flows.adults_starved = (adults + subadults) * adult_starve;
+    flows.mothers_starved = mothers * mother_starve;
+    flows.adults_starved = (others + subadults) * adult_starve + flows.mothers_starved;
     flows.young_died = young * v.young_death / year * DT_DAYS;
     flows.young_starved = young * starvation(c, YOUNG_STARVING_CONDITION) * DT_DAYS;
-    adults -= adults * (adult_death + adult_starve);
+    others -= others * (adult_death + adult_starve);
+    mothers -= mothers * (adult_death + mother_starve);
+    adults = others + mothers;
     // Une mère morte emporte sa gestation.
     herd.pregnant *= (1.0 - adult_death - adult_starve).max(0.0);
+    herd.pregnant_nursing *= (1.0 - adult_death - mother_starve).max(0.0);
     subadults -= subadults * (adult_death + adult_starve);
     young -= flows.young_died + flows.young_starved;
     herd.young = young.max(0.0);
     herd.subadults = subadults.max(0.0);
+    herd.mothers = mothers.max(0.0);
     herd.population = adults.max(0.0) + herd.subadults + herd.young;
     flows
 }
@@ -1893,10 +2082,7 @@ pub fn update_herds(
         };
         if lone {
             let scale = HERD_MIN / herd.population;
-            herd.young *= scale;
-            herd.subadults *= scale;
-            herd.bearing *= scale;
-            herd.pregnant *= scale;
+            herd.scale_classes(scale);
             herd.population = HERD_MIN;
         }
         if herd.population < HERD_MIN {
@@ -1921,11 +2107,16 @@ pub fn update_herds(
             herd.bearing *= 1.0 - f;
             daughter.pregnant = herd.pregnant * f;
             herd.pregnant *= 1.0 - f;
+            daughter.mothers = herd.mothers * f;
+            herd.mothers *= 1.0 - f;
+            daughter.pregnant_nursing = herd.pregnant_nursing * f;
+            herd.pregnant_nursing *= 1.0 - f;
             stats.herd_fission(id.0);
             let angle = rng.next_f64() * std::f64::consts::TAU;
             let d = GROUP_CONTACT_TILES + 1.0;
             // La fille hérite de l'espèce de la mère et de ses réserves.
             daughter.condition = herd.condition;
+            daughter.nursing_condition = herd.nursing_condition;
             daughter.bearing_ticks = herd.bearing_ticks;
             daughter.since_birth_season = herd.since_birth_season;
             daughter.since_rut = herd.since_rut;
@@ -2632,10 +2823,7 @@ pub fn apply_kills(fauna: &mut hecs::World, kills: &[Kill]) {
             // Jeunes et naissances à venir à proportion des têtes (CAP 3.2).
             let left = (herd.population - kill.head).max(0.0);
             let share = if herd.population > 0.0 { left / herd.population } else { 0.0 };
-            herd.young *= share;
-            herd.subadults *= share;
-            herd.bearing *= share;
-            herd.pregnant *= share;
+            herd.scale_classes(share);
             herd.population = left;
         }
     }
@@ -3135,6 +3323,77 @@ mod tests {
     /// (fécondité liée au poids d'automne, Rùm, Reimers) : à moitié de
     /// réserves, moitié de conceptions.
     #[test]
+    fn les_conceptions_suivent_les_reserves_au_rut_chaque_reserve_la_sienne() {
+        // REP-2 : 25 mères à 0,4, 75 autres adultes à 0,8 : une mère conçoit
+        // moitié moins qu'une autre.
+        let mut h = Herd::new(100.0, Species::Deer);
+        h.mothers = 25.0;
+        h.nursing_condition = 0.4;
+        h.condition = 0.8;
+        let rut = Species::Deer.breeding().unwrap().rut_delay_days;
+        let flows = herd_life_tick(&mut h, DEER_UPKEEP, Spring::None, rut);
+        let ratio = (h.pregnant_nursing / 25.0) / (h.pregnant / 75.0);
+        assert!((ratio - 0.5).abs() < 0.02, "conceptions par mère ÷ par autre adulte : {ratio:.3} (attendu 0,5)");
+        assert!((flows.rut_mothers - 25.0).abs() < 1e-3 && (flows.rut_others - 75.0).abs() < 1e-3);
+    }
+
+    /// REP-2 : 100 cerfs dont 25 mères et leurs 25 faons, réserves à 0,8,
+    /// nourris à l'entretien, 116 jours depuis la saison des naissances. Le
+    /// lait du bout bas (0,50 au pic jusqu'au jour 35, puis 0,17 au sevrage)
+    /// coûte 44,6 jours d'entretien, sur 85 de réserve : les mères perdent
+    /// ~0,52 (un peu moins : des faons meurent), les autres rien.
+    fn reserves_apres_lactation(young: f32) -> (f32, f32) {
+        let mut h = Herd::new(100.0, Species::Deer);
+        h.mothers = 25.0;
+        h.young = young;
+        h.condition = 0.8;
+        h.nursing_condition = 0.8;
+        h.since_birth_season = 0;
+        for _ in 0..116 * cairn_core::TICKS_PER_DAY {
+            herd_life_tick(&mut h, DEER_UPKEEP, Spring::None, 10);
+            assert!(h.mothers <= h.population - h.young - h.subadults + 1e-3, "plus de mères que d'adultes");
+        }
+        (h.nursing_condition, h.condition)
+    }
+
+    #[test]
+    fn la_lactation_vide_les_reserves_des_meres_seules() {
+        let (cm, c) = reserves_apres_lactation(25.0);
+        let attendu = 0.8 - DEER_LACTATION.peak * 35.0 / 85.0
+            - (DEER_LACTATION.peak + DEER_LACTATION.end) / 2.0 * (DEER_LACTATION.weaning_days - 35.0) / 85.0;
+        assert!((cm - attendu).abs() < 0.02, "réserve des mères après le sevrage : {cm:.3} (attendu {attendu:.3})");
+        assert!((c - 0.8).abs() < 0.01, "réserve des autres : {c:.3} (attendu 0,8)");
+    }
+
+    #[test]
+    fn une_mere_sans_faon_ne_paie_pas_de_lait() {
+        let (cm, _) = reserves_apres_lactation(0.0);
+        assert!((cm - 0.8).abs() < 0.01, "réserve d'une mère sans faon : {cm:.3} (attendu 0,8)");
+    }
+
+    /// REP-2 : à la mise bas, les mères sont celles qui ont conçu, avec la
+    /// réserve de leurs réserves d'origine ; la réserve totale est conservée.
+    #[test]
+    fn a_la_mise_bas_les_meres_emportent_leur_reserve() {
+        let b = Species::Deer.breeding().unwrap();
+        let birth = (b.rut_delay_days + b.gestation_days) % 360;
+        let mut h = Herd::new(100.0, Species::Deer);
+        h.subadults = 20.0;
+        h.mothers = 30.0;
+        h.nursing_condition = 0.4;
+        h.condition = 0.9;
+        h.pregnant_nursing = 6.0;
+        h.pregnant = 24.0;
+        let avant = h.mean_condition() * h.population;
+        herd_life_tick(&mut h, DEER_UPKEEP, Spring::None, birth);
+        let apres = h.mean_condition() * h.population;
+        assert!((h.mothers - 30.0).abs() < 0.01, "mères après la mise bas : {:.2} (attendu 30)", h.mothers);
+        let cm = (6.0 * 0.4 + 24.0 * 0.9) / 30.0;
+        assert!((h.nursing_condition - cm).abs() < 0.005, "réserve des mères : {:.3} (attendu {cm:.3})", h.nursing_condition);
+        assert!((apres - avant).abs() / avant < 0.002, "réserve totale : {avant:.2} → {apres:.2}");
+    }
+
+    #[test]
     fn les_conceptions_suivent_les_reserves_au_rut() {
         let mut gras = Herd::new(100.0, Species::Deer);
         let mut maigre = Herd::new(100.0, Species::Deer);
@@ -3175,6 +3434,7 @@ mod tests {
     fn a_moitie_de_reserves_la_maturite_recule() {
         // Les réserves sont tenues à 0,5 à chaque tick : nourrir à
         // l'entretien ne les tient plus depuis l'appétit d'hiver (HIV-1b).
+        // Les deux réserves (REP-2), mères suitées comprises.
         let mut herd = Herd::new(100.0, Species::Deer);
         let mut veille = herd.population;
         for _ in 0..19 {
@@ -3182,6 +3442,7 @@ mod tests {
             for day in 0..360u64 {
                 for _ in 0..24 {
                     herd.condition = 0.5;
+                    herd.nursing_condition = 0.5;
                     herd_life_tick(&mut herd, DEER_UPKEEP, Spring::None, day as u32);
                 }
             }

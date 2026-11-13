@@ -289,3 +289,18 @@ aux deux bouts.
 réserves 0,8, nourriture d'entretien, 116 jours depuis la saison : `c_mères` baisse de 45 / 85 = 0,53
 (± 0,02), `c_autres` de 0 (± 0,01) ; sans faon, les mères ne perdent rien. Neutralisé (pas de lactation),
 il doit échouer.
+
+## Témoin des ans 11-20 (L50 forêt, `out/l50/`, code de `bcb8ca5`, lu avant le banc)
+
+Lecture : `rep.py 10 20` (médianes annuelles par run ; faim et fond des adultes en part des adultes et
+subadultes, survie des faons hors loups = 1 − (faim + fond) / pic, prédation en têtes par adulte).
+
+| run | faim des adultes | (min-max annuel) | survie des faons | faons au pic / adulte | condition au rut | densité du carré | loups / adulte |
+|---|---|---|---|---|---|---|---|
+| forêt 1337 | 9,6 % | 6,4-31,1 | 78 % | 0,36 | 0,94 | 21 /km² | 8,9 % |
+| forêt 2024 | 13,9 % | 1,0-24,9 | 56 % | 0,32 | 0,86 | 67 | 3,0 % |
+| forêt 42 | 1,5 % | 0,5-30,8 | 59 % | 0,31 | 0,83 | 26 | 9,5 % |
+| forêt 7 | 13,2 % | 1,6-32,1 | 64 % | 0,35 | 0,90 | 64 | 3,0 % |
+
+La faim des adultes varie de 0,5 à 32 % d'une année à l'autre dans un même run : le seuil de ±30 % sur la
+médiane de Q4 est **dans le bruit** ; Q4 se lira sur le sens, 4/4, et comme non concluant sinon.
