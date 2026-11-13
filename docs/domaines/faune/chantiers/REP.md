@@ -536,3 +536,10 @@ et l'effet par tête (S3, S4) peut être faible ; S2 est alors la grandeur princ
 - Axes notés : une faim du faon qui lit la réserve de sa mère et le lait (aujourd'hui `young_starved` lit
   la réserve des autres) ; une scène à stock non épuisé comme témoin négatif ; un lait qui suit la taille
   du faon.
+
+## Banc REP-3 (lancé le 2026-11-13 à 15 h 47, heure de Paris ; Pi)
+
+Code sur `main` : `c8616a9` (milieu : 7,7 kg, 0,31 kg/j, échelle 1,2). Bouts : `out/bin/rep3-petit/` =
+`ff79a50` (6,5 kg, 0,26 kg/j, 1,0), `out/bin/rep3-grand/` = `79e9044` (8,9 kg, 0,37 kg/j, 1,4) ; témoin
+REP-2 bas (`out/rep/rep2-bas_*`, `9e19490`). Même régime ; sorties `out/rep3/`. Tests : seuls les deux
+rouges connus ; test `le_faon_broute_selon_sa_taille` vu échouer neutralisé (100 têtes au lieu de 75).
