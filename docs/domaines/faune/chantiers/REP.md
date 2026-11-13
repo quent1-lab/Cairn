@@ -404,3 +404,42 @@ indépendant des réserves de la mère (axe 1 du second pré-mortem), choix écr
 6. **Régime** — accepté (règle 2) : la satiété du carré est de 0,71-0,80 toute l'année ; tout le carré vit
    sous 0,9, pas 13-19 % des cerfs. Le pari « les mères bien nourries ne perdent rien » visait un régime que
    le banc n'avait pas.
+
+## Décision de l'utilisateur (2026-11-13) : l'ingestion d'abord (REP-3a)
+
+## REP-3a — la mère qui allaite mange plus
+
+**Porte, type B.** (1) Réel : les biches allaitantes pâturent plus longtemps (jusqu'à +2 h/j ; Rùm,
+qualitatif), les caribous allaitants mangent plus sans couvrir leur dépense (Barboza & Parker 2006 ;
+Denryter 2020) ; absent par construction : la mère demande la même ration que les autres. (2) Fourchette
+de la **part du lait couverte par l'ingestion**, `k` : strictement sous 1 (les caribous ne couvrent pas,
+les allaitantes perdent de la protéine), au-dessus de ~0,3 (2 h de pâture de plus sur une journée de
+pâture de ~10 h, durée non sourcée, ≈ +20 % de ration, soit ~0,6 du lait au pic du bout bas) : **bouts
+0,4 et 0,9**. Faible : aucun rapport mesuré chez un cervidé à la même saison (écrit). (3) Statu quo
+`k` = 0, hors de la fourchette. **Passe**, faiblement sourcée.
+
+**Le mécanisme.** Par mère suitée et par faon vivant, la demande à la maille monte de `k · lait(t) · m`
+rations ; la maille partage son stock à proportion des demandes (comme aujourd'hui) ; la mère mange sa
+part × (1 + ce surplus), bornée par son appétit × (1 + ce surplus). Dans le bilan de la mère, la
+dépense nette de lait devient `lait · (1 − k · f) / 85` par jour (`f` la part de ration trouvée) : à
+ration entière et `k` = 0,9, il reste 10 % du lait à prendre sur les réserves ; à `f` = 0,75, 33 %. Le
+surplus de la mère se prend sur la maille partagée : les autres y trouvent un peu moins (jeu à somme
+nulle quand le stock est épuisé, le régime mesuré : satiété 0,71-0,80). Lait au bout bas de REP-2
+(`main`).
+
+**Régime du banc** : celui de REP-2 (forêt × 4 seeds, 20 ans, boîte, loups, j135) ; témoin = REP-2 bas
+(`out/rep/rep2-bas_*`, `9e19490`) ; lecture `rep.py 10 20` et `cohorte.py`.
+
+**Prédictions** (écrites avant ; REP-2 bas : écart de survie mères − autres −7, −34, −15, −13 points ;
+conceptions mère ÷ autre 0,88, 0,67, 0,84, 0,83 ; Froy −6,5 points et 0,63) :
+
+| grandeur, ans 11-20 | k = 0,4 | k = 0,9 | réfuterait |
+|---|---|---|---|
+| R1 écart de survie de cohorte mères − autres | réduit de 20-45 % sur 4/4 | réduit de 50-80 % sur 4/4, dans −2 à −15 points | réduit de moins de 20 % à k = 0,9 |
+| R2 conceptions mère ÷ autre | +0,03 à +0,10 | +0,08 à +0,25 (0,85-0,97) | baisse sur 3/4 |
+| R3 faim des autres adultes | +0 à +3 points | +0 à +5 points | baisse sur 4/4 aux deux bouts |
+| R4 densité du carré | ±10 % | ±15 % | extinction |
+| R5 survie des faons | ±5 points | ±5 points | sous 46 % |
+
+R1 ne passe dans −2 à −15 points qu'à `k` = 0,9 ; s'il passe aussi à 0,4, l'ingestion suffit et le lait
+selon les réserves (REP-3b) n'est pas nécessaire ; s'il ne passe à aucun bout, REP-3b reste à faire.

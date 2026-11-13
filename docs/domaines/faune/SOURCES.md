@@ -347,3 +347,13 @@ Tout est de **seconde main** (extraits), sauf mention contraire.
 - Sevrage précoce (NZ) : état corporel +0,3 à +0,5 point en mai-juin, conception avancée de 7 à 12 j · Pollard, Asher & Littlejohn 2002, Anim. Sci. 74:111 (résumé lu)
 - Poids d'automne allaitantes contre non allaitantes : 53,7 contre 62,5 kg sans ingesta, graisse 10,8 contre 14,5 kg (source non identifiée) ; Pologne : 72,2 contre 69,9 kg, non significatif (Acta Theriol., extrait) — contradictoires
 - Non trouvé : ingestion allaitante contre non allaitante ; herbe broutée par le faon selon l'âge ; poids de naissance ; taux de gestation des deux catégories ; Loudon & Kay 1984 non lu.
+
+## Ingestion des femelles allaitantes (REP-3a, 2026-11-13, `sourceur` ; tout en extrait de recherche)
+
+- Coût net de la lactation au-dessus de l'entretien : énergie +40-59 %, azote +110-130 % ; les allaitantes continuent de perdre de la protéine corporelle, les non reproductrices en regagnent · caribou et renne, Barboza & Parker 2006, Physiol. Biochem. Zool. (extrait)
+- Caribou apprivoisés allaitants : ne couvrent pas leurs besoins d'énergie et de protéine en été sur la plupart des sites, même sans refaire leurs réserves · Denryter et al. 2020, J. Mammal. 101:544 (extrait)
+- Caribou : pic d'ingestion +134 % de la gestation d'hiver à la lactation d'été (saisons différentes) · 2024, PMID 38717369 (extrait)
+- Wapiti : besoin +75 % de l'entretien au pic de lactation · Boone and Crockett (extrait) ; allaitantes ~50 % moins grasses que les non allaitantes à l'automne · Cook, Cook & Mech 2004 (extrait)
+- Biches allaitantes : jusqu'à 2 h de pâture de plus par jour (revue, extrait) ; à Rùm, pâturent plus longtemps sur l'herbe de qualité et se déplacent moins (ResearchGate 230057569, extrait) ; ingestion bornée par la qualité et par une limite de comportement (Loudon, Darroch & Milne 1984, résumé)
+- Biches gestantes : ingestion non accrue (Loudon 1994, via Scott et al. 2011, extrait)
+- Non trouvé : rapport d'ingestion allaitante ÷ non allaitante chez un cervidé à la même saison ; régulation de l'ingestion par la graisse chez les cervidés.
