@@ -831,3 +831,13 @@ documenté). Décision de clore HIV posée à l'utilisateur.
 qui existe pour payer le froid) ; c'est une autre explication du « pas de perte à volonté » de Webster,
 mais les chiffres ne permettent pas de la tester. Turbill (≈ 10 kg perdus par des biches à volonté) dit
 qu'un hiver existe ; dans le modèle, à a = 0,34 et m = 0,59, il n'y en a pas : l'écart reste ouvert.
+
+## Clôture (décision de l'utilisateur, 2026-11-13)
+
+**HIV clos sans entretien saisonnier.** Acquis dans le code : le bilan en énergie (HIV-1a, m = 0,59, non
+sourcé pour l'adulte) et l'appétit d'hiver du cerf (HIV-1b, a = 0,34, Freudenberger 1994). Le cerf adulte à
+volonté n'a pas d'hiver (a + m = 0,93 < 1). L'entretien saisonnier ne passe pas la porte (fourchette −35 à
++50 %, statu quo dedans, bouts de signe contraire). Reste ouvert : l'écart avec Turbill (biches à volonté
+qui perdent ~10 kg l'hiver) ; rouvrir si Parker & Robbins 1984 ou un entretien adulte mesuré été/hiver
+devient lisible, ou avec NEI (coût de la marche dans la neige). HIV-2 (persistance du fourrage par nature)
+n'a pas été ouvert ; il repasse par la porte s'il revient.
