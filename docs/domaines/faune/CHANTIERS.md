@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP (à passer par la porte), et la maladie de la faune (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-16) | Fichier |
 |---|---|---|
@@ -22,3 +22,4 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | HAB | ⏸ suspendu sans code le 2026-11-10 (décision de l'utilisateur ; à rouvrir si une mesure montre une espèce absente d'un milieu où elle devrait vivre, ou présente où elle ne devrait pas) ; ouvert le même jour depuis HIV-1b : le facteur d'habitat (1 / 0,6 / 0,35), posé sans source (le symptôme qui l'avait fait ouvrir est réfuté le 2026-11-10 : les cerfs maigres sont dans leur habitat) ; piste : qualité du fourrage par biome, ingestion compensatrice bornée par le rumen ; porte de la règle 11 à passer | chantiers/HAB.md |
 | RFH | ✔ clos sans code le 2026-11-10 (décision de l'utilisateur) : la prise n'est pas en cause (CHA-5 B3) ; les troupeaux restent sur leur domaine et la densité agit par la fécondité et la survie des faons, comme à Rùm ; dispersion des jeunes mâles et élargissement du domaine laissés de côté, faute de chiffres | chantiers/RFH.md |
 | L50 | ✔ clos le 2026-11-13 : 50 ans sans humains, loups et gibier persistent 8/8 (forêt et taïga × 4 seeds), gibier tenu par une faim de fin d'hiver (15-20 % des adultes par an) ; boîte ×4 (forêt 42 et 7, 15 ans) : 0,056 loup/km² sur les deux seeds (−51 % et −31 % contre la boîte de 1 024 km²), la densité de L50 vient pour une bonne part de la boîte ; L50-H : 7/8 humains vivants, piège du camp corrigé par CAMP ; pistes ouvertes : reproduction du cerf selon sa condition (REP, prochain chantier, à passer par la porte), nombre de meutes, gibier plus bas dans la grande boîte, deux compteurs de chasse | chantiers/L50.md |
+| REP | ⏸ porte non passée le 2026-11-13 (condition 2) : au rut, la condition reste à 0,83-0,93 en forêt sur L50 (la reproduction freine à peine, la faim d'hiver régule) ; la courbe réserves → conception n'est pas sourcée (aucun chiffre de biches sauvages ni de Rùm à deux densités) | chantiers/REP.md |
