@@ -132,7 +132,7 @@ pub const DEER_APPETITE_DROP: f32 = 0.34;
 /// par le coût de la paire mère + faon, 1,8-2,8 entretiens (DEER NZ), le faon
 /// broutant déjà sa ration entière. Bouts : bas 0,50 → 0,17 en 116 j, haut
 /// 0,80 → 0,53 en 190 j (`docs/domaines/faune/chantiers/REP.md`).
-pub const DEER_LACTATION: Lactation = Lactation { peak: 0.50, end: 0.17, weaning_days: 116.0 };
+pub const DEER_LACTATION: Lactation = Lactation { peak: 0.80, end: 0.53, weaning_days: 190.0 };
 /// Fin du plateau de lait (pic vers 30-40 j après la mise bas).
 const LACTATION_PEAK_DAYS: f32 = 35.0;
 
