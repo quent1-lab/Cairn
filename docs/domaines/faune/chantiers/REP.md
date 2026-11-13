@@ -304,3 +304,11 @@ subadultes, survie des faons hors loups = 1 − (faim + fond) / pic, prédation 
 
 La faim des adultes varie de 0,5 à 32 % d'une année à l'autre dans un même run : le seuil de ±30 % sur la
 médiane de Q4 est **dans le bruit** ; Q4 se lira sur le sens, 4/4, et comme non concluant sinon.
+
+## Banc REP-2 (lancé le 2026-11-13 à 10 h 45, heure de Paris ; Pi)
+
+Binaires figés : `out/bin/rep2-bas/` = `9e19490` (0,50 → 0,17, 116 j), `out/bin/rep2-haut/` = `6f1a4df`
+(branche `rep2-haut`, 0,80 → 0,53, 190 j) ; témoin `out/bin/l50/` (`bcb8ca5`). `cap_nature <seed> foret 20
+… 16 boite`, seeds 42, 7, 1337, 2024, 4 en parallèle, scopes 1 700 Mo ; sorties `out/rep/`. Contrôle de
+déterminisme : forêt 42, 1 an, binaire du témoin rejoué contre les premières lignes de L50 : **identique au bit près** (73 lignes). Le contrôle
+« steppe sans cerf, bit à bit » a été arrêté (la recherche du carré en steppe bloquait la série) : non fait.
