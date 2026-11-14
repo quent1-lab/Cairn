@@ -653,3 +653,33 @@ trajets refusés faute de budget (non comparé à une acceptation antérieure de
 **Seuils pour REP-3a, écrits avant son banc** : un effet sur l'écart des mères ne compte que s'il dépasse
 **4 points** par seed et va dans le même sens sur **7/8** seeds ; la densité n'est pas un critère
 (plancher ±14 % sur 20 ans).
+
+## Décision de l'utilisateur (2026-11-14) : REP-3a, 8 seeds × 30 ans
+
+## REP-3a — code et banc (écrits avant le lancement)
+
+**Code** : `Lactation::intake_cover` (`k`), `Herd::milk`, `Herd::nursing_extra` ; la demande d'une mère
+suitée monte de `k · lait · m` rations dans `forage_heads` (donc dans `update_herds` et le champ, pré-mortem
+point 3) ; dans son bilan, elle ne prend sur ses réserves que `lait · (1 − k · f)`, `f` la part de ration
+trouvée après l'appétit (point 7). **Valeur sur `main` décidée avant le banc : `k` = 0,65**, la seule
+estimation tirée d'une source (≈ +2 h de pâture ; point 5). Test `la_mere_qui_allaite_mange_plus`, valeurs
+en dur (réserve des mères 0,48 au sevrage à `f` = m, demande +4,8 rations pour 25 mères au pic) : vu
+échouer à `k` = 0 (0,28).
+
+**Banc** : `cap_nature <seed> foret 30 … 16 boite`, seeds 42, 7, 1337, 2024, 5, 11, 99, 314 ; témoin
+`k` = 0 (`c1ca0a0`), bouts `k` = 0,4 et 0,9 ; 24 runs, 4 en parallèle sur la Pi (~18-24 h). Jugé sur les
+**ans 11-30**, en taux **cumulés** sur les cohortes rut → mise bas (`cohorte2.py`), différence **appariée**
+par seed, faim seule des deux côtés ; plancher : ±4 points (écart des mères), densité hors critère (±14 %).
+
+**Prédictions** (`f` ≈ 0,7-0,8 dans ce régime : `k` = 0,4 couvre ~30 % du lait, 0,9 ~68 %) :
+
+| grandeur | k = 0,4 | k = 0,9 | réfuterait |
+|---|---|---|---|
+| T1 écart de faim mères − autres, seeds dont le témoin dépasse 8 points | −20 à −40 % de l'écart, baisse > 4 points sur toutes | −50 à −80 %, baisse > 4 points sur toutes, écart final 2-10 points | baisse < 4 points sur plus d'une de ces seeds à k = 0,9 |
+| T2 même écart, seeds sous 8 points | variation < 4 points | variation < 4 points | hausse > 4 points |
+| T3 faim des autres adultes (somme nulle sur la maille) | +0 à +2 points | +0 à +4 points | baisse > 4 points sur 6/8 |
+| T4 conceptions mère ÷ autre | +0,02 à +0,08 | +0,05 à +0,15 | baisse sur 6/8 |
+| T5 survie des faons | dans ±5 points | dans ±5 points | sous 46 % |
+
+Écrit avant : l'écart à Froy (6,5 points) **ne choisit pas `k`** ; `main` garde 0,65 quel que soit le
+résultat, sauf réfutation de T1 (le mécanisme ne fait pas ce qu'il dit) ou pathologie.

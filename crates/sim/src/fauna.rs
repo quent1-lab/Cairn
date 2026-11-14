@@ -140,6 +140,13 @@ pub const DEER_APPETITE_DROP: f32 = 0.34;
 /// 6,5 (Rùm) à 8,9 kg (élevage), gain 0,26-0,37 kg/j (Loudon 1984), échelle
 /// d'ingestion du jeune 1,0 (Kleiber) à 1,4 (83,5 contre 59 g MS/kg^0,75/j,
 /// Webster 2000, Freudenberger 1994) ; ici le milieu.
+///
+/// La mère qui allaite mange plus (REP-3a) : sa demande à la maille monte
+/// de `intake_cover × lait × entretien` rations ; elle couvre ainsi cette
+/// part de son lait quand elle trouve sa ration entière. Fourchette : sous 1
+/// (les caribous allaitants ne couvrent pas leur dépense, Barboza & Parker
+/// 2006, Denryter 2020) ; jusqu'à +2 h de pâture par jour chez la biche,
+/// ≈ 0,6-0,7 du lait au pic (sur ~10 h de pâture, non sourcé) ; ici 0,65.
 pub const DEER_LACTATION: Lactation = Lactation {
     peak: 0.50,
     end: 0.17,
@@ -147,6 +154,7 @@ pub const DEER_LACTATION: Lactation = Lactation {
     calf_birth_kg: 7.7,
     calf_gain_kg_day: 0.31,
     calf_intake_scale: 1.2,
+    intake_cover: 0.65,
 };
 /// Masse de la biche adulte à laquelle se rapporte la ration (kg ; 115-130,
 /// DEER NZ ; `Species::daily_ration_kg`).
@@ -168,6 +176,8 @@ pub struct Lactation {
     pub calf_birth_kg: f32,
     pub calf_gain_kg_day: f32,
     pub calf_intake_scale: f32,
+    /// Part du lait que la mère couvre en mangeant plus (REP-3a).
+    pub intake_cover: f32,
 }
 
 impl Lactation {
@@ -1045,9 +1055,30 @@ impl Herd {
         match self.species.lactation() {
             Some(l) if self.young > 0.0 => {
                 let days = self.since_birth_season as f32 / cairn_core::TICKS_PER_DAY as f32;
-                self.population - self.young + self.young * l.calf_ration(days)
+                self.population - self.young + self.young * l.calf_ration(days) + self.mothers * self.nursing_extra()
             }
             _ => self.population,
+        }
+    }
+
+    /// Lait de chaque mère suitée (REP-2), en part de son entretien : la
+    /// dépense du jour × faons vivants par mère.
+    pub fn milk(&self) -> f32 {
+        match self.species.lactation() {
+            Some(l) if self.mothers > 0.0 => {
+                let days = self.since_birth_season as f32 / cairn_core::TICKS_PER_DAY as f32;
+                l.cost(days) * (self.young / self.mothers).min(1.0)
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// Surplus de demande de chaque mère suitée (REP-3a), en rations :
+    /// la part couverte de son lait × son entretien.
+    pub fn nursing_extra(&self) -> f32 {
+        match self.species.lactation() {
+            Some(l) => l.intake_cover * self.milk() * self.species.upkeep_share(),
+            None => 0.0,
         }
     }
 
@@ -1336,12 +1367,12 @@ pub fn herd_life_tick(herd: &mut Herd, food: f32, spring: Spring, photo_day: u32
     herd.condition = herd_condition_step(herd.condition, food, upkeep);
     if herd.mothers > 0.0 {
         // REP-2 : la mère paie le lait de son faon tant qu'il vit ; sans faon,
-        // elle se refait au même bilan que les autres.
-        let milk = lactation.map_or(0.0, |l| {
-            let days = herd.since_birth_season as f32 / cairn_core::TICKS_PER_DAY as f32;
-            l.cost(days) * (herd.young / herd.mothers).min(1.0)
-        });
-        herd.nursing_condition = nursing_condition_step(herd.nursing_condition, food, upkeep, milk);
+        // elle se refait au même bilan que les autres. REP-3a : elle mange
+        // `1 + surplus` fois ce que trouvent les autres, ce qui couvre la part
+        // `k · f` de son lait (`f` la part de ration trouvée, appétit compris).
+        let milk = herd.milk();
+        let cover = lactation.map_or(0.0, |l| l.intake_cover) * food.clamp(0.0, 1.0);
+        herd.nursing_condition = nursing_condition_step(herd.nursing_condition, food, upkeep, milk * (1.0 - cover));
     }
     let c = herd.condition;
     let cm = herd.nursing_condition;
@@ -3420,6 +3451,12 @@ mod tests {
         h.since_birth_season = u32::MAX;
         let sature = (h.forage_heads() - 75.0) / 25.0;
         assert!((sature - sevre).abs() < 1e-4, "horloge saturée : {sature:.3}");
+        // REP-3a : 25 mères suitées demandent en plus k × lait × m chacune.
+        h.mothers = 25.0;
+        h.since_birth_season = 0;
+        let surplus = DEER_LACTATION.intake_cover * DEER_LACTATION.peak * DEER_UPKEEP;
+        assert!(surplus > 0.1);
+        assert!((h.forage_heads() - (75.0 + 25.0 * surplus)).abs() < 1e-3, "mères suitées : {:.2} têtes", h.forage_heads());
         let renne = Herd { young: 25.0, since_birth_season: 0, ..Herd::new(100.0, Species::Reindeer) };
         assert_eq!(renne.forage_heads(), 100.0);
     }
@@ -3427,10 +3464,29 @@ mod tests {
     #[test]
     fn la_lactation_vide_les_reserves_des_meres_seules() {
         let (cm, c) = reserves_apres_lactation(25.0);
-        let attendu = 0.8 - DEER_LACTATION.peak * 35.0 / 85.0
-            - (DEER_LACTATION.peak + DEER_LACTATION.end) / 2.0 * (DEER_LACTATION.weaning_days - 35.0) / 85.0;
+        // REP-3a : nourrie à l'entretien (f = m), la mère couvre k · m de son
+        // lait en mangeant plus ; il reste (1 − k · m) à prendre sur ses réserves.
+        let reste = 1.0 - DEER_LACTATION.intake_cover * DEER_UPKEEP;
+        let attendu = 0.8 - reste * (DEER_LACTATION.peak * 35.0 / 85.0
+            + (DEER_LACTATION.peak + DEER_LACTATION.end) / 2.0 * (DEER_LACTATION.weaning_days - 35.0) / 85.0);
         assert!((cm - attendu).abs() < 0.02, "réserve des mères après le sevrage : {cm:.3} (attendu {attendu:.3})");
         assert!((c - 0.8).abs() < 0.01, "réserve des autres : {c:.3} (attendu 0,8)");
+    }
+
+    /// REP-3a, valeurs écrites en dur : à k = 0,65 et f = m = 0,59, la mère
+    /// ne prend sur ses réserves que 1 − 0,65 × 0,59 = 0,62 de son lait :
+    /// 0,525 × 0,62 ≈ 0,32 de réserves perdues en 116 jours (0,525 sans
+    /// ingestion) ; et 25 mères au pic demandent 25 × 0,65 × 0,50 × 0,59 ≈
+    /// 4,8 rations de plus.
+    #[test]
+    fn la_mere_qui_allaite_mange_plus() {
+        let (cm, _) = reserves_apres_lactation(25.0);
+        assert!((cm - 0.48).abs() < 0.02, "réserve des mères au sevrage : {cm:.3} (attendu 0,48)");
+        let mut h = Herd::new(100.0, Species::Deer);
+        h.young = 25.0;
+        h.mothers = 25.0;
+        h.since_birth_season = 0;
+        assert!((h.forage_heads() - 79.8).abs() < 0.05, "demande de 75 têtes et 25 mères au pic : {:.2}", h.forage_heads());
     }
 
     #[test]
