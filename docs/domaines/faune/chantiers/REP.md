@@ -619,3 +619,10 @@ reste sur `main` (milieu)** ; REP-3a (l'ingestion de la mère) reste à faire.
 5. **Banc de REP-3a** — accepté : d'abord le plancher (milieu contre milieu + ε) ; puis 8 seeds, 30 ans,
    taux cumulés par cohorte, différence appariée par seed, survie des mères contre Froy, lu par régime
    (tenu par la faim / par les loups).
+
+## Plancher et acceptation (lancés le 2026-11-14 à 11 h 49, heure de Paris ; Pi ; `out/rep3b/`)
+
+`out/bin/rep3-milieu/` = `c1ca0a0` (`main`, milieu) et `out/bin/rep3-neutre/` = `9a36bb9` (naissance
+7,7001 kg : variante sans effet biologique) ; forêt × 4 seeds, 20 ans, même régime. Le plancher de chaque
+grandeur = l'écart milieu − neutre, seed par seed ; il fixera les seuils de REP-3a avant son banc.
+Puis `acceptation 1 135 42,7,1337,2024 2` sur le milieu.
