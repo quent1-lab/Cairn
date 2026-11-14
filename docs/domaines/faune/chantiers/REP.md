@@ -683,3 +683,8 @@ par seed, faim seule des deux côtés ; plancher : ±4 points (écart des mères
 
 Écrit avant : l'écart à Froy (6,5 points) **ne choisit pas `k`** ; `main` garde 0,65 quel que soit le
 résultat, sauf réfutation de T1 (le mécanisme ne fait pas ce qu'il dit) ou pathologie.
+
+Lancé le 2026-11-14 à 20 h 21 (heure de Paris), Pi : `out/bin/rep3-milieu/` (`c1ca0a0`, k = 0),
+`out/bin/rep3a-k04/` (`e8183c5`), `out/bin/rep3a-k09/` (`92a4814`) ; `main` = `a5cdf20` (k = 0,65, non
+passé au banc) ; sorties `out/rep3a/`, fin attendue le 15 dans la journée. Tests : seuls les deux rouges
+connus.
