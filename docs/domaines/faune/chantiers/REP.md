@@ -591,3 +591,31 @@ reste sur `main` (milieu)** ; REP-3a (l'ingestion de la mère) reste à faire.
 - Les faons demandent moins, mais leur faim lit toujours la réserve des autres : leur survie n'a pas de
   raison de suivre leur taille.
 - La marche des subadultes (0,56 → 1 ration à la mise bas) reste un choix non sourcé.
+
+## Contre-lecture de REP-3 (contradicteur, 2026-11-14) et réponses
+
+1. **S2 : le sens, pas la dose** — accepté : hausse 4/4 aux deux bouts, mais le petit bout (−12 % de
+   demande d'hiver) ne dépasse le grand (−5,5 %) que sur 2/4 ; le plancher de densité entre deux
+   variantes neutres est inconnu. Écrit : « hausse 4/4, ordre des bouts 2/4, plancher inconnu ».
+2. **L'équilibre revient sur 3/4** — accepté et mesuré (`cohorte2.py`, morts d'adultes ans 10-20) :
+   forêt 42 est la seule où les loups tuent autant d'adultes que la faim (21 000 contre 21 000 ; ailleurs
+   la faim domine de ×1,2 à ×4) : un second régime, tenu par les loups, pas du bruit.
+3. **S3 : plancher déduit, pas mesuré** — accepté ; relu en **taux cumulés sur les cohortes** (milliers
+   de mères par cohorte : le bruit d'échantillonnage est faible, erreur-type par run 0,1-5 points) :
+
+   | run | témoin | petit | grand |
+   |---|---|---|---|
+   | 1337 | 3,2 | 0,9 | −0,3 |
+   | 2024 | 26,9 | 18,2 | 20,2 |
+   | 42 | 10,1 | 15,3 | 12,9 |
+   | 7 | 10,9 | 8,5 | 7,6 |
+
+   (écart de faim mères − autres, points, rut → mise bas). Le sens est le **même aux deux bouts** sur
+   chaque seed : baisse sur 3/4 (−2 à −9 points), hausse sur 42, la seed tenue par les loups. Les
+   médianes annuelles de S3 mêlaient les bouts ; la lecture « plancher ±12 » est **retirée**. Le vrai
+   plancher entre variantes neutres reste à mesurer.
+4. **REP-3 au milieu sur `main`** — tient (type B, statu quo hors fourchette, milieu fixé avant) ; mais
+   le milieu n'a pas tourné, et l'acceptation d'un an non plus : **non mesurés**, à faire.
+5. **Banc de REP-3a** — accepté : d'abord le plancher (milieu contre milieu + ε) ; puis 8 seeds, 30 ans,
+   taux cumulés par cohorte, différence appariée par seed, survie des mères contre Froy, lu par régime
+   (tenu par la faim / par les loups).
