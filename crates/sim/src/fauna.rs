@@ -154,7 +154,7 @@ pub const DEER_LACTATION: Lactation = Lactation {
     calf_birth_kg: 7.7,
     calf_gain_kg_day: 0.31,
     calf_intake_scale: 1.2,
-    intake_cover: 0.65,
+    intake_cover: 0.4,
 };
 /// Masse de la biche adulte à laquelle se rapporte la ration (kg ; 115-130,
 /// DEER NZ ; `Species::daily_ration_kg`).
