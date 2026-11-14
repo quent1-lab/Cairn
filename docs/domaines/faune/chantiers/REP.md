@@ -626,3 +626,30 @@ reste sur `main` (milieu)** ; REP-3a (l'ingestion de la mère) reste à faire.
 7,7001 kg : variante sans effet biologique) ; forêt × 4 seeds, 20 ans, même régime. Le plancher de chaque
 grandeur = l'écart milieu − neutre, seed par seed ; il fixera les seuils de REP-3a avant son banc.
 Puis `acceptation 1 135 42,7,1337,2024 2` sur le milieu.
+
+## Plancher et acceptation — mesurés (Pi, fini le 2026-11-14 à 18 h 45 ; `out/rep3b/`)
+
+**Plancher** (milieu `c1ca0a0` contre neutre `9a36bb9`, naissance 7,7 contre 7,7001 kg ; ans 11-20) :
+
+| run | densité milieu / neutre | écart | faim mères − autres, cumulée (pts) | écart | faim des adultes |
+|---|---|---|---|---|---|
+| 1337 | 24,4 / 21,4 | +14 % | 2,6 / 3,0 | −0,4 | 9,7 / 12,1 % |
+| 2024 | 74,3 / 73,4 | +1 % | 21,5 / 17,8 | +3,7 | 11,4 / 11,8 % |
+| 42 | 24,4 / 26,4 | −8 % | 18,3 / 17,6 | +0,7 | 7,3 / 8,2 % |
+| 7 | 65,8 / 70,7 | −7 % | 9,6 / 10,0 | −0,4 | 15,0 / 11,6 % |
+
+**Conséquences.**
+- **Densité : plancher ±8 à 14 %.** Les hausses de REP-3 (+1 à +17 %) sont **dans le plancher** : S2 « en
+  hausse 4/4 » ne se distingue pas du chaos. Ce que REP-3 a fait à la densité **n'est pas mesuré**.
+- **Écart de faim mères − autres, en taux cumulé : plancher ±0,4 à 3,7 points.** Les baisses de REP-3
+  sur 2024 (−7 à −9) et la hausse sur 42 (+3 à +5) en sortent ; 1337 et 7 (−2 à −3) y sont à peine.
+- **Faim des adultes** : plancher ±1 à 3,4 points ; S6 (−4,7 à +4,5) y est presque entier.
+- Le milieu donne un écart des mères de 2,6 à 21,5 points (Froy : 6,5) : **la mort des mères reste**.
+
+**Acceptation** (`acceptation 1 135 42,7,1337,2024 2`, milieu) : 8/8 vivants, croissance +15 à +28 %/an,
+aucune mort de soif ; débit plancher 15-36 tps (sous 20 en froid 42, 7, 2024) ; froid 1337 : 2 705
+trajets refusés faute de budget (non comparé à une acceptation antérieure de même régime).
+
+**Seuils pour REP-3a, écrits avant son banc** : un effet sur l'écart des mères ne compte que s'il dépasse
+**4 points** par seed et va dans le même sens sur **7/8** seeds ; la densité n'est pas un critère
+(plancher ±14 % sur 20 ans).
