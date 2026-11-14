@@ -543,3 +543,51 @@ Code sur `main` : `c8616a9` (milieu : 7,7 kg, 0,31 kg/j, échelle 1,2). Bouts : 
 `ff79a50` (6,5 kg, 0,26 kg/j, 1,0), `out/bin/rep3-grand/` = `79e9044` (8,9 kg, 0,37 kg/j, 1,4) ; témoin
 REP-2 bas (`out/rep/rep2-bas_*`, `9e19490`). Même régime ; sorties `out/rep3/`. Tests : seuls les deux
 rouges connus ; test `le_faon_broute_selon_sa_taille` vu échouer neutralisé (100 têtes au lieu de 75).
+
+## REP-3 — mesuré (Pi, fini le 2026-11-13 à 22 h, heure de Paris ; `out/rep3/`)
+
+Régime de REP-2 ; ans 11-20, médianes annuelles ; cohorte rut → mise bas, faim seule des deux côtés ;
+témoin REP-2 bas (`9e19490`). Charge = têtes × ration ÷ production (moyenne ans 10-20) ; charge
+effective = demande réelle (faons à leur part).
+
+| run | variante | densité | charge / effective | satiété | faim mères − autres (cohorte) | c au rut mères / autres | survie des faons | faim des adultes |
+|---|---|---|---|---|---|---|---|---|
+| 1337 | témoin | 15,2 | 0,37 | 0,81 | 1 pt | 0,82 / 0,93 | 79 % | 10,6 % |
+| 1337 | petit | 17,5 (+15 %) | 0,44 / 0,37 | 0,79 | 0 | 0,77 / 0,91 | 73 % | 15,1 % |
+| 1337 | grand | 16,4 (+8 %) | 0,42 / 0,38 | 0,84 | 1 | 0,88 / 0,95 | 76 % | 13,0 % |
+| 2024 | témoin | 63,8 | 0,85 | 0,67 | 32 | 0,53 / 0,81 | 63 % | 14,4 % |
+| 2024 | petit | 66,5 (+4 %) | 0,96 / 0,86 | 0,71 | 20 | 0,60 / 0,83 | 64 % | 10,4 % |
+| 2024 | grand | 67,2 (+5 %) | 0,92 / 0,86 | 0,69 | 23 | 0,56 / 0,82 | 67 % | 9,7 % |
+| 42 | témoin | 23,0 | 0,45 | 0,81 | 10 | 0,75 / 0,90 | 75 % | 4,8 % |
+| 42 | petit | 23,3 (+1 %) | 0,45 / 0,39 | 0,81 | 22 | 0,64 / 0,82 | 64 % | 8,6 % |
+| 42 | grand | 24,2 (+5 %) | 0,44 / 0,41 | 0,80 | 1 | 0,72 / 0,89 | 78 % | 3,2 % |
+| 7 | témoin | 60,1 | 0,83 | 0,80 | 10 | 0,73 / 0,92 | 67 % | 13,0 % |
+| 7 | petit | 70,3 (+17 %) | 0,93 / 0,82 | 0,82 | 9 | 0,80 / 0,95 | 65 % | 11,1 % |
+| 7 | grand | 61,3 (+2 %) | 0,87 / 0,80 | 0,80 | 9 | 0,76 / 0,95 | 67 % | 12,8 % |
+
+**Prédictions.**
+- **S2** (densité) : petit +1 à +17 %, **hausse 4/4** (prévu +5 à +20 % : 2/4 dans la fourchette, deux
+  sous +5 %) ; grand +2 à +8 %, hausse 4/4, dans 0 à +10 % sur 4/4. **Tenue en sens**, un peu plus faible
+  que prévu au petit bout.
+- **Équilibre** (écrit avant : « la densité se refait sur la nourriture libérée ») : **tenu** — la charge
+  effective revient à celle du témoin (0,37-0,86 contre 0,37-0,85) ; la satiété ne bouge pas (±0,04).
+- **S3** (faim mères − autres, prévu 0 ± 3 points) : petit −1, −12, +12, −1 ; grand 0, −9, −9, −1 :
+  **2/4 dans ±3 à chaque bout**, et forêt 42 bouge en sens contraire d'un bout à l'autre. Ce n'est pas un
+  effet : c'est le **plancher de bruit** de cette grandeur, ~±12 points entre deux variantes voisines.
+- **S4** (réserves des mères au rut, +0,02 à +0,10) : petit 2/4, grand 3/4 en hausse : **non tenue**
+  (dans le bruit).
+- **S5** (survie des faons ±5 points) : 6/8 ; petit 1337 −6 et 42 −11 ; rien sous 46 %.
+- **S6** (faim des adultes) : sans sens (−4,7 à +4,5 points).
+
+**Lecture.** REP-3 fait ce que prévoit le mécanisme au niveau de la population : la nourriture que les
+faons ne prennent plus nourrit davantage de têtes (+1 à +17 %), et par tête rien ne change hors du bruit.
+Les mères meurent toujours plus que les autres : 9 à 23 points sur 3 seeds sur 4 (Froy : 6,5). **REP-3
+reste sur `main` (milieu)** ; REP-3a (l'ingestion de la mère) reste à faire.
+
+**Ce que j'ai pu manquer.**
+- Le plancher de bruit de la faim des mères (~±12 points) est du même ordre que l'écart à Froy qu'on veut
+  corriger : avec 4 seeds et 10 ans, REP-3a ne sera lisible que s'il déplace l'écart de plus de ~15 points,
+  ou avec plus de seeds ou d'années. À fixer avant son banc.
+- Les faons demandent moins, mais leur faim lit toujours la réserve des autres : leur survie n'a pas de
+  raison de suivre leur taille.
+- La marche des subadultes (0,56 → 1 ration à la mise bas) reste un choix non sourcé.
