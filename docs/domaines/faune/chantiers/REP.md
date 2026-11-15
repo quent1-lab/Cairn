@@ -739,3 +739,40 @@ contre-lecture de REP-2).
 - Le plancher de la survie des faons et de la faim des autres n'a été mesuré que sur 20 ans et 4 seeds
   (±3 points).
 - `k` = 0,65 sur `main` n'a pas tourné lui-même ; on l'attend entre les deux bouts.
+
+## Contre-lecture de REP-3a (contradicteur, 2026-11-15) et réponses
+
+1. **L'écart baisse, mais les mères meurent-elles moins ?** — accepté et mesuré (`scripts/rep/cohorte2.py`,
+   taux cumulés rut → mise bas, même unité) :
+
+   | seed | faim des mères k = 0 / 0,4 / 0,9 | faim des autres | faim de tous les adultes |
+   |---|---|---|---|
+   | 42 | 17,6 / 19,9 / 13,1 | 1,7 / 5,9 / 5,6 | 6,2 / 10,0 / 7,8 |
+   | 7 | 22,0 / 17,5 / 16,4 | 10,2 / 11,5 / 11,5 | 13,6 / 13,4 / 13,0 |
+   | 2024 | 27,6 / 20,7 / 17,4 | 4,3 / 7,9 / 7,9 | 10,4 / 11,4 / 10,5 |
+   | 5 | 22,4 / 16,1 / 15,7 | 5,8 / 5,9 / 8,7 | 11,1 / 9,2 / 10,9 |
+   | 11 | 28,2 / 25,0 / 17,6 | 6,8 / 7,0 / 10,0 | 12,9 / 12,1 / 12,3 |
+   | 314 | 30,9 / 24,4 / 19,9 | 2,9 / 4,7 / 8,2 | 10,8 / 10,6 / 11,7 |
+   | 1337 | 10,8 / 9,6 / 9,4 | 8,1 / 6,8 / 7,7 | 8,9 / 7,7 / 8,3 |
+   | 99 | 8,8 / 9,3 / 11,0 | 9,5 / 10,0 / 9,9 | 9,3 / 9,8 / 10,3 |
+
+   À `k` = 0,9 les mères meurent moins en absolu (−4,5 à −11 points sur 6/6 seeds denses), les autres
+   davantage (+1,3 à +5,3), et **la faim de tous les adultes ne bouge pas** (−0,6 à +1,6 points). La maille
+   partagée est à somme nulle : REP-3a change **qui** meurt, pas combien. C'est ce qu'attend un gibier tenu
+   par sa nourriture.
+2. **Témoin d'un autre commit** — vérifié : le code de REP-3a à `k` = 0 (`bc5b734`, branche `rep3a-k0`)
+   reproduit `c1ca0a0` **au bit près** (forêt 42, 2 ans, 145 lignes, Pi). Le plancher (4 seeds, 20 ans)
+   ne couvre pas les seeds 5, 11, 99, 314 ni 30 ans : à `k` = 0,4, 42 et 11 sont dans le bruit ; le sens
+   tient par l'ordre en `k` (0 → 0,4 → 0,9 monotone sur 6/6 pour l'écart).
+3. **Froy compare-t-il la même chose ? Non** — article lu (`SOURCES.md`) : Froy compare des mères entre
+   elles (faon vivant au 1er octobre contre faon mort), sans les biches vides ; relatif ou absolu non dit ;
+   GLMM. Le modèle compare les mères (faon vivant ou mort) aux non-mères (vides, subadultes) : **pas la même
+   grandeur**. La phrase « aucun `k` ne donne les deux chiffres de Froy » est **retirée** ; la comparaison
+   juste demande de distinguer, parmi les mères, celles qui ont perdu leur faon, ce que la réserve commune
+   des mères ne permet pas. Froy ajoute deux faits utiles : le coût **ne dépend pas de la densité**, et
+   selon les auteurs **le lait s'ajuste à l'ingestion de la mère**, de sorte que le manque frappe les
+   faons plutôt que les mères — c'est REP-3b.
+4. **Autres lectures du couplage** — écrites sans trancher : le calendrier (une réserve lue au rut après
+   la recharge d'été, et en fin d'hiver) ; l'anœstrus de lactation et la mise bas tardive (non modélisés) ;
+   le seuil de faim à 0,2, porte tout ou rien sur une réserve commune (règle 10).
+5. **Suite** — le contradicteur propose de clore REP avec ces limites ; décision de l'utilisateur.
