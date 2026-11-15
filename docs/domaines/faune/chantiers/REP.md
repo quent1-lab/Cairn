@@ -688,3 +688,54 @@ Lancé le 2026-11-14 à 20 h 21 (heure de Paris), Pi : `out/bin/rep3-milieu/` (`
 `out/bin/rep3a-k04/` (`e8183c5`), `out/bin/rep3a-k09/` (`92a4814`) ; `main` = `a5cdf20` (k = 0,65, non
 passé au banc) ; sorties `out/rep3a/`, fin attendue le 15 dans la journée. Tests : seuls les deux rouges
 connus.
+
+## REP-3a — mesuré (Pi, fini le 2026-11-15 vers 20 h, heure de Paris ; `out/rep3a/`)
+
+Régime : forêt, boîte, loups, j135, **30 ans**, 8 seeds ; témoin `k` = 0 (`c1ca0a0`) ; ans 11-30 ; écart
+de faim mères − autres en **taux cumulé** sur les cohortes rut → mise bas (`cohorte2.py`) ; conceptions
+mère ÷ autre, survie des faons, faim des autres adultes, densité : médianes annuelles (`rep.py 10 30`).
+
+| seed | écart des mères k = 0 / 0,4 / 0,9 (pts) | conceptions mère ÷ autre | survie des faons | faim des autres (%/an) | densité |
+|---|---|---|---|---|---|
+| 42 | 15,9 / 14,0 / 7,5 | 0,78 / 0,83 / 0,92 | 68 / 58 / 71 | 1,0 / 1,3 / 0,8 | 24,8 / 23,5 / 23,8 |
+| 7 | 11,8 / 6,0 / 4,8 | 0,80 / 0,89 / 0,93 | 67 / 63 / 65 | 6,3 / 11,1 / 11,7 | 65,3 / 74,8 / 69,6 |
+| 1337 | 2,7 / 2,8 / 1,7 | 0,88 / 0,91 / 0,96 | 77 / 78 / 80 | 9,8 / 9,1 / 9,7 | 20,3 / 18,7 / 15,2 |
+| 2024 | 23,2 / 12,8 / 9,5 | 0,71 / 0,78 / 0,87 | 64 / 61 / 62 | 3,0 / 7,4 / 7,1 | 74,3 / 70,4 / 68,0 |
+| 5 | 16,6 / 10,2 / 7,0 | 0,84 / 0,88 / 0,93 | 62 / 66 / 65 | 3,0 / 3,4 / 3,7 | 25,5 / 23,9 / 25,9 |
+| 11 | 21,4 / 17,9 / 7,5 | 0,73 / 0,79 / 0,90 | 65 / 59 / 59 | 5,2 / 6,1 / 8,8 | 71,5 / 69,2 / 73,6 |
+| 99 | −0,7 / −0,7 / 1,1 | 0,99 / 0,99 / 0,99 | 75 / 73 / 75 | 13,1 / 14,7 / 12,7 | 14,0 / 14,3 / 18,8 |
+| 314 | 28,1 / 19,8 / 11,7 | 0,72 / 0,83 / 0,88 | 58 / 62 / 56 | 1,3 / 0,8 / 4,4 | 55,1 / 56,4 / 53,8 |
+
+**Prédictions.**
+- **T1** (6 seeds au-dessus de 8 points) : à `k` = 0,9, **−53 à −65 %**, baisse de 7 à 16 points sur
+  **6/6**, écart final 4,8-11,7 (prévu 2-10 : 5/6) — **tenue** ; à `k` = 0,4, baisse sur 6/6 (−12 à
+  −49 %), au-delà de 4 points sur 4/6 (42 −1,9, 11 −3,5), dans −20 à −40 % sur 2/6 — sens tenu,
+  grandeur dispersée.
+- **T2** (1337, 99, sous 8 points) : variations de −1,0 à +1,8 : **tenue**.
+- **T3** (faim des autres) : en hausse sur 5/8 à 0,4 et 4/8 à 0,9, jusqu'à +4,8 points sur les seeds les
+  plus denses (7, 2024 : au-delà de la fourchette prévue) ; aucune baisse > 4 : **non réfutée**, plus forte
+  que prévu là où la maille est la plus partagée.
+- **T4** (conceptions mère ÷ autre) : hausse sur 7/8 aux deux bouts (99 inchangée), +0,03 à +0,11 et
+  +0,08 à +0,17 ; dans la fourchette sur 5/8 à chaque bout, au-dessus sur les autres.
+- **T5** (survie des faons) : ±5 points sur 6/8 (0,4) et 7/8 (0,9) ; jamais sous 46 %.
+- Densité : hors critère (plancher ±14 %).
+
+**Lecture.** Le mécanisme fait ce qu'il dit : plus la mère couvre son lait en mangeant, moins elle meurt,
+seed par seed, au-delà du plancher. `main` garde `k` = 0,65, comme écrit avant le banc.
+
+**Ce que la mesure révèle, sans l'avoir prédit.** Froy donne **deux** coûts de la lactation : −36,7 %
+de fécondité et −6,5 points de survie d'hiver. Le modèle les fait bouger ensemble : quand l'écart de
+survie descend près de Froy (`k` = 0,9 : 4,8-11,7 points), le coût en fécondité disparaît (conceptions
+mère ÷ autre 0,87-0,99, contre 0,63) ; quand le coût en fécondité est proche (`k` = 0 : 0,70-0,88), les
+mères meurent trop. Avec une réserve par groupe, une conception linéaire et une faim qui ne frappe que sous
+0,2, **aucune valeur de `k` ne donne les deux**. Ce qui le permettrait chez la biche réelle : une
+conception plus sensible aux réserves que la survie (seuil de poids au rut, Albon 1983, non chiffré) ; et
+des réserves dispersées entre mères (la réserve commune tue tout le groupe à la fois, biais (b) de la
+contre-lecture de REP-2).
+
+**Ce que j'ai pu manquer.**
+- La faim des autres monte de 4 à 5 points sur les seeds denses : la somme nulle sur la maille transfère
+  une part de la mort des mères aux autres ; le total des adultes n'est pas jugé ici.
+- Le plancher de la survie des faons et de la faim des autres n'a été mesuré que sur 20 ans et 4 seeds
+  (±3 points).
+- `k` = 0,65 sur `main` n'a pas tourné lui-même ; on l'attend entre les deux bouts.
