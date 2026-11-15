@@ -82,7 +82,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Commandes (résumé)
 
-`source ~/.cargo/env` d'abord. `cargo check` / `cargo test` (ciblés : la machine a 2 vCPU, `cairn-sim` ≈ 3 min 20 en release). Bancs (`cargo run --release -p cairn-sim --example <banc>`), arguments et durées dans `docs/COMMANDES.md` :
+`source ~/.cargo/env` d'abord. **Machine partagée** (2026-11-15) : avant une compilation ou des tests `--release`, le fichier témoin `~/CHARGE_LOURDE` et `nice -n 10` (`docs/COMMANDES.md`, « Environnement »). `cargo check` / `cargo test` (ciblés : la machine a 2 vCPU, `cairn-sim` ≈ 3 min 20 en release). Bancs (`cargo run --release -p cairn-sim --example <banc>`), arguments et durées dans `docs/COMMANDES.md` :
 - `acceptation [années] [jour] [seeds] [fils]` — critères du BRIEF, 4 seeds × 2 scènes ; 1 an après chaque chantier, 3 ans ≈ 77 min pour mesurer la soif, 5 ans avant un report.
 - `nourriture` (feature `food-stats`) `[seed] [années] [tempere|froid] [capacité] [agents] [période] [jour]` — alimentation, soif, traces ; **passer le jour 135** (défaut : 0).
 - `longue [seed] [tempere|froid] [jour] [out.csv]` — run sans horizon, à lancer détachée.
