@@ -776,3 +776,29 @@ contre-lecture de REP-2).
    la recharge d'été, et en fin d'hiver) ; l'anœstrus de lactation et la mise bas tardive (non modélisés) ;
    le seuil de faim à 0,2, porte tout ou rien sur une réserve commune (règle 10).
 5. **Suite** — le contradicteur propose de clore REP avec ces limites ; décision de l'utilisateur.
+
+## Clôture (2026-11-15) — décision de l'utilisateur
+
+**REP clos.** Sur `main` : REP-2 (deux réserves, lait des mères au bout bas, `9e19490`), REP-3 (ration du
+faon selon sa taille, milieu, `c8616a9`), REP-3a (ingestion de la mère, `k` = 0,65, `a5cdf20`). Branches
+de banc laissées : `rep2-haut`, `rep3-petit`, `rep3-grand`, `rep3-neutre`, `rep3a-k0.4`, `rep3a-k0.9`,
+`rep3a-k0`.
+
+**Ce qui est acquis** (forêt, boîte, loups, Pi ; 4 puis 8 seeds, 20 puis 30 ans) :
+- au rut, les mères suitées sont plus maigres et conçoivent moins que les autres (4/4, REP-2) ;
+- la mort des mères suit leur ingestion, dans l'ordre de `k` sur 6/6 seeds denses (REP-3a) ;
+- **la faim de tous les adultes ne bouge avec aucun des trois mécanismes** : le cerf est tenu par sa
+  nourriture, la maille partagée est à somme nulle, seuls changent qui meurt et quand ;
+- le plancher entre variantes neutres : densité ±14 %, écart de faim mères − autres ±4 points (20 ans,
+  4 seeds) ; témoin `k` = 0 identique au bit près au code d'avant.
+
+**Ce qui n'est pas acquis.** La régulation « par la reproduction » de Rùm (point de départ, L50) : la faim
+des adultes reste de 7 à 14 %/an en forêt dense. La comparaison à Froy n'est pas possible dans ce modèle
+(il compare des mères entre elles). `k` = 0,65 n'a pas tourné au banc (bouts seuls, acceptation d'un an
+sur REP-3 : 8/8).
+
+**Limites écrites, candidates à rouvrir par la porte** : réserve commune des mères (toutes franchissent
+0,2 ensemble ; pas de mère qui a perdu son faon) ; la faim du faon lit la réserve des autres, pas sa mère ni
+le lait (REP-3b : le lait suit l'ingestion de la mère, le faon paie — Froy, Arman, Landete) ; le seuil de
+faim à 0,2, porte tout ou rien pour toute la faune ; la marche des subadultes à ration entière ; une scène à
+stock non épuisé jamais passée.
