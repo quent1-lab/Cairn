@@ -4,6 +4,27 @@ Ce qui est acquis, mesuré : tableau témoin/variante, **régime affiché** (sc�
 saison, horizon), verdict. Et les acquis négatifs : hypothèses réfutées, corrections
 annulées — à ne pas retenter sans raison nouvelle.
 
+## REP — la reproduction du cerf selon sa condition (clos le 2026-11-15 ; `chantiers/REP.md`)
+- **Régime** : `cap_nature` forêt (cerf seul), boîte de 1 024 km², avec loups, départ j135, Pi ; REP-2 et REP-3 : 4 seeds (1337, 2024, 42, 7), ans 11-20, témoin L50 `bcb8ca5` ; REP-3a : 8 seeds (42, 7, 1337, 2024, 5, 11, 99, 314), 30 ans, ans 11-30, témoin `k` = 0 (`c1ca0a0`) ; médianes annuelles et taux cumulés sur les cohortes rut → mise bas (`rep.py`, `cohorte2.py`).
+- **Sur `main`** : REP-2 deux réserves par troupeau, lait des mères au bout bas de la fourchette (`9e19490`) ; REP-3 ration du faon selon sa taille, milieu (`c8616a9`) ; REP-3a ingestion de la mère, `k` = 0,65 (`a5cdf20`). Description : `docs/CODE.md` §1 (Troupeaux).
+- **Acquis** :
+  - au rut, les mères suitées sont plus maigres et conçoivent moins que les autres, 4/4 (REP-2 : écart de réserves −0,11 à −0,28 au bout bas, −0,25 à −0,55 au bout haut ; conceptions mère ÷ autre 0,67-0,88 et 0,50-0,74) ;
+  - REP-3 : la nourriture que les faons ne prennent plus nourrit plus de têtes (densité +1 à +17 % au petit bout, +2 à +8 % au grand, hausse 4/4), la charge effective revient à celle du témoin (0,37-0,86 contre 0,37-0,85), la satiété ne bouge pas (±0,04) ;
+  - REP-3a : la mort des mères suit leur ingestion, dans l'ordre de `k` sur 6/6 seeds denses ; à `k` = 0,9, écart de faim mères − autres −53 à −65 %, baisse de 7 à 16 points sur 6/6 (écart final 4,8-11,7) ; conceptions mère ÷ autre en hausse sur 7/8 (+0,08 à +0,17) ; survie des faons à ±5 points sur 7/8, jamais sous 46 % ;
+  - **la faim de tous les adultes ne bouge avec aucun des trois mécanismes** (REP-3a, `k` = 0,9 : −0,6 à +1,6 points) : la maille partagée est à somme nulle, seuls changent qui meurt et quand ;
+  - témoin `k` = 0 identique au bit près à `c1ca0a0` (forêt 42, 2 ans, 145 lignes).
+- **Plancher entre variantes neutres** (`c1ca0a0` contre `9a36bb9`, naissance 7,7 contre 7,7001 kg ; forêt × 4 seeds, 20 ans) : densité ±8 à 14 % ; écart de faim mères − autres ±0,4 à 3,7 points ; faim des adultes ±1 à 3,4 points. Les hausses de densité de REP-3 sont dans le plancher : leur effet sur la densité n'est pas mesuré. Seuils de REP-3a écrits avant son banc : 4 points par seed, même sens sur 7/8.
+- **Acceptation** (`acceptation 1 135 42,7,1337,2024 2`, `c1ca0a0`) : 8/8 vivants, croissance +15 à +28 %/an, aucune mort de soif ; débit plancher 15-36 tps.
+- **Réfutations et non acquis** :
+  - **la régulation « par la reproduction » de Rùm n'est pas reproduite** : REP-2, faim des adultes ni −30 % aux deux bouts ni vers Rùm (bas +10 %, +4 %, ×3,2, −2 % ; haut +42 %, +40 %, ×11, +17 %) ; elle reste de 7 à 14 %/an en forêt dense ;
+  - REP-2 : la grandeur des mères mortes est fausse avant REP-3a (faim des mères 1,7 à 37 points de plus que les autres au bout bas, contre 6,5 chez Froy) ;
+  - REP-3 : S3 (faim mères − autres), S4, S6 dans le bruit (plancher ~±12 points entre variantes voisines, 4 seeds, 10 ans) ;
+  - REP-3a, T3 : la faim des autres monte jusqu'à +4,8 points sur les seeds denses (7, 2024), au-delà de la fourchette prévue ;
+  - la comparaison à Froy n'est pas possible dans ce modèle : Froy compare des mères entre elles (faon vivant contre mort), le modèle des mères aux non-mères ; la phrase « aucun `k` ne donne les deux chiffres de Froy » est retirée ;
+  - `k` = 0,65 n'a pas tourné au banc (bouts 0,4 et 0,9 seuls) ; acceptation d'un an sur REP-3 : 8/8.
+- **Limites écrites, candidates à rouvrir par la porte** : réserve commune des mères (toutes franchissent 0,2 ensemble ; pas de mère qui a perdu son faon) ; la faim du faon lit la réserve des autres, pas sa mère ni le lait (REP-3b : le lait suit l'ingestion de la mère, le faon paie — Froy, Arman, Landete) ; le seuil de faim à 0,2, porte tout ou rien pour toute la faune ; la marche des subadultes à ration entière ; une scène à stock non épuisé jamais passée. Non passés : taïga (renne sans lactation), humains. Plancher de la survie des faons et de la faim des autres : 20 ans, 4 seeds, ±3 points.
+- **Clos** le 2026-11-15 (décision de l'utilisateur). Branches de banc laissées : `rep2-haut`, `rep3-petit`, `rep3-grand`, `rep3-neutre`, `rep3a-k0.4`, `rep3a-k0.9`, `rep3a-k0`.
+
 ## L50 — 50 ans de nature sans humains (mesuré le 2026-11-10 ; `chantiers/L50.md`)
 - **Régime** : `cap_nature` grande scène en boîte (1 024 km²), avec loups, départ j135, 50 ans ; forêt et
   taïga × seeds 42, 7, 1337, 2024 ; Pi, `bcb8ca5`.

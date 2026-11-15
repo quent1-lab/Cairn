@@ -41,3 +41,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 - 2026-11-10 (RFH) : la réponse fonctionnelle de l'herbivore est **close sans code**. Les biches réelles restent sur leur domaine quand la densité monte (Rùm), et la densité agit par la fécondité et la survie des faons. Le modèle le reproduit. La dispersion des mâles et l'élargissement du domaine restent des limites écrites. Suivant : les runs de 50 ans sans humains (`chantiers/RFH.md`).
 - 2026-11-10 (HIV-1b) : a = 0,34 pour l'appétit d'hiver du cerf adulte (Freudenberger 1994) ; « si la suite ne donne pas ce qu'il faut, on en rediscutera ». Détail : `chantiers/HIV.md`.
 - 2026-11-13 (clôture de HIV) : a = 0,34 et m = 0,59 restent ; pas d'entretien saisonnier, l'entretien est constant toute l'année (porte non passée). Clôture de L50 (décision de l'utilisateur) ; la reproduction du cerf selon sa condition (REP) est le prochain chantier, à passer par la porte. Détail : `chantiers/HIV.md`, `chantiers/L50.md`.
+- 2026-11-13 (REP, lactation) : le chantier porte sur le coût de la lactation ; sources dans `SOURCES.md`, « Coût de la lactation de la biche ». Un second tour de `sourceur` ; s'il ne trouve rien, faire le chantier sur des valeurs simulées aux deux bouts. Détail : `chantiers/REP.md`.
+- 2026-11-13 (REP-2) : deux réserves par troupeau (les mères suitées ont les leurs). `chantiers/REP.md`.
+- 2026-11-13 (REP-3a puis REP-3) : l'ingestion de la mère d'abord, puis la ration du faon d'abord. `chantiers/REP.md`.
+- 2026-11-14 (REP-3a) : banc de 8 seeds × 30 ans. `chantiers/REP.md`.
+- 2026-11-15 (clôture de REP) : REP clos ; REP-2, REP-3 et REP-3a restent sur `main` (`k` = 0,65). Détail : `chantiers/REP.md`, `RESULTATS.md`.
