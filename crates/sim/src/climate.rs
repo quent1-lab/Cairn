@@ -44,13 +44,12 @@ pub const GROWTH_PLATEAU_END_C: f64 = 20.0;
 pub const GROWTH_MAX_C: f64 = 40.0;
 
 /// Écart-type de l'anomalie **du jour** au cœur de l'hiver, en part de la
-/// demi-amplitude saisonnière locale (ANO). Angleterre centrale 1901-2000 :
-/// 3,22 °C pour 6,2 °C ; l'hiver saisonnier vaut 0,20 × la demi-amplitude
-/// dans les cinq régions mesurées (`docs/domaines/monde/SOURCES.md`).
-pub const ANOMALY_WINTER_PER_AMPLITUDE: f64 = 0.52;
-/// …et au cœur de l'été : 0,36 (Angleterre centrale, au jour) à 0,20 (déduit de
-/// l'été saisonnier continental, 0,07 × la demi-amplitude). Milieu, non choisi.
-pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.28;
+/// demi-amplitude saisonnière locale (ANO) : 0,43 à 0,52 sur cinq stations au
+/// jour (Angleterre centrale 1901-2000 ; Varsovie, Helsinki, Rheinfelden,
+/// Moscou 1960-2020 ; `docs/domaines/monde/SOURCES.md`). Milieu.
+pub const ANOMALY_WINTER_PER_AMPLITUDE: f64 = 0.475;
+/// …et au cœur de l'été : 0,24 à 0,36 sur les mêmes stations. Milieu.
+pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.30;
 /// Échelle de l'anomalie : 1 sur `main` ; 0 donne le témoin sans anomalie, au
 /// bit près (variantes de banc).
 pub const ANOMALY_SCALE: f64 = 1.0;

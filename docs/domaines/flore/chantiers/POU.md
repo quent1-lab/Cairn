@@ -74,3 +74,55 @@ forme d'abord ; le seuil fixe aussi la saison moyenne, donc les naissances).
   `fauna::ano_tests::l_anomalie_garde_la_npp_en_moyenne` : 0,998 et 0,994.
 - Les bouts de fourchette : la température d'annulation (35-40 °C) ne joue pas en forêt tempérée ;
   le seuil est gardé ; la lumière est de l'astronomie. Le banc tourne donc sur une seule valeur.
+
+### Banc POU-1 — prédictions (écrites avant, 2026-11-16)
+
+Régime : `cap_nature <seed> foret 20 … 16 boite` (cerf, loups, boîte ×4, départ j135), seeds 42, 7,
+1337, 2024, ans 11-20, lecture `rep.py 10 20` ; Pi. **Témoin** `ano-neutre` (`5a375d7` : ANO × 0,
+porte binaire) ; **variante** `pou1-neutre` (`637297e` : POU-1, ANO × 0). Un seul changement : la
+forme de la pousse. Témoin d'abord vérifié au bit près contre `7ae9049` (1 an, seed 42).
+
+Calcul pur (`scripts/ano/pou.py`) : sur un carré sans hiver moyen (seed 42, 16,5 °C),
+la pousse de décembre-février passe de 25 % à 8 % de la NPP, le stock sur pied non brouté d'hiver de
+−13 % ; sur un carré à hiver (seed 7, 9,3 °C), la pousse d'hiver est déjà nulle, stock −4 %.
+
+- **P1, carrés sans hiver moyen** (42 ; 1337 et 2024 à classer avant la lecture, par leurs jours de
+  pousse de saison moyenne) : faim des adultes en hausse **au-delà du plancher** (+3,4 points) et
+  densité en baisse au-delà de −14 %. Réfuté si les deux restent dans le plancher : l'hiver doux
+  n'était pas ce qui tenait le cerf.
+- **P2, carrés à hiver** (7) : densité et faim dans le plancher (la pousse d'hiver y était déjà nulle ;
+  seules les intersaisons bougent).
+- Seuils : plancher de REP (densité ±14 %, faim des adultes ±3,4 points, écart des mères ±4 points).
+
+### Pré-mortem (contradicteur, second et dernier tour sur ANO/POU, 2026-11-16) et réponses
+
+1. *L'effet prévu est dans le plancher ; calculer une taille sous broutage avant le banc.* **Fait**
+   (`scripts/ano/pou_broute.py` : stock jour par jour, persistance τ, demande fixe ; demande la plus
+   forte jamais rationnée, en part de la NPP annuelle) :
+
+   | carré | τ 150 j | τ 300 j (modèle) | τ 450 j |
+   |---|---|---|---|
+   | forêt 42 (sans hiver) | 1,000 → 0,745 (−25 %) | 1,000 → 0,870 (**−13 %**) | 1,000 → 0,913 (−9 %) |
+   | forêt 7 (à hiver) | 0,567 → 0,518 (−9 %) | 0,778 → 0,743 (**−4 %**) | 0,852 → 0,827 (−3 %) |
+
+   **Prédiction révisée : la densité du cerf ne sortira pas du plancher (±14 %)** ; le banc cerf de
+   20 ans ne tranche pas l'effet sur la densité et n'est pas lancé pour cela. La taille dépend de la
+   persistance du fourrage (choix non sourcé pour la forêt, point 8). POU-1 se justifie par le
+   mécanisme (règle 11-B3 : la porte binaire fait pousser l'hiver doux 3 à 6 fois trop contre les
+   courbes réelles ; le test le démontre) ; le banc mesurerait l'impact, pas l'existence.
+2. *P1 sur une seule seed, plancher d'une seule paire.* Accepté ; sans objet si le banc densité
+   n'est pas lancé.
+3. *La faim des adultes est à somme nulle (REP).* Accepté.
+4. *Les naissances tombent quand la pousse est presque nulle.* **Mesuré** : sur la seed 7, la pousse
+   des 30 jours qui suivent le reverdissement moyen (jour 65) passe de **13,0 % à 4,8 %** de la NPP.
+   Le défaut est antérieur (le cerf réel met bas fin mai-juin, bien après le passage des 5 °C) : la
+   porte binaire le masquait en donnant la pleine ration dès le premier jour. Question posée à
+   l'utilisateur.
+5. *Le test tourne avec ANO à 1, le banc à 0.* Juste : à σ = 0, la porte binaire donne 1,0 (encore
+   plus rouge). Le test reste sur `main` (ANO à 1).
+6. *Tropiques et steppes chaudes : courbe d'herbe tempérée.* Accepté, écart écrit : au-dessus de
+   20 °C la répartition dans l'année change (le total est gardé) ; à sourcer avec PLU.
+7. *La cueillette humaine change aussi ; relancer l'acceptation.* Accepté : `acceptation 1 135` 4
+   seeds, POU-1 contre témoin.
+8. *Le fourrage de forêt n'est pas de l'herbe ; la persistance de 300 j décide de la taille.*
+   Accepté, écart écrit (tableau du point 1).
