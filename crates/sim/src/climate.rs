@@ -47,9 +47,9 @@ pub const GROWTH_MAX_C: f64 = 40.0;
 /// demi-amplitude saisonnière locale (ANO) : 0,43 à 0,52 sur cinq stations au
 /// jour (Angleterre centrale 1901-2000 ; Varsovie, Helsinki, Rheinfelden,
 /// Moscou 1960-2020 ; `docs/domaines/monde/SOURCES.md`). Milieu.
-pub const ANOMALY_WINTER_PER_AMPLITUDE: f64 = 0.475;
+pub const ANOMALY_WINTER_PER_AMPLITUDE: f64 = 0.52;
 /// …et au cœur de l'été : 0,24 à 0,36 sur les mêmes stations. Milieu.
-pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.30;
+pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.36;
 /// Échelle de l'anomalie : 1 sur `main` ; 0 donne le témoin sans anomalie, au
 /// bit près (variantes de banc).
 pub const ANOMALY_SCALE: f64 = 1.0;
