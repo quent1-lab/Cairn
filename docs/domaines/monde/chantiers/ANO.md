@@ -150,6 +150,8 @@ Centre du carré forêt des bancs (côté 16 mailles), 30 ans, pure fonction. Ar
 |---|---|---|---|---|---|---|---|---|
 | 42 | 16,5 °C | 9,5 °C | 360 (continue) | aucun | 331 ± 9,6 | 10,4 | 302 ± 57 [6-339] | 0,18 |
 | 7 | 9,3 °C | 10,3 °C | 230 | jour 65 | 241 ± 15,3 | 16,8 | 266 ± 50 [10-326] | 0,18 |
+| 1337 (Pi, `4459def`) | 16,4 °C | 8,5 °C | 360 (continue) | aucun | 337 ± 11,7 | 8,8 | 288 ± 94 [0-353] | 0,20 |
+| 2024 (Pi, `4459def`) | 13,9 °C | 9,4 °C | 324 | jour 18 | 312 ± 18,0 | 14,1 | 286 ± 55 [1-353] | 0,19 |
 
 - Prédiction (« 30 à 60 j d'avance ») **réfutée dans le mauvais sens** : la porte clignote 10 à 17 fois
   par an et la mise bas perd tout ancrage (elle part au premier jour doux 300 j après la précédente,
@@ -290,3 +292,40 @@ POU-1 seul = `pou1-neutre` contre `ano-neutre` ; ANO = `main`, `ano-bas`, `ano-h
 - **Débit** : `main` ≥ 90 % de `pou1-neutre` (coût de l'anomalie ; le neutre la calcule aussi,
   comparé en plus à `avant-ano`).
 - **B0** : `ano-neutre` = `avant-ano` au bit près (cap_nature 1 an, seed 42 ; acceptation hors débit). **Mesuré (Pi, 2026-11-16) : CSV cap_nature identique au bit près** (73 lignes, `cmp`).
+
+## 15. Banc humain (B1) — mesuré (Pi, fini le 2026-11-16 vers 18 h 20, heure de Paris ; `out/pou1/acc_*.txt`)
+
+Régime : `acceptation 1 135 42,7,1337,2024 2`, 4 seeds × tempéré / froid, 1 an depuis j135. Binaires :
+`avant-ano` `7ae9049`, `ano-neutre` `5a375d7`, `pou1-neutre` `637297e`, `main` `23e1fb5` (hiver 0,475,
+été 0,30), `ano-bas` `2f3bc53` (0,43 ; 0,24), `ano-haut` `3d19a8e` (0,52 ; 0,36).
+
+**B0** : `ano-neutre` = `avant-ano` au bit près (toutes lignes hors temps de calcul). Coût de l'anomalie
+calculée × 0 : temps total +6 % (2 087 s contre 1 961 s, tempéré 42 dernier fini).
+
+**POU-1 seul** (`pou1-neutre` contre `ano-neutre`) : survie, morts, naissances **identiques** sur les
+8 runs ; part « affamé » +3 points sur tempéré 42 (33 → 36 %) et 1337 (36 → 39 %), ±1 ailleurs.
+**Prédiction tenue** (hausse sur les deux seeds sans hiver, vivants 8/8).
+
+**ANO** (contre `pou1-neutre`) — survie de la scène froide (départ 60) :
+
+| variante | froid 42 | froid 7 | froid 1337 | froid 2024 | tempéré (4 seeds) |
+|---|---|---|---|---|---|
+| pou1-neutre | 77 | 70 | 75 | 69 | 51, 48, 49, 49 |
+| ano-bas | **0** | **0** | **0** | 48 | 52, 45, 49, 49 |
+| main (milieu) | **0** | **0** | **0** | **0** | 52, 48, 49, 48 |
+| ano-haut | **0** | **0** | **0** | **0** | 52, 45, 49, 51 |
+
+- Causes (main, 8 runs réunis) : 237 morts de 15-39 ans dont **196 de froid**, 32 de violence (900
+  coups en froid contre 128), 9 de maladie ; 4 morts de 40-59 ans, de froid. Témoin : 9 morts.
+- « Transi » : 54-64 % → 64-71 % en froid sur **4/4** seeds ; il apparaît en tempéré 7 (59-65 %) et
+  2024 (0-25 %).
+- **Prédiction « transi suit le signe des heures sous 0 °C » réfutée** (hausse aussi sur 1337 et 2024,
+  où les heures froides baissaient) : ce ne sont pas les heures froides qui tuent mais les **extrêmes**
+  (minimum ressenti −22 à −30 °C contre −11 à −14 sans anomalie). Prédiction « aucune extinction
+  nouvelle » **réfutée**, aux trois réglages.
+
+**Lecture.** Le froid humain (`agent.rs:354`) accumule dès 0 °C ressenti (saturation en 12 h à −20 °C),
+avec +4 °C en forêt, +8 °C à l'abri, la chaleur des huttes ; pas de vêtement. Réglé sous un climat sans
+extrêmes (minimum −14 °C), il ne laisse pas survivre une semaine réelle à −25 °C, que les
+chasseurs-cueilleurs réels traversent (vêtements, feu, abri). ANO ne crée pas ce défaut : elle le
+**révèle**, comme la porte binaire de la pousse. Question posée à l'utilisateur.
