@@ -254,3 +254,39 @@ des adultes 0,5 à 32 % d'une année à l'autre, densité ±14 % entre variantes
 7. *Coût non mesuré à la source ; le neutre calcule `unit()`.* Accepté : débit comparé à `7ae9049`.
 8. *Autres portes qui clignotent ; décision sur 2 seeds.* Le drapeau « hiver » ne sert qu'au renne
    (`migrates_in_winter`, lu une fois). 1337 et 2024 : à compléter.
+
+## 14. Banc humain (B1) — ancrage et prédictions révisées (2026-11-16, avant lancement)
+
+Décisions et faits depuis §12 : POU-1 (la pousse suit lumière et chaleur) est passé **avant** ANO
+(`docs/domaines/flore/chantiers/POU.md`) ; les fourchettes de l'anomalie sont continentales (hiver
+0,43-0,52, été 0,24-0,36 ; `main` au milieu 0,475 / 0,30, `23e1fb5`) ; le banc cerf de 20 ans n'est
+pas lancé (effet prédit sous le plancher, POU.md) ; la date de mise bas devient le chantier MBA.
+
+**Ancrage** (`examples/ano_froid.rs`, code `23e1fb5`, fonction pure, foyer de la scène, an 1 depuis
+j135) — heures sous 0 °C sans → avec anomalie ; minimum ressenti sans → avec :
+
+| scène | T moy | heures < 0 °C | minimum |
+|---|---|---|---|
+| tempéré 42 | 17,0 | 0 → 60 | 3,6 → −2,6 |
+| tempéré 7 | 11,4 | 854 → 1 178 | −4,5 → −19,4 |
+| tempéré 1337 | 16,5 | 0 → 66 | 4,3 → −3,0 |
+| tempéré 2024 | 12,5 | 524 → 515 | −2,8 → −10,2 |
+| froid 42 | 3,7 | 3 270 → 3 535 | −13,7 → −20,9 |
+| froid 7 | 4,3 | 2 822 → 2 876 | −12,5 → −30,0 |
+| froid 1337 | 4,0 | 3 397 → 2 992 | −11,1 → −26,1 |
+| froid 2024 | 2,8 | 3 389 → 2 873 | −14,1 → −22,4 |
+
+**Prédictions B1** (acceptation 1 an, j135, 4 seeds × 2 scènes, Pi). Comparaisons :
+POU-1 seul = `pou1-neutre` contre `ano-neutre` ; ANO = `main`, `ano-bas`, `ano-haut` contre
+`pou1-neutre`.
+- **POU-1** : cueillette d'hiver plus maigre en tempéré sans hiver (42, 1337) : part « affamé » en
+  hausse ou égale sur ces deux seeds ; vivants 8/8.
+- **ANO, froid** : la part « transi » suit le signe des heures froides de la seed : en hausse sur
+  42 et 7, en baisse sur 1337 et 2024, aux trois réglages. Réfuté si le signe s'inverse sur 2 seeds
+  ou plus : alors « transi » ne lit pas le froid ressenti.
+- **ANO, tempéré** : « transi » apparaît sur 7 (854 → 1 178 h) ; inchangé ailleurs à ±2 points.
+- **Morts de froid** : en hausse ou égales sur la majorité des 8 runs (minimums plus bas partout) ;
+  aucune extinction nouvelle. Les deux bouts doivent aller dans le même sens que le milieu.
+- **Débit** : `main` ≥ 90 % de `pou1-neutre` (coût de l'anomalie ; le neutre la calcule aussi,
+  comparé en plus à `avant-ano`).
+- **B0** : `ano-neutre` = `avant-ano` au bit près (cap_nature 1 an, seed 42 ; acceptation hors débit). **Mesuré (Pi, 2026-11-16) : CSV cap_nature identique au bit près** (73 lignes, `cmp`).
