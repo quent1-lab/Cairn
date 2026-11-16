@@ -187,3 +187,70 @@ Suite des tests release (`cairn-sim`) : 339 verts ; rouges `les_curieux…` (con
 - la repousse des tuiles (`ecology`) suit la porte du jour sans répartition de NPP (logistique vers
   la capacité) : une année chaude y repousse plus de jours ; pas de moyenne à garder, à mesurer ;
 - la cueillette (`gathering`) : même répartition sur les jours attendus que le pâturage.
+
+## 12. Banc — prédictions (écrites avant, 2026-11-16 ; code `64aed2c`)
+
+Variantes (branches, un seul nombre change) : **neutre** (`ANOMALY_SCALE` = 0), **milieu** (`main`,
+été 0,28), **été-20** et **été-36** (bouts de la fourchette sourcée de l'été ; l'hiver, 0,52, n'a
+qu'une valeur). Machine : Pi.
+
+**B0 — témoin au bit près.** Neutre = `7ae9049` (avant ANO) : `cap_nature 42 foret 1 … 16 boite`, CSV
+identique ; `acceptation 1 135 42,7,1337,2024`, sorties identiques hors débit. Réfuté par un seul
+octet : alors le branchement a changé autre chose que la température, à trouver avant tout banc.
+
+**B1 — humains (acceptation 1 an, j135, 4 seeds × tempéré/froid, neutre contre les trois).** Le
+canal le plus direct : la physiologie lit `instant`, et l'hiver du froid gagne des coups de froid
+(σ du jour ≈ 0,52 × demi-amplitude ≈ 5-6 °C).
+- Tempéré : vivants 4/4 dans toutes les variantes ; morts et « transi » inchangés en ordre de grandeur
+  (le tempéré ne gèle pas ou peu).
+- Froid : part « transi » **en hausse** sur au moins 3/4 seeds (+2 à +15 points), morts du froid en
+  hausse ou égales ; aucune extinction nouvelle. Réfuté si la part transie baisse sur 3/4.
+- Débit : baisse ≤ 10 % (coût de l'anomalie, cache par fil). Au-delà : coût à traiter avant de garder.
+- Plancher : une seed d'acceptation est un tirage ; ces chiffres jugent un **sens**, pas une taille.
+
+**B2 — cerf (cap_nature forêt, boîte ×4, loups, j135, 20 ans, seeds 42, 7, 1337, 2024 ; lecture
+`rep.py 10 20`), neutre contre milieu.** Ce que l'anomalie change au cerf : la NPP annuelle varie de
+±3 % (seed 42, 331 ± 10 jours) à ±6 % (seed 7, 241 ± 15) d'une année à l'autre, et un printemps
+tardif décale la pousse sous des naissances à date fixe. C'est petit devant le chaos du témoin (faim
+des adultes 0,5 à 32 % d'une année à l'autre, densité ±14 % entre variantes neutres).
+- Prédiction : densité, faim des adultes, écart des mères **dans le plancher** de REP (±14 %, ±1 à
+  3,4 points, ±4 points) sur au moins 3/4 seeds. Réfuté si une grandeur sort du plancher dans le même
+  sens sur 4/4 : alors l'anomalie compte pour le cerf et on cherche par où (printemps tardif ?).
+- La corrélation, année par année, entre les jours de pousse de l'année au carré et la faim des
+  adultes de l'hiver suivant : négative sur 3/4 seeds (moins de pousse, plus de faim). Non concluant
+  à |r| < 0,45 (20 ans, erreur type ≈ 0,23).
+- Les bouts (été-20, été-36) ne tournent au cerf que si le milieu sort du plancher (l'été ne pèse pas
+  sur l'hiver du cerf) ; ils tournent aux humains (B1).
+
+## 13. Pré-mortem (contradicteur, 2026-11-16, premier tour) et réponses
+
+1. *Les bouts testés (l'été) ne touchent pas la grandeur ; 0,52 vient d'une station maritime.*
+   **Accepté et fait** : quatre stations continentales au jour (GHCN, `../SOURCES.md`) donnent
+   0,43-0,50 l'hiver et 0,24-0,34 l'été ; la proportion à la demi-amplitude tient sur le continent.
+   Fourchette : hiver 0,43-0,52, été 0,24-0,36 ; bouts du banc **bas (0,43 ; 0,24)** et **haut
+   (0,52 ; 0,36)** ; `main` passera au milieu (0,475 ; 0,30) avec le banc.
+2. *La NPP passe aux jours doux d'hiver (production uniforme sur les jours de pousse).* **Accepté,
+   mesuré sans simuler** (`scripts/ano/npp.py`, climat du modèle) : part de la NPP annuelle tombée
+   hors de la saison moyenne, porte binaire contre pondération par degrés-jours (T − 5)⁺ :
+
+   | lieu | binaire (bas ; haut) | degrés-jours (bas ; haut) |
+   |---|---|---|
+   | forêt seed 42 (16,5 °C, sans hiver) | 0 % ; 0 % | 0 % ; 0 % |
+   | forêt seed 7 (9,3 °C) | 10,8 % ; 12,9 % | 3,0 % ; 4,5 % |
+   | frais (4 °C, ℓ 0,6) | 10,2 % ; 13,6 % | 3,5 % ; 5,9 % |
+   | froid (0 °C, ℓ 0,7) | 11,8 % ; 16,3 % | 5,2 % ; 8,8 % |
+
+   Le défaut est **antérieur à ANO** (un jour à 5,1 °C produit autant qu'un jour de juin) ; ANO le
+   rend visible en donnant de la pousse aux jours doux d'hiver. Question de mécanisme posée à
+   l'utilisateur.
+3. *La repousse des tuiles brouille B1 (cueillette d'hiver gagnée en même temps que le froid).*
+   Accepté : même porte binaire (`ecology.rs`) ; dépend de la réponse au point 2.
+4. *B2 presque irréfutable, mal placé.* Accepté : B2 se jugera sur le **fourrage sur pied d'hiver**
+   (grandeur directe), seuil écrit d'après le calcul pur, et sur seed 7 et des seeds à saison courte.
+5. *B1 sans ancrage.* Accepté : heures sous le seuil de froid au foyer froid, en fonction pure, avant B1.
+6. *B0 et le rejeu de `fresh_stock`.* Vérifié : l'ancienne boucle finissait au jour `today + 360`, de
+   même phase que `today`, la nouvelle à `today` : même suite de phases, même dernier jour de l'an.
+   La conversion u32 → f64 → f32 d'un entier est exacte. B0 tranchera.
+7. *Coût non mesuré à la source ; le neutre calcule `unit()`.* Accepté : débit comparé à `7ae9049`.
+8. *Autres portes qui clignotent ; décision sur 2 seeds.* Le drapeau « hiver » ne sert qu'au renne
+   (`migrates_in_winter`, lu une fois). 1337 et 2024 : à compléter.

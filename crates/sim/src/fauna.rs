@@ -352,7 +352,9 @@ pub struct Rangeland {
 /// ordonnée du centre). Même règle de saison que la cueillette.
 #[derive(Clone, Copy, Debug)]
 struct Pasture {
-    per_growing_day: f32,
+    /// kg par unité de poids de pousse (POU-1 : un jour produit
+    /// `per_weight × Climate::growth_weight`).
+    per_weight: f32,
     /// Jours de croissance par an (0 : ne pousse jamais ; 360 : sans saison).
     growing_days: u32,
     mean_temp: f64,
@@ -406,12 +408,13 @@ impl Rangeland {
             let growing_days = (0..cairn_core::DAYS_PER_YEAR)
                 .filter(|&d| crate::gathering::grows_on_average(climate, mean_temp, y, d))
                 .count() as u32;
-            // La production se répartit sur les jours de pousse attendus sous
-            // l'anomalie (ANO, `gathering::expected_growing_days`) ;
-            // `growing_days` reste celui de la saison moyenne.
-            let growing = crate::gathering::expected_growing_days(climate, mean_temp, y).max(1.0) as f32;
+            // La production se répartit selon la lumière et la chaleur du jour,
+            // sur la somme attendue des poids (POU-1, ANO) ; `growing_days`
+            // reste celui de la saison moyenne.
+            let w = climate.expected_annual_growth_weight(mean_temp, y);
             // g/m²/an → kg/km²/an (×1 000), sur 4 km², répartis sur les jours qui poussent.
-            Pasture { per_growing_day: g_m2_yr / n * 1000.0 * RANGE_ZONE_KM2 / growing, growing_days, mean_temp, x, y }
+            let per_weight = if w > 0.0 { (f64::from(g_m2_yr / n * 1000.0 * RANGE_ZONE_KM2) / w) as f32 } else { 0.0 };
+            Pasture { per_weight, growing_days, mean_temp, x, y }
         })
     }
 
@@ -572,13 +575,10 @@ fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
     kg
 }
 
-/// Perte d'un jour, puis la pousse du jour `day` s'il pousse.
+/// Perte d'un jour, puis la pousse du jour `day`, selon sa lumière et sa
+/// chaleur (POU-1).
 fn grow_one_day(climate: &Climate, p: &Pasture, keep: f32, kg: f32, day: i64) -> f32 {
-    let mut kg = kg * keep;
-    if crate::gathering::grows(climate, p.mean_temp, p.x, p.y, day) {
-        kg += p.per_growing_day;
-    }
-    kg
+    kg * keep + p.per_weight * climate.growth_weight(p.mean_temp, p.x, p.y, day) as f32
 }
 
 // — Déplacements (tuiles par tick, soit par heure) —
@@ -4311,10 +4311,18 @@ mod ano_tests {
                 continue;
             }
             let p = land.pasture(&wg, &climate, zone);
-            let attendus = crate::gathering::expected_growing_days(&climate, p.mean_temp, p.y);
             // Sans hiver en saison moyenne, mais assez près du seuil pour qu'un
-            // coup de froid y coupe la pousse.
-            if g >= 360 && attendus < 350.0 && sans_hiver.is_none() {
+            // coup de froid y coupe la pousse : l'anomalie y déplace la somme
+            // des poids de plus de 3 %.
+            let moyenne: f64 = (0..360u64)
+                .map(|d| {
+                    let t = SimTime { tick: d * 24 + 12 };
+                    crate::climate::insolation(climate.latitude_deg(p.y), t)
+                        * crate::climate::growth_response(p.mean_temp + climate.seasonal_offset(p.y, t))
+                })
+                .sum();
+            let attendue = climate.expected_annual_growth_weight(p.mean_temp, p.y);
+            if g >= 360 && (attendue / moyenne - 1.0).abs() > 0.03 && sans_hiver.is_none() {
                 sans_hiver = Some(zone);
             } else if (120..300).contains(&g) && avec_hiver.is_none() {
                 avec_hiver = Some(zone);

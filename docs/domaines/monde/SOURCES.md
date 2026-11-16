@@ -31,3 +31,9 @@ Russie lissés par leur taille, à lire comme bornes basses). Lu en entier (calc
 - De seconde main (sourceur) : Hansen & Lebedeff 1987 (JGR 92:13345), corrélation 0,5 à 1200 km
   aux latitudes moyennes et hautes, via https://skepticalscience.com/OfAveragesAndAnomalies_pt_1B.html ;
   Moscou DJF 1949-2017 σ 2,4 °C (Zyulyaeva et al. 2019, JGR Atmos, extrait).
+- Anomalie journalière, stations continentales (GHCN-Daily, NOAA, 1960-2020, climatologie lissée
+  31 j, détendancée ; `scripts/ano/ghcn.py`) — demi-amplitude · σ hiver (DJF) · σ été (JJA), en °C
+  et en part de la demi-amplitude : Varsovie-Okęcie 10,7 · 5,21 (0,49) · 3,23 (0,30) ; Helsinki
+  11,6 · 5,75 (0,50) · 2,83 (0,24) ; Rheinfelden 9,4 · 4,09 (0,43) · 3,18 (0,34) ; Moscou 13,6 ·
+  6,36 (0,47) · 3,45 (0,25). Autocorrélation à 1, 5, 10, 30 j : 0,80-0,82 · 0,28-0,38 · 0,11-0,21 ·
+  0,00-0,09. Avec l'Angleterre centrale (0,52 · 0,36) : **hiver 0,43-0,52, été 0,24-0,36**.

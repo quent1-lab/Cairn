@@ -34,6 +34,15 @@ pub const DIURNAL_DRY_BONUS_C: f64 = 8.0;
 /// repousse, et c'est lui qui rend l'automne nourricier et février cruel.
 pub const GROWTH_THRESHOLD_C: f64 = 5.0;
 
+/// La pousse du jour selon sa température (POU-1, forme de ModVege, Jouven et
+/// al. 2006 ; `docs/domaines/flore/chantiers/POU.md`) : nulle sous le seuil
+/// ([`GROWTH_THRESHOLD_C`], gardé à 5 °C ; ModVege : 4), croissante jusqu'à
+/// 10 °C, pleine jusqu'à 20 °C, décroissante jusqu'à s'annuler à 40 °C
+/// (ModVege : 35 à 40).
+pub const GROWTH_FULL_C: f64 = 10.0;
+pub const GROWTH_PLATEAU_END_C: f64 = 20.0;
+pub const GROWTH_MAX_C: f64 = 40.0;
+
 /// Écart-type de l'anomalie **du jour** au cœur de l'hiver, en part de la
 /// demi-amplitude saisonnière locale (ANO). Angleterre centrale 1901-2000 :
 /// 3,22 °C pour 6,2 °C ; l'hiver saisonnier vaut 0,20 × la demi-amplitude
@@ -132,6 +141,31 @@ impl Climate {
             .map_or(24.0, |h| h as f32)
     }
 
+    /// Le poids de pousse du jour `day` pour une maille de température moyenne
+    /// `mean_temp` centrée en (x, y) (POU-1) : la lumière reçue
+    /// ([`insolation`]) multipliée par la réponse à la température du jour,
+    /// anomalie comprise ([`growth_response`]). La production d'un jour est la
+    /// NPP annuelle × ce poids / [`Self::expected_annual_growth_weight`].
+    pub fn growth_weight(&self, mean_temp: f64, x: i64, y: i64, day: i64) -> f64 {
+        let time = mid_day(day);
+        let t = mean_temp + self.seasonal_offset(y, time) + self.anomaly(x as f64, y, day);
+        insolation(self.latitude_deg(y), time) * growth_response(t)
+    }
+
+    /// La somme des poids de pousse **attendue** sur une année (sous la loi de
+    /// l'anomalie du jour) : la NPP mesurée est une moyenne sur des années
+    /// réelles, la répartir ainsi la garde en moyenne. Sans anomalie (σ = 0),
+    /// c'est la somme de l'année moyenne.
+    pub fn expected_annual_growth_weight(&self, mean_temp: f64, y: i64) -> f64 {
+        (0..DAYS_PER_YEAR as i64)
+            .map(|d| {
+                let time = mid_day(d);
+                let m = mean_temp + self.seasonal_offset(y, time);
+                insolation(self.latitude_deg(y), time) * expected_growth_response(m, self.anomaly_sigma(y, time))
+            })
+            .sum()
+    }
+
     /// La végétation pousse-t-elle ce jour-là sur cette tuile ?
     pub fn grows(&self, tile: &Tile, x: i64, y: i64, time: SimTime) -> bool {
         self.daily_mean(tile, x, y, time) > GROWTH_THRESHOLD_C
@@ -175,6 +209,56 @@ pub const CIVIL_TWILIGHT_DEG: f64 = -6.0;
 /// (phase 0, comme les saisons), +23,44° six mois plus tard.
 pub fn declination_deg(time: SimTime) -> f64 {
     -AXIAL_TILT_DEG * (std::f64::consts::TAU * time.year_phase()).cos()
+}
+
+/// Midi du jour `day` (jours depuis l'origine, négatifs permis) : seule sa
+/// phase dans l'année compte.
+fn mid_day(day: i64) -> SimTime {
+    SimTime { tick: day.rem_euclid(DAYS_PER_YEAR as i64) as u64 * TICKS_PER_DAY + TICKS_PER_DAY / 2 }
+}
+
+/// L'ensoleillement du jour hors atmosphère à la latitude `lat_deg`, en
+/// unités relatives (1 ≈ l'équateur à l'équinoxe, π fois moins que la
+/// formule complète) : ω₀ sin φ sin δ + cos φ cos δ sin ω₀, ω₀ l'angle horaire
+/// du coucher (FAO-56, éq. 21). Nul dans la nuit polaire. De l'astronomie : la
+/// pousse d'hiver est limitée par la lumière autant que par le froid (POU-1).
+pub fn insolation(lat_deg: f64, time: SimTime) -> f64 {
+    let (phi, delta) = (lat_deg.to_radians(), declination_deg(time).to_radians());
+    let ws = (-phi.tan() * delta.tan()).clamp(-1.0, 1.0).acos();
+    (ws * phi.sin() * delta.sin() + phi.cos() * delta.cos() * ws.sin()).max(0.0)
+}
+
+/// La réponse de la pousse à la température du jour, 0 à 1 (forme trapèze :
+/// voir [`GROWTH_FULL_C`]).
+pub fn growth_response(t: f64) -> f64 {
+    let up = (t - GROWTH_THRESHOLD_C) / (GROWTH_FULL_C - GROWTH_THRESHOLD_C);
+    let down = (GROWTH_MAX_C - t) / (GROWTH_MAX_C - GROWTH_PLATEAU_END_C);
+    up.min(1.0).min(down).max(0.0)
+}
+
+/// L'espérance de [`growth_response`] quand la température suit une loi
+/// normale de moyenne `m` et d'écart-type `sigma` : le trapèze est une somme
+/// de rampes, et E[(X − a)⁺] = σ φ(z) + (m − a) Φ(z), z = (m − a) / σ.
+pub fn expected_growth_response(m: f64, sigma: f64) -> f64 {
+    if sigma <= 0.0 {
+        return growth_response(m);
+    }
+    let ramp = |a: f64| {
+        let z = (m - a) / sigma;
+        sigma * (-0.5 * z * z).exp() / (std::f64::consts::TAU).sqrt() + (m - a) * normal_cdf(z)
+    };
+    (ramp(GROWTH_THRESHOLD_C) - ramp(GROWTH_FULL_C)) / (GROWTH_FULL_C - GROWTH_THRESHOLD_C)
+        - (ramp(GROWTH_PLATEAU_END_C) - ramp(GROWTH_MAX_C)) / (GROWTH_MAX_C - GROWTH_PLATEAU_END_C)
+}
+
+/// Fonction de répartition de la loi normale centrée réduite
+/// (Abramowitz & Stegun 7.1.26, erreur < 1,5·10⁻⁷).
+pub(crate) fn normal_cdf(z: f64) -> f64 {
+    let x = z.abs() / std::f64::consts::SQRT_2;
+    let t = 1.0 / (1.0 + 0.327_591_1 * x);
+    let poly = t * (0.254_829_592 + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
+    let erf = 1.0 - poly * (-x * x).exp();
+    if z >= 0.0 { 0.5 * (1.0 + erf) } else { 0.5 * (1.0 - erf) }
 }
 
 /// Hauteur du soleil (degrés) à la latitude `lat_deg`, au milieu de l'heure en
@@ -315,6 +399,33 @@ mod tests {
         assert!((0.12..0.28).contains(&w), "hiver : σ / demi-amplitude = {w:.3}");
         assert!((0.04..0.16).contains(&s), "été : σ / demi-amplitude = {s:.3}");
         assert!(w > s, "l'hiver doit varier plus que l'été");
+    }
+
+    /// POU-1 : un hiver doux pousse peu, faute de lumière et de chaleur. Lieu
+    /// du carré forêt de la seed 42 (16,5 °C de moyenne, ℓ ≈ 0,53, hiver
+    /// moyen ≈ 7 °C, jamais sous 5 °C) : la pousse de décembre-février,
+    /// rapportée à celle de mai-juillet, reste sous 0,2. Réel (Irlande,
+    /// hiver ≈ 6 °C) : 0,04 à 0,1 de la pousse de mai. Porte « tout ou rien »
+    /// à 5 °C : 1.
+    #[test]
+    fn un_hiver_doux_pousse_peu() {
+        let (climate, _) = setup();
+        let y = (cairn_worldgen::DEFAULT_PLANET_PERIOD * 0.528 / 2.0) as i64;
+        let mean = 16.5;
+        let x = 0;
+        let years = 20i64;
+        let season = |from: i64, to: i64| -> f64 {
+            (0..years)
+                .map(|yr| (from..to).map(|d| climate.growth_weight(mean, x, y, yr * 360 + d)).sum::<f64>())
+                .sum()
+        };
+        // Phase 0 = cœur de l'hiver « nord » : décembre-février ≈ jours −45..45.
+        let hiver = season(-45, 45);
+        let ete = season(135, 225);
+        let ratio = hiver / ete;
+        println!("pousse d'hiver / pousse d'été = {ratio:.3}");
+        assert!(ratio < 0.2, "pousse d'hiver / pousse d'été = {ratio:.3}");
+        assert!(ratio > 0.0, "un hiver à 7 °C doit pousser un peu");
     }
 
     #[test]

@@ -7,4 +7,4 @@ Codes de ce domaine : POU
 
 | Code | Registre | Fichier |
 |---|---|---|
-| POU | ○ la saison de pousse (température seule aujourd'hui ; lumière, eau) — ouvert au registre le 2026-11-02 depuis CAP, non commencé | chantiers/POU.md |
+| POU | ▶ la saison de pousse ; POU-1 (la pousse suit la chaleur, et peut-être la lumière, du jour) ouvert le 2026-11-16 depuis ANO | chantiers/POU.md |
