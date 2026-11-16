@@ -44,7 +44,7 @@ pub const ANOMALY_WINTER_PER_AMPLITUDE: f64 = 0.52;
 pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.28;
 /// Échelle de l'anomalie : 1 sur `main` ; 0 donne le témoin sans anomalie, au
 /// bit près (variantes de banc).
-pub const ANOMALY_SCALE: f64 = 1.0;
+pub const ANOMALY_SCALE: f64 = 0.0;
 
 #[derive(Clone, Copy)]
 pub struct Climate {
