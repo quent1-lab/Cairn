@@ -5,7 +5,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 
 ## Modules
 - ecology (repousse)
-- gathering (stock comestible par maille)
+- gathering (stock comestible par maille ; poids de pousse et jours attendus, POU-1)
+- climate (`growth_weight`, `insolation`, `growth_response` : voir `../monde/CONTEXTE.md`)
 
 ## Référence
 - BRIEF : (citer la section)
@@ -13,3 +14,5 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 
 ## Décisions de l'utilisateur
 (datées, les plus récentes en bas)
+- 2026-11-16 (POU-1) : la pousse du jour suit **lumière × chaleur** (la chaleur seule fait pousser l'hiver 3 à 6 fois trop) ; **seuil gardé à 5 °C** (la forme d'abord ; le seuil fixe aussi la saison moyenne, donc les naissances). Détail : `chantiers/POU.md`.
+- 2026-11-16 (POU-1) : **MBA chantier à part**, POU-1 gardé tel quel (la date de mise bas, domaine faune).

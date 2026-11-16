@@ -3,3 +3,22 @@
 Chiffres réels, pour **juger** le modèle, jamais pour régler une constante (règle 10).
 Une ligne par chiffre : valeur et unité · population, âge, contexte · lien · date · trouvé
 par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
+
+## La saison de pousse (POU-1, 2026-11-16)
+
+Trouvé par le sous-agent `sourceur`, tel que consigné dans `chantiers/POU.md` ; les liens ne sont pas
+reportés dans ce fichier du chantier (à compléter par le sourceur si besoin).
+
+- Température de base de la pousse : **4 °C** (ray-grass) · Peacock 1975 · **seconde main** ; **4 °C**
+  (`t_0`) · ModVege, Jouven et al. 2006 · documentation de deux implémentations, lue en entier.
+- Élongation foliaire mesurée : **0 °C** de base, linéaire de 5 à 15 °C · Nagelmüller et al. 2016 · lu en
+  entier.
+- Forme de la réponse : nulle sous 4 °C, linéaire de 4 à 10 °C, plateau de 10 à 20 °C, décroissante
+  jusqu'à 0 à 35-40 °C ; entrée = moyenne des 10 derniers jours · ModVege, documentation de deux
+  implémentations · lue en entier. Maximum vers 20 °C · Hunt & Halligan 1981 · seconde main.
+- Courbes de pousse (kg MS/ha/j) : Angleterre (AHDB) janv. 0, févr. 5, mars 10, avr. 25, mai 45, juin 30,
+  juil. 20 ; Irlande (PastureBase) pic de mai 75, décembre-janvier 3 à 8 · seconde main.
+- La lumière limite la pousse d'hiver · Frontiers 2016 · qualitatif ; ModVege multiplie la température
+  par le rayonnement reçu.
+- Calcul propre (non sourcé, à lire comme tel) : insolation hors atmosphère, FAO-56 éq. 21
+  (`climate::insolation`) ; températures mensuelles de l'Irlande approchées (`scripts/ano/lum.py`).

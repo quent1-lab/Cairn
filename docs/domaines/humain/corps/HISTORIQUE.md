@@ -8,3 +8,4 @@ récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par 
   `sourceur`) ; l'enfant boit avec sa mère et mange à sa faim ce qu'elle donne. Premier jet
   faux (repas trop petit, mortalité ×2-4), corrigé. Acceptation 5 ans : niveau du témoin,
   soif des petits inchangée. Fichier : `chantiers/MOR.md`.
+- 2026-11-16 : **FRD ouvert au registre** (depuis ANO, décision de l'utilisateur : le froid humain avant que l'anomalie se rallume) : sous l'anomalie réelle la scène froide s'éteint (0 survivant sur 60, 4 seeds) ; non commencé. Détail : `chantiers/FRD.md`.
