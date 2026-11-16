@@ -14,7 +14,7 @@
 //! cette température-là (pas la moyenne annuelle) que la physiologie subit
 //! et qui gèle la croissance végétale l'hiver.
 
-use cairn_core::SimTime;
+use cairn_core::{DAYS_PER_YEAR, SimTime, TICKS_PER_DAY, WorldSeed};
 use cairn_worldgen::latitude::Latitude;
 
 use crate::tile::Tile;
@@ -34,17 +34,52 @@ pub const DIURNAL_DRY_BONUS_C: f64 = 8.0;
 /// repousse, et c'est lui qui rend l'automne nourricier et février cruel.
 pub const GROWTH_THRESHOLD_C: f64 = 5.0;
 
+/// Écart-type de l'anomalie **du jour** au cœur de l'hiver, en part de la
+/// demi-amplitude saisonnière locale (ANO). Angleterre centrale 1901-2000 :
+/// 3,22 °C pour 6,2 °C ; l'hiver saisonnier vaut 0,20 × la demi-amplitude
+/// dans les cinq régions mesurées (`docs/domaines/monde/SOURCES.md`).
+pub const ANOMALY_WINTER_PER_AMPLITUDE: f64 = 0.52;
+/// …et au cœur de l'été : 0,36 (Angleterre centrale, au jour) à 0,20 (déduit de
+/// l'été saisonnier continental, 0,07 × la demi-amplitude). Milieu, non choisi.
+pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.28;
+/// Échelle de l'anomalie : 1 sur `main` ; 0 donne le témoin sans anomalie, au
+/// bit près (variantes de banc).
+pub const ANOMALY_SCALE: f64 = 1.0;
+
 #[derive(Clone, Copy)]
 pub struct Climate {
     latitude: Latitude,
+    seed: WorldSeed,
 }
 
 impl Climate {
     /// Construit le climat depuis la latitude **du worldgen** — la même
     /// géométrie que la couche de température moyenne, pas une copie locale
     /// qui pourrait diverger.
-    pub fn new(latitude: Latitude) -> Self {
-        Self { latitude }
+    pub fn new(latitude: Latitude, seed: WorldSeed) -> Self {
+        Self { latitude, seed }
+    }
+
+    /// Écart-type (°C) de l'anomalie du jour à la latitude de `y`, à la phase
+    /// de l'année de `time` : proportionnel à la demi-amplitude saisonnière
+    /// locale (nul à l'équateur), plus fort l'hiver que l'été.
+    pub fn anomaly_sigma(&self, y: i64, time: SimTime) -> f64 {
+        let l = self.latitude.signed_fraction(y);
+        // +1 au cœur de l'hiver local, −1 au cœur de l'été.
+        let winterness = l.signum() * (std::f64::consts::TAU * time.year_phase()).cos();
+        let mid = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE + ANOMALY_SUMMER_PER_AMPLITUDE);
+        let half = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE - ANOMALY_SUMMER_PER_AMPLITUDE);
+        ANOMALY_SCALE * l.abs() * SEASONAL_AMPLITUDE_C * (mid + half * winterness)
+    }
+
+    /// L'anomalie du jour (°C) en (x, y) : l'écart à la saison moyenne
+    /// (`crate::anomaly`). `day` compte les jours depuis l'origine ; la phase
+    /// de l'année en est tirée.
+    pub fn anomaly(&self, x: f64, y: i64, day: i64) -> f64 {
+        let time = SimTime {
+            tick: day.rem_euclid(DAYS_PER_YEAR as i64) as u64 * TICKS_PER_DAY + TICKS_PER_DAY / 2,
+        };
+        self.anomaly_sigma(y, time) * crate::anomaly::unit(self.seed, x, y as f64, day)
     }
 
     /// Décalage saisonnier en °C au jour donné, à la latitude de `y`.
@@ -53,20 +88,22 @@ impl Climate {
         -l * SEASONAL_AMPLITUDE_C * (std::f64::consts::TAU * time.year_phase()).cos()
     }
 
-    /// Température moyenne **du jour** (saison comprise, cycle diurne exclu).
-    /// C'est elle que consulte l'écologie.
-    pub fn daily_mean(&self, tile: &Tile, y: i64, time: SimTime) -> f64 {
-        tile.temperature as f64 + self.seasonal_offset(y, time)
+    /// Température moyenne **du jour** en (x, y) : moyenne de la tuile,
+    /// saison, et l'anomalie du jour (ANO) ; cycle diurne exclu. C'est elle
+    /// que consulte l'écologie.
+    pub fn daily_mean(&self, tile: &Tile, x: i64, y: i64, time: SimTime) -> f64 {
+        let day = (time.tick / TICKS_PER_DAY) as i64;
+        tile.temperature as f64 + self.seasonal_offset(y, time) + self.anomaly(x as f64, y, day)
     }
 
     /// Température de l'air ressentie sur la tuile à cette heure précise.
     /// C'est elle que subit la physiologie.
-    pub fn instant(&self, tile: &Tile, y: i64, time: SimTime) -> f64 {
+    pub fn instant(&self, tile: &Tile, x: i64, y: i64, time: SimTime) -> f64 {
         let dryness = 1.0 - tile.humidity as f64 / 255.0;
         let amplitude = DIURNAL_HUMID_C + DIURNAL_DRY_BONUS_C * dryness;
         let hour = time.hour_of_day() as f64;
         let diurnal = amplitude * (std::f64::consts::TAU * (hour - 15.0) / 24.0).cos();
-        self.daily_mean(tile, y, time) + diurnal
+        self.daily_mean(tile, x, y, time) + diurnal
     }
 
     /// Latitude en degrés à `y` : 0 sur un équateur, ±90 sur un pôle (la même
@@ -96,8 +133,8 @@ impl Climate {
     }
 
     /// La végétation pousse-t-elle ce jour-là sur cette tuile ?
-    pub fn grows(&self, tile: &Tile, y: i64, time: SimTime) -> bool {
-        self.daily_mean(tile, y, time) > GROWTH_THRESHOLD_C
+    pub fn grows(&self, tile: &Tile, x: i64, y: i64, time: SimTime) -> bool {
+        self.daily_mean(tile, x, y, time) > GROWTH_THRESHOLD_C
     }
 
     /// La saison **locale** à la latitude de `y`. `None` près de l'équateur,
@@ -226,7 +263,7 @@ mod tests {
 
     fn setup() -> (Climate, Tile) {
         let wg = WorldGen::new(WorldSeed(42));
-        let climate = Climate::new(wg.temperature.latitude());
+        let climate = Climate::new(wg.temperature.latitude(), wg.seed());
         let mut chunk = crate::Chunk::generate(crate::ChunkCoord { x: 0, y: 0 }, &wg);
         (climate, *chunk.tile(0, 0, &wg))
     }
@@ -236,12 +273,48 @@ mod tests {
         let (climate, tile) = setup();
         // Mi-latitude de la bande « nord » : y = période/4.
         let y = (cairn_worldgen::DEFAULT_PLANET_PERIOD / 4.0) as i64;
-        let hiver = climate.daily_mean(&tile, y, SimTime { tick: 0 });
-        let ete = climate.daily_mean(&tile, y, SimTime { tick: TICKS_PER_YEAR / 2 });
+        let hiver = climate.daily_mean(&tile, 0, y, SimTime { tick: 0 });
+        let ete = climate.daily_mean(&tile, 0, y, SimTime { tick: TICKS_PER_YEAR / 2 });
         assert!(
             ete > hiver + 10.0,
             "été {ete:.1} °C vs hiver {hiver:.1} °C : saisons trop plates"
         );
+    }
+
+    /// ANO : l'hiver d'une année n'est pas celui de la suivante. Écart-type
+    /// de la moyenne d'hiver (90 j) d'une année à l'autre, rapporté à la
+    /// demi-amplitude saisonnière : réel 0,20 dans cinq régions d'Europe
+    /// (1901-2000) ; l'été, 0,07-0,13. Sans anomalie, les deux valent 0.
+    #[test]
+    fn l_hiver_change_d_une_annee_a_l_autre() {
+        let (climate, tile) = setup();
+        let y = (cairn_worldgen::DEFAULT_PLANET_PERIOD / 4.0) as i64;
+        let amp = 0.5 * SEASONAL_AMPLITUDE_C;
+        let season_mean = |x: i64, year: u64, centre: u64| {
+            (0..90u64)
+                .map(|k| {
+                    let day = year * 360 + centre + 315 + k; // centre − 45 j
+                    climate.daily_mean(&tile, x, y, SimTime { tick: day * cairn_core::TICKS_PER_DAY + 12 })
+                })
+                .sum::<f64>()
+                / 90.0
+        };
+        let (mut w, mut s) = (Vec::new(), Vec::new());
+        for site in 0..4i64 {
+            let x = site * 3_000_000;
+            let ws: Vec<f64> = (1..41).map(|yr| season_mean(x, yr, 0)).collect();
+            let ss: Vec<f64> = (1..41).map(|yr| season_mean(x, yr, 180)).collect();
+            let sd = |v: &[f64]| {
+                let m = v.iter().sum::<f64>() / v.len() as f64;
+                (v.iter().map(|a| (a - m).powi(2)).sum::<f64>() / (v.len() - 1) as f64).sqrt()
+            };
+            w.push(sd(&ws) / amp);
+            s.push(sd(&ss) / amp);
+        }
+        let (w, s) = (w.iter().sum::<f64>() / 4.0, s.iter().sum::<f64>() / 4.0);
+        assert!((0.12..0.28).contains(&w), "hiver : σ / demi-amplitude = {w:.3}");
+        assert!((0.04..0.16).contains(&s), "été : σ / demi-amplitude = {s:.3}");
+        assert!(w > s, "l'hiver doit varier plus que l'été");
     }
 
     #[test]
@@ -258,8 +331,8 @@ mod tests {
     #[test]
     fn l_apres_midi_est_plus_chaud_que_l_aube() {
         let (climate, tile) = setup();
-        let aube = climate.instant(&tile, 1000, SimTime { tick: 3 });
-        let apres_midi = climate.instant(&tile, 1000, SimTime { tick: 15 });
+        let aube = climate.instant(&tile, 0, 1000, SimTime { tick: 3 });
+        let apres_midi = climate.instant(&tile, 0, 1000, SimTime { tick: 15 });
         assert!(apres_midi > aube + 2.0);
     }
 
@@ -319,7 +392,7 @@ mod tests {
         let mut sous_zero = 0;
         for jour in 0..360u64 {
             let t = SimTime { tick: jour * cairn_core::TICKS_PER_DAY };
-            let felt = sim.climate.instant(&tile, home.1, t);
+            let felt = sim.climate.instant(&tile, home.0, home.1, t);
             min = min.min(felt);
             if felt < crate::agent::COLD_THRESHOLD_C {
                 sous_zero += 1;

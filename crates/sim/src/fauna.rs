@@ -356,6 +356,7 @@ struct Pasture {
     /// Jours de croissance par an (0 : ne pousse jamais ; 360 : sans saison).
     growing_days: u32,
     mean_temp: f64,
+    x: i64,
     y: i64,
 }
 
@@ -399,14 +400,18 @@ impl Rangeland {
                 }
             }
             let n = (RANGE_ZONE_SAMPLES * RANGE_ZONE_SAMPLES) as f32;
+            let x = ((zone.0 as f64 + 0.5) * RANGE_ZONE_TILES) as i64;
             let y = ((zone.1 as f64 + 0.5) * RANGE_ZONE_TILES) as i64;
             let mean_temp = if land > 0 { temp / f64::from(land) } else { 0.0 };
             let growing_days = (0..cairn_core::DAYS_PER_YEAR)
-                .filter(|&d| crate::gathering::grows(climate, mean_temp, y, d))
+                .filter(|&d| crate::gathering::grows_on_average(climate, mean_temp, y, d))
                 .count() as u32;
-            let growing = growing_days.max(1) as f32;
+            // La production se répartit sur les jours de pousse attendus sous
+            // l'anomalie (ANO, `gathering::expected_growing_days`) ;
+            // `growing_days` reste celui de la saison moyenne.
+            let growing = crate::gathering::expected_growing_days(climate, mean_temp, y).max(1.0) as f32;
             // g/m²/an → kg/km²/an (×1 000), sur 4 km², répartis sur les jours qui poussent.
-            Pasture { per_growing_day: g_m2_yr / n * 1000.0 * RANGE_ZONE_KM2 / growing, growing_days, mean_temp, y }
+            Pasture { per_growing_day: g_m2_yr / n * 1000.0 * RANGE_ZONE_KM2 / growing, growing_days, mean_temp, x, y }
         })
     }
 
@@ -425,16 +430,14 @@ impl Rangeland {
         let stock = self.stocks.entry(zone).or_insert((f32::NAN, today));
         // Première visite, ou plus d'un an sans visite : la maille porte une
         // année de pousse sans broutage, rejouée sur les 360 jours qui
-        // précèdent. La saison ne dépend que du jour de l'année : on rejoue
-        // `today + 1 ..= today + 360`, les mêmes jours de l'année, ce qui
-        // marche aussi avant le jour 360 (contre-lecture, point 8 : rejouée
+        // précèdent, jours négatifs compris (contre-lecture, point 8 : rejouée
         // depuis le jour 0, la maille visitée au jour 135 n'en avait que 135).
         if stock.0.is_nan() || today.saturating_sub(stock.1) > 360 {
             *stock = (fresh_stock(climate, &p, today), today);
         }
         while stock.1 < today {
             stock.1 += 1;
-            stock.0 = grow_one_day(climate, &p, keep, stock.0, stock.1);
+            stock.0 = grow_one_day(climate, &p, keep, stock.0, stock.1 as i64);
         }
         stock
     }
@@ -450,7 +453,7 @@ impl Rangeland {
     /// `day`), pour le rejeu d'une maille dormante (CHA-5).
     pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: f32, day: u64) -> f32 {
         let p = self.pasture(worldgen, climate, zone);
-        grow_one_day(climate, &p, (-1.0 / FORAGE_PERSISTENCE_DAYS).exp(), kg, day)
+        grow_one_day(climate, &p, (-1.0 / FORAGE_PERSISTENCE_DAYS).exp(), kg, day as i64)
     }
 
     /// Retire le fourrage sur pied de `zone`, avancé jusqu'à `today` : la
@@ -509,8 +512,14 @@ impl Rangeland {
         if p.growing_days >= cairn_core::DAYS_PER_YEAR as u32 {
             return Spring::Continuous;
         }
-        let today = crate::gathering::grows(climate, p.mean_temp, p.y, day);
-        let yesterday = crate::gathering::grows(climate, p.mean_temp, p.y, day.wrapping_sub(1));
+        // Le printemps **moyen** du lieu, sans l'anomalie du jour (ANO,
+        // décision de l'utilisateur du 2026-11-16) : la mise bas se cale sur la
+        // photopériode, que l'évolution a réglée sur le printemps moyen. Lire
+        // le temps du jour la ferait partir au premier jour doux de l'hiver.
+        // Le fourrage, lui, suit le vrai temps : un printemps tardif affame
+        // les faons nés à la date habituelle.
+        let today = crate::gathering::grows_on_average(climate, p.mean_temp, p.y, day);
+        let yesterday = crate::gathering::grows_on_average(climate, p.mean_temp, p.y, day.wrapping_sub(1));
         if today && !yesterday { Spring::GreenUp } else { Spring::None }
     }
 
@@ -552,20 +561,21 @@ impl Rangeland {
 }
 
 /// Une année de pousse sans broutage, rejouée sur les 360 jours qui précèdent
-/// `today` (mêmes jours de l'année : `today + 1 ..= today + 360`).
+/// `today` (`today − 359 ..= today` ; avant le jour 0, le temps qu'il faisait
+/// existe : l'anomalie et la saison se lisent sur des jours négatifs).
 fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
     let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp();
     let mut kg = 0.0f32;
-    for d in today + 1..=today + 360 {
+    for d in today as i64 - 359..=today as i64 {
         kg = grow_one_day(climate, p, keep, kg, d);
     }
     kg
 }
 
 /// Perte d'un jour, puis la pousse du jour `day` s'il pousse.
-fn grow_one_day(climate: &Climate, p: &Pasture, keep: f32, kg: f32, day: u64) -> f32 {
+fn grow_one_day(climate: &Climate, p: &Pasture, keep: f32, kg: f32, day: i64) -> f32 {
     let mut kg = kg * keep;
-    if crate::gathering::grows(climate, p.mean_temp, p.y, day) {
+    if crate::gathering::grows(climate, p.mean_temp, p.x, p.y, day) {
         kg += p.per_growing_day;
     }
     kg
@@ -1790,11 +1800,11 @@ fn migration_heading(world: &mut World, climate: &Climate, pos: (f64, f64), time
     let (north, south) = (here.1 - MIGRATE_PROBE_TILES, here.1 + MIGRATE_PROBE_TILES);
     let t_north = {
         let tile = world.ground(here.0, north);
-        climate.daily_mean(&tile, north, time)
+        climate.daily_mean(&tile, here.0, north, time)
     };
     let t_south = {
         let tile = world.ground(here.0, south);
-        climate.daily_mean(&tile, south, time)
+        climate.daily_mean(&tile, here.0, south, time)
     };
     if t_north > t_south { (0.0, -1.0) } else { (0.0, 1.0) }
 }
@@ -2051,7 +2061,7 @@ pub fn update_herds(
                 );
             }
 
-            let winter = !climate.grows(&here_tile, pos.y.floor() as i64, time);
+            let winter = !climate.grows(&here_tile, pos.x.floor() as i64, pos.y.floor() as i64, time);
             if let Some(anchor) = herd.anchor {
                 // — Cheptel ancré (domestication) : il **reste au foyer**. Trop
                 //   loin → il y revient ; sinon il broute sur place. Il ne migre
@@ -3166,22 +3176,39 @@ mod tests {
     }
 
     /// CAP 3.1b, contre-lecture (point 8) : une maille vierge porte, à sa
-    /// première visite, le fourrage d'une année de pousse sans broutage — au
-    /// jour 135 comme au jour 495 (même jour de l'année). Avant : rejoué depuis
-    /// le jour 0 seulement, la maille visitée au jour 135 n'avait que 135 jours.
+    /// première visite, le fourrage d'une année de pousse sans broutage, même
+    /// visitée avant le jour 360. Avant : rejoué depuis le jour 0 seulement, la
+    /// maille visitée au jour 135 n'avait que 135 jours. Depuis ANO, deux
+    /// années ne se ressemblent plus (le jour 495 n'est plus le jour 135) :
+    /// on compare à la pousse des 360 jours qui précèdent, rejouée à la main,
+    /// jours d'avant l'origine compris.
     #[test]
     fn une_maille_vierge_porte_une_annee_de_fourrage_quel_que_soit_le_jour() {
         let sim = Sim::new(WorldSeed(42), 64);
         let zone = taiga_zone(&sim);
         let (wg, climate) = (sim.world.worldgen(), &sim.climate);
-        let mut tot = Rangeland::default();
-        let mut tard = Rangeland::default();
-        let a = tot.peek_stock(wg, climate, zone, SimTime { tick: 135 * 24 });
-        let b = tard.peek_stock(wg, climate, zone, SimTime { tick: 495 * 24 });
-        assert!(
-            (a / b - 1.0).abs() < 0.01,
-            "maille vierge au jour 135 : {a:.0} kg ; au jour 495 : {b:.0} kg"
-        );
+        for day in [135u64, 495] {
+            let mut land = Rangeland::default();
+            let a = land.peek_stock(wg, climate, zone, SimTime { tick: day * 24 });
+            let p = land.pasture(wg, climate, zone);
+            let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp();
+            let mut b = 0.0f32;
+            for d in day as i64 - 359..=day as i64 {
+                b = grow_one_day(climate, &p, keep, b, d);
+            }
+            // Depuis le jour 0 seulement : ce que l'ancien rejeu donnait.
+            let mut tronque = 0.0f32;
+            for d in 0..=day as i64 {
+                tronque = grow_one_day(climate, &p, keep, tronque, d);
+            }
+            assert!(
+                (a / b - 1.0).abs() < 0.01,
+                "maille vierge au jour {day} : {a:.0} kg ; un an de pousse : {b:.0} kg (depuis le jour 0 : {tronque:.0})"
+            );
+            if day == 135 {
+                assert!(tronque < 0.95 * b, "le test ne distingue pas le rejeu tronqué");
+            }
+        }
     }
 
     /// CAP 3.1b : dix fois trop de bouches pour une maille vident son
@@ -4247,6 +4274,62 @@ mod tests {
         for day in 0..500u64 {
             let time = SimTime { tick: day * 24 };
             assert!(daily_predator_immigration(&[], &[], &mut world, WorldSeed(42), time).is_none());
+        }
+    }
+}
+
+#[cfg(test)]
+mod ano_tests {
+    use super::*;
+    use cairn_core::WorldSeed;
+
+    /// ANO : la production de fourrage **moyenne** d'une maille, jour par jour
+    /// sous l'anomalie et sur 40 ans, égale sa NPP (`production` × 365) : la NPP
+    /// des biomes est mesurée sur des années réelles, l'anomalie ne doit ni en
+    /// retirer ni en ajouter en moyenne. Vérifié sur une maille sans hiver
+    /// sous 5 °C en saison moyenne (là où un coup de froid ne peut que retirer
+    /// des jours) et sur une maille à hiver.
+    #[test]
+    fn l_anomalie_garde_la_npp_en_moyenne() {
+        let wg = cairn_worldgen::WorldGen::new(WorldSeed(42));
+        let climate = Climate::new(wg.temperature.latitude(), wg.seed());
+        let mut land = Rangeland::default();
+        let (mut sans_hiver, mut avec_hiver) = (None, None);
+        // Balayage vers le pôle d'une colonne de mailles : on garde la
+        // première maille hors des tropiques qui pousse toute l'année en
+        // saison moyenne, et la première qui a un hiver.
+        let zx = 1000;
+        for zy in 0..20_000i64 {
+            let zone = (zx, zy * 50);
+            if land.production(&wg, zone) <= 0.0 {
+                continue;
+            }
+            let g = land.growing_days(&wg, &climate, zone);
+            // Hors des tropiques : à l'équateur du modèle l'anomalie est nulle.
+            let lat = climate.latitude_deg(((zone.1 as f64 + 0.5) * RANGE_ZONE_TILES) as i64).abs();
+            if lat < 25.0 {
+                continue;
+            }
+            let p = land.pasture(&wg, &climate, zone);
+            let attendus = crate::gathering::expected_growing_days(&climate, p.mean_temp, p.y);
+            // Sans hiver en saison moyenne, mais assez près du seuil pour qu'un
+            // coup de froid y coupe la pousse.
+            if g >= 360 && attendus < 350.0 && sans_hiver.is_none() {
+                sans_hiver = Some(zone);
+            } else if (120..300).contains(&g) && avec_hiver.is_none() {
+                avec_hiver = Some(zone);
+            }
+            if sans_hiver.is_some() && avec_hiver.is_some() {
+                break;
+            }
+        }
+        for zone in [sans_hiver.expect("maille sans hiver"), avec_hiver.expect("maille à hiver")] {
+            let npp = land.production(&wg, zone) * 365.0;
+            let years = 40u64;
+            let total: f32 = (0..years * 360).map(|d| land.grow_day(&wg, &climate, zone, 0.0, d)).sum();
+            let ratio = total / years as f32 / npp;
+            println!("maille {zone:?} : {} jours de saison moyenne, production / NPP = {ratio:.3}", land.growing_days(&wg, &climate, zone));
+            assert!((0.97..1.03).contains(&ratio), "maille {zone:?} : production moyenne / NPP = {ratio:.3}");
         }
     }
 }

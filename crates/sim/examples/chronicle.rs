@@ -304,7 +304,7 @@ fn sample_row(sim: &mut Sim, acc: &Cumulative, tps: f64) -> Vec<String> {
     } else {
         let (ix, iy) = (cx.floor() as i64, cy.floor() as i64);
         let t = sim.world.tile(ix, iy);
-        sim.climate.instant(&t, iy, sim.time)
+        sim.climate.instant(&t, ix, iy, sim.time)
     };
 
     // — Faune. —

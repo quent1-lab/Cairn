@@ -73,7 +73,9 @@ struct Yield {
     per_growing_day: f64,
     /// Température moyenne annuelle des terres de la maille.
     mean_temp: f64,
-    /// Ordonnée du centre (la saison dépend de la latitude).
+    /// Centre de la maille (la saison dépend de la latitude, l'anomalie du
+    /// lieu).
+    x: i64,
     y: i64,
 }
 
@@ -110,13 +112,11 @@ impl Gathering {
                 }
             }
             let n = (SAMPLES * SAMPLES) as f64;
+            let x = ((zone.0 as f64 + 0.5) * RANGE_ZONE_TILES) as i64;
             let y = ((zone.1 as f64 + 0.5) * RANGE_ZONE_TILES) as i64;
             let mean_temp = if land > 0 { temp / f64::from(land) } else { 0.0 };
-            let growing = (0..cairn_core::DAYS_PER_YEAR)
-                .filter(|&d| grows(climate, mean_temp, y, d))
-                .count()
-                .max(1) as f64;
-            Yield { per_growing_day: kcal_m2_yr / n * ZONE_M2 / growing, mean_temp, y }
+            let growing = expected_growing_days(climate, mean_temp, y).max(1.0);
+            Yield { per_growing_day: kcal_m2_yr / n * ZONE_M2 / growing, mean_temp, x, y }
         })
     }
 
@@ -139,7 +139,7 @@ impl Gathering {
         while stock.day < today {
             stock.day += 1;
             stock.kcal *= keep;
-            if grows(climate, y.mean_temp, y.y, stock.day) {
+            if grows(climate, y.mean_temp, y.x, y.y, stock.day as i64) {
                 stock.kcal += y.per_growing_day;
             }
         }
@@ -207,9 +207,87 @@ impl Gathering {
     }
 }
 
-/// La végétation pousse-t-elle ce jour-là, pour une maille de température
-/// moyenne `mean_temp` ? Même règle que l'écologie (`Climate::grows`).
-pub(crate) fn grows(climate: &Climate, mean_temp: f64, y: i64, day: u64) -> bool {
+/// La végétation pousse-t-elle le jour `day` (jours depuis l'origine), pour
+/// une maille de température moyenne `mean_temp` centrée en (x, y) ? Même
+/// règle que l'écologie (`Climate::grows`) : saison et anomalie du jour (ANO).
+pub(crate) fn grows(climate: &Climate, mean_temp: f64, x: i64, y: i64, day: i64) -> bool {
+    let time = SimTime {
+        tick: day.rem_euclid(cairn_core::DAYS_PER_YEAR as i64) as u64 * TICKS_PER_DAY + TICKS_PER_DAY / 2,
+    };
+    mean_temp + climate.seasonal_offset(y, time) + climate.anomaly(x as f64, y, day) > GROWTH_THRESHOLD_C
+}
+
+/// …et sans l'anomalie : le jour de pousse de la **saison moyenne** (le
+/// printemps auquel se calent les naissances, et la saison « continue »).
+pub(crate) fn grows_on_average(climate: &Climate, mean_temp: f64, y: i64, day: u64) -> bool {
     let time = SimTime { tick: day * TICKS_PER_DAY + TICKS_PER_DAY / 2 };
     mean_temp + climate.seasonal_offset(y, time) > GROWTH_THRESHOLD_C
+}
+
+/// Jours de pousse **attendus** par an sous l'anomalie (ANO) : Σ sur l'année de
+/// P(température du jour > seuil). La production annuelle des biomes est une
+/// NPP mesurée, donc déjà une moyenne sur des années réelles : la répartir sur
+/// ces jours-là garde la production moyenne égale à la NPP, une année chaude
+/// produisant plus et une froide moins. (Sur les jours de la saison moyenne,
+/// un lieu sans hiver perdait 8 % de sa NPP à chaque coup de froid.) Sans
+/// anomalie (σ = 0), c'est le compte des jours de la saison moyenne.
+pub(crate) fn expected_growing_days(climate: &Climate, mean_temp: f64, y: i64) -> f64 {
+    (0..cairn_core::DAYS_PER_YEAR)
+        .map(|d| {
+            let time = SimTime { tick: d * TICKS_PER_DAY + TICKS_PER_DAY / 2 };
+            let margin = mean_temp + climate.seasonal_offset(y, time) - GROWTH_THRESHOLD_C;
+            let sigma = climate.anomaly_sigma(y, time);
+            if sigma > 0.0 {
+                normal_cdf(margin / sigma)
+            } else if margin > 0.0 {
+                1.0
+            } else {
+                0.0
+            }
+        })
+        .sum()
+}
+
+/// Fonction de répartition de la loi normale centrée réduite
+/// (Abramowitz & Stegun 7.1.26, erreur < 1,5·10⁻⁷).
+fn normal_cdf(z: f64) -> f64 {
+    let x = z.abs() / std::f64::consts::SQRT_2;
+    let t = 1.0 / (1.0 + 0.327_591_1 * x);
+    let poly = t * (0.254_829_592 + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
+    let erf = 1.0 - poly * (-x * x).exp();
+    if z >= 0.0 { 0.5 * (1.0 + erf) } else { 0.5 * (1.0 - erf) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cairn_core::WorldSeed;
+
+    /// Deux compteurs (règle 5) : les jours de pousse **comptés** jour par jour
+    /// sous l'anomalie, en moyenne sur 40 ans, et les jours **attendus**
+    /// calculés par la loi normale. À trois latitudes et trois moyennes, dont
+    /// un lieu sans hiver sous 5 °C en saison moyenne (où l'ancien partage
+    /// perdait 8 % de la NPP).
+    #[test]
+    fn les_jours_de_pousse_attendus_sont_ceux_qu_on_compte() {
+        let wg = WorldGen::new(WorldSeed(42));
+        let climate = Climate::new(wg.temperature.latitude(), wg.seed());
+        let period = cairn_worldgen::DEFAULT_PLANET_PERIOD;
+        for (frac, mean) in [(0.25, 9.0), (0.25, 16.5), (0.4, 2.0), (0.15, 12.0)] {
+            let y = (period * frac) as i64;
+            let x = 1_234_567;
+            let expected = expected_growing_days(&climate, mean, y);
+            let years = 40;
+            let counted = (0..years * 360)
+                .filter(|&d| grows(&climate, mean, x, y, d))
+                .count() as f64
+                / years as f64;
+            let average = (0..360u64).filter(|&d| grows_on_average(&climate, mean, y, d)).count() as f64;
+            println!("y {frac} T {mean} : attendus {expected:.1}, comptés {counted:.1}, saison moyenne {average}");
+            assert!(
+                (counted - expected).abs() <= 0.03 * expected.max(30.0),
+                "attendus {expected:.1} contre comptés {counted:.1}"
+            );
+        }
+    }
 }

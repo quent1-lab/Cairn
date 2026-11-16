@@ -537,7 +537,7 @@ impl Sim {
     /// veut une humidité rapide).
     pub fn with_config(seed: WorldSeed, chunk_capacity: usize, cfg: WorldGenConfig) -> Self {
         let world = World::with_config(seed, chunk_capacity, cfg);
-        let climate = Climate::new(world.worldgen().temperature.latitude());
+        let climate = Climate::new(world.worldgen().temperature.latitude(), world.worldgen().seed());
         Self {
             world,
             climate,
@@ -1425,7 +1425,7 @@ impl Sim {
             // matière de la tuile qu'on vient de lire pour la physiologie —
             // aucune lecture de tuile supplémentaire (voir `exposure`).
             exposures.note_tile(&tile);
-            let mut felt = self.climate.instant(&tile, y, time);
+            let mut felt = self.climate.instant(&tile, x, y, time);
             if matches!(
                 tile.biome,
                 cairn_worldgen::Biome::TemperateForest

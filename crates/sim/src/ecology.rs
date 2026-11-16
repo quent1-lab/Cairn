@@ -165,7 +165,7 @@ pub fn daily_regrowth(
             for ly in 0..CHUNK_SIZE as usize {
                 for lx in 0..CHUNK_SIZE as usize {
                     regrow_tile(
-                        chunk, worldgen, lx, ly, oy, climate, time, weather_factor, elapsed,
+                        chunk, worldgen, lx, ly, ox, oy, climate, time, weather_factor, elapsed,
                         &mut rng,
                     );
                 }
@@ -179,7 +179,7 @@ pub fn daily_regrowth(
             for (lx, ly) in cibles {
                 let (lx, ly) = (lx as usize, ly as usize);
                 regrow_tile(
-                    chunk, worldgen, lx, ly, oy, climate, time, weather_factor, elapsed, &mut rng,
+                    chunk, worldgen, lx, ly, ox, oy, climate, time, weather_factor, elapsed, &mut rng,
                 );
                 // — Revenue au baseline exact, la tuile quitte `touched`. Elle
                 //   n'avait plus rien à faire ici : à capacité, `regrow_tile`
@@ -220,6 +220,7 @@ fn regrow_tile(
     worldgen: &cairn_worldgen::WorldGen,
     lx: usize,
     ly: usize,
+    ox: i64,
     oy: i64,
     climate: &Climate,
     time: SimTime,
@@ -255,7 +256,7 @@ fn regrow_tile(
     let target = if tile.biomass < cap_sky {
         // Pousse vers le plafond du jour — seule branche que la saison peut
         // interdire : rien ne germe en hiver, mais un surplus s'y résorbe.
-        if !climate.grows(tile, oy + ly as i64, time) {
+        if !climate.grows(tile, ox + lx as i64, oy + ly as i64, time) {
             return;
         }
         cap_sky
@@ -372,7 +373,7 @@ mod tests {
         for i in 0..4000i64 {
             let (x, y) = (700_000 + i * 37, 1_050_000 + i * 53);
             let tile = world.tile(x, y);
-            if crate::tile::baseline_biomass(tile.biome) > 20 && climate.grows(&tile, y, time) {
+            if crate::tile::baseline_biomass(tile.biome) > 20 && climate.grows(&tile, x, y, time) {
                 return (x, y);
             }
         }
@@ -381,7 +382,7 @@ mod tests {
 
     fn scene() -> (World, Climate, SimTime) {
         let world = World::new(WorldSeed(42), 64);
-        let climate = Climate::new(world.worldgen().temperature.latitude());
+        let climate = Climate::new(world.worldgen().temperature.latitude(), world.worldgen().seed());
         // Plein été de l'hémisphère nord : on ne veut pas mesurer un hiver.
         let time = SimTime { tick: 180 * cairn_core::TICKS_PER_DAY };
         (world, climate, time)
@@ -461,7 +462,7 @@ mod tests {
         // Capacité 8 : le chunk observé est forcément évincé dès qu'on regarde
         // ailleurs, comme dans les tests d'éviction de `world`.
         let mut world = World::new(WorldSeed(42), 8);
-        let climate = Climate::new(world.worldgen().temperature.latitude());
+        let climate = Climate::new(world.worldgen().temperature.latitude(), world.worldgen().seed());
         let time = SimTime { tick: 180 * cairn_core::TICKS_PER_DAY };
         let (x, y) = tuile_qui_pousse(&mut world, time, &climate);
         let baseline = crate::tile::baseline_biomass(world.tile(x, y).biome);
@@ -510,7 +511,7 @@ mod tests {
     #[test]
     fn une_tuile_revenue_au_baseline_n_est_plus_visitee() {
         let mut world = World::new(WorldSeed(42), 64);
-        let climate = Climate::new(world.worldgen().temperature.latitude());
+        let climate = Climate::new(world.worldgen().temperature.latitude(), world.worldgen().seed());
         let time = SimTime { tick: 180 * cairn_core::TICKS_PER_DAY };
         let (x, y) = tuile_qui_pousse(&mut world, time, &climate);
         let baseline = crate::tile::baseline_biomass(world.tile(x, y).biome);
