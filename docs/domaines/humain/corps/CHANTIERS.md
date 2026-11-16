@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
 
-Codes de ce domaine : ENE, MOR, EAU
+Codes de ce domaine : ENE, MOR, EAU, FRD
 
 | Code | Registre (copié de `docs/CODE.md` §5.1, 2026-10-17) | Fichier |
 |---|---|---|
@@ -11,3 +11,4 @@ Codes de ce domaine : ENE, MOR, EAU
 | ENE | ✔ ENE-1 dépense · ✔ ENE-2 réserves · ✔ ENE-3 lait selon les réserves · ○ ENE-4 remesurer D10 (banc `nourriture`) une fois la marche corrigée · ○ ENE-5 fécondité selon le bilan (Ellison), **seulement si la mesure le demande** (réfuté pour l'instant) | chantiers/ENE.md |
 | MOR-4 | ✔ sevrage (2026-10-16) : niveau du témoin à 5 ans ; la soif des petits vient des orphelins et des mères affamées | chantiers/MOR.md |
 | EAU | ✔ chantier de l'eau | chantiers/EAU.md |
+| FRD | ○ le froid humain (ouvert au registre le 2026-11-16 depuis ANO) : l'accumulation de froid dès 0 °C ressenti, sans vêtement, réglée sous un climat sans extrêmes, tue la scène froide en un an sous l'anomalie réelle (ressenti minimal −22 à −30 °C) ; à reprendre d'après la thermorégulation et l'ethnographie réelles (vêtement, feu, abri) ; ANO se rallume après | chantiers/FRD.md |

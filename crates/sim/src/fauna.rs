@@ -4292,7 +4292,7 @@ mod ano_tests {
     #[test]
     fn l_anomalie_garde_la_npp_en_moyenne() {
         let wg = cairn_worldgen::WorldGen::new(WorldSeed(42));
-        let climate = Climate::new(wg.temperature.latitude(), wg.seed());
+        let climate = Climate::new(wg.temperature.latitude(), wg.seed()).with_anomaly_scale(1.0);
         let mut land = Rangeland::default();
         let (mut sans_hiver, mut avec_hiver) = (None, None);
         // Balayage vers le pôle d'une colonne de mailles : on garde la

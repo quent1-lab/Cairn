@@ -227,7 +227,7 @@ mod tests {
     #[test]
     fn les_poids_de_pousse_attendus_sont_ceux_qu_on_compte() {
         let wg = WorldGen::new(WorldSeed(42));
-        let climate = Climate::new(wg.temperature.latitude(), wg.seed());
+        let climate = Climate::new(wg.temperature.latitude(), wg.seed()).with_anomaly_scale(1.0);
         let period = cairn_worldgen::DEFAULT_PLANET_PERIOD;
         for (frac, mean) in [(0.25, 9.0), (0.25, 16.5), (0.4, 2.0), (0.15, 12.0)] {
             let y = (period * frac) as i64;

@@ -126,3 +126,13 @@ la pousse de décembre-février passe de 25 % à 8 % de la NPP, le stock sur pie
    seeds, POU-1 contre témoin.
 8. *Le fourrage de forêt n'est pas de l'herbe ; la persistance de 300 j décide de la taille.*
    Accepté, écart écrit (tableau du point 1).
+
+### POU-1 — mesuré et clos (2026-11-16)
+Acceptation 1 an (Pi ; `pou1-neutre` `637297e` contre `ano-neutre` `5a375d7`, ANO × 0 dans les deux) :
+survie, morts et naissances identiques sur les 8 runs ; « affamé » +3 points sur tempéré 42 et 1337
+(les deux foyers sans hiver), ±1 ailleurs : **prédiction tenue**. Le banc cerf de 20 ans n'est pas
+lancé (effet prédit −13 % / −4 %, sous le plancher de ±14 %). POU-1 est sur `main` (`23e1fb5` et
+suivants). Ce que j'ai pu manquer : la forme est celle d'une herbe tempérée (tropiques, steppes
+chaudes : répartition dans l'année à sourcer) ; le fourrage de forêt (rameaux) a une dormance réglée
+par le jour ; la persistance du fourrage (300 j, non sourcée en forêt) décide de la taille de l'effet ;
+la mise bas tombe désormais dans un creux de pousse (MBA) ; la repousse des tuiles reste binaire (POU-1b).

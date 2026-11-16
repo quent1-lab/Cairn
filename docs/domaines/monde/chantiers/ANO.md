@@ -329,3 +329,14 @@ avec +4 °C en forêt, +8 °C à l'abri, la chaleur des huttes ; pas de vêtemen
 extrêmes (minimum −14 °C), il ne laisse pas survivre une semaine réelle à −25 °C, que les
 chasseurs-cueilleurs réels traversent (vêtements, feu, abri). ANO ne crée pas ce défaut : elle le
 **révèle**, comme la porte binaire de la pousse. Question posée à l'utilisateur.
+
+## 16. Décision de l'utilisateur (2026-11-16) : ANO garée, le froid humain d'abord
+
+`ANOMALY_SCALE` = 0 sur `main` (le code reste ; `Climate::with_anomaly_scale` allume l'anomalie dans
+les tests) ; POU-1 reste actif ; `main` reproduit alors `pou1-neutre` au bit près. Chantier **FRD**
+(le froid humain, `docs/domaines/humain/corps/chantiers/FRD.md`) avant de rallumer ANO, qui se
+remesurera alors (acceptation, puis le cerf). Restent pour la reprise : la scène froide aux deux
+bouts, la violence montée avec le froid (900 coups contre 128), le drapeau « hiver » du renne, la
+repousse des tuiles (POU-1b).
+Tests release après la mise à × 0 : 342 verts ; rouges connus `les_curieux…` et `la_chasse_nourrit…`
+(ce dernier passait avec ANO allumée, `64aed2c` : non expliqué, un tirage de plus).

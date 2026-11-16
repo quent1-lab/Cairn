@@ -50,14 +50,19 @@ pub const GROWTH_MAX_C: f64 = 40.0;
 pub const ANOMALY_WINTER_PER_AMPLITUDE: f64 = 0.475;
 /// …et au cœur de l'été : 0,24 à 0,36 sur les mêmes stations. Milieu.
 pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.30;
-/// Échelle de l'anomalie : 1 sur `main` ; 0 donne le témoin sans anomalie, au
-/// bit près (variantes de banc).
-pub const ANOMALY_SCALE: f64 = 1.0;
+/// Échelle de l'anomalie sur le monde. **0 sur `main` depuis le 2026-11-16**
+/// (décision de l'utilisateur) : avec l'anomalie réelle, le froid humain du
+/// modèle (sans vêtement) tue la scène froide en un an ; ANO est garée jusqu'au
+/// chantier du froid humain (`docs/domaines/monde/chantiers/ANO.md` §15-16).
+/// 0 reproduit le monde sans anomalie au bit près ; les tests l'allument par
+/// [`Climate::with_anomaly_scale`].
+pub const ANOMALY_SCALE: f64 = 0.0;
 
 #[derive(Clone, Copy)]
 pub struct Climate {
     latitude: Latitude,
     seed: WorldSeed,
+    anomaly_scale: f64,
 }
 
 impl Climate {
@@ -65,7 +70,13 @@ impl Climate {
     /// géométrie que la couche de température moyenne, pas une copie locale
     /// qui pourrait diverger.
     pub fn new(latitude: Latitude, seed: WorldSeed) -> Self {
-        Self { latitude, seed }
+        Self { latitude, seed, anomaly_scale: ANOMALY_SCALE }
+    }
+
+    /// Le même climat avec une autre échelle d'anomalie (tests, instruments).
+    pub fn with_anomaly_scale(mut self, scale: f64) -> Self {
+        self.anomaly_scale = scale;
+        self
     }
 
     /// Écart-type (°C) de l'anomalie du jour à la latitude de `y`, à la phase
@@ -77,7 +88,7 @@ impl Climate {
         let winterness = l.signum() * (std::f64::consts::TAU * time.year_phase()).cos();
         let mid = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE + ANOMALY_SUMMER_PER_AMPLITUDE);
         let half = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE - ANOMALY_SUMMER_PER_AMPLITUDE);
-        ANOMALY_SCALE * l.abs() * SEASONAL_AMPLITUDE_C * (mid + half * winterness)
+        self.anomaly_scale * l.abs() * SEASONAL_AMPLITUDE_C * (mid + half * winterness)
     }
 
     /// L'anomalie du jour (°C) en (x, y) : l'écart à la saison moyenne
@@ -346,7 +357,7 @@ mod tests {
 
     fn setup() -> (Climate, Tile) {
         let wg = WorldGen::new(WorldSeed(42));
-        let climate = Climate::new(wg.temperature.latitude(), wg.seed());
+        let climate = Climate::new(wg.temperature.latitude(), wg.seed()).with_anomaly_scale(1.0);
         let mut chunk = crate::Chunk::generate(crate::ChunkCoord { x: 0, y: 0 }, &wg);
         (climate, *chunk.tile(0, 0, &wg))
     }
