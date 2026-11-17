@@ -196,10 +196,12 @@ mod tests {
         }
     }
 
-    /// Le bout bas (+0,8) contredit Haman et Hammel **si** leurs sujets étaient
-    /// nus ; leur tenue n'est pas sourcée (FRD.md, contre-lecture du 2026-11-18).
+    /// Le bout bas (+0,8) échoue à ces deux bornes « couvert », mais les sujets
+    /// de Scholander/Hammel dormaient en sacs légers et ceux de Haman sont de
+    /// tenue inconnue : ce ne sont pas des corps nus (FRD.md, 2026-11-18). Garder
+    /// comme lecture, pas comme verdict.
     #[test]
-    #[ignore = "bout bas : tenue des sujets de Haman et Hammel à sourcer"]
+    #[ignore = "régime couvert : pas une validation du corps nu"]
     fn bout_bas_contre_haman_et_hammel() {
         haman_7_5(ENDS[0]);
         hammel_3(ENDS[0]);
@@ -327,5 +329,21 @@ mod tests {
             }
         }
     }
+    /// Chute du noyau selon le plafond, pour la borne unilatérale « un corps nu
+    /// perd au moins autant que des sujets couverts » (FRD.md) :
+    /// `cargo test --release -p cairn-sim --lib thermal::tests::chutes -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn chutes() {
+        for cap in [0.8, 0.9, 1.0, 1.15, 1.3, 1.5] {
+            let drop = |air: f64, h: u32, act: f64| {
+                let mut t = Thermal::default();
+                for _ in 0..h {
+                    t.hour(&Exposure { air_c: air, activity_w_m2: act, ..rest(air) }, BODY, cap);
+                }
+                CORE_NEUTRAL_C - t.core
+            };
+            println!("plafond {cap} : 3 °C 8 h repos {:.2} dormeur {:.2} · 7,5 °C 24 h repos {:.2}", drop(3.0, 8, MET_W_M2), drop(3.0, 8, BMR), drop(7.5, 24, MET_W_M2));
+        }
+    }
 }
-

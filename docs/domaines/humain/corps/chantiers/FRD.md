@@ -289,3 +289,32 @@ Aucune constante de dommage à poser : la physique du bilan fait la durée.
    branchement : le cerveau lira la peau (inconfort), la santé lira le noyau.
 8. *Le frisson coûte ~145 kcal/h toute une nuit et ne dépend pas des réserves.* **Retenu** : avant
    de brancher, comparer les kcal d'une nuit (ancien `cold_factor` contre frisson), aux deux bouts.
+
+### Le plafond du frisson contre des sujets couverts (2026-11-18, nuit)
+Les validations « Hammel » et « Haman » ne sont pas des corps nus : les témoins de Scholander et
+Hammel dormaient en **sacs de couchage légers**, et la tenue des sujets de Haman (une simulation
+de survie) n'est pas connue. Elles donnent pourtant une **borne unilatérale** : un corps nu perd au
+moins autant qu'un corps couvert dans le même air. Chute du noyau dans la fonction pure, selon le
+plafond (`thermal::tests::chutes`) :
+
+| plafond (× RMR) | 3 °C, 8 h, éveillé 1 met | 3 °C, 8 h, dormeur (BMR) | 7,5 °C, 24 h, 1 met |
+|---|---|---|---|
+| 0,8 | 3,37 | 5,39 | 1,99 |
+| 0,9 | 2,43 | 4,38 | 0,66 |
+| 1,0 | 1,53 | 3,41 | 0,22 |
+| 1,15 (`main`) | 0,38 | 2,01 | 0,22 |
+| 1,3 | 0,24 | 0,76 | 0,22 |
+| 1,5 | 0,24 | 0,28 | 0,22 |
+| **observé, couverts** | Scholander/Hammel : 0,8 | — | Haman : 0,8 |
+
+Lecture :
+- La borne « ≥ 0,8 °C » **réfute le bout haut**. Avec Scholander, le plafond doit rester sous
+  ~1,1 (éveillé) ou ~1,3 (dormeur) ; avec Haman, sous ~0,9.
+- La fourchette sourcée (+0,8 à +1,5) se resserrerait donc vers **+0,8 à ~+1,1**.
+- Ce n'est pas un réglage : l'observation n'élimine qu'un bout, elle ne fixe pas la valeur.
+- Je n'ai **pas** changé la constante cette nuit ; c'est une décision pour l'utilisateur.
+- Conséquence si on resserre : un corps nu qui dort à 3 °C perd 3,4 à 5,4 °C en 8 h, donc
+  hypothermie modérée en une nuit. Les nuits tempérées à 0-5 °C deviennent dangereuses sans feu,
+  ce qui correspond à l'ethnographie (Pitjandjara entre leurs feux).
+- Le test Haman tombe aussi en partie : à 7,5 °C, la loi de Gagge ne demande pas plus que le
+  plafond dès 1,0. La borne y est donc portée par la loi elle-même, pas par le plafond.

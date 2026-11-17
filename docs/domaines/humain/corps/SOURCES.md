@@ -188,3 +188,9 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   Record adulte survivant : 13,7 °C (Gilbert, Lancet 2000) · de seconde main.
 - Gelures (tableau NWS, essais humains, Toronto 2001) : peau exposée gelée en ≤ 30 min à un
   refroidissement éolien de −28 °C, ≤ 10 min vers −40/−50 °C (https://www.weather.gov/safety/cold-wind-chill-chart).
+- Tenue des sujets (sous-agent `sourceur`, 2026-11-18) : Scholander et al. 1958, témoins blancs
+  en « light sleeping bags without fires », « unable to rest, they shivered and thrashed about all
+  night », air souvent à 0 °C au petit matin (résumé, de seconde main) ; un autre extrait dit
+  « single-blanket sleeping bag ». L'étude de 24 h à 7,5 °C est Haman et al. 2016, J Appl Physiol
+  120:640 (« 12- and 24-h cold-survival simulation ») : hommes non acclimatés, sous-alimentés ;
+  noyau −0,8 °C, peau −6,1 °C, production ×1,3-1,5 (résumés) ; **tenue non trouvée**.
