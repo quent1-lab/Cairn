@@ -318,3 +318,14 @@ Lecture :
   ce qui correspond à l'ethnographie (Pitjandjara entre leurs feux).
 - Le test Haman tombe aussi en partie : à 7,5 °C, la loi de Gagge ne demande pas plus que le
   plafond dès 1,0. La borne y est donc portée par la loi elle-même, pas par le plafond.
+
+### Coût d'une nuit froide en kcal, ancien contre nouveau (débat FRD-a, point 8 ; calcul sur la fonction pure)
+Nuit de 8 h à 3 °C, dormeur nu de 70 kg (1,8 m², BMR ≈ 1 700 kcal/j) :
+- **ancien** (`energy::cold_factor`) : +0,04 × (10 − 3) = +0,28 BMR, soit **~160 kcal** ;
+- **nouveau** (frisson moyen de `thermal::tests::tableau`) : 43 W/m² au bout bas, 67 au bout haut,
+  × 1,8 m² × 8 h, soit **~530 à ~830 kcal**.
+
+Le frisson coûte donc 3 à 5 fois plus que l'ancien terme : une nuit froide nue coûte un quart à
+un tiers du besoin du jour. C'est un **voisin majeur** du branchement (faim d'hiver, réserves,
+fécondité) et il va dans le même sens que le froid. À mesurer au banc. Ce n'est pas une raison de
+l'adoucir (règle 10).
