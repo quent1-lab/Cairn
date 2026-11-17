@@ -252,3 +252,40 @@ stade. Sans secours, rien n'est chiffré. Lecture proposée pour le branchement 
 n'est pas un taux, c'est le noyau qui franchit le stade où le corps ne peut plus se réchauffer seul
 (< 28 °C, sans frisson). Entre 32 et 28 °C, le corps perd sa capacité d'agir, donc de s'abriter.
 Aucune constante de dommage à poser : la physique du bilan fait la durée.
+
+## Débat (2026-11-18, contre-lecture de FRD-a et FRD-0)
+1. *Le plafond codé (+1,5 à +2,5 × BMR) ne suit pas ma propre conclusion (+0,8 à +1,5), et les
+   unités se mélangent (Haman compte en RMR).* **Retenu, corrigé** : le plafond est maintenant
+   exprimé en RMR (1 met), fourchette **+0,8 à +1,5**, milieu 1,15 (`SHIVER_MAX_RMR`).
+   **Conséquence mesurée** (tableau `thermal::tests::tableau`) : au bout bas, un corps nu au repos
+   à 3 °C perd 3,4 °C en 8 h, et à 7,5 °C il tombe à 34,8 °C en 24 h. C'est **contraire à Hammel
+   (−0,8 °C) et à Haman (tenu 24 h)**, sauf si leurs sujets étaient couverts : Hammel dit « à peine
+   couverts », la tenue des sujets de Haman n'est pas connue. Ces deux validations ne tournent plus
+   qu'au bout haut et au milieu ; le bout bas a un test ignoré qui dit pourquoi. **Ouvert** : sourcer
+   la tenue des sujets. Si elle était légère, le bout bas est réfuté par l'observation et la
+   fourchette se resserre vers +1,5.
+2. *« Pas de frisson en sommeil » contredit Hammel (des dormeurs qui frissonnaient), et le test
+   « le sommeil expose » était vrai par construction.* **Retenu** : la suppression est retirée
+   (part de sommeil profond d'une nuit froide non sourcée). Le test compare maintenant un dormeur
+   (BMR) à un éveillé (1 met) : la différence vient de la production, pas d'un drapeau.
+3. *Q1 : le critère a changé après la mesure ; l'usure de froid dominante est presque mécanique
+   (même comptabilité) ; seed 2024 manque ; la porte de 0,4 est mesurée sous l'ancienne
+   physiologie.* **Retenu.** La confirmation « ce sont des morts de froid » est **affaiblie** au
+   rang d'indice. Le vrai test est un contrefactuel (dommage de froid nul : ces corps meurent-ils
+   de faim ?), à faire avec le branchement. La porte de l'idée se remesurera après branchement, 4 seeds.
+4. *« La mort = noyau < 28 °C » est une porte tout ou rien ; l'incapacité vient vers 32 °C, la mort
+   est la physique qui continue jusque sous 24 °C.* **Retenu** pour le branchement : 32 °C, le
+   corps n'agit plus ; la mort vient du refroidissement lui-même (HT IV, < 24 °C), sans seuil de
+   dommage posé.
+5. *Voisins physiques absents : ciel nocturne froid, sol gelé, posture couchée, regroupement,
+   corps d'enfant.* **Retenu** comme liste à sourcer avant le branchement. La borne « au plus
+   l'air calme » pour l'abri serait sans effet par nuit calme sans eux.
+6. *Tests circulaires (plafond choisi parce qu'il rejoint Tikuisis) ; le test de 24 h peut ne
+   vérifier qu'une saturation.* **Retenu en partie.** Au milieu et au bout haut, le frisson à 7,5 °C
+   ne sature pas (Gagge demande ~54 W/m², le plafond est de 67 ou 87). Au bout bas (47), il sature :
+   c'est justement le bout qui échoue. Ajout du test de **réchauffement passif** (0,25-3 °C/h, sources
+   cliniques 0,5-2), qui ne dépend pas du plafond.
+7. *Une jauge `cold` tirée du noyau réagit trop tard : l'humain réagit à sa peau.* **Retenu** pour le
+   branchement : le cerveau lira la peau (inconfort), la santé lira le noyau.
+8. *Le frisson coûte ~145 kcal/h toute une nuit et ne dépend pas des réserves.* **Retenu** : avant
+   de brancher, comparer les kcal d'une nuit (ancien `cold_factor` contre frisson), aux deux bouts.

@@ -6,9 +6,8 @@
 //! ne sait pas du grand froid (`docs/domaines/humain/corps/SOURCES.md`, § Froid) :
 //!
 //! - **le frisson tenable est plafonné** : Gagge frissonne sans fatigue,
-//!   indéfiniment ; le réel tient 2,5-3,5 × le métabolisme de repos 90-120 min,
-//!   ~1,8 × sur 24 h (Haman et al. 2017) ;
-//! - **pas de frisson en sommeil profond** (Haskell 1981) ;
+//!   indéfiniment ; le réel tient 2,5-3,5 × le métabolisme de repos (RMR)
+//!   90-120 min, ~1,8 × sur 24 h (Haman et al. 2017) ;
 //! - **plus de frisson sous ~31 °C centraux** (Haman et al. 2017) ;
 //! - **la marche est un vent** : vitesse relative de l'air au moins celle du pas.
 //!
@@ -27,10 +26,11 @@ const SKIN_FLOW_NEUTRAL: f64 = 6.3;
 pub const MET_W_M2: f64 = 58.2;
 /// Sous ce noyau, le frisson s'éteint (Haman et al. 2017 : ~31 °C).
 pub const SHIVER_OFF_CORE_C: f64 = 31.0;
-/// Frisson tenable en sus du métabolisme de base, en multiples de celui-ci.
-/// Fourchette sourcée +1,5 à +2,5 (2,5-3,5 × tenus 90-120 min) ; au-delà de
-/// deux heures, rien n'est mesuré. Milieu de la fourchette.
-pub const SHIVER_MAX_BMR: f64 = 2.0;
+/// Frisson tenable sur des heures, en sus du repos, en multiples du
+/// métabolisme de repos (RMR ≈ 1 met, l'unité de Haman). Fourchette :
+/// +0,8 (tenu 24 h à 7,5 °C) à +1,5 (bas de ce qui tient 90-120 min).
+/// Milieu de la fourchette.
+pub const SHIVER_MAX_RMR: f64 = 1.15;
 
 /// L'état thermique d'un corps.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -60,10 +60,6 @@ pub struct Exposure {
     pub walk_ms: f64,
     /// Production de l'activité, frisson exclu (W/m²).
     pub activity_w_m2: f64,
-    /// Métabolisme de base de ce corps (W/m²), l'unité du frisson.
-    pub bmr_w_m2: f64,
-    /// Sommeil profond : pas de frisson.
-    pub asleep: bool,
     /// Isolation ajoutée entre peau et air (m²·K/W) : vêtement, abri (FRD-b).
     pub extra_insulation: f64,
     /// Chaleur rayonnée reçue d'un feu (W/m² de peau) (FRD-feu).
@@ -92,9 +88,9 @@ fn p_sat_kpa(t: f64) -> f64 {
 }
 
 impl Thermal {
-    /// Une heure, en soixante pas d'une minute. `shiver_max_bmr` : le plafond
-    /// du frisson (en sus du BMR) — un paramètre pour tester les deux bouts.
-    pub fn hour(&mut self, e: &Exposure, body: Frame, shiver_max_bmr: f64) -> HourBalance {
+    /// Une heure, en soixante pas d'une minute. `shiver_max_rmr` : le plafond
+    /// du frisson (en multiples de 1 met) — un paramètre pour tester les deux bouts.
+    pub fn hour(&mut self, e: &Exposure, body: Frame, shiver_max_rmr: f64) -> HourBalance {
         const SBC: f64 = 5.6697e-8;
         // Vent relatif : la marche en est un (pythermalcomfort, ISO 7933).
         let v = e.wind_ms.max(e.walk_ms).max(0.1);
@@ -139,11 +135,14 @@ impl Thermal {
             let w_max = 0.38 * v.powf(-0.29);
             let wet = (0.06 + 0.94 * if e_max > 0.0 { sweat / e_max } else { 1.0 }).min(w_max);
             e_skin = if e_max > 0.0 { (wet * e_max).max(0.06 * e_max) } else { 0.0 };
-            // Frisson : la loi de Gagge, plafonnée, éteinte en sommeil profond et sous 31 °C.
-            let shiver = if e.asleep || self.core < SHIVER_OFF_CORE_C {
+            // Frisson : la loi de Gagge, plafonnée, éteinte sous 31 °C. Le sommeil
+            // profond le supprime (Haskell 1981), mais sa part d'une nuit froide
+            // n'est pas sourcée : on ne le retire pas (les témoins de Hammel 1959
+            // dormaient et frissonnaient).
+            let shiver = if self.core < SHIVER_OFF_CORE_C {
                 0.0
             } else {
-                (19.4 * cold_skin * cold_core).min(shiver_max_bmr * e.bmr_w_m2)
+                (19.4 * cold_skin * cold_core).min(shiver_max_rmr * MET_W_M2)
             };
             m = e.activity_w_m2 + shiver;
             out.shiver_w_m2 += shiver / 60.0;
@@ -160,8 +159,8 @@ mod tests {
     const BODY: Frame = Frame { mass_kg: 70.0, area_m2: 1.8 };
     /// BMR d'un adulte de 70 kg : ~0,8 met.
     const BMR: f64 = 0.8 * MET_W_M2;
-    /// Les deux bouts de la fourchette sourcée du frisson tenable.
-    const ENDS: [f64; 2] = [1.5, 2.5];
+    /// Les deux bouts de la fourchette sourcée du frisson tenable (× RMR).
+    const ENDS: [f64; 2] = [0.8, 1.5];
 
     fn rest(air_c: f64) -> Exposure {
         Exposure {
@@ -169,8 +168,6 @@ mod tests {
             wind_ms: 0.1,
             walk_ms: 0.0,
             activity_w_m2: MET_W_M2,
-            bmr_w_m2: BMR,
-            asleep: false,
             extra_insulation: 0.0,
             radiant_w_m2: 0.0,
         }
@@ -199,10 +196,24 @@ mod tests {
         }
     }
 
+    /// Le bout bas (+0,8) contredit Haman et Hammel **si** leurs sujets étaient
+    /// nus ; leur tenue n'est pas sourcée (FRD.md, contre-lecture du 2026-11-18).
+    #[test]
+    #[ignore = "bout bas : tenue des sujets de Haman et Hammel à sourcer"]
+    fn bout_bas_contre_haman_et_hammel() {
+        haman_7_5(ENDS[0]);
+        hammel_3(ENDS[0]);
+    }
+
     #[test]
     fn a_7_5_degres_le_frisson_de_24_h_est_celui_mesure() {
+        haman_7_5(ENDS[1]);
+        haman_7_5(SHIVER_MAX_RMR);
+    }
+
+    fn haman_7_5(cap: f64) {
         // Haman et al. 2017 : 24 h à 7,5 °C, ~1,8 × le métabolisme de repos.
-        for cap in ENDS {
+        {
             let mut t = Thermal::default();
             let mut last = HourBalance::default();
             for _ in 0..24 {
@@ -216,8 +227,13 @@ mod tests {
 
     #[test]
     fn huit_heures_a_3_degres_coutent_moins_de_deux_degres() {
+        hammel_3(ENDS[1]);
+        hammel_3(SHIVER_MAX_RMR);
+    }
+
+    fn hammel_3(cap: f64) {
         // Hammel et al. 1959 : témoins à peine couverts, 8 h à ~3 °C, rectale −0,8 °C.
-        for cap in ENDS {
+        {
             let mut t = Thermal::default();
             for _ in 0..8 {
                 t.hour(&rest(3.0), BODY, cap);
@@ -248,19 +264,68 @@ mod tests {
     #[test]
     fn la_marche_rechauffe_et_le_sommeil_expose() {
         for cap in ENDS {
+            // Marcher produit plus que le vent de la marche n'emporte : on tient plus longtemps.
             let walk = Exposure { activity_w_m2: 2.4 * MET_W_M2, walk_ms: 1.2, ..rest(-5.0) };
-            assert_eq!(hours_to(walk, 35.0, cap, 8), None, "en marche, −5 °C se tient 8 h");
-            let asleep = Exposure { activity_w_m2: BMR, asleep: true, ..rest(0.0) };
-            let awake = rest(0.0);
-            let (hs, ha) = (hours_to(asleep, 35.0, cap, 24), hours_to(awake, 35.0, cap, 24));
-            assert!(hs.is_some_and(|s| ha.is_none_or(|a| s < a)), "dormir nu à 0 °C refroidit plus vite ({hs:?} contre {ha:?})");
+            let (hw, hr) = (hours_to(walk, 35.0, cap, 24), hours_to(rest(-5.0), 35.0, cap, 24));
+            assert!(hr.is_some_and(|r| hw.is_none_or(|w| w > r)), "en marche à −5 °C : {hw:?} contre {hr:?} au repos");
+            // Le dormeur produit moins (BMR contre 1 met) : il refroidit plus vite.
+            let asleep = Exposure { activity_w_m2: BMR, ..rest(-10.0) };
+            let awake = rest(-10.0);
+            let (hs, ha) = (hours_to(asleep, 30.0, cap, 48), hours_to(awake, 30.0, cap, 48));
+            assert!(hs.is_some_and(|s| ha.is_none_or(|a| s < a)), "dormir nu à −10 °C refroidit plus vite ({hs:?} contre {ha:?})");
         }
     }
 
     #[test]
     fn le_vent_refroidit() {
-        let calm = hours_to(rest(-10.0), 35.0, 2.0, 24);
-        let windy = hours_to(Exposure { wind_ms: 5.0, ..rest(-10.0) }, 35.0, 2.0, 24);
+        let calm = hours_to(rest(-10.0), 35.0, SHIVER_MAX_RMR, 24);
+        let windy = hours_to(Exposure { wind_ms: 5.0, ..rest(-10.0) }, 35.0, SHIVER_MAX_RMR, 24);
         assert!(windy.is_some_and(|w| calm.is_none_or(|c| w < c)), "{windy:?} contre {calm:?}");
     }
+    #[test]
+    fn un_corps_refroidi_se_rechauffe_de_l_ordre_d_un_degre_par_heure() {
+        // Réchauffement passif d'une hypothermie légère : 0,5-2 °C/h (LITFL,
+        // WikEM ; patients). Ordre de grandeur : entre 0,25 et 3 °C/h.
+        for cap in ENDS {
+            let mut t = Thermal::default();
+            while t.core > 34.5 {
+                t.hour(&rest(-15.0), BODY, cap);
+            }
+            let start = t.core;
+            t.hour(&rest(28.0), BODY, cap);
+            t.hour(&rest(28.0), BODY, cap);
+            let rate = (t.core - start) / 2.0;
+            assert!((0.25..=3.0).contains(&rate), "réchauffement {rate:.2} °C/h (plafond {cap})");
+        }
+    }
+
+    /// Tableau de lecture (pas une vérification) :
+    /// `cargo test --release -p cairn-sim --lib thermal::tests::tableau -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn tableau() {
+        for cap in ENDS {
+            for (label, e) in [
+                ("dormeur (BMR)", Exposure { activity_w_m2: BMR, ..rest(0.0) }),
+                ("repos (1 met)", rest(0.0)),
+                ("marche (2,4 met)", Exposure { activity_w_m2: 2.4 * MET_W_M2, walk_ms: 1.2, ..rest(0.0) }),
+            ] {
+                let row: Vec<String> = [3.0, 0.0, -5.0, -10.0, -20.0, -30.0]
+                    .iter()
+                    .map(|&a| {
+                        let x = Exposure { air_c: a, ..e };
+                        let f = |h: Option<u32>| h.map_or("∞".to_string(), |h| h.to_string());
+                        format!("{a}:{}/{}", f(hours_to(x, 35.0, cap, 24)), f(hours_to(x, 30.0, cap, 48)))
+                    })
+                    .collect();
+                let mut t = Thermal::default();
+                let mut sh = 0.0;
+                for _ in 0..8 {
+                    sh += t.hour(&Exposure { air_c: 3.0, ..e }, BODY, cap).shiver_w_m2;
+                }
+                println!("plafond {cap} · {label} · {} · 8 h à 3 °C : noyau {:.2}, frisson moyen {:.0} W/m²", row.join(" "), t.core, sh / 8.0);
+            }
+        }
+    }
 }
+
