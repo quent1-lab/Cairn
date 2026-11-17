@@ -158,3 +158,17 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   `0,0014·M·(34 − T_air)` ; capacité 0,97 Wh/kg/K. Modèle conçu pour le confort, non validé
   pour le grand froid (pas de fatigue du frisson).
   https://raw.githubusercontent.com/CenterForTheBuiltEnvironment/pythermalcomfort/master/pythermalcomfort/models/two_nodes_gagge.py
+
+## Froid : frisson tenu, sommeil (sous-agent `sourceur`, 2026-11-18, pour FRD-a)
+- Revue Haman et al. 2017, https://pmc.ncbi.nlm.nih.gov/articles/PMC5605160/ (lu en entier) :
+  frisson maximal ~5 × RMR (~40 % VO2max) ; **24 h à 7,5 °C : ~1,8 × RMR** (8 volontaires, 4 ont
+  tenu 24 h) ; 2,5-3,5 × RMR tenus 90-120 min (lipides et protéines compensant) ; modèle de
+  Wissler : 200 W tenus 33-42 h, glycogène épuisé vers ~20 h (estimation plus récente) ; le
+  frisson s'éteint vers ~31 °C centraux ; le glycogène musculaire fournit 75-80 % du glucose.
+- Sommeil : frisson limité aux stades 1-2, absent en sommeil profond et en REM (revue
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC3427038/, citant Haskell 1981, 6 hommes presque nus,
+  21-37 °C) · de seconde main pour Haskell.
+- Hammel et al. 1959 (J Appl Physiol 14:605 ; résumé https://apps.dtic.mil/sti/tr/pdf/ADP012406.pdf) :
+  8 h de nuit, tente, air ~3 °C, à peine couverts. Témoins blancs : métabolisme +28 % au-dessus du
+  basal, rectale −0,8 °C, corps moyen −1,5 °C, peau −2,4 °C. Aborigènes : métabolisme −7-8 %,
+  chute rectale ~2 × celle des témoins · de seconde main.

@@ -187,3 +187,33 @@ corps nu, debout, air calme (v = 0,1 m/s) ou en marche (v = 1,2 m/s). Durées en
    marche protège, le sommeil expose.
 4. Le feu reste le mécanisme manquant à coup sûr. Quelle que soit la fourchette, une nuit nue
    à 0 °C n'est tenable qu'en frissonnant, et les Pitjandjara dorment entre des feux sans frissonner.
+
+**Frisson tenu (sources du 2026-11-18).** Sur une nuit ou plus, le frisson tenu va de ~1,8 × RMR
+(24 h à 7,5 °C) à 2,5 × (90-120 min) : la fourchette du plafond est donc **+0,8 à +1,5 × BMR**.
+Le pic de 5 × ne dure pas. En sommeil profond, il n'y a pas de frisson. Aux deux bouts, Gagge
+donne quelques heures à −20 °C au repos, donc le modèle actuel (36 h) est **hors de la
+fourchette** sous −10 °C : **la porte B.3 est franchie** pour la physiologie. Validation d'ordre
+de grandeur à garder pour les tests : Hammel 1959, témoins nus ou presque, 8 h à ~3 °C, rectale
+−0,8 °C et métabolisme +28 %.
+
+### FRD-0, Q1 mesuré (ANO ×1, froid, j135, 1 an ; `34448a2`, Pi ; seeds 42, 7, 1337 finies, 2024 en cours)
+- Extinction aux jours 233, 235 et 228 (j368-370 du calendrier, plein hiver), comme ANO §15.
+- Morts de froid : 38, 46 et 59 (et 57 sur 2024 en cours). **L'usure de froid est dominante dans
+  100 % des cas**, aucune plaie > 0,5, l'usure de faim n'est jamais dominante. **Le point 8 du débat
+  est réfuté** : ce sont bien des morts de froid.
+- La part « faim < 0,8 l'heure d'avant » est de 4/38, 26/46, 0/59, 2/57 : **ma prédiction P1 est
+  réfutée sur ce critère**. Les mourants ont faim, mais l'usure dit que la faim ne mordait pas
+  encore (réserves non épuisées). Le froid tue un corps affamé par l'hiver, qui paie aussi la
+  thermogenèse en kcal. Mon critère « faim < 0,8 » était mal choisi : c'est l'usure qui tranche.
+- **La porte de l'idée ne bloque pas** dans ce régime (par 30 jours, part des heures-adultes avec
+  froid < 0,4 / transis / pression de froid / air minimal au foyer) :
+  - seed 42 : 89 % / 0 % / 0,55 / −18 °C (j315) ; 27 % / 14 % (j345, effondrement) ;
+  - seed 7 : 62 % / 1 % / 0,63 / −18 °C ; 65 % / 5 % / 0,79 / −24 °C ;
+  - seed 1337 : 92 % / 1 % / 0,74 / −20 °C ; 77 % / 7 % / −18 °C.
+  
+  Le seuil de décision (< 10 % avec pression > 0,3) n'est atteint nulle part avant l'effondrement.
+  Seed 7 découvre même le feu avant de s'éteindre. **Le point 1 du débat est réfuté dans ce
+  régime** ; on attend Q2 (`main`).
+- Ce que ça dit du modèle : la mort arrive en quelques **épisodes** de saturation (0-7 % d'heures
+  transies par mois), pas par un froid permanent. C'est cohérent avec la lecture « ce sont les
+  extrêmes qui tuent » (ANO §15).
