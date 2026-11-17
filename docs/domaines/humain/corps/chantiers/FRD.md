@@ -196,9 +196,9 @@ fourchette** sous −10 °C : **la porte B.3 est franchie** pour la physiologie.
 de grandeur à garder pour les tests : Hammel 1959, témoins nus ou presque, 8 h à ~3 °C, rectale
 −0,8 °C et métabolisme +28 %.
 
-### FRD-0, Q1 mesuré (ANO ×1, froid, j135, 1 an ; `34448a2`, Pi ; seeds 42, 7, 1337 finies, 2024 en cours)
-- Extinction aux jours 233, 235 et 228 (j368-370 du calendrier, plein hiver), comme ANO §15.
-- Morts de froid : 38, 46 et 59 (et 57 sur 2024 en cours). **L'usure de froid est dominante dans
+### FRD-0, Q1 mesuré (ANO ×1, froid, j135, 1 an ; `34448a2`, Pi ; 4 seeds)
+- Extinction aux jours 233, 235, 228 et 198 (seeds 42, 7, 1337, 2024 ; plein hiver), comme ANO §15.
+- Morts de froid : 38, 46, 59 et 58. **L'usure de froid est dominante dans
   100 % des cas**, aucune plaie > 0,5, l'usure de faim n'est jamais dominante. **Le point 8 du débat
   est réfuté** : ce sont bien des morts de froid.
 - La part « faim < 0,8 l'heure d'avant » est de 4/38, 26/46, 0/59, 2/57 : **ma prédiction P1 est
@@ -217,3 +217,30 @@ de grandeur à garder pour les tests : Hammel 1959, témoins nus ou presque, 8 h
 - Ce que ça dit du modèle : la mort arrive en quelques **épisodes** de saturation (0-7 % d'heures
   transies par mois), pas par un froid permanent. C'est cohérent avec la lecture « ce sont les
   extrêmes qui tuent » (ANO §15).
+
+## FRD-a — la fonction pure (2026-11-18, `e35cc0f`, non branchée)
+`crates/sim/src/thermal.rs` : Gagge à deux compartiments réduit au corps nu, plus le frisson
+plafonné (`SHIVER_MAX_BMR` = 2, milieu de +1,5 à +2,5), éteint en sommeil profond et sous 31 °C,
+et la marche comptée comme un vent relatif. Sept tests, chacun **aux deux bouts** (+1,5 et +2,5) :
+neutralité à 29 °C ; frisson de 24 h à 7,5 °C entre 1,4 et 2,4 × repos (Haman : 1,8) ; 8 h à 3 °C
+coûtent < 2 °C (Hammel 1959 : 0,8) ; à −20 °C au repos, 30 °C centraux atteints en 1 à 15 h
+(Tikuisis : 2,5 h ; modèle actuel : mort en 36 h) ; témoin : sans plafond, rien ne se refroidit en
+48 h ; la marche tient 8 h à −5 °C ; dormir nu à 0 °C refroidit plus vite que veiller ; le vent refroidit.
+
+**Ce qui reste avant de brancher (non fait cette nuit)** :
+1. **Du noyau à la santé** : à partir de quelle température centrale le corps s'abîme et meurt
+   (stades cliniques : léger 32-35, modéré 28-32, grave < 28 °C ; mort ~24-28 °C), à sourcer.
+   La jauge `cold` [0, 1] lue par le cerveau, les maladies (`disease::defense`,
+   `lung_onset_risk`), la pression de clan et la porte de l'idée deviendraient une fonction du noyau
+   et de la peau.
+2. **Abri, forêt, hutte** : les +8, +4 et +6 °C doivent devenir une réduction du vent ou une
+   isolation. Aucune source chiffrée n'a été trouvée (deux recherches). Sans chiffre, deux choix :
+   garder la porte B.2 fermée pour ce terme, ou borner par la physique (un abri coupe au plus le
+   vent jusqu'à l'air calme, 0,1 m/s), ce qui est une borne et non un réglage. **Question à l'utilisateur.**
+3. **Faim** : le frisson en W remplace `energy::cold_factor` (+0,04 MB/°C, choix de forme non sourcé).
+4. **Coût** : 60 pas par humain et par heure. À mesurer au banc avant de brancher.
+5. Le vent du jour existe (VEN) : `wind_ms` le lira.
+
+### FRD-0, Q3 mesuré (la bande froide arrive avec le feu ; ANO ×1, j135 ; `34448a2`, Pi)
+Extinction aux jours 232, 239, 228 (seeds 42, 7, 1337 ; Q1 : 233, 235, 228). Seed 2024 en cours. **P3 tenue** (écart ≤ 4 jours, < 2 %) : **le feu connu ne chauffe pas**, c'est mesuré.
+La variante de banc « avec le feu » ne garde donc aucun signal **tant que FRD-feu n'est pas fait**.
