@@ -19,3 +19,105 @@ rallume. Non commencé.
 Lecture du froid humain contre le réel : thermorégulation (production de chaleur, isolation du
 vêtement en clo, température critique inférieure), ethnographie des peuples du froid (vêtement,
 feu, abri, activité de nuit) ; sourceur ; deux bouts ; contre le statu quo.
+
+## Décision de l'utilisateur (2026-11-17)
+Option (c) : **FRD-a** corrige la physiologie du froid, sans vêtement ; le vêtement viendra comme
+technologie émergente dans un chantier séparé (FRD-b). **Consigne** : aucune calibration pour
+éviter des morts. Si un corps nu meurt de froid à −20 °C, c'est le réel ; on corrige le
+mécanisme, pas le nombre de morts.
+
+## Lecture du code (2026-11-17, `main` `fdf00d5`)
+- **Ressenti** (`sim.rs:1428`) : air (`Climate::instant`) + 4 °C en forêt (`FOREST_BONUS_C`)
+  + 8 °C si l'agent s'abrite (`SHELTER_BONUS_C`, activité `Sheltering`) + 6 °C près d'une hutte
+  du clan (`HUT_WARMTH_C`, rayon 0,3 km). Le vent n'est pas pris en compte (VEN donne le vent du jour).
+- **Accumulation** (`agent.rs:352`) : rien au-dessus de 0 °C ressenti (`COLD_THRESHOLD_C`) ;
+  en dessous, `cold += déficit/240` par heure (saturation en 12 h à −20 °C, en 24 h à −10 °C).
+  Récupération au-dessus de 0 °C : `−min((T−0)/15, 1)/6` par heure.
+- **Dommage** : `cold ≥ 1` ⇒ −1/24 de santé par heure (mort en ~24 h de saturation).
+- **Thermogenèse** (`energy.rs:112`) : coût en kcal seulement, sous 10 °C ressentis
+  (+0,04 BMR/°C, plafond +2 BMR). **Elle ne réchauffe pas** : le coût est payé, mais
+  l'accumulation du froid n'en dépend pas. L'activité non plus (marcher ou dormir accumulent pareil).
+- **Le feu maîtrisé** (`fire_mastery`, `assets/techs.ron:36`) se découvre sous la pression du froid,
+  mais **ne réchauffe personne** : aucun terme de foyer dans le ressenti. Le seul feu de `fire.rs`
+  est l'incendie naturel.
+- Comportement : la tâche `Shelter` (`sim.rs:2209`) dure jusqu'à `cold ≤ 0,05` ; le sommeil est
+  interrompu à `cold > 0,95`.
+
+## Écarts à vérifier contre le réel (en attente du sourceur)
+1. Seuil 0 °C pour un corps **nu** : la référence attendue est bien plus haute (la neutralité
+   thermique d'un humain nu est autour de 27-28 °C ; à vérifier). Si c'est le cas, le modèle
+   est **trop clément** au-dessus de 0 °C et trop simple en dessous. Ce sens compte pour la consigne.
+2. Bilan thermique sans production de chaleur : un humain qui marche produit 3 fois son
+   métabolisme de base et compense une partie du froid, ce que le modèle ignore.
+3. Le feu, absent du bilan. C'est le mécanisme central des peuples quasi nus (Aborigènes,
+   Yaghan). **Un changement à la fois** : un chantier distinct de la physiologie (FRD-feu).
+
+## Le modèle contre le réel (2026-11-17, sources dans `../SOURCES.md` § Froid)
+Survie d'un corps nu au repos, ressenti constant, santé pleine. Modèle : `240/déficit` h pour
+saturer + 24 h de dommage. Réel : Tikuisis 1995.
+
+| air | modèle | réel (Tikuisis) | rapport |
+|---|---|---|---|
+| 10 °C | ∞ | > 24 h | — |
+| 0 °C | ∞ | 9,0 h | ∞ |
+| −10 °C | 48 h | 4,1 h | ×12 |
+| −20 °C | 36 h | 2,5 h | ×14 |
+| −30 °C | 32 h | 1,8 h | ×18 |
+
+**Conclusion de lecture.** La physiologie du modèle est **10 à 20 fois trop clémente** pour un
+corps nu, et son seuil (0 °C) est 25 °C sous la neutralité réelle (~28 °C). Les morts de la scène
+froide sous ANO ne viennent donc **pas** d'un froid trop sévère. Elles viennent de ce qui manque :
+le feu qui chauffe et le vêtement. Les peuples presque nus (Pitjandjara, Alacaluf) ne tenaient
+des nuits à 0-5 °C **qu'entre des feux**.
+
+**Conséquence pour l'ordre.** Corriger seule la physiologie (FRD-a, choix (c)) rendrait aussi
+mortelles les nuits tempérées (0-10 °C) : sans feu qui chauffe, la mesure n'aurait aucun sens.
+Le mécanisme qui manque en amont, c'est la chaleur du feu. Question posée à l'utilisateur.
+
+## Décisions de l'utilisateur (2026-11-17, suite)
+- **Ordre validé** : FRD-feu (un clan qui connaît le feu chauffe son foyer), puis FRD-a (bilan
+  de chaleur sourcé : production selon l'activité contre pertes), puis FRD-b (vêtement émergent).
+- **Scène froide** : les humains arrivent **sans rien** (ni feu ni vêtement), et c'est la réalité
+  du modèle. Un peuple nu ne peut sans doute pas apparaître dans une zone froide, et la simulation
+  part de là quand même : si la scène froide s'éteint avant d'avoir découvert le feu, c'est un
+  résultat assumé, pas un défaut à corriger. Ça rejoint la question du passé supposé (CHA-5 : les
+  fondateurs ont déjà des savoir-faire à mi-plafond).
+- Contre-lecture par le contradicteur demandée sur l'ensemble (lecture, ordre, décision).
+
+## Débat (2026-11-17, contre-lecture avant code)
+1. *La porte `INSIGHT_MAX_COLD = 0,4` (`tech.rs:361,562`) bloque la découverte du feu là où le
+   froid presse le plus : une physiologie plus dure fermerait la porte, et l'extinction viendrait
+   d'une porte cognitive non sourcée.* **Retenu.** Mesure d'abord : la date de découverte du feu
+   par scène sur `main` (4 seeds), comparée au premier gel (arrivée au jour 135), et la part
+   d'heures sous 0,4. Changer cette porte en facteur (règle 10), c'est un chantier séparé, à porter au registre.
+2. *28 °C est le début de la thermogenèse, pas le début de la perte nette.* **Retenu, ma
+   conclusion est corrigée.** Calcul de papier (entrées **à sourcer**) : isolation d'un corps nu
+   vasoconstrit ≈ 0,2 m²·K/W (tissus ~0,09 + couche d'air calme ~0,11), donc bilan tenu tant que
+   `37 − T ≤ 0,2 × M`. Au repos (M ≈ 58 W/m²), T ≈ 25 °C ; au plafond tenable (~2,5 × BMR,
+   ≈ 115 W/m²), T ≈ 14 °C ; en marche (150-200 W/m²), T ≈ 0-7 °C (sans le vent de la marche).
+   L'écart du modèle est donc **concentré au repos et la nuit entre 0 et ~14 °C** (le modèle n'y
+   perd rien), et dans **l'ampleur** sous 0 °C. Le facteur « 10 à 20 » ne vaut qu'au repos et sous 0 °C.
+3. *Tikuisis ne décrit pas le régime des agents (repos constant, non acclimatés, fin à 30 °C
+   centraux, modèle spéculatif ; les agents marchent le jour).* **Retenu.** Le tableau reste un
+   ordre de grandeur pour le repos. La validation de FRD-a rejouera un cycle de 24 h (activité réelle)
+   en fonction pure.
+4. *Les bonus +4, +8 et +6 °C ne sont pas sourcés ; dans un bilan, l'abri est une résistance au
+   vent et au rayonnement, pas des degrés.* **Retenu.** Sans chiffre sur le gain d'un coupe-vent
+   ou d'une hutte, la porte B.2 n'est pas franchie pour ce terme. Action : le sourceur, avant FRD-a.
+5. *Le feu en « +X °C » sous une physiologie fausse ne se valide contre rien, et il chaufferait
+   gratuitement (pas de bois à ramasser ni à recharger 3 à 10 fois par nuit).* **Retenu.**
+   Nouvel ordre proposé : le bilan de chaleur en **fonction pure non branchée**, testée contre
+   Tikuisis et les Pitjandjara, puis le feu comme **terme de ce bilan avec son coût en bois**, puis
+   le branchement. Question posée à l'utilisateur.
+6. *Une scène froide à zéro ne mesure plus rien pour les chantiers suivants ; arriver nu à −25 °C
+   n'est pas un état physique.* **Décision de l'utilisateur maintenue** (il l'a prise en connaissant
+   ce point). Proposition à lui soumettre : garder la scène par défaut sans rien, et ajouter
+   **une variante de banc** où la bande froide arrive avec le feu (`scenario::grant_techs` existe déjà),
+   seulement pour garder un signal pendant FRD-b.
+7. *Voisins de `cold` : `disease::defense`, `lung_onset_risk`, la tâche Shelter (0,05), le
+   sommeil (0,95), `ClanPressure.cold` (`pressure.rs:142`). Relever le seuil rendrait le feu
+   trivial en tempéré, l'autre bout de la règle 10.* **Retenu.** Témoin à figer : pression de
+   froid moyenne et date du feu, par scène, 4 seeds, avant et après.
+8. *Les 196 « morts de froid » sous ANO sont peut-être des corps déjà usés (violence ×7 ; la cause
+   retenue est la morsure la plus forte de l'heure).* **Retenu.** `out/pou1/acc_*.txt` ne donne pas
+   l'usure par mort : il faut un instrument (cause × `worn` au décès), en commit d'observation seule.

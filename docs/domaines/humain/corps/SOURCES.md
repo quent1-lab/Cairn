@@ -88,3 +88,30 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   densités plus basses (Tallavaara et al. 2018, PNAS).
 - **Non trouvé** : part des morts dues à la faim ou au froid, fréquence des famines, survie à 15 ans
   pour une population arctique (Gurven et Kaplan 2007 n'en contient aucune).
+
+## Froid : physiologie d'un corps nu (sous-agent `sourceur`, 2026-11-17, pour FRD)
+- Température critique inférieure, humain nu, air calme, repos : 26-32 °C (Erikson 1956, Hardy &
+  DuBois 1937, cités) https://pmc.ncbi.nlm.nih.gov/articles/PMC8374383/ ; ~28 °C (Brychta 2019,
+  Pallubinsky 2019, cités) https://discovery.ucl.ac.uk/10133318/1/phy2.14973.pdf ; ~24 °C (sujets
+  japonais, Yoshimura 1969) · de seconde main.
+- Survie prédite d'un homme nu, repos, vent 1 km/h, jusqu'à 30 °C centraux (Tikuisis 1995, modèle
+  dit « spéculatif » par ses auteurs) : 1,8 h à −30 °C ; 2,5 h à −20 ; 4,1 h à −10 ; 9,0 h à 0 ;
+  > 24 h à 10 °C. https://pubmed.ncbi.nlm.nih.gov/8530210/ · de seconde main.
+- Frisson : pic 4,9 ± 0,8 × métabolisme de repos (Tikuisis 2001) https://pubmed.ncbi.nlm.nih.gov/11394237/ ;
+  2 à 5 × selon l'intensité https://www.nap.edu/read/5197/chapter/12 ; 2,5 × tenu 150 min ; réserves
+  de glycogène pour 30-40 h (modèles anciens), ~15 j avec le changement de substrat (Haman) · de seconde main.
+- Marche : 115-150 W/m² (1 met = 58,2 W/m²) · Wikipedia « Clothing insulation » · de seconde main.
+- Hill 2023, https://pmc.ncbi.nlm.nih.gov/articles/PMC10148593/ (lu presque en entier) :
+  thermorégulation nue en hiver, air calme, 2,6-4,2 × BMR (méta-analyse Hill 2013) ; maximum tenable
+  ~2,4-2,6 × BMR (FAO 2001, Thurber 2019) ; sac de couchage 2,8 clo, slip 0,07 clo, tenue de confort
+  à 21 °C 1,0 clo ; San sous manteau de cuir : neutralité à 14-17 °C (Wyndham & Morrison 1958, cité).
+- Vent, abri : aucun chiffre trouvé.
+- Réchauffement passif d'une hypothermie légère : 0,5-2 °C/h, ~1,5 °C/h en frissonnant (LITFL, WikEM ;
+  patients cliniques) · de seconde main. Au feu : non trouvé.
+- Pitjandjara (Australie centrale, Scholander 1958, J Appl Physiol 13:211) : nus, nuits à 0-5 °C,
+  entre de petits feux sans vent rechargés 3 à 10 fois par nuit ; bilan tenu, métabolisme de repos
+  −7-8 %, température centrale plus basse que les témoins, qui frissonnent. Gelées jusqu'à −4 °C
+  en août (Hicks & O'Connor 1938) · résumé de seconde main, chiffres via Hill 2023.
+- Alacaluf (Terre de Feu, Hammel 1960) : hiver, max/min moyens 6,4/0,8 °C ; BMR ~160 % de la
+  référence (9 sujets ; conflit entre résumés) · de seconde main. Yaghan : feu transporté dans le
+  canot, huttes de 20-30 personnes avec plusieurs feux (Hill 2023) ; aucun bilan chiffré.
