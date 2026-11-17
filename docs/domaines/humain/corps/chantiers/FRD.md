@@ -244,3 +244,11 @@ coûtent < 2 °C (Hammel 1959 : 0,8) ; à −20 °C au repos, 30 °C centraux at
 ### FRD-0, Q3 mesuré (la bande froide arrive avec le feu ; ANO ×1, j135 ; `34448a2`, Pi)
 Extinction aux jours 232, 239, 228 (seeds 42, 7, 1337 ; Q1 : 233, 235, 228), morts de froid 39, 46, 59 (Q1 : 38, 46, 59). Seed 2024 en cours. **P3 tenue** (écart ≤ 4 jours, < 2 %) : **le feu connu ne chauffe pas**, c'est mesuré.
 La variante de banc « avec le feu » ne garde donc aucun signal **tant que FRD-feu n'est pas fait**.
+
+**Du noyau à la santé (sources du 2026-11-18).** Stades cliniques sourcés : 35-32 °C on frissonne
+et l'on agit encore (maladroitement), 32-28 °C plus de frisson ni de jugement, sous 28 °C
+inconscient, sous 24 °C plus de signes vitaux. Mortalité **avec soins** : 5 / 11 / 27 % selon le
+stade. Sans secours, rien n'est chiffré. Lecture proposée pour le branchement (à débattre) : la mort
+n'est pas un taux, c'est le noyau qui franchit le stade où le corps ne peut plus se réchauffer seul
+(< 28 °C, sans frisson). Entre 32 et 28 °C, le corps perd sa capacité d'agir, donc de s'abriter.
+Aucune constante de dommage à poser : la physique du bilan fait la durée.

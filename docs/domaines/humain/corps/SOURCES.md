@@ -172,3 +172,19 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   8 h de nuit, tente, air ~3 °C, à peine couverts. Témoins blancs : métabolisme +28 % au-dessus du
   basal, rectale −0,8 °C, corps moyen −1,5 °C, peau −2,4 °C. Aborigènes : métabolisme −7-8 %,
   chute rectale ~2 × celle des témoins · de seconde main.
+
+## Hypothermie : stades, mortalité (sous-agent `sourceur`, 2026-11-18, pour le branchement de FRD-a)
+- Stades suisses (température centrale) : HT I 35-32 °C, conscient, frissonne ; HT II < 32-28 °C,
+  conscience altérée, plus de frisson ; HT III < 28-24 °C, inconscient ; HT IV < 24 °C, pas de signes
+  vitaux. Sur 305 cas, seuils optimaux 32,1 / 27,5 / 24,1 °C (Pasquier 2019,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC6555718, lu en entier).
+- Léger / modéré / grave : 32-35 / 28-32 / < 28 °C (MSD Manual ; AAFP 2004 : ataxie et jugement
+  altéré dès le stade léger, fin du frisson au stade modéré), lus.
+- Mortalité à 30 jours **à l'hôpital** (Oulu, 241 patients, 2008-2019) : léger ~5 %, modéré ~11 %,
+  grave ~27 % ; T moyenne sur place : survivants 30,1 °C, décédés 27,0 °C
+  (https://pmc.ncbi.nlm.nih.gov/articles/PMC12595682, lu en entier). Avec soins : sans secours, rien
+  de chiffré.
+- Arrêt cardiaque : risque accru sous 32 °C, nettement sous 28 °C (Brown, NEJM 2012) · de seconde main.
+  Record adulte survivant : 13,7 °C (Gilbert, Lancet 2000) · de seconde main.
+- Gelures (tableau NWS, essais humains, Toronto 2001) : peau exposée gelée en ≤ 30 min à un
+  refroidissement éolien de −28 °C, ≤ 10 min vers −40/−50 °C (https://www.weather.gov/safety/cold-wind-chill-chart).
