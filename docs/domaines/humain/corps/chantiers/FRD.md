@@ -121,3 +121,69 @@ Le mécanisme qui manque en amont, c'est la chaleur du feu. Question posée à l
 8. *Les 196 « morts de froid » sous ANO sont peut-être des corps déjà usés (violence ×7 ; la cause
    retenue est la morsure la plus forte de l'heure).* **Retenu.** `out/pou1/acc_*.txt` ne donne pas
    l'usure par mort : il faut un instrument (cause × `worn` au décès), en commit d'observation seule.
+
+## Décisions de l'utilisateur après le débat (2026-11-17)
+- **Ordre révisé, validé** : FRD-0 (vérifications : date du feu, porte 0,4, causes × usure,
+  témoin des voisins) → FRD-a (bilan de chaleur en fonction pure non branchée, testée contre
+  Tikuisis et Pitjandjara ; isolation sourcée) → FRD-feu (terme du bilan, avec coût en bois) →
+  branchement (une mesure par étape) → FRD-b (vêtement).
+- **Variante de banc validée** : la scène froide par défaut arrive sans rien ; une variante de
+  banc seulement donne le feu à la bande froide, pour garder un signal.
+- L'utilisateur me laisse la main pour la nuit du 17 au 18.
+
+## FRD-0 — vérifications (lancées sur la Pi le 2026-11-18 vers 1 h 30, heure de Paris ; binaire `34448a2`, exemple `froid`)
+Instrument : `crates/sim/examples/froid.rs`, observation seule (aucun code de simulation touché).
+Sorties brutes : `out/frd/` (Pi, puis rapatriées).
+
+**Régimes**
+- Q1 : ANO réelle (×1), scène froide, j135, 1 an, seeds 42, 7, 1337, 2024.
+- Q2 : `main` (ANO ×0), tempéré et froid, j135, **5 ans**, 4 seeds.
+- Q3 : comme Q1, mais la bande froide arrive **avec le feu** (la variante de banc).
+
+**Prédictions (écrites avant)**
+- P1 (Q1). Extinction 4/4, comme dans ANO §15 (même scène, même code). Parmi les morts de froid,
+  ≥ 80 % ont l'usure de froid dominante et une faim < 0,8 l'heure d'avant : ce sont bien des morts
+  de froid. *Réfuté si* > 30 % ont une plaie > 0,5 ou l'usure de faim dominante (le point 8 du
+  débat aurait raison).
+- P2 (Q2). En hiver dans la scène froide, la part d'heures-adultes sous la porte de l'idée
+  (froid < 0,4) est faible. Je n'ai aucun chiffre pour ancrer la prévision, donc c'est un pari :
+  < 30 %. **Seuil de décision** : si cette part est < 10 % en hiver alors que la pression de froid
+  est > 0,3, la porte bloque l'idée du feu là où elle presse ; on ouvre alors « la porte de l'idée
+  en facteur » avant le branchement de FRD-a.
+- P3 (Q3). Le feu ne chauffe pas (lecture du code) : extinction 4/4, et le jour d'extinction est
+  à ±10 % de Q1 sur chaque seed. *Réfuté si* une seed survit, ou si l'écart dépasse 10 %
+  (le feu agirait alors par une autre voie, à trouver).
+
+## FRD-a, première lecture : un modèle publié contre Tikuisis (2026-11-18, nuit ; prototype `out/frd/gagge_proto.py`)
+J'ai porté en Python le modèle à deux compartiments de Gagge (Gagge, Fobelets & Berglund 1986,
+ASHRAE 55, constantes de `pythermalcomfort/models/two_nodes_gagge.py`, voir SOURCES), pour un
+corps nu, debout, air calme (v = 0,1 m/s) ou en marche (v = 1,2 m/s). Durées en heures jusqu'à
+35 / 30 °C centraux (∞ : pas atteint en 24 / 48 h).
+- **Gagge tel quel** (frisson `19,4·colds·c_cold`, sans plafond) : rien ne se refroidit, même au
+  repos à −30 °C (frisson à 4 × le repos, indéfiniment). Il n'y a aucune fatigue du frisson ; le
+  modèle n'est pas fait pour le grand froid.
+- **Frisson plafonné à +1,5 × BMR** (total ≈ 2,5 × : le frisson tenu 150 min dans les sources) :
+
+| air | sommeil 0,8 met | repos 1,0 met | marche 2,4 met | Tikuisis (repos, → 30 °C) | modèle actuel (mort) |
+|---|---|---|---|---|---|
+| 0 °C | 5,5 / ∞ | 12,3 / ∞ | ∞ / ∞ | 9,0 | ∞ |
+| −10 °C | 2,8 / 6,2 | 3,5 / 8,3 | 6,7 / ∞ | 4,1 | 48 |
+| −20 °C | 2,0 / 4,0 | 2,4 / 4,7 | 2,5 / 5,0 | 2,5 | 36 |
+| −30 °C | 1,6 / 3,1 | 1,9 / 3,5 | 1,8 / 3,1 | 1,8 | 32 |
+
+- **Frisson plafonné à +3,1 × BMR** (total ≈ 4 ×, près du pic de 4,9 ×) : au repos, rien
+  n'atteint 30 °C au-dessus de −30 °C ; en dormant, −20 °C met 9 h pour atteindre 35 °C.
+
+**Lecture.**
+1. Avec le frisson **tenable**, Gagge rejoint Tikuisis à un facteur 2 près sous −10 °C. Deux
+   modèles indépendants donnent alors quelques heures à −20 °C pour un corps nu, contre 36 h
+   dans le modèle actuel.
+2. Tout dépend du **frisson tenable sur une nuit**. Avec le pic, le modèle actuel est *dans* la
+   fourchette ; avec la valeur tenue 150 min, il est 5 à 10 fois trop clément sous −10 °C. La
+   porte B.3 (« contre le statu quo ») n'est donc pas encore tranchée. Sourceur relancé sur le
+   frisson tenu 4-24 h et pendant le sommeil.
+3. En marche (2,4 met), un corps nu tient jusqu'à environ −5 °C. Le modèle actuel l'ignore :
+   l'activité ne réchauffe pas. C'est un écart sûr, dans le **même sens** aux deux bouts : la
+   marche protège, le sommeil expose.
+4. Le feu reste le mécanisme manquant à coup sûr. Quelle que soit la fourchette, une nuit nue
+   à 0 °C n'est tenable qu'en frissonnant, et les Pitjandjara dorment entre des feux sans frissonner.

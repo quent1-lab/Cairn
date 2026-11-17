@@ -115,3 +115,46 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - Alacaluf (Terre de Feu, Hammel 1960) : hiver, max/min moyens 6,4/0,8 °C ; BMR ~160 % de la
   référence (9 sujets ; conflit entre résumés) · de seconde main. Yaghan : feu transporté dans le
   canot, huttes de 20-30 personnes avec plusieurs feux (Hill 2023) ; aucun bilan chiffré.
+
+## Froid : isolation, abri, vent, feu (sous-agent `sourceur`, 2026-11-18, pour FRD-a ; tout de seconde main)
+- Isolation maximale peau + graisse (cuisse, vasoconstriction) : Iss = 0,0048·d − 0,0052 °C·m²/W,
+  d = épaisseur graisse + peau en mm ; la coque superficielle fait 10-15 % de l'isolation totale
+  au repos, 35-40 % à l'effort léger (Veicsteinas, Ferretti & Rennie 1982, J Appl Physiol 52:1557,
+  immersion). https://www.sciencegate.app/document/10.1152/jappl.1982.52.6.1557
+- Isolation totale (immersion) : R = 0,101 + 0,028·SCF (15 °C) ; R = 0,074 + 0,018·SCF (20 °C),
+  °C·m²/W, SCF = pli cutané · auteurs non identifiés, à vérifier.
+- Couche d'air limite, air calme (v ≈ 0,1-0,15 m/s) : 0,7 clo = 0,109 m²·K/W (ISO 9920 via
+  https://pythermalcomfort.readthedocs.io/en/latest/documentation/clothing.html) ; formule Ia(v)
+  dans l'ISO 9920:2009 §6 (non lue ; domaine 0,15-3,5 m/s, marche 0-1,2 m/s).
+- Pertes respiratoires : 25-30 % du métabolisme de repos, 15-20 % au travail, air −40 à 20 °C
+  (Cain et al. 1990, Respir Physiol 79, https://pubmed.ncbi.nlm.nih.gov/2336491) ; air expiré
+  ≈ 28 °C par grand froid (https://apps.dtic.mil/sti/tr/pdf/ADA210378.pdf).
+- Coefficient radiatif du corps : 4,5 W/m²K (assis, debout ; usuel 4,7) · de Dear et al. 1997,
+  mannequin thermique.
+- Huttes d'herbe Hadza : contrainte thermique (PET) moins variable qu'à l'extérieur, aucune valeur
+  dans le résumé (Samson et al. 2017, J Hum Evol, doi 10.1016/j.jhevol.2017.08.005).
+- Abri sous roche, coupe-vent, regroupement humain : non trouvés (campagnols de Brandt : −36 à −37 %
+  de métabolisme de repos en groupe, https://pmc.ncbi.nlm.nih.gov/articles/PMC5968109).
+- Bois de feu : ~8 000 MJ/personne/an, cuisine et chauffage (Whitehead 1987, Fish Creek, Terre
+  d'Arnhem) ; 3 500 MJ/personne/an (Weisz 2001, Haberl 2002) · via
+  https://informahealthcare.com/doi/abs/10.1080/15693430600956543. Puissance d'un feu, flux reçu
+  à 1-2 m, kg par nuit, temps de ramassage : non trouvés (piste : Gurven et al. 2021, Aché,
+  tableau supplémentaire).
+- Pitjandjara (Scholander 1958) : pieds à 12-15 °C ; métabolisme −7 à −8 % ; chute rectale ~2 ×
+  celle des témoins. Température critique des peuples adaptés : non trouvée.
+- **Couche d'air d'un corps nu, selon le vent et la marche** (ISO 7933:2023 telle que codée par
+  pythermalcomfort, `models/phs.py`, branche master lue le 2026-11-18, lu en entier) :
+  Ia statique 0,111 m²·K/W ; `corr_ia = min(1, exp((0,047·v_r − 0,472)·v_r + (0,117·w − 0,342)·w))`,
+  v_r = vitesse relative de l'air (m/s ; marche : max(v, vitesse de marche)), w = vitesse de marche
+  plafonnée à 1,5 m/s ; Ia dynamique = 0,111 × corr_ia.
+  https://raw.githubusercontent.com/CenterForTheBuiltEnvironment/pythermalcomfort/master/pythermalcomfort/models/phs.py
+- **Modèle à deux compartiments de Gagge** (Gagge, Fobelets & Berglund 1986 ; ASHRAE 55-2020),
+  tel que codé par pythermalcomfort (`models/two_nodes_gagge.py`, master, lu le 2026-11-18) :
+  masse 70 kg ; consignes peau 33,7 °C, noyau 36,8 °C ; conductance tissulaire 5,28 W/m²K +
+  1,163 × débit cutané (L/m²h) ; débit cutané `(6,3 + 120·c_warm)/(1 + 0,5·colds)`, borné à 0,5-90 ;
+  frisson `19,4·colds·c_cold` W/m² (colds = 33,7 − T_peau, c_cold = 36,8 − T_noyau) ;
+  fraction cutanée `α = 0,0418 + 0,7452/(débit + 0,5854)` ; h_r ≈ 4·0,95·σ·T³·0,73 ;
+  h_c = max(3, 8,6·v^0,53, 5,66·(met − 0,85)^0,39) ; respiration `0,0023·M·(44 − pa)` +
+  `0,0014·M·(34 − T_air)` ; capacité 0,97 Wh/kg/K. Modèle conçu pour le confort, non validé
+  pour le grand froid (pas de fatigue du frisson).
+  https://raw.githubusercontent.com/CenterForTheBuiltEnvironment/pythermalcomfort/master/pythermalcomfort/models/two_nodes_gagge.py
