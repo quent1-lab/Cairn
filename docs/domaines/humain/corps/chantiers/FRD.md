@@ -242,5 +242,5 @@ coûtent < 2 °C (Hammel 1959 : 0,8) ; à −20 °C au repos, 30 °C centraux at
 5. Le vent du jour existe (VEN) : `wind_ms` le lira.
 
 ### FRD-0, Q3 mesuré (la bande froide arrive avec le feu ; ANO ×1, j135 ; `34448a2`, Pi)
-Extinction aux jours 232, 239, 228 (seeds 42, 7, 1337 ; Q1 : 233, 235, 228). Seed 2024 en cours. **P3 tenue** (écart ≤ 4 jours, < 2 %) : **le feu connu ne chauffe pas**, c'est mesuré.
+Extinction aux jours 232, 239, 228 (seeds 42, 7, 1337 ; Q1 : 233, 235, 228), morts de froid 39, 46, 59 (Q1 : 38, 46, 59). Seed 2024 en cours. **P3 tenue** (écart ≤ 4 jours, < 2 %) : **le feu connu ne chauffe pas**, c'est mesuré.
 La variante de banc « avec le feu » ne garde donc aucun signal **tant que FRD-feu n'est pas fait**.
