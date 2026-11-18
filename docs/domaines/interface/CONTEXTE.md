@@ -65,3 +65,7 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   Rendu isométrique de la maquette B « trop gros et pas assez détaillé ». Interface : allier
   le moderne au pixel, rester léger avec une touche rétro. Trois nuances proposées
   (`maquettes/sty-nuances.html`, D1 ardoise ponctuée, D2 coins crénelés, D3 trame).
+- 2026-11-18 : **style retenu : D2 avec les barres de D1** (orange en cours, vert fini) ;
+  croquis isométrique fin approuvé. La fiche de modèle de la maquette n'était pas
+  compréhensible : refaite en chaîne « lit → calcule → produit » (`maquettes/sty-retenu.html`).
+  Valeurs dans `docs/domaines/STYLE.md`.

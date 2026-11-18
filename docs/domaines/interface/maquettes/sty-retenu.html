@@ -1,0 +1,222 @@
+<title>Cairn, style retenu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;600&display=swap">
+<style>
+/* Style retenu : D2 (coins crénelés), barres d'avancement de D1. Sombre seulement (décision 2026-11-18).
+   Mise en page : un bandeau, puis l'accueil en deux colonnes, puis une fiche de modèle en pleine largeur. */
+:root {
+  --fond: #12151c; --surface: #1b202b; --surface-2: #232a37; --texte: #e6e9ee; --texte-doux: #949eb0;
+  --bordure: #2c3442; --accent: #e7a94b; --accent-texte: #1d1406; --lichen: #8dbf6a; --eau: #5a9bd8;
+  --encours: #d9a441; --fini: #6cc28e; --ombre-etat: #b48ad6;
+  --titre: "Pixelify Sans", Inter, system-ui, sans-serif; --corps: Inter, system-ui, sans-serif;
+  color-scheme: dark;
+}
+body { background: #0d1014; color: var(--texte); font: 15px/1.5 var(--corps);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+.page { max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; }
+.intro h1 { font: 600 22px var(--titre); margin: 0 0 6px; }
+.intro p { margin: 0; color: var(--texte-doux); max-width: 72ch; }
+.cren { clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+.maq { background: var(--fond); }
+.maq nav { display: flex; align-items: center; gap: 22px; padding: 12px 20px; background: var(--surface); }
+.maq nav a { color: var(--texte-doux); text-decoration: none; font-size: 14px; }
+.maq nav a[aria-current] { color: var(--texte); }
+.maq nav .marque { margin-right: auto; display: flex; align-items: center; gap: 8px; font: 600 20px var(--titre); color: var(--accent); }
+.maq a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.accueil { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; padding: 18px 20px 22px; }
+@media (max-width: 780px) { .accueil { grid-template-columns: 1fr; } .maq nav { gap: 14px; } }
+.col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+canvas.iso { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; }
+h2, h3, h4 { font-family: var(--titre); font-weight: 600; margin: 0; }
+h3 { font-size: 22px; } h4 { font-size: 16px; color: var(--accent); }
+.sous { color: var(--texte-doux); font-size: 13px; }
+.chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 440px) { .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chiffres div { background: var(--surface); padding: 6px 9px; font-size: 12px; color: var(--texte-doux); }
+.chiffres b { display: block; font: 600 19px var(--titre); color: var(--texte); font-variant-numeric: tabular-nums; }
+.chron { margin: 0; font-size: 14px; color: var(--texte-doux); background: var(--surface); padding: 8px 10px; }
+.chron em { font-style: normal; color: var(--lichen); }
+a.btn { display: inline-flex; align-items: center; gap: 8px; justify-self: start; text-decoration: none; background: var(--accent); color: var(--accent-texte); padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.carte { background: var(--surface); padding: 14px; display: grid; gap: 12px; }
+.bancs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ligne { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ligne span:last-child { color: var(--texte-doux); }
+.seg { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 8px; margin-top: 6px; }
+.seg i { display: block; background: var(--bordure); border-radius: 1px; }
+.seg i.on { background: var(--encours); } .seg.fini i.on { background: var(--fini); }
+.ico { width: 16px; height: 16px; flex: none; display: inline-flex; }
+
+/* Fiche de modèle */
+.fiche { margin: 0 20px 22px; background: var(--surface); padding: 18px; display: grid; gap: 16px; }
+.fiche-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.fiche-tete .dom { font-size: 12px; color: var(--texte-doux); }
+.etat { font-size: 12px; padding: 2px 8px; background: var(--surface-2); color: var(--ombre-etat); display: inline-flex; align-items: center; gap: 6px; }
+.etat::before { content: ""; width: 6px; height: 6px; background: currentColor; }
+.resume { margin: 0; max-width: 72ch; }
+.chaine { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.1fr) 24px minmax(0, 1fr); gap: 8px; align-items: stretch; }
+@media (max-width: 720px) { .chaine { grid-template-columns: 1fr; } .chaine .sep { transform: rotate(90deg); justify-self: center; } }
+.etape { background: var(--surface-2); padding: 12px; display: grid; gap: 8px; align-content: start; }
+.etape .eti { font: 600 13px var(--titre); color: var(--texte-doux); }
+.etape ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.etape li { display: flex; gap: 8px; align-items: flex-start; }
+.etape li small { display: block; color: var(--texte-doux); font-size: 12px; }
+.etape.coeur { outline: 2px solid var(--accent); outline-offset: -2px; }
+.etape.coeur .eti { color: var(--accent); }
+.sep { display: grid; place-items: center; color: var(--texte-doux); }
+.lien-mod { color: var(--eau); text-decoration: none; border-bottom: 1px dotted var(--eau); }
+.constat { margin: 0; font-size: 14px; color: var(--texte-doux); border-left: 2px solid var(--lichen); padding-left: 10px; }
+.constat b { color: var(--texte); font-weight: 600; }
+.note { color: var(--texte-doux); font-size: 14px; margin: 0; max-width: 80ch; }
+</style>
+<div class="page">
+  <header class="intro">
+    <h1>Cairn : le style retenu</h1>
+    <p>La nuance D2 (coins crénelés, titres en pixel arrondi), avec les barres d'avancement de D1 : orange tant que la tâche tourne, vert quand elle est finie. En dessous, la fiche de modèle refaite pour se lire seule. Chiffres et noms d'exemple.</p>
+  </header>
+
+  <div class="maq">
+    <nav><a class="marque" href="#"><span class="ico" data-ico="cairn"></span>Cairn</a><a href="#" aria-current="page">Mondes</a><a href="#">Documentation</a></nav>
+    <div class="accueil">
+      <div class="col">
+        <canvas class="iso cren" width="480" height="270" aria-label="Vue isométrique du monde 42"></canvas>
+        <div><h3>Monde 42</h3><div class="sous">tempéré · en marche depuis 3 j 4 h · 19,8 ticks/s sur 20</div></div>
+        <div class="chiffres"><div class="cren"><b>An 3</b>jour 212</div><div class="cren"><b>58</b>humains</div><div class="cren"><b>2</b>clans</div><div class="cren"><b>3</b>techniques</div></div>
+        <p class="chron cren"><em>Jour 209.</em> Une femme des Ashkar a frotté deux bois secs jusqu'à la flamme.</p>
+        <a class="btn cren" href="#"><span class="ico" data-ico="oeil"></span>Regarder</a>
+      </div>
+      <div class="col">
+        <div class="carte cren bancs"><h4>Bancs · la Pi</h4><ul data-bancs></ul></div>
+      </div>
+    </div>
+
+    <section class="fiche cren" aria-labelledby="fm">
+      <div class="fiche-tete">
+        <span class="ico" data-ico="flamme" style="color:var(--accent)"></span>
+        <h3 id="fm">Le froid humain</h3>
+        <span class="dom">Humain · corps</span>
+        <span class="etat cren" title="Le modèle tourne à côté de la simulation et se mesure, mais n'agit pas encore sur les humains.">à l'essai, ne décide encore rien</span>
+      </div>
+      <p class="resume">Chaque heure, il calcule la chaleur qu'un humain perd ou gagne : par l'air, le vent, le sol sur lequel il dort, le ciel nocturne, et ce qu'il produit lui-même en bougeant ou en frissonnant. Le corps est découpé en couches, du cœur à la peau, pour savoir où la chaleur manque.</p>
+      <div class="chaine">
+        <div class="etape cren">
+          <div class="eti">Ce qu'il lit</div>
+          <ul>
+            <li><span class="ico" data-ico="vent"></span><span>Air et vent<small>du <a class="lien-mod" href="#">climat</a> et de la <a class="lien-mod" href="#">météo</a></small></span></li>
+            <li><span class="ico" data-ico="lune"></span><span>Sol, ciel, abri<small>de la tuile et des <a class="lien-mod" href="#">structures</a></small></span></li>
+            <li><span class="ico" data-ico="flamme"></span><span>Effort du moment<small>de la <a class="lien-mod" href="#">tâche</a> en cours</small></span></li>
+          </ul>
+        </div>
+        <div class="sep" aria-hidden="true"><span class="ico" data-ico="fleche"></span></div>
+        <div class="etape coeur cren">
+          <div class="eti">Ce qu'il calcule</div>
+          <ul>
+            <li><span>Les échanges de chaleur<small>rayonnement, contact, convection, sueur</small></span></li>
+            <li><span>Le corps en couches<small>cœur, muscle, graisse, peau, membre par membre</small></span></li>
+            <li><span>La réponse du corps<small>frisson, vaisseaux qui se resserrent</small></span></li>
+          </ul>
+        </div>
+        <div class="sep" aria-hidden="true"><span class="ico" data-ico="fleche"></span></div>
+        <div class="etape cren">
+          <div class="eti">Ce qu'il produira</div>
+          <ul>
+            <li><span class="ico" data-ico="coeur"></span><span>Température du cœur<small>vers la <a class="lien-mod" href="#">santé</a></small></span></li>
+            <li><span class="ico" data-ico="lune"></span><span>Sensation de froid<small>vers les <a class="lien-mod" href="#">choix</a> : chercher un abri, un feu</small></span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="constat"><b>Ce qu'on a appris en le mesurant à l'essai :</b> sans feu ni abri, un humain passe sous 32 °C au cœur la nuit, en dormant à découvert, avant l'aube.</p>
+    </section>
+  </div>
+  <p class="note">La fiche se lit de gauche à droite : d'où viennent les données, ce que le modèle en fait, où partent les résultats. Les mots soulignés en bleu ouvrent les modèles voisins. La pastille violette dit qu'il tourne à l'essai, sans encore agir sur les humains.</p>
+</div>
+<script>
+/* Icônes pixel 8×8 (un caractère par pixel), rendues en SVG à la couleur du texte. */
+const ICONES = {
+  fleche: ["........", "....#...", "....##..", "#######.", "#######.", "....##..", "....#...", "........"],
+  vent:   ["........", "#####...", ".....#..", "######..", "........", "####.#..", "....#...", "........"],
+  coeur:  ["........", ".##.##..", "#######.", "#######.", ".#####..", "..###...", "...#....", "........"],
+  lune:   ["...###..", "..##....", ".##.....", ".##.....", ".##.....", "..##....", "...###..", "........"],
+  cairn:  ["...##...", "..####..", "........", ".######.", "........", "########", "########", "........"],
+  oeil:   ["........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"],
+  flamme: ["...#....", "...##...", "..###...", "..####..", ".##.###.", ".#...##.", ".##.##..", "..###..."],
+};
+document.querySelectorAll("[data-ico]").forEach(el => {
+  const g = ICONES[el.dataset.ico]; let r = "";
+  g.forEach((l, y) => [...l].forEach((c, x) => { if (c === "#") r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
+  el.innerHTML = `<svg viewBox="0 0 8 8" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+});
+
+/* Bancs d'exemple, barres en 20 segments. */
+const BANCS = [["longue · seed 7 · froid", "an 4,1 / 10", .41, false], ["acceptation · 4 seeds", "an 2,6 / 3", .87, false], ["nourriture · seed 42", "terminé", 1, true]];
+document.querySelectorAll("[data-bancs]").forEach(ul => {
+  ul.innerHTML = BANCS.map(([n, v, p, fini]) => `<li><div class="ligne"><span>${n}</span><span>${v}</span></div><div class="seg${fini ? " fini" : ""}" role="img" aria-label="${Math.round(p * 100)} %">${Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(p * 20) ? "on" : ""}"></i>`).join("")}</div></li>`).join("");
+});
+
+/* Vignette isométrique : relief continu par coins de tuile (pentes lissées), éclairage par la pente,
+   trame ordonnée de 4×4 pour la texture, sprites de quelques pixels. Bruit de valeur, seed 42. */
+function bruit(seed) {
+  const h = (x, y) => { let n = (x * 374761393 + y * 668265263 + seed * 69069) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+  const l = t => t * t * (3 - 2 * t);
+  const v = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = l(x - xi), fy = l(y - yi), a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+  return (x, y) => { let s = 0, a = 1, f = 1, n = 0; for (let o = 0; o < 5; o++) { s += a * v(x * f, y * f); n += a; a *= .5; f *= 2; } return s / n; };
+}
+const alt = bruit(42), hum = bruit(7);
+const N = 56, T = 4; // tuiles de 8×4 px
+const E = (x, y) => alt(x / 18 + 3, y / 18 + 1) - 0.45 + 0.22 * (1 - Math.hypot(x / N * 2 - 1, y / N * 2 - 1));
+const Z = e => Math.max(0, e) * 70;
+
+function dessinerIso(cv) {
+  const ctx = cv.getContext("2d"), W = cv.width, Hh = cv.height, ox = W / 2, oy = 22;
+  ctx.fillStyle = "#0b0e12"; ctx.fillRect(0, 0, W, Hh);
+  const proj = (gx, gy, z) => [ox + (gx - gy) * T, oy + (gx + gy) * T / 2 - z];
+  const sprites = [];
+  for (let s = 0; s < 2 * N - 1; s++) for (let gx = Math.max(0, s - N + 1); gx <= Math.min(s, N - 1); gx++) {
+    const gy = s - gx;
+    const e = [E(gx, gy), E(gx + 1, gy), E(gx + 1, gy + 1), E(gx, gy + 1)], em = (e[0] + e[1] + e[2] + e[3]) / 4;
+    const z = e.map(Z), p = [proj(gx, gy, z[0]), proj(gx + 1, gy, z[1]), proj(gx + 1, gy + 1, z[2]), proj(gx, gy + 1, z[3])];
+    const lum = Math.max(0.55, Math.min(1.35, 1 + ((z[0] + z[3]) - (z[1] + z[2])) * 0.05 + ((z[0] + z[1]) - (z[2] + z[3])) * 0.03));
+    const hu = hum(gx / 9, gy / 9);
+    let c;
+    if (em < -0.06) c = [38, 74, 118]; else if (em < 0) c = [56, 104, 150];
+    else if (em < .025) c = [196, 178, 120];
+    else if (em < .2) c = hu > .52 ? [62, 112, 58] : [104, 142, 70];
+    else if (em < .3) c = [118, 112, 98]; else c = [214, 216, 220];
+    const k = em < 0 ? 1 : lum;
+    ctx.fillStyle = `rgb(${c[0] * k | 0},${c[1] * k | 0},${c[2] * k | 0})`;
+    ctx.beginPath(); ctx.moveTo(...p[0]); ctx.lineTo(...p[1]); ctx.lineTo(...p[2]); ctx.lineTo(...p[3]); ctx.closePath(); ctx.fill();
+    const r = ((gx * 73856093) ^ (gy * 19349663)) >>> 0;
+    const [cx, cy] = proj(gx + .5, gy + .5, Z(em));
+    if (em > .03 && em < .2 && hu > .52 && r % 3 === 0) sprites.push(["arbre", cx, cy, r]);
+    else if (em > .03 && em < .2 && r % 41 === 0) sprites.push(["buisson", cx, cy, r]);
+    if (em > .2 && em < .3 && r % 17 === 0) sprites.push(["roche", cx, cy, r]);
+  }
+  // Un camp au bord de la prairie : huttes, feu, humains.
+  const camp = [[24, 30], [25, 31], [23, 31]];
+  camp.forEach(([gx, gy], i) => { const [x, y] = proj(gx + .5, gy + .5, Z(E(gx, gy))); sprites.push([i === 0 ? "feu" : "hutte", x, y, 0]); });
+  [[22.2, 29.6], [24.6, 29.1], [26.2, 30.4], [25.6, 32.4], [21.5, 32.6]].forEach(([gx, gy], i) => { const [x, y] = proj(gx, gy, Z(E(gx, gy))); sprites.push(["humain", x, y, i]); });
+  // Un troupeau dans la plaine (dessiné en bêtes, l'entité simulée reste le troupeau).
+  for (let i = 0; i < 7; i++) { const gx = 36 + (i * 37 % 5) * .7, gy = 20 + (i * 53 % 4) * .8; const [x, y] = proj(gx, gy, Z(E(gx, gy))); sprites.push(["bete", x, y, i]); }
+  sprites.sort((a, b) => a[2] - b[2]);
+  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  for (const [k, x, y, r] of sprites) {
+    if (k === "arbre") { const v = r % 2; px(x, y - 2, 1, 3, "#4a3322"); px(x - 2, y - 7, 5, 5, v ? "#2c5a2c" : "#33642e"); px(x - 1, y - 9, 3, 2, v ? "#2c5a2c" : "#33642e"); px(x - 1, y - 8, 1, 1, "#5d9a4a"); px(x - 2, y - 6, 1, 1, "#5d9a4a"); px(x + 1, y - 4, 2, 1, "#1f421f"); }
+    if (k === "buisson") { px(x - 1, y - 2, 3, 2, "#3e7334"); px(x, y - 3, 1, 1, "#6aa553"); }
+    if (k === "roche") { px(x - 1, y - 2, 3, 2, "#7d776b"); px(x - 1, y - 2, 1, 1, "#a9a291"); }
+    if (k === "hutte") { px(x - 3, y - 2, 7, 2, "#7a5a36"); px(x - 2, y - 4, 5, 2, "#8e6a40"); px(x - 1, y - 6, 3, 2, "#a37b4a"); px(x, y - 7, 1, 1, "#c4975d"); px(x, y - 2, 1, 2, "#2a1d12"); }
+    if (k === "feu") { ctx.fillStyle = "rgba(255,170,70,.18)"; ctx.beginPath(); ctx.ellipse(x, y, 12, 6, 0, 0, 7); ctx.fill(); px(x - 1, y - 1, 3, 1, "#5a3a20"); px(x, y - 3, 1, 2, "#f2b046"); px(x - 1, y - 2, 1, 1, "#e0602e"); px(x + 1, y - 2, 1, 1, "#e0602e"); px(x, y - 4, 1, 1, "#ffe9a8"); }
+    if (k === "humain") { const habit = ["#b5562f", "#8a6f3a", "#5d7f9b", "#a5463c", "#7b8a4b"][r]; px(x, y - 4, 1, 1, "#e0b48c"); px(x, y - 3, 1, 2, habit); px(x, y - 1, 1, 1, "#3a2a1c"); }
+    if (k === "bete") { px(x - 1, y - 2, 3, 1, "#8a6a48"); px(x + 2, y - 3, 1, 1, "#6e5238"); px(x - 1, y - 1, 1, 1, "#5a4430"); px(x + 1, y - 1, 1, 1, "#5a4430"); }
+  }
+  // Trame ordonnée 4×4 : texture de pixel et palette légèrement quantifiée.
+  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const img = ctx.getImageData(0, 0, W, Hh), d = img.data;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const i = 4 * (y * W + x), t = (B[(y & 3) * 4 + (x & 3)] / 16 - .5) * 10;
+    for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round((d[i + c] + t) / 6) * 6));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+document.querySelectorAll("canvas.iso").forEach(dessinerIso);
+</script>
