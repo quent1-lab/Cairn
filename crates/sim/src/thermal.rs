@@ -41,7 +41,8 @@ pub struct Thermal {
     pub skin: f64,
     /// Débit sanguin cutané (L/(m²·h)).
     pub skin_flow: f64,
-    /// Temps couché au même endroit (s) : le sol se réchauffe sous le corps.
+    /// Temps couché au même endroit (s) : le sol se réchauffe sous le corps,
+    /// et le rend quand on se lève.
     pub lying_s: f64,
 }
 
@@ -245,7 +246,10 @@ impl Thermal {
         let t_mrt = e.around.mean_radiant_c();
         let c = e.around.contact.clamp(0.0, 1.0);
         if c == 0.0 {
-            self.lying_s = 0.0;
+            // Le sol chauffé se refroidit quand on se lève ; choix de forme non
+            // sourcé : au même rythme qu'il s'est chauffé. On se recouche au même
+            // endroit ; après une journée debout, le sol est redevenu neuf.
+            self.lying_s = (self.lying_s - 3600.0).max(0.0);
         }
         for _ in 0..60 {
             let alpha = 0.0417737 + 0.7451833 / (self.skin_flow + 0.585417);
@@ -450,6 +454,25 @@ mod tests {
         let none = Exposure { shiver_scale: 0.0, ..asleep };
         let (full, zero) = (hours_to(asleep, 34.0, 1.15, 24), hours_to(none, 34.0, 1.15, 24));
         assert!(zero.is_some_and(|z| full.is_none_or(|f| z < f)), "{zero:?} contre {full:?}");
+    }
+
+    #[test]
+    fn le_sol_garde_la_chaleur_d_un_reveil_court() {
+        // Se recoucher au même endroit après une heure debout : le sol chauffé
+        // n'a pas eu le temps de se refroidir tout à fait ; la première heure
+        // reprend moins qu'un sol neuf.
+        let around = Surroundings { contact: 0.175, ground_effusivity: 2500.0, ..Surroundings::air(5.0) };
+        let lying = Exposure { activity_w_m2: BMR, around, ..rest(5.0) };
+        let standing = rest(5.0);
+        let mut t = Thermal::default();
+        for _ in 0..4 {
+            t.hour(&lying, BODY, 1.15);
+        }
+        t.hour(&standing, BODY, 1.15);
+        // Le même corps, sur un sol neuf.
+        let fresh = Thermal { lying_s: 0.0, ..t }.hour(&lying, BODY, 1.15).contact_loss_w_m2;
+        let again = t.hour(&lying, BODY, 1.15).contact_loss_w_m2;
+        assert!(again < 0.9 * fresh, "recoucher {again:.1} contre sol neuf {fresh:.1} W/m²");
     }
 
     #[test]
