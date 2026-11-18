@@ -74,8 +74,10 @@ pub struct Exposure {
 /// dans `docs/domaines/humain/corps/SOURCES.md`, « Échanges de chaleur »).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surroundings {
-    /// Part de la surface rayonnante qui voit le ciel ; le reste voit le sol
-    /// et les parois.
+    /// Part de la surface du corps, contact compris, qui voit le ciel ; le reste
+    /// voit le sol et les parois. La peau posée au sol est prise sur la face
+    /// tournée vers le sol : la part du ciel dans ce qui rayonne encore croît
+    /// avec le contact ([`Self::radiant_sky_view`]).
     pub sky_view: f64,
     /// Température effective du ciel (°C).
     pub sky_c: f64,
@@ -112,11 +114,18 @@ impl Surroundings {
         Self { sky_view: 0.0, ground_c: air_c, ..self }
     }
 
+    /// Part du ciel dans la surface qui rayonne encore (hors contact).
+    pub fn radiant_sky_view(&self) -> f64 {
+        let c = self.contact.clamp(0.0, 1.0);
+        if c >= 1.0 { 0.0 } else { (self.sky_view / (1.0 - c)).min(1.0) }
+    }
+
     /// Température moyenne de rayonnement (°C) : la moyenne des quatrièmes
     /// puissances des surfaces vues, pondérée par leur part.
     pub fn mean_radiant_c(&self) -> f64 {
         let k = |c: f64| (c + 273.15).powi(4);
-        (self.sky_view * k(self.sky_c) + (1.0 - self.sky_view) * k(self.ground_c)).powf(0.25) - 273.15
+        let v = self.radiant_sky_view();
+        (v * k(self.sky_c) + (1.0 - v) * k(self.ground_c)).powf(0.25) - 273.15
     }
 }
 
