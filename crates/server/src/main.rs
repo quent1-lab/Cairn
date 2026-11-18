@@ -12,12 +12,14 @@
 //! Sans persistance (SRV-1) : arrêter le serveur, c'est perdre le monde.
 //!
 //! Usage : `cairn-server [seed] [tempere|froid] [port] [ticks/s] [dossier du client]`
+//! (`CAIRN_BANCS=<hôte ssh>` : relire l'état des bancs longs de cette machine.)
 
 mod hub;
 mod scene;
+mod status;
 mod web;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -35,6 +37,12 @@ pub struct Shared {
     pub seed: u64,
     pub tick: AtomicU64,
     pub client_dir: std::path::PathBuf,
+    /// L'état du monde en JSON, refait toutes les `STATUS_EVERY_S` secondes par
+    /// le fil de simulation (`/api/status`).
+    pub status: Mutex<String>,
+    /// L'état des bancs longs (`/api/bancs`), relu sur la machine de bancs si
+    /// `CAIRN_BANCS` nomme son hôte ssh ; sinon « indisponible ».
+    pub benches: status::Benches,
 }
 
 fn main() {
@@ -45,7 +53,22 @@ fn main() {
     let tps: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(20.0);
     let client_dir = args.next().unwrap_or_else(|| "crates/client/dist".into()).into();
 
-    let shared = Arc::new(Shared { hub: Hub::default(), seed, tick: AtomicU64::new(0), client_dir });
+    let shared = Arc::new(Shared {
+        hub: Hub::default(),
+        seed,
+        tick: AtomicU64::new(0),
+        client_dir,
+        status: Mutex::new("{}".into()),
+        benches: status::Benches::new(),
+    });
+
+    if let Ok(host) = std::env::var("CAIRN_BANCS") {
+        let bench_shared = shared.clone();
+        std::thread::Builder::new()
+            .name("bancs".into())
+            .spawn(move || bench_shared.benches.poll(&host, Duration::from_secs(60)))
+            .expect("fil des bancs");
+    }
 
     let sim_shared = shared.clone();
     std::thread::Builder::new()
@@ -72,6 +95,10 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
         sim.population(),
         sim.time.tick
     );
+
+    let mut status = status::StatusBuilder::new(seed, cold, tps, sim.time.tick);
+    let status_period = Duration::from_secs_f64(status::STATUS_EVERY_S);
+    let mut next_status = Instant::now();
 
     let step_period = Duration::from_secs_f64(1.0 / tps);
     let publish_period = Duration::from_secs_f64(1.0 / PUBLISH_HZ);
@@ -100,6 +127,7 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
             let t = Instant::now();
             sim.step();
             step_time += t.elapsed();
+            status.observe(&sim);
             steps += 1;
             shared.tick.store(sim.time.tick, Ordering::Relaxed);
             next_step += step_period;
@@ -107,6 +135,11 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
             if next_step + Duration::from_secs(1) < now {
                 next_step = now;
             }
+        }
+        if now >= next_status {
+            let json = status.build(&sim);
+            *shared.status.lock().expect("état") = json;
+            next_status = now + status_period;
         }
         if now >= report_at {
             let span = REPORT_EVERY_S as f64;

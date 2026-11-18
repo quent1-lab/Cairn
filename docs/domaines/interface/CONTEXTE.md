@@ -15,6 +15,11 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
 - `crates/client/site/` (SITE, 2026-11-18) : accueil, documentation, `style.css` (seul
   endroit des valeurs de `STYLE.md`), `icones.js` (icônes pixel 8×8), polices servies par le
   site (OFL). `build.sh` assemble `dist/` : le site à la racine, le client WASM sous `monde/`.
+- `crates/server/src/status.rs` (ACC, 2026-11-18) : `/api/status` (JSON écrit à la main,
+  refait toutes les 2 s par le fil de simulation : date, cadence mesurée, population, clans,
+  techniques, dernier fait, courbe d'un point par jour) et `/api/bancs` (fichiers d'état de
+  la Pi relus par `ssh` si `CAIRN_BANCS` est posé, relayés en chaînes). `site/accueil.js`
+  les affiche.
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
   fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
   d'état HTTP, aucune persistance.

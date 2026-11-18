@@ -18,11 +18,30 @@ use crate::Shared;
 pub async fn serve(shared: Arc<Shared>, port: u16) {
     let app = Router::new()
         .route("/ws", get(ws_upgrade))
+        .route("/api/status", get(api_status))
+        .route("/api/bancs", get(api_benches))
         .fallback(get(static_file))
         .with_state(shared);
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.expect("port occupé");
     eprintln!("Cairn servi sur http://localhost:{port}/");
     axum::serve(listener, app).await.expect("serveur");
+}
+
+/// L'état du monde pour l'accueil : un texte JSON déjà composé par le fil de
+/// simulation, recopié tel quel.
+async fn api_status(State(shared): State<Arc<Shared>>) -> Response {
+    let body = shared.status.lock().expect("état").clone();
+    json(body)
+}
+
+/// L'état des bancs longs, tel que relu sur la machine de bancs.
+async fn api_benches(State(shared): State<Arc<Shared>>) -> Response {
+    let body = shared.benches.json.lock().expect("bancs").clone();
+    json(body)
+}
+
+fn json(body: String) -> Response {
+    ([(header::CONTENT_TYPE, "application/json"), (header::CACHE_CONTROL, "no-store")], body).into_response()
 }
 
 async fn ws_upgrade(ws: WebSocketUpgrade, State(shared): State<Arc<Shared>>) -> Response {

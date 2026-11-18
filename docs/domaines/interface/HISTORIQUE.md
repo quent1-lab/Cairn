@@ -7,3 +7,4 @@
 - 2026-11-18 : style retenu (D2 + barres D1), STYLE.md écrit, fiche de modèle refaite (maquettes/sty-retenu.html).
 - 2026-11-18 : STY clos ; la documentation sera un graphe navigable, la fiche sert au suivi ; revue d'entrée de SITE.
 - 2026-11-18 : SITE — squelette servi par cairn-server (accueil, /doc/, /monde/), polices locales ; adresses vérifiées par curl (200, 308, 403, 404, types MIME).
+- 2026-11-18 (nuit) : SITE validé par l'utilisateur ; ACC fait (état du monde, bancs de la Pi), vérifié en navigateur sans tête (bureau et téléphone, aucune erreur de console). Signal de coût transmis à la sim (7,7 ticks/s pour 20).

@@ -15,14 +15,36 @@
       <a href="/doc/">Documentation</a>
     </nav>
   </header>
-  <main>
-    <h1>Mondes</h1>
-    <section class="carte cren" aria-labelledby="monde">
-      <h2 id="monde">Le monde en cours</h2>
-      <p class="vide">L'état du monde (date de jeu, population, clans, dernière ligne de la Chronique) s'affichera ici.</p>
-      <a class="bouton cren" href="/monde/?live=1"><span class="ico" data-ico="oeil"></span>Regarder</a>
+  <main class="accueil">
+    <section class="monde carte cren" aria-labelledby="monde-nom">
+      <div class="monde-tete">
+        <div>
+          <h1 id="monde-nom">Le monde en cours</h1>
+          <div class="sous" id="monde-sous">connexion au serveur…</div>
+        </div>
+        <a class="bouton cren" href="/monde/?live=1"><span class="ico" data-ico="oeil"></span>Regarder</a>
+      </div>
+      <div class="chiffres" id="chiffres">
+        <div class="cren"><b id="c-date">–</b>date du monde</div>
+        <div class="cren"><b id="c-pop">–</b>humains</div>
+        <div class="cren"><b id="c-clans">–</b>clans</div>
+        <div class="cren"><b id="c-techs">–</b>techniques</div>
+      </div>
+      <figure class="courbe">
+        <svg id="courbe" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Population, un point par jour de jeu"></svg>
+        <figcaption class="sous" id="courbe-legende">population, un point par jour de jeu</figcaption>
+      </figure>
+      <p class="chron cren" id="chron" hidden></p>
+      <div class="clans" id="clans"></div>
+    </section>
+
+    <section class="bancs carte cren" aria-labelledby="bancs-titre" id="bancs" hidden>
+      <h2 id="bancs-titre">Bancs en cours</h2>
+      <p class="sous">Les longues simulations de mesure qui tournent sur la machine de bancs.</p>
+      <ul id="bancs-liste"></ul>
     </section>
   </main>
   <script src="/icones.js"></script>
+  <script src="/accueil.js"></script>
 </body>
 </html>

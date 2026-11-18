@@ -55,3 +55,14 @@ simulation. Il lui faut donc les entrées exactes de ce qu'il recalcule.
   banc par banc. Lecture `ssh pi` seule.
 - Ordre proposé par la sim : P4 tout de suite, P1 + variante d'inspection au prochain jalon
   de FRD, P2 ensuite. **Validé par l'utilisateur le 2026-11-18.**
+
+## Retours de la session web (2026-11-18, nuit)
+- **P4 branché** : `cairn-server` relit `~/cairn/out/etat/*.json` par `ssh pi` toutes les
+  60 s si `CAIRN_BANCS=pi` ; l'accueil les affiche. **P4b, demande** : un champ
+  `"avancement"` (nombre de 0 à 1) dans chaque fichier, mis à jour en cours de run ; sans
+  lui, l'accueil n'affiche que la durée écoulée, et la barre seulement à la fin.
+- **Signal de coût** (mesuré, `main` 3b35dd2 + SITE/ACC, seed 42 tempéré, cette machine,
+  40 humains) : le serveur tient **7,7 ticks/s pour 20 visés**, pas de simulation
+  **131 ms** (relevé du serveur) ; la cadence lue par `/api/status` (8,1) concorde. Hypothèse
+  non vérifiée : les ombres à couches de FRD (quatre corps JOS-3 par humain, ~1,1 ms par
+  heure de corps). Pour la session sim, qui décidera.

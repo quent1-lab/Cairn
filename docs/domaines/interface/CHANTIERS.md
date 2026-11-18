@@ -10,8 +10,8 @@ Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque 
 s'ouvre par une revue d'entrée avec l'utilisateur.
 
 - ✔ **STY** piste D (fini de A, identité de B), sombre — `docs/domaines/STYLE.md`
-- ▶ **SITE** squelette : accueil, monde, documentation
-- ○ **ACC** `/api/status`, accueil d'un monde, bancs de la Pi
+- ✔ **SITE** squelette : accueil, monde, documentation
+- ✔ **ACC** `/api/status`, accueil d'un monde, bancs de la Pi (vignette du monde reportée à ISO)
 - ○ **DOC-1** graphe des modèles et de leurs flux
 - ○ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties
 - ○ **DOC-3** comment un humain choisit

@@ -44,3 +44,36 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
   background: var(--accent); color: var(--accent-texte); padding: 8px 14px; font-weight: 600; font-size: 14px; }
 .ico { width: 16px; height: 16px; flex: none; display: inline-flex; }
 .vide { color: var(--texte-doux); font-size: 14px; margin: 0; }
+
+/* Accueil */
+.accueil { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 780px) { .accueil { grid-template-columns: 1fr; } }
+.monde-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.monde-tete h1 { font-size: 24px; }
+.chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 440px) { .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chiffres > div { background: var(--surface-2); padding: 6px 9px; font-size: 12px; color: var(--texte-doux); }
+.chiffres b { display: block; font: 600 19px var(--titre); color: var(--texte); font-variant-numeric: tabular-nums; }
+.courbe { margin: 0; display: grid; gap: 4px; }
+.courbe svg { width: 100%; height: 64px; display: block; }
+.courbe .aire { fill: var(--accent); fill-opacity: .14; }
+.courbe .trait { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.courbe .grille { stroke: var(--bordure); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chron { margin: 0; font-size: 14px; color: var(--texte); background: var(--surface-2); padding: 8px 10px; }
+.chron em { font-style: normal; color: var(--lichen); }
+.clans { display: flex; flex-wrap: wrap; gap: 6px; }
+.clans span { font-size: 13px; background: var(--surface-2); padding: 2px 8px; color: var(--texte-doux); }
+.clans b { color: var(--texte); font-weight: 600; }
+.bancs h2 { font-size: 18px; color: var(--accent); }
+.bancs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.bancs li { display: grid; gap: 4px; font-size: 13px; }
+.ligne { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.ligne > span:last-child { color: var(--texte-doux); text-align: right; }
+.ligne > .pastille.encours { color: var(--encours); } .ligne > .pastille.fini { color: var(--fini); }
+.bancs p { margin: 0; }
+.pastille { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.pastille::before { content: ""; width: 6px; height: 6px; background: currentColor; }
+.pastille.encours { color: var(--encours); } .pastille.fini { color: var(--fini); } .pastille.autre { color: var(--texte-doux); }
+.seg { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 8px; }
+.seg i { display: block; background: var(--bordure); border-radius: 1px; }
+.seg i.on { background: var(--encours); } .seg.fini i.on { background: var(--fini); }
