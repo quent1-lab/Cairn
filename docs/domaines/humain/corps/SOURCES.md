@@ -317,3 +317,14 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - Stolwijk 1971 (NASA CR-1855) : scan sans texte, non lu. Validation de ces modèles dans le froid : non
   trouvée. De seconde main, non vérifié : Hardy aurait trouvé que les équations de contrôle de Stolwijk
   prédisaient mal le froid.
+
+## Hommes assis au grand froid, habillés (Horvath, Golden & Wager 1946, J Clin Invest 25:709 ; lu en entier)
+https://doi.org/10.1172/JCI101753 · 45 jeunes soldats (20,5 ans, 67,6 kg, 1,79 m²), 430 essais, assis immobiles
+2 à 3 h, le matin, en **tenue arctique d'environ 4 clo** (mitaines, mukluks). Moyennes, basal → 3ᵉ heure :
+- **Rectale** (°C) : 22,2 °C : 37,8 → 37,0 ; +1,1 : 37,4 → 36,8 (2ᵉ h) ; −17,8 : 37,4 → 36,7 ; −23,3 : 37,8 → 36,8 ;
+  −26,1 : 37,4 → 36,7 (2ᵉ h) ; −28,9 : 38,0 → 36,7 ; −34,4 : 37,3 → 36,4 ; −40 : 37,4 → 36,7.
+- **Métabolisme** (Cal/m²/h ; % sur 22,2 °C) : 22,2 : 50,5 / 48,0 / 49,0 ; −17,8 : 53,8 / 60,8 / 62,8 (+28 %) ;
+  −23,3 : 56,1 / 67,8 / 79,1 (+61 %) ; −40 : 57,3 / 73,6 / 85,2 (+74 %). Pas de corrélation nette avec l'air.
+- **Peau moyenne** (5 points) à 3 h : −17,8 : 27,2 ; −23,3 : 26,0 ; −28,9 : 25,5 ; −34,4 : 27,0 ; −40 : 24,5 °C.
+  Orteils sous 0 °C à −23 °C et en dessous.
+- La rectale continue de baisser après le retour à 22 °C.

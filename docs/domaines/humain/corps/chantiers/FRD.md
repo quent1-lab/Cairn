@@ -1105,3 +1105,31 @@ fois : (1) une erreur de recopie ou d'unité dans les conductances (lues une ou 
 comparées à l'original) ; (2) l'absence du contre-courant et des veines superficielles, qui sont dans JOS-3
 justement ce qui garde la chaleur dans le froid. Ordre : relire d'abord la source (moins cher), puis les
 vaisseaux.
+
+## FRD-m, deuxième version : la circulation complète de JOS-3 (2026-11-18, nuit)
+Lecture directe du code (`curl` des fichiers bruts de pythermalcomfort) : **les constantes recopiées étaient
+justes** (conductances, bandes de graisse, mise à l'échelle par wr et bsar identiques). Deux écarts avec
+JOS-3 corrigés : la **circulation** (artère, veine, veine superficielle, contre-courant, anastomoses des
+mains et des pieds, sang central : 85 nœuds, schéma implicite par Gauss-Seidel) et les **consignes** par
+segment tirées d'un équilibre passif à la neutralité (29 °C opératifs, choix ; JOS-3 la tire du PMV).
+Mesuré (`layers::tests`) : neutralité stable (tête 37,45 → 37,38 °C en 8 h ; la prédiction M1 « ±0,3 de 37 »
+est réfutée par la définition même des consignes : l'équilibre neutre est à 37,4) ; M3 tenue (−20 °C : 30 °C
+rectaux vers 2,9 h, Tikuisis 2,5 h) ; M4 tenue ; **M5 tenue** (main et pied ≥ 5 °C sous le thorax à 5 °C) ;
+**M2 réfutée** autrement : le noyau ne remonte plus en marchant (le saut de Gagge a disparu), mais une
+heure de repos assis à −1 °C sous ciel clair le fait chuter de 3-4 °C (le surplus d'activité est rangé par
+JOS-3 dans les membres, dont le débit sanguin monte : du sang chaud traverse des membres froids). Un essai
+(ranger le surplus du repos avec le métabolisme de base) déplace les consignes et fait chuter la marche de
+5,5 °C/h : abandonné, ce n'est pas un mécanisme sourcé.
+
+**Validation habillée, prédiction écrite avant** (Horvath 1946, `../SOURCES.md`) : assis 3 h, 1 met,
+isolation ajoutée 4 clo (0,62 m²·K/W), air calme, à −17,8 et −40 °C, corps de 67,6 kg et 1,79 m². Le modèle
+tient si : chute rectale à 3 h **≤ 1,2 °C** (mesuré 0,7-1,0, témoin à 22 °C 0,8) ; métabolisme de la 3ᵉ heure
+**+20 à +100 %** ; peau moyenne à 3 h **22 à 30 °C** ; aux deux plafonds. Les deux modèles (Gagge et couches)
+passent la même épreuve.
+**Mesuré** (`layers::tests::horvath`) : à −17,8 et −40 °C, aux deux plafonds, couches : rectale −0,28 et
+−0,37 °C, métabolisme +38 % et +80 %, peau 30,9 et 28,3 °C ; Gagge : −0,15 et −0,23 °C, +25 % et +59 %,
+peau 28,0 et 25,1. Mesuré chez Horvath : −0,7 et −0,7 °C, +28 % et +74 %, peau 27,2 et 24,5. **Les deux tiennent**
+la chute rectale et le métabolisme ; la peau des couches est trop chaude de 3-4 °C (30,9 sort de 22-30). Le plafond
+du frisson ne mord pas sous 4 clo. **Habillés, les deux modèles s'accordent ; nus, ils divergent** (Gagge : la
+marche réchauffe et le noyau saute ; couches : la marche et le repos nus à −1 °C refroidissent de 3-4 °C/h). Sans
+mesure sur des corps nus, rien ne départage les deux dans le régime qui compte pour Cairn.
