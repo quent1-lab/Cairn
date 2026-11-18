@@ -329,3 +329,30 @@ Le frisson coûte donc 3 à 5 fois plus que l'ancien terme : une nuit froide nue
 un tiers du besoin du jour. C'est un **voisin majeur** du branchement (faim d'hiver, réserves,
 fécondité) et il va dans le même sens que le froid. À mesurer au banc. Ce n'est pas une raison de
 l'adoucir (règle 10).
+
+### FRD-0, Q2 mesuré (`main`, ANO ×0, j135, 5 ans, 4 seeds × 2 scènes ; `34448a2`, Pi, fini vers 3 h 30, heure de Paris)
+| scène | seed | pop. fin | feu (1er jour, gardé) | morts de froid | air min. au foyer, an 1 | nuits < 0 °C, an 1 |
+|---|---|---|---|---|---|---|
+| froid | 42 | 85 | j540, oui | 0 | −13,7 | 207 |
+| froid | 7 | 73 | j304, oui | 0 | −12,5 | 205 |
+| froid | 1337 | 85 | jamais | 1 | −11,1 | 168 |
+| froid | 2024 | 84 | j572, oui | 0 | −14,1 | 226 |
+| tempéré | 42 | 60 | jamais | 0 | +3,6 | 0 |
+| tempéré | 7 | 59 | jamais | 0 | −4,5 | 117 |
+| tempéré | 1337 | 63 | jamais | 0 | +4,3 | 0 |
+| tempéré | 2024 | 71 | jamais | 0 | −2,8 | 89 |
+
+- **P2 réfutée dans le bon sens** : la porte de l'idée ne bloque pas. En hiver froid, 74 à 100 %
+  des heures-adultes sont sous 0,4, avec une pression de froid de 0,11 à 0,31. Le feu se découvre
+  dans 3 scènes froides sur 4, au deuxième ou troisième hiver, et il est gardé ; jamais en tempéré
+  (pression de froid ≤ 0,1). **Point 1 du premier débat réfuté sur `main`**, sous l'ancienne physiologie.
+- **Témoin des voisins** (pour après branchement) : pression de froid d'hiver 0,11-0,31 en froid,
+  < 0,1 en tempéré ; feu au jour 304-572 en froid ; aucune heure transie ; 1 mort de froid en
+  20 années-scène.
+- **Ce que ça annonce.** Sous l'ancienne physiologie, un hiver à −11/−14 °C est **sans danger**
+  pour des humains nus (0 heure transie). Avec la fonction pure, à n'importe quel bout du plafond,
+  un corps nu au repos à −10 °C atteint 30 °C en 4 à 15 h. Une fois branchée, la scène froide
+  risque de s'éteindre **dès le premier hiver, même sans ANO**, avant le feu (j304 au plus tôt). Et
+  en tempéré, les seeds 7 et 2024 ont 89 à 117 nuits sous 0 °C : avec le bout bas, un dormeur nu à
+  0 °C passe sous 35 °C en 3 h. **Tout se jouera sur l'abri, la hutte et le regroupement**, qui sont
+  justement les termes sans source chiffrée (débat FRD-a, point 5).
