@@ -751,3 +751,10 @@ c'est une borne basse de l'abri. (4) Le soleil ignore les nuages (Kasten non con
    Elle le deviendra quand une mesure de dormeur (point 1) la confrontera.
 **Axe retenu** : avant de tenir sept entrées aux deux bouts (128 combinaisons), un balayage un facteur à la
 fois sur le noyau à 8 h, puis ne garder aux deux bouts que les entrées décisives.
+
+## Validation de l'ensemble contre des dormeurs réels (2026-11-18, soir) : bloquée
+Décision de l'utilisateur : valider l'ensemble avant les ombres (débat FRD-n0, point 1). Le sourceur
+n'a trouvé **aucun chiffre** des nuits de Scholander 1958 et Hammel 1959 : articles d'origine
+inaccessibles (`../SOURCES.md`, « Dormeurs au froid »). Le seul repère qualitatif (Pitjandjara à ~4 °C,
+peu couverts, sans abri, mais avec des feux) ne s'applique pas à un dormeur nu sans feu. La validation
+attend les articles (J Appl Physiol 13:211, 14:605, 13:219).

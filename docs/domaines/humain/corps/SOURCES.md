@@ -245,3 +245,15 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - **Toujours non trouvés** : fraction de contact d'un corps couché ; facteur de vue du ciel d'un corps ;
   écart sol−air typique ; effusivité de la peau ; abri de branchages, tipi, abri sous roche ; diffus et
   nébulosité de jour (Kasten-Czeplak : forme confirmée, coefficients non).
+
+## Dormeurs au froid : validation de l'ensemble (sous-agent `sourceur`, 2026-11-18, soir, pour FRD-n0 ; presque rien de chiffré)
+- Articles d'origine **non lus** (403, captcha, scans) : Scholander et al. 1958 J Appl Physiol 13:211 ;
+  Hammel, Elsner, LeMessurier, Andersen, Milan 1959 J Appl Physiol 14:605 ; Wyndham & Morrison 1958
+  J Appl Physiol 13:219 ; Andersen/Krog (Lapons, PMID 13683147). Un scan d'Arctic 1991 est récupéré mais
+  non lu (pas d'OCR sur la machine).
+- Qualitatif, de seconde main : Pitjandjara, air ~4 °C la nuit, « barely covered and without shelter »
+  (avec des feux), pas de hausse de production de chaleur, noyau plus bas que des témoins non acclimatés
+  (valeur non donnée) · https://www.frontiersin.org/articles/10.3389/fphys.2018.00572/full ;
+  Bochimans, air 10-12 °C, chute centrale plus forte que des Européens, sous manteau près d'un feu
+  (Wyndham & Morrison 1958, résumé) ; Alacaluf : sources contradictoires.
+- Dormeurs nus ou presque à 0-10 °C avec mesure du noyau : **non trouvé**.
