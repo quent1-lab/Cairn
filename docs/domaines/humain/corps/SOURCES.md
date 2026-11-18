@@ -208,3 +208,26 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - Litière (herbe, feuilles) et regroupement humain : **rien de chiffré**. Animaux : manchots
   empereurs 74 % de surface protégée en groupe ; petits mammifères 29-39 % (modèle géométrique)
   · de seconde main.
+
+## Échanges de chaleur : ciel, soleil, sol, abri (sous-agent `sourceur`, 2026-11-18, pour FRD-n0 ; surtout de seconde main)
+- **Ciel clair, émissivité** (Ta en K) : Swinbank 1963 ε = 9,2e-6·Ta² ; Idso-Jackson 1969
+  ε = 1 − 0,261·exp(−7,77e-4·(273 − Ta)²) ; Brunt ε = 0,605 + 0,048·√ea (ea en hPa ; neuf jeux de
+  coefficients publiés, jusqu'à 30 % d'écart) · revue lue en entier https://pmc.ncbi.nlm.nih.gov/articles/PMC10475081
+  · Berdahl-Martin 1984 ε = 0,711 + 0,56·(Tdp/100) + 0,73·(Tdp/100)² (Tdp en °C, −13 à 24 °C) ; exposant à vérifier
+  · https://cloudfront.escholarship.org/dist/prd/content/qt71v36429/qt71v36429.pdf (seconde main).
+- **Nébulosité** : ε = ε0 + (1 − ε0)·C (Martin-Berdahl), C selon la fraction et l'émissivité des nuages ;
+  ciel couvert humide ≈ air · seconde main. Écart air−ciel clair ~20 °C (exemple de cours, pas une mesure).
+- **Soleil, SolarCal** (code pythermalcomfort, ASHRAE 55 annexe C) : f_eff 0,725 debout et couché,
+  0,696 assis ; absorptivité de la peau 0,7 (0,57-0,84) ; E_direct = f_eff·fp·I_dir ; E_diff =
+  f_eff·f_svv·0,5·I_diff ; réfléchi f_eff·f_svv·0,5·(I_dir·sin h + I_diff)·ρ_sol (0,6) ; ERF = E·α/0,95 ;
+  ΔMRT = ERF/(6·f_eff). fp debout, soleil de face, h = 0/15/30/45/60/75/90° : 0,35/0,35/0,314/0,258/
+  0,206/0,144/0,082 · https://pythermalcomfort.readthedocs.io/en/latest/_modules/pythermalcomfort/models/solar_gain.html
+- **Sol** (W/(m·K)) : sec 0,25-0,5 ; humide 1,0-2,1 ; neige 0,05-0,25 · tables de cours (Engineering Toolbox, NCC).
+- **Coupe-vent** (haies agricoles, proxy) : minimum de vent à 4-6 hauteurs derrière ; < 10 % de la vitesse
+  libre pour toute porosité au-delà de 12 H ; densité < 20 % : peu d'effet · USDA ARS 1124, 1143.
+- **Grottes** : l'intérieur profond tend vers la moyenne annuelle (±1-2 °C) ; l'oscillation du jour s'éteint
+  vers 1 m ; l'entrée suit l'extérieur · https://par.nsf.gov/servlets/purl/10291883
+- **Sous forêt** : rayonnement descendant augmenté sous la canopée, surtout par ciel clair (Essery 2008).
+- **Non trouvés** : fraction du corps couché en contact avec le sol ; flux mesuré d'un corps couché ;
+  écart sol−air la nuit ; isolation d'une litière ; facteur de vue du ciel d'un corps ; hutte, abri sous
+  roche ; éclairement par ciel clair selon la hauteur du soleil.

@@ -24,7 +24,7 @@ use cairn_core::{SimTime, TICKS_PER_DAY, TICKS_PER_YEAR};
 use cairn_sim::tech::TechEventKind;
 use cairn_sim::social::ClanMembership;
 use cairn_sim::structures::StructureKind;
-use cairn_sim::thermal::{Exposure, Frame, Thermal};
+use cairn_sim::thermal::{Exposure, Frame, Surroundings, Thermal};
 use cairn_sim::{Activity, AgentId, Behavior, Physiology, Position, Wound, energy, scenario, structures, weather};
 
 /// Les états d'ombre : (plafond du frisson × RMR, vent dehors en m/s).
@@ -171,7 +171,7 @@ fn main() {
                 }
                 for (k, &(cap, wind)) in SHADOWS.iter().enumerate() {
                     let wind_ms = if sheltered || calm_day { 0.1 } else { wind };
-                    let e = Exposure { air_c: air, wind_ms, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0 };
+                    let e = Exposure { air_c: air, wind_ms, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0, around: Surroundings::air(air) };
                     sh.th[k].hour(&e, Frame { mass_kg: mass, area_m2: area }, cap);
                     let core = sh.th[k].core;
                     sh.min[k] = sh.min[k].min(core);

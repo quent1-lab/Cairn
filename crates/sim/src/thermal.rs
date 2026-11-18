@@ -64,6 +64,36 @@ pub struct Exposure {
     pub extra_insulation: f64,
     /// Chaleur rayonnée reçue d'un feu (W/m² de peau) (FRD-feu).
     pub radiant_w_m2: f64,
+    /// Ce que le corps voit et touche : ciel, sol, parois, soleil (FRD-n0).
+    pub around: Surroundings,
+}
+
+/// Les surfaces avec lesquelles la peau échange, hors l'air (FRD-n0).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Surroundings {
+    /// Part de la surface rayonnante qui voit le ciel ; le reste voit le sol
+    /// et les parois.
+    pub sky_view: f64,
+    /// Température effective du ciel (°C).
+    pub sky_c: f64,
+    /// Température du sol et des parois vus (°C).
+    pub ground_c: f64,
+    /// Soleil absorbé (W/m² de peau).
+    pub solar_w_m2: f64,
+}
+
+impl Surroundings {
+    /// Tout à la température de l'air, sans soleil : le modèle d'avant FRD-n0.
+    pub fn air(air_c: f64) -> Self {
+        Self { sky_view: 0.0, sky_c: air_c, ground_c: air_c, solar_w_m2: 0.0 }
+    }
+
+    /// Température moyenne de rayonnement (°C) : la moyenne des quatrièmes
+    /// puissances des surfaces vues, pondérée par leur part.
+    pub fn mean_radiant_c(&self) -> f64 {
+        let k = |c: f64| (c + 273.15).powi(4);
+        (self.sky_view * k(self.sky_c) + (1.0 - self.sky_view) * k(self.ground_c)).powf(0.25) - 273.15
+    }
 }
 
 /// Le corps de l'heure : masse (kg) et surface (m²).
@@ -104,11 +134,14 @@ impl Thermal {
         let mut out = HourBalance::default();
         let mut m = e.activity_w_m2;
         let mut e_skin = 0.1 * met;
+        let t_mrt = e.around.mean_radiant_c();
         for _ in 0..60 {
             let alpha = 0.0417737 + 0.7451833 / (self.skin_flow + 0.585417);
-            let h_r = 4.0 * 0.95 * SBC * ((self.skin + e.air_c) / 2.0 + 273.15).powi(3) * 0.73;
+            let h_r = 4.0 * 0.95 * SBC * ((self.skin + t_mrt) / 2.0 + 273.15).powi(3) * 0.73;
+            // Température opérative : l'air et les surfaces, pondérés par leurs coefficients.
+            let t_op = (h_r * t_mrt + h_c * e.air_c) / (h_r + h_c);
             let r_air = 1.0 / (h_r + h_c);
-            let dry = (self.skin - e.air_c) / (r_air + e.extra_insulation) - e.radiant_w_m2;
+            let dry = (self.skin - t_op) / (r_air + e.extra_insulation) - e.radiant_w_m2 - e.around.solar_w_m2;
             // Respiration : latente (vapeur, kPa → torr dans la forme de Gagge) et sensible.
             let res = 0.0023 * m * (44.0 - p_air * 7.500615) + 0.0014 * m * (34.0 - e.air_c);
             let core_to_skin = (self.core - self.skin) * (5.28 + 1.163 * self.skin_flow);
@@ -170,6 +203,7 @@ mod tests {
             activity_w_m2: MET_W_M2,
             extra_insulation: 0.0,
             radiant_w_m2: 0.0,
+            around: Surroundings::air(air_c),
         }
     }
 
@@ -321,7 +355,7 @@ mod tests {
                 let row: Vec<String> = [3.0, 0.0, -5.0, -10.0, -20.0, -30.0]
                     .iter()
                     .map(|&a| {
-                        let x = Exposure { air_c: a, ..e };
+                        let x = Exposure { air_c: a, around: Surroundings::air(a), ..e };
                         let f = |h: Option<u32>| h.map_or("∞".to_string(), |h| h.to_string());
                         format!("{a}:{}/{}", f(hours_to(x, 35.0, cap, 24)), f(hours_to(x, 30.0, cap, 48)))
                     })
@@ -329,7 +363,7 @@ mod tests {
                 let mut t = Thermal::default();
                 let mut sh = 0.0;
                 for _ in 0..8 {
-                    sh += t.hour(&Exposure { air_c: 3.0, ..e }, BODY, cap).shiver_w_m2;
+                    sh += t.hour(&Exposure { air_c: 3.0, around: Surroundings::air(3.0), ..e }, BODY, cap).shiver_w_m2;
                 }
                 println!("plafond {cap} · {label} · {} · 8 h à 3 °C : noyau {:.2}, frisson moyen {:.0} W/m²", row.join(" "), t.core, sh / 8.0);
             }
