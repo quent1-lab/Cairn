@@ -99,6 +99,10 @@ pub struct Surroundings {
     pub ground_effusivity: f64,
     /// Ce qui sépare la peau du sol (m²·K/W) : litière, peau de bête.
     pub bedding_r: f64,
+    /// Part de la peau (hors contact) couverte par d'autres corps quand on se
+    /// serre : elle ne perd rien (borne : le voisin est à la même peau). Utilisée
+    /// par le modèle à couches (`layers`).
+    pub huddle: f64,
 }
 
 impl Surroundings {
@@ -113,6 +117,7 @@ impl Surroundings {
             contact: 0.0,
             ground_effusivity: 1.0,
             bedding_r: 0.0,
+            huddle: 0.0,
         }
     }
 

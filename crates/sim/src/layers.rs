@@ -326,6 +326,8 @@ impl Layers {
         let p_air = 0.5 * p_sat_kpa(e.air_c);
         let t_mrt = e.around.mean_radiant_c();
         let c = e.around.contact.clamp(0.0, 1.0);
+        // Part de la peau qui échange avec le milieu : ni posée au sol, ni couverte par un voisin.
+        let open = ((1.0 - c) * (1.0 - e.around.huddle.clamp(0.0, 1.0))).max(0.0);
         if c == 0.0 {
             self.lying_s = (self.lying_s - steps as f64 * DT_S).max(0.0);
         }
@@ -417,13 +419,13 @@ impl Layers {
             for i in 0..SEG {
                 let x = IX[i];
                 let a = area[i];
-                g_env[x.skin] = a * (1.0 - c) / r_air;
+                g_env[x.skin] = a * open / r_air;
                 if c > 0.0 {
                     g_soil[x.skin] = a * c / (e.around.bedding_r + r_soil);
                 }
-                q[x.skin] += (e.radiant_w_m2 + e.around.solar_w_m2) * a * (1.0 - c);
+                q[x.skin] += (e.radiant_w_m2 + e.around.solar_w_m2) * a * open;
                 let ts = self.skin(i);
-                let e_max = (he * (p_sat_kpa(ts) - p_air)).max(0.0) * a * (1.0 - c);
+                let e_max = (he * (p_sat_kpa(ts) - p_air)).max(0.0) * a * open;
                 let e_sweat = SKIN_SWEAT[i] * sig_sweat * 2f64.powf(err_sk[i] / 10.0);
                 let wet = if e_max > 0.0 { (0.06 + 0.94 * e_sweat / e_max).min(1.0) } else { 0.0 };
                 q[x.skin] -= wet * e_max;
@@ -621,6 +623,20 @@ mod tests {
             let rate = (t.rectal() - start) / 2.0;
             assert!((0.25..=3.0).contains(&rate), "réchauffement {rate:.2} °C/h (plafond {cap})");
         }
+    }
+
+    #[test]
+    fn se_serrer_garde_la_chaleur() {
+        // n3 : dormir nu à +5 °C, la moitié de la peau libre couverte par des voisins :
+        // la rectale finit plus haut qu'en dormant seul.
+        let lying = Exposure { activity_w_m2: BMR_W_M2, around: Surroundings { contact: 0.175, ground_effusivity: 1500.0, ..Surroundings::air(5.0) }, ..rest(5.0) };
+        let huddled = Exposure { around: Surroundings { huddle: 0.5, ..lying.around }, ..lying };
+        let (mut a, mut b) = (Layers::neutral(BODY, BASAL_W), Layers::neutral(BODY, BASAL_W));
+        for _ in 0..8 {
+            a.hour(&lying, BODY, BASAL_W, 1.15);
+            b.hour(&huddled, BODY, BASAL_W, 1.15);
+        }
+        assert!(b.rectal() > a.rectal() + 0.3, "serrés {:.2} contre seul {:.2}", b.rectal(), a.rectal());
     }
 
     #[test]

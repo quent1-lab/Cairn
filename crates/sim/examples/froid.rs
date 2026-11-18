@@ -11,14 +11,13 @@
 //! Sorties : `<préfixe>.jours.csv`, `<préfixe>.morts.csv`, `<préfixe>.techs.csv`,
 //! `<préfixe>.ombre.csv`.
 //!
-//! **Mode ombre** (FRD-o, refait avec le modèle à couches `layers`) : pour chaque
-//! humain (enfants compris), quatre corps à couches avancent sur ce qu'il vit heure
-//! par heure (air, activité, marche, posture, ciel, sol, soleil, abri), sans rien
-//! rendre à la simulation : plafond du frisson {0,8 ; 1,5} × milieu {dur : ciel
-//! clair, sol humide ; doux : nébulosité 0,51, sol sec}, 1 sous la pluie. Air calme.
-//! Qui dort est couché (vue du ciel 0,6, contact 0,175) ; s'abriter et la hutte du
-//! clan remplacent le ciel par des parois à l'air ; la forêt reste à ciel ouvert.
-//! Grandeur : la rectale. Sortie en plus : `<préfixe>.passages.csv`.
+//! **Mode ombre** (modèle à couches `layers`, conduites nocturnes) : pour chaque humain
+//! (enfants compris), six corps à couches avancent sur ce qu'il vit heure par heure
+//! (air, activité, marche, posture, ciel, sol, soleil, abri), sans rien rendre à la
+//! simulation : plafond du frisson {0,8 ; 1,5} × conduite en dormant {abri ; abri +
+//! serrés 0,15 ; abri + serrés 0,30}, milieu doux (nébulosité 0,51, sol sec), 1 sous
+//! la pluie. Contrefactuel : l'ombre s'abrite (et se serre) chaque fois que l'humain
+//! dort. Air calme. Grandeur : la rectale. Sortie en plus : `<préfixe>.passages.csv`.
 //! Trace : `FROID_TRACE="id,ombre,jour_début,jour_fin"`.
 
 use std::collections::BTreeMap;
@@ -32,19 +31,23 @@ use cairn_sim::layers::Layers;
 use cairn_sim::thermal::{Exposure, Frame, Surroundings, body_area_m2, clear_sky_emissivity_swinbank, clear_sky_solar_w_m2, sky_temp_c};
 use cairn_sim::{Activity, AgentId, Behavior, Physiology, Position, Wound, energy, scenario, structures, weather};
 
-/// Les états d'ombre (modèle à couches) : plafond du frisson × milieu. Milieu
-/// dur : ciel clair (1 sous la pluie), sol humide ; doux : nébulosité 0,51, sol sec.
+/// Les états d'ombre (conduites nocturnes, plafond de ce qu'elles peuvent) : plafond
+/// du frisson × conduite en dormant {abri ; abri + serrés 0,15 ; abri + serrés 0,30},
+/// milieu doux (nébulosité 0,51, 1 sous la pluie ; sol sec). Contrefactuel : l'ombre
+/// fait la conduite chaque fois que l'humain dort.
 const CAPS: [f64; 2] = [0.8, 1.5];
-const MILIEUX: [(&str, f64, f64); 2] = [("dur", 0.0, 2500.0), ("doux", 0.51, 600.0)];
-const N: usize = 4;
+const HUDDLE: [f64; 3] = [0.0, 0.15, 0.30];
+const CLOUD: f64 = 0.51;
+const EFFUSIVITY: f64 = 600.0;
+const N: usize = 6;
 
-fn params(k: usize) -> (f64, f64, f64) {
-    let (_, cloud, eff) = MILIEUX[k % 2];
-    (CAPS[k / 2], cloud, eff)
+fn params(k: usize) -> (f64, f64) {
+    (CAPS[k / 3], HUDDLE[k % 3])
 }
 
 fn label(k: usize) -> String {
-    format!("{}_{}", CAPS[k / 2], MILIEUX[k % 2].0)
+    let (cap, h) = params(k);
+    format!("{cap}_abri_serres{h}")
 }
 
 /// Premier passage de la rectale sous 32 °C : (jour, heure du jour, air, activité,
@@ -223,19 +226,22 @@ fn main() {
                     if sh.dead[k] {
                         continue;
                     }
-                    let (cap, cloud0, effusivity) = params(k);
-                    let cloud = if rain { 1.0 } else { cloud0 };
+                    let (cap, huddle) = params(k);
+                    let cloud = if rain { 1.0 } else { CLOUD };
                     let mut around = Surroundings {
                         sky_view: if sleeping { 0.6 } else { 0.5 },
                         sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), cloud),
                         contact: if sleeping { 0.175 } else { 0.0 },
-                        ground_effusivity: effusivity,
+                        ground_effusivity: EFFUSIVITY,
                         solar_w_m2: clear_sky_solar_w_m2(elevation, 0.7, 0.2) * (1.0 - cloud),
                         ..Surroundings::air(air)
                     };
-                    if roofed {
+                    if roofed || sleeping {
                         around = around.sheltered(air);
                         around.solar_w_m2 = 0.0;
+                    }
+                    if sleeping {
+                        around.huddle = huddle;
                     }
                     let e = Exposure { air_c: air, wind_ms: 0.1, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0, around, shiver_scale: 1.0 };
                     sh.th[k].hour(&e, frame, basal_w, cap);
