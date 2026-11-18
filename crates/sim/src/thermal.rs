@@ -761,4 +761,22 @@ mod tests {
             assert!(s < -2.0, "TSENS à +5 °C, ciel clair : {s:.2} (plafond {cap})");
         }
     }
+
+    /// Le bout « frisson nul en dormant » contre Haskell 1981 (hommes presque nus,
+    /// une nuit en chambre à 21 °C) : `cargo test --release -p cairn-sim --lib thermal::tests::haskell_21 -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn haskell_21() {
+        for scale in [0.0, 0.5, 1.0] {
+            for cap in ENDS {
+                let e = Exposure { activity_w_m2: BMR, shiver_scale: scale, ..rest(21.0) };
+                let mut t = Thermal::default();
+                let mut sh = 0.0;
+                for _ in 0..8 {
+                    sh += t.hour(&e, BODY, cap).shiver_w_m2 / 8.0;
+                }
+                println!("frisson gardé {scale} · plafond {cap} · 8 h à 21 °C : noyau {:.2}, peau {:.1}, frisson {sh:.0} W/m², TSENS {:.1}", t.core, t.skin, t.sensation(&e));
+            }
+        }
+    }
 }

@@ -973,3 +973,43 @@ suffit pas, il faudra regarder le bout doux.
     d'une nuit tempérée : n2 et n3 deviennent urgents, et le coût du sommeil perdu reste à poser ;
   - si le réveil garde le tempéré sous 10 % aux deux plafonds, n4 suffit en tempéré et la scène froide
     demande le feu (FRD-feu).
+
+## n4 en ombre — mesuré (`b6c1767`, Pi, 2026-11-18, 20 h 02-20 h 25, heure de Paris ; `out/frdw/`)
+Régime : `main`, ANO × 0, j135, 1 an, 4 seeds × 2 scènes ; milieu dur (ciel clair, sol humide) ; adultes
+suivis ≥ 200 jours. Part passée sous 32 °C (air médian au passage) ; heures éveillées par nuit au
+trimestre le plus éveillé (médiane des adultes). fd = frisson gardé en dormant.
+
+| ombre | froid (4 seeds) | tempéré 42 / 7 / 1337 / 2024 |
+|---|---|---|
+| 0,8 fd0, jamais | 100 % (+4,8 à +10,9) | 100 % (+20,4 / +12,3 / +19,4 / +14,4) |
+| 0,8 fd0, réveil −2 | 100 % (+3,9 à +10,3) ; 0,1-2,5 h | 100 % (+11,4 à +12,9) ; 2,7-3,6 h |
+| 0,8 fd1, jamais | 100 % (+4,2 à +10,3) | 100 % (+9,7 à +11,4) |
+| 0,8 fd1, réveil −2 | 100 % (+3,6 à +7,2) ; 2,3-3,1 h | 100 % (+7,0 à +8,3) ; 3,3-3,5 h |
+| 1,5 fd0, jamais | 100 % (+5,2 à +10,9) | 100 % (+12,3 à +20,4) |
+| 1,5 fd1, jamais | 100 % (+0,8 à +1,4) | 0 % / 100 % (+2,0) / 0 % / 100 % (+2,2) |
+| 1,5 fd1, réveil −2 | 100 % (−1,9 à −1,0) ; 3,5-3,9 h | 0 % / 100 % (−0,8) / 0 % / 100 % (−0,6) ; 3,3-5,5 h |
+| 1,5 fd1, réveil −3 | comme −2 ; 3,2-3,7 h | comme −2 ; 3,2-5,2 h |
+
+**Prédictions**
+- **W1 réfutée** : le réveil ne garde pas le tempéré sous 10 % au plafond 1,5 (7 et 2024 : 100 %) ; il ne
+  déplace le passage que de **~2,8 °C** d'air (+2,0 → −0,8). 42 et 1337 restent à 0 %, comme sans réveil.
+- **W2 tenue** : scène froide, 100 % partout.
+- **W3 réfutée en grandeur** : sans frisson en dormant, le passage avance de **+7 à +12 °C** d'air, pas de
+  +1 à +4 ; un dormeur nu passe alors sous 32 °C par +12 à +20 °C d'air.
+- **W4 tenue** : 2 à 5,5 h éveillées par nuit au trimestre le plus froid (Hadza : 2,4 h).
+- Seuils −2 et −3 : presque identiques.
+
+**Le bout « frisson nul en dormant » est contredit par sa propre source** (`thermal::tests::haskell_21`) :
+un dormeur nu au BMR, 8 h en chambre à 21 °C, finit à **33,8 °C** de noyau sans frisson, 36,4 avec la
+moitié du frisson, 36,6 avec tout. Chez Haskell 1981, à 21 °C, des hommes presque nus dormaient et leur
+consommation d'O₂ **montait** en sommeil : la production de chaleur ne s'éteint pas. Le bout 0 est écarté ;
+le frisson en dormant est entre la moitié et le tout (les deux donnent le même noyau à 21 °C).
+
+**Où se fait le passage avec réveil** : 85-95 % des passages ont lieu **après le rendormissement**, 2 h
+après le dernier noyau ≥ 35 °C. Deux artefacts de l'instrument, à corriger avant de conclure :
+1. **le sol oublie** : `lying_s` repart de zéro à chaque recoucher, comme si l'on se couchait sur un sol
+   neuf et froid ; on se recouche au même endroit, sur le sol qu'on a chauffé ;
+2. **on se rendort trop tôt** : la sensation de Gagge, dominée par la peau quand le sang se retire, remonte
+   en une heure debout alors que le noyau est encore bas ; l'ombre se recouche refroidie.
+Le seuil de décision (« le réveil ne protège pas même au plafond 1,5 ») est donc **suspendu** : ce qu'il
+mesure est en partie l'instrument.
