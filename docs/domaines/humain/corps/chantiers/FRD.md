@@ -758,3 +758,29 @@ n'a trouvé **aucun chiffre** des nuits de Scholander 1958 et Hammel 1959 : arti
 inaccessibles (`../SOURCES.md`, « Dormeurs au froid »). Le seul repère qualitatif (Pitjandjara à ~4 °C,
 peu couverts, sans abri, mais avec des feux) ne s'applique pas à un dormeur nu sans feu. La validation
 attend les articles (J Appl Physiol 13:211, 14:605, 13:219).
+**Débloquée en partie (même soir)** : la revue de Leppäluoto & Hassi 1991 (`../SOURCES.md`) donne les
+conditions de l'épreuve de Scholander : sac d'environ 2 clo, air 0-6 °C, toute la nuit ; les témoins blancs
+non acclimatés frissonnent et **gardent une rectale constante**. Validation qualitative de l'ensemble.
+
+**Prédiction (écrite avant de faire tourner)** : dormeur au BMR, 8 h, isolation ajoutée 2 clo
+(0,31 m²·K/W), sans contact (le sac isole aussi le dessous), air à 0 °C et à 6 °C, rayonnement à l'air
+(abri inconnu ; et ciel clair vue 0,5 en second bout). « Constante » lue comme une chute du noyau
+**< 1 °C en 8 h** (Hammel 1959 : −0,8 °C chez des témoins à peine couverts), avec un frisson > 0.
+- Au plafond 1,5 : tenue (chute < 0,5 °C).
+- Au plafond 0,8 : **réfutée à 0 °C** (chute > 1 °C) ; c'est ce que dit déjà le test ignoré
+  `bout_bas_contre_haman_et_hammel` pour un corps sans sac.
+- Ce qui réfuterait : chute > 1 °C au plafond 1,5, ou < 1 °C au plafond 0,8 partout.
+- Décision : si le plafond 0,8 fait chuter de plus de 1 °C un témoin en sac de 2 clo, le bout bas du
+  frisson est réfuté par une épreuve d'ensemble ; on resserre la fourchette sur le plus bas plafond qui
+  tient (une borne tirée d'une mesure, pas un réglage), à confirmer par l'utilisateur.
+
+**Mesuré** (`thermal::tests::nuit_froide`, fonction pure) : à tous les plafonds de 0,8 à 1,5, chute du noyau
+**0,21 à 0,25 °C** en 8 h et frisson moyen **17 à 32 W/m²** (+0,3 à +0,55 met), à 0 et 6 °C, à l'abri ou
+sous ciel clair. **L'ensemble tient** (rectale constante, métabolisme accru, comme les témoins de Scholander).
+**Prédiction réfutée pour le plafond 0,8** : dans un sac de 2 clo, le frisson demandé (≤ 32 W/m²) reste
+sous le plus bas plafond (0,8 × 58 = 47 W/m²), qui ne mord donc jamais. Je n'avais pas calculé cette
+demande avant de prédire. **L'épreuve ne tranche pas le plafond** : elle valide l'assemblage dans le régime
+couvert et laisse entière l'incertitude du corps nu, où le plafond décide tout (23-27 °C contre 36 °C à
++5 °C). Pour la trancher, il faudrait une épreuve où le frisson demandé dépasse 47 W/m² : un corps nu ou
+peu couvert, au-dessous d'environ 10 °C, avec la rectale mesurée (Aborigènes peu couverts près des feux ;
+Hammel 1959 « à peine couverts », −0,8 °C, conditions exactes non lues).

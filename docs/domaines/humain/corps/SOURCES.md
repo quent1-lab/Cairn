@@ -257,3 +257,12 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   Bochimans, air 10-12 °C, chute centrale plus forte que des Européens, sous manteau près d'un feu
   (Wyndham & Morrison 1958, résumé) ; Alacaluf : sources contradictoires.
 - Dormeurs nus ou presque à 0-10 °C avec mesure du noyau : **non trouvé**.
+- **Lu (2026-11-18, soir)** : Leppäluoto & Hassi 1991, Arctic 44(2):139-145 (revue ; scan lu en image,
+  pages 139-141) · https://journalhosting.ucalgary.ca (PDF Arctic). Épreuve de la nuit froide (Scholander
+  et al. 1958a) : sujets « lightly clad » dans un sac d'**environ 2 clo**, tête dans une boîte (gaz
+  expirés), air **0-6 °C**, toute la nuit, sur le terrain. Blancs non acclimatés : frissonnent, dorment
+  mal, métabolisme nettement accru, peau plus froide, **température rectale maintenue constante**
+  (réponse hypermétabolique). Norvégiens acclimatés six semaines près du gel : métabolisme et peau plus
+  hauts, noyau inchangé. Aborigènes d'Australie centrale : métabolisme plus bas (dépense de nuit −20 %,
+  Hammel 1964), pieds plus froids, **légère baisse** de la rectale. Lapons : métabolisme presque inchangé,
+  rectale abaissée, peau plus chaude. Aucune valeur chiffrée de rectale dans la revue.

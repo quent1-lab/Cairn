@@ -631,4 +631,28 @@ mod tests {
             }
         }
     }
+
+    /// Épreuve de la nuit froide (Scholander 1958, d'après Leppäluoto & Hassi 1991) :
+    /// `cargo test --release -p cairn-sim --lib thermal::tests::nuit_froide -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn nuit_froide() {
+        let clo2 = 2.0 * 0.155;
+        for cap in [0.8, 0.9, 1.0, 1.15, 1.3, 1.5] {
+            let row: Vec<String> = [(0.0, 0.0), (6.0, 0.0), (0.0, 0.5), (6.0, 0.5)]
+                .iter()
+                .map(|&(air, view)| {
+                    let around = Surroundings { sky_view: view, sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), 0.0), ..Surroundings::air(air) };
+                    let e = Exposure { activity_w_m2: BMR, extra_insulation: clo2, around, ..rest(air) };
+                    let mut t = Thermal::default();
+                    let mut sh = 0.0;
+                    for _ in 0..8 {
+                        sh += t.hour(&e, BODY, cap).shiver_w_m2 / 8.0;
+                    }
+                    format!("{air} °C vue {view} : chute {:.2}, frisson {sh:.0}", CORE_NEUTRAL_C - t.core)
+                })
+                .collect();
+            println!("plafond {cap} · {}", row.join(" · "));
+        }
+    }
 }
