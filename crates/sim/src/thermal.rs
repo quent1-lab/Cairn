@@ -475,6 +475,27 @@ mod tests {
         assert!(again < 0.9 * fresh, "recoucher {again:.1} contre sol neuf {fresh:.1} W/m²");
     }
 
+    /// Le défaut de FRD-m : le noyau de Gagge saute de 2 à 4 °C/h quand l'activité
+    /// change dans le grand froid (sa « coque » prend 73 % de la masse). Le réel :
+    /// 0,5-2 °C/h en réchauffement passif. Rouge attendu : le modèle à couches le remplace.
+    #[test]
+    #[ignore = "défaut connu du Gagge à deux compartiments (FRD-m)"]
+    fn le_noyau_ne_saute_pas_quand_l_activite_change() {
+        let air = -1.0;
+        let around = Surroundings { sky_view: 0.6, sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), 0.0), ..Surroundings::air(air) };
+        for cap in ENDS {
+            let mut t = Thermal::default();
+            for _ in 0..3 {
+                t.hour(&Exposure { activity_w_m2: BMR, around, ..rest(air) }, BODY, cap);
+            }
+            for e in [Exposure { activity_w_m2: 1.4 * BMR, around, ..rest(air) }, Exposure { activity_w_m2: 3.0 * BMR, walk_ms: 1.11, around, ..rest(air) }, Exposure { activity_w_m2: BMR, around, ..rest(air) }] {
+                let before = t.core;
+                t.hour(&e, BODY, cap);
+                assert!((t.core - before).abs() <= 2.0, "{before:.2} → {:.2} en une heure (plafond {cap})", t.core);
+            }
+        }
+    }
+
     #[test]
     fn le_vent_refroidit() {
         let calm = hours_to(rest(-10.0), 35.0, SHIVER_MAX_RMR, 24);

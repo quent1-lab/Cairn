@@ -53,6 +53,7 @@ pub mod social;
 pub mod structures;
 pub mod tech;
 pub mod thermal;
+pub mod layers;
 pub mod weather;
 pub mod tile;
 pub mod world;

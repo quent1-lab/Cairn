@@ -1086,3 +1086,22 @@ d'une hypothermie légère 0,5-2 °C/h, sourcé). Le Gagge actuel doit y échoue
   plus froide d'au moins 5 °C que celle du thorax.
 - Ce qui réfuterait le modèle réduit : M1 ou M2 échoue ; alors l'absence de contre-courant ou une erreur de
   recopie est en cause, et l'on relit avant d'aller plus loin.
+
+## FRD-m — mesuré (2026-11-18, nuit ; `layers::tests`, fonction pure)
+Test rouge écrit d'abord sur le Gagge (`thermal::tests::le_noyau_ne_saute_pas…`, ignoré) : **32,24 → 34,97 °C
+en une heure** (plafond 0,8). Sur le modèle à couches réduit (sans vaisseaux ni contre-courant) :
+- **M1 tenue** : neutralité à 29 °C, tête 36,96, rectale 36,92 °C sur 8 h, peau 34,4.
+- **M3 tenue** : à −20 °C, rectale sous 30 °C entre la 2ᵉ et la 3ᵉ heure (Tikuisis 2,5 h).
+- **M4 tenue** : réchauffement passif dans la fourchette.
+- **M2 réfutée** : au plafond 0,8, après le froid, 32,08 → 27,85 °C en une heure ; à −20 °C, −3 à −4 °C/h
+  dès que le frisson s'éteint sous 31 °C ; plus vite que la moyenne de Tikuisis (2,8 °C/h).
+- **M5 réfutée** : après 2 h à 5 °C, thorax 23,4 °C, main 19,8, pied 16,9 (écart ≥ 5 °C prédit).
+- Hors prédiction, mais grave : nu au repos à +5 °C, plafond 1,15, la rectale perd **4,4 °C en 8 h** (32,5)
+  et la perte sèche reste à 115-150 W/m², contre une baisse de 0,8 °C chez les témoins peu couverts de
+  Hammel à 3 °C. La conductance noyau-peau recopiée vaut ~16,6 W/(m²·K) au total, trois fois le minimum de
+  Gagge (5,28) ; la peau du tronc reste chaude et perd beaucoup.
+**Seuil écrit avant** : M2 réfutée, donc on relit avant d'aller plus loin. Deux causes possibles, une à la
+fois : (1) une erreur de recopie ou d'unité dans les conductances (lues une ou deux fois par un outil, pas
+comparées à l'original) ; (2) l'absence du contre-courant et des veines superficielles, qui sont dans JOS-3
+justement ce qui garde la chaleur dans le froid. Ordre : relire d'abord la source (moins cher), puis les
+vaisseaux.
