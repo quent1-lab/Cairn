@@ -9,3 +9,4 @@
 - 2026-11-18 : SITE — squelette servi par cairn-server (accueil, /doc/, /monde/), polices locales ; adresses vérifiées par curl (200, 308, 403, 404, types MIME).
 - 2026-11-18 (nuit) : SITE validé par l'utilisateur ; ACC fait (état du monde, bancs de la Pi), vérifié en navigateur sans tête (bureau et téléphone, aucune erreur de console). Signal de coût transmis à la sim (7,7 ticks/s pour 20).
 - 2026-11-18 (nuit) : DOC-1 fait — graphe des 13 modèles et de leurs flux, fiche, liste, test anti-dérive ; vérifié en navigateur sans tête (bureau, téléphone).
+- 2026-11-18 (nuit) : DOC-2 — entrer dans un modèle ; intérieurs de la décision, du corps et de l'invention, constantes vérifiées par le test.

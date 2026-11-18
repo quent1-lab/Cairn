@@ -7,9 +7,17 @@
       "resume": "Le monde de base est une fonction de la graine et des coordonnées, calculée à la demande et jamais modifiée. On en tire l'altitude, la température moyenne, le vent dominant, l'humidité portée par ce vent (avec l'ombre des montagnes), le biome, la roche et ses gisements de silex, d'argile, de cuivre ou d'étain. L'eau douce vient de sources ponctuelles, rares en pays sec. Les tuiles font 2 m de côté ; ce qui change sur une tuile est gardé à part, le reste se recalcule.",
       "cadence": "à la demande",
       "etat": "branche",
-      "fichiers": ["crates/worldgen/src/lib.rs", "crates/sim/src/world.rs", "crates/sim/src/chunk.rs", "crates/sim/src/tile.rs"],
-      "fonctions": ["chunk::springs_for"],
-      "x": 120, "y": 90
+      "fichiers": [
+        "crates/worldgen/src/lib.rs",
+        "crates/sim/src/world.rs",
+        "crates/sim/src/chunk.rs",
+        "crates/sim/src/tile.rs"
+      ],
+      "fonctions": [
+        "chunk::springs_for"
+      ],
+      "x": 120,
+      "y": 90
     },
     {
       "id": "climat",
@@ -17,9 +25,20 @@
       "resume": "Un tick vaut une heure. La température du moment ajoute à la moyenne de la tuile la saison et le cycle du jour, plus ample en air sec. La hauteur du soleil donne la lumière, donc ce qu'un humain voit et le temps qu'il lui reste avant la nuit. Quelques jours par an, une averse ou une sécheresse naît près des humains et change la pousse ; des feux prennent sur la végétation sèche. Le vent du jour tourne autour du vent dominant. Une anomalie de température d'un jour à l'autre est écrite mais éteinte pour l'instant.",
       "cadence": "chaque heure, et chaque jour pour la météo et les feux",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/climate.rs", "crates/sim/src/weather.rs", "crates/sim/src/fire.rs", "crates/sim/src/anomaly.rs"],
-      "fonctions": ["climate::instant", "climate::sight", "weather::daily", "fire::daily"],
-      "x": 120, "y": 350
+      "fichiers": [
+        "crates/sim/src/climate.rs",
+        "crates/sim/src/weather.rs",
+        "crates/sim/src/fire.rs",
+        "crates/sim/src/anomaly.rs"
+      ],
+      "fonctions": [
+        "climate::instant",
+        "climate::sight",
+        "weather::daily",
+        "fire::daily"
+      ],
+      "x": 120,
+      "y": 350
     },
     {
       "id": "vegetation",
@@ -27,9 +46,15 @@
       "resume": "Chaque tuile porte une biomasse qui repousse la nuit vers la capacité de son biome. Ce qu'on peut manger se compte par maille de 2 km : une petite part de la production du biome, qui naît les jours où il fait assez chaud et clair, et se perd en deux mois si personne ne la cueille. Le fourrage des herbivores suit la même logique, sur la même maille.",
       "cadence": "chaque nuit",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/ecology.rs", "crates/sim/src/gathering.rs"],
-      "fonctions": ["ecology::daily_regrowth"],
-      "x": 400, "y": 90
+      "fichiers": [
+        "crates/sim/src/ecology.rs",
+        "crates/sim/src/gathering.rs"
+      ],
+      "fonctions": [
+        "ecology::daily_regrowth"
+      ],
+      "x": 400,
+      "y": 90
     },
     {
       "id": "faune",
@@ -37,9 +62,17 @@
       "resume": "Le gibier vit en troupeaux, simulés comme des groupes avec un effectif, des réserves et un calendrier de naissances réglé sur la durée du jour. Un troupeau broute, fuit ce qu'il sent au vent ou voit, laisse des pistes. Les loups vivent en meutes qui ne chassent que le ventre vide, avec une réussite qui dépend de la proie et du nombre. Aurochs et rennes peuvent s'apprivoiser près d'un foyer. La faune n'existe que là où vivent des humains.",
       "cadence": "chaque heure",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/fauna.rs", "crates/sim/src/field.rs", "crates/sim/src/pastoral.rs"],
-      "fonctions": ["fauna::update_herds", "fauna::update_packs"],
-      "x": 400, "y": 350
+      "fichiers": [
+        "crates/sim/src/fauna.rs",
+        "crates/sim/src/field.rs",
+        "crates/sim/src/pastoral.rs"
+      ],
+      "fonctions": [
+        "fauna::update_herds",
+        "fauna::update_packs"
+      ],
+      "x": 400,
+      "y": 350
     },
     {
       "id": "perception",
@@ -47,9 +80,16 @@
       "resume": "Un humain se souvient de 256 sources d'eau au plus et oublie celle qu'il a vue le moins récemment. Il garde les lieux visités, le dernier troupeau aperçu, et ce qu'il a vu sous ses pieds : silex, argile, feu. Deux humains à moins de 120 m se parlent toutes les quatre heures et mettent leurs sources en commun. Chacun tient aussi le compte de ce que lui rapportent la chasse et la cueillette.",
       "cadence": "chaque heure, échanges toutes les quatre heures",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/memory.rs", "crates/sim/src/exposure.rs", "crates/sim/src/yields.rs"],
-      "fonctions": ["memory::exchange_knowledge"],
-      "x": 680, "y": 90
+      "fichiers": [
+        "crates/sim/src/memory.rs",
+        "crates/sim/src/exposure.rs",
+        "crates/sim/src/yields.rs"
+      ],
+      "fonctions": [
+        "memory::exchange_knowledge"
+      ],
+      "x": 680,
+      "y": 90
     },
     {
       "id": "decision",
@@ -57,9 +97,191 @@
       "resume": "Toutes les quatre heures, ou quand sa tâche est finie, un humain note jusqu'à 22 tâches possibles : boire, cueillir, chasser, pister, dormir, s'abriter, rejoindre les siens, bâtir, partir en expédition, razzier… Chaque note vient de courbes posées sur ses besoins, pondérée par la distance à parcourir et ce qu'il a appris des rendements. Le choix n'est pas le maximum : il est tiré au sort, les tâches les mieux notées ayant le plus de chances. C'est ce qui donne des hésitations.",
       "cadence": "toutes les quatre heures par humain",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/brain.rs", "crates/sim/src/curves.rs"],
-      "fonctions": ["brain::decide"],
-      "x": 960, "y": 90
+      "fichiers": [
+        "crates/sim/src/brain.rs",
+        "crates/sim/src/curves.rs"
+      ],
+      "fonctions": [
+        "brain::decide"
+      ],
+      "x": 960,
+      "y": 90,
+      "constantes": [
+        {
+          "code": "brain::DELIBERATION_PERIOD",
+          "valeur": "4",
+          "sens": "heures entre deux délibérations"
+        },
+        {
+          "code": "brain::SOFTMAX_TAU",
+          "valeur": "0.12",
+          "sens": "température du tirage : plus bas, plus discipliné"
+        },
+        {
+          "code": "brain::COMMITMENT_BONUS",
+          "valeur": "0.08",
+          "sens": "bonus de la tâche en cours"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "regarder",
+            "nom": "Regarder autour",
+            "x": 420,
+            "y": 110,
+            "resume": "Avant de choisir, l'humain cherche la source d'eau la plus proche (à 700 m environ, et il la retient), la meilleure tuile à cueillir à 50 m, un couvert d'arbres, et le troupeau le plus proche qu'il peut voir : 2 km en plein jour, quelques dizaines de mètres la nuit, pas plus loin que les arbres ne le laissent voir.",
+            "fonctions": [
+              "brain::decide",
+              "brain::best_forage",
+              "brain::nearest_herd"
+            ]
+          },
+          {
+            "id": "possibles",
+            "nom": "Lister le possible",
+            "x": 700,
+            "y": 110,
+            "resume": "Jusqu'à 22 tâches, mais seulement celles qui ont un sens ici et maintenant : pas de chasse sans gibier vu ou dont on se souvient, pas de razzia sans clan rival en tension. Chaque tâche vient avec sa cible sur la carte.",
+            "fonctions": [
+              "brain::build_candidates"
+            ]
+          },
+          {
+            "id": "envie",
+            "nom": "Mesurer l'envie",
+            "x": 420,
+            "y": 330,
+            "resume": "Chaque besoin passe par une courbe. La soif compte peu jusqu'à la moitié puis devient pressante très vite (courbe en S centrée sur 0,45) ; la faim de même, un peu plus tôt et plus doucement (centrée sur 0,4). À moins de trois jours de la mort, un besoin vital devient une urgence.",
+            "fonctions": []
+          },
+          {
+            "id": "trajet",
+            "nom": "Peser le trajet",
+            "x": 700,
+            "y": 330,
+            "resume": "La note est multipliée par 1 / (1 + distance / une heure de marche). Une cible à une heure de marche vaut moitié moins qu'une cible sous les pieds.",
+            "fonctions": [
+              "brain::travel_discount"
+            ]
+          },
+          {
+            "id": "rendement",
+            "nom": "Ce que ça rapporte",
+            "x": 980,
+            "y": 330,
+            "resume": "Pour se nourrir, chasse et cueillette sont pesées par ce qu'elles ont rapporté : sa propre expérience récente et ce qu'il voit faire à ses proches, à poids égal. Pour le clan, seul compte ce que rapporte la chasse.",
+            "fonctions": []
+          },
+          {
+            "id": "inertie",
+            "nom": "Finir ce qu'on fait",
+            "x": 420,
+            "y": 550,
+            "resume": "La tâche en cours reçoit un petit bonus de 0,08. Sans lui, un humain hésitant entre deux tâches presque égales changerait d'avis à chaque délibération.",
+            "fonctions": []
+          },
+          {
+            "id": "tirage",
+            "nom": "Tirer au sort",
+            "x": 700,
+            "y": 550,
+            "resume": "Le choix n'est pas la meilleure note : c'est un tirage où chaque tâche pèse exp(note / 0,12). Deux tâches notées 0,6 et 0,5 se partagent le tirage à 70 % et 30 %. La tâche élue tient jusqu'à la délibération suivante, quatre heures plus tard, ou jusqu'à ce qu'elle soit finie.",
+            "fonctions": [
+              "curves::softmax_pick"
+            ]
+          }
+        ],
+        "externes": [
+          {
+            "id": "perception",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "climat",
+            "x": 130,
+            "y": 250
+          },
+          {
+            "id": "corps",
+            "x": 130,
+            "y": 400
+          },
+          {
+            "id": "societe",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "actes",
+            "x": 1240,
+            "y": 550
+          }
+        ],
+        "liens": [
+          {
+            "de": "@perception",
+            "vers": "regarder",
+            "quoi": "sources connues, gibier souvenu"
+          },
+          {
+            "de": "@climat",
+            "vers": "regarder",
+            "quoi": "lumière : jusqu'où on voit"
+          },
+          {
+            "de": "@corps",
+            "vers": "envie",
+            "quoi": "faim, soif, fatigue, froid"
+          },
+          {
+            "de": "@societe",
+            "vers": "possibles",
+            "quoi": "foyer, stock du clan, tensions"
+          },
+          {
+            "de": "@perception",
+            "vers": "rendement",
+            "quoi": "rendements appris"
+          },
+          {
+            "de": "regarder",
+            "vers": "possibles",
+            "quoi": "cibles à portée"
+          },
+          {
+            "de": "possibles",
+            "vers": "envie",
+            "quoi": "chaque tâche"
+          },
+          {
+            "de": "envie",
+            "vers": "trajet",
+            "quoi": "note"
+          },
+          {
+            "de": "trajet",
+            "vers": "rendement",
+            "quoi": "note"
+          },
+          {
+            "de": "rendement",
+            "vers": "tirage",
+            "quoi": "note finale"
+          },
+          {
+            "de": "inertie",
+            "vers": "tirage",
+            "quoi": "+0,08"
+          },
+          {
+            "de": "tirage",
+            "vers": "@actes",
+            "quoi": "la tâche choisie"
+          }
+        ]
+      }
     },
     {
       "id": "actes",
@@ -67,9 +289,18 @@
       "resume": "La tâche choisie s'exécute heure par heure. La marche fait jusqu'à 4 km, contourne l'eau par un chemin calculé. Cueillir retire du stock de la maille ; chasser se joue à 2 % par heure à portée, selon l'habileté. Le chasseur mange, partage avec les affamés proches, rapporte le reste au clan. On bâtit huttes, greniers et palissades sur le stock du clan ; on se bat contre une meute, ou contre un clan rival.",
       "cadence": "chaque heure",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/sim.rs", "crates/sim/src/pathfind.rs", "crates/sim/src/combat.rs", "crates/sim/src/structures.rs"],
-      "fonctions": ["sim::follow_route", "combat::resolve_clashes"],
-      "x": 680, "y": 350
+      "fichiers": [
+        "crates/sim/src/sim.rs",
+        "crates/sim/src/pathfind.rs",
+        "crates/sim/src/combat.rs",
+        "crates/sim/src/structures.rs"
+      ],
+      "fonctions": [
+        "sim::follow_route",
+        "combat::resolve_clashes"
+      ],
+      "x": 680,
+      "y": 350
     },
     {
       "id": "corps",
@@ -77,9 +308,204 @@
       "resume": "La faim suit la dépense réelle du corps : sa masse selon l'âge et le sexe, son métabolisme, l'effort de la tâche, le froid, la fièvre, la grossesse. La graisse fait réserve. La soif monte en un jour, la fatigue en seize heures d'éveil. Les maladies viennent de l'eau bue, des malades proches ou d'une plaie, et ne sont jamais mortelles par décret : c'est l'immunité, la faim et le froid qui décident. À santé nulle, on meurt, avec une cause. Un bilan de chaleur plus fin, corps en couches, tourne à l'essai.",
       "cadence": "chaque heure",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/agent.rs", "crates/sim/src/energy.rs", "crates/sim/src/disease.rs", "crates/sim/src/thermal.rs", "crates/sim/src/layers.rs"],
-      "fonctions": ["disease::daily"],
-      "x": 960, "y": 350
+      "fichiers": [
+        "crates/sim/src/agent.rs",
+        "crates/sim/src/energy.rs",
+        "crates/sim/src/disease.rs",
+        "crates/sim/src/thermal.rs",
+        "crates/sim/src/layers.rs"
+      ],
+      "fonctions": [
+        "disease::daily"
+      ],
+      "x": 960,
+      "y": 350,
+      "constantes": [
+        {
+          "code": "agent::THIRST_PER_TICK",
+          "valeur": "1.0 / 24.0",
+          "sens": "la soif se remplit en un jour"
+        },
+        {
+          "code": "agent::FATIGUE_AWAKE_PER_TICK",
+          "valeur": "1.0 / 16.0",
+          "sens": "la fatigue en seize heures d'éveil"
+        },
+        {
+          "code": "disease::DISEASE_DAMAGE",
+          "valeur": "1.0 / 48.0",
+          "sens": "santé perdue par heure à gravité pleine"
+        },
+        {
+          "code": "energy::FEVER_FACTOR",
+          "valeur": "0.2",
+          "sens": "surcoût de la fièvre, en métabolisme de base"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "depense",
+            "nom": "La dépense",
+            "x": 420,
+            "y": 110,
+            "resume": "Le corps brûle selon sa masse (qui dépend de l'âge et du sexe), son métabolisme de base et ce qu'il fait : 1 fois le métabolisme en dormant, 2,5 en cueillant, 3 en marchant (plus si l'on porte), 6 en se battant. S'y ajoutent le froid, la fièvre et la grossesse.",
+            "fonctions": []
+          },
+          {
+            "id": "besoins",
+            "nom": "Faim, soif, fatigue",
+            "x": 700,
+            "y": 110,
+            "resume": "La faim suit la dépense de l'heure. La soif se remplit en un jour, la fatigue en seize heures d'éveil. Manger, boire et dormir les font redescendre.",
+            "fonctions": []
+          },
+          {
+            "id": "graisse",
+            "nom": "Les réserves",
+            "x": 980,
+            "y": 110,
+            "resume": "La graisse au-dessus de la graisse essentielle sert de réserve, à 7 700 kcal le kilo. La faim saturée y puise ; un jeûne complet dure environ cinq semaines avant que la santé ne s'effondre.",
+            "fonctions": []
+          },
+          {
+            "id": "froid",
+            "nom": "Le froid",
+            "x": 420,
+            "y": 330,
+            "resume": "Le froid monte sous 0 °C ressentis. Les arbres en retirent 4 °C, un abri 8 °C, la hutte de son clan davantage. Sous 10 °C ressentis, le corps dépense plus pour se chauffer.",
+            "fonctions": []
+          },
+          {
+            "id": "maladie",
+            "nom": "La maladie",
+            "x": 700,
+            "y": 330,
+            "resume": "Trois voies : l'eau bue, les malades qui dorment près de soi, une plaie. L'immunité se bat contre la virulence ; elle mûrit jusqu'à 5 ans, s'aguerrit avec les épisodes, faiblit avec la faim et le froid. Aucune maladie n'a de létalité fixée : elle tue ou non selon cette lutte.",
+            "fonctions": [
+              "disease::daily"
+            ]
+          },
+          {
+            "id": "sante",
+            "nom": "La santé",
+            "x": 980,
+            "y": 330,
+            "resume": "Des besoins saturés, des réserves vides, une maladie grave l'entament ; le repos la refait lentement. À zéro, l'humain meurt, et la cause de sa mort est notée.",
+            "fonctions": []
+          },
+          {
+            "id": "couches",
+            "nom": "Le corps en couches",
+            "x": 700,
+            "y": 550,
+            "etat": "ombre",
+            "resume": "Un bilan de chaleur fin : le corps découpé du cœur à la peau, membre par membre, qui échange avec l'air, le vent, le sol et le ciel. Il tourne à côté de la simulation pour être mesuré ; il ne décide encore rien.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "actes",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "climat",
+            "x": 130,
+            "y": 330
+          },
+          {
+            "id": "foi",
+            "x": 130,
+            "y": 550
+          },
+          {
+            "id": "decision",
+            "x": 1240,
+            "y": 250
+          },
+          {
+            "id": "naissance",
+            "x": 1240,
+            "y": 550
+          }
+        ],
+        "liens": [
+          {
+            "de": "@actes",
+            "vers": "depense",
+            "quoi": "effort de la tâche"
+          },
+          {
+            "de": "@climat",
+            "vers": "froid",
+            "quoi": "température ressentie"
+          },
+          {
+            "de": "@climat",
+            "vers": "couches",
+            "quoi": "air, vent, ciel",
+            "ombre": true
+          },
+          {
+            "de": "@foi",
+            "vers": "sante",
+            "quoi": "fertilité la rend, maladie la retire"
+          },
+          {
+            "de": "depense",
+            "vers": "besoins",
+            "quoi": "faim de l'heure"
+          },
+          {
+            "de": "besoins",
+            "vers": "graisse",
+            "quoi": "faim saturée"
+          },
+          {
+            "de": "graisse",
+            "vers": "sante",
+            "quoi": "réserves vides"
+          },
+          {
+            "de": "froid",
+            "vers": "depense",
+            "quoi": "se chauffer coûte"
+          },
+          {
+            "de": "froid",
+            "vers": "maladie",
+            "quoi": "moins d'immunité"
+          },
+          {
+            "de": "maladie",
+            "vers": "sante",
+            "quoi": "gravité"
+          },
+          {
+            "de": "besoins",
+            "vers": "maladie",
+            "quoi": "la faim affaiblit"
+          },
+          {
+            "de": "besoins",
+            "vers": "@decision",
+            "quoi": "faim, soif, fatigue"
+          },
+          {
+            "de": "sante",
+            "vers": "@naissance",
+            "quoi": "en état de concevoir"
+          },
+          {
+            "de": "couches",
+            "vers": "sante",
+            "quoi": "plus tard",
+            "ombre": true
+          }
+        ]
+      }
     },
     {
       "id": "naissance",
@@ -87,9 +513,16 @@
       "resume": "Une femme de 15 à 45 ans en bonne forme conçoit à 1,2 % par jour si un homme est à moins de 400 m. Neuf mois de grossesse, trois ans d'allaitement sans nouvelle conception, un sevrage progressif. Les traits passent des parents à l'enfant avec un peu de hasard ; les compétences montent par la pratique, jusqu'au plafond que fixent ces traits. On est adulte à 14 ans, et l'âge use selon une loi de Gompertz.",
       "cadence": "chaque jour",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/demography.rs", "crates/sim/src/skills.rs"],
-      "fonctions": ["demography::daily", "demography::nurse_infants"],
-      "x": 960, "y": 610
+      "fichiers": [
+        "crates/sim/src/demography.rs",
+        "crates/sim/src/skills.rs"
+      ],
+      "fonctions": [
+        "demography::daily",
+        "demography::nurse_infants"
+      ],
+      "x": 960,
+      "y": 610
     },
     {
       "id": "societe",
@@ -97,9 +530,18 @@
       "resume": "Chaque rencontre renforce un lien, qui s'use sans entretien. Un groupe d'au moins huit, soudé et vivant au même endroit, devient un clan : un foyer, un territoire, un stock commun, un chef. Le clan lève le camp quand son lieu rend moins qu'ailleurs. Entre clans, la tension monte quand le gibier manque autour d'eux ; elle finit en razzias. Un clan qui sait travailler le cuivre envoie chercher l'étain.",
       "cadence": "chaque jour, rencontres toutes les quatre heures",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/social.rs", "crates/sim/src/camp.rs", "crates/sim/src/commerce.rs"],
-      "fonctions": ["social::daily", "social::encounter", "camp::lift"],
-      "x": 680, "y": 610
+      "fichiers": [
+        "crates/sim/src/social.rs",
+        "crates/sim/src/camp.rs",
+        "crates/sim/src/commerce.rs"
+      ],
+      "fonctions": [
+        "social::daily",
+        "social::encounter",
+        "camp::lift"
+      ],
+      "x": 680,
+      "y": 610
     },
     {
       "id": "invention",
@@ -107,9 +549,184 @@
       "resume": "Une technique n'est jamais débloquée. Un membre d'un clan, au repos, qui a vu ce qu'il faut (du bois et du silex pour le feu, de l'argile pour la poterie) peut la découvrir un jour, avec une chance qui grandit avec sa curiosité, son habileté et la pression que vit son clan : froid, famine, menace ou surpopulation. Elle passe ensuite d'un voisin à l'autre au fil des rencontres, et se perd quand plus personne ne la porte.",
       "cadence": "chaque jour",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/tech.rs", "crates/sim/src/pressure.rs"],
-      "fonctions": ["tech::insight", "tech::diffuse", "tech::forget", "pressure::measure"],
-      "x": 400, "y": 610
+      "fichiers": [
+        "crates/sim/src/tech.rs",
+        "crates/sim/src/pressure.rs"
+      ],
+      "fonctions": [
+        "tech::insight",
+        "tech::diffuse",
+        "tech::forget",
+        "pressure::measure"
+      ],
+      "x": 400,
+      "y": 610,
+      "constantes": [
+        {
+          "code": "tech::BASE_INSIGHT_PER_DAY",
+          "valeur": "0.004",
+          "sens": "chance de base par jour, avant curiosité, habileté et pression"
+        },
+        {
+          "code": "tech::DIFFUSION_RATE",
+          "valeur": "0.05",
+          "sens": "chance de transmettre à chaque rencontre"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "vu",
+            "nom": "Ce qu'on a vu",
+            "x": 420,
+            "y": 110,
+            "resume": "Un humain voit le gisement et la matière de la tuile où il marche : silex, argile, bois, graminées. Il peut aussi en entendre parler par le troc, voir l'étain au bout d'une expédition, voir brûler un feu.",
+            "fonctions": []
+          },
+          {
+            "id": "pression",
+            "nom": "La pression du clan",
+            "x": 420,
+            "y": 400,
+            "resume": "Chaque jour, le clan mesure quatre pressions : la famine, le froid, la menace d'un voisin, le nombre. Les trois premières s'effacent lentement, 1 % par jour : un clan se souvient d'un hiver dur.",
+            "fonctions": [
+              "pressure::measure"
+            ]
+          },
+          {
+            "id": "idee",
+            "nom": "L'idée",
+            "x": 700,
+            "y": 220,
+            "resume": "Un adulte membre d'un clan, ni affamé, ni assoiffé, ni gelé, ni épuisé, qui tient les savoirs préalables et a vu ce qu'il faut, peut avoir l'idée un jour donné. Sa chance : 0,004 × curiosité × habileté × la plus forte des pressions que cette technique soulage. Le feu répond au froid, la poterie à la faim et au froid, le bronze à la menace.",
+            "fonctions": [
+              "tech::insight"
+            ]
+          },
+          {
+            "id": "transmettre",
+            "nom": "Transmettre",
+            "x": 980,
+            "y": 110,
+            "resume": "Toutes les quatre heures, deux humains proches se parlent ; une technique passe à 5 % par rencontre, à qui en tient déjà les préalables.",
+            "fonctions": [
+              "tech::diffuse"
+            ]
+          },
+          {
+            "id": "oublier",
+            "nom": "Oublier",
+            "x": 980,
+            "y": 330,
+            "resume": "Une technique vit dans ceux qui la portent. Quand le dernier meurt, elle est perdue, et il faudra la retrouver.",
+            "fonctions": [
+              "tech::forget"
+            ]
+          },
+          {
+            "id": "arbre",
+            "nom": "L'arbre des techniques",
+            "x": 700,
+            "y": 550,
+            "resume": "Huit techniques, décrites en données et non en code : maîtrise du feu, cuisson, conservation, poterie, agriculture, four, métallurgie du cuivre, bronze. Chacune déclare ses préalables, ce qu'il faut avoir vu, l'accès nécessaire et les pressions qui la poussent.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "perception",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "corps",
+            "x": 130,
+            "y": 250
+          },
+          {
+            "id": "societe",
+            "x": 130,
+            "y": 400
+          },
+          {
+            "id": "foi",
+            "x": 1240,
+            "y": 610
+          },
+          {
+            "id": "actes",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "chronique",
+            "x": 1240,
+            "y": 330
+          }
+        ],
+        "liens": [
+          {
+            "de": "@perception",
+            "vers": "vu",
+            "quoi": "matière sous les pieds"
+          },
+          {
+            "de": "@societe",
+            "vers": "pression",
+            "quoi": "faim, froid, tensions, nombre"
+          },
+          {
+            "de": "@corps",
+            "vers": "idee",
+            "quoi": "être au confort"
+          },
+          {
+            "de": "@foi",
+            "vers": "idee",
+            "quoi": "révélation"
+          },
+          {
+            "de": "vu",
+            "vers": "idee",
+            "quoi": "ce qu'il faut avoir vu"
+          },
+          {
+            "de": "pression",
+            "vers": "idee",
+            "quoi": "la pression qui pousse"
+          },
+          {
+            "de": "arbre",
+            "vers": "idee",
+            "quoi": "préalables"
+          },
+          {
+            "de": "idee",
+            "vers": "transmettre",
+            "quoi": "un porteur de plus"
+          },
+          {
+            "de": "transmettre",
+            "vers": "oublier",
+            "quoi": "porteurs vivants"
+          },
+          {
+            "de": "transmettre",
+            "vers": "@actes",
+            "quoi": "savoir-faire"
+          },
+          {
+            "de": "idee",
+            "vers": "@chronique",
+            "quoi": "découverte"
+          },
+          {
+            "de": "oublier",
+            "vers": "@chronique",
+            "quoi": "savoir perdu"
+          }
+        ]
+      }
     },
     {
       "id": "foi",
@@ -117,9 +734,18 @@
       "resume": "Le joueur est un dieu sans main directe. Il peut lancer la foudre, la pluie, la sécheresse, la fertilité, la maladie, un signe ou une révélation, et chaque geste a son revers : la pluie qui sauve un clan noie la piste du feu d'un autre. La foi naît chez qui en est témoin, se transmet par la parole et s'efface. Ce qu'un clan croit de vous se lit dans la somme de ses fidèles.",
       "cadence": "à chaque geste, et chaque jour",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/divine.rs", "crates/sim/src/faith.rs", "crates/sim/src/cult.rs"],
-      "fonctions": ["divine::invoke", "faith::daily", "faith::preach"],
-      "x": 120, "y": 610
+      "fichiers": [
+        "crates/sim/src/divine.rs",
+        "crates/sim/src/faith.rs",
+        "crates/sim/src/cult.rs"
+      ],
+      "fonctions": [
+        "divine::invoke",
+        "faith::daily",
+        "faith::preach"
+      ],
+      "x": 120,
+      "y": 610
     },
     {
       "id": "chronique",
@@ -127,45 +753,192 @@
       "resume": "Ce qui fait date est noté : un clan qui naît, se scinde ou disparaît, un chef qui tombe, une razzia, une découverte ou un savoir perdu, un feu vu, un troupeau apprivoisé, une expédition, un geste divin. Les naissances et les morts ordinaires n'y entrent pas. Chaque fait est raconté avec des noms de personnes et de peuples tirés de la graine du monde. C'est le récit du monde, et la seule mémoire qu'il garde de lui-même.",
       "cadence": "à chaque fait",
       "etat": "branche",
-      "fichiers": ["crates/sim/src/chronicle.rs", "crates/sim/src/names.rs"],
-      "fonctions": ["chronicle::tell"],
-      "x": 1230, "y": 610
+      "fichiers": [
+        "crates/sim/src/chronicle.rs",
+        "crates/sim/src/names.rs"
+      ],
+      "fonctions": [
+        "chronicle::tell"
+      ],
+      "x": 1230,
+      "y": 610
     }
   ],
   "liens": [
-    { "de": "terrain", "vers": "climat", "quoi": "latitude, altitude, humidité" },
-    { "de": "terrain", "vers": "vegetation", "quoi": "biome, donc capacité et production" },
-    { "de": "terrain", "vers": "perception", "quoi": "sources d'eau, gisements sous les pieds" },
-    { "de": "terrain", "vers": "actes", "quoi": "l'eau qui arrête la marche" },
-    { "de": "climat", "vers": "vegetation", "quoi": "lumière et chaleur du jour, averses et sécheresses" },
-    { "de": "climat", "vers": "faune", "quoi": "durée du jour, saison, vent" },
-    { "de": "climat", "vers": "corps", "quoi": "température ressentie" },
-    { "de": "climat", "vers": "decision", "quoi": "lumière, heures de jour restantes" },
-    { "de": "vegetation", "vers": "faune", "quoi": "fourrage de la maille" },
-    { "de": "vegetation", "vers": "actes", "quoi": "stock à cueillir" },
-    { "de": "faune", "vers": "actes", "quoi": "gibier à portée" },
-    { "de": "faune", "vers": "perception", "quoi": "pistes, troupeau aperçu" },
-    { "de": "actes", "vers": "faune", "quoi": "prises, peur des humains" },
-    { "de": "actes", "vers": "vegetation", "quoi": "cueillette" },
-    { "de": "perception", "vers": "decision", "quoi": "sources connues, gibier vu, rendements appris" },
-    { "de": "corps", "vers": "decision", "quoi": "faim, soif, fatigue, froid, santé" },
-    { "de": "decision", "vers": "actes", "quoi": "la tâche choisie" },
-    { "de": "actes", "vers": "corps", "quoi": "nourriture, eau, effort, plaies" },
-    { "de": "corps", "vers": "naissance", "quoi": "état du corps, réserves de la mère" },
-    { "de": "naissance", "vers": "societe", "quoi": "enfants, parenté" },
-    { "de": "societe", "vers": "decision", "quoi": "foyer, camp, stock du clan, tensions" },
-    { "de": "actes", "vers": "societe", "quoi": "viande rapportée, rencontres" },
-    { "de": "societe", "vers": "invention", "quoi": "appartenance au clan, pression vécue" },
-    { "de": "perception", "vers": "invention", "quoi": "ce qu'on a vu : silex, argile, feu" },
-    { "de": "invention", "vers": "actes", "quoi": "savoir-faire : conserver, cuire, cultiver" },
-    { "de": "foi", "vers": "climat", "quoi": "pluie, sécheresse, foudre" },
-    { "de": "foi", "vers": "corps", "quoi": "fertilité, maladie" },
-    { "de": "foi", "vers": "invention", "quoi": "révélation" },
-    { "de": "societe", "vers": "foi", "quoi": "croyances transmises en se parlant" },
-    { "de": "societe", "vers": "chronique", "quoi": "clans, chefs, razzias, expéditions", "discret": true },
-    { "de": "invention", "vers": "chronique", "quoi": "découvertes, oublis", "discret": true },
-    { "de": "faune", "vers": "chronique", "quoi": "troupeau apprivoisé", "discret": true },
-    { "de": "climat", "vers": "chronique", "quoi": "feu vu par un clan", "discret": true },
-    { "de": "foi", "vers": "chronique", "quoi": "gestes divins", "discret": true }
+    {
+      "de": "terrain",
+      "vers": "climat",
+      "quoi": "latitude, altitude, humidité"
+    },
+    {
+      "de": "terrain",
+      "vers": "vegetation",
+      "quoi": "biome, donc capacité et production"
+    },
+    {
+      "de": "terrain",
+      "vers": "perception",
+      "quoi": "sources d'eau, gisements sous les pieds"
+    },
+    {
+      "de": "terrain",
+      "vers": "actes",
+      "quoi": "l'eau qui arrête la marche"
+    },
+    {
+      "de": "climat",
+      "vers": "vegetation",
+      "quoi": "lumière et chaleur du jour, averses et sécheresses"
+    },
+    {
+      "de": "climat",
+      "vers": "faune",
+      "quoi": "durée du jour, saison, vent"
+    },
+    {
+      "de": "climat",
+      "vers": "corps",
+      "quoi": "température ressentie"
+    },
+    {
+      "de": "climat",
+      "vers": "decision",
+      "quoi": "lumière, heures de jour restantes"
+    },
+    {
+      "de": "vegetation",
+      "vers": "faune",
+      "quoi": "fourrage de la maille"
+    },
+    {
+      "de": "vegetation",
+      "vers": "actes",
+      "quoi": "stock à cueillir"
+    },
+    {
+      "de": "faune",
+      "vers": "actes",
+      "quoi": "gibier à portée"
+    },
+    {
+      "de": "faune",
+      "vers": "perception",
+      "quoi": "pistes, troupeau aperçu"
+    },
+    {
+      "de": "actes",
+      "vers": "faune",
+      "quoi": "prises, peur des humains"
+    },
+    {
+      "de": "actes",
+      "vers": "vegetation",
+      "quoi": "cueillette"
+    },
+    {
+      "de": "perception",
+      "vers": "decision",
+      "quoi": "sources connues, gibier vu, rendements appris"
+    },
+    {
+      "de": "corps",
+      "vers": "decision",
+      "quoi": "faim, soif, fatigue, froid, santé"
+    },
+    {
+      "de": "decision",
+      "vers": "actes",
+      "quoi": "la tâche choisie"
+    },
+    {
+      "de": "actes",
+      "vers": "corps",
+      "quoi": "nourriture, eau, effort, plaies"
+    },
+    {
+      "de": "corps",
+      "vers": "naissance",
+      "quoi": "état du corps, réserves de la mère"
+    },
+    {
+      "de": "naissance",
+      "vers": "societe",
+      "quoi": "enfants, parenté"
+    },
+    {
+      "de": "societe",
+      "vers": "decision",
+      "quoi": "foyer, camp, stock du clan, tensions"
+    },
+    {
+      "de": "actes",
+      "vers": "societe",
+      "quoi": "viande rapportée, rencontres"
+    },
+    {
+      "de": "societe",
+      "vers": "invention",
+      "quoi": "appartenance au clan, pression vécue"
+    },
+    {
+      "de": "perception",
+      "vers": "invention",
+      "quoi": "ce qu'on a vu : silex, argile, feu"
+    },
+    {
+      "de": "invention",
+      "vers": "actes",
+      "quoi": "savoir-faire : conserver, cuire, cultiver"
+    },
+    {
+      "de": "foi",
+      "vers": "climat",
+      "quoi": "pluie, sécheresse, foudre"
+    },
+    {
+      "de": "foi",
+      "vers": "corps",
+      "quoi": "fertilité, maladie"
+    },
+    {
+      "de": "foi",
+      "vers": "invention",
+      "quoi": "révélation"
+    },
+    {
+      "de": "societe",
+      "vers": "foi",
+      "quoi": "croyances transmises en se parlant"
+    },
+    {
+      "de": "societe",
+      "vers": "chronique",
+      "quoi": "clans, chefs, razzias, expéditions",
+      "discret": true
+    },
+    {
+      "de": "invention",
+      "vers": "chronique",
+      "quoi": "découvertes, oublis",
+      "discret": true
+    },
+    {
+      "de": "faune",
+      "vers": "chronique",
+      "quoi": "troupeau apprivoisé",
+      "discret": true
+    },
+    {
+      "de": "climat",
+      "vers": "chronique",
+      "quoi": "feu vu par un clan",
+      "discret": true
+    },
+    {
+      "de": "foi",
+      "vers": "chronique",
+      "quoi": "gestes divins",
+      "discret": true
+    }
   ]
 }

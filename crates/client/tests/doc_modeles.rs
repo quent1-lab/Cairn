@@ -65,8 +65,28 @@ fn les_liens_relient_des_modeles_declares() {
     let ids = valeurs(&d, "id");
     for cle in ["de", "vers"] {
         for v in valeurs(&d, cle) {
+            // `@modèle` : un modèle voisin, vu depuis l'intérieur d'un autre.
+            let v = v.trim_start_matches('@').to_string();
             assert!(ids.contains(&v), "lien vers un modèle inconnu : {v}");
         }
+    }
+}
+
+#[test]
+fn les_constantes_citees_ont_leur_valeur() {
+    let d = doc();
+    let codes = valeurs(&d, "code");
+    let vals = valeurs(&d, "valeur");
+    assert_eq!(codes.len(), vals.len(), "chaque constante a sa valeur");
+    for (code, val) in codes.iter().zip(&vals) {
+        let (module, nom) = code.split_once("::").expect("module::CONSTANTE");
+        let src = std::fs::read_to_string(racine().join(format!("crates/sim/src/{module}.rs"))).expect("module");
+        let decl = src
+            .lines()
+            .find(|l| l.contains(&format!("const {nom}:")))
+            .unwrap_or_else(|| panic!("la doc cite {code}, absente"));
+        let valeur_code = decl.split_once('=').expect("=").1.trim().trim_end_matches(';').trim();
+        assert_eq!(valeur_code, val, "{code} vaut {valeur_code} dans le code, {val} dans la doc");
     }
 }
 

@@ -27,7 +27,11 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   la vue liste (par défaut sous 760 px), le lien direct `/doc/#<modèle>`. Garde-fou :
   `crates/client/tests/doc_modeles.rs` casse si un fichier ou une fonction cités
   disparaissent, si un lien vise un modèle inconnu, ou si un module de `crates/sim/src`
-  n'est rattaché à aucun modèle (vérifié : il casse sur une fonction renommée).
+  n'est rattaché à aucun modèle, ou si une constante citée n'a plus sa valeur (vérifié :
+  il casse sur une fonction renommée et sur une constante changée).
+  DOC-2 (même jour) : `interieur` d'un modèle (étapes, modèles voisins en pointillés,
+  liens nommés ; double-clic ou bouton pour entrer, fil d'Ariane, `/doc/#dans-<modèle>`),
+  décrit pour la décision, le corps et l'invention ; `constantes` vérifiées par le test.
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
   fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
   d'état HTTP, aucune persistance.

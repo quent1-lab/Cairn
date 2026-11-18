@@ -97,12 +97,10 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
 .fiche h3 { font: 600 13px var(--titre); color: var(--texte-doux); }
 .fiche p { margin: 0; font-size: 14px; }
 .fiche ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
-.fiche li button { font: 600 13px var(--corps); color: var(--eau); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .fiche li span { color: var(--texte-doux); }
 .fiche code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--texte-doux); word-break: break-all; }
 .fiche .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; color: var(--texte-doux); }
 .pastille.branche { color: var(--fini); } .pastille.ombre { color: var(--ombre-etat); } .pastille.gare { color: var(--texte-doux); }
-.entrer { opacity: .55; cursor: not-allowed; }
 
 /* Nœuds et flèches (SVG) */
 .noeud { cursor: pointer; }
@@ -129,3 +127,20 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
 .liste p { margin: 0; font-size: 14px; }
 .liste .flux { font-size: 13px; color: var(--texte-doux); }
 .liste .flux b { color: var(--texte); font-weight: 600; }
+
+/* Intérieur d'un modèle */
+.fil { margin-top: 8px; font-size: 14px; color: var(--texte-doux); }
+.fil b { color: var(--texte); font-weight: 600; }
+.lien-modele { font: 600 13px var(--corps); color: var(--eau); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.fiche .bouton { border: 0; cursor: pointer; font-family: var(--corps); }
+.fiche details { font-size: 13px; }
+.liste details summary { cursor: pointer; color: var(--eau); font-size: 13px; }
+.liste details { display: grid; gap: 6px; }
+.cadre { fill: none; stroke: var(--accent); stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 2 4; }
+.cadre-titre { fill: var(--accent); font: 600 18px var(--titre); }
+.noeud.externe .boite { fill: transparent; stroke-dasharray: 5 4; }
+.noeud.externe text { fill: var(--texte-doux); }
+.noeud.ombre .boite { stroke: var(--ombre-etat); stroke-dasharray: 5 4; }
+.lien.ombre path { stroke: var(--ombre-etat); stroke-dasharray: 4 4; stroke-opacity: .7; }
+.marque-dedans { fill: var(--accent); font: 600 16px var(--titre); text-anchor: middle; dominant-baseline: middle; }
+.graphe.dedans:not(.actif) .etiquette { display: block; fill: var(--texte-doux); }

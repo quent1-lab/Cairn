@@ -1,5 +1,7 @@
 // Documentation : le graphe des modèles (doc/modeles.json), une fiche par
-// modèle, une vue liste pour les écrans étroits. Lien direct : /doc/#<modèle>.
+// modèle, l'intérieur d'un modèle (ses étapes et les modèles voisins), une vue
+// liste pour les écrans étroits. Liens directs : /doc/#<modèle> pour le
+// choisir, /doc/#dans-<modèle> pour y entrer.
 
 const NS = "http://www.w3.org/2000/svg";
 const W = 196, H = 64; // taille d'un nœud dans le repère du graphe
@@ -10,7 +12,7 @@ const ETATS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const el = (tag, attrs = {}, parent) => {
+const svgEl = (tag, attrs = {}, parent) => {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   if (parent) parent.append(e);
@@ -29,7 +31,7 @@ function boite(x, y, w, h, s = 3) {
     `H${x + s} V${y + h - s} H${x} V${y + s} H${x + s} Z`;
 }
 
-// Point où la droite issue du centre (cx, cy) vers (tx, ty) sort du rectangle.
+// Point où la droite issue du centre (cx, cy) vers (tx, ty) sort du nœud.
 function bord(cx, cy, tx, ty, marge = 4) {
   const dx = tx - cx, dy = ty - cy;
   const k = Math.min((W / 2 + marge) / Math.abs(dx || 1e-9), (H / 2 + marge) / Math.abs(dy || 1e-9));
@@ -45,104 +47,246 @@ function lignes(nom) {
   return best < 0 ? [nom] : [nom.slice(0, best), nom.slice(best + 1)];
 }
 
-let DATA, PAR_ID, choisi = null;
+let DATA, PAR_ID;
+// La scène affichée : les nœuds et les liens dessinés, et le modèle dont on
+// voit l'intérieur (null au niveau des modèles).
+const scene = { noeuds: [], liens: [], dedans: null };
 
-function dessinerGraphe() {
+// Dessine une scène : nœuds { id, nom, x, y, cls, ouvrable, clic, double } et
+// liens { de, vers, quoi, cls }, avec un cadre éventuel autour des étapes.
+function dessiner(noeuds, liens, cadre) {
   const svg = $("svg");
-  const defs = el("defs", {}, svg);
+  svg.replaceChildren();
+  const defs = svgEl("defs", {}, svg);
   for (const [id, cls] of [["f-base", "fleche-base"], ["f-entre", "fleche-entre"], ["f-sort", "fleche-sort"]]) {
-    const m = el("marker", { id, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
-    el("path", { d: "M0,0 L8,4 L0,8 Z", class: cls }, m);
+    const m = svgEl("marker", { id, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+    svgEl("path", { d: "M0,0 L8,4 L0,8 Z", class: cls }, m);
   }
-  const gl = el("g", {}, svg), gn = el("g", {}, svg), gt = el("g", {}, svg);
-  const paires = new Set(DATA.liens.map((l) => `${l.de}>${l.vers}`));
-  for (const l of DATA.liens) {
-    const a = PAR_ID[l.de], b = PAR_ID[l.vers];
-    // Deux liens de sens contraire entre les mêmes modèles : on les écarte.
+  if (cadre) {
+    svgEl("path", { class: "cadre", d: boite(cadre.x, cadre.y, cadre.w, cadre.h, 6) }, svg);
+    svgEl("text", { class: "cadre-titre", x: cadre.x + 16, y: cadre.y + cadre.h - 14 }, svg).textContent = cadre.titre;
+  }
+  const gl = svgEl("g", {}, svg), gn = svgEl("g", {}, svg), gt = svgEl("g", {}, svg);
+  const parId = Object.fromEntries(noeuds.map((n) => [n.id, n]));
+  const paires = new Set(liens.map((l) => `${l.de}>${l.vers}`));
+  for (const l of liens) {
+    const a = parId[l.de], b = parId[l.vers];
+    // Deux liens de sens contraire entre les mêmes nœuds : on les écarte.
     const double = paires.has(`${l.vers}>${l.de}`);
     const [x1, y1] = bord(a.x, a.y, b.x, b.y, 2), [x2, y2] = bord(b.x, b.y, a.x, a.y, 8);
     const nx = -(y2 - y1), ny = x2 - x1, n = Math.hypot(nx, ny) || 1;
     const off = double ? 26 : 0;
     const mx = (x1 + x2) / 2 + nx / n * off, my = (y1 + y2) / 2 + ny / n * off;
-    const g = el("g", { class: "lien" + (l.discret ? " discret" : "") }, gl);
+    const g = svgEl("g", { class: "lien" + (l.cls ? ` ${l.cls}` : "") }, gl);
     l.g = g;
-    l.chemin = el("path", { d: `M${x1},${y1} Q${mx},${my} ${x2},${y2}`, "marker-end": "url(#f-base)" }, g);
-    // Étiquette au milieu de la courbe ; sur une flèche courte entre voisins
-    // d'une même rangée (ou colonne), on la sort de l'intervalle pour ne pas
-    // couvrir les nœuds : au-dessus ou au-dessous selon le sens.
+    l.chemin = svgEl("path", { d: `M${x1},${y1} Q${mx},${my} ${x2},${y2}`, "marker-end": "url(#f-base)" }, g);
+    // Étiquette au milieu de la courbe ; entre voisins d'une même rangée (ou
+    // colonne), sortie de l'intervalle pour ne pas couvrir les nœuds.
     let lx = (x1 + 2 * mx + x2) / 4, ly = (y1 + 2 * my + y2) / 4, ancre = "middle";
     if (Math.abs(b.y - a.y) < 30) ly += b.x > a.x ? -(H / 2 + 12) : H / 2 + 14;
     else if (Math.abs(b.x - a.x) < 30) { lx += b.y > a.y ? 10 : -10; ancre = b.y > a.y ? "start" : "end"; }
-    const t = el("text", { class: "etiquette", x: lx, y: ly, "text-anchor": ancre }, gt);
-    t.textContent = l.quoi;
-    l.etiquette = t;
-    el("title", {}, g).textContent = `${a.nom} → ${b.nom} : ${l.quoi}`;
+    l.etiquette = svgEl("text", { class: "etiquette", x: lx, y: ly, "text-anchor": ancre }, gt);
+    l.etiquette.textContent = l.quoi;
+    svgEl("title", {}, g).textContent = `${a.nom} → ${b.nom} : ${l.quoi}`;
   }
-  for (const m of DATA.modeles) {
-    const g = el("g", { class: "noeud", tabindex: 0, role: "button", "aria-label": m.nom }, gn);
-    el("path", { class: "boite", d: boite(m.x - W / 2, m.y - H / 2, W, H) }, g);
-    const ls = lignes(m.nom);
-    ls.forEach((txt, i) => { el("text", { x: m.x, y: m.y + (i - (ls.length - 1) / 2) * 20 }, g).textContent = txt; });
-    g.addEventListener("click", () => choisir(m.id, true));
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir(m.id, true); } });
-    m.g = g;
+  for (const n of noeuds) {
+    const g = svgEl("g", { class: "noeud" + (n.cls ? ` ${n.cls}` : ""), tabindex: 0, role: "button", "aria-label": n.nom }, gn);
+    svgEl("path", { class: "boite", d: boite(n.x - W / 2, n.y - H / 2, W, H) }, g);
+    const ls = lignes(n.nom);
+    ls.forEach((txt, i) => { svgEl("text", { x: n.x, y: n.y + (i - (ls.length - 1) / 2) * 20 }, g).textContent = txt; });
+    if (n.ouvrable) svgEl("text", { class: "marque-dedans", x: n.x + W / 2 - 12, y: n.y - H / 2 + 13 }, g).textContent = "+";
+    g.addEventListener("click", () => n.clic());
+    g.addEventListener("dblclick", () => n.double?.());
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); n.clic(); } });
+    n.g = g;
   }
+  scene.noeuds = noeuds;
+  scene.liens = liens;
+  $("graphe").classList.remove("actif");
+  // À l'intérieur d'un modèle, les liens sont peu nombreux : on les nomme tous.
+  $("graphe").classList.toggle("dedans", !!cadre);
 }
 
-function lienModele(id, quoi) {
-  const li = html("li");
-  const b = html("button", null, PAR_ID[id].nom);
-  b.type = "button";
-  b.addEventListener("click", () => choisir(id, true));
-  li.append(b, html("span", null, ` · ${quoi}`));
-  return li;
-}
-
-function remplirFiche(m) {
-  const f = $("fiche");
-  f.replaceChildren();
-  const [cls, mot] = ETATS[m.etat] || ETATS.branche;
-  f.append(html("h2", null, m.nom));
-  const meta = html("div", "meta");
-  meta.append(html("span", `pastille ${cls}`, mot), html("span", null, m.cadence));
-  f.append(meta, html("p", null, m.resume));
-  const entrees = DATA.liens.filter((l) => l.vers === m.id), sorties = DATA.liens.filter((l) => l.de === m.id);
-  if (entrees.length) {
-    f.append(html("h3", null, "Ce qu'il reçoit"));
-    const ul = html("ul"); entrees.forEach((l) => ul.append(lienModele(l.de, l.quoi))); f.append(ul);
-  }
-  if (sorties.length) {
-    f.append(html("h3", null, "Ce qu'il donne"));
-    const ul = html("ul"); sorties.forEach((l) => ul.append(lienModele(l.vers, l.quoi))); f.append(ul);
-  }
-  f.append(html("h3", null, "Dans le code"));
-  const code = html("ul");
-  m.fichiers.forEach((x) => { const li = html("li"); li.append(html("code", null, x)); code.append(li); });
-  m.fonctions.forEach((x) => { const li = html("li"); li.append(html("code", null, `${x}()`)); code.append(li); });
-  f.append(code);
-  const entrer = html("button", "bouton cren entrer", "Entrer dans le modèle (bientôt)");
-  entrer.type = "button"; entrer.disabled = true;
-  f.append(entrer);
-}
-
-function choisir(id, versHash) {
-  const m = PAR_ID[id];
-  if (!m) return;
-  choisi = id;
+// Met en avant un nœud, ses liens entrants (bleus) et sortants (orange).
+function allumer(id) {
   $("graphe").classList.add("actif");
-  for (const x of DATA.modeles) x.g.classList.remove("choisi", "voisin");
-  m.g.classList.add("choisi");
-  for (const l of DATA.liens) {
+  for (const n of scene.noeuds) { n.g.classList.toggle("choisi", n.id === id); n.g.classList.remove("voisin"); }
+  const parId = Object.fromEntries(scene.noeuds.map((n) => [n.id, n]));
+  for (const l of scene.liens) {
     const entre = l.vers === id, sort = l.de === id;
     l.g.classList.toggle("entre", entre);
     l.g.classList.toggle("sort", sort);
     l.chemin.setAttribute("marker-end", entre ? "url(#f-entre)" : sort ? "url(#f-sort)" : "url(#f-base)");
     l.etiquette.classList.toggle("vu", entre || sort);
-    if (entre) PAR_ID[l.de].g.classList.add("voisin");
-    if (sort) PAR_ID[l.vers].g.classList.add("voisin");
+    if (entre) parId[l.de].g.classList.add("voisin");
+    if (sort) parId[l.vers].g.classList.add("voisin");
   }
-  remplirFiche(m);
-  if (versHash && location.hash !== `#${id}`) history.replaceState(null, "", `#${id}`);
+}
+
+function bouton(texte, action, cls = "lien-modele") {
+  const b = html("button", cls, texte);
+  b.type = "button";
+  b.addEventListener("click", action);
+  return b;
+}
+
+function ligneFlux(nomCible, quoi, action) {
+  const li = html("li");
+  li.append(bouton(nomCible, action), html("span", null, ` · ${quoi}`));
+  return li;
+}
+
+function pastille(etat) {
+  const [cls, mot] = ETATS[etat] || ETATS.branche;
+  return html("span", `pastille ${cls}`, mot);
+}
+
+function blocCode(fichiers, fonctions, constantes) {
+  const frag = [];
+  if (constantes?.length) {
+    frag.push(html("h3", null, "Les nombres qui comptent"));
+    const ul = html("ul");
+    for (const c of constantes) {
+      const li = html("li");
+      li.append(html("code", null, `${c.code} = ${c.valeur}`), html("span", null, ` · ${c.sens}`));
+      ul.append(li);
+    }
+    frag.push(ul);
+  }
+  if (fichiers?.length || fonctions?.length) {
+    frag.push(html("h3", null, "Dans le code"));
+    const ul = html("ul");
+    (fichiers || []).forEach((x) => { const li = html("li"); li.append(html("code", null, x)); ul.append(li); });
+    (fonctions || []).forEach((x) => { const li = html("li"); li.append(html("code", null, `${x}()`)); ul.append(li); });
+    frag.push(ul);
+  }
+  return frag;
+}
+
+// ── Niveau des modèles ──────────────────────────────────────────────────
+
+function vueModeles(selection) {
+  scene.dedans = null;
+  fil(null);
+  const noeuds = DATA.modeles.map((m) => ({
+    id: m.id, nom: m.nom, x: m.x, y: m.y, ouvrable: !!m.interieur,
+    clic: () => choisirModele(m.id), double: m.interieur ? () => entrer(m.id) : null,
+  }));
+  const liens = DATA.liens.map((l) => ({ ...l, cls: l.discret ? "discret" : "" }));
+  dessiner(noeuds, liens, null);
+  if (selection) choisirModele(selection);
+  else {
+    $("fiche").replaceChildren(html("p", "vide", "Choisir un modèle dans le graphe. Ses liens s'allument : en bleu ce qu'il reçoit, en orange ce qu'il donne. Un « + » marque un modèle dans lequel on peut entrer."));
+    versHash("");
+  }
+}
+
+function choisirModele(id) {
+  const m = PAR_ID[id];
+  if (!m) return;
+  allumer(id);
+  versHash(id);
+  const f = $("fiche");
+  f.replaceChildren();
+  f.append(html("h2", null, m.nom));
+  const meta = html("div", "meta");
+  meta.append(pastille(m.etat), html("span", null, m.cadence));
+  f.append(meta, html("p", null, m.resume));
+  if (m.interieur) f.append(bouton("Entrer dans le modèle", () => entrer(id), "bouton cren"));
+  const entrees = DATA.liens.filter((l) => l.vers === id), sorties = DATA.liens.filter((l) => l.de === id);
+  if (entrees.length) {
+    f.append(html("h3", null, "Ce qu'il reçoit"));
+    const ul = html("ul"); entrees.forEach((l) => ul.append(ligneFlux(PAR_ID[l.de].nom, l.quoi, () => choisirModele(l.de)))); f.append(ul);
+  }
+  if (sorties.length) {
+    f.append(html("h3", null, "Ce qu'il donne"));
+    const ul = html("ul"); sorties.forEach((l) => ul.append(ligneFlux(PAR_ID[l.vers].nom, l.quoi, () => choisirModele(l.vers)))); f.append(ul);
+  }
+  f.append(...blocCode(m.fichiers, m.fonctions, m.constantes));
+  if (!m.interieur) f.append(html("p", "sous", "L'intérieur de ce modèle n'est pas encore décrit."));
+}
+
+// ── Intérieur d'un modèle ───────────────────────────────────────────────
+
+function entrer(id) {
+  const m = PAR_ID[id];
+  if (!m?.interieur) return;
+  scene.dedans = id;
+  fil(m);
+  const int = m.interieur;
+  const noeuds = [
+    ...int.externes.map((e) => ({
+      id: `@${e.id}`, nom: PAR_ID[e.id].nom, x: e.x, y: e.y, cls: "externe",
+      clic: () => choisirExterne(e.id), double: () => vueModeles(e.id),
+    })),
+    ...int.noeuds.map((n) => ({
+      id: n.id, nom: n.nom, x: n.x, y: n.y, cls: n.etat === "ombre" ? "ombre" : "",
+      clic: () => choisirEtape(n.id),
+    })),
+  ];
+  const liens = int.liens.map((l) => ({ ...l, cls: l.ombre ? "ombre" : "" }));
+  // Le cadre entoure les étapes ; les modèles voisins restent dehors.
+  const xs = int.noeuds.map((n) => n.x), ys = int.noeuds.map((n) => n.y);
+  const cadre = {
+    x: Math.min(...xs) - W / 2 - 30, y: Math.min(...ys) - H / 2 - 48,
+    w: Math.max(...xs) - Math.min(...xs) + W + 60, h: Math.max(...ys) - Math.min(...ys) + H + 70,
+    titre: m.nom,
+  };
+  dessiner(noeuds, liens, cadre);
+  versHash(`dans-${id}`);
+  const f = $("fiche");
+  f.replaceChildren(html("h2", null, m.nom));
+  f.append(html("p", null, "Les étapes du modèle sont dans le cadre ; les modèles voisins, en pointillés dehors, disent d'où vient ce qu'il lit et où part ce qu'il produit. Cliquer une étape pour la lire."));
+  f.append(...blocCode(m.fichiers, [], m.constantes));
+  f.append(bouton("Revenir à tous les modèles", () => vueModeles(id), "bouton cren"));
+}
+
+function choisirEtape(eid) {
+  const m = PAR_ID[scene.dedans];
+  const etapes = m.interieur.noeuds;
+  const n = etapes.find((x) => x.id === eid);
+  allumer(eid);
+  const f = $("fiche");
+  f.replaceChildren();
+  f.append(html("span", "sous", m.nom), html("h2", null, n.nom));
+  if (n.etat) { const meta = html("div", "meta"); meta.append(pastille(n.etat)); f.append(meta); }
+  f.append(html("p", null, n.resume));
+  const nomDe = (id) => id.startsWith("@") ? PAR_ID[id.slice(1)].nom : etapes.find((x) => x.id === id).nom;
+  const aller = (id) => id.startsWith("@") ? () => choisirExterne(id.slice(1)) : () => choisirEtape(id);
+  const entrees = m.interieur.liens.filter((l) => l.vers === eid), sorties = m.interieur.liens.filter((l) => l.de === eid);
+  if (entrees.length) {
+    f.append(html("h3", null, "Ce qu'elle reçoit"));
+    const ul = html("ul"); entrees.forEach((l) => ul.append(ligneFlux(nomDe(l.de), l.quoi, aller(l.de)))); f.append(ul);
+  }
+  if (sorties.length) {
+    f.append(html("h3", null, "Ce qu'elle donne"));
+    const ul = html("ul"); sorties.forEach((l) => ul.append(ligneFlux(nomDe(l.vers), l.quoi, aller(l.vers)))); f.append(ul);
+  }
+  f.append(...blocCode([], n.fonctions, []));
+}
+
+function choisirExterne(id) {
+  allumer(`@${id}`);
+  const v = PAR_ID[id];
+  const f = $("fiche");
+  f.replaceChildren(html("span", "sous", "Modèle voisin"), html("h2", null, v.nom), html("p", null, v.resume));
+  f.append(bouton(`Aller à ${v.nom}`, () => vueModeles(id), "bouton cren"));
+  if (v.interieur) f.append(bouton(`Entrer dans ${v.nom}`, () => entrer(id)));
+}
+
+// ── Fil d'Ariane, liste, bascule, adresse ───────────────────────────────
+
+function fil(m) {
+  const nav = $("fil");
+  nav.replaceChildren();
+  if (!m) { nav.hidden = true; return; }
+  nav.hidden = false;
+  nav.append(bouton("Tous les modèles", () => vueModeles(m.id)), html("span", null, " › "), html("b", null, m.nom));
+}
+
+function versHash(h) {
+  const cible = h ? `#${h}` : location.pathname;
+  if ((h && location.hash !== `#${h}`) || (!h && location.hash)) history.replaceState(null, "", cible);
 }
 
 function dessinerListe() {
@@ -151,9 +295,8 @@ function dessinerListe() {
     const li = html("li", "cren");
     li.id = `liste-${m.id}`;
     li.append(html("h2", null, m.nom));
-    const [cls, mot] = ETATS[m.etat] || ETATS.branche;
     const meta = html("div", "meta sous");
-    meta.append(html("span", `pastille ${cls}`, mot), html("span", null, ` · ${m.cadence}`));
+    meta.append(pastille(m.etat), html("span", null, ` · ${m.cadence}`));
     li.append(meta, html("p", null, m.resume));
     const entrees = DATA.liens.filter((l) => l.vers === m.id && !l.discret);
     const sorties = DATA.liens.filter((l) => l.de === m.id);
@@ -162,6 +305,14 @@ function dessinerListe() {
     }
     if (sorties.length) {
       const p = html("p", "flux"); p.append(html("b", null, "Donne à : "), sorties.map((l) => `${PAR_ID[l.vers].nom} (${l.quoi})`).join(" ; ")); li.append(p);
+    }
+    if (m.interieur) {
+      const d = html("details");
+      d.append(html("summary", null, "Les étapes du modèle"));
+      for (const n of m.interieur.noeuds) {
+        const p = html("p", "flux"); p.append(html("b", null, `${n.nom}. `), n.resume); d.append(p);
+      }
+      li.append(d);
     }
     ol.append(li);
   }
@@ -175,21 +326,24 @@ function vue(liste) {
   $("vue-liste").setAttribute("aria-pressed", String(liste));
 }
 
+function depuisHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!$("liste").hidden) {
+    $(`liste-${h.replace(/^dans-/, "")}`)?.scrollIntoView();
+    return;
+  }
+  if (h.startsWith("dans-") && PAR_ID[h.slice(5)]?.interieur) entrer(h.slice(5));
+  else vueModeles(PAR_ID[h] ? h : null);
+}
+
 async function demarrer() {
   DATA = await (await fetch("/doc/modeles.json")).json();
   PAR_ID = Object.fromEntries(DATA.modeles.map((m) => [m.id, m]));
-  dessinerGraphe();
   dessinerListe();
-  $("vue-graphe").addEventListener("click", () => vue(false));
+  $("vue-graphe").addEventListener("click", () => { vue(false); depuisHash(); });
   $("vue-liste").addEventListener("click", () => vue(true));
   // Écran étroit : la liste se lit mieux qu'un graphe réduit.
   vue(window.matchMedia("(max-width: 760px)").matches);
-  const depuisHash = () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (!PAR_ID[id]) return;
-    if (!$("liste").hidden) $(`liste-${id}`)?.scrollIntoView();
-    else choisir(id, false);
-  };
   window.addEventListener("hashchange", depuisHash);
   depuisHash();
 }
