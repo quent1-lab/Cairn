@@ -557,3 +557,13 @@ simulation dorment à découvert ou sous les arbres, jamais dans un abri, sans s
 litière, sans feu, sans se réveiller pour bouger. L'ancien modèle ne les y poussait pas, puisque
 sa jauge restait sous 0,63. Aucune source chiffrée n'existe pour un dormeur nu sans feu entre
 0 et 15 °C (deux recherches).
+
+## Décision de l'utilisateur (2026-11-18, après-midi)
+- Ordre : **(b) les conduites nocturnes sans technique**, puis **(a) FRD-feu**. Le cerveau réagit
+  au froid de sa peau : dormir à l'abri ou dans la hutte, se serrer contre les autres (borné par la
+  géométrie), se réveiller pour bouger. L'abri suit les bornes physiques.
+- Ajout de l'utilisateur : la lutte contre le froid doit aussi pouvoir venir de **nouvelles
+  techniques**, « comme nous ». Les vêtements de peau (FRD-b), mais aussi la litière, le
+  coupe-vent et l'abri construit, le feu entretenu la nuit. Elles se découvrent sous la pression
+  du froid, comme le feu aujourd'hui, et chacune entre dans le bilan comme un terme physique
+  (isolation, vent, rayonnement), jamais comme un bonus en degrés.
