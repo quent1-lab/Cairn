@@ -898,3 +898,26 @@ les huit ombres, personne ne passe en hutte ni en s'abritant, parce que personne
 (2) Les nouveau-nés n'ont ni portage ni domaine de validité. (3) C5 compte toute l'année ; un découpage
 par saison reste à faire. (4) Le soleil du jour ne change rien aux passages (tous la nuit) : il n'a pas été
 vérifié qu'il ramène le noyau au-dessus de 35 °C dans la journée.
+
+## Débat (2026-11-18, soir, contre-lecture des ombres complètes)
+1. *Le dormeur de l'ombre ne se réveille jamais : peut-être que la longueur du sommeil fixe le seuil.*
+   **Vérifié, réfuté** sur `out/frdc/` : au premier passage, sommeil en cours médian **2-3 h** (p90 ≤ 6 h),
+   plus longue suite médiane 9 h. Mais cela dit autre chose : passer sous 32 °C après 2-3 h de sommeil,
+   c'est que le noyau était déjà bas au coucher (point 6).
+2. *Le seuil de décision n'avait pas de branche « non franchi » ; le plafond (~10 °C) commande, et des
+   conduites mesurées aux deux plafonds redonneront deux mondes.* **Retenu.** Les deux branches s'écriront
+   désormais. Recherche d'une épreuve à > 47 W/m² de frisson : études existent (2 h à 5 °C, peu vêtus),
+   non lues.
+3. *Le bout haut n'est peut-être pas un bout ; le sommeil atténue le frisson.* **Retenu, et c'est le plus
+   important** : le pic éveillé atteint ~4,9 × le repos (Eyolfson 2001), mais **en sommeil léger le
+   frisson n'est qu'occasionnel** à 21 °C chez des hommes presque nus (Haskell 1981). Pour un **dormeur**,
+   le plafond pourrait être sous 0,8 ; la défense physiologique du dormeur serait alors le **réveil**, et
+   le frisson viendrait à l'éveil. Le modèle frissonne autant endormi qu'éveillé (choix de FRD-a, faute de
+   source à l'époque).
+4. *La pluie réchauffe le dormeur (N = 1 sans mouillure), et l'air ne dépend pas du ciel.* **Retenu** :
+   heures de pluie relevées au passage (banc `2cf5ca1`) ; pas de source pour une peau nue mouillée.
+5. *C5 mêle des ombres mortes et des nouveau-nés.* **Retenu** : les ombres s'arrêtent sous 24 °C, C5 se
+   relit sur le noyau > 35 °C, adultes, par trimestre (banc `2cf5ca1`).
+6. *Le soleil du jour n'est pas vérifié ; le passage peut venir de plusieurs nuits.* **Retenu** : noyau
+   maximal des 24 h d'avant et heures depuis le dernier ≥ 35 °C, relevés au passage (banc `2cf5ca1`).
+**Axe retenu** : n4 (se réveiller par le froid) avant n2 (choisir son lieu) ; il découle du point 3.

@@ -286,3 +286,19 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   Wu et al. 2022, https://pmc.ncbi.nlm.nih.gov/articles/PMC9489993/, lu) · tailles OMS médianes : garçons
   49,9 / 67,6 / 75,7 / 87,8 cm à 0 / 6 / 12 / 24 mois (filles 49,1 / 65,7 / 74,0 / 86,4), de seconde main ;
   au-delà de 2 ans **non lues** (PDF compressés).
+
+## Frisson maximal, sommeil, pluie (sous-agent `sourceur`, 2026-11-18, soir ; tout de seconde main)
+- **Pic de frisson** : ~4,9 × le repos, 41,7 % du VO₂max (15 sujets ; Eyolfson et al. 2001, Eur J Appl
+  Physiol) · https://pubmed.ncbi.nlm.nih.gov/11394237/ (résumé). Le frisson multiplie le métabolisme par
+  2 à 5 selon l'intensité (https://www.nap.edu/read/5197/chapter/12). Tenable sur des heures : non trouvé
+  ici (voir § « Froid : frisson tenu » : 1,8 × sur 24 h, Haman).
+- **Sommeil** : Haskell et al. 1981 (J Appl Physiol 51:948), 6 hommes presque nus, 21-37 °C : frisson
+  **à l'éveil** à 21 et 24 °C, **seulement occasionnel en sommeil de stades 1 et 2** à 21 °C ; la
+  consommation d'O₂ monte en sommeil hors de 29 °C · https://pubmed.ncbi.nlm.nih.gov/6165549/ (identité de
+  l'étude non vérifiée). 21 °C est la condition qui trouble le plus le sommeil (EEG Clin Neurophysiol 1981).
+  Température de peau au réveil, fréquence des réveils : non trouvé.
+- **Mouillé** : 12 adultes en uniforme mouillé, 5 °C, 60 min immobiles : rectale non baissée, doigts
+  −20 à −23 °C (Seeley et al. 2024, APNM 49:1763) ; vêtements mouillés en radeau ~172-183 W/m² contre ~125
+  secs (thèse MUN, non lue). Peau nue sous la pluie : non trouvé.
+- Épreuves de 2 h à 5 °C sur sujets peu vêtus : existent (Springer BF01742075, DTIC ADP012430, JCI 101810)
+  mais **non lues**.
