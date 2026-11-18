@@ -721,3 +721,33 @@ bornes géométriques, pas des mesures ; à elles deux elles font varier le noya
 c'est une borne basse de l'abri. (4) Le soleil ignore les nuages (Kasten non confirmé) et la posture couchée.
 (5) Le contact garde la capacité thermique de toute la peau ; à vérifier si la peau sous contact devait
 être un nœud à part.
+
+## Débat (2026-11-18, soir, contre-lecture de FRD-n0)
+1. *23-27 °C de noyau en 8 h à +5 °C au plafond bas, c'est la vitesse d'une immersion ; les dormeurs de
+   Hammel 1959 tiennent 0-5 °C. Ce n'est pas « le plafond incertain », c'est peut-être l'assemblage qui
+   est réfuté. Seule une validation de l'ensemble (rejouer Hammel et Scholander 1958 dans la fonction
+   pure) peut trancher le plafond.* **Retenu, décisif** : à faire avant les ombres (question à l'utilisateur).
+2. *Le contact est retranché de toute la peau rayonnante, vue du ciel fixe : la peau posée au sol est
+   prise en partie sur la face qui voit le ciel ; « le sol protège » est peut-être ce biais.* **Retenu,
+   corrigé** (`sky_view` rapporté à tout le corps, renormalisé par 1 − contact) : le biais disparaît. Sur
+   sol humide, contact 0,25, à découvert à +5 °C : 36,11-36,33 °C contre 36,31-36,48 sans sol (plafond 1,5),
+   21,6-24,5 contre 23,1-26,8 (plafond 0,8). Le sol coûte, il ne protège plus.
+3. *Les parois à l'air ne sont pas une borne basse : une paroi mince sous ciel clair passe sous l'air
+   (givre du double-toit) ; sans occupant c'est une borne haute.* **Retenu** : la docstring de
+   `sheltered` dit « borne » sans sens ; un nœud de paroi (ciel, air, corps) est à faire, comparé à la
+   tente de l'Oregon.
+4. *Un seul `ground_c` pour la surface qui rayonne, le sol qui conduit et les parois.* **Retenu, séparé**
+   (`soil_c` pour le contact ; témoin identique). Les valeurs du sol profond restent à sourcer.
+5. *Pas de retournement : un dormeur change de posture et retrouve un sol froid.* **Retenu**, à sourcer
+   (fréquence des changements de posture), avec un nœud « peau comprimée ». Pas avant la validation (1).
+6. *Les bornes géométriques déplacent le noyau de 3,7 °C, et la posture fixe confisque se recroqueviller
+   et se serrer, les conduites les moins chères.* **Retenu** : une entrée « part exposée » selon la
+   posture, prévue avant les conduites en ombre.
+7. *Soleil : l'albédo 0,6 et la vue 1 gonflent P4 ; surtout, sans nuages, chaque nuit est claire et
+   chaque jour ensoleillé au maximum.* **Retenu** : sourcer la part de nuits claires par climat ; les
+   ombres tournent à N = 0 et à la valeur climatologique.
+8. *Le test rouge prouve le câblage, pas la grandeur.* **Retenu en partie** : la grandeur (écart de perte
+   24,6-38,8 W/m²) est écrite ici ; l'ériger en test après l'avoir vue serait régler le test sur le résultat.
+   Elle le deviendra quand une mesure de dormeur (point 1) la confrontera.
+**Axe retenu** : avant de tenir sept entrées aux deux bouts (128 combinaisons), un balayage un facteur à la
+fois sur le noyau à 8 h, puis ne garder aux deux bouts que les entrées décisives.
