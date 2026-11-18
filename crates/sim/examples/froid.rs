@@ -47,8 +47,12 @@ fn label(k: usize) -> String {
 }
 
 /// Premier passage sous 32 °C : (jour, heure du jour, air, activité, abri, plus longue
-/// suite de sommeil jusque-là, suite de sommeil en cours).
-type Passage = (u64, u64, f64, Activity, &'static str, u32, u32);
+/// suite de sommeil jusque-là, suite de sommeil en cours, noyau maximal des 24 h
+/// d'avant, heures depuis le dernier noyau ≥ 35 °C, heures de pluie des 24 h d'avant).
+type Passage = (u64, u64, f64, Activity, &'static str, u32, u32, f64, u32, u32);
+
+/// Sous ce noyau, Gagge n'a plus de sens : l'ombre est morte, on cesse de la suivre.
+const SHADOW_DEATH_C: f64 = 24.0;
 
 /// L'ombre d'un humain : huit corps, leur noyau minimal, leurs heures sous
 /// 35 et 32 °C ; et, aux mêmes heures, l'ancien froid (max, heures transies).
@@ -59,6 +63,11 @@ struct Shadow {
     h35: [u32; N],
     h32: [u32; N],
     first: [Option<Passage>; N],
+    dead: [bool; N],
+    /// Noyau des 24 dernières heures (anneau) et heures depuis le dernier ≥ 35 °C.
+    last24: [[f64; 24]; N],
+    since35: [u32; N],
+    rain24: [bool; 24],
     old_max: f32,
     old_numb: u32,
     sleep_run: u32,
@@ -110,8 +119,8 @@ fn main() {
         born.insert(id.0, d.born_tick);
     }
     let mut shadows: BTreeMap<u64, Shadow> = BTreeMap::new();
-    // Heures par (enfant, ombre, dort, ancienne jauge, sensation).
-    let mut sensation: BTreeMap<(bool, usize, bool, u8, u8), u64> = BTreeMap::new();
+    // Heures par (enfant, ombre, dort, trimestre, ancienne jauge, sensation), noyau > 35 °C seulement.
+    let mut sensation: BTreeMap<(bool, usize, bool, u8, u8, u8), u64> = BTreeMap::new();
     let total = years * 360;
     for day in 1..=total {
         let (mut adult_h, mut gate_h, mut numb_h, mut shelter_h) = (0u64, 0u64, 0u64, 0u64);
@@ -177,7 +186,7 @@ fn main() {
                 // kcal/h → W : × 1,163.
                 let activity_w_m2 = f64::from(energy::activity_factor(behavior.activity) * body.bmr_day) / 24.0 * 1.163 / area;
                 let walk_ms = if behavior.activity == Activity::Walking { 4.0 / 3.6 } else { 0.0 };
-                let sh = shadows.entry(id.0).or_insert_with(|| Shadow { min: [f64::MAX; N], age0: age, ..Shadow::default() });
+                let sh = shadows.entry(id.0).or_insert_with(|| Shadow { min: [f64::MAX; N], last24: [[36.8; 24]; N], age0: age, ..Shadow::default() });
                 sh.mass = mass;
                 sh.hours += 1;
                 sh.forest_h += u32::from(forest && !roofed);
@@ -190,8 +199,14 @@ fn main() {
                     sh.sleep_run = 0;
                 }
                 let child = sh.age0 < 12.0;
+                let slot = (tick % 24) as usize;
+                sh.rain24[slot] = rain;
+                let season = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
                 let old_bin = if phys.cold < INSIGHT_MAX_COLD { 0u8 } else if phys.cold < 1.0 { 1 } else { 2 };
                 for k in 0..N {
+                    if sh.dead[k] {
+                        continue;
+                    }
                     let (cap, cloud0, effusivity) = params(k);
                     let cloud = if rain { 1.0 } else { cloud0 };
                     let mut around = Surroundings {
@@ -209,16 +224,23 @@ fn main() {
                     let e = Exposure { air_c: air, wind_ms: 0.1, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0, around };
                     sh.th[k].hour(&e, Frame { mass_kg: mass, area_m2: area }, cap);
                     let core = sh.th[k].core;
+                    let before24 = sh.last24[k].iter().copied().fold(f64::MIN, f64::max);
+                    sh.last24[k][slot] = core;
+                    sh.since35[k] = if core >= 35.0 { 0 } else { sh.since35[k] + 1 };
+                    sh.dead[k] = core < SHADOW_DEATH_C;
                     sh.min[k] = sh.min[k].min(core);
                     sh.h35[k] += u32::from(core < 35.0);
                     sh.h32[k] += u32::from(core < 32.0);
                     if core < 32.0 && sh.first[k].is_none() {
                         let day = (tick / TICKS_PER_DAY).saturating_sub(start_day);
-                        sh.first[k] = Some((day, tick % TICKS_PER_DAY, air, behavior.activity, shelter_kind, sh.sleep_max, sh.sleep_run));
+                        let rain24 = sh.rain24.iter().filter(|&&r| r).count() as u32;
+                        sh.first[k] = Some((day, tick % TICKS_PER_DAY, air, behavior.activity, shelter_kind, sh.sleep_max, sh.sleep_run, before24, sh.since35[k], rain24));
                     }
                     let tsens = sh.th[k].sensation(&e);
                     let t_bin = if tsens >= -1.0 { 0u8 } else if tsens >= -2.0 { 1 } else if tsens >= -3.0 { 2 } else { 3 };
-                    *sensation.entry((child, k, sleeping, old_bin, t_bin)).or_insert(0u64) += 1;
+                    if core > 35.0 {
+                        *sensation.entry((child, k, sleeping, season, old_bin, t_bin)).or_insert(0u64) += 1;
+                    }
                 }
             }
             prev.clear();
@@ -259,20 +281,20 @@ fn main() {
         writeln!(ombre, "{id},{:.1},{},{:.1},{},{},{:.2},{},{}", sh.age0, u8::from(sh.age0 < 12.0), sh.mass, sh.hours, sh.forest_h, sh.old_max, sh.old_numb, vals.join(",")).unwrap();
     }
     let mut first = std::fs::File::create(format!("{prefix}.passages.csv")).expect("passages");
-    writeln!(first, "id,enfant,ombre,jour,heure,air,activite,abri,sommeil_max_avant,sommeil_en_cours").unwrap();
+    writeln!(first, "id,enfant,ombre,jour,heure,air,activite,abri,sommeil_max_avant,sommeil_en_cours,noyau_max_24h,heures_depuis_35,pluie_24h").unwrap();
     for (id, sh) in &shadows {
         for (k, f) in sh.first.iter().enumerate() {
-            if let Some((d, h, air, act, kind, smax, srun)) = f {
-                writeln!(first, "{id},{},{},{d},{h},{air:.1},{act:?},{kind},{smax},{srun}", u8::from(sh.age0 < 12.0), label(k)).unwrap();
+            if let Some((d, h, air, act, kind, smax, srun, max24, since35, rain24)) = f {
+                writeln!(first, "{id},{},{},{d},{h},{air:.1},{act:?},{kind},{smax},{srun},{max24:.2},{since35},{rain24}", u8::from(sh.age0 < 12.0), label(k)).unwrap();
             }
         }
     }
     let mut sens = std::fs::File::create(format!("{prefix}.sensation.csv")).expect("sensation");
-    writeln!(sens, "enfant,ombre,dort,ancienne_jauge,tsens,heures").unwrap();
+    writeln!(sens, "enfant,ombre,dort,trimestre,ancienne_jauge,tsens,heures").unwrap();
     const OLD: [&str; 3] = ["sous_porte", "porte_a_1", "transi"];
     const TS: [&str; 4] = ["ge_m1", "m1_m2", "m2_m3", "lt_m3"];
-    for ((child, k, sleeping, ob, tb), h) in &sensation {
-        writeln!(sens, "{},{},{},{},{},{h}", u8::from(*child), label(*k), u8::from(*sleeping), OLD[*ob as usize], TS[*tb as usize]).unwrap();
+    for ((child, k, sleeping, season, ob, tb), h) in &sensation {
+        writeln!(sens, "{},{},{},{season},{},{},{h}", u8::from(*child), label(*k), u8::from(*sleeping), OLD[*ob as usize], TS[*tb as usize]).unwrap();
     }
     let mut techs = std::fs::File::create(format!("{prefix}.techs.csv")).expect("techs");
     writeln!(techs, "jour,evenement,tech").unwrap();
