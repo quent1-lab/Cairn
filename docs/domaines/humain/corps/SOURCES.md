@@ -281,3 +281,8 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   19,7 kg 3,982 (18,6 ; 3,614) ; 10-11 ans 33,3 kg 5,218 (34,7 ; 4,841) · http://www.fao.org/4/y5686e/y5686e06.htm
   · refroidissement de l'enfant, thermogenèse sans frisson du nourrisson : **non trouvé**.
 - **Sol selon l'humidité** (Campbell, Johansen) : formes seulement, **aucun paramètre**.
+- **Surface sans la taille** : Costeff 1966 (Arch Dis Child 41:681), BSA = (4·m + 7)/(90 + m), m en kg,
+  1,5 à 100 kg ; r = 0,998, RMSE 0,021 m² contre la moyenne de neuf formules (666 enfants de 1 à 14 ans,
+  Wu et al. 2022, https://pmc.ncbi.nlm.nih.gov/articles/PMC9489993/, lu) · tailles OMS médianes : garçons
+  49,9 / 67,6 / 75,7 / 87,8 cm à 0 / 6 / 12 / 24 mois (filles 49,1 / 65,7 / 74,0 / 86,4), de seconde main ;
+  au-delà de 2 ans **non lues** (PDF compressés).

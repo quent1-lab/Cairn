@@ -173,6 +173,12 @@ pub fn clear_sky_solar_w_m2(elevation_deg: f64, absorptivity: f64, ground_albedo
     e * absorptivity / 0.95
 }
 
+/// Surface corporelle (m²) selon la seule masse : Costeff (1966),
+/// (4·m + 7)/(90 + m), valable de 1,5 à 100 kg.
+pub fn body_area_m2(mass_kg: f64) -> f64 {
+    (4.0 * mass_kg + 7.0) / (90.0 + mass_kg)
+}
+
 /// Le corps de l'heure : masse (kg) et surface (m²).
 #[derive(Debug, Clone, Copy)]
 pub struct Frame {
@@ -197,6 +203,26 @@ fn p_sat_kpa(t: f64) -> f64 {
 }
 
 impl Thermal {
+    /// Sensation thermique de Gagge (TSENS : −3 froid, 0 neutre, +3 chaud), lue
+    /// sur la température moyenne du corps (Gagge, Fobelets & Berglund 1986 ;
+    /// pythermalcomfort). `activity_w_m2` : la production hors frisson.
+    pub fn sensation(&self, e: &Exposure) -> f64 {
+        let alpha = 0.0417737 + 0.7451833 / (self.skin_flow + 0.585417);
+        let t_body = alpha * self.skin + (1.0 - alpha) * self.core;
+        let rm = e.activity_w_m2;
+        let tbm_l = 0.194 / MET_W_M2 * rm + 36.301;
+        let tbm_h = 0.347 / MET_W_M2 * rm + 36.669;
+        let v = e.wind_ms.max(e.walk_ms).max(0.1);
+        let w_max = 0.38 * v.powf(-0.29);
+        if t_body < tbm_l {
+            0.4685 * (t_body - tbm_l)
+        } else if t_body < tbm_h {
+            w_max * 4.7 * (t_body - tbm_l) / (tbm_h - tbm_l)
+        } else {
+            w_max * 4.7 + 0.4685 * (t_body - tbm_h)
+        }
+    }
+
     /// Une heure, en soixante pas d'une minute. `shiver_max_rmr` : le plafond
     /// du frisson (en multiples de 1 met) — un paramètre pour tester les deux bouts.
     pub fn hour(&mut self, e: &Exposure, body: Frame, shiver_max_rmr: f64) -> HourBalance {
@@ -699,6 +725,27 @@ mod tests {
                 let ((ca, sa), (cb, sb)) = (run(a, air), run(b, air));
                 println!("  {label:24} noyau {ca:.2} / {cb:.2} (écart {:.2}) · frisson {sa:.0} / {sb:.0}", (ca - cb).abs());
             }
+        }
+    }
+
+    #[test]
+    fn la_sensation_est_neutre_a_la_neutralite_et_froide_la_nuit_claire() {
+        // TSENS de Gagge : proche de 0 après 4 h nu au repos à 29 °C ; « froid »
+        // (< −2) après 4 h de sommeil nu à +5 °C sous ciel clair.
+        let mut t = Thermal::default();
+        for _ in 0..4 {
+            t.hour(&rest(29.0), BODY, 1.15);
+        }
+        let s = t.sensation(&rest(29.0));
+        assert!(s.abs() < 1.0, "TSENS à 29 °C : {s:.2}");
+        for cap in ENDS {
+            let e = open_night(5.0, clear_sky_emissivity_swinbank, 0.6);
+            let mut t = Thermal::default();
+            for _ in 0..4 {
+                t.hour(&e, BODY, cap);
+            }
+            let s = t.sensation(&e);
+            assert!(s < -2.0, "TSENS à +5 °C, ciel clair : {s:.2} (plafond {cap})");
         }
     }
 }
