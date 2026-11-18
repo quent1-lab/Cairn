@@ -1146,3 +1146,7 @@ peau sort de ±4 °C à −46,7 (19,0 contre 25,1). **En marche soutenue sous 1-
 meilleur des deux.** Il reste sans validation le corps nu au repos ou en marche lente, le régime de Cairn :
 Adolph & Molnar 1946 (presque nus dehors) est la référence citée ; son téléchargement chez l'éditeur a été
 refusé par la session (accès payant).
+
+## Décision de l'utilisateur (2026-11-18, nuit)
+**On adopte le modèle à couches** (`layers.rs`), validé habillé (Horvath 1946 et 1947), le corps nu au repos restant
+sans validation. Suite : refaire les ombres avec lui.
