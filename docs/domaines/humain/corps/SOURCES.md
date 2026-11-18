@@ -328,3 +328,15 @@ https://doi.org/10.1172/JCI101753 · 45 jeunes soldats (20,5 ans, 67,6 kg, 1,79 
 - **Peau moyenne** (5 points) à 3 h : −17,8 : 27,2 ; −23,3 : 26,0 ; −28,9 : 25,5 ; −34,4 : 27,0 ; −40 : 24,5 °C.
   Orteils sous 0 °C à −23 °C et en dessous.
 - La rectale continue de baisser après le retour à 22 °C.
+
+## Hommes marchant au grand froid (Horvath & Golden 1947, J Clin Invest 26:311 ; lu en entier)
+https://doi.org/10.1172/JCI101810 · 5 sujets (19-21 ans, 53-74 kg, 1,53-1,83 m²), tapis à 3,0 mph (1,34 m/s) et 3,3 %
+de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,4 met), +10 % au froid ; pas de frisson.
+- **Combinaison légère** (herringbone twill + short + chaussettes + chaussures, **1 à 2 clo**), rectale avant → après
+  (Δ), peau moyenne avant → après : −3,3 °C : 37,2 → 37,9 (+0,7), 32,8 → 31,0 ; −16,1 : 37,6 → 38,1 (+0,5), 33,6 → 29,2 ;
+  −27,2 : 37,5 → 38,1 (+0,6), 34,0 → 25,9 ; −37,2 : 37,6 → 37,9 (+0,3), 34,0 → 24,0 ; −46,7 : 37,6 → 37,8 (+0,2),
+  33,2 → 25,1. Témoin à 24 °C : +0,6.
+- Tenue arctique (4-5 clo) : rectale +0,4 à +1,0 dans tous les froids ; marches de 3 h à −20,4 et −37,2 : rectale
+  +0,1 °C/h, équilibre atteint.
+- Une marche « nu sauf chaussettes et chaussures » à −20,4 °C : citée, chiffres non donnés.
+- Piste : Adolph & Molnar 1946 (Am J Physiol 146:507), hommes **presque nus** dehors, 299 Cal/m²/h à 3-4 °C.

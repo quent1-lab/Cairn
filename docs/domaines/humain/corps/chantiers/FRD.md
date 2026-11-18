@@ -1133,3 +1133,16 @@ la chute rectale et le métabolisme ; la peau des couches est trop chaude de 3-4
 du frisson ne mord pas sous 4 clo. **Habillés, les deux modèles s'accordent ; nus, ils divergent** (Gagge : la
 marche réchauffe et le noyau saute ; couches : la marche et le repos nus à −1 °C refroidissent de 3-4 °C/h). Sans
 mesure sur des corps nus, rien ne départage les deux dans le régime qui compte pour Cairn.
+
+**Validation en marche, prédiction écrite avant** (Horvath & Golden 1947, `../SOURCES.md`) : 1 h à 1,34 m/s,
+256 W/m² de production, 1,5 clo (0,23 m²·K/W, milieu de 1-2), corps 64 kg et 1,71 m², à −16,1, −27,2 et −46,7 °C.
+Le modèle tient si la rectale **monte** (Δ ≥ 0, mesuré +0,2 à +0,6) et si la peau moyenne finit à ±4 °C de la
+mesure (29,2 / 25,9 / 25,1), aux deux plafonds. Le Gagge et les couches passent la même épreuve.
+**Mesuré** (`layers::tests::horvath_marche`), aux deux plafonds (le frisson ne joue pas) — rectale Δ, peau moyenne
+après 1 h, à −16,1 / −27,2 / −46,7 °C : **couches** +1,09 / +0,83 / +0,12 °C, peau 28,5 / 25,7 / 22,1 ; **Gagge**
++0,44 / +0,42 / +0,31, peau 30,0 / 27,0 / 19,0 ; **mesuré** +0,5 / +0,6 / +0,2, peau 29,2 / 25,9 / 25,1. Les couches
+tiennent les deux critères partout (la rectale monte un peu trop au moins froid) ; le Gagge tient la rectale mais sa
+peau sort de ±4 °C à −46,7 (19,0 contre 25,1). **En marche soutenue sous 1-2 clo, le modèle à couches est le
+meilleur des deux.** Il reste sans validation le corps nu au repos ou en marche lente, le régime de Cairn :
+Adolph & Molnar 1946 (presque nus dehors) est la référence citée ; son téléchargement chez l'éditeur a été
+refusé par la session (accès payant).

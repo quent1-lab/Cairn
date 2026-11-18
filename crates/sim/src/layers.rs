@@ -682,4 +682,26 @@ mod tests {
             }
         }
     }
+
+    /// Horvath & Golden 1947 (FRD.md) : `cargo test --release -p cairn-sim --lib layers::tests::horvath_marche -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn horvath_marche() {
+        let body = Frame { mass_kg: 64.0, area_m2: 1.71 };
+        let basal = 0.8 * MET_W_M2 * 1.71;
+        for air in [-16.1, -27.2, -46.7] {
+            for cap in ENDS {
+                let e = Exposure { activity_w_m2: 256.0, walk_ms: 1.34, extra_insulation: 1.5 * 0.155, ..rest(air) };
+                let mut t = Layers::neutral(body, basal);
+                let r0 = t.rectal();
+                let b = t.hour(&e, body, basal, cap);
+                let mut g = crate::thermal::Thermal::default();
+                let gb = g.hour(&e, body, cap);
+                println!(
+                    "air {air} plafond {cap} · couches : rectale {:+.2}, peau {:.1}, frisson {:.0} · Gagge : noyau {:+.2}, peau {:.1}, frisson {:.0}",
+                    t.rectal() - r0, t.mean_skin(), b.shiver_w_m2, g.core - crate::thermal::CORE_NEUTRAL_C, g.skin, gb.shiver_w_m2
+                );
+            }
+        }
+    }
 }
