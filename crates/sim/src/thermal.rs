@@ -68,6 +68,9 @@ pub struct Exposure {
     pub radiant_w_m2: f64,
     /// Ce que le corps voit et touche : ciel, sol, parois, soleil (FRD-n0).
     pub around: Surroundings,
+    /// Part du frisson gardée (1 éveillé ; en dormant, le frisson n'est
+    /// qu'occasionnel en sommeil léger, Haskell 1981 : non chiffré, 0 à 1).
+    pub shiver_scale: f64,
 }
 
 /// Les surfaces avec lesquelles la peau échange, hors l'air (FRD-n0 ; sources
@@ -295,7 +298,7 @@ impl Thermal {
             let shiver = if self.core < SHIVER_OFF_CORE_C {
                 0.0
             } else {
-                (19.4 * cold_skin * cold_core).min(shiver_max_rmr * MET_W_M2)
+                (19.4 * cold_skin * cold_core).min(shiver_max_rmr * MET_W_M2) * e.shiver_scale
             };
             m = e.activity_w_m2 + shiver;
             out.shiver_w_m2 += shiver / 60.0;
@@ -325,6 +328,7 @@ mod tests {
             extra_insulation: 0.0,
             radiant_w_m2: 0.0,
             around: Surroundings::air(air_c),
+            shiver_scale: 1.0,
         }
     }
 
@@ -437,6 +441,15 @@ mod tests {
             let (hs, ha) = (hours_to(asleep, 30.0, cap, 48), hours_to(awake, 30.0, cap, 48));
             assert!(hs.is_some_and(|s| ha.is_none_or(|a| s < a)), "dormir nu à −10 °C refroidit plus vite ({hs:?} contre {ha:?})");
         }
+    }
+
+    #[test]
+    fn sans_frisson_le_dormeur_refroidit_plus_vite() {
+        // n4 : le frisson en dormant à 0 (bout bas) contre plein.
+        let asleep = Exposure { activity_w_m2: BMR, ..rest(0.0) };
+        let none = Exposure { shiver_scale: 0.0, ..asleep };
+        let (full, zero) = (hours_to(asleep, 34.0, 1.15, 24), hours_to(none, 34.0, 1.15, 24));
+        assert!(zero.is_some_and(|z| full.is_none_or(|f| z < f)), "{zero:?} contre {full:?}");
     }
 
     #[test]
