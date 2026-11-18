@@ -194,3 +194,17 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   « single-blanket sleeping bag ». L'étude de 24 h à 7,5 °C est Haman et al. 2016, J Appl Physiol
   120:640 (« 12- and 24-h cold-survival simulation ») : hommes non acclimatés, sous-alimentés ;
   noyau −0,8 °C, peau −6,1 °C, production ×1,3-1,5 (résumés) ; **tenue non trouvée**.
+
+## Sommeil, dormeur au froid, regroupement (sous-agent `sourceur`, 2026-11-18, pour FRD-o)
+- Hadza (Samson et al. 2017, Am J Phys Anthropol ; 33 adultes, actigraphie, 393 jours ;
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC5524507, lu en entier) : sommeil 6,25 ± 0,72 h ;
+  éveil après endormissement 2,4 h en moyenne ; efficacité 68,9 % (de seconde main).
+- Hadza (Samson et al. 2017, Proc R Soc B) : tous endormis en même temps 18 min au total en
+  20 jours ; médiane de 8 personnes éveillées la nuit · de seconde main.
+- Hadza, San, Tsimane (Yetish et al. 2015, Curr Biol ; 94 adultes) : sommeil 5,7-7,1 h ;
+  endormissement 3,3 h après le coucher du soleil ; Tsimane +56 min l'hiver · de seconde main.
+- Dormeur au froid : Tsuzuki et al. 2018 (Buildings 8:76 ; 12 hommes **avec literie**, 3/10/17 °C) :
+  la rectale baisse plus vite à 3 °C, aucune valeur lue. Dormeur nu sans feu à 0-15 °C : **rien de chiffré**.
+- Litière (herbe, feuilles) et regroupement humain : **rien de chiffré**. Animaux : manchots
+  empereurs 74 % de surface protégée en groupe ; petits mammifères 29-39 % (modèle géométrique)
+  · de seconde main.
