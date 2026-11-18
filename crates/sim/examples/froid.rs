@@ -8,14 +8,42 @@
 //!
 //! `cargo run --release -p cairn-sim --example froid -- [seed] [tempere|froid] [jour] [années] [anomalie] [feu 0|1] [préfixe]`
 //!
-//! Sorties : `<préfixe>.jours.csv`, `<préfixe>.morts.csv`, `<préfixe>.techs.csv`.
+//! Sorties : `<préfixe>.jours.csv`, `<préfixe>.morts.csv`, `<préfixe>.techs.csv`,
+//! `<préfixe>.ombre.csv`.
+//!
+//! **Mode ombre** (FRD-o) : le bilan de chaleur `thermal` avance, pour chaque
+//! adulte, sur ce qu'il vit heure par heure (air, activité, marche, abri,
+//! vent), sans rien rendre à la simulation. Quatre états : plafond du frisson
+//! {0,8 ; 1,5} × RMR, vent {calme ; 3 m/s dehors les jours non calmes} ;
+//! l'abri (s'abriter, forêt, hutte du clan) ramène le vent à l'air calme.
 
 use std::collections::BTreeMap;
 use std::io::Write;
 
 use cairn_core::{SimTime, TICKS_PER_DAY, TICKS_PER_YEAR};
 use cairn_sim::tech::TechEventKind;
-use cairn_sim::{Activity, AgentId, Behavior, Physiology, Wound, scenario};
+use cairn_sim::social::ClanMembership;
+use cairn_sim::structures::StructureKind;
+use cairn_sim::thermal::{Exposure, Frame, Thermal};
+use cairn_sim::{Activity, AgentId, Behavior, Physiology, Position, Wound, energy, scenario, structures, weather};
+
+/// Les états d'ombre : (plafond du frisson × RMR, vent dehors en m/s).
+const SHADOWS: [(f64, f64); 4] = [(0.8, 0.1), (0.8, 3.0), (1.5, 0.1), (1.5, 3.0)];
+
+/// L'ombre d'un adulte : quatre corps, leur noyau minimal, leurs heures sous
+/// 35 et 32 °C ; et, aux mêmes heures, l'ancien froid (max, heures transies).
+#[derive(Default)]
+struct Shadow {
+    th: [Thermal; 4],
+    min: [f64; 4],
+    h35: [u32; 4],
+    h32: [u32; 4],
+    old_max: f32,
+    old_numb: u32,
+    hours: u32,
+    mass: f64,
+    age: f64,
+}
 
 /// La porte de l'idée sur le froid (`tech.rs`, `INSIGHT_MAX_COLD`, privée) :
 /// recopiée ici pour l'observer, à garder égale.
@@ -57,6 +85,7 @@ fn main() {
     for (_, (id, d)) in sim.agents.query::<(&AgentId, &cairn_sim::Demographics)>().iter() {
         born.insert(id.0, d.born_tick);
     }
+    let mut shadows: BTreeMap<u64, Shadow> = BTreeMap::new();
     let total = years * 360;
     for day in 1..=total {
         let (mut adult_h, mut gate_h, mut numb_h, mut shelter_h) = (0u64, 0u64, 0u64, 0u64);
@@ -81,6 +110,56 @@ fn main() {
                 born.insert(b.child.0, b.tick as i64);
             }
             seen_births = sim.births.len();
+            // — Mode ombre —
+            let abs_day = tick / TICKS_PER_DAY;
+            let calm_day = weather::wind_offset(sim.world.seed(), abs_day).1;
+            let huts: Vec<(f64, f64, cairn_sim::social::ClanId)> = sim
+                .structures
+                .iter()
+                .filter(|s| s.kind == StructureKind::Hut)
+                .map(|s| (s.pos.0, s.pos.1, s.clan))
+                .collect();
+            for (_, (id, pos, behavior, demo, phys, membership)) in sim
+                .agents
+                .query::<(&AgentId, &Position, &Behavior, &cairn_sim::Demographics, &Physiology, &ClanMembership)>()
+                .iter()
+            {
+                if !demo.is_adult(tick) {
+                    continue;
+                }
+                let (x, y) = pos.tile();
+                let tile = sim.world.tile(x, y);
+                let air = sim.climate.instant(&tile, x, y, SimTime { tick });
+                let forest = matches!(
+                    tile.biome,
+                    cairn_worldgen::Biome::TemperateForest | cairn_worldgen::Biome::TropicalForest | cairn_worldgen::Biome::Taiga
+                );
+                let sheltered = behavior.activity == Activity::Sheltering
+                    || forest
+                    || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
+                let age = demo.age_years(tick);
+                let body = energy::Body::of(age, demo.sex);
+                let mass = f64::from(body.mass_kg);
+                let area = 1.8 * (mass / 70.0).powf(2.0 / 3.0);
+                // kcal/h → W : × 1,163.
+                let activity_w_m2 = f64::from(energy::activity_factor(behavior.activity) * body.bmr_day) / 24.0 * 1.163 / area;
+                let walk_ms = if behavior.activity == Activity::Walking { 4.0 / 3.6 } else { 0.0 };
+                let sh = shadows.entry(id.0).or_insert_with(|| Shadow { min: [f64::MAX; 4], ..Shadow::default() });
+                sh.mass = mass;
+                sh.age = age;
+                sh.hours += 1;
+                sh.old_max = sh.old_max.max(phys.cold);
+                sh.old_numb += u32::from(phys.cold >= 1.0);
+                for (k, &(cap, wind)) in SHADOWS.iter().enumerate() {
+                    let wind_ms = if sheltered || calm_day { 0.1 } else { wind };
+                    let e = Exposure { air_c: air, wind_ms, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0 };
+                    sh.th[k].hour(&e, Frame { mass_kg: mass, area_m2: area }, cap);
+                    let core = sh.th[k].core;
+                    sh.min[k] = sh.min[k].min(core);
+                    sh.h35[k] += u32::from(core < 35.0);
+                    sh.h32[k] += u32::from(core < 32.0);
+                }
+            }
             prev.clear();
             for (_, (id, phys, behavior, demo, wound)) in sim
                 .agents
@@ -110,6 +189,13 @@ fn main() {
             println!("# éteinte au jour {day}");
             break;
         }
+    }
+    let mut ombre = std::fs::File::create(format!("{prefix}.ombre.csv")).expect("ombre");
+    writeln!(ombre, "id,age,masse,heures,ancien_froid_max,ancien_transis_h,min_08_calme,min_08_vent,min_15_calme,min_15_vent,h35_08_calme,h35_08_vent,h35_15_calme,h35_15_vent,h32_08_calme,h32_08_vent,h32_15_calme,h32_15_vent").unwrap();
+    for (id, sh) in &shadows {
+        let f = |a: &[f64; 4]| a.iter().map(|v| format!("{v:.2}")).collect::<Vec<_>>().join(",");
+        let g = |a: &[u32; 4]| a.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",");
+        writeln!(ombre, "{id},{:.1},{:.1},{},{:.2},{},{},{},{}", sh.age, sh.mass, sh.hours, sh.old_max, sh.old_numb, f(&sh.min), g(&sh.h35), g(&sh.h32)).unwrap();
     }
     let mut techs = std::fs::File::create(format!("{prefix}.techs.csv")).expect("techs");
     writeln!(techs, "jour,evenement,tech").unwrap();

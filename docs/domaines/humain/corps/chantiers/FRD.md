@@ -389,3 +389,46 @@ l'adoucir (règle 10).
 8. *Manqués : la nuit d'hiver dure 14-16 h, pas 8 ; le corps d'enfant ; le frisson ne dépend
    pas des réserves (glycogène épuisé vers 20 h, un corps affamé frissonne moins).* **Retenu** :
    le mode ombre couvre la durée réelle ; l'enfant et le lien aux réserves sont à faire avant le branchement.
+
+## Décision de l'utilisateur (2026-11-18, matin)
+Ordre validé : **mode ombre** d'abord, puis l'abri en **bornes physiques** (b élargi : vent ramené au
+plus à l'air calme, parois à la température de l'air, regroupement borné par la géométrie), puis la
+loi du frisson contre les métabolismes mesurés, puis le corps d'enfant et le lien frisson-réserves.
+
+## Mode ombre (FRD-o) — conception et prédictions (écrites avant le banc)
+**Instrument** (`froid.rs`, observation seule) : chaque heure, pour chaque adulte, `thermal::Thermal`
+avance sur ce que l'humain vit vraiment dans la simulation, sans rien lui rendre :
+- air au point de l'humain (`Climate::instant`) ; rayonnement à la température de l'air ;
+- activité : `energy::activity_factor` × son BMR (Schofield), en W/m² (thermogenèse du froid exclue,
+  puisque c'est le frisson qui la remplace) ; marche à 4 km/h, soit 1,11 m/s de vent relatif ;
+- surface : 1,8 m² × (masse/70)^(2/3). **Choix non sourcé** (mise à l'échelle géométrique).
+  Les adultes du modèle pèsent 43-51 kg, soit 1,39 à 1,55 m² ;
+- **le vent n'a pas de vitesse dans le monde** (VEN donne une direction et le calme). Deux bouts :
+  « calme » (0,1 m/s partout) et « 3 m/s » dehors les jours non calmes (choix d'ordre de grandeur,
+  pas une source) ;
+- abri en borne (b) : s'abriter, être en forêt ou à portée d'une hutte du clan ramène le vent à
+  0,1 m/s ;
+- plafond du frisson aux deux bouts : 0,8 et 1,5 × RMR.
+
+Quatre états d'ombre par adulte : {0,8 ; 1,5} × {calme ; 3 m/s}. Relevés par adulte et par hiver :
+le noyau minimal, les heures sous 35 °C et sous 32 °C, et la jauge `cold` de l'ancien modèle aux
+mêmes heures.
+
+**Régime** : `main` (ANO × 0), départ j135, 1 an (un hiver), 4 seeds × 2 scènes, Pi.
+
+**Prédictions**
+- O1. Scène froide, bout dur (0,8 ; 3 m/s) : sur ≥ 3 seeds sur 4, plus de 50 % des adultes passent
+  au moins une fois sous 32 °C pendant l'hiver. *Réfuté si* < 20 %.
+- O2. L'écart entre les bouts est grand : la médiane du noyau minimal au bout doux (1,5 ; calme)
+  dépasse celle du bout dur d'au moins 2 °C, dans les deux scènes.
+- O3. Tempéré : seeds 42 et 1337 (aucune nuit sous 0 °C) n'ont aucun adulte sous 32 °C, même au bout
+  dur. Seeds 7 et 2024 (89-117 nuits de gel) en ont plus de 10 % au bout dur.
+- O4. L'ancien modèle compte 0 heure transie (Q2) là où l'ombre descend sous 35 °C : les deux
+  compteurs divergent (règle 5).
+
+**Seuils de décision**
+- Si, au **bout doux**, plus de 50 % des adultes de la scène froide passent sous 32 °C, la nouvelle
+  physique éteint la scène froide sans feu quel que soit le paramètre incertain. FRD-feu passe alors
+  avant tout branchement, faute de quoi la scène froide ne mesure plus rien.
+- Si, au **bout dur**, le tempéré 42 ou 1337 passe sous 32 °C, le modèle est suspect (trop dur sans
+  aucun gel) : on relit la physique avant d'aller plus loin.
