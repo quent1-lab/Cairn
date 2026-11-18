@@ -1033,3 +1033,25 @@ réveil à −2. Même milieu dur, même régime que `out/frdw/`.
 - **Seuil de décision** : (a) si R3 garde le tempéré sous 10 % au plafond 1,5 mais pas à 0,8 : le plafond
   reste la charnière, n2 et n3 ensuite ; (b) si même R3 ne garde pas le tempéré au plafond 1,5 : n2 et n3
   urgents ; (c) si R3 le garde aux deux plafonds : n4 suffit en tempéré, et la scène froide demande le feu.
+
+## n4, deuxième passage — mesuré, et ce qu'il révèle (`6af08aa`, Pi, 20 h 40-21 h 05 ; `out/frdw2/`)
+Les trois règles de rendormissement et la mémoire du sol **ne changent rien** à l'air au passage : les
+chiffres sont identiques à `out/frdw/` au dixième près (tempéré 7 et 2024, plafond 1,5, fd 1 : −0,8 et
+−0,6 °C ; scène froide 100 % partout ; fd 0,5 : +3,6 à +5,4 °C, 95-100 %). Seules changent les heures
+éveillées (2,1-5,5 h par nuit). R1, R2, R3 réfutées ; R4 tenue ; R5 réfutée (fd 0,5 contre 1 : 4-6 °C).
+
+**Trace d'un humain, heure par heure** (`FROID_TRACE`, tempéré 7, id 0, ombre 1,5_fd1_n36, j184-187 ;
+`out/frdt/t.log`) : le noyau de l'ombre **saute de 2 à 4 °C en une heure** selon l'activité de la
+simulation. Debout au repos à −2 °C : 36,7 → 34,8 ; couché ensuite : → 32,0 ; en marchant l'heure
+d'après : 32,4 → 36,7. La peau moyenne est à 9-12 °C toute la nuit.
+
+**Le défaut est dans le modèle, pas dans les conduites** : dans le Gagge à deux compartiments, la part de
+masse rangée dans la « peau » vaut α = 0,04 + 0,745/(débit + 0,585). Vasoconstrictée (débit ~0,5), α ≈ 0,73 :
+le « noyau » ne pèse plus que ~27 % du corps (12-13 kg pour un adulte du modèle), et un écart de 16 W/m²
+entre production et pertes le déplace de ~2 °C/h ; la « coque » de 73 % du corps est à 10 °C. Or le noyau
+réel ne bouge pas ainsi : le réchauffement passif d'une hypothermie légère va de **0,5 à 2 °C/h** (sourcé),
+et la marche fait ici **+4,3 °C/h**. Ce modèle de confort est hors de son domaine dans le grand froid nu :
+ses « passages sous 32 °C » mesurent la labilité de son noyau, pas une hypothermie. **Tous les seuils d'air
+au passage de FRD-o, des ombres complètes et de n4 en dépendent** ; les comparaisons relatives (le ciel, le
+sol, le plafond déplacent le passage) restent qualitatives. (Par ailleurs, le changement de α d'une minute à
+l'autre redistribue la masse sans redistribuer la chaleur : à vérifier.)
