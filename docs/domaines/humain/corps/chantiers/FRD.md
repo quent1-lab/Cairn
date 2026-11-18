@@ -433,7 +433,7 @@ mêmes heures.
 - Si, au **bout dur**, le tempéré 42 ou 1337 passe sous 32 °C, le modèle est suspect (trop dur sans
   aucun gel) : on relit la physique avant d'aller plus loin.
 
-## Mode ombre — mesuré (`bf64181`, Pi, 2026-11-18, 14 h 12-15 h 30, heure de Paris ; `out/frdo/`)
+## Mode ombre — mesuré (`bf64181`, Pi, 2026-11-18, 14 h 12-14 h 30, heure de Paris ; `out/frdo/`)
 Régime : `main` (ANO × 0), j135, 1 an, 4 seeds × 2 scènes. Adultes suivis plus de 200 jours
 (n = 58-60 en froid, 39-40 en tempéré). Par cellule : médiane du noyau minimal de l'ombre, et part
 des adultes passés sous 32 °C.
@@ -523,3 +523,37 @@ jusque-là (`<préfixe>.passages.csv`).
   nuits sous −5 °C), aux deux plafonds.
 - F4. La plus longue suite de sommeil avant le passage a une médiane ≥ 10 h : de longues nuits
   d'hiver sans réveil (débat, point 8).
+
+## Premier passage sous 32 °C — mesuré (`870765e`, Pi, 2026-11-18, 14 h 35-15 h, heure de Paris ; `out/frdo2/`)
+Ombres en air calme (le vent ne change rien, voir le débat, point 3). Par scène et seed : nombre
+d'adultes passés, jour médian depuis j135 et étendue, air médian au passage, abri au passage.
+
+| scène, seed | plafond 0,8 | plafond 1,5 |
+|---|---|---|
+| froid 42 | 59 ; j103 [0-116] ; +5,6 °C ; découvert 38, forêt 21 | 59 ; j159 [141-170] ; −4,6 °C ; découvert 42, forêt 17 |
+| froid 7 | 59 ; j96 [0-109] ; +6,0 ; découvert 55, forêt 4 | 59 ; j157 [145-173] ; −4,6 ; découvert 58, forêt 1 |
+| froid 1337 | 60 ; j117 [104-125] ; +6,0 ; forêt 60 | 60 ; j165 [156-175] ; −4,5 ; forêt 60 |
+| froid 2024 | 60 ; j1 [0-115] ; +4,2 ; forêt 58, découvert 2 | 59 ; j152 [140-167] ; −4,3 ; découvert 28, forêt 31 |
+| tempéré 42 | 40 ; j196 [177-213] ; +6,0 ; forêt 40 | aucun |
+| tempéré 7 | 39 ; j135 [126-148] ; +6,3 ; découvert 39 | 7 ; j219 [199-232] ; −2,9 ; découvert 7 |
+| tempéré 1337 | 39 ; j194 [175-204] ; +6,2 ; forêt 39 | aucun |
+| tempéré 2024 | 40 ; j148 [134-163] ; +6,2 ; découvert 35, forêt 5 | aucun |
+
+- **F1 tenue** : 100 % des premiers passages ont lieu **en dormant**, entre 4 h et 7 h du matin.
+- **F2 tenue** : à découvert ou en forêt, **jamais** en hutte ni en s'abritant. Le défaut d'abri de
+  l'ombre n'est donc pas en cause, puisque personne ne dort dans un abri.
+- **F3 tenue au plafond 0,8** (100 % avant j150), **réfutée au plafond 1,5** (0 à 34 %, passages
+  vers j152-165).
+- **F4 réfutée** : la plus longue suite de sommeil a une médiane de 9 h (5 h en froid 2024 au
+  plafond 0,8), pas ≥ 10 h. Au passage, l'humain dort depuis 3-4 h. Ce n'est pas la longueur des
+  nuits qui fait le passage (les Hadza dorment 6,25 h sur une nuit plus longue, avec 2,4 h
+  d'éveil ; SOURCES).
+
+**Lecture.** L'incertitude se résume à une seule grandeur : **l'air dans lequel un dormeur nu, à
+découvert, passe sous 32 °C avant le matin**. Elle vaut ~+5-6 °C au plafond bas et ~−4,5 °C au
+plafond haut ; c'est toute l'étendue de la loi du frisson. Dans les deux cas, ce qui manque au
+modèle n'est pas un chiffre de physiologie mais des **conduites nocturnes** : les humains de la
+simulation dorment à découvert ou sous les arbres, jamais dans un abri, sans se serrer, sans
+litière, sans feu, sans se réveiller pour bouger. L'ancien modèle ne les y poussait pas, puisque
+sa jauge restait sous 0,63. Aucune source chiffrée n'existe pour un dormeur nu sans feu entre
+0 et 15 °C (deux recherches).
