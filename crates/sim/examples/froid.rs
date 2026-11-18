@@ -40,6 +40,11 @@ struct Shadow {
     h32: [u32; 4],
     old_max: f32,
     old_numb: u32,
+    /// Premier passage sous 32 °C : (jour, heure du jour, air, activité, abri, plus longue
+    /// suite de sommeil jusque-là, suite de sommeil en cours).
+    first: [Option<(u64, u64, f64, Activity, &'static str, u32, u32)>; 4],
+    sleep_run: u32,
+    sleep_max: u32,
     hours: u32,
     mass: f64,
     age: f64,
@@ -134,9 +139,17 @@ fn main() {
                     tile.biome,
                     cairn_worldgen::Biome::TemperateForest | cairn_worldgen::Biome::TropicalForest | cairn_worldgen::Biome::Taiga
                 );
-                let sheltered = behavior.activity == Activity::Sheltering
-                    || forest
-                    || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
+                let in_hut = structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
+                let shelter_kind = if behavior.activity == Activity::Sheltering {
+                    "abri"
+                } else if in_hut {
+                    "hutte"
+                } else if forest {
+                    "foret"
+                } else {
+                    "decouvert"
+                };
+                let sheltered = shelter_kind != "decouvert";
                 let age = demo.age_years(tick);
                 let body = energy::Body::of(age, demo.sex);
                 let mass = f64::from(body.mass_kg);
@@ -150,6 +163,12 @@ fn main() {
                 sh.hours += 1;
                 sh.old_max = sh.old_max.max(phys.cold);
                 sh.old_numb += u32::from(phys.cold >= 1.0);
+                if behavior.activity == Activity::Sleeping {
+                    sh.sleep_run += 1;
+                    sh.sleep_max = sh.sleep_max.max(sh.sleep_run);
+                } else {
+                    sh.sleep_run = 0;
+                }
                 for (k, &(cap, wind)) in SHADOWS.iter().enumerate() {
                     let wind_ms = if sheltered || calm_day { 0.1 } else { wind };
                     let e = Exposure { air_c: air, wind_ms, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0 };
@@ -158,6 +177,10 @@ fn main() {
                     sh.min[k] = sh.min[k].min(core);
                     sh.h35[k] += u32::from(core < 35.0);
                     sh.h32[k] += u32::from(core < 32.0);
+                    if core < 32.0 && sh.first[k].is_none() {
+                        let day = (tick / TICKS_PER_DAY).saturating_sub(start_day);
+                        sh.first[k] = Some((day, tick % TICKS_PER_DAY, air, behavior.activity, shelter_kind, sh.sleep_max, sh.sleep_run));
+                    }
                 }
             }
             prev.clear();
@@ -192,6 +215,16 @@ fn main() {
     }
     let mut ombre = std::fs::File::create(format!("{prefix}.ombre.csv")).expect("ombre");
     writeln!(ombre, "id,age,masse,heures,ancien_froid_max,ancien_transis_h,min_08_calme,min_08_vent,min_15_calme,min_15_vent,h35_08_calme,h35_08_vent,h35_15_calme,h35_15_vent,h32_08_calme,h32_08_vent,h32_15_calme,h32_15_vent").unwrap();
+    let mut first = std::fs::File::create(format!("{prefix}.passages.csv")).expect("passages");
+    writeln!(first, "id,ombre,jour,heure,air,activite,abri,sommeil_max_avant,sommeil_en_cours").unwrap();
+    for (id, sh) in &shadows {
+        for (k, f) in sh.first.iter().enumerate() {
+            if let Some((d, h, air, act, kind, smax, srun)) = f {
+                let (cap, wind) = SHADOWS[k];
+                writeln!(first, "{id},{cap}_{wind},{d},{h},{air:.1},{act:?},{kind},{smax},{srun}").unwrap();
+            }
+        }
+    }
     for (id, sh) in &shadows {
         let f = |a: &[f64; 4]| a.iter().map(|v| format!("{v:.2}")).collect::<Vec<_>>().join(",");
         let g = |a: &[u32; 4]| a.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",");

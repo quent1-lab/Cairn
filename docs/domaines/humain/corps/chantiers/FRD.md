@@ -474,3 +474,52 @@ descend jusqu'à l'air. Ce qui compte, c'est la part d'adultes passés sous 32 �
 
    La loi du frisson de Gagge reste aussi à juger contre les métabolismes mesurés (débat, point 1).
    Les Pitjandjara, eux, tenaient des nuits à 0-5 °C avec le feu.
+
+## Débat (2026-11-18, après-midi, contre-lecture du mode ombre)
+1. *Les deux seuils se contredisent : si le modèle est suspect (seuil 2), le seuil 1 repose sur lui.*
+   **Retenu.** La conclusion du seuil 1 (« FRD-feu avant tout branchement ») est **gelée** jusqu'à la
+   relecture de la physique.
+2. *« Quel que soit le paramètre incertain » est faux : seuls le plafond du frisson et le vent ont
+   varié ; l'isolation des tissus, la posture, le sol, l'abri sans parois, le soleil sont fixes.*
+   **Retenu** : la phrase devient « sur les deux paramètres variés ».
+3. *Le « bout dur » du tempéré 42 est sans vent : la forêt compte comme abri, donc calme et vent
+   donnent les mêmes chiffres (aussi en froid 1337). Tout l'écart vient du plafond (noyau minimal
+   ~23 °C à 0,8 contre ~36 °C à 1,5).* **Retenu** : le seuil 2 se lit « tempéré sans gel, air calme,
+   plafond 0,8 ». C'est une question sur la loi et le plafond du frisson, pas sur toute la physique.
+4. *L'ombre reste piégée sous 31 °C (plus de frisson, ni soleil ni réveil), ce qui gonfle `h32` et
+   le noyau minimal.* **Retenu** : seul le **premier passage** compte (la part d'adultes reste juste).
+   Le noyau minimal et les heures sous 32 °C de mon tableau ne valent rien sous 31 °C.
+5. *L'ombre vit le comportement de l'ancien modèle (jauge ≤ 0,63 : ni abri, ni mouvement, ni réveil).*
+   **Retenu** : « 100 % » mesure la nouvelle physique sous l'ancien comportement, pas un humain
+   branché. Seul le branchement peut trancher ce point.
+6. *L'abri de l'ombre n'est que de l'air calme, sans parois ni air intérieur ; le sol froid manque.*
+   **Retenu** : relever, au premier passage, s'il a lieu en hutte, en forêt, en train de s'abriter ou à découvert.
+7. *« La physique est plausible » est déduit (calcul à la main), sans référence de terrain d'un
+   dormeur nu à 0-5 °C sans feu.* **Retenu** : sourceur.
+8. *La durée de la nuit : si l'agent dort tant qu'il fait noir (14 h en hiver), il refroidit plus
+   longtemps qu'une nuit réelle entrecoupée de réveils.* **Retenu** : relever la plus longue suite de
+   sommeil avant le premier passage ; la durée de sommeil des chasseurs-cueilleurs est à sourcer.
+9. *Le plafond est en multiples de 58,2 W/m² (1 met), pas du RMR propre d'un corps de 43-51 kg
+   (~40 W/m²) : à 0,8, c'est 1,2 × son RMR, donc le bout dur est plus généreux qu'annoncé.* **Noté** :
+   c'est un choix d'unité, celle de Haman (sujets de ~75 kg). Le rapporter au RMR propre durcirait
+   encore le bout bas. À trancher avec la loi du frisson.
+
+**Conclusion révisée du mode ombre.** Sur les deux paramètres variés, et sous l'ancien
+comportement, la nouvelle physique fait passer tous les adultes de la scène froide sous 32 °C. Au
+plafond bas, en air calme, elle y fait passer aussi ceux du tempéré sans gel. Avant toute décision,
+on mesure le **premier passage** (quand, où, en faisant quoi, après combien d'heures de sommeil),
+et on cherche une référence d'un dormeur nu sans feu.
+
+## Premier passage sous 32 °C — prédictions (écrites avant le banc ; même régime que le mode ombre)
+L'instrument relève, par adulte et par ombre, le jour et l'heure du premier passage, l'air,
+l'activité, l'abri (s'abriter, hutte, forêt, à découvert) et la plus longue suite de sommeil
+jusque-là (`<préfixe>.passages.csv`).
+- F1. En tempéré, plafond 0,8, air calme : ≥ 80 % des premiers passages ont lieu **en dormant**,
+  la nuit. *Réfuté si* < 50 % : le refroidissement ne viendrait pas d'abord du sommeil.
+- F2. Au premier passage, l'abri est « forêt » ou « à découvert » dans la majorité des cas, et
+  « hutte » ou « s'abriter » dans moins de 20 %. *Si* hutte et s'abriter dépassent 50 %, c'est le
+  défaut d'abri de l'ombre (air calme sans parois) qui est en cause (débat, point 6).
+- F3. Scène froide : ≥ 75 % des premiers passages ont lieu avant le jour 150 (automne, premières
+  nuits sous −5 °C), aux deux plafonds.
+- F4. La plus longue suite de sommeil avant le passage a une médiane ≥ 10 h : de longues nuits
+  d'hiver sans réveil (débat, point 8).
