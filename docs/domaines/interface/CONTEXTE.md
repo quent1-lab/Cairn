@@ -20,6 +20,14 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   techniques, dernier fait, courbe d'un point par jour) et `/api/bancs` (fichiers d'état de
   la Pi relus par `ssh` si `CAIRN_BANCS` est posé, relayés en chaînes). `site/accueil.js`
   les affiche.
+- `crates/client/site/doc/` (DOC-1, 2026-11-18) : `modeles.json` (13 modèles : résumé,
+  cadence, état branché/ombre/garé, fichiers et fonctions du code, position ; 33 liens « ce
+  qui passe »), lu dans `docs/CODE.md` §1-2 et le code ; `doc.js` dessine le graphe (SVG,
+  disposition fixe en grille, liens de sens contraire écartés), la fiche du modèle choisi,
+  la vue liste (par défaut sous 760 px), le lien direct `/doc/#<modèle>`. Garde-fou :
+  `crates/client/tests/doc_modeles.rs` casse si un fichier ou une fonction cités
+  disparaissent, si un lien vise un modèle inconnu, ou si un module de `crates/sim/src`
+  n'est rattaché à aucun modèle (vérifié : il casse sur une fonction renommée).
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
   fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
   d'état HTTP, aucune persistance.
@@ -92,3 +100,7 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   d'avant, celui d'après, et les suites logiques (neige → froid → feu…), à cadrer le moment
   venu. **Mise en ligne** : en local pour l'instant ; plus tard sur un autre serveur de
   l'utilisateur, qui a un nom de domaine.
+- 2026-11-18 (nuit, en autonomie) : revue d'entrée de DOC-1 tenue seule, choix à faire
+  relire : disposition fixe en grille plutôt qu'un placement automatique (lisible, sans
+  dépendance) ; source = un fichier de modèles **avec un test anti-dérive** plutôt qu'une
+  lecture de `CODE.md` (trop libre pour en tirer un graphe) ; textes au style de rédaction.

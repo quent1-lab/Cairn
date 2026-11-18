@@ -14,6 +14,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body { background: var(--fond); color: var(--texte); font: 15px/1.5 var(--corps); min-height: 100vh;
   display: flex; flex-direction: column; }
@@ -77,3 +78,54 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
 .seg { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 8px; }
 .seg i { display: block; background: var(--bordure); border-radius: 1px; }
 .seg i.on { background: var(--encours); } .seg.fini i.on { background: var(--fini); }
+
+/* Documentation : le graphe des modèles */
+.doc { max-width: 1480px; }
+.large .bandeau nav { max-width: 1480px; }
+.doc-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
+.doc-tete h1 { font-size: 26px; }
+.doc-tete p { margin: 6px 0 0; max-width: 70ch; font-size: 14px; }
+.bascule { display: inline-flex; background: var(--surface); padding: 3px; gap: 3px; }
+.bascule button { font: 500 13px var(--corps); color: var(--texte-doux); background: none; border: 0; padding: 5px 12px; cursor: pointer; }
+.bascule button[aria-pressed="true"] { background: var(--surface-2); color: var(--texte); }
+.doc-corps { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .doc-corps { grid-template-columns: 1fr; } }
+.graphe { margin: 0; background: var(--surface); padding: 8px; min-width: 0; }
+.graphe svg { display: block; width: 100%; height: auto; }
+.fiche { background: var(--surface); padding: 16px; display: grid; gap: 12px; position: sticky; top: 12px; }
+.fiche h2 { font-size: 20px; }
+.fiche h3 { font: 600 13px var(--titre); color: var(--texte-doux); }
+.fiche p { margin: 0; font-size: 14px; }
+.fiche ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.fiche li button { font: 600 13px var(--corps); color: var(--eau); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.fiche li span { color: var(--texte-doux); }
+.fiche code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--texte-doux); word-break: break-all; }
+.fiche .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; color: var(--texte-doux); }
+.pastille.branche { color: var(--fini); } .pastille.ombre { color: var(--ombre-etat); } .pastille.gare { color: var(--texte-doux); }
+.entrer { opacity: .55; cursor: not-allowed; }
+
+/* Nœuds et flèches (SVG) */
+.noeud { cursor: pointer; }
+.noeud .boite { fill: var(--surface-2); stroke: var(--bordure); stroke-width: 1.5; }
+.noeud text { fill: var(--texte); font: 600 17px var(--titre); text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.noeud:hover .boite, .noeud:focus-visible .boite { stroke: var(--texte-doux); }
+.noeud:focus { outline: none; }
+.noeud.choisi .boite { stroke: var(--accent); stroke-width: 2.5; }
+.noeud.voisin .boite { stroke: var(--eau); }
+.graphe.actif .noeud:not(.choisi):not(.voisin) { opacity: .5; }
+.lien path { fill: none; stroke: var(--texte-doux); stroke-opacity: .45; stroke-width: 1.4; }
+.lien.discret path { stroke-dasharray: 4 4; stroke-opacity: .25; }
+.etiquette { display: none; fill: var(--texte); font: 500 15px var(--corps); dominant-baseline: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; pointer-events: none; }
+.etiquette.vu { display: block; }
+.graphe.actif .lien path { stroke-opacity: .1; }
+.graphe.actif .lien.entre path { stroke: var(--eau); stroke-opacity: 1; stroke-width: 2; }
+.graphe.actif .lien.sort path { stroke: var(--accent); stroke-opacity: 1; stroke-width: 2; }
+.fleche-base { fill: var(--texte-doux); } .fleche-entre { fill: var(--eau); } .fleche-sort { fill: var(--accent); }
+
+/* Vue liste (téléphone, ou au choix) */
+.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.liste > li { background: var(--surface); padding: 14px; display: grid; gap: 8px; }
+.liste h2 { font-size: 18px; }
+.liste p { margin: 0; font-size: 14px; }
+.liste .flux { font-size: 13px; color: var(--texte-doux); }
+.liste .flux b { color: var(--texte); font-weight: 600; }

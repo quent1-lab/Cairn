@@ -7,7 +7,7 @@
   <link rel="preload" href="/fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="large">
   <header class="bandeau">
     <nav>
       <a class="marque" href="/"><span class="ico" data-ico="cairn"></span>Cairn</a>
@@ -15,12 +15,28 @@
       <a href="/doc/" aria-current="page">Documentation</a>
     </nav>
   </header>
-  <main>
-    <h1>Comment le monde fonctionne</h1>
-    <section class="carte cren">
-      <p class="vide">Le graphe des modèles, de leurs liens et de ce qui les fait tourner s'affichera ici.</p>
-    </section>
+  <main class="doc">
+    <div class="doc-tete">
+      <div>
+        <h1>Comment le monde fonctionne</h1>
+        <p class="sous">Treize modèles font tourner Cairn. Chaque flèche dit ce qu'un modèle donne à un autre. Cliquer un modèle pour lire ce qu'il fait.</p>
+      </div>
+      <div class="bascule cren" role="group" aria-label="Affichage">
+        <button type="button" id="vue-graphe" aria-pressed="true">Graphe</button>
+        <button type="button" id="vue-liste" aria-pressed="false">Liste</button>
+      </div>
+    </div>
+    <div class="doc-corps">
+      <figure class="graphe cren" id="graphe">
+        <svg id="svg" viewBox="0 30 1350 640" role="img" aria-label="Graphe des modèles de la simulation et de leurs liens"></svg>
+      </figure>
+      <ol class="liste" id="liste" hidden></ol>
+      <aside class="fiche cren" id="fiche" aria-live="polite">
+        <p class="vide">Choisir un modèle dans le graphe. Ses liens s'allument : ce qu'il reçoit, ce qu'il donne.</p>
+      </aside>
+    </div>
   </main>
   <script src="/icones.js"></script>
+  <script src="/doc/doc.js"></script>
 </body>
 </html>

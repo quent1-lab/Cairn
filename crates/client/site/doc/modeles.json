@@ -1,0 +1,171 @@
+{
+  "lu": "docs/CODE.md §1-2 et le code de crates/sim, branche main, 2026-11-18",
+  "modeles": [
+    {
+      "id": "terrain",
+      "nom": "Le terrain",
+      "resume": "Le monde de base est une fonction de la graine et des coordonnées, calculée à la demande et jamais modifiée. On en tire l'altitude, la température moyenne, le vent dominant, l'humidité portée par ce vent (avec l'ombre des montagnes), le biome, la roche et ses gisements de silex, d'argile, de cuivre ou d'étain. L'eau douce vient de sources ponctuelles, rares en pays sec. Les tuiles font 2 m de côté ; ce qui change sur une tuile est gardé à part, le reste se recalcule.",
+      "cadence": "à la demande",
+      "etat": "branche",
+      "fichiers": ["crates/worldgen/src/lib.rs", "crates/sim/src/world.rs", "crates/sim/src/chunk.rs", "crates/sim/src/tile.rs"],
+      "fonctions": ["chunk::springs_for"],
+      "x": 120, "y": 90
+    },
+    {
+      "id": "climat",
+      "nom": "Climat et météo",
+      "resume": "Un tick vaut une heure. La température du moment ajoute à la moyenne de la tuile la saison et le cycle du jour, plus ample en air sec. La hauteur du soleil donne la lumière, donc ce qu'un humain voit et le temps qu'il lui reste avant la nuit. Quelques jours par an, une averse ou une sécheresse naît près des humains et change la pousse ; des feux prennent sur la végétation sèche. Le vent du jour tourne autour du vent dominant. Une anomalie de température d'un jour à l'autre est écrite mais éteinte pour l'instant.",
+      "cadence": "chaque heure, et chaque jour pour la météo et les feux",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/climate.rs", "crates/sim/src/weather.rs", "crates/sim/src/fire.rs", "crates/sim/src/anomaly.rs"],
+      "fonctions": ["climate::instant", "climate::sight", "weather::daily", "fire::daily"],
+      "x": 120, "y": 350
+    },
+    {
+      "id": "vegetation",
+      "nom": "La végétation",
+      "resume": "Chaque tuile porte une biomasse qui repousse la nuit vers la capacité de son biome. Ce qu'on peut manger se compte par maille de 2 km : une petite part de la production du biome, qui naît les jours où il fait assez chaud et clair, et se perd en deux mois si personne ne la cueille. Le fourrage des herbivores suit la même logique, sur la même maille.",
+      "cadence": "chaque nuit",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/ecology.rs", "crates/sim/src/gathering.rs"],
+      "fonctions": ["ecology::daily_regrowth"],
+      "x": 400, "y": 90
+    },
+    {
+      "id": "faune",
+      "nom": "La faune",
+      "resume": "Le gibier vit en troupeaux, simulés comme des groupes avec un effectif, des réserves et un calendrier de naissances réglé sur la durée du jour. Un troupeau broute, fuit ce qu'il sent au vent ou voit, laisse des pistes. Les loups vivent en meutes qui ne chassent que le ventre vide, avec une réussite qui dépend de la proie et du nombre. Aurochs et rennes peuvent s'apprivoiser près d'un foyer. La faune n'existe que là où vivent des humains.",
+      "cadence": "chaque heure",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/fauna.rs", "crates/sim/src/field.rs", "crates/sim/src/pastoral.rs"],
+      "fonctions": ["fauna::update_herds", "fauna::update_packs"],
+      "x": 400, "y": 350
+    },
+    {
+      "id": "perception",
+      "nom": "Ce qu'un humain sait",
+      "resume": "Un humain se souvient de 256 sources d'eau au plus et oublie celle qu'il a vue le moins récemment. Il garde les lieux visités, le dernier troupeau aperçu, et ce qu'il a vu sous ses pieds : silex, argile, feu. Deux humains à moins de 120 m se parlent toutes les quatre heures et mettent leurs sources en commun. Chacun tient aussi le compte de ce que lui rapportent la chasse et la cueillette.",
+      "cadence": "chaque heure, échanges toutes les quatre heures",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/memory.rs", "crates/sim/src/exposure.rs", "crates/sim/src/yields.rs"],
+      "fonctions": ["memory::exchange_knowledge"],
+      "x": 680, "y": 90
+    },
+    {
+      "id": "decision",
+      "nom": "Comment un humain choisit",
+      "resume": "Toutes les quatre heures, ou quand sa tâche est finie, un humain note jusqu'à 22 tâches possibles : boire, cueillir, chasser, pister, dormir, s'abriter, rejoindre les siens, bâtir, partir en expédition, razzier… Chaque note vient de courbes posées sur ses besoins, pondérée par la distance à parcourir et ce qu'il a appris des rendements. Le choix n'est pas le maximum : il est tiré au sort, les tâches les mieux notées ayant le plus de chances. C'est ce qui donne des hésitations.",
+      "cadence": "toutes les quatre heures par humain",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/brain.rs", "crates/sim/src/curves.rs"],
+      "fonctions": ["brain::decide"],
+      "x": 960, "y": 90
+    },
+    {
+      "id": "actes",
+      "nom": "Les actes",
+      "resume": "La tâche choisie s'exécute heure par heure. La marche fait jusqu'à 4 km, contourne l'eau par un chemin calculé. Cueillir retire du stock de la maille ; chasser se joue à 2 % par heure à portée, selon l'habileté. Le chasseur mange, partage avec les affamés proches, rapporte le reste au clan. On bâtit huttes, greniers et palissades sur le stock du clan ; on se bat contre une meute, ou contre un clan rival.",
+      "cadence": "chaque heure",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/sim.rs", "crates/sim/src/pathfind.rs", "crates/sim/src/combat.rs", "crates/sim/src/structures.rs"],
+      "fonctions": ["sim::follow_route", "combat::resolve_clashes"],
+      "x": 680, "y": 350
+    },
+    {
+      "id": "corps",
+      "nom": "Le corps",
+      "resume": "La faim suit la dépense réelle du corps : sa masse selon l'âge et le sexe, son métabolisme, l'effort de la tâche, le froid, la fièvre, la grossesse. La graisse fait réserve. La soif monte en un jour, la fatigue en seize heures d'éveil. Les maladies viennent de l'eau bue, des malades proches ou d'une plaie, et ne sont jamais mortelles par décret : c'est l'immunité, la faim et le froid qui décident. À santé nulle, on meurt, avec une cause. Un bilan de chaleur plus fin, corps en couches, tourne à l'essai.",
+      "cadence": "chaque heure",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/agent.rs", "crates/sim/src/energy.rs", "crates/sim/src/disease.rs", "crates/sim/src/thermal.rs", "crates/sim/src/layers.rs"],
+      "fonctions": ["disease::daily"],
+      "x": 960, "y": 350
+    },
+    {
+      "id": "naissance",
+      "nom": "Naître et grandir",
+      "resume": "Une femme de 15 à 45 ans en bonne forme conçoit à 1,2 % par jour si un homme est à moins de 400 m. Neuf mois de grossesse, trois ans d'allaitement sans nouvelle conception, un sevrage progressif. Les traits passent des parents à l'enfant avec un peu de hasard ; les compétences montent par la pratique, jusqu'au plafond que fixent ces traits. On est adulte à 14 ans, et l'âge use selon une loi de Gompertz.",
+      "cadence": "chaque jour",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/demography.rs", "crates/sim/src/skills.rs"],
+      "fonctions": ["demography::daily", "demography::nurse_infants"],
+      "x": 960, "y": 610
+    },
+    {
+      "id": "societe",
+      "nom": "Liens et clans",
+      "resume": "Chaque rencontre renforce un lien, qui s'use sans entretien. Un groupe d'au moins huit, soudé et vivant au même endroit, devient un clan : un foyer, un territoire, un stock commun, un chef. Le clan lève le camp quand son lieu rend moins qu'ailleurs. Entre clans, la tension monte quand le gibier manque autour d'eux ; elle finit en razzias. Un clan qui sait travailler le cuivre envoie chercher l'étain.",
+      "cadence": "chaque jour, rencontres toutes les quatre heures",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/social.rs", "crates/sim/src/camp.rs", "crates/sim/src/commerce.rs"],
+      "fonctions": ["social::daily", "social::encounter", "camp::lift"],
+      "x": 680, "y": 610
+    },
+    {
+      "id": "invention",
+      "nom": "L'invention",
+      "resume": "Une technique n'est jamais débloquée. Un membre d'un clan, au repos, qui a vu ce qu'il faut (du bois et du silex pour le feu, de l'argile pour la poterie) peut la découvrir un jour, avec une chance qui grandit avec sa curiosité, son habileté et la pression que vit son clan : froid, famine, menace ou surpopulation. Elle passe ensuite d'un voisin à l'autre au fil des rencontres, et se perd quand plus personne ne la porte.",
+      "cadence": "chaque jour",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/tech.rs", "crates/sim/src/pressure.rs"],
+      "fonctions": ["tech::insight", "tech::diffuse", "tech::forget", "pressure::measure"],
+      "x": 400, "y": 610
+    },
+    {
+      "id": "foi",
+      "nom": "La foi et le dieu",
+      "resume": "Le joueur est un dieu sans main directe. Il peut lancer la foudre, la pluie, la sécheresse, la fertilité, la maladie, un signe ou une révélation, et chaque geste a son revers : la pluie qui sauve un clan noie la piste du feu d'un autre. La foi naît chez qui en est témoin, se transmet par la parole et s'efface. Ce qu'un clan croit de vous se lit dans la somme de ses fidèles.",
+      "cadence": "à chaque geste, et chaque jour",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/divine.rs", "crates/sim/src/faith.rs", "crates/sim/src/cult.rs"],
+      "fonctions": ["divine::invoke", "faith::daily", "faith::preach"],
+      "x": 120, "y": 610
+    },
+    {
+      "id": "chronique",
+      "nom": "La Chronique",
+      "resume": "Ce qui fait date est noté : un clan qui naît, se scinde ou disparaît, un chef qui tombe, une razzia, une découverte ou un savoir perdu, un feu vu, un troupeau apprivoisé, une expédition, un geste divin. Les naissances et les morts ordinaires n'y entrent pas. Chaque fait est raconté avec des noms de personnes et de peuples tirés de la graine du monde. C'est le récit du monde, et la seule mémoire qu'il garde de lui-même.",
+      "cadence": "à chaque fait",
+      "etat": "branche",
+      "fichiers": ["crates/sim/src/chronicle.rs", "crates/sim/src/names.rs"],
+      "fonctions": ["chronicle::tell"],
+      "x": 1230, "y": 610
+    }
+  ],
+  "liens": [
+    { "de": "terrain", "vers": "climat", "quoi": "latitude, altitude, humidité" },
+    { "de": "terrain", "vers": "vegetation", "quoi": "biome, donc capacité et production" },
+    { "de": "terrain", "vers": "perception", "quoi": "sources d'eau, gisements sous les pieds" },
+    { "de": "terrain", "vers": "actes", "quoi": "l'eau qui arrête la marche" },
+    { "de": "climat", "vers": "vegetation", "quoi": "lumière et chaleur du jour, averses et sécheresses" },
+    { "de": "climat", "vers": "faune", "quoi": "durée du jour, saison, vent" },
+    { "de": "climat", "vers": "corps", "quoi": "température ressentie" },
+    { "de": "climat", "vers": "decision", "quoi": "lumière, heures de jour restantes" },
+    { "de": "vegetation", "vers": "faune", "quoi": "fourrage de la maille" },
+    { "de": "vegetation", "vers": "actes", "quoi": "stock à cueillir" },
+    { "de": "faune", "vers": "actes", "quoi": "gibier à portée" },
+    { "de": "faune", "vers": "perception", "quoi": "pistes, troupeau aperçu" },
+    { "de": "actes", "vers": "faune", "quoi": "prises, peur des humains" },
+    { "de": "actes", "vers": "vegetation", "quoi": "cueillette" },
+    { "de": "perception", "vers": "decision", "quoi": "sources connues, gibier vu, rendements appris" },
+    { "de": "corps", "vers": "decision", "quoi": "faim, soif, fatigue, froid, santé" },
+    { "de": "decision", "vers": "actes", "quoi": "la tâche choisie" },
+    { "de": "actes", "vers": "corps", "quoi": "nourriture, eau, effort, plaies" },
+    { "de": "corps", "vers": "naissance", "quoi": "état du corps, réserves de la mère" },
+    { "de": "naissance", "vers": "societe", "quoi": "enfants, parenté" },
+    { "de": "societe", "vers": "decision", "quoi": "foyer, camp, stock du clan, tensions" },
+    { "de": "actes", "vers": "societe", "quoi": "viande rapportée, rencontres" },
+    { "de": "societe", "vers": "invention", "quoi": "appartenance au clan, pression vécue" },
+    { "de": "perception", "vers": "invention", "quoi": "ce qu'on a vu : silex, argile, feu" },
+    { "de": "invention", "vers": "actes", "quoi": "savoir-faire : conserver, cuire, cultiver" },
+    { "de": "foi", "vers": "climat", "quoi": "pluie, sécheresse, foudre" },
+    { "de": "foi", "vers": "corps", "quoi": "fertilité, maladie" },
+    { "de": "foi", "vers": "invention", "quoi": "révélation" },
+    { "de": "societe", "vers": "foi", "quoi": "croyances transmises en se parlant" },
+    { "de": "societe", "vers": "chronique", "quoi": "clans, chefs, razzias, expéditions", "discret": true },
+    { "de": "invention", "vers": "chronique", "quoi": "découvertes, oublis", "discret": true },
+    { "de": "faune", "vers": "chronique", "quoi": "troupeau apprivoisé", "discret": true },
+    { "de": "climat", "vers": "chronique", "quoi": "feu vu par un clan", "discret": true },
+    { "de": "foi", "vers": "chronique", "quoi": "gestes divins", "discret": true }
+  ]
+}
