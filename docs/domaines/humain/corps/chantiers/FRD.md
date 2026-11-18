@@ -567,3 +567,32 @@ sa jauge restait sous 0,63. Aucune source chiffrée n'existe pour un dormeur nu 
   coupe-vent et l'abri construit, le feu entretenu la nuit. Elles se découvrent sous la pression
   du froid, comme le feu aujourd'hui, et chacune entre dans le bilan comme un terme physique
   (isolation, vent, rayonnement), jamais comme un bonus en degrés.
+
+## FRD-n — les conduites nocturnes : plan (2026-11-18, avant pré-mortem)
+La jauge `cold` [0, 1] est lue par 9 fichiers : `agent`, `brain` (s'abriter, confort), `disease`
+(défenses, poumons), `energy` (thermogenèse), `pressure` (pression de clan, donc l'idée), `scenario`,
+`sim` (réveil, fin de l'abri), `structures`, `tech` (porte de l'idée). Brancher `thermal`, c'est
+changer la grandeur que tous lisent. Étapes, **chacune mesurée seule**, sur une branche `frd-n`
+(`main` reste intact jusqu'à ce que l'ensemble soit mesuré) :
+
+1. **n1 — brancher la physique, comportement inchangé.** `Thermal` devient l'état du corps.
+   - La jauge `cold` est lue sur la **peau** : l'inconfort que ressent l'humain (débat FRD-a,
+     point 7). Il faudra sourcer la sensation selon la peau (échelles ASHRAE).
+   - La santé est lue sur le **noyau** : sous 32 °C, le corps n'agit plus (HT II) ; la mort vient
+     de la physique qui continue, sans seuil de dommage posé.
+   - Le frisson remplace `energy::cold_factor` (en kcal).
+   - L'abri, la forêt et la hutte passent aux bornes physiques (le vent ramené à l'air calme), au
+     lieu des +8, +4, +6 °C.
+   - Mesure : acceptation 1 an, 4 seeds × 2 scènes. C'est le témoin « physique seule ».
+2. **n2 — dormir à l'abri.** Le cerveau choisit son lieu de sommeil selon le froid de sa peau :
+   hutte du clan, couvert, abri. Les options existent déjà (`Shelter`, dormir au camp) ; elles
+   deviennent réponse au froid ressenti.
+3. **n3 — se serrer.** Les dormeurs proches réduisent leur surface exposée, bornée par la géométrie
+   (aucune source humaine ; animaux 29-39 % ; à borner sur des formes, pas à régler).
+4. **n4 — se réveiller pour bouger.** Une peau trop froide réveille (le sommeil réel est entrecoupé
+   de 2,4 h d'éveil chez les Hadza) ; marcher réchauffe.
+5. Ensuite **FRD-feu**, puis les techniques contre le froid (litière, coupe-vent, vêtement de peau),
+   découvertes sous la pression du froid, chacune comme terme physique.
+
+Mesure de chaque étape : acceptation 1 an (4 seeds × 2 scènes), le mode ombre devenu réel
+(premier passage sous 32 °C), et les voisins (pression de froid, date du feu, faim d'hiver, maladie).
