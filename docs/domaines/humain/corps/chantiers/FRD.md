@@ -1150,3 +1150,24 @@ refusé par la session (accès payant).
 ## Décision de l'utilisateur (2026-11-18, nuit)
 **On adopte le modèle à couches** (`layers.rs`), validé habillé (Horvath 1946 et 1947), le corps nu au repos restant
 sans validation. Suite : refaire les ombres avec lui.
+
+## Ombres à couches (FRD-o refait) — conception et prédictions (2026-11-18, nuit, écrites avant le banc)
+**Instrument** (`froid.rs`, observation seule) : chaque humain porte quatre ombres `Layers` (créées à l'équilibre
+neutre de son corps, Costeff, BMR du modèle) ; même exposition que les ombres complètes (posture, ciel, sol,
+soleil, abri, forêt à ciel ouvert, air calme), frisson gardé en dormant. Ombres : plafond {0,8 ; 1,5} × milieu
+{**dur** : N 0, sol humide ; **doux** : N 0,51, sol sec}. Pas de réveil. Grandeur : premier passage de la
+**rectale** sous 32 °C. Coût mesuré : 1,1 ms par heure de corps ici.
+
+**Régime** : `main`, ANO × 0, j135, 1 an, 4 seeds × 2 scènes, Pi ; adultes suivis ≥ 200 jours.
+
+**Prédictions** (comparées aux ombres complètes de Gagge, `out/frdc/`, mêmes milieux)
+- L1. Le modèle à couches refroidit plus vite au repos nu (trace : −3 °C en 8 h à +5 °C sans ciel, contre ~0 pour
+  le Gagge) : au plafond 1,5, milieu dur, l'air au premier passage monte de **+3 à +8 °C** par rapport au Gagge
+  (−1,5 à +2,2) ; tempéré 42 et 1337 (aucun passage au Gagge) : **plus de 50 %** passent.
+- L2. Le plafond pèse moins qu'au Gagge (où il déplaçait le seuil de ~10 °C) : écart d'air au passage entre 0,8 et
+  1,5 **sous 6 °C**, parce que le frisson n'est plus seul à porter le noyau.
+- L3. Des passages ont lieu **éveillé** (repos, cueillette) : au moins 20 % (Gagge : presque tous en dormant).
+- Seuil de décision (deux branches) : si le milieu doux au plafond 1,5 fait passer plus de la moitié des adultes du
+  tempéré 42 et 1337, un humain nu ne tient pas un hiver tempéré sans conduite ni technique : les conduites
+  nocturnes (abri, se serrer) et le feu deviennent la suite, avant tout branchement ; sinon, le branchement de la
+  santé sur la rectale peut se préparer avant les conduites.
