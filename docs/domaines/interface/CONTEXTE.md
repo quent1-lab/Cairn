@@ -69,3 +69,8 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   croquis isométrique fin approuvé. La fiche de modèle de la maquette n'était pas
   compréhensible : refaite en chaîne « lit → calcule → produit » (`maquettes/sty-retenu.html`).
   Valeurs dans `docs/domaines/STYLE.md`.
+- 2026-11-18 : **style validé, STY clos.** La fiche « lit → calcule → produit » n'est **pas**
+  la représentation de la documentation : la documentation est un **graphe navigable** (tous
+  les modèles et leurs flux ; cliquer un modèle y entre graphiquement, sur ses sous-modèles).
+  La fiche convient à un **suivi de chantier**. Téléphone : la maquette n'y est pas dessinée ;
+  bloquer ou n'y servir que la documentation, à trancher (revue de SITE).

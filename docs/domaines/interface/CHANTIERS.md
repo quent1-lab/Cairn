@@ -9,8 +9,8 @@ Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO
 Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque chantier
 s'ouvre par une revue d'entrée avec l'utilisateur.
 
-- ▶ **STY** piste D (fini de A, identité de B), sombre — `docs/domaines/STYLE.md`
-- ○ **SITE** squelette : accueil, monde, documentation
+- ✔ **STY** piste D (fini de A, identité de B), sombre — `docs/domaines/STYLE.md`
+- ▶ **SITE** squelette : accueil, monde, documentation
 - ○ **ACC** `/api/status`, accueil d'un monde, bancs de la Pi
 - ○ **DOC-1** graphe des modèles et de leurs flux
 - ○ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties

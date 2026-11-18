@@ -54,7 +54,7 @@ Règle : deux couleurs à distinguer diffèrent aussi en clarté. Les couleurs d
 ## Composants
 - Bouton principal : fond `--accent`, texte `--accent-texte`, coins crénelés, icône pixel.
 - Pastille d'état : petit carré de la couleur d'état + libellé, fond `--surface-2`.
-- **Fiche de modèle** : titre + domaine + pastille d'état ; une phrase qui dit ce qu'il fait ;
+- **Fiche de suivi** (chantier, pas documentation des modèles) : titre + domaine + pastille d'état ; une phrase qui dit ce qu'il fait ;
   la chaîne « Ce qu'il lit → Ce qu'il calcule → Ce qu'il produit » (le cœur entouré
   d'`--accent`) ; les modèles voisins en liens `--eau` ; un constat mesuré (filet `--lichen`).
 - Icônes : **pixel 8×8**, rendues à 16 px en `currentColor` ; jamais d'emoji.
@@ -78,3 +78,4 @@ Règle : deux couleurs à distinguer diffèrent aussi en clarté. Les couleurs d
 - 2026-11-18 : piste A jugée la plus réussie en rendu, piste B voulue pour l'esprit ;
   isométrique de B « trop gros, pas assez détaillé » ; retenu D2 avec les barres de D1 ;
   croquis isométrique fin approuvé.
+- 2026-11-18 : style validé. La fiche « lit → calcule → produit » sert au suivi d'un chantier ; la documentation des modèles est un graphe navigable.
