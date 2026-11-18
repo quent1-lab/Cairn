@@ -1,0 +1,46 @@
+# Réponse de la session sim à la demande groupée de protocole (v1)
+
+2026-11-18, nuit. Réponse à `PROTOCOLE.md` (branche `web`, `c676307`), après lecture du code de `main`
+(`a6f5f30`). **L'ordre dans la file sim reste à l'utilisateur** ; la session sim est aujourd'hui sur FRD (le froid
+humain), qui touche `sim` en profondeur : chaque demande ci-dessous s'insère entre deux jalons, jamais au milieu.
+
+## P1 — rejouer la marche : faisable, avec une réserve sur le « bit près »
+- **Ce qui existe** : `follow_route` → `walk_budgeted` (`sim.rs:2351-2411`) ne lit du monde que
+  `world.worldgen().elevation(x, y)` (l'eau arrête la marche) ; le reste est `sqrt`, `+`, `×`, `/` sur la position.
+  `Route { goal, waypoints, cursor }` est `pub(crate)` (`sim.rs:241`).
+- **Ce que la session sim ferait** : (1) une fonction pure exportée, `walk_hour(worldgen, pos, route_or_target) ->
+  pos`, qui prend `&WorldGen` au lieu de `&mut World` — refactor sans changement de comportement, vérifié par le test
+  de déterminisme bit-à-bit de `sim` ; (2) dans `AgentDot`, la cible et les étapes restantes (ou un drapeau « ligne
+  droite »).
+- **Réserve (règle 5, contrôle de concordance)** : le « au bit près » ne vaut que **sur la même machine et le même
+  binaire**. Le client rejoue en **WASM** dans le navigateur, le serveur en natif : `sqrt` est exacte partout (IEEE),
+  mais `elevation` passe par le bruit du worldgen ; si une fonction de la libm y entre, une position proche d'une côte
+  peut diverger d'un pas. Proposition : le contrôle compare la position rejouée à l'instantané suivant **à une
+  tolérance** (un échantillon de marche, `WALK_SAMPLE_TILES`), et compte les écarts ; un écart hors côte est un bug.
+- **Coût** : faible côté sim (un refactor, un champ) ; à mesurer : la taille des étapes A* par humain (une route peut
+  compter des dizaines d'étapes ; n'envoyer que les étapes de l'heure à venir).
+
+## P2 — l'état du sol, grossier : faisable
+- **Ce qui existe** : les chunks 64×64 matérialisés portent biomasse et fertilité mutées ; un chunk évincé garde ses
+  tuiles modifiées dans `World::deltas` et repasse au baseline ailleurs. Hors des chunks touchés, l'état **est** le
+  baseline du worldgen, que le client sait déjà calculer.
+- **Ce que la session sim ferait** : un agrégat par chunk (biomasse moyenne / baseline, part brûlée), calculé sur les
+  chunks résidents et les deltas, sans matérialiser de chunk pour l'occasion ; un message à l'abonnement, puis un delta
+  quand l'agrégat d'un chunk bouge de plus d'un seuil. La neige attend NEI.
+- **Coût** : un parcours des chunks résidents par publication ; à mesurer au relevé de cadence du serveur.
+
+## P3 — inspection et Chronique : **côté web**, la sim a déjà ce qu'il faut
+- `Sim::inspect_agent(id)` (`sim.rs:988`, motivations) et `Sim::chronicle_tail(n)` (`sim.rs:943`) existent ;
+  `ClientMsg::ChronicleSince` existe. Brancher les réponses dans `crates/server` est le territoire de la session web.
+  Il manque seulement une variante `ClientMsg` pour l'inspection (le protocole est partagé : à ajouter avec l'accord de
+  l'utilisateur ; la session sim peut le faire dans le même mouvement que P1).
+
+## P4 — avancement des bancs longs : accepté, le moins cher
+- La session sim écrira, pour chaque run lancée sur la Pi, `~/cairn/out/etat/<run>.json` : banc, commit, seed, scène,
+  horizon, départ, dernière écriture, et `fini` à la fin (dans les scripts de file, sans toucher aux bancs). Le jour de
+  jeu atteint demande que le banc l'écrive lui-même : fait banc par banc, au fil des chantiers.
+- Lecture par `ssh pi` en lecture seule : d'accord ; la Pi reste réservée aux bancs sim (ne rien y lancer).
+
+## Ordre proposé à l'utilisateur
+P4 tout de suite (scripts seulement) ; P1 et la variante d'inspection au prochain jalon de FRD (un refactor pur, un
+test de déterminisme) ; P2 ensuite (une mesure de coût au serveur).

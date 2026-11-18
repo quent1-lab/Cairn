@@ -235,7 +235,7 @@ impl Layers {
             shiver_scale: 1.0,
         };
         for _ in 0..48 {
-            s.run(&e, body, basal_w, 1.0, true);
+            s.run(&e, body, basal_w, 1.0, true, (3600.0 / DT_S) as usize);
         }
         for i in 0..SEG {
             s.set_core[i] = s.t[IX[i].core];
@@ -262,10 +262,15 @@ impl Layers {
     /// Une heure. `basal_w` : métabolisme de base (W) ; `e.activity_w_m2` : la
     /// production hors frisson (W/m²).
     pub fn hour(&mut self, e: &Exposure, body: Frame, basal_w: f64, shiver_max_rmr: f64) -> HourBalance {
-        self.run(e, body, basal_w, shiver_max_rmr, false)
+        self.run(e, body, basal_w, shiver_max_rmr, false, (3600.0 / DT_S) as usize)
     }
 
-    fn run(&mut self, e: &Exposure, body: Frame, basal_w: f64, shiver_max_rmr: f64, passive: bool) -> HourBalance {
+    /// Quelques minutes (multiple du pas), pour suivre un phénomène plus court que l'heure.
+    pub fn minutes(&mut self, e: &Exposure, body: Frame, basal_w: f64, shiver_max_rmr: f64, minutes: usize) -> HourBalance {
+        self.run(e, body, basal_w, shiver_max_rmr, false, ((minutes as f64 * 60.0) / DT_S).round().max(1.0) as usize)
+    }
+
+    fn run(&mut self, e: &Exposure, body: Frame, basal_w: f64, shiver_max_rmr: f64, passive: bool, steps: usize) -> HourBalance {
         const SBC: f64 = 5.6697e-8;
         let wr = body.mass_kg / STD_MASS;
         let bsar = body.area_m2 / STD_AREA;
@@ -322,13 +327,12 @@ impl Layers {
         let t_mrt = e.around.mean_radiant_c();
         let c = e.around.contact.clamp(0.0, 1.0);
         if c == 0.0 {
-            self.lying_s = (self.lying_s - 3600.0).max(0.0);
+            self.lying_s = (self.lying_s - steps as f64 * DT_S).max(0.0);
         }
         let work_w = (e.activity_w_m2 * body.area_m2 - basal_w).max(0.0);
         let bat = 10f64.powf(-0.10502 * BMI + 2.7708);
         let nst_thres = 1.80 * bat + 2.43 + 5.62;
         let mut out = HourBalance::default();
-        let steps = (3600.0 / DT_S) as usize;
         let mut flow: Vec<(usize, usize, f64)> = Vec::with_capacity(160);
         for _ in 0..steps {
             // — Régulation (JOS-3), sur l'état du début du pas —
@@ -732,5 +736,39 @@ mod tests {
             t.hour(&e, BODY, BASAL_W, 1.15);
         }
         println!("{:.2} ms par heure de corps", start.elapsed().as_secs_f64() * 1000.0 / 200.0);
+    }
+
+    /// Giesbrecht (FRD.md) : `cargo test --release -p cairn-sim --lib layers::tests::afterdrop -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn afterdrop() {
+        for cap in ENDS {
+            let mut cold = Layers::neutral(BODY, BASAL_W);
+            let mut cooling = 0;
+            while cold.rectal() > 35.3 && cooling < 1200 {
+                cold.minutes(&rest(-20.0), BODY, BASAL_W, cap, 1);
+                cooling += 1;
+            }
+            for (label, e) in [
+                ("exercice", Exposure { activity_w_m2: 3.5 * MET_W_M2, walk_ms: 1.1, extra_insulation: 0.5 * 0.155, ..rest(22.0) }),
+                ("repos", Exposure { extra_insulation: 0.5 * 0.155, ..rest(22.0) }),
+            ] {
+                let mut t = cold.clone();
+                let start = t.rectal();
+                let (mut low, mut at) = (start, 0);
+                let mut marks = Vec::new();
+                for m in 1..=120 {
+                    t.minutes(&e, BODY, BASAL_W, cap, 1);
+                    if t.rectal() < low {
+                        low = t.rectal();
+                        at = m;
+                    }
+                    if m % 30 == 0 {
+                        marks.push(format!("{m} min {:.2}", t.rectal()));
+                    }
+                }
+                println!("plafond {cap} · refroidi en {cooling} min · {label} : départ {start:.2}, plus bas {low:.2} à {at} min (chute {:.2}) · {}", start - low, marks.join(", "));
+            }
+        }
     }
 }

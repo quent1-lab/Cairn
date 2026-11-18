@@ -340,3 +340,14 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
   +0,1 °C/h, équilibre atteint.
 - Une marche « nu sauf chaussettes et chaussures » à −20,4 °C : citée, chiffres non donnés.
 - Piste : Adolph & Molnar 1946 (Am J Physiol 146:507), hommes **presque nus** dehors, 299 Cal/m²/h à 3-4 °C.
+
+## Chute après refroidissement (« afterdrop ») et exercice (sous-agent `sourceur`, 2026-11-18, nuit ; résumés)
+- Giesbrecht & Bristow 1998 (Aviat Space Environ Med ; résumé) : 6 sujets refroidis dans l'eau à 8 °C jusqu'à
+  35,3 ± 0,7 °C œsophagiens. Chute initiale : **exercice 1,1 ± 0,4 °C**, frisson 0,35 ± 0,3, frisson puis exercice
+  0,45 + 0,38. Remontée : exercice **3,45 °C/h**, frisson 2,99 · https://read.qxmd.com/read/9451529/
+- Giesbrecht et al. 1992 (J Appl Physiol 73:1253 ; extrait) : 5 hommes, eau 8 °C, tapis : **0,65 ± 0,10 °C en
+  exercice** contre 0,41 ± 0,06 au frisson (œsophagien).
+- Giesbrecht et al. 1997 (PMID 9375331 ; extrait) : frisson inhibé : chute 1,1 ± 0,6 contre 0,4 ± 0,2 °C, durée
+  89 ± 31 contre 21 ± 6 min.
+- La rectale répond plus lentement que l'œsophagienne (Gagnon et al. 2010, PMC2938313 ; retard non chiffré).
+- Sujets refroidis **à l'air** puis mis à marcher : non trouvé.

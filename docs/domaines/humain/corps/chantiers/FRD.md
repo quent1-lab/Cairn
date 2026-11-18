@@ -1197,3 +1197,19 @@ mécanisme réel (le sang refroidi des membres revient au tronc, « afterdrop »
 dans ce modèle : JOS-3 augmente le débit des membres de 1 L/h par 1,163 W de travail, et la marche nue à −1 °C y
 fait perdre 3-4 °C/h. Si l'ampleur réelle est plus faible, les passages viennent plus tard et par un air plus froid.
 À sourcer : la chute rectale quand un sujet refroidi se met à marcher (Giesbrecht et al., exercice après immersion).
+
+## La chute à la marche contre Giesbrecht — prédiction (2026-11-18, nuit, écrite avant)
+Protocole rejoué (`layers::tests::afterdrop`) : corps de 70 kg nu refroidi à l'air à −20 °C jusqu'à 35,3 °C rectaux
+(l'eau n'est pas modélisée : refroidissement rapide comme une immersion), puis 2 h à 22 °C, 0,5 clo (**choix** : la
+tenue n'est pas lue), soit en exercice (3,5 met, 1,1 m/s), soit au repos (frisson). Le modèle tient si la chute
+supplémentaire en exercice est de **0,3 à 1,6 °C** (0,65-1,1 ± 0,4 mesurés), plus grande qu'au repos, et si la
+rectale **remonte** au-dessus de 35,3 °C dans les 2 h. Réfuté si la chute en exercice dépasse 2 °C ou si la rectale
+ne remonte pas : alors le débit sanguin du travail de JOS-3 surestime la chute, et les passages à la marche de l'aube
+sont à revoir.
+**Mesuré** (`layers::tests::afterdrop`, pas d'une minute) : refroidi en 71-92 min à 35,3 °C rectaux, puis à 22 °C :
+**exercice** chute de **0,97-1,04 °C**, au plus bas à 16-17 min, puis remontée (~3,6 °C/h ; 38,2 °C à 2 h) ; **repos**
+chute de 0,34 (plafond 1,5) à 0,66 °C (plafond 0,8). Mesuré par Giesbrecht : 0,65-1,1 °C en exercice, 0,35-0,41 au
+frisson, remontée 3,45 °C/h. **Prédiction tenue** : la chute à la marche du modèle a la bonne ampleur, la bonne durée
+et le bon signe (plus forte en exercice qu'au repos). Les passages à l'aube des ombres à couches reposent donc sur un
+mécanisme validé en ampleur : la nuit nue amène la rectale vers 33-34 °C, la marche y ajoute ~1 °C de chute. (Réserve :
+Giesbrecht mesure l'œsophage, le modèle donne la rectale ; refroidissement dans l'eau, rejoué à l'air.)
