@@ -20,6 +20,26 @@ Simulateur d'évolution culturelle et technologique **émergente** : monde infin
     Jamais pour lire du code à diagnostiquer (les bugs de ce projet sont dans les détails), écrire du code de simulation, lancer un banc (2 vCPU, risque de manque de mémoire) ni décider. Ce qu'ils rendent va dans les fichiers du domaine ; seule la conclusion entre dans la réponse.
   - **Fin de chantier** : tout l'état étant écrit dans les fichiers, proposer `/clear`.
 
+## Cohabitation : deux sessions (décision de l'utilisateur, 2026-11-18)
+
+Deux sessions Claude travaillent en même temps sur Cairn. Chacune se reconnaît à son dossier.
+
+| | Session **sim** | Session **web** |
+|---|---|---|
+| Dossier | `~/Cairn` (branche `main`) | `~/Cairn-web` (worktree, branche `web`) |
+| tmux, nom distant | `claude`, (défaut) | `web`, `cairn-web` (service `claude-web.service`) |
+| Territoire | `crates/{core,worldgen,sim}`, bancs, la Pi, `docs/domaines/` sauf `interface/` | `crates/client/`, `crates/server/` (affichage, diffusion), `docs/domaines/interface/`, `docs/domaines/STYLE.md` |
+
+1. **Territoire.** On ne modifie que son territoire. `crates/protocol` et les types de `sim` que lit le client sont **partagés** : un changement se demande à l'utilisateur et se fait côté sim. La session web ne change **aucun comportement simulé** (règle 1, déterminisme) : elle affiche ce que la simulation produit.
+2. **Git.** La session web ne commite que sur `web`, dans `~/Cairn-web`, et ne touche jamais `~/Cairn`. Elle se **rebase sur `main`** avant chaque fin de chantier (`git rebase main` : `main` est la branche locale commune aux deux worktrees). L'intégration dans `main` se fait par **avance rapide** (`git merge --ff-only web`), depuis `~/Cairn`, par la session sim, quand l'utilisateur le demande. Poussée : seulement sur demande de l'utilisateur, pour les deux.
+3. **Fichiers communs.** `docs/CODE.md` : chacun ne réécrit que les sections de son territoire ; le registre et l'ordre des chantiers (§5.1-5.2) restent à la session sim ; la session web tient son registre dans `docs/domaines/interface/CHANTIERS.md`. La page lisible (`docs/carte.html`, l'artefact « Carte de Cairn ») n'est republiée que par la session sim. Ce fichier `CLAUDE.md` : « Où reprendre » appartient à la session sim ; la session web tient sa ligne « Où reprendre — web » ci-dessous, sur sa branche ; à l'avance rapide, on garde les deux.
+4. **Machine partagée** (2 vCPU, 2,9 Go, avec la Plateforme foyer et Home Assistant). Un seul travail lourd à la fois sur toute la machine : avant toute compilation `--release`, construction WASM (`crates/client/build.sh`) ou `cargo install`, regarder `~/CHARGE_LOURDE` ; s'il existe, attendre en tâche de fond qu'il disparaisse ; sinon le créer, travailler sous `nice -n 10`, le supprimer à la fin. Chaque worktree a son `target/` (~4 Go) : regarder `df -h /` avant un premier build. Jamais `pkill -f` ; tuer par PID.
+5. **Serveurs de test** (session web) : ports **8090 à 8099** (8080 et 9925 sont pris), lancés détachés dans une scope plafonnée (`systemd-run --user --scope -p MemoryMax=800M`), tués par PID en fin de travail.
+6. **La Pi** est réservée aux bancs de la session sim.
+7. **Méthode.** La session web suit le noyau : `cadrage` pour une fonctionnalité, `style-visuel` avant tout visible (le style vit dans `docs/domaines/STYLE.md`, à définir avec l'utilisateur), `style-redaction` pour un texte destiné à d'autres, `dossiers` pour ranger (domaine `interface`). Vérifier un rendu sans navigateur : `cargo run --release -p cairn-client --example preview` ou `client_render` (PNG dans `out/`, propre à chaque worktree).
+
+**Où reprendre — web** : (à remplir par la session web.)
+
 ## Règles non négociables (BRIEF §0 et §11)
 
 1. **Émergence stricte** : aucun comportement narratif scripté. Les « âges » sont des étiquettes dérivées, jamais des conditions de déblocage.
