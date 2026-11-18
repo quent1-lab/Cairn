@@ -81,8 +81,12 @@ pub struct Surroundings {
     pub sky_view: f64,
     /// Température effective du ciel (°C).
     pub sky_c: f64,
-    /// Température du sol et des parois vus (°C).
+    /// Température de surface du sol et des parois vus (°C), pour le rayonnement.
     pub ground_c: f64,
+    /// Température du sol sous le corps avant qu'il s'y couche (°C), pour le
+    /// contact : la couche de quelques centimètres, plus proche de la moyenne
+    /// du jour que la surface qui rayonne la nuit.
+    pub soil_c: f64,
     /// Soleil absorbé (W/m² de peau).
     pub solar_w_m2: f64,
     /// Part de la peau posée au sol (couché ; 0 debout ou assis sur ses talons).
@@ -100,6 +104,7 @@ impl Surroundings {
             sky_view: 0.0,
             sky_c: air_c,
             ground_c: air_c,
+            soil_c: air_c,
             solar_w_m2: 0.0,
             contact: 0.0,
             ground_effusivity: 1.0,
@@ -228,7 +233,7 @@ impl Thermal {
             let contact = if c > 0.0 {
                 self.lying_s += 60.0;
                 let r_soil = (std::f64::consts::PI * (self.lying_s - 30.0)).sqrt() / e.around.ground_effusivity;
-                c * (self.core - e.around.ground_c) / (1.0 / tissue + e.around.bedding_r + r_soil)
+                c * (self.core - e.around.soil_c) / (1.0 / tissue + e.around.bedding_r + r_soil)
             } else {
                 0.0
             };
