@@ -1013,3 +1013,23 @@ après le dernier noyau ≥ 35 °C. Deux artefacts de l'instrument, à corriger 
    en une heure debout alors que le noyau est encore bas ; l'ombre se recouche refroidie.
 Le seuil de décision (« le réveil ne protège pas même au plafond 1,5 ») est donc **suspendu** : ce qu'il
 mesure est en partie l'instrument.
+
+## n4 en ombre, deuxième passage — conception et prédictions (2026-11-18, soir, écrites avant le banc)
+L'utilisateur n'a pas tranché la règle de rendormissement : les deux candidates sont des bouts. Correction
+`aa5c435` : le sol chauffé se refroidit au même rythme qu'il s'est chauffé (choix de forme ; test rouge
+avant, vert après). Ombres : plafond {0,8 ; 1,5} × frisson gardé en dormant {0,5 ; 1} (0 écarté par Haskell)
+× rendormissement {sensation ≥ −2 (l'ancienne règle, pour isoler le sol) ; sensation ≥ −1 ; noyau ≥ 36 °C},
+réveil à −2. Même milieu dur, même régime que `out/frdw/`.
+
+**Prédictions**
+- R1 (le sol seul : ancienne règle, fd 1, contre `out/frdw/` réveil −2) : l'air au passage baisse de **0,5 à
+  2 °C**. Réfuté sous 0,3 ou au-dessus de 4.
+- R2 (rendormir à −1) : tempéré, plafond 1,5, fd 1 : l'air au passage baisse encore d'au moins 2 °C ; 7 et
+  2024 sous **50 %**.
+- R3 (rendormir au noyau ≥ 36 °C) : tempéré, plafond 1,5 : 7 et 2024 sous **10 %** ; plafond 0,8 : plus de
+  50 % ; au plus **8 h** éveillées par nuit au trimestre le plus froid.
+- R4 : scène froide, plus de 90 % partout.
+- R5 : fd 0,5 et fd 1 à moins de 2 °C d'air l'un de l'autre.
+- **Seuil de décision** : (a) si R3 garde le tempéré sous 10 % au plafond 1,5 mais pas à 0,8 : le plafond
+  reste la charnière, n2 et n3 ensuite ; (b) si même R3 ne garde pas le tempéré au plafond 1,5 : n2 et n3
+  urgents ; (c) si R3 le garde aux deux plafonds : n4 suffit en tempéré, et la scène froide demande le feu.

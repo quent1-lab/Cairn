@@ -14,9 +14,10 @@
 //! **Mode ombre** (FRD-o, puis ombres complètes) : le bilan de chaleur `thermal`
 //! avance, pour chaque humain (enfants compris), sur ce qu'il vit heure par heure
 //! (air, activité, marche, posture, ciel, sol, soleil, abri), sans rien rendre à
-//! la simulation. Douze états (n4) : plafond du frisson {0,8 ; 1,5} × frisson
-//! gardé en dormant {0 ; plein} × réveil par le froid {jamais ; sensation < −2 ;
-//! < −3}, dans un milieu dur (ciel clair, 1 sous la pluie ; sol humide). Qui dort
+//! la simulation. Douze états (n4, 2e passage) : plafond du frisson {0,8 ; 1,5}
+//! × frisson gardé en dormant {0,5 ; plein} × rendormissement {sensation ≥ −2 ;
+//! ≥ −1 ; noyau ≥ 36 °C}, réveil sous −2, dans un milieu dur (ciel clair, 1 sous
+//! la pluie ; sol humide). Qui dort
 //! est couché (vue du ciel 0,6, contact 0,175) ; réveillée par le froid, l'ombre est
 //! au repos (`Idle`), debout ou accroupie, et se rendort quand sa sensation repasse
 //! au-dessus du seuil. S'abriter et la hutte du clan remplacent le ciel par des
@@ -38,19 +39,31 @@ use cairn_sim::{Activity, AgentId, Behavior, Physiology, Position, Wound, energy
 /// seuil de sensation qui réveille. Milieu dur pour toutes : ciel clair (1 sous
 /// la pluie), sol humide.
 const CAPS: [f64; 2] = [0.8, 1.5];
-const SLEEP_SHIVER: [f64; 2] = [0.0, 1.0];
-const WAKE: [Option<f64>; 3] = [None, Some(-2.0), Some(-3.0)];
+const SLEEP_SHIVER: [f64; 2] = [0.5, 1.0];
+/// Réveil quand la sensation passe sous −2.
+const WAKE: f64 = -2.0;
+/// Se rendormir : la sensation revenue au-dessus d'un seuil, ou le noyau revenu à 36 °C.
+#[derive(Clone, Copy)]
+enum Resleep {
+    Sensation(f64),
+    Core(f64),
+}
+const RESLEEP: [Resleep; 3] = [Resleep::Sensation(-2.0), Resleep::Sensation(-1.0), Resleep::Core(36.0)];
 const CLOUD: f64 = 0.0;
 const EFFUSIVITY: f64 = 2500.0;
 const N: usize = 12;
 
-fn params(k: usize) -> (f64, f64, Option<f64>) {
-    (CAPS[k / 6], SLEEP_SHIVER[(k / 3) % 2], WAKE[k % 3])
+fn params(k: usize) -> (f64, f64, Resleep) {
+    (CAPS[k / 6], SLEEP_SHIVER[(k / 3) % 2], RESLEEP[k % 3])
 }
 
 fn label(k: usize) -> String {
-    let (cap, ss, wake) = params(k);
-    format!("{cap}_fd{ss}_{}", wake.map_or("jamais".to_string(), |w| format!("r{w}")))
+    let (cap, ss, r) = params(k);
+    let r = match r {
+        Resleep::Sensation(t) => format!("s{t}"),
+        Resleep::Core(c) => format!("n{c}"),
+    };
+    format!("{cap}_fd{ss}_{r}")
 }
 
 /// Premier passage sous 32 °C : (jour, heure du jour, air, activité, abri, plus longue
@@ -224,7 +237,7 @@ fn main() {
                     if sh.dead[k] {
                         continue;
                     }
-                    let (cap, sleep_shiver, wake) = params(k);
+                    let (cap, sleep_shiver, resleep) = params(k);
                     let cloud = if rain { 1.0 } else { CLOUD };
                     let lying = sleeping && !sh.awake[k];
                     let mut around = Surroundings {
@@ -268,10 +281,14 @@ fn main() {
                         if sh.awake[k] {
                             sh.wake_q[k][season as usize] += 1;
                             sh.awake_run[k] += 1;
-                            if wake.is_some_and(|w| tsens >= w) {
+                            let warm = match resleep {
+                                Resleep::Sensation(t) => tsens >= t,
+                                Resleep::Core(c) => core >= c,
+                            };
+                            if warm {
                                 sh.awake[k] = false;
                             }
-                        } else if wake.is_some_and(|w| tsens < w) {
+                        } else if tsens < WAKE {
                             sh.awake[k] = true;
                             sh.awake_run[k] = 0;
                         }
