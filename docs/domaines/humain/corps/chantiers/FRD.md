@@ -356,3 +356,36 @@ l'adoucir (règle 10).
   en tempéré, les seeds 7 et 2024 ont 89 à 117 nuits sous 0 °C : avec le bout bas, un dormeur nu à
   0 °C passe sous 35 °C en 3 h. **Tout se jouera sur l'abri, la hutte et le regroupement**, qui sont
   justement les termes sans source chiffrée (débat FRD-a, point 5).
+
+## Débat (2026-11-18, matin, contre-lecture avant les décisions de l'utilisateur)
+1. *La borne unilatérale ne contraint pas le plafond : les témoins de Hammel produisaient +28 %
+   au-dessus du basal, loin de tout plafond. Leur chute de 0,8 °C dit que le corps réel laisse
+   filer son noyau au lieu de monter son frisson comme Gagge.* **Retenu, ma proposition de
+   resserrer est retirée.** L'écart vient de la **loi** du frisson (son gain `19,4·colds·c_cold`
+   et la vitesse à laquelle il démarre), pas du plafond. Action : comparer le métabolisme du modèle
+   (un corps couvert, `extra_insulation` = sac léger, à sourcer en clo) aux +28 % mesurés.
+2. *Haman réfute la loi de Gagge, pas le plafond : descendre vers 0,9 pour coller, c'est régler le
+   seul bouton disponible (règle 10).* **Retenu.** Aucune constante n'est touchée.
+3. *Les conditions diffèrent : sous-alimentés (Haman), agités (Scholander), non acclimatés, et
+   rectale comparée au noyau (il faut le corps moyen, −1,5 °C).* **Retenu** pour la validation de
+   la loi. SOURCES se contredit sur Haman (×1,8 RMR dans la revue de 2017, ×1,3-1,5 dans les
+   résumés de 2016) : à trancher sur la source primaire.
+4. *Les tests « 8 h à 3 °C < 2 °C » et « 7,5 °C, noyau > 35,5 » posent une borne haute tirée de
+   sujets couverts, ce qui est interdit par cette même lecture.* **Retenu, corrigé** : marqués
+   « régime couvert », ignorés, gardés comme lecture.
+5. *(c) avant tout jugement du plafond, sinon on compte deux fois les mêmes pertes ; mais le ciel
+   dépend de la nébulosité et de l'humidité, que le monde ne simule pas, et le sol de la posture et
+   de la neige (NEI).* **Retenu** : l'ordre est d'abord les voies de perte, ensuite la loi du frisson.
+6. *(b) élargi : un abri ramène au plus le vent à l'air calme et le ciel à la température de
+   l'air (les parois rayonnent à peu près à l'air) ; le regroupement se borne par la géométrie (la
+   part de surface face à un autre corps). Les +8, +4, +6 °C actuels sont aussi un choix, à juger
+   contre le statu quo.* **Retenu comme nouvelle recommandation**, à soumettre à l'utilisateur.
+7. *« La scène froide s'éteindra » est une déduction tirée d'un corps au repos sous l'air
+   minimal, sans abri, sans marche, sans sommeil de jour (règle 1), et dangereuse si elle pèse sur
+   le plafond.* **Retenu, la conclusion est retirée.** Mesure proposée : un **mode ombre**.
+   `thermal.rs` tourne en observation sur les expositions horaires réelles des humains (air, vent,
+   activité, abri), sans rétroaction, et l'on relève le noyau minimal par adulte et par hiver, aux
+   deux bouts, prédictions écrites avant.
+8. *Manqués : la nuit d'hiver dure 14-16 h, pas 8 ; le corps d'enfant ; le frisson ne dépend
+   pas des réserves (glycogène épuisé vers 20 h, un corps affamé frissonne moins).* **Retenu** :
+   le mode ombre couvre la durée réelle ; l'enfant et le lien aux réserves sont à faire avant le branchement.

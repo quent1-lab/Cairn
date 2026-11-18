@@ -207,7 +207,10 @@ mod tests {
         hammel_3(ENDS[0]);
     }
 
+    /// Sujets couverts (sac léger, tenue inconnue) : une borne haute sur la perte
+    /// d'un corps nu n'en découle pas. Lecture, pas verdict (FRD.md, débat du 2026-11-18).
     #[test]
+    #[ignore = "régime couvert : pas une validation du corps nu"]
     fn a_7_5_degres_le_frisson_de_24_h_est_celui_mesure() {
         haman_7_5(ENDS[1]);
         haman_7_5(SHIVER_MAX_RMR);
@@ -227,7 +230,10 @@ mod tests {
         }
     }
 
+    /// Sujets couverts (sac léger, tenue inconnue) : une borne haute sur la perte
+    /// d'un corps nu n'en découle pas. Lecture, pas verdict (FRD.md, débat du 2026-11-18).
     #[test]
+    #[ignore = "régime couvert : pas une validation du corps nu"]
     fn huit_heures_a_3_degres_coutent_moins_de_deux_degres() {
         hammel_3(ENDS[1]);
         hammel_3(SHIVER_MAX_RMR);
