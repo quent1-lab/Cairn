@@ -266,3 +266,18 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   hauts, noyau inchangé. Aborigènes d'Australie centrale : métabolisme plus bas (dépense de nuit −20 %,
   Hammel 1964), pieds plus froids, **légère baisse** de la rectale. Lapons : métabolisme presque inchangé,
   rectale abaissée, peau plus chaude. Aucune valeur chiffrée de rectale dans la revue.
+
+## Sensation, nébulosité, enfant, sol (sous-agent `sourceur`, 2026-11-18, soir, pour les ombres complètes)
+- **TSENS de Gagge** (pythermalcomfort `two_nodes_gagge.py`, lu) : rm = (met − travail)·58,2 ;
+  tbm_l = (0,194/58,2)·rm + 36,301 ; tbm_h = (0,347/58,2)·rm + 36,669 ; t_body = α·peau + (1 − α)·noyau ;
+  sous tbm_l : TSENS = 0,4685·(t_body − tbm_l) ; entre les deux : w_max·4,7·(t_body − tbm_l)/(tbm_h − tbm_l) ;
+  au-dessus : w_max·4,7 + 0,4685·(t_body − tbm_h). (58,2 pris pour `met_to_w_m2`, importé, non lu.)
+- **Nébulosité** : médiane mondiale 51 % ; forêts tropicales et subtropicales 80,1 ± 9,5 % ; MODIS de jour
+  seulement (Wilson & Jetz 2016, https://pmc.ncbi.nlm.nih.gov/articles/PMC4816575). Par climat, par
+  saison, la nuit : **non trouvé**.
+- **Enfant** : Mosteller √(taille·masse/3600) ; DuBois masse^0,425·taille^0,725·0,007184 (2 745 enfants
+  nigérians de 1 à 11 ans ; DuBois s'écarte le plus avant 6 ans) · https://pmc.ncbi.nlm.nih.gov/articles/PMC4250987
+  · métabolisme de base FAO (Schofield) : 1-2 ans 11,5 kg 2,737 MJ/j (filles 10,8 kg, 2,505) ; 5-6 ans
+  19,7 kg 3,982 (18,6 ; 3,614) ; 10-11 ans 33,3 kg 5,218 (34,7 ; 4,841) · http://www.fao.org/4/y5686e/y5686e06.htm
+  · refroidissement de l'enfant, thermogenèse sans frisson du nourrisson : **non trouvé**.
+- **Sol selon l'humidité** (Campbell, Johansen) : formes seulement, **aucun paramètre**.

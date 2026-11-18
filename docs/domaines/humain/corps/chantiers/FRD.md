@@ -806,3 +806,42 @@ sol à l'air, ciel clair. Écart du noyau à 8 h entre les deux bouts de chaque 
 climat (le monde n'en a pas : à sourcer, ombres à N = 0 et à la valeur du climat) ; l'humidité de la tuile
 existe dans le monde, l'effusivité en découlera (sec 0,25-0,5, humide 1,0-2,1 W/(m·K), sourcés). Les
 quatre autres restent au médian dans les ombres.
+
+## Ombres complètes (étape 1 du plan révisé) — conception et prédictions (2026-11-18, soir, écrites avant le banc)
+Décision de l'utilisateur : continuer sans les articles de Hammel et Scholander.
+
+**Instrument** (`froid.rs`, observation seule ; reprend FRD-o) : chaque heure, pour **chaque humain**
+(adultes et moins de 12 ans), le bilan `thermal` complet :
+- air calme partout (le vent ne changeait rien, débat FRD-o point 3) ;
+- **posture** : qui dort est couché (vue du ciel 0,6, contact 0,175 : médians, peu décisifs d'après les
+  sensibilités) ; les autres sont debout (vue 0,5, sans contact) ;
+- **ciel** : Swinbank (médian) ; nébulosité N à deux bouts, **0** (toutes les nuits claires) et **0,51**
+  (médiane mondiale, de jour : la seule chiffrée ; aucune par climat) ; sous une cellule de pluie, N = 1 ;
+- **sol** : effusivité aux deux bouts, 600 (sec) et 2 500 (humide) ; surface et sol profond à l'air ;
+- **soleil** : SolarCal, debout, absorptivité 0,7 (défaut sourcé), albédo 0,2 (**choix** : dehors ;
+  la valeur sourcée 0,6 est celle d'un sol intérieur), × (1 − N) (**choix**, Kasten non confirmé) ;
+- **abri** (s'abriter, hutte du clan) : parois à l'air à la place du ciel. **La forêt reste à ciel ouvert**
+  (vue sous couvert non sourcée) : c'est le bout pessimiste ; la part des heures en forêt est relevée ;
+- plafond du frisson aux deux bouts, 0,8 et 1,5. Huit ombres par humain : {0,8 ; 1,5} × {N 0 ; 0,51} ×
+  {sol sec ; humide} ;
+- **sensation** (TSENS de Gagge) à côté de l'ancienne jauge `cold`, en distribution horaire (débat FRD-n,
+  point 6), adultes et enfants séparés.
+- Enfants : masse et BMR du modèle (`energy::Body`), surface selon la taille (en attente du sourceur).
+
+**Régime** : `main`, ANO × 0, départ j135, 1 an, 4 seeds × 2 scènes, Pi. Comparable à FRD-o (`out/frdo2/`).
+
+**Prédictions**
+- C1. Le ciel clair avance le passage sous 32 °C : au plafond 1,5, N 0, l'air médian au premier passage
+  monte de **4 à 8 °C** au-dessus de FRD-o (−4,5 °C), soit de −0,5 à +3,5 °C ; au plafond 0,8, de +5-6 à
+  **+9 à +14 °C**. Réfuté si l'écart à FRD-o est < 2 °C ou > 10 °C.
+- C2. Tempéré 42 et 1337 (air minimal +3,6 et +4,3 °C, aucun passage en FRD-o au plafond 1,5) : au plafond
+  1,5, N 0, **plus de la moitié** des adultes passent sous 32 °C. Réfuté si < 20 %.
+- C3. Le sol humide avance le passage par rapport au sol sec, et N 0,51 le retarde par rapport à N 0, dans
+  toutes les cellules où il y a des passages.
+- C4. Les moins de 12 ans passent sous 32 °C **plus tôt** que les adultes (jour médian du premier passage
+  plus précoce) dans chaque cellule où les deux passent.
+- C5. Les deux jauges divergent : parmi les heures de sommeil d'hiver où l'ancienne jauge est sous la porte
+  de l'idée (`cold` < 0,4), plus de la moitié ont une sensation TSENS < −2 (« froid ») au plafond 1,5, N 0.
+- **Seuil de décision** : si, au bout le plus doux (plafond 1,5, N 0,51, sol sec), le tempéré 42 et 1337
+  passe sous 32 °C pour plus de la moitié des adultes, un dormeur nu à découvert ne passe pas un hiver
+  tempéré sans conduite : les conduites nocturnes (étape 2) passent avant toute autre mesure.
