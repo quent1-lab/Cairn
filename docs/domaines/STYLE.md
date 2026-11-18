@@ -66,7 +66,7 @@ Règle : deux couleurs à distinguer diffèrent aussi en clarté. Les couleurs d
   voisin, sans lissage. À confirmer par ISO-0.
 
 ## Ton des textes
-- Vouvoiement implicite évité : phrases à l'infinitif ou impersonnelles dans l'interface
+- Interface : verbes à l'infinitif, sans tutoyer ni vouvoyer
   (« Regarder », « Ouvrir le modèle »). Dire ce que fait le modèle en mots de tous les
   jours, puis le détail. Skill `style-redaction` pour la documentation publique.
 
