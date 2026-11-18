@@ -596,3 +596,44 @@ changer la grandeur que tous lisent. Étapes, **chacune mesurée seule**, sur un
 
 Mesure de chaque étape : acceptation 1 an (4 seeds × 2 scènes), le mode ombre devenu réel
 (premier passage sous 32 °C), et les voisins (pression de froid, date du feu, faim d'hiver, maladie).
+
+## Débat (2026-11-18, pré-mortem de FRD-n)
+1. *n2 ne peut rien gagner par construction : le monde n'a pas de vitesse de vent, le rayonnement
+   est pris à l'air (ni ciel froid ni toit), il n'y a ni sol ni parois. Dormir à l'abri vaut 0 W/m²,
+   et n2 serait lu à tort comme « les conduites ne suffisent pas ».* **Retenu, c'est le point
+   décisif.** D'abord le **bilan d'échanges complet** en fonction pure : ciel nocturne, soleil le
+   jour, sol, parois d'un abri. Chaque terme sourcé, et un test « dormeur à l'abri contre à
+   découvert, +5 °C, air calme », rouge aujourd'hui.
+2. *n1 ne garde pas le comportement : réveil, fin de l'abri, confort, porte de l'idée lisent `cold`.*
+   **Retenu** : brancher d'abord ce que ressent le cerveau, la santé ensuite.
+3. *n1 seul, c'est le mode ombre avec des morts.* **Retenu** : nouveau découpage, une chose par étape.
+   Les conduites (n2, n4) d'abord **en ombre** : le cerveau lit la sensation de l'ombre, la santé
+   reste l'ancienne. La mort par le noyau se branche en dernier.
+4. *Le plafond du frisson n'est pas tranché ; la porte B exige les deux bouts à chaque étape
+   (16 runs).* **Retenu** : écrit dans le plan ; chaque banc tourne aux deux plafonds.
+5. *Enfants et nourrissons jamais regardés (surface/masse ; un nourrisson porté n'a pas de contact
+   thermique avec sa mère).* **Retenu** : l'ombre sur les moins de 12 ans avant tout branchement.
+6. *Les lecteurs de `cold` ont été réglés sur une jauge à mémoire (12 h pour saturer) ; la peau réagit
+   en minutes et serait haute presque chaque nuit, ce qui bouge la maladie, la pression de clan et
+   la porte de l'idée pour une raison de forme.* **Retenu** : calculer en ombre la sensation (TSENS de
+   Gagge, peau et noyau, sourçable) à côté de l'ancienne jauge, en distribution horaire, avant tout
+   branchement.
+7. *« La mort vient de la physique qui continue » : l'ombre ne meurt jamais.* **Retenu** : sourcer
+   l'arrêt cardiaque selon le noyau et le domaine de validité de Gagge. Un test d'un corps à 0 °C
+   dont l'heure de mort tombe dans la fourchette sourcée.
+8. *Coût, déterminisme : ne jamais comparer des chiffres de la Pi avec ceux de la machine de
+   développement.* **Retenu.** La variante « avec le feu » se titre « monde sans feu chauffant ».
+9. *Manqué : le jour ne réchauffe pas (pas de soleil), donc après un premier passage personne ne
+   remonte.* **Retenu** : c'est le terme « soleil » du point 1.
+
+## FRD-n — plan révisé (2026-11-18, après le pré-mortem)
+0. **Bilan d'échanges complet, en fonction pure** (`thermal`) : ciel nocturne (selon la nébulosité,
+   à lire dans la météo du monde si elle existe), soleil le jour, conduction au sol (couché),
+   parois d'un abri (rayonnement à la température intérieure, vent coupé). Le sourceur pour chaque
+   terme, des tests aux deux bouts, et le test rouge « abri contre découvert ».
+1. **Ombres complètes** : adultes et moins de 12 ans, sensation (TSENS) à côté de l'ancienne jauge,
+   aux deux plafonds. On mesure, on ne branche rien.
+2. **Les conduites en ombre** : le cerveau lit la sensation de l'ombre (dormir à l'abri, se serrer,
+   se réveiller pour bouger), la santé reste l'ancienne.
+3. **La santé par le noyau** (arrêt cardiaque sourcé), en dernier.
+4. Puis FRD-feu (terme rayonné avec coût en bois) et les techniques contre le froid.
