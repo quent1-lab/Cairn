@@ -784,3 +784,25 @@ couvert et laisse entière l'incertitude du corps nu, où le plafond décide tou
 +5 °C). Pour la trancher, il faudrait une épreuve où le frisson demandé dépasse 47 W/m² : un corps nu ou
 peu couvert, au-dessous d'environ 10 °C, avec la rectale mesurée (Aborigènes peu couverts près des feux ;
 Hammel 1959 « à peine couverts », −0,8 °C, conditions exactes non lues).
+
+## FRD-n0 — sensibilités, un facteur à la fois (2026-11-18, soir ; `thermal::tests::sensibilites`)
+Dormeur nu au BMR, 8 h, air calme ; médian : plafond 1,15, Swinbank, vue 0,6, contact 0,175, e 1 500,
+sol à l'air, ciel clair. Écart du noyau à 8 h entre les deux bouts de chaque entrée :
+
+| entrée | +15 °C | +5 °C | −5 °C |
+|---|---|---|---|
+| plafond du frisson 0,8 / 1,5 | 1,09 | **11,60** | **14,29** |
+| nuages 0 / 1 | 0,01 | **2,95** | **10,27** |
+| effusivité du sol 600 / 2 500 | 0,04 | **2,21** | **5,51** |
+| vue du ciel 0,5 / 0,7 | 0 | 1,08 | 2,10 |
+| surface du sol air / air − 16 | 0 | 0,91 | 1,45 |
+| ciel Swinbank / Idso | 0 | 0,36 | 1,53 |
+| contact 0,1 / 0,25 | 0,02 | 0,42 | 0,13 |
+
+(Médian : 36,57 / 33,16 / 17,27 °C. Sous ~24 °C le noyau sort du domaine de Gagge : ce sont des morts.)
+
+**Décision** : trois entrées décident — le plafond du frisson (non tranché, aux deux bouts), la
+**nébulosité** et l'**humidité du sol**. Les deux dernières se lisent ou se sourcent : la nébulosité par
+climat (le monde n'en a pas : à sourcer, ombres à N = 0 et à la valeur du climat) ; l'humidité de la tuile
+existe dans le monde, l'effusivité en découlera (sec 0,25-0,5, humide 1,0-2,1 W/(m·K), sourcés). Les
+quatre autres restent au médian dans les ombres.

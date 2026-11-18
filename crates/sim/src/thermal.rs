@@ -655,4 +655,50 @@ mod tests {
             println!("plafond {cap} · {}", row.join(" · "));
         }
     }
+
+    /// Sensibilités, un facteur à la fois (débat FRD-n0, axe 2) : dormeur nu au BMR,
+    /// 8 h, air calme, valeurs médianes, chaque entrée à ses deux bouts.
+    /// `cargo test --release -p cairn-sim --lib thermal::tests::sensibilites -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn sensibilites() {
+        #[derive(Clone, Copy)]
+        struct In { cap: f64, idso: bool, view: f64, contact: f64, eff: f64, ground_dt: f64, cloud: f64 }
+        let mid = In { cap: 1.15, idso: false, view: 0.6, contact: 0.175, eff: 1500.0, ground_dt: 0.0, cloud: 0.0 };
+        let run = |x: In, air: f64| {
+            let eps = if x.idso { clear_sky_emissivity_idso(air) } else { clear_sky_emissivity_swinbank(air) };
+            let around = Surroundings {
+                sky_view: x.view,
+                sky_c: sky_temp_c(air, eps, x.cloud),
+                ground_c: air + x.ground_dt,
+                contact: x.contact,
+                ground_effusivity: x.eff,
+                ..Surroundings::air(air)
+            };
+            let e = Exposure { activity_w_m2: BMR, around, ..rest(air) };
+            let mut t = Thermal::default();
+            let mut sh = 0.0;
+            for _ in 0..8 {
+                sh += t.hour(&e, BODY, x.cap).shiver_w_m2 / 8.0;
+            }
+            (t.core, sh)
+        };
+        for air in [15.0, 5.0, -5.0] {
+            let (c0, s0) = run(mid, air);
+            println!("air {air} · médian : noyau {c0:.2}, frisson {s0:.0}");
+            let cases: [(&str, In, In); 7] = [
+                ("plafond 0,8/1,5", In { cap: 0.8, ..mid }, In { cap: 1.5, ..mid }),
+                ("ciel Swinbank/Idso", In { idso: false, ..mid }, In { idso: true, ..mid }),
+                ("vue 0,5/0,7", In { view: 0.5, ..mid }, In { view: 0.7, ..mid }),
+                ("contact 0,1/0,25", In { contact: 0.1, ..mid }, In { contact: 0.25, ..mid }),
+                ("sol e 600/2500", In { eff: 600.0, ..mid }, In { eff: 2500.0, ..mid }),
+                ("surface du sol air/−16", In { ground_dt: 0.0, ..mid }, In { ground_dt: -16.0, ..mid }),
+                ("nuages 0/1", In { cloud: 0.0, ..mid }, In { cloud: 1.0, ..mid }),
+            ];
+            for (label, a, b) in cases {
+                let ((ca, sa), (cb, sb)) = (run(a, air), run(b, air));
+                println!("  {label:24} noyau {ca:.2} / {cb:.2} (écart {:.2}) · frisson {sa:.0} / {sb:.0}", (ca - cb).abs());
+            }
+        }
+    }
 }
