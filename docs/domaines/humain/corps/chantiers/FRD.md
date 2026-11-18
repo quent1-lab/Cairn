@@ -432,3 +432,45 @@ mêmes heures.
   avant tout branchement, faute de quoi la scène froide ne mesure plus rien.
 - Si, au **bout dur**, le tempéré 42 ou 1337 passe sous 32 °C, le modèle est suspect (trop dur sans
   aucun gel) : on relit la physique avant d'aller plus loin.
+
+## Mode ombre — mesuré (`bf64181`, Pi, 2026-11-18, 14 h 12-15 h 30, heure de Paris ; `out/frdo/`)
+Régime : `main` (ANO × 0), j135, 1 an, 4 seeds × 2 scènes. Adultes suivis plus de 200 jours
+(n = 58-60 en froid, 39-40 en tempéré). Par cellule : médiane du noyau minimal de l'ombre, et part
+des adultes passés sous 32 °C.
+
+| scène, seed | ancien : heures transies | 0,8 calme | 0,8 vent 3 m/s | 1,5 calme | 1,5 vent 3 m/s |
+|---|---|---|---|---|---|
+| froid 42 | 0 | 4,7 / 100 % | −1,0 / 100 % | 4,7 / 100 % | −1,0 / 100 % |
+| froid 7 | 0 | 6,0 / 100 % | −0,9 / 100 % | 6,0 / 100 % | −0,9 / 100 % |
+| froid 1337 | 0 | 4,8 / 100 % | 4,8 / 100 % | 4,8 / 100 % | 4,8 / 100 % |
+| froid 2024 | 0 | 4,9 / 100 % | −1,3 / 100 % | 4,9 / 100 % | −1,3 / 100 % |
+| tempéré 42 (air min +3,6) | 0 | 25,2 / 100 % | 25,2 / 100 % | 36,0 / 0 % | 36,0 / 0 % |
+| tempéré 7 (117 nuits de gel) | 0 | 14,9 / 100 % | 6,9 / 100 % | 32,6 / 18 % | 7,2 / 100 % |
+| tempéré 1337 (air min +4,3) | 0 | 26,3 / 100 % | 26,3 / 100 % | 36,0 / 0 % | 36,0 / 0 % |
+| tempéré 2024 (89 nuits de gel) | 0 | 14,3 / 100 % | 7,4 / 100 % | 33,1 / 0 % | 7,4 / 100 % |
+
+Le noyau minimal n'a plus de sens sous ~31 °C : l'ombre ne meurt pas, et sans frisson elle
+descend jusqu'à l'air. Ce qui compte, c'est la part d'adultes passés sous 32 °C.
+
+**Prédictions**
+- **O1 tenue** : 100 % des adultes de la scène froide passent sous 32 °C, sur 4 seeds sur 4, à
+  tous les bouts.
+- **O2 réfutée en froid** : aucun écart entre les bouts, car tout le monde y passe. Tenue en tempéré.
+- **O3 réfutée** : au bout dur, le tempéré 42 et 1337, **sans une seule nuit de gel** (air minimal
+  +3,6 et +4,3 °C), voit 100 % des adultes passer sous 32 °C.
+- **O4 tenue** : l'ancien modèle compte 0 heure transie partout où l'ombre passe sous 32 °C.
+
+**Les deux seuils de décision, écrits avant, sont franchis.**
+1. Au bout doux, la scène froide passe tout entière sous 32 °C. La nouvelle physique l'éteint donc
+   sans feu, quel que soit le paramètre incertain. **FRD-feu passe avant tout branchement.**
+2. Au bout dur, le tempéré passe sous 32 °C sans gel. **Le modèle est suspect** : la physique est à
+   relire avant d'aller plus loin. Lecture rapide (à vérifier) : un dormeur nu à 3-4 °C, air calme,
+   produit ~37 W/m² (BMR) + 47 de frisson au bout bas, et perd ~100 à la peau. Il refroidit donc
+   d'environ 0,8 °C/h sur une nuit d'hiver de 14 h. La physique en elle-même est plausible. Ce qui
+   manque, ce sont les moyens **non techniques** qu'un humain nu prend la nuit :
+   - se serrer les uns contre les autres ;
+   - se coucher sur et sous de la végétation (litière, herbe) ;
+   - ne pas dormir à découvert.
+
+   La loi du frisson de Gagge reste aussi à juger contre les métabolismes mesurés (débat, point 1).
+   Les Pitjandjara, eux, tenaient des nuits à 0-5 °C avec le feu.
