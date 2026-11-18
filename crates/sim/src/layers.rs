@@ -485,7 +485,7 @@ impl Layers {
             }
             let mut nbr = [[(0usize, 0.0f64); MAX_NBR]; NODES];
             let mut cnt = [0usize; NODES];
-            let mut link = |a: usize, j: usize, k: f64, nbr: &mut [[(usize, f64); MAX_NBR]; NODES], cnt: &mut [usize; NODES]| {
+            let link = |a: usize, j: usize, k: f64, nbr: &mut [[(usize, f64); MAX_NBR]; NODES], cnt: &mut [usize; NODES]| {
                 nbr[a][cnt[a]] = (j, k);
                 cnt[a] += 1;
             };
