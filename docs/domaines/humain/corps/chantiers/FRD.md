@@ -1059,3 +1059,30 @@ l'autre redistribue la masse sans redistribuer la chaleur : à vérifier.)
 ## Décision de l'utilisateur (2026-11-18, soir)
 Remplacer le Gagge à deux compartiments par un **modèle à plusieurs couches** (noyau, muscle, graisse, peau,
 à masses fixes ; famille Stolwijk, Fiala). Sources d'abord.
+
+## FRD-m — le modèle à couches : conception et prédictions (2026-11-18, nuit, écrites avant le code)
+**Modèle** (`crates/sim/src/layers.rs`, fonction pure, non branchée) : JOS-3 réduit, constantes recopiées.
+- Les 17 segments de JOS-3, chacun un noyau et une peau à **masses fixes** ; muscle et graisse à la tête
+  et au bassin ; un **sang central** qui perfuse chaque nœud (1,067 Wh/(L·K) × débit). **Choix** : pas de
+  nœuds artère, veine et veine superficielle, donc **pas d'échange à contre-courant** dans les membres
+  (il économise la chaleur dans le froid : le modèle réduit perdra plutôt trop).
+- Régulation de JOS-3 : frisson, vasomotricité, sueur, sur les erreurs de noyau (tête) et de peau
+  (récepteurs). Le frisson total garde le plafond tenable (deux bouts) et la part gardée en dormant.
+- Échanges avec le milieu : ceux de `thermal` (température opérative, ciel, sol, soleil), appliqués à chaque
+  segment selon sa surface ; respiration au noyau du thorax ; contact au sol réparti sur toutes les peaux.
+- Mise à l'échelle au corps du modèle (masse et surface de Costeff), comme JOS-3.
+- Pas de temps : 30 s (le plus petit nœud, la peau d'une main, a une constante ~2 min).
+
+**Test rouge d'abord** (le défaut trouvé, une grandeur) : un corps refroidi la nuit, qui passe d'une heure de
+repos à une heure de marche, ne doit pas voir son noyau bouger de plus de **2 °C/h** (réchauffement passif
+d'une hypothermie légère 0,5-2 °C/h, sourcé). Le Gagge actuel doit y échouer (+4,3 °C/h dans la trace).
+
+**Prédictions**
+- M1. Neutralité : nu au repos à 29 °C, le noyau de la tête reste à ±0,3 °C de 37 °C en 8 h.
+- M2. Le test rouge passe : |Δnoyau| ≤ 2 °C/h en changeant d'activité, aux deux plafonds.
+- M3. À −20 °C nu au repos, 30 °C centraux en **1 à 15 h** (Tikuisis 2,5 h, prédiction spéculative).
+- M4. Réchauffement passif depuis 34,5 °C à 28 °C d'air : 0,25 à 3 °C/h.
+- M5. Les extrémités refroidissent les premières : après 2 h à 5 °C, la peau des mains et des pieds est
+  plus froide d'au moins 5 °C que celle du thorax.
+- Ce qui réfuterait le modèle réduit : M1 ou M2 échoue ; alors l'absence de contre-courant ou une erreur de
+  recopie est en cause, et l'on relit avant d'aller plus loin.

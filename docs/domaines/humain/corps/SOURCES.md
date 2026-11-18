@@ -302,3 +302,18 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
   secs (thèse MUN, non lue). Peau nue sous la pluie : non trouvé.
 - Épreuves de 2 h à 5 °C sur sujets peu vêtus : existent (Springer BF01742075, DTIC ADP012430, JCI 101810)
   mais **non lues**.
+
+## Modèle à plusieurs couches : JOS-3 (sous-agent `sourceur`, 2026-11-18, nuit ; code lu par un outil de lecture)
+- **JOS-3** (Takahashi et al. 2021, Energy and Buildings 231:110575), port `pythermalcomfort` (MIT),
+  fichiers `jos3_functions/{construction,thermoregulation,parameters,matrix}.py` et `models/jos3.py`
+  (https://raw.githubusercontent.com/CenterForTheBuiltEnvironment/pythermalcomfort/master/pythermalcomfort/jos3_functions/construction.py,
+  etc.). 17 segments ; couches noyau et peau partout, muscle et graisse à la tête et au bassin (modèle 65MN),
+  artère, veine, veine superficielle, sang central. Corps standard 74,43 kg, 1,87 m², graisse 15 %.
+  Capacités, conductances (bande 12,5-17,5 % de graisse), métabolismes de base par segment, débits sanguins
+  de base, signaux de frisson (24,36·clds·(−err_cr tête)), de vasomotricité et de sueur, répartitions par
+  segment : **recopiés dans `crates/sim/src/layers.rs`**. Les tableaux de `construction.py` ont été lus deux
+  fois, ceux de `thermoregulation.py` une seule ; l'ordre des 17 segments vient de la mémoire du sourceur.
+  Le dépôt d'origine (TanabeLab/JOS-3) : 404, non comparé.
+- Stolwijk 1971 (NASA CR-1855) : scan sans texte, non lu. Validation de ces modèles dans le froid : non
+  trouvée. De seconde main, non vérifié : Hardy aurait trouvé que les équations de contrôle de Stolwijk
+  prédisaient mal le froid.
