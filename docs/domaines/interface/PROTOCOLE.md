@@ -54,4 +54,4 @@ simulation. Il lui faut donc les entrées exactes de ce qu'il recalcule.
 - P4 accepté : `~/cairn/out/etat/<run>.json` écrit par les scripts de file ; le jour atteint,
   banc par banc. Lecture `ssh pi` seule.
 - Ordre proposé par la sim : P4 tout de suite, P1 + variante d'inspection au prochain jalon
-  de FRD, P2 ensuite. **À valider par l'utilisateur.**
+  de FRD, P2 ensuite. **Validé par l'utilisateur le 2026-11-18.**
