@@ -938,3 +938,38 @@ qu'éveillé, alors que le frisson n'est qu'occasionnel en sommeil léger (Haske
 même sens : la défense réelle d'un dormeur nu est de **se réveiller** (puis frissonner, bouger, se
 rapprocher). C'est n4. Deux choses manquent pour le coder : la température de peau ou la sensation qui
 réveille (non trouvée), et la part de frisson gardée en dormant (qualitative seulement).
+
+## Décision de l'utilisateur (2026-11-18, soir)
+n4 (se réveiller par le froid) avant n2. Deux choix faute de chiffres : le frisson en dormant aux deux bouts
+(0 et le plafond éveillé) ; le réveil sur un seuil de sensation de Gagge aux deux bouts (−2 « froid » et
+−3 « très froid »).
+
+## n4 en ombre — conception et prédictions (2026-11-18, soir, écrites avant le banc)
+**Instrument** (`froid.rs`, observation seule ; la simulation ne change pas) : l'ombre d'un dormeur se
+**réveille** quand sa sensation passe sous le seuil. Éveillée, elle est au repos assis (activité `Idle` du
+modèle, 1,4 × BMR), debout ou accroupie (vue du ciel 0,5, sans contact : **choix**), frisson plein ; elle reste
+éveillée au moins une heure, et se rendort quand sa sensation remonte au-dessus du seuil, tant que l'humain
+de la simulation dort. Les heures éveillées sont comptées (le sommeil perdu n'a pas encore de coût).
+Ombres : plafond {0,8 ; 1,5} × frisson en dormant {0 ; plein} × réveil {jamais ; −2 ; −3} = 12. Milieu
+**dur** pour toutes : ciel clair (N 0) et sol humide. Si le réveil suffit là, il suffit partout ; s'il ne
+suffit pas, il faudra regarder le bout doux.
+
+**Régime** : `main`, ANO × 0, j135, 1 an, 4 seeds × 2 scènes, Pi ; adultes suivis ≥ 200 jours.
+
+**Prédictions**
+- W1. Tempéré, plafond 1,5, réveil à −2 ou −3 : **moins de 10 %** des adultes passent sous 32 °C, dans les
+  quatre seeds (éveillé au repos, le plafond haut tient −5 °C ; FRD-a). Plafond 0,8 : tempéré 42 et 1337
+  (air minimal +3,6 et +4,3) sous 10 % ; tempéré 7 et 2024 (nuits à −5 °C) **plus de 50 %**.
+- W2. Scène froide (nuits vers −20 °C) : le réveil ne sauve pas ; **plus de 90 %** passent sous 32 °C
+  dans toutes les ombres.
+- W3. Sans réveil, le frisson en dormant à 0 avance le passage : l'air au passage est **+1 à +4 °C** plus
+  haut qu'avec le frisson plein.
+- W4. Tempéré, réveil à −2 : au trimestre le plus froid, **2 à 6 h** éveillées par nuit en médiane (ordre de
+  grandeur de validation : les Hadza passent 2,4 h éveillés par nuit ; pas un réglage).
+- **Seuil de décision**, les deux branches :
+  - si le réveil garde le tempéré sous 10 % au plafond 1,5 mais pas au plafond 0,8, le plafond reste la
+    charnière ; on passe à n2 (dormir à l'abri) puis n3 (se serrer), qui agissent aux deux plafonds ;
+  - si le réveil ne garde pas le tempéré sous 10 % même au plafond 1,5, le réveil seul ne protège pas
+    d'une nuit tempérée : n2 et n3 deviennent urgents, et le coût du sommeil perdu reste à poser ;
+  - si le réveil garde le tempéré sous 10 % aux deux plafonds, n4 suffit en tempéré et la scène froide
+    demande le feu (FRD-feu).
