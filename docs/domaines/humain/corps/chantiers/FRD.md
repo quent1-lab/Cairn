@@ -845,3 +845,56 @@ Décision de l'utilisateur : continuer sans les articles de Hammel et Scholander
 - **Seuil de décision** : si, au bout le plus doux (plafond 1,5, N 0,51, sol sec), le tempéré 42 et 1337
   passe sous 32 °C pour plus de la moitié des adultes, un dormeur nu à découvert ne passe pas un hiver
   tempéré sans conduite : les conduites nocturnes (étape 2) passent avant toute autre mesure.
+
+## Ombres complètes — mesuré (`a038aec`, Pi, 2026-11-18, 19 h 04-19 h 24, heure de Paris ; `out/frdc/`)
+Régime : `main`, ANO × 0, j135, 1 an, 4 seeds × 2 scènes ; adultes suivis ≥ 200 jours (58-60 en
+froid, 39-40 en tempéré). Par ombre (plafond_nébulosité_sol) : adultes passés sous 32 °C, air
+médian au premier passage. Tous les premiers passages ont lieu **en dormant**, à découvert ou en forêt.
+
+| scène, seed (forêt) | 0,8_0_sec | 0,8_0_hum. | 0,8_0,51_sec | 1,5_0_sec | 1,5_0_hum. | 1,5_0,51_sec | 1,5_0,51_hum. |
+|---|---|---|---|---|---|---|---|
+| froid 42 (34 %) | 100 % j1 +5,6 | 100 % j1 +5,8 | 100 % j85 +5,4 | 100 % −1,5 | 100 % +0,8 | 100 % −3,6 | 100 % −1,0 |
+| froid 7 (2 %) | 100 % j1 +5,2 | 100 % j1 +5,5 | 100 % j2 +5,2 | 100 % −1,4 | 100 % +0,9 | 100 % −3,1 | 100 % −0,8 |
+| froid 1337 (92 %) | 100 % +8,7 | 100 % +10,3 | 100 % +6,5 | 100 % −1,2 | 100 % +1,4 | 100 % −3,0 | 100 % −0,5 |
+| froid 2024 (31 %) | 100 % j1 +3,8 | 100 % j1 +4,2 | 100 % j1 +3,6 | 100 % −1,7 | 100 % +0,9 | 100 % −3,4 | 100 % −1,0 |
+| tempéré 42 (100 %) | 100 % +9,9 | 100 % +11,4 | 100 % +7,7 | 0 % | 0 % | 0 % | 0 % |
+| tempéré 7 (0 %) | 100 % +8,2 | 100 % +9,7 | 100 % +6,2 | 100 % −0,9 | 100 % +2,0 | 82 % −2,5 | 100 % −0,4 |
+| tempéré 1337 (100 %) | 100 % +9,5 | 100 % +11,4 | 100 % +7,4 | 0 % | 0 % | 0 % | 0 % |
+| tempéré 2024 (4 %) | 100 % +9,1 | 100 % +10,8 | 100 % +7,1 | 100 % −0,2 | 100 % +2,2 | 35 % −1,6 | 100 % +0,3 |
+
+(« j1 » : le passage a lieu dès la première nuit ; l'air au passage est alors celui de cette nuit, pas un
+seuil.) FRD-o, dans le même régime sans ciel ni sol : +4,2 à +6,3 °C au plafond 0,8, −2,9 à −4,6 °C au
+plafond 1,5, et aucun adulte du tempéré 42, 1337 et 2024 au plafond 1,5.
+
+**Prédictions**
+- **C1 tenue en partie** : au plafond 1,5, le seuil d'air du passage monte de **+3,0 °C** (sol sec, N 0 :
+  −1,5 à −0,2 contre −4,5) à **+5,4 °C** (sol humide) ; prédit +4 à +8 : réfuté au sol sec, tenu au sol
+  humide. Au plafond 0,8, tempéré : +8,2 à +11,4 °C, prédit +9 à +14 : tenu au sol humide, 3 seeds sur 4
+  au sol sec. En froid, le plafond 0,8 fait passer tout le monde **dès la première nuit** : là, il n'y a
+  plus de seuil à lire.
+- **C2 réfutée** : tempéré 42 et 1337 (air minimal +3,6 et +4,3 °C) ne voient **aucun** adulte passer au
+  plafond 1,5, dans les quatre états de ciel et de sol. Le seuil (−1,5 à +2,2 °C) reste sous leur air minimal.
+- **C3 tenue** : le sol humide avance le passage (air +2,3 à +3 °C plus haut), N 0,51 le retarde (−1,6 à
+  −2,2 °C), dans toutes les cellules où il y a des passages.
+- **C4 non mesurable** : le scénario de référence ne contient aucun enfant de 1 à 12 ans ; les seuls
+  « enfants » sont des nouveau-nés de l'année (0 an, suivis 44-72 jours), simulés seuls et nus, alors qu'un
+  nourrisson est porté contre sa mère. Gagge n'est pas valable pour un corps de 3 kg, et la thermogenèse
+  sans frisson du nourrisson n'est pas sourcée. À reprendre avec le portage.
+- **C5 tenue** (écart : sur toutes les heures de sommeil de l'année, pas seulement l'hiver) : parmi les
+  heures de sommeil où l'ancienne jauge est sous la porte de l'idée, **59 à 89 %** ont une sensation
+  TSENS < −2 (adultes et nouveau-nés, toutes ombres). L'ancienne jauge et la sensation ne disent pas du
+  tout la même chose : le froid ressenti la nuit est la règle, pas l'exception.
+- **Seuil de décision non franchi** : au bout le plus doux (1,5_0,51_sec), tempéré 42 et 1337 : 0 %.
+  Mais ce bout doux fait passer 100 % des adultes de la scène froide, 82 % du tempéré 7 et 35 % du
+  tempéré 2024.
+
+**Lecture** : le ciel et le sol déplacent le seuil d'air du passage de 3 à 5 °C vers le chaud ; le
+plafond du frisson le déplace de ~10 °C. La scène froide reste éteinte sans conduite à tous les bouts ;
+en tempéré, tout dépend encore du plafond. Ce qui manque reste les conduites nocturnes (étape 2) : dans
+les huit ombres, personne ne passe en hutte ni en s'abritant, parce que personne n'y dort.
+
+**Ce que j'ai pu manquer** : (1) la forêt est à ciel ouvert, alors que 92-100 % des heures de tempéré 42,
+1337 et froid 1337 s'y passent ; si le couvert coupe une part du ciel, ces seeds passeraient plus tard.
+(2) Les nouveau-nés n'ont ni portage ni domaine de validité. (3) C5 compte toute l'année ; un découpage
+par saison reste à faire. (4) Le soleil du jour ne change rien aux passages (tous la nuit) : il n'a pas été
+vérifié qu'il ramène le noyau au-dessus de 35 °C dans la journée.
