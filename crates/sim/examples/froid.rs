@@ -14,10 +14,13 @@
 //! **Mode ombre** (FRD-o, puis ombres complètes) : le bilan de chaleur `thermal`
 //! avance, pour chaque humain (enfants compris), sur ce qu'il vit heure par heure
 //! (air, activité, marche, posture, ciel, sol, soleil, abri), sans rien rendre à
-//! la simulation. Huit états : plafond du frisson {0,8 ; 1,5} × nébulosité
-//! {0 ; 0,51} (1 sous la pluie) × sol {sec ; humide}. Air calme partout. Qui dort
-//! est couché (vue du ciel 0,6, contact 0,175) ; s'abriter et la hutte du clan
-//! remplacent le ciel par des parois à l'air ; la forêt reste à ciel ouvert.
+//! la simulation. Douze états (n4) : plafond du frisson {0,8 ; 1,5} × frisson
+//! gardé en dormant {0 ; plein} × réveil par le froid {jamais ; sensation < −2 ;
+//! < −3}, dans un milieu dur (ciel clair, 1 sous la pluie ; sol humide). Qui dort
+//! est couché (vue du ciel 0,6, contact 0,175) ; réveillée par le froid, l'ombre est
+//! au repos (`Idle`), debout ou accroupie, et se rendort quand sa sensation repasse
+//! au-dessus du seuil. S'abriter et la hutte du clan remplacent le ciel par des
+//! parois à l'air ; la forêt reste à ciel ouvert.
 //! Sorties en plus : `<préfixe>.passages.csv`, `<préfixe>.sensation.csv` (heures
 //! par ancienne jauge × sensation de Gagge).
 
@@ -31,19 +34,23 @@ use cairn_sim::structures::StructureKind;
 use cairn_sim::thermal::{Exposure, Frame, Surroundings, Thermal, body_area_m2, clear_sky_emissivity_swinbank, clear_sky_solar_w_m2, sky_temp_c};
 use cairn_sim::{Activity, AgentId, Behavior, Physiology, Position, Wound, energy, scenario, structures, weather};
 
-/// Les états d'ombre : plafond du frisson × nébulosité × effusivité du sol.
+/// Les états d'ombre (n4) : plafond du frisson × frisson gardé en dormant ×
+/// seuil de sensation qui réveille. Milieu dur pour toutes : ciel clair (1 sous
+/// la pluie), sol humide.
 const CAPS: [f64; 2] = [0.8, 1.5];
-const CLOUDS: [f64; 2] = [0.0, 0.51];
-const EFFUSIVITIES: [f64; 2] = [600.0, 2500.0];
-const N: usize = 8;
+const SLEEP_SHIVER: [f64; 2] = [0.0, 1.0];
+const WAKE: [Option<f64>; 3] = [None, Some(-2.0), Some(-3.0)];
+const CLOUD: f64 = 0.0;
+const EFFUSIVITY: f64 = 2500.0;
+const N: usize = 12;
 
-fn params(k: usize) -> (f64, f64, f64) {
-    (CAPS[k / 4], CLOUDS[(k / 2) % 2], EFFUSIVITIES[k % 2])
+fn params(k: usize) -> (f64, f64, Option<f64>) {
+    (CAPS[k / 6], SLEEP_SHIVER[(k / 3) % 2], WAKE[k % 3])
 }
 
 fn label(k: usize) -> String {
-    let (cap, cloud, eff) = params(k);
-    format!("{cap}_{cloud}_{}", if eff < 1000.0 { "sec" } else { "humide" })
+    let (cap, ss, wake) = params(k);
+    format!("{cap}_fd{ss}_{}", wake.map_or("jamais".to_string(), |w| format!("r{w}")))
 }
 
 /// Premier passage sous 32 °C : (jour, heure du jour, air, activité, abri, plus longue
@@ -68,6 +75,12 @@ struct Shadow {
     last24: [[f64; 24]; N],
     since35: [u32; N],
     rain24: [bool; 24],
+    /// L'ombre réveillée par le froid alors que l'humain dort, depuis combien d'heures.
+    awake: [bool; N],
+    awake_run: [u32; N],
+    /// Heures éveillées par le froid et jours suivis, par trimestre.
+    wake_q: [[u32; 4]; N],
+    days_q: [u32; 4],
     old_max: f32,
     old_numb: u32,
     sleep_run: u32,
@@ -202,18 +215,23 @@ fn main() {
                 let slot = (tick % 24) as usize;
                 sh.rain24[slot] = rain;
                 let season = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
+                if tick % TICKS_PER_DAY == 0 {
+                    sh.days_q[season as usize] += 1;
+                }
+                let idle_w_m2 = f64::from(energy::activity_factor(Activity::Idle) * body.bmr_day) / 24.0 * 1.163 / area;
                 let old_bin = if phys.cold < INSIGHT_MAX_COLD { 0u8 } else if phys.cold < 1.0 { 1 } else { 2 };
                 for k in 0..N {
                     if sh.dead[k] {
                         continue;
                     }
-                    let (cap, cloud0, effusivity) = params(k);
-                    let cloud = if rain { 1.0 } else { cloud0 };
+                    let (cap, sleep_shiver, wake) = params(k);
+                    let cloud = if rain { 1.0 } else { CLOUD };
+                    let lying = sleeping && !sh.awake[k];
                     let mut around = Surroundings {
-                        sky_view: if sleeping { 0.6 } else { 0.5 },
+                        sky_view: if lying { 0.6 } else { 0.5 },
                         sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), cloud),
-                        contact: if sleeping { 0.175 } else { 0.0 },
-                        ground_effusivity: effusivity,
+                        contact: if lying { 0.175 } else { 0.0 },
+                        ground_effusivity: EFFUSIVITY,
                         solar_w_m2: clear_sky_solar_w_m2(elevation, 0.7, 0.2) * (1.0 - cloud),
                         ..Surroundings::air(air)
                     };
@@ -221,7 +239,14 @@ fn main() {
                         around = around.sheltered(air);
                         around.solar_w_m2 = 0.0;
                     }
-                    let e = Exposure { air_c: air, wind_ms: 0.1, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0, around };
+                    let (act_w, scale) = if lying {
+                        (activity_w_m2, sleep_shiver)
+                    } else if sleeping {
+                        (idle_w_m2, 1.0)
+                    } else {
+                        (activity_w_m2, 1.0)
+                    };
+                    let e = Exposure { air_c: air, wind_ms: 0.1, walk_ms, activity_w_m2: act_w, extra_insulation: 0.0, radiant_w_m2: 0.0, around, shiver_scale: scale };
                     sh.th[k].hour(&e, Frame { mass_kg: mass, area_m2: area }, cap);
                     let core = sh.th[k].core;
                     let before24 = sh.last24[k].iter().copied().fold(f64::MIN, f64::max);
@@ -234,9 +259,25 @@ fn main() {
                     if core < 32.0 && sh.first[k].is_none() {
                         let day = (tick / TICKS_PER_DAY).saturating_sub(start_day);
                         let rain24 = sh.rain24.iter().filter(|&&r| r).count() as u32;
-                        sh.first[k] = Some((day, tick % TICKS_PER_DAY, air, behavior.activity, shelter_kind, sh.sleep_max, sh.sleep_run, before24, sh.since35[k], rain24));
+                        let act = if sleeping && sh.awake[k] { Activity::Idle } else { behavior.activity };
+                        sh.first[k] = Some((day, tick % TICKS_PER_DAY, air, act, shelter_kind, sh.sleep_max, sh.sleep_run, before24, sh.since35[k], rain24));
                     }
                     let tsens = sh.th[k].sensation(&e);
+                    // Le réveil par le froid : décidé sur la sensation de l'heure, vaut pour la suivante.
+                    if sleeping {
+                        if sh.awake[k] {
+                            sh.wake_q[k][season as usize] += 1;
+                            sh.awake_run[k] += 1;
+                            if wake.is_some_and(|w| tsens >= w) {
+                                sh.awake[k] = false;
+                            }
+                        } else if wake.is_some_and(|w| tsens < w) {
+                            sh.awake[k] = true;
+                            sh.awake_run[k] = 0;
+                        }
+                    } else {
+                        sh.awake[k] = false;
+                    }
                     let t_bin = if tsens >= -1.0 { 0u8 } else if tsens >= -2.0 { 1 } else if tsens >= -3.0 { 2 } else { 3 };
                     if core > 35.0 {
                         *sensation.entry((child, k, sleeping, season, old_bin, t_bin)).or_insert(0u64) += 1;
@@ -275,10 +316,13 @@ fn main() {
     }
     let mut ombre = std::fs::File::create(format!("{prefix}.ombre.csv")).expect("ombre");
     let cols: Vec<String> = (0..N).flat_map(|k| ["min", "h35", "h32"].map(|c| format!("{c}_{}", label(k)))).collect();
-    writeln!(ombre, "id,age0,enfant,masse,heures,foret_h,ancien_froid_max,ancien_transis_h,{}", cols.join(",")).unwrap();
+    let wcols: Vec<String> = (0..N).flat_map(|k| (0..4).map(move |q| format!("eveil_T{q}_{}", label(k)))).collect();
+    writeln!(ombre, "id,age0,enfant,masse,heures,foret_h,ancien_froid_max,ancien_transis_h,jours_T0,jours_T1,jours_T2,jours_T3,{},{}", cols.join(","), wcols.join(",")).unwrap();
     for (id, sh) in &shadows {
         let vals: Vec<String> = (0..N).map(|k| format!("{:.2},{},{}", sh.min[k], sh.h35[k], sh.h32[k])).collect();
-        writeln!(ombre, "{id},{:.1},{},{:.1},{},{},{:.2},{},{}", sh.age0, u8::from(sh.age0 < 12.0), sh.mass, sh.hours, sh.forest_h, sh.old_max, sh.old_numb, vals.join(",")).unwrap();
+        let wake: Vec<String> = (0..N).flat_map(|k| sh.wake_q[k].iter().map(|v| v.to_string()).collect::<Vec<_>>()).collect();
+        let d = sh.days_q;
+        writeln!(ombre, "{id},{:.1},{},{:.1},{},{},{:.2},{},{},{},{},{},{},{}", sh.age0, u8::from(sh.age0 < 12.0), sh.mass, sh.hours, sh.forest_h, sh.old_max, sh.old_numb, d[0], d[1], d[2], d[3], vals.join(","), wake.join(",")).unwrap();
     }
     let mut first = std::fs::File::create(format!("{prefix}.passages.csv")).expect("passages");
     writeln!(first, "id,enfant,ombre,jour,heure,air,activite,abri,sommeil_max_avant,sommeil_en_cours,noyau_max_24h,heures_depuis_35,pluie_24h").unwrap();
