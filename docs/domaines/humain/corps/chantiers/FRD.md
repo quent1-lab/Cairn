@@ -1171,3 +1171,29 @@ soleil, abri, forêt à ciel ouvert, air calme), frisson gardé en dormant. Ombr
   tempéré 42 et 1337, un humain nu ne tient pas un hiver tempéré sans conduite ni technique : les conduites
   nocturnes (abri, se serrer) et le feu deviennent la suite, avant tout branchement ; sinon, le branchement de la
   santé sur la rectale peut se préparer avant les conduites.
+
+## Ombres à couches — mesuré (`9c6ffdb`, Pi, 2026-11-18, 22 h 14-23 h 14, heure de Paris ; `out/frdl/`)
+Régime : `main`, ANO × 0, j135, 1 an, 4 seeds × 2 scènes ; adultes suivis ≥ 200 jours. Part passée sous 32 °C de
+rectale ; air médian au premier passage.
+
+| scène | 0,8 dur | 0,8 doux | 1,5 dur | 1,5 doux |
+|---|---|---|---|---|
+| froid 42 / 7 / 1337 / 2024 | 100 % ; +5,5 / +4,9 / +10,4 / +3,2 | 100 % ; +5,5 / +5,1 / +10,1 / +3,3 | 100 % ; +5,6 / +5,2 / +8,1 / +3,4 | 100 % ; +3,6 / +4,2 / +4,8 / +3,4 |
+| tempéré 42 / 7 / 1337 / 2024 | 100 % ; +14,5 / +11,8 / +14,2 / +13,5 | 100 % ; +11,3 / +10,2 / +11,2 / +11,4 | 100 % ; +9,1 / +7,9 / +8,9 / +8,7 | 100 % ; +5,7 / +4,9 / +5,6 / +5,8 |
+
+- **L1 tenue** : au plafond 1,5, milieu dur, le passage arrive par +7,9 à +9,1 °C d'air en tempéré (Gagge : +2,0 et +2,2
+  pour 7 et 2024, soit +5,9 et +6,5 °C ; prédit +3 à +8) ; tempéré 42 et 1337 : 100 % (aucun au Gagge ; prédit > 50 %).
+- **L2 tenue** : l'écart entre plafonds est de 5,4-5,6 °C en tempéré (prédit < 6 ; Gagge ~10).
+- **L3 tenue, et bien au-delà** : 85-100 % des passages ont lieu **éveillé**, et presque tous **en marchant**
+  (tempéré, 1,5 doux : 155 sur 158), **à l'aube** (heure médiane 3-5 h), 3 à 5 h après la dernière rectale ≥ 35 °C,
+  la rectale ayant été à ~37,4 °C dans les 24 h. Scénario : la nuit nue refroidit le corps jusque vers 33-34 °C, puis
+  la marche du matin envoie le sang chaud dans des jambes froides et la rectale chute sous 32 °C.
+- **Seuil de décision franchi** (branche écrite avant) : au bout doux (1,5, nébulosité 0,51, sol sec), tempéré 42 et
+  1337 passent à 100 %. **Un humain nu ne tient pas une nuit d'hiver tempéré sans conduite ni technique** : conduites
+  nocturnes (abri, se serrer) et feu avant tout branchement.
+
+**Ce que j'ai pu manquer** : le passage tient à la **chute de la rectale en marchant après une nuit froide**, un
+mécanisme réel (le sang refroidi des membres revient au tronc, « afterdrop ») mais dont **l'ampleur n'est pas validée**
+dans ce modèle : JOS-3 augmente le débit des membres de 1 L/h par 1,163 W de travail, et la marche nue à −1 °C y
+fait perdre 3-4 °C/h. Si l'ampleur réelle est plus faible, les passages viennent plus tard et par un air plus froid.
+À sourcer : la chute rectale quand un sujet refroidi se met à marcher (Giesbrecht et al., exercice après immersion).
