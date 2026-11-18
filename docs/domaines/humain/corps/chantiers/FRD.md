@@ -921,3 +921,20 @@ vérifié qu'il ramène le noyau au-dessus de 35 °C dans la journée.
 6. *Le soleil du jour n'est pas vérifié ; le passage peut venir de plusieurs nuits.* **Retenu** : noyau
    maximal des 24 h d'avant et heures depuis le dernier ≥ 35 °C, relevés au passage (banc `2cf5ca1`).
 **Axe retenu** : n4 (se réveiller par le froid) avant n2 (choisir son lieu) ; il découle du point 3.
+
+## Ombres complètes — vérifications de la contre-lecture (`2cf5ca1`, Pi, 2026-11-18, 19 h 27-19 h 47 ; `out/frdc2/`)
+Même régime ; les chiffres de passage sont identiques à `out/frdc/` (l'instrument ajouté ne change rien).
+- **Point 6, réfuté** : au premier passage, le noyau maximal des 24 h d'avant vaut **36,9-37,1 °C** (p10 ≥
+  36,8) et le noyau était encore ≥ 35 °C **3 h avant** (p90 ≤ 6 h), à tous les bouts. Le passage n'est pas
+  une accumulation de nuits : c'est **une seule soirée**, de ~37 °C à moins de 32 °C en quelques heures,
+  dont 2-3 h de sommeil. Le jour (soleil, activité) remonte le noyau.
+- **Point 4, faible** : pluie dans les 24 h d'avant le passage pour 0 à 8 passages sur 46-236.
+- **Point 5, C5 relue** (adultes, noyau > 35 °C, heures sous la porte de l'idée, part de TSENS < −2 par
+  trimestre) : en dormant, **37-96 %** selon la saison (≥ 77 % au trimestre le plus froid) ; éveillé, 10-90 %.
+  C5 tient pour le sommeil d'hiver ; l'été, la nuit reste fraîche (37-64 %).
+
+**Lecture** : la chute d'une soirée est rapide (> 1 °C/h), et le dormeur du modèle frissonne autant
+qu'éveillé, alors que le frisson n'est qu'occasionnel en sommeil léger (Haskell 1981). Les deux vont dans le
+même sens : la défense réelle d'un dormeur nu est de **se réveiller** (puis frissonner, bouger, se
+rapprocher). C'est n4. Deux choses manquent pour le coder : la température de peau ou la sensation qui
+réveille (non trouvée), et la part de frisson gardée en dormant (qualitative seulement).
