@@ -1055,3 +1055,7 @@ ses « passages sous 32 °C » mesurent la labilité de son noyau, pas une hypot
 au passage de FRD-o, des ombres complètes et de n4 en dépendent** ; les comparaisons relatives (le ciel, le
 sol, le plafond déplacent le passage) restent qualitatives. (Par ailleurs, le changement de α d'une minute à
 l'autre redistribue la masse sans redistribuer la chaleur : à vérifier.)
+
+## Décision de l'utilisateur (2026-11-18, soir)
+Remplacer le Gagge à deux compartiments par un **modèle à plusieurs couches** (noyau, muscle, graisse, peau,
+à masses fixes ; famille Stolwijk, Fiala). Sources d'abord.
