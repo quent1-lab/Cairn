@@ -1,0 +1,263 @@
+<title>Cairn, trois pistes de style</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Silkscreen&family=Atkinson+Hyperlegible:wght@400;700&family=Spectral:wght@500;600&family=Source+Sans+3:wght@400;600&family=Source+Code+Pro:wght@400;500&display=swap">
+<style>
+/* Cadre : trois spécimens empilés, chacun dans son propre monde de couleurs (fixe par choix). */
+:root {
+  --cadre-fond: #eef0f2; --cadre-texte: #1d232b; --cadre-doux: #5a6573; --cadre-ligne: #d3d8de;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --cadre-fond: #121519; --cadre-texte: #e3e7ec; --cadre-doux: #9aa4b1; --cadre-ligne: #2a3038; color-scheme: dark } }
+:root[data-theme="dark"] { --cadre-fond: #121519; --cadre-texte: #e3e7ec; --cadre-doux: #9aa4b1; --cadre-ligne: #2a3038; color-scheme: dark }
+body { background: var(--cadre-fond); color: var(--cadre-texte); font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.page { max-width: 1080px; margin: 0 auto; display: grid; gap: 40px; }
+.intro h1 { font-size: 22px; margin: 0 0 6px; text-wrap: balance; }
+.intro p { margin: 0; color: var(--cadre-doux); max-width: 68ch; }
+.piste-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 12px; }
+.piste-tete h2 { font-size: 17px; margin: 0; }
+.piste-tete span { color: var(--cadre-doux); font-size: 14px; }
+.ex { font-size: 12px; color: var(--cadre-doux); }
+
+/* Structure commune des maquettes : bandeau, monde, bancs. */
+.maq { border-radius: 6px; overflow: hidden; }
+.maq nav { display: flex; align-items: center; gap: 22px; padding: 14px 22px; }
+.maq nav .marque { margin-right: auto; }
+.maq main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; padding: 6px 22px 24px; }
+@media (max-width: 760px) { .maq main { grid-template-columns: 1fr; } .maq nav { gap: 14px; } }
+.monde canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; }
+.chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chiffres b { display: block; font-variant-numeric: tabular-nums; }
+.bancs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.barre { height: 6px; margin-top: 6px; }
+.barre i { display: block; height: 100%; }
+.ligne { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+a.btn { display: inline-block; text-decoration: none; cursor: pointer; }
+a.btn:focus-visible, .maq nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.maq nav a { color: inherit; text-decoration: none; }
+
+/* ── Piste A · Ardoise : la suite du client actuel, épurée. Sombre minéral, chiffres en mono. */
+.a { --f: #0f1318; --s: #171c23; --t: #dfe4ea; --d: #8a95a3; --l: #262d37; --acc: #d9a441; --bon: #6cc28e;
+  background: var(--f); color: var(--t); font-family: "IBM Plex Sans", system-ui, sans-serif; }
+.a nav { border-bottom: 1px solid var(--l); }
+.a nav .marque { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+.a nav a:not(.marque) { color: var(--d); font-size: 14px; }
+.a nav a[aria-current] { color: var(--t); }
+.a .monde { display: grid; gap: 14px; }
+.a h3 { margin: 0; font-size: 20px; font-weight: 500; }
+.a .sous { color: var(--d); font-size: 13px; }
+.a .chiffres div { border-top: 1px solid var(--l); padding-top: 8px; font-size: 12px; color: var(--d); }
+.a .chiffres b { font: 500 18px "IBM Plex Mono", monospace; color: var(--t); }
+.a .chron { font-size: 14px; color: var(--d); border-left: 2px solid var(--acc); padding-left: 10px; }
+.a .chron em { color: var(--t); font-style: normal; }
+.a a.btn { background: var(--acc); color: #1a1408; padding: 8px 16px; border-radius: 4px; font-weight: 600; font-size: 14px; justify-self: start; }
+.a .bancs { background: var(--s); border-radius: 6px; padding: 16px; }
+.a .bancs h4 { margin: 0 0 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--d); font-weight: 500; }
+.a .bancs li { font-size: 13px; }
+.a .bancs .ligne span:last-child { font-family: "IBM Plex Mono", monospace; color: var(--d); }
+.a .barre { background: var(--l); border-radius: 3px; overflow: hidden; }
+.a .barre i { background: var(--acc); }
+.a .barre.fini i { background: var(--bon); }
+
+/* ── Piste B · Pixel : l'interface parle la langue du jeu. Palette limitée partagée avec les sprites,
+   bordures pleines de 2 px, titres en police pixel, texte courant en police très lisible. */
+.b { --f: #20283a; --s: #2e3a52; --t: #f1ead8; --d: #a8b3c7; --l: #10141e; --acc: #e8b04a; --herbe: #5e9e4a; --eau: #3f78b5; --alerte: #d0573c;
+  background: var(--f); color: var(--t); font-family: "Atkinson Hyperlegible", system-ui, sans-serif; border-radius: 0; }
+.b nav { background: var(--l); }
+.b nav .marque, .b h3, .b h4, .b a.btn { font-family: "Silkscreen", "Courier New", monospace; font-weight: 400; }
+.b nav .marque { font-size: 18px; color: var(--acc); }
+.b nav a:not(.marque) { font-size: 14px; color: var(--d); }
+.b nav a[aria-current] { color: var(--t); box-shadow: 0 2px 0 var(--acc); }
+.b main { padding-top: 18px; }
+.b .monde { display: grid; gap: 12px; background: var(--s); border: 2px solid var(--l); box-shadow: 4px 4px 0 var(--l); padding: 14px; }
+.b h3 { margin: 0; font-size: 18px; }
+.b .sous { color: var(--d); font-size: 14px; }
+.b .chiffres div { background: var(--f); border: 2px solid var(--l); padding: 6px 8px; font-size: 12px; color: var(--d); }
+.b .chiffres b { font-size: 18px; color: var(--t); }
+.b .chron { font-size: 14px; background: var(--f); border: 2px solid var(--l); padding: 8px 10px; }
+.b a.btn { background: var(--acc); color: var(--l); padding: 8px 14px; border: 2px solid var(--l); box-shadow: 3px 3px 0 var(--l); font-size: 14px; justify-self: start; }
+.b .bancs { align-self: start; background: var(--s); border: 2px solid var(--l); box-shadow: 4px 4px 0 var(--l); padding: 14px; }
+.b .bancs h4 { margin: 0 0 12px; font-size: 14px; color: var(--acc); }
+.b .bancs li { font-size: 14px; }
+.b .barre { height: 10px; background: var(--l); padding: 2px; }
+.b .barre i { background: repeating-linear-gradient(90deg, var(--herbe) 0 6px, transparent 6px 8px); }
+.b .barre.fini i { background: var(--herbe); }
+
+/* ── Piste C · Atlas : un site clair de carte et de documentation. Blanc froid, courbes de niveau,
+   titres à empattements, la couleur réservée aux données. */
+.c { --f: #f7f8f6; --s: #ffffff; --t: #1e2622; --d: #5d6a64; --l: #d5dbd6; --acc: #b2442f; --topo: #c9b48a; --bon: #3d7a55;
+  background: var(--f); color: var(--t); font-family: "Source Sans 3", system-ui, sans-serif; }
+.c nav { border-bottom: 1px solid var(--l); }
+.c nav .marque { font-family: "Spectral", Georgia, serif; font-weight: 600; font-size: 20px; }
+.c nav a:not(.marque) { color: var(--d); font-size: 15px; }
+.c nav a[aria-current] { color: var(--t); text-decoration: underline; text-underline-offset: 6px; text-decoration-color: var(--acc); }
+.c .monde { display: grid; gap: 14px; }
+.c h3 { margin: 0; font: 600 24px "Spectral", Georgia, serif; text-wrap: balance; }
+.c .sous { color: var(--d); font-size: 14px; }
+.c .monde canvas { border: 1px solid var(--l); }
+.c .chiffres div { font-size: 13px; color: var(--d); }
+.c .chiffres b { font: 500 20px "Source Code Pro", monospace; color: var(--t); }
+.c .chron { font: italic 16px/1.5 "Spectral", Georgia, serif; color: var(--t); }
+.c a.btn { color: var(--acc); font-weight: 600; font-size: 15px; border-bottom: 1px solid var(--acc); justify-self: start; }
+.c .bancs { border-left: 1px solid var(--l); padding-left: 22px; }
+@media (max-width: 760px) { .c .bancs { border-left: 0; padding-left: 0; border-top: 1px solid var(--l); padding-top: 16px; } }
+.c .bancs h4 { margin: 0 0 12px; font: 600 17px "Spectral", Georgia, serif; }
+.c .bancs li { font-size: 14px; }
+.c .bancs .ligne span:last-child { font-family: "Source Code Pro", monospace; font-size: 13px; color: var(--d); }
+.c .barre { height: 2px; background: var(--l); }
+.c .barre i { background: var(--t); }
+.c .barre.fini i { background: var(--bon); }
+</style>
+
+<div class="page">
+  <header class="intro">
+    <h1>Cairn : trois pistes pour l'accueil</h1>
+    <p>Le même écran, l'accueil, dessiné trois fois. Chaque piste fixe une palette, une typographie et une façon de délimiter les blocs. On en choisit une, on en mélange deux, ou on corrige. Les chiffres et les noms sont des exemples, pas des mesures.</p>
+  </header>
+
+  <!-- Piste A -->
+  <section aria-labelledby="ta">
+    <div class="piste-tete"><h2 id="ta">A · Ardoise</h2><span>sombre, minéral, sobre ; la suite du client actuel, en plus épuré</span></div>
+    <div class="maq a">
+      <nav><a class="marque" href="#ta">Cairn</a><a href="#ta" aria-current="page">Mondes</a><a href="#ta">Documentation</a></nav>
+      <main>
+        <div class="monde">
+          <canvas data-style="plat-sombre" width="320" height="180" aria-label="Vignette de la carte du monde 42"></canvas>
+          <div><h3>Monde 42 · tempéré</h3><div class="sous">en marche depuis 3 j 4 h · 19,8 ticks/s sur 20</div></div>
+          <div class="chiffres">
+            <div><b>An 3</b>jour 212</div><div><b>58</b>humains</div><div><b>2</b>clans</div><div><b>3</b>techniques</div>
+          </div>
+          <p class="chron"><em>Jour 209.</em> Une femme des Ashkar a frotté deux bois secs jusqu'à la flamme.</p>
+          <a class="btn" href="#ta">Regarder ce monde</a>
+        </div>
+        <div class="bancs"><h4>Bancs en cours · la Pi</h4>
+          <ul>
+            <li><div class="ligne"><span>longue · seed 7 · froid</span><span>an 4,1 / 10</span></div><div class="barre"><i style="width:41%"></i></div></li>
+            <li><div class="ligne"><span>acceptation · 4 seeds</span><span>an 2,6 / 3</span></div><div class="barre"><i style="width:87%"></i></div></li>
+            <li><div class="ligne"><span>nourriture · seed 42</span><span>terminé</span></div><div class="barre fini"><i style="width:100%"></i></div></li>
+          </ul>
+        </div>
+      </main>
+    </div>
+    <p class="ex">Lisible longtemps, peu de couleur, l'accent ocre réservé à l'action et à l'avancement.</p>
+  </section>
+
+  <!-- Piste B -->
+  <section aria-labelledby="tb">
+    <div class="piste-tete"><h2 id="tb">B · Pixel</h2><span>l'interface parle la langue du jeu ; palette commune avec les sprites</span></div>
+    <div class="maq b">
+      <nav><a class="marque" href="#tb">Cairn</a><a href="#tb" aria-current="page">Mondes</a><a href="#tb">Documentation</a></nav>
+      <main>
+        <div class="monde">
+          <canvas data-style="iso" width="320" height="180" aria-label="Vignette isométrique du monde 42"></canvas>
+          <div><h3>Monde 42</h3><div class="sous">tempéré · en marche depuis 3 j 4 h · 19,8 ticks/s</div></div>
+          <div class="chiffres">
+            <div><b>An 3</b>jour 212</div><div><b>58</b>humains</div><div><b>2</b>clans</div><div><b>3</b>techniques</div>
+          </div>
+          <p class="chron">Jour 209 · Une femme des Ashkar a frotté deux bois secs jusqu'à la flamme.</p>
+          <a class="btn" href="#tb">Regarder</a>
+        </div>
+        <div class="bancs"><h4>Bancs · la Pi</h4>
+          <ul>
+            <li><div class="ligne"><span>longue · seed 7 · froid</span><span>an 4,1/10</span></div><div class="barre"><i style="width:41%"></i></div></li>
+            <li><div class="ligne"><span>acceptation · 4 seeds</span><span>an 2,6/3</span></div><div class="barre"><i style="width:87%"></i></div></li>
+            <li><div class="ligne"><span>nourriture · seed 42</span><span>terminé</span></div><div class="barre fini"><i style="width:100%"></i></div></li>
+          </ul>
+        </div>
+      </main>
+    </div>
+    <p class="ex">Le plus cohérent avec la vue isométrique ; titres en police pixel, texte courant en police conçue pour la lisibilité.</p>
+  </section>
+
+  <!-- Piste C -->
+  <section aria-labelledby="tc">
+    <div class="piste-tete"><h2 id="tc">C · Atlas</h2><span>clair, cartographique ; pensé pour la documentation publique</span></div>
+    <div class="maq c">
+      <nav><a class="marque" href="#tc">Cairn</a><a href="#tc" aria-current="page">Mondes</a><a href="#tc">Documentation</a></nav>
+      <main>
+        <div class="monde">
+          <canvas data-style="topo" width="320" height="180" aria-label="Carte topographique du monde 42"></canvas>
+          <div><h3>Monde 42, en pays tempéré</h3><div class="sous">en marche depuis 3 j 4 h · 19,8 ticks/s sur 20 visés</div></div>
+          <div class="chiffres">
+            <div><b>An 3</b>jour 212</div><div><b>58</b>humains</div><div><b>2</b>clans</div><div><b>3</b>techniques</div>
+          </div>
+          <p class="chron">« Jour 209. Une femme des Ashkar a frotté deux bois secs jusqu'à la flamme. »</p>
+          <a class="btn" href="#tc">Regarder ce monde →</a>
+        </div>
+        <div class="bancs"><h4>Bancs en cours</h4>
+          <ul>
+            <li><div class="ligne"><span>longue, seed 7, froid</span><span>an 4,1 / 10</span></div><div class="barre"><i style="width:41%"></i></div></li>
+            <li><div class="ligne"><span>acceptation, 4 seeds</span><span>an 2,6 / 3</span></div><div class="barre"><i style="width:87%"></i></div></li>
+            <li><div class="ligne"><span>nourriture, seed 42</span><span>terminé</span></div><div class="barre fini"><i style="width:100%"></i></div></li>
+          </ul>
+        </div>
+      </main>
+    </div>
+    <p class="ex">Le jeu reste en pixel ; le site autour (accueil, documentation) se lit comme un atlas. Deux mondes visuels assumés.</p>
+  </section>
+</div>
+
+<script>
+// Vignettes : un même relief pseudo-aléatoire (bruit de valeur), rendu à la manière de chaque piste.
+function bruit(seed) {
+  const h = (x, y) => { let n = (x * 374761393 + y * 668265263 + seed * 69069) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+  const lisse = t => t * t * (3 - 2 * t);
+  const v = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = lisse(x - xi), fy = lisse(y - yi);
+    const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+  return (x, y) => { let s = 0, amp = 1, f = 1, n = 0; for (let o = 0; o < 4; o++) { s += amp * v(x * f, y * f); n += amp; amp *= .5; f *= 2; } return s / n; };
+}
+const alt = bruit(42);
+const H = (x, y) => alt(x / 22, y / 22) - 0.42 + 0.18 * (1 - Math.hypot(x / 160 - 1, y / 90 - 1) * 0.9);
+
+function platSombre(ctx, w, h) {
+  const pal = [[22, 44, 66], [37, 68, 92], [118, 134, 82], [78, 112, 70], [52, 86, 58], [110, 104, 92], [196, 198, 200]];
+  const img = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const e = H(x, y), i = 4 * (y * w + x);
+    const c = e < -0.04 ? pal[0] : e < 0 ? pal[1] : e < .05 ? pal[2] : e < .13 ? pal[3] : e < .2 ? pal[4] : e < .27 ? pal[5] : pal[6];
+    const k = 0.85 + 0.15 * Math.min(1, Math.max(0, (H(x - 1, y - 1) - e) * -30 + .5));
+    img.data[i] = c[0] * k; img.data[i + 1] = c[1] * k; img.data[i + 2] = c[2] * k; img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.fillStyle = "#d9a441"; [[150, 92], [154, 95], [147, 97], [190, 70]].forEach(([x, y]) => ctx.fillRect(x, y, 2, 2));
+}
+
+function iso(ctx, w, h) {
+  ctx.fillStyle = "#20283a"; ctx.fillRect(0, 0, w, h);
+  const T = 8, N = 34, ox = w / 2, oy = 14;
+  const coul = e => e < 0 ? ["#3f78b5", "#356aa1", "#2d5b8c"] : e < .05 ? ["#d9c27a", "#bfa865", "#a38e52"] : e < .2 ? ["#5e9e4a", "#4c853c", "#3c6c30"] : e < .27 ? ["#8a8478", "#716b60", "#5b564d"] : ["#f1ead8", "#cfc8b6", "#aaa494"];
+  for (let s = 0; s < 2 * N; s++) for (let i = 0; i <= s; i++) {
+    const gx = i, gy = s - i; if (gx >= N || gy >= N) continue;
+    const e = H(gx * 4 + 90, gy * 4 + 40), z = e < 0 ? 0 : Math.round(e * 40);
+    const [top, gauche, droite] = coul(e);
+    const cx = ox + (gx - gy) * T, cy = oy + (gx + gy) * T / 2 - z * 2;
+    ctx.fillStyle = gauche; ctx.beginPath(); ctx.moveTo(cx - T, cy); ctx.lineTo(cx, cy + T / 2); ctx.lineTo(cx, cy + T / 2 + z * 2 + 2); ctx.lineTo(cx - T, cy + z * 2 + 2); ctx.fill();
+    ctx.fillStyle = droite; ctx.beginPath(); ctx.moveTo(cx + T, cy); ctx.lineTo(cx, cy + T / 2); ctx.lineTo(cx, cy + T / 2 + z * 2 + 2); ctx.lineTo(cx + T, cy + z * 2 + 2); ctx.fill();
+    ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(cx, cy - T / 2); ctx.lineTo(cx + T, cy); ctx.lineTo(cx, cy + T / 2); ctx.lineTo(cx - T, cy); ctx.fill();
+    if (e > .08 && e < .19 && ((gx * 7 + gy * 13) % 5 === 0)) { ctx.fillStyle = "#2f5a26"; ctx.fillRect(cx - 2, cy - 7, 4, 6); ctx.fillStyle = "#6b4a2b"; ctx.fillRect(cx - 1, cy - 1, 2, 2); }
+    if (gx === 17 && gy === 15) { ctx.fillStyle = "#d0573c"; ctx.fillRect(cx - 1, cy - 6, 2, 4); ctx.fillStyle = "#f1ead8"; ctx.fillRect(cx - 1, cy - 8, 2, 2); }
+  }
+}
+
+function topo(ctx, w, h) {
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const e = H(x, y), i = 4 * (y * w + x);
+    let c = e < 0 ? [222, 233, 238] : [247, 248, 244];
+    const pas = 0.035, a = Math.floor(e / pas), b = Math.floor(H(x + 1, y) / pas), d = Math.floor(H(x, y + 1) / pas);
+    if (e >= 0 && (a !== b || a !== d)) c = a % 4 === 0 ? [168, 140, 92] : [201, 180, 138];
+    if ((e < 0) !== (H(x + 1, y) < 0) || (e < 0) !== (H(x, y + 1) < 0)) c = [70, 110, 140];
+    img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.fillStyle = "#b2442f"; ctx.beginPath(); ctx.arc(151, 94, 3, 0, 7); ctx.fill();
+  ctx.font = "italic 11px Spectral, Georgia, serif"; ctx.fillText("Ashkar", 157, 92);
+}
+
+const dessins = { "plat-sombre": platSombre, iso, topo };
+document.querySelectorAll("canvas[data-style]").forEach(c => dessins[c.dataset.style](c.getContext("2d"), c.width, c.height));
+</script>

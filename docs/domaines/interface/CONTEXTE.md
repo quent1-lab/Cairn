@@ -42,3 +42,9 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   visuelle : 2D isométrique façon premiers RollerCoaster Tycoon, personnages pixel, visuel
   procédural lié au terrain, zoom jusqu'au personnage à l'échelle 1:1, simulation ralentie.
   Site « ultra épuré ». Demande : audit, plan, contradicteur, puis discussion.
+- 2026-11-18 (réponse au plan IHM-0) : **le client calcule le maximum de ce qui n'est pas
+  la simulation** (rendu, décor procédural, rejeu de la marche, documentation). Voie D
+  (rejeu exact de la marche) retenue ; les gestes sont dessinés et marqués comme tels.
+  Style défini avec une maquette avant tout visible. **Documentation publique.** Demande
+  groupée de protocole à écrire pour la session sim. Voir les bancs longs dans l'accueil :
+  souhaité, faisabilité à étudier. Le reste du plan révisé (IHM.md §10) validé.
