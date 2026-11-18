@@ -2,3 +2,4 @@
 
 - 2026-11-18 : domaine ouvert ; audit IHM-0 et plan soumis au contradicteur.
 - 2026-11-18 : décisions sur le plan (CONTEXTE) ; demande de protocole v1 (PROTOCOLE.md) ; STY : trois pistes d'accueil en maquette (maquettes/sty-pistes.html, publiée en page privée).
+- 2026-11-18 : retour sur le style (sombre, A pour le fini, B pour l'esprit) ; besoins de documentation précisés ; plan de chantier en 13 étapes (IHM.md §11) ; réponse sim reçue.

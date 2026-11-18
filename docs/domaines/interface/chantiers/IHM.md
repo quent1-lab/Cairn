@@ -206,3 +206,25 @@ Intérêt
 6. **ISO-1 à ISO-5** selon ISO-0 ; la loupe (voie D) en dernier.
 7. **DOC** — rendu des fichiers existants avec drapeau branché/ombre ; bacs à sable seulement
    sur des modèles branchés.
+
+## 11. Plan de chantier (2026-11-18, après le retour sur le style)
+Chaque chantier commence par une **revue d'entrée** avec l'utilisateur : ce qu'il contient,
+ce que la sim a changé depuis, faut-il l'approfondir. Le contenu ci-dessous est la
+proposition de départ, pas un engagement.
+
+| # | Code | Contenu de départ | Dépend de |
+|---|---|---|---|
+| 1 | **STY** | Une piste D : le fini de A (sombre, net, moderne) et l'identité de B (police pixel aux titres, palette commune avec les sprites, icônes pixel, portraits). Maquettes : accueil, une fiche de modèle, la vue d'observation. `STYLE.md` et jetons CSS à un seul endroit. | — |
+| 2 | **SITE** | Squelette servi par `cairn-server` : `/` accueil, `/monde`, `/doc` ; une feuille de style commune ; navigation. | STY |
+| 3 | **ACC** | `/api/status` ; l'accueil d'un monde ; les bancs de la Pi (lecture `ssh pi` des fichiers d'état). | SITE, P4 |
+| 4 | **DOC-1** | Le **graphe des modèles** : domaines reliés par leurs flux (ce que l'un écrit, l'autre le lit), tiré de la table « ce qu'exécute un tick » (`CODE.md` §2). | SITE |
+| 5 | **DOC-2** | **Ouvrir un modèle** : ses sous-modèles et fonctions essentielles, entrées, sorties, cadence, ce qu'il ne modélise pas ; drapeau branché / ombre. | DOC-1 |
+| 6 | **DOC-3** | **Comment un humain choisit** : l'utility AI (`brain.rs`) expliquée, puis la pile de motivations d'un humain réel du monde en cours. | DOC-2, OBS-2 pour le direct |
+| 7 | **DOC-4** | **Arbre des techniques** (`assets/techs.ron` : prérequis de techs, d'exposition, d'environnement, pression) ; pour le monde en cours : qui l'a trouvée, où, quand, dans quel contexte (Chronique), diffusion, oubli. | DOC-1, OBS-2 |
+| 8 | **OBS-1** | Vue d'observation épurée : public et debug séparés, liens profonds. | STY |
+| 9 | **OBS-2** | Inspection et Chronique en direct (`inspect_agent`, `chronicle_tail` sur le fil). | variante `ClientMsg` (sim) |
+| 10 | **JEU** | Jouable : Foi et gestes divins sur le fil, retour du monde. À trancher en revue : qui joue sur un monde partagé et public (un dieu par monde, un monde par joueur, des mondes « bac à sable » locaux). | OBS-2 |
+| 11 | **ISO-0** | Prototype isométrique **en mode local**, pentes lissées (pas de gradins), résolution réelle ; banc de rendu avec prédictions. Décide canvas 2D ou WebGL2. | STY |
+| 12 | **ISO-1…4** | Décor procédural (avec P2), sprites, paliers de zoom, lumière et saisons. | ISO-0, P2 |
+| 13 | **LOUPE** | Suivre un humain à 1:1, marche rejouée (P1), gestes dessinés et marqués. | ISO, P1 |
+| — | **DOC-5** | Bacs à sable : le vrai code d'un modèle branché, curseurs. | DOC-2 |

@@ -38,7 +38,7 @@ Deux sessions Claude travaillent en même temps sur Cairn. Chacune se reconnaît
 6. **La Pi** est réservée aux bancs de la session sim.
 7. **Méthode.** La session web suit le noyau : `cadrage` pour une fonctionnalité, `style-visuel` avant tout visible (le style vit dans `docs/domaines/STYLE.md`, à définir avec l'utilisateur), `style-redaction` pour un texte destiné à d'autres, `dossiers` pour ranger (domaine `interface`). Vérifier un rendu sans navigateur : `cargo run --release -p cairn-client --example preview` ou `client_render` (PNG dans `out/`, propre à chaque worktree).
 
-**Où reprendre — web** : (à remplir par la session web.)
+**Où reprendre — web** : plan d'interface validé (`docs/domaines/interface/chantiers/IHM.md` §11, registre `CHANTIERS.md`) ; chaque chantier s'ouvre par une revue d'entrée avec l'utilisateur. Prochain : **STY** (piste D, sombre ; maquette des pistes A/B/C : https://claude.ai/artifact/8XJo3F8jBxXiAc3GY1NDD2). Réponse sim à la demande de protocole : `~/Cairn/docs/domaines/interface/REPONSE-SIM.md` (ordre P4, P1, P2 à valider).
 
 ## Règles non négociables (BRIEF §0 et §11)
 

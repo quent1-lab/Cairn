@@ -48,3 +48,16 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   Style défini avec une maquette avant tout visible. **Documentation publique.** Demande
   groupée de protocole à écrire pour la session sim. Voir les bancs longs dans l'accueil :
   souhaité, faisabilité à étudier. Le reste du plan révisé (IHM.md §10) validé.
+- 2026-11-18 (retour sur les pistes de style) : **thème sombre**. Piste B (pixel) voulue
+  pour l'esprit, mais « il manque quelque chose » ; piste A (ardoise) jugée la plus réussie
+  en rendu (« moderne, passe bien »). La vignette isométrique de B (blocs empilés, basse
+  résolution, relief en gradins) ne convainc pas : l'isométrique reste à prouver par ISO-0.
+  Intention : que le visiteur **explore et comprenne** la simulation. Documentation : un
+  graphe de tous les modèles reliés par leurs flux ; cliquer un modèle l'**ouvre** sur ses
+  sous-modèles et fonctions essentielles ; entrées, sorties, pourquoi il se passe ceci ;
+  **surtout comment les humains choisissent**. Un **graphe de l'arbre des techniques**
+  (comment chacune a été trouvée, dans quel contexte, son usage). Simple et clair. Le jeu
+  doit être **jouable** : créer une histoire en intervenant (BRIEF §6).
+- 2026-11-18 : **revue d'entrée à chaque chantier** — avant de commencer un chantier, on
+  repasse avec l'utilisateur sur ce qu'il contient et s'il faut l'approfondir, en tenant
+  compte de ce que la simulation a changé entre-temps (`git log main`).

@@ -6,10 +6,21 @@ décision), une ligne, le fichier du chantier. Tenu par la session web.
 Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO
 
 - ✔ **IHM-0** audit et découpage de l'interface — [chantiers/IHM.md](chantiers/IHM.md)
-- ▶ **STY** le style du site et de la simulation, avec maquette — `docs/domaines/STYLE.md`
-- ○ **ACC** `/api/status` et l'accueil d'un monde ; les bancs longs si faisable
-- ○ **OBS** vue d'observation épurée, liens profonds
-- ▶ **PRO** demande groupée de protocole à la session sim — [PROTOCOLE.md](PROTOCOLE.md)
-- ○ **ISO-0** prototype isométrique en mode local, banc de rendu
-- ○ **ISO-1…5** décor procédural, sprites, paliers de zoom, lumière, loupe
-- ○ **DOC** documentation publique des modèles
+Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque chantier
+s'ouvre par une revue d'entrée avec l'utilisateur.
+
+- ○ **STY** piste D (fini de A, identité de B), sombre — `docs/domaines/STYLE.md`
+- ○ **SITE** squelette : accueil, monde, documentation
+- ○ **ACC** `/api/status`, accueil d'un monde, bancs de la Pi
+- ○ **DOC-1** graphe des modèles et de leurs flux
+- ○ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties
+- ○ **DOC-3** comment un humain choisit
+- ○ **DOC-4** arbre des techniques et contexte des découvertes
+- ○ **OBS-1** vue d'observation épurée, liens profonds
+- ○ **OBS-2** inspection et Chronique en direct
+- ○ **JEU** jouable : Foi et gestes divins sur le fil
+- ○ **ISO-0** prototype isométrique local, banc de rendu
+- ○ **ISO-1…4** décor procédural, sprites, paliers de zoom, lumière
+- ○ **LOUPE** suivre un humain à 1:1
+- ○ **DOC-5** bacs à sable
+- ▶ **PRO** demande groupée de protocole — [PROTOCOLE.md](PROTOCOLE.md) (réponse sim reçue)
