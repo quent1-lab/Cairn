@@ -6,8 +6,8 @@
 #   cargo install wasm-bindgen-cli --version 0.2.126   # doit matcher le crate wasm-bindgen
 #
 # Puis, à chaque build :   crates/client/build.sh
-# Pour servir :            python -m http.server -d crates/client/dist 8080
-#                          → http://localhost:8080
+# Pour servir :            cargo run --release -p cairn-server (le monde vivant)
+#                          ou l'exemple serve (fichiers seuls)
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -16,8 +16,14 @@ OUT=crates/client/dist
 WASM=target/wasm32-unknown-unknown/release/cairn_client.wasm
 
 cargo build --release --target wasm32-unknown-unknown -p cairn-client
-wasm-bindgen --target web --no-typescript --out-dir "$OUT" --out-name cairn "$WASM"
-cp crates/client/index.html "$OUT/index.html"
+
+# Le site : l'accueil et la documentation à la racine (site/), la vue du monde
+# (le client WASM) sous monde/.
+rm -rf "$OUT"
+mkdir -p "$OUT/monde"
+cp -r crates/client/site/. "$OUT/"
+wasm-bindgen --target web --no-typescript --out-dir "$OUT/monde" --out-name cairn "$WASM"
+cp crates/client/index.html "$OUT/monde/index.html"
 
 echo "OK → $OUT"
-echo "Servez-le :  python -m http.server -d $OUT 8080   puis http://localhost:8080"
+echo "Servez-le :  cargo run --release -p cairn-client --example serve   puis http://localhost:8080"

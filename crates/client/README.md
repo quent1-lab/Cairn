@@ -1,5 +1,20 @@
 # cairn-client
 
+## Le site
+
+`build.sh` assemble le site dans `dist/` :
+
+| Adresse | Contenu | Source |
+|---|---|---|
+| `/` | accueil : les mondes | `site/index.html` |
+| `/doc/` | documentation des modèles | `site/doc/index.html` |
+| `/monde/` | la vue du monde (client WASM) | `index.html` + `src/` |
+
+`site/style.css` porte les valeurs de `docs/domaines/STYLE.md` (seul endroit du code) ;
+les polices (Inter, Pixelify Sans, licence SIL OFL 1.1) sont servies par le site,
+`site/fonts/`. Un chemin en `/` sert l'`index.html` du dossier ; un dossier demandé sans
+`/` final est redirigé (`cairn-server` et l'exemple `serve`).
+
 Client web (WASM) de Cairn : une fenêtre plein écran sur le monde **vivant**.
 Le client fait tourner un `Sim` localement (Phase 2 ; en Phase 6 la simulation
 passera au serveur et le client s'y abonnera). Caméra scrollable/zoomable,
@@ -20,7 +35,7 @@ automatiquement autour.
 
 ## Hooks d'URL (debug / démarrage)
 
-- `?live=1` — **mode observateur** : le monde tourne sur `cairn-server`, le
+- `/monde/?live=1` — **mode observateur** : le monde tourne sur `cairn-server`, le
   client ne fait que le regarder (voir `docs/COMMANDES.md`, « Serveur »).
   `?server=hôte:port` pour un autre serveur que celui qui a servi la page.
 
@@ -35,7 +50,7 @@ rustup target add wasm32-unknown-unknown
 
 crates/client/build.sh                              # → crates/client/dist/
 cargo run --release -p cairn-client --example serve # sert dist/ sur :8080
-# puis ouvrir http://localhost:8080
+# puis ouvrir http://localhost:8080 (accueil) ou /monde/ (vue du monde)
 ```
 
 `build.sh` compile le wasm et lance `wasm-bindgen`. Le serveur `serve`

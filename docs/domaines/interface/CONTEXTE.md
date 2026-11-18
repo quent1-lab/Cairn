@@ -12,6 +12,9 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   instantané de sa fenêtre à 5 Hz, interpole linéairement les positions.
 - `crates/client/src/render.rs`, `palette.rs` : terrain vers tampon RGBA, sans DOM ;
   maillage ancré au monde par paliers de puissance de deux (pas de scintillement).
+- `crates/client/site/` (SITE, 2026-11-18) : accueil, documentation, `style.css` (seul
+  endroit des valeurs de `STYLE.md`), `icones.js` (icônes pixel 8×8), polices servies par le
+  site (OFL). `build.sh` assemble `dist/` : le site à la racine, le client WASM sous `monde/`.
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
   fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
   d'état HTTP, aucune persistance.
@@ -74,3 +77,13 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   les modèles et leurs flux ; cliquer un modèle y entre graphiquement, sur ses sous-modèles).
   La fiche convient à un **suivi de chantier**. Téléphone : la maquette n'y est pas dessinée ;
   bloquer ou n'y servir que la documentation, à trancher (revue de SITE).
+- 2026-11-18 (revue de SITE) : téléphone : accueil et documentation accessibles. Monde :
+  « ouvrir sur un écran plus grand » n'est pas une raison compréhensible ; ce qui bloque
+  vraiment aujourd'hui : **aucun geste tactile** (le client n'écoute que la souris et la
+  molette), panneaux dessinés pour le bureau, coût du rendu jamais mesuré sur téléphone ou
+  tablette. → OBS-1 ajoute le tactile et une mise en page étroite ; un message n'apparaît
+  que si la fluidité mesurée sur l'appareil est insuffisante, et il dit cette raison.
+  **Suivi des chantiers sur le site** : retenu (chantier SUI) — le chantier en cours, celui
+  d'avant, celui d'après, et les suites logiques (neige → froid → feu…), à cadrer le moment
+  venu. **Mise en ligne** : en local pour l'instant ; plus tard sur un autre serveur de
+  l'utilisateur, qui a un nom de domaine.

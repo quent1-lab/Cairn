@@ -21,7 +21,7 @@ pub async fn serve(shared: Arc<Shared>, port: u16) {
         .fallback(get(static_file))
         .with_state(shared);
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.expect("port occupé");
-    eprintln!("Cairn servi sur http://localhost:{port}/?live=1");
+    eprintln!("Cairn servi sur http://localhost:{port}/");
     axum::serve(listener, app).await.expect("serveur");
 }
 
@@ -74,18 +74,30 @@ async fn observe(mut socket: WebSocket, shared: Arc<Shared>) {
 
 /// Sert le bundle du client (`build.sh`). `.wasm` doit partir en
 /// `application/wasm`, sinon le navigateur refuse de l'instancier.
+///
+/// Le site a trois pages : l'accueil (`/`), la documentation (`/doc/`) et la
+/// vue du monde (`/monde/`). Un chemin en `/` sert l'`index.html` du dossier ;
+/// un dossier demandé sans `/` final est redirigé, pour que les chemins
+/// relatifs de sa page (le client WASM sous `monde/`) se résolvent dans le
+/// dossier et non à côté.
 async fn static_file(State(shared): State<Arc<Shared>>, uri: Uri) -> Response {
-    let rel = uri.path().trim_start_matches('/');
-    let rel = if rel.is_empty() { "index.html" } else { rel };
-    let rel = Path::new(rel);
+    let path = uri.path();
+    let rel = path.trim_start_matches('/');
+    let rel_path = Path::new(rel);
     // Anti-traversée : rien que des noms, jamais `..` ni racine.
-    if !rel.components().all(|c| matches!(c, Component::Normal(_))) {
+    if !rel_path.components().all(|c| matches!(c, Component::Normal(_))) {
         return StatusCode::FORBIDDEN.into_response();
     }
+    let on_disk = shared.client_dir.join(rel_path);
+    if !rel.is_empty() && !path.ends_with('/') && on_disk.is_dir() {
+        let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
+        return (StatusCode::PERMANENT_REDIRECT, [(header::LOCATION, format!("{path}/{query}"))]).into_response();
+    }
+    let file = if rel.is_empty() || path.ends_with('/') { on_disk.join("index.html") } else { on_disk };
     // Lecture bloquante : quelques fichiers de quelques centaines de Ko, lus
     // au chargement de la page — pas de quoi gêner le relais des instantanés.
-    match std::fs::read(shared.client_dir.join(rel)) {
-        Ok(body) => ([(header::CONTENT_TYPE, mime(rel))], body).into_response(),
+    match std::fs::read(&file) {
+        Ok(body) => ([(header::CONTENT_TYPE, mime(&file))], body).into_response(),
         Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
 }
@@ -97,6 +109,10 @@ fn mime(path: &Path) -> &'static str {
         Some("wasm") => "application/wasm",
         Some("css") => "text/css; charset=utf-8",
         Some("png") => "image/png",
+        Some("svg") => "image/svg+xml",
+        Some("woff2") => "font/woff2",
+        Some("json") => "application/json",
+        Some("txt") => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }
 }

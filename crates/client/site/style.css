@@ -1,0 +1,46 @@
+/* Feuille commune du site (accueil, documentation). Les valeurs reprennent
+   docs/domaines/STYLE.md ; c'est le seul endroit du code qui les porte. */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "Pixelify Sans"; font-weight: 400 700; font-display: swap;
+  src: url("/fonts/pixelify-sans-latin.woff2") format("woff2"); }
+
+:root {
+  --fond: #12151c; --surface: #1b202b; --surface-2: #232a37; --texte: #e6e9ee; --texte-doux: #949eb0;
+  --bordure: #2c3442; --accent: #e7a94b; --accent-texte: #1d1406; --lichen: #8dbf6a; --eau: #5a9bd8;
+  --encours: #d9a441; --fini: #6cc28e; --ombre-etat: #b48ad6;
+  --titre: "Pixelify Sans", Inter, system-ui, sans-serif;
+  --corps: Inter, system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--fond); color: var(--texte); font: 15px/1.5 var(--corps); min-height: 100vh;
+  display: flex; flex-direction: column; }
+h1, h2, h3, h4 { font-family: var(--titre); font-weight: 600; margin: 0; text-wrap: balance; }
+a { color: var(--eau); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Coins crénelés : marches de 2 px. */
+.cren { clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px,
+  calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px),
+  calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%,
+  4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+
+.bandeau { background: var(--surface); }
+.bandeau nav { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 22px;
+  padding: 12px max(16px, env(safe-area-inset-left, 0px)); }
+.bandeau a { color: var(--texte-doux); text-decoration: none; font-size: 14px; }
+.bandeau a[aria-current="page"] { color: var(--texte); }
+.bandeau .marque { margin-right: auto; display: flex; align-items: center; gap: 8px;
+  font: 600 20px var(--titre); color: var(--accent); }
+
+main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+  display: grid; gap: 20px; align-content: start; }
+.sous { color: var(--texte-doux); font-size: 13px; }
+.carte { background: var(--surface); padding: 16px; display: grid; gap: 12px; }
+.bouton { display: inline-flex; align-items: center; gap: 8px; justify-self: start; text-decoration: none;
+  background: var(--accent); color: var(--accent-texte); padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.ico { width: 16px; height: 16px; flex: none; display: inline-flex; }
+.vide { color: var(--texte-doux); font-size: 14px; margin: 0; }

@@ -40,6 +40,15 @@ fn handle(mut stream: TcpStream, root: &Path) -> std::io::Result<()> {
         return respond(&mut stream, 403, "text/plain", b"Forbidden");
     }
 
+    // Même règle que `cairn-server` : un chemin en `/` sert l'index du dossier,
+    // un dossier sans `/` final est redirigé.
+    let raw = path.split('?').next().unwrap_or("/");
+    if !rel.is_empty() && !raw.ends_with('/') && target.is_dir() {
+        let loc = format!("{raw}/");
+        let head = format!("HTTP/1.1 308 Permanent Redirect\r\nLocation: {loc}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        return stream.write_all(head.as_bytes());
+    }
+    let target = if raw.len() > 1 && raw.ends_with('/') { target.join("index.html") } else { target };
     match std::fs::read(&target) {
         Ok(body) => respond(&mut stream, 200, mime(&target), &body),
         Err(_) => respond(&mut stream, 404, "text/plain", b"Not Found"),
@@ -70,6 +79,8 @@ fn mime(path: &Path) -> &'static str {
         Some("wasm") => "application/wasm",
         Some("css") => "text/css; charset=utf-8",
         Some("png") => "image/png",
+        Some("woff2") => "font/woff2",
+        Some("svg") => "image/svg+xml",
         _ => "application/octet-stream",
     }
 }

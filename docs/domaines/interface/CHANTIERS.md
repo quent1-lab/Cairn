@@ -16,11 +16,12 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ○ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties
 - ○ **DOC-3** comment un humain choisit
 - ○ **DOC-4** arbre des techniques et contexte des découvertes
-- ○ **OBS-1** vue d'observation épurée, liens profonds
+- ○ **OBS-1** vue d'observation épurée, liens profonds, gestes tactiles, mise en page étroite
 - ○ **OBS-2** inspection et Chronique en direct
 - ○ **JEU** jouable : Foi et gestes divins sur le fil
 - ○ **ISO-0** prototype isométrique local, banc de rendu
 - ○ **ISO-1…4** décor procédural, sprites, paliers de zoom, lumière
 - ○ **LOUPE** suivre un humain à 1:1
+- ○ **SUI** suivi des chantiers sur le site : en cours, avant, après, suites logiques
 - ○ **DOC-5** bacs à sable
 - ▶ **PRO** demande groupée de protocole — [PROTOCOLE.md](PROTOCOLE.md) (réponse sim reçue)
