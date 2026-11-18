@@ -80,7 +80,7 @@ impl StatusBuilder {
     }
 
     /// Compose le JSON de l'état.
-    pub fn build(&mut self, sim: &Sim) -> String {
+    pub fn build(&mut self, sim: &Sim) -> (String, String) {
         let now = Instant::now();
         let span = now.duration_since(self.rate_mark.0).as_secs_f64();
         if span >= RATE_WINDOW_S || self.rate == 0.0 && span > 0.5 {
@@ -144,7 +144,7 @@ impl StatusBuilder {
             let _ = write!(o, "{p}");
         }
         o.push_str("]}");
-        o
+        (o, crate::techs::build(sim, &snap.clans))
     }
 }
 

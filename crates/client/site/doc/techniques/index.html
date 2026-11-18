@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cairn · techniques</title>
+  <link rel="preload" href="/fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="large">
+  <header class="bandeau">
+    <nav>
+      <a class="marque" href="/"><span class="ico" data-ico="cairn"></span>Cairn</a>
+      <a href="/">Mondes</a>
+      <a href="/doc/" aria-current="page">Documentation</a>
+    </nav>
+  </header>
+  <main class="doc">
+    <nav class="sous-nav" aria-label="Documentation">
+      <a href="/doc/">Les modèles</a>
+      <a href="/doc/techniques/" aria-current="page">L'arbre des techniques</a>
+    </nav>
+    <div class="doc-tete">
+      <div>
+        <h1>L'arbre des techniques</h1>
+        <p class="sous">Aucune technique ne se débloque. Chacune attend qu'un membre d'un clan, qui a vu ce qu'il faut et vit une pression qu'elle soulage, en ait l'idée ; elle passe ensuite de voisin en voisin, et se perd avec son dernier porteur. Le détail est dans le modèle <a href="/doc/#dans-invention">L'invention</a>. Les couleurs disent ce qu'en a fait le monde en cours.</p>
+      </div>
+      <ul class="legende" aria-label="Légende">
+        <li><span class="pastille fini"></span>portée aujourd'hui</li>
+        <li><span class="pastille autre"></span>trouvée puis perdue</li>
+        <li><span class="pastille jamais"></span>jamais trouvée</li>
+      </ul>
+    </div>
+    <div class="doc-corps">
+      <figure class="graphe tech cren" id="graphe">
+        <svg id="svg" viewBox="0 0 1200 520" role="img" aria-label="Arbre des techniques : chaque flèche va d'un préalable à la technique qu'il permet"></svg>
+      </figure>
+      <aside class="fiche cren" id="fiche" aria-live="polite">
+        <p class="vide">Choisir une technique pour lire ce qu'il faut pour l'avoir, et ce que le monde en cours en a fait.</p>
+      </aside>
+    </div>
+  </main>
+  <script src="/icones.js"></script>
+  <script src="/doc/techniques/techniques.js"></script>
+</body>
+</html>

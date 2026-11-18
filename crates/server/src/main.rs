@@ -17,6 +17,7 @@
 mod hub;
 mod scene;
 mod status;
+mod techs;
 mod web;
 
 use std::sync::{Arc, Mutex};
@@ -40,6 +41,8 @@ pub struct Shared {
     /// L'état du monde en JSON, refait toutes les `STATUS_EVERY_S` secondes par
     /// le fil de simulation (`/api/status`).
     pub status: Mutex<String>,
+    /// L'arbre des techniques et son histoire dans ce monde (`/api/techniques`).
+    pub techs: Mutex<String>,
     /// L'état des bancs longs (`/api/bancs`), relu sur la machine de bancs si
     /// `CAIRN_BANCS` nomme son hôte ssh ; sinon « indisponible ».
     pub benches: status::Benches,
@@ -59,6 +62,7 @@ fn main() {
         tick: AtomicU64::new(0),
         client_dir,
         status: Mutex::new("{}".into()),
+        techs: Mutex::new("{\"techniques\":[]}".into()),
         benches: status::Benches::new(),
     });
 
@@ -137,8 +141,9 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
             }
         }
         if now >= next_status {
-            let json = status.build(&sim);
+            let (json, techs) = status.build(&sim);
             *shared.status.lock().expect("état") = json;
+            *shared.techs.lock().expect("techniques") = techs;
             next_status = now + status_period;
         }
         if now >= report_at {

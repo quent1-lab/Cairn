@@ -15,7 +15,7 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **DOC-1** graphe des modèles et de leurs flux
 - ▶ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties (mécanique faite ; décision, corps, invention décrits ; 10 modèles restent)
 - ○ **DOC-3** comment un humain choisit
-- ○ **DOC-4** arbre des techniques et contexte des découvertes
+- ✔ **DOC-4** arbre des techniques et contexte des découvertes (contexte limité à ce que la Chronique dit : qui, clan, date ; le lieu et la pression du moment restent à exposer)
 - ○ **OBS-1** vue d'observation épurée, liens profonds, gestes tactiles, mise en page étroite
 - ○ **OBS-2** inspection et Chronique en direct
 - ○ **JEU** jouable : Foi et gestes divins sur le fil

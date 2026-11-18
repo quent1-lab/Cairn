@@ -20,6 +20,7 @@ pub async fn serve(shared: Arc<Shared>, port: u16) {
         .route("/ws", get(ws_upgrade))
         .route("/api/status", get(api_status))
         .route("/api/bancs", get(api_benches))
+        .route("/api/techniques", get(api_techs))
         .fallback(get(static_file))
         .with_state(shared);
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.expect("port occupé");
@@ -37,6 +38,12 @@ async fn api_status(State(shared): State<Arc<Shared>>) -> Response {
 /// L'état des bancs longs, tel que relu sur la machine de bancs.
 async fn api_benches(State(shared): State<Arc<Shared>>) -> Response {
     let body = shared.benches.json.lock().expect("bancs").clone();
+    json(body)
+}
+
+/// L'arbre des techniques et ce que ce monde en a fait.
+async fn api_techs(State(shared): State<Arc<Shared>>) -> Response {
+    let body = shared.techs.lock().expect("techniques").clone();
     json(body)
 }
 

@@ -32,6 +32,12 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   DOC-2 (même jour) : `interieur` d'un modèle (étapes, modèles voisins en pointillés,
   liens nommés ; double-clic ou bouton pour entrer, fil d'Ariane, `/doc/#dans-<modèle>`),
   décrit pour la décision, le corps et l'invention ; `constantes` vérifiées par le test.
+- `crates/server/src/techs.rs` et `site/doc/techniques/` (DOC-4, 2026-11-18) :
+  `/api/techniques` tire l'arbre du `TechTree` chargé par la simulation (préalables,
+  matières vues, accès, pressions, compétence, âge : jamais recopiés) et l'histoire du monde
+  en cours (découvertes et oublis lus dans la Chronique, clans qui la portent) ; libellés
+  français par `match` exhaustifs (une variante ajoutée côté sim casse la compilation).
+  La page dessine l'arbre de haut en bas, état coloré (portée, perdue, jamais trouvée).
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
   fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
   d'état HTTP, aucune persistance.
