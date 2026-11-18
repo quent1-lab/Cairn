@@ -131,7 +131,11 @@ const BMI: f64 = 20.0;
 const BLOOD_WH_LK: f64 = 1.067;
 /// Pas de temps (s) et itérations de Gauss-Seidel par pas.
 const DT_S: f64 = 60.0;
-const SWEEPS: usize = 40;
+const SWEEPS: usize = 60;
+/// Convergence de Gauss-Seidel (°C).
+const SWEEP_TOL: f64 = 1e-7;
+/// Voisins au plus par nœud.
+const MAX_NBR: usize = 12;
 /// Opérative de la neutralité passive qui fixe les consignes (°C) : **choix**.
 pub const NEUTRAL_OP_C: f64 = 29.0;
 
@@ -325,6 +329,7 @@ impl Layers {
         let nst_thres = 1.80 * bat + 2.43 + 5.62;
         let mut out = HourBalance::default();
         let steps = (3600.0 / DT_S) as usize;
+        let mut flow: Vec<(usize, usize, f64)> = Vec::with_capacity(160);
         for _ in 0..steps {
             // — Régulation (JOS-3), sur l'état du début du pas —
             let err_cr: [f64; SEG] = std::array::from_fn(|i| if passive { 0.0 } else { self.core(i) - self.set_core[i] });
@@ -421,7 +426,7 @@ impl Layers {
             }
 
             // — Écoulements du sang (amont → aval, W/K) —
-            let mut flow: Vec<(usize, usize, f64)> = Vec::with_capacity(120);
+            flow.clear();
             let xbf: [f64; SEG] = std::array::from_fn(|i| bf_core[i] + bf_mus[i] + bf_fat[i] + bf_skin[i]);
             // Débits des artères et des veines (le segment et ses descendants).
             let mut bf_art = xbf;
@@ -478,25 +483,36 @@ impl Layers {
                 diag[n] = cap[n] / DT_S + g_env[n] + g_soil[n];
                 rhs[n] = cap[n] / DT_S * old[n] + q[n] + g_env[n] * t_op + g_soil[n] * e.around.soil_c;
             }
-            let mut nbr: Vec<Vec<(usize, f64)>> = vec![Vec::new(); NODES];
+            let mut nbr = [[(0usize, 0.0f64); MAX_NBR]; NODES];
+            let mut cnt = [0usize; NODES];
+            let mut link = |a: usize, j: usize, k: f64, nbr: &mut [[(usize, f64); MAX_NBR]; NODES], cnt: &mut [usize; NODES]| {
+                nbr[a][cnt[a]] = (j, k);
+                cnt[a] += 1;
+            };
             for &(a, b, k) in &cond {
                 if k > 0.0 {
                     diag[a] += k;
                     diag[b] += k;
-                    nbr[a].push((b, k));
-                    nbr[b].push((a, k));
+                    link(a, b, k, &mut nbr, &mut cnt);
+                    link(b, a, k, &mut nbr, &mut cnt);
                 }
             }
             for &(up, down, f) in &flow {
                 if f > 0.0 {
                     diag[down] += f;
-                    nbr[down].push((up, f));
+                    link(down, up, f, &mut nbr, &mut cnt);
                 }
             }
             for _ in 0..SWEEPS {
+                let mut change = 0.0f64;
                 for n in 0..NODES {
-                    let s: f64 = nbr[n].iter().map(|&(j, k)| k * self.t[j]).sum();
-                    self.t[n] = (rhs[n] + s) / diag[n];
+                    let s: f64 = nbr[n][..cnt[n]].iter().map(|&(j, k)| k * self.t[j]).sum();
+                    let v = (rhs[n] + s) / diag[n];
+                    change = change.max((v - self.t[n]).abs());
+                    self.t[n] = v;
+                }
+                if change < SWEEP_TOL {
+                    break;
                 }
             }
             if c > 0.0 {
@@ -703,5 +719,18 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Coût : `cargo test --release -p cairn-sim --lib layers::tests::cout -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn cout() {
+        let mut t = Layers::neutral(BODY, BASAL_W);
+        let e = Exposure { activity_w_m2: BMR_W_M2, ..rest(2.0) };
+        let start = std::time::Instant::now();
+        for _ in 0..200 {
+            t.hour(&e, BODY, BASAL_W, 1.15);
+        }
+        println!("{:.2} ms par heure de corps", start.elapsed().as_secs_f64() * 1000.0 / 200.0);
     }
 }
