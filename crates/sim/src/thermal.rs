@@ -41,11 +41,13 @@ pub struct Thermal {
     pub skin: f64,
     /// Débit sanguin cutané (L/(m²·h)).
     pub skin_flow: f64,
+    /// Temps couché au même endroit (s) : le sol se réchauffe sous le corps.
+    pub lying_s: f64,
 }
 
 impl Default for Thermal {
     fn default() -> Self {
-        Self { core: CORE_NEUTRAL_C, skin: SKIN_NEUTRAL_C, skin_flow: SKIN_FLOW_NEUTRAL }
+        Self { core: CORE_NEUTRAL_C, skin: SKIN_NEUTRAL_C, skin_flow: SKIN_FLOW_NEUTRAL, lying_s: 0.0 }
     }
 }
 
@@ -68,7 +70,8 @@ pub struct Exposure {
     pub around: Surroundings,
 }
 
-/// Les surfaces avec lesquelles la peau échange, hors l'air (FRD-n0).
+/// Les surfaces avec lesquelles la peau échange, hors l'air (FRD-n0 ; sources
+/// dans `docs/domaines/humain/corps/SOURCES.md`, « Échanges de chaleur »).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surroundings {
     /// Part de la surface rayonnante qui voit le ciel ; le reste voit le sol
@@ -80,12 +83,33 @@ pub struct Surroundings {
     pub ground_c: f64,
     /// Soleil absorbé (W/m² de peau).
     pub solar_w_m2: f64,
+    /// Part de la peau posée au sol (couché ; 0 debout ou assis sur ses talons).
+    pub contact: f64,
+    /// Effusivité du sol (W·s^½/(m²·K)) : de ~600 (sec) à ~2 500 (humide).
+    pub ground_effusivity: f64,
+    /// Ce qui sépare la peau du sol (m²·K/W) : litière, peau de bête.
+    pub bedding_r: f64,
 }
 
 impl Surroundings {
-    /// Tout à la température de l'air, sans soleil : le modèle d'avant FRD-n0.
+    /// Tout à la température de l'air, sans soleil ni sol : le modèle d'avant FRD-n0.
     pub fn air(air_c: f64) -> Self {
-        Self { sky_view: 0.0, sky_c: air_c, ground_c: air_c, solar_w_m2: 0.0 }
+        Self {
+            sky_view: 0.0,
+            sky_c: air_c,
+            ground_c: air_c,
+            solar_w_m2: 0.0,
+            contact: 0.0,
+            ground_effusivity: 1.0,
+            bedding_r: 0.0,
+        }
+    }
+
+    /// Un abri léger, sans source de chaleur : ses parois à la température de
+    /// l'air remplacent le ciel (borne : une paroi mince ne peut être plus
+    /// chaude que l'air qu'elle sépare). Le vent, lui, se coupe dans [`Exposure`].
+    pub fn sheltered(self, air_c: f64) -> Self {
+        Self { sky_view: 0.0, ground_c: air_c, ..self }
     }
 
     /// Température moyenne de rayonnement (°C) : la moyenne des quatrièmes
@@ -94,6 +118,45 @@ impl Surroundings {
         let k = |c: f64| (c + 273.15).powi(4);
         (self.sky_view * k(self.sky_c) + (1.0 - self.sky_view) * k(self.ground_c)).powf(0.25) - 273.15
     }
+}
+
+/// Émissivité d'un ciel clair, Swinbank (1963) : 9,2e-6·Ta² (Ta en K).
+pub fn clear_sky_emissivity_swinbank(air_c: f64) -> f64 {
+    9.2e-6 * (air_c + 273.15).powi(2)
+}
+
+/// Émissivité d'un ciel clair, Idso et Jackson (1969) : 1 − 0,261·e^(−7,77e-4·(273 − Ta)²).
+pub fn clear_sky_emissivity_idso(air_c: f64) -> f64 {
+    1.0 - 0.261 * (-7.77e-4 * (273.0 - (air_c + 273.15)).powi(2)).exp()
+}
+
+/// Température effective du ciel (°C) : ε = ε0 + (1 − ε0)·N (forme de
+/// Martin-Berdahl, nuages bas pris noirs), T = ε^¼·Ta.
+pub fn sky_temp_c(air_c: f64, clear_emissivity: f64, cloud: f64) -> f64 {
+    let eps = clear_emissivity + (1.0 - clear_emissivity) * cloud.clamp(0.0, 1.0);
+    eps.powf(0.25) * (air_c + 273.15) - 273.15
+}
+
+/// Soleil absorbé (W/m² de peau) par ciel clair, debout, soleil de face, à la
+/// hauteur `elevation_deg` (SolarCal, ASHRAE 55 annexe C, mise en œuvre de
+/// pythermalcomfort) : direct 1353·0,7^(AM^0,678), diffus 0,2 × direct,
+/// réfléchi par le sol d'albédo `ground_albedo`, absorptivité de la peau
+/// `absorptivity` (0,57-0,84). Ciel couvert : non sourcé, absent.
+pub fn clear_sky_solar_w_m2(elevation_deg: f64, absorptivity: f64, ground_albedo: f64) -> f64 {
+    if elevation_deg <= 0.0 {
+        return 0.0;
+    }
+    const F_EFF: f64 = 0.725;
+    // Surface projetée selon la hauteur (0, 15, … 90°), debout, soleil de face.
+    const FP: [f64; 7] = [0.35, 0.35, 0.314, 0.258, 0.206, 0.144, 0.082];
+    let x = (elevation_deg / 15.0).min(6.0);
+    let i = (x as usize).min(5);
+    let fp = FP[i] + (FP[i + 1] - FP[i]) * (x - i as f64);
+    let sin_h = elevation_deg.to_radians().sin();
+    let direct = 1353.0 * 0.7f64.powf((1.0 / sin_h).powf(0.678));
+    let diffuse = 0.2 * direct;
+    let e = F_EFF * fp * direct + F_EFF * 0.5 * diffuse + F_EFF * 0.5 * (direct * sin_h + diffuse) * ground_albedo;
+    e * absorptivity / 0.95
 }
 
 /// Le corps de l'heure : masse (kg) et surface (m²).
@@ -108,8 +171,10 @@ pub struct Frame {
 pub struct HourBalance {
     /// Frisson moyen de l'heure (W/m²).
     pub shiver_w_m2: f64,
-    /// Perte sèche moyenne de la peau (W/m²).
+    /// Perte sèche moyenne de la peau (W/m²), hors contact.
     pub dry_loss_w_m2: f64,
+    /// Perte moyenne par le contact au sol (W/m² de peau).
+    pub contact_loss_w_m2: f64,
 }
 
 /// Pression de vapeur saturante (kPa) — forme de Gagge.
@@ -135,6 +200,10 @@ impl Thermal {
         let mut m = e.activity_w_m2;
         let mut e_skin = 0.1 * met;
         let t_mrt = e.around.mean_radiant_c();
+        let c = e.around.contact.clamp(0.0, 1.0);
+        if c == 0.0 {
+            self.lying_s = 0.0;
+        }
         for _ in 0..60 {
             let alpha = 0.0417737 + 0.7451833 / (self.skin_flow + 0.585417);
             let h_r = 4.0 * 0.95 * SBC * ((self.skin + t_mrt) / 2.0 + 273.15).powi(3) * 0.73;
@@ -144,9 +213,20 @@ impl Thermal {
             let dry = (self.skin - t_op) / (r_air + e.extra_insulation) - e.radiant_w_m2 - e.around.solar_w_m2;
             // Respiration : latente (vapeur, kPa → torr dans la forme de Gagge) et sensible.
             let res = 0.0023 * m * (44.0 - p_air * 7.500615) + 0.0014 * m * (34.0 - e.air_c);
-            let core_to_skin = (self.core - self.skin) * (5.28 + 1.163 * self.skin_flow);
-            let s_core = m - core_to_skin - res;
-            let s_skin = core_to_skin - dry - e_skin;
+            let tissue = 5.28 + 1.163 * self.skin_flow;
+            // Contact : du noyau au sol à travers les tissus, la litière, et le sol
+            // pris comme un solide semi-infini qui se réchauffe (√(πt)/e).
+            let contact = if c > 0.0 {
+                self.lying_s += 60.0;
+                let r_soil = (std::f64::consts::PI * (self.lying_s - 30.0)).sqrt() / e.around.ground_effusivity;
+                c * (self.core - e.around.ground_c) / (1.0 / tissue + e.around.bedding_r + r_soil)
+            } else {
+                0.0
+            };
+            // La peau qui touche le sol ne rayonne ni ne s'évapore.
+            let core_to_skin = (1.0 - c) * (self.core - self.skin) * tissue;
+            let s_core = m - core_to_skin - res - contact;
+            let s_skin = core_to_skin - (1.0 - c) * (dry + e_skin);
             // Capacités (Wh/K) : 0,97 Wh/(kg·K).
             let c_skin = 0.97 * alpha * body.mass_kg;
             let c_core = 0.97 * (1.0 - alpha) * body.mass_kg;
@@ -179,7 +259,8 @@ impl Thermal {
             };
             m = e.activity_w_m2 + shiver;
             out.shiver_w_m2 += shiver / 60.0;
-            out.dry_loss_w_m2 += dry / 60.0;
+            out.dry_loss_w_m2 += (1.0 - c) * dry / 60.0;
+            out.contact_loss_w_m2 += contact / 60.0;
         }
         out
     }
@@ -384,6 +465,156 @@ mod tests {
                 CORE_NEUTRAL_C - t.core
             };
             println!("plafond {cap} : 3 °C 8 h repos {:.2} dormeur {:.2} · 7,5 °C 24 h repos {:.2}", drop(3.0, 8, MET_W_M2), drop(3.0, 8, BMR), drop(7.5, 24, MET_W_M2));
+        }
+    }
+
+    // — FRD-n0 : ciel, sol, abri, soleil (FRD.md, prédictions P1-P5) —
+
+    /// Les deux bouts de chaque entrée non tranchée : émissivité du ciel
+    /// (Swinbank, Idso-Jackson), vue du ciel couché (géométrie : 0,5 à 0,7).
+    const SKY_ENDS: [(fn(f64) -> f64, f64); 4] = [
+        (clear_sky_emissivity_swinbank, 0.5),
+        (clear_sky_emissivity_swinbank, 0.7),
+        (clear_sky_emissivity_idso, 0.5),
+        (clear_sky_emissivity_idso, 0.7),
+    ];
+
+    /// Un dormeur couché à découvert par nuit claire, sol à l'air, sans contact.
+    fn open_night(air_c: f64, eps: fn(f64) -> f64, sky_view: f64) -> Exposure {
+        let around = Surroundings { sky_view, sky_c: sky_temp_c(air_c, eps(air_c), 0.0), ..Surroundings::air(air_c) };
+        Exposure { activity_w_m2: BMR, around, ..rest(air_c) }
+    }
+
+    #[test]
+    fn la_nuit_claire_fait_tomber_la_temperature_de_rayonnement() {
+        // P1 (tenue) : de 9 à 16 °C sous l'air à +5 °C. L'écart de perte sèche
+        // prédit (25 à 55 W/m²) est réfuté de peu (24,6) : lecture dans FRD.md.
+        for (eps, view) in SKY_ENDS {
+            let e = open_night(5.0, eps, view);
+            let drop = 5.0 - e.around.mean_radiant_c();
+            assert!((9.0..=16.0).contains(&drop), "T de rayonnement {drop:.1} °C sous l'air (vue {view})");
+        }
+    }
+
+    #[test]
+    fn a_5_degres_l_abri_garde_plus_chaud_que_la_nuit_claire() {
+        // P2 : 8 h de sommeil à +5 °C, air calme, aux deux plafonds du frisson.
+        for cap in ENDS {
+            for (eps, view) in SKY_ENDS {
+                let e = open_night(5.0, eps, view);
+                let shelter = Exposure { around: e.around.sheltered(5.0), ..e };
+                let (mut open, mut cover) = (Thermal::default(), Thermal::default());
+                for _ in 0..8 {
+                    open.hour(&e, BODY, cap);
+                    cover.hour(&shelter, BODY, cap);
+                }
+                assert!(cover.core > open.core, "abri {:.2} contre découvert {:.2} (plafond {cap}, vue {view})", cover.core, open.core);
+            }
+        }
+    }
+
+    #[test]
+    fn le_sol_prend_de_la_chaleur_puis_se_rechauffe_sous_le_corps() {
+        // P3 : contact 0,1-0,25, sol sec à humide, sol à l'air : au moins un tiers
+        // de moins la 8e heure que la 1re (tenue). La fourchette de la 1re heure
+        // (5 à 40 W/m²) est réfutée au coin humide × 0,25 (50,8) : FRD.md.
+        for contact in [0.1, 0.25] {
+            for effusivity in [600.0, 2500.0] {
+                let around = Surroundings { contact, ground_effusivity: effusivity, ..Surroundings::air(5.0) };
+                let e = Exposure { activity_w_m2: BMR, around, ..rest(5.0) };
+                let mut t = Thermal::default();
+                let first = t.hour(&e, BODY, 1.15).contact_loss_w_m2;
+                let mut last = first;
+                for _ in 1..8 {
+                    last = t.hour(&e, BODY, 1.15).contact_loss_w_m2;
+                }
+                assert!(first > 5.0, "1re heure {first:.1} W/m² (contact {contact}, e {effusivity})");
+                assert!(last < first * 2.0 / 3.0, "8e heure {last:.1} contre {first:.1}");
+            }
+        }
+    }
+
+    #[test]
+    fn le_soleil_rechauffe() {
+        // P4 : un corps refroidi se réchauffe plus vite au soleil qu'à l'ombre
+        // (tenue). La fourchette 30-70 W/m² à 45° est réfutée (168 à 348) : FRD.md.
+        let mut cold = Thermal::default();
+        while cold.core > 34.5 {
+            cold.hour(&rest(-15.0), BODY, 1.15);
+        }
+        let sun = Surroundings { solar_w_m2: clear_sky_solar_w_m2(45.0, 0.57, 0.2), ..Surroundings::air(5.0) };
+        let (mut a, mut b) = (cold, cold);
+        a.hour(&Exposure { around: sun, ..rest(5.0) }, BODY, 1.15);
+        b.hour(&rest(5.0), BODY, 1.15);
+        assert!(a.core > b.core, "soleil {:.2} contre ombre {:.2}", a.core, b.core);
+    }
+
+    #[test]
+    fn couche_au_sol_le_rayonnement_est_celui_du_mannequin() {
+        // Mannequin couché au sol (J Physiol Anthropol 13(1)) : h_r 3,235 W/(m²·K).
+        // Le modèle : 4εσT³ × 0,73 (Fanger, debout) × la part qui ne touche pas.
+        // ±20 %, aux deux bouts du contact. (La peau à 30 °C, l'air à 20 °C.)
+        let h_r = 4.0 * 0.95 * 5.6697e-8 * (25.0f64 + 273.15).powi(3) * 0.73;
+        for contact in [0.1, 0.25] {
+            let eff = (1.0 - contact) * h_r;
+            assert!((eff / 3.235 - 1.0).abs() < 0.2, "{eff:.2} W/(m²·K) (contact {contact})");
+        }
+    }
+
+    #[test]
+    fn sous_un_ciel_couvert_le_ciel_rejoint_l_air() {
+        // P5.
+        for eps in [clear_sky_emissivity_swinbank, clear_sky_emissivity_idso] {
+            for air in [-20.0, 5.0, 25.0] {
+                let gap = (sky_temp_c(air, eps(air), 1.0) - air).abs();
+                assert!(gap < 0.5, "ciel couvert à {:.1} °C de l'air", gap);
+            }
+        }
+    }
+
+    /// Lecture : `cargo test --release -p cairn-sim --lib thermal::tests::echanges -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn echanges() {
+        for air in [15.0, 5.0, -5.0] {
+            for (eps, view) in SKY_ENDS {
+                let e = open_night(air, eps, view);
+                let shelter = Exposure { around: e.around.sheltered(air), ..e };
+                let (o, c) = (Thermal::default().hour(&e, BODY, 1.15), Thermal::default().hour(&shelter, BODY, 1.15));
+                println!("air {air} · vue {view} · T ciel {:.1} · T rayonnement {:.1} · écart de perte sèche 1re h {:.1}", e.around.sky_c, e.around.mean_radiant_c(), o.dry_loss_w_m2 - c.dry_loss_w_m2);
+            }
+        }
+        for contact in [0.1, 0.25] {
+            for eff in [600.0, 2500.0] {
+                let around = Surroundings { contact, ground_effusivity: eff, ..Surroundings::air(5.0) };
+                let e = Exposure { activity_w_m2: BMR, around, ..rest(5.0) };
+                let mut t = Thermal::default();
+                let h: Vec<String> = (0..8).map(|_| format!("{:.1}", t.hour(&e, BODY, 1.15).contact_loss_w_m2)).collect();
+                println!("contact {contact} · e {eff} · W/m² par heure {}", h.join(" "));
+            }
+        }
+        for a in [0.57, 0.84] {
+            for rho in [0.2, 0.6] {
+                let w: Vec<String> = [5.0, 15.0, 30.0, 45.0, 60.0, 90.0].iter().map(|&h| format!("{h}:{:.0}", clear_sky_solar_w_m2(h, a, rho))).collect();
+                println!("soleil · absorptivité {a} · albédo {rho} · {}", w.join(" "));
+            }
+        }
+        for cap in ENDS {
+            for (eps, view) in SKY_ENDS {
+                for (label, contact) in [("sans sol", 0.0), ("sol 0,25 humide", 0.25)] {
+                    let mut e = open_night(5.0, eps, view);
+                    e.around.contact = contact;
+                    e.around.ground_effusivity = 2500.0;
+                    let shelter = Exposure { around: e.around.sheltered(5.0), ..e };
+                    let (mut o, mut s) = (Thermal::default(), Thermal::default());
+                    let (mut so, mut ss) = (0.0, 0.0);
+                    for _ in 0..8 {
+                        so += o.hour(&e, BODY, cap).shiver_w_m2 / 8.0;
+                        ss += s.hour(&shelter, BODY, cap).shiver_w_m2 / 8.0;
+                    }
+                    println!("plafond {cap} · vue {view} · {label} · 8 h à +5 °C : découvert {:.2} (frisson {so:.0}), abri {:.2} (frisson {ss:.0})", o.core, s.core);
+                }
+            }
         }
     }
 }

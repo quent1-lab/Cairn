@@ -231,3 +231,17 @@ par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
 - **Non trouvés** : fraction du corps couché en contact avec le sol ; flux mesuré d'un corps couché ;
   écart sol−air la nuit ; isolation d'une litière ; facteur de vue du ciel d'un corps ; hutte, abri sous
   roche ; éclairement par ciel clair selon la hauteur du soleil.
+- **Second tour** (même jour, seconde main) : surface rayonnante / surface de DuBois, Fanger 1970 :
+  0,73 debout, 0,70 assis ; couché **non trouvé** · https://orbit.dtu.dk/en/publications/measurements-of-projected-areas-of-seated-and-standing-people-of-/
+  · mannequin couché au sol (J Physiol Anthropol 13(1)) : h_r 3,235 W/(m²·K), h_c = 0,881·ΔT^0,368
+  · https://www.jstage.jst.go.jp/article/jjpa/13/1/13_KJ00004881821/_article/-char/en (résumé lu)
+  · sol nocturne : air − surface d'un gazon jusqu'à 16 °C (Logan, Utah ; un maximum, pas un typique)
+  · https://link.springer.com/article/10.1007/s00484-015-1017-7 · litière : aiguilles de pin en vrac
+  λ = 0,037 W/(m·K), en plaques 0,056 (https://agronomy.emu.ee/vol133/13_3_7_B5.pdf) ; feuilles en vrac
+  0,041-0,046 (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12842999/) · soleil direct par ciel clair
+  I = 1353·0,7^(AM^0,678) W/m², ajustement empirique (https://www.pveducation.org/equations/intensity-sea-level)
+  · tente deux places (jardin, Oregon) : intérieur +6,7 °C sans isolant, petit échantillon, occupants
+  non dits (https://pages.uoregon.edu/HOF/W10HOF/27TentPaper.pdf).
+- **Toujours non trouvés** : fraction de contact d'un corps couché ; facteur de vue du ciel d'un corps ;
+  écart sol−air typique ; effusivité de la peau ; abri de branchages, tipi, abri sous roche ; diffus et
+  nébulosité de jour (Kasten-Czeplak : forme confirmée, coefficients non).

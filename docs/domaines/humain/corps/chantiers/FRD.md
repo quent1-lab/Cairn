@@ -637,3 +637,87 @@ Mesure de chaque étape : acceptation 1 an (4 seeds × 2 scènes), le mode ombre
    se réveiller pour bouger), la santé reste l'ancienne.
 3. **La santé par le noyau** (arrêt cardiaque sourcé), en dernier.
 4. Puis FRD-feu (terme rayonné avec coût en bois) et les techniques contre le froid.
+
+## FRD-n0 — le bilan d'échanges : conception et prédictions (2026-11-18, soir, écrites avant le code)
+Sources : `../SOURCES.md`, « Échanges de chaleur ». Témoin : `bf6b676` (les surfaces deviennent une
+entrée réglée sur l'air ; tableaux identiques).
+
+**Termes** (fonction pure, rien de branché) :
+1. **Rayonnement** : la peau voit le ciel (part `sky_view`) et le sol ou les parois (le reste) ; la
+   température moyenne de rayonnement est la moyenne des T⁴, et la perte sèche suit la température
+   opérative. **Ciel clair** : ε de Swinbank (9,2e-6·Ta²) et d'Idso-Jackson, les deux bouts ; T_ciel =
+   ε^¼·Ta. **Nuages** : ε = ε0 + (1 − ε0)·N, N la fraction couverte (forme de Martin-Berdahl, nuages
+   bas pris noirs : borne haute de leur effet). Le monde n'a pas de nébulosité : la fonction la prend
+   en entrée.
+2. **Facteur de vue du ciel** — non sourcé, **borné par la géométrie** : une surface verticale voit
+   exactement la moitié du ciel (debout : 0,5) ; couché, la face supérieure voit tout le ciel, les flancs
+   la moitié, la face inférieure qui ne touche pas voit le sol : de 0,5 (cylindre) à 0,7 (corps aplati).
+   Les deux bouts.
+3. **Sol, couché** : la part `contact` de la peau ne rayonne pas ; elle perd du noyau vers le sol à
+   travers les tissus (conductance de Gagge, 5,28 + 1,163 × débit cutané), la litière (`bedding_r`) et
+   le sol pris comme un solide semi-infini qui se réchauffe sous le corps (résistance √(πt)/e, t le temps
+   couché, e l'effusivité). e : sol sec ~600 (k 0,25, ρc 1,3 MJ/m³K) à humide ~2 500 (k 2,1, ρc 3) ;
+   les deux bouts. **Fraction de contact non sourcée** : choix 0,1 à 0,25 (dos, fesses, mollets,
+   talons, tête sur sol dur), les deux bouts. Sol à la température de l'air, et sol à air − 16 °C (le
+   maximum sourcé) : les deux bouts.
+4. **Soleil** : SolarCal (f_eff 0,725, fp selon la hauteur, debout), direct par ciel clair
+   1353·0,7^(AM^0,678), diffus 0,2 × direct (défaut de pythermalcomfort), réfléchi du sol ρ 0,6 ;
+   absorptivité 0,57 à 0,84, les deux bouts. Couché : choix, fp debout (non sourcé).
+5. **Abri** : le ciel est remplacé par des parois à la température de l'air (un abri léger sans source
+   de chaleur ; borne, pas réglage) et le vent ramené à l'air calme (0,1 m/s). Grotte : parois à la
+   moyenne annuelle (sourcé), via `ground_c`.
+
+**Prédictions** (calcul à la main, avant le code ; dormeur au BMR, 70 kg, 1,8 m², air calme) :
+- P1 : à +5 °C, ciel clair, la T de rayonnement d'un découvert tombe de **9 à 16 °C** sous l'air
+  (calcul : −11 °C pour une vue 0,5 à Swinbank). La perte sèche de la première heure dépasse celle de
+  l'abri de **25 à 55 W/m²**. Réfuté hors de cette fourchette.
+- P2 (le test rouge « abri contre découvert, +5 °C ») : aux deux plafonds du frisson, après 8 h, le
+  noyau de l'abrité est **plus haut** que celui du découvert ; aujourd'hui (`bf6b676`) les deux sont
+  identiques, donc le test échoue.
+- P3 : le sol à l'air, contact 0,1-0,25, sol sec à humide : la perte par contact de la 1ʳᵉ heure vaut
+  **5 à 40 W/m² de peau**, et décroît d'au moins un tiers entre la 1ʳᵉ et la 8ᵉ heure (le sol se
+  réchauffe). Réfuté si elle croît ou dépasse 60.
+- P4 : soleil à 45°, ciel clair, debout : **30 à 70 W/m²** de peau absorbés (≈ ΔMRT de 10 à 20 °C).
+  Un corps refroidi à 34,5 °C au soleil à +5 °C se réchauffe plus vite qu'à l'ombre.
+- P5 : nuage N = 1 : la T de ciel rejoint l'air (à 0,5 °C près) et l'abri ne gagne plus rien sur le
+  rayonnement.
+- Seuil de décision : si P1 ou P3 sortent de leur fourchette, la forme est revue avant les ombres
+  (étape 1 du plan révisé).
+
+## FRD-n0 — mesuré (fonction pure, `thermal::tests::echanges` ; dormeur au BMR, 70 kg, air calme)
+- **P1 tenue pour la T de rayonnement, réfutée de peu pour la perte** : à +5 °C, ciel clair, la T de
+  rayonnement du découvert tombe à −4,4/−10,2 °C (9,4 à 15,2 °C sous l'air ; ciel −14,8/−17,7 °C).
+  L'écart de perte sèche de la 1ʳᵉ heure contre l'abri : **24,6 à 38,8 W/m²** (prédit 25-55). Le calcul à
+  la main oubliait que la peau du découvert se refroidit déjà dans l'heure.
+- **P2 tenue** (test rouge sans le terme du ciel, vert avec) : après 8 h à +5 °C, l'abrité a le noyau le
+  plus haut aux deux plafonds et aux quatre bouts du ciel. Mais l'effet change de nature selon le plafond :
+  au plafond 0,8, **découvert 23,1-26,8 °C contre abri 32,6 °C** (la nuit claire tue là où l'abri laisse
+  en hypothermie légère) ; au plafond 1,5, 35,5-36,5 contre 36,5, et l'écart passe dans le frisson
+  (**73-76 W/m² contre 62**). Le plafond du frisson reste l'incertitude qui décide de tout.
+- **P3 tenue pour la forme, réfutée au coin haut** : la perte par contact décroît d'environ moitié entre
+  la 1ʳᵉ et la 8ᵉ heure (le sol se réchauffe) ; 1ʳᵉ heure de 13,5 (contact 0,1, sol sec) à **50,8 W/m²**
+  (0,25, sol humide), prédit 5-40. Rien ne mesure ce flux (non trouvé) : le coin haut cumule les deux
+  choix les plus forts (contact 0,25 non sourcé, sol humide). Sur sol humide, couché à découvert, le
+  contact remplace une peau qui rayonnerait vers un ciel plus froid : le noyau finit à peine plus bas,
+  voire plus haut (plafond 1,5 : 36,5 contre 36,3).
+- **P4 réfutée** (prédiction fausse, pas la physique) : SolarCal donne **168 à 348 W/m²** à 45°, debout
+  (absorptivité 0,57-0,84, albédo 0,2-0,6), contre 30-70 prédits ; contrôle : ~0,46 m² projetés × 862 W/m²
+  direct ≈ 400 W, plus diffus et réfléchi, × 0,6 absorbés ≈ 200 W/m². Le soleil réchauffe bien un corps
+  refroidi (tenue). Albédo 0,6 = défaut de pythermalcomfort pour un sol intérieur ; dehors, 0,2 (non sourcé).
+- **P5 tenue** : ciel couvert à moins de 0,5 °C de l'air.
+- **Validation ajoutée** : couché au sol, le coefficient de rayonnement effectif (1 − contact) × 0,73 ×
+  4εσT³ vaut 2,8-3,4 W/(m²·K), contre 3,235 mesuré sur un mannequin (J Physiol Anthropol 13(1)) : à 13 %
+  près aux deux bouts.
+- **Seuil de décision** : P1 et P3 sortent de leur fourchette, de 0,4 W/m² pour P1 et au seul coin
+  (0,25 × humide) pour P3. La forme n'est pas revue : les deux écarts tiennent à mes calculs à la main, pas
+  à un terme qui contredirait une mesure. Les fourchettes ne sont pas élargies dans les tests ; ceux-ci
+  gardent la part tenue (forme, ordre), les chiffres sont ici.
+
+**Ce que j'ai pu manquer** : (1) le sol est pris à la température de l'air ; une nuit claire le refroidit
+(jusqu'à 16 °C sous l'air, un maximum), et le rayonnement du sol vers la peau baisserait d'autant ; non
+testé à ce bout. (2) La part de vue du ciel couché (0,5-0,7) et la fraction de contact (0,1-0,25) sont des
+bornes géométriques, pas des mesures ; à elles deux elles font varier le noyau de 3,7 °C au plafond bas.
+(3) Les parois de l'abri sont à l'air : un abri occupé (corps, ou la tente à +6,7 °C) serait plus chaud ;
+c'est une borne basse de l'abri. (4) Le soleil ignore les nuages (Kasten non confirmé) et la posture couchée.
+(5) Le contact garde la capacité thermique de toute la peau ; à vérifier si la peau sous contact devait
+être un nœud à part.
