@@ -1,0 +1,283 @@
+<title>Cairn, nuances pixel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Silkscreen&family=Pixelify+Sans:wght@500;600&family=Tiny5&display=swap">
+<style>
+/* Cadre sombre fixe (décision : thème sombre). Trois nuances empilées, chacune avec ses jetons. */
+:root { --cadre-fond: #0d1014; --cadre-texte: #e1e5ea; --cadre-doux: #8f99a6; color-scheme: dark; }
+body { background: var(--cadre-fond); color: var(--cadre-texte); font: 15px/1.5 Inter, system-ui, sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+.page { max-width: 1100px; margin: 0 auto; display: grid; gap: 44px; }
+.intro h1 { font-size: 22px; margin: 0 0 6px; }
+.intro p { margin: 0 0 8px; color: var(--cadre-doux); max-width: 70ch; }
+.piste-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
+.piste-tete h2 { font-size: 17px; margin: 0; }
+.piste-tete span, .note { color: var(--cadre-doux); font-size: 14px; }
+.note { margin: 10px 0 0; max-width: 80ch; }
+
+/* Ossature commune */
+.maq { overflow: hidden; }
+.maq nav { display: flex; align-items: center; gap: 22px; padding: 12px 20px; }
+.maq nav .marque { margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.maq nav a { color: inherit; text-decoration: none; }
+.maq a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.maq main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; padding: 18px 20px 22px; }
+@media (max-width: 780px) { .maq main { grid-template-columns: 1fr; } .maq nav { gap: 14px; } }
+.col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+canvas.iso { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; }
+.chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 440px) { .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chiffres b { display: block; font-variant-numeric: tabular-nums; }
+.bancs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ligne { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; font-size: 13px; }
+.flux { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13px; }
+.flux ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ico { width: 16px; height: 16px; flex: none; image-rendering: pixelated; }
+.titre-ico { display: flex; align-items: center; gap: 8px; }
+a.btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; justify-self: start; }
+
+/* Barres en pas de pixel : 20 segments, l'avancement se lit au segment près. */
+.seg { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 8px; margin-top: 6px; }
+.seg i { display: block; }
+
+/* ── D1 · Ardoise, ponctuée : la piste A telle quelle ; le pixel seulement dans le logo, les icônes,
+   les barres en segments et les étiquettes. */
+.d1 { --f: #0f1318; --s: #161b22; --t: #e0e5eb; --d: #8b96a4; --l: #252c36; --acc: #d9a441; --bon: #6cc28e;
+  background: var(--f); color: var(--t); border: 1px solid var(--l); border-radius: 8px; }
+.d1 nav { border-bottom: 1px solid var(--l); }
+.d1 .marque { font: 400 15px Silkscreen, monospace; color: var(--acc); }
+.d1 nav a:not(.marque) { color: var(--d); font-size: 14px; }
+.d1 nav a[aria-current] { color: var(--t); }
+.d1 h3 { margin: 0; font-size: 20px; font-weight: 500; }
+.d1 .eti { font: 400 11px Silkscreen, monospace; color: var(--d); letter-spacing: .04em; }
+.d1 .sous { color: var(--d); font-size: 13px; }
+.d1 canvas.iso { border-radius: 6px; }
+.d1 .chiffres div { border-top: 1px solid var(--l); padding-top: 6px; font-size: 12px; color: var(--d); }
+.d1 .chiffres b { font: 500 18px "IBM Plex Mono", monospace; color: var(--t); }
+.d1 .chron { margin: 0; font-size: 14px; color: var(--d); }
+.d1 .chron em { font-style: normal; color: var(--t); }
+.d1 a.btn { background: var(--acc); color: #1b1407; padding: 8px 14px; border-radius: 5px; font-weight: 600; font-size: 14px; }
+.d1 .carte { background: var(--s); border-radius: 8px; padding: 14px; display: grid; gap: 12px; }
+.d1 .seg i { background: var(--l); border-radius: 1px; } .d1 .seg i.on { background: var(--acc); } .d1 .seg.fini i.on { background: var(--bon); }
+.d1 .ligne span:last-child { font-family: "IBM Plex Mono", monospace; color: var(--d); }
+.d1 .flux li { background: var(--f); border-radius: 4px; padding: 3px 8px; }
+.d1 .modele { background: var(--acc); color: #1b1407; border-radius: 5px; padding: 6px 10px; font-weight: 600; text-align: center; }
+
+/* ── D2 · Coins crénelés : surfaces modernes dont les coins sont taillés en escalier de 2 px ;
+   titres en pixel arrondi (Pixelify Sans), texte en Inter. Le pixel est dans la forme, pas dans le texte. */
+.d2 { --f: #12151c; --s: #1b202b; --s2: #232a37; --t: #e6e9ee; --d: #949eb0; --l: #2c3442; --acc: #e7a94b; --lichen: #8dbf6a; --eau: #5a9bd8;
+  background: var(--f); color: var(--t);
+  clip-path: polygon(0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px)); }
+.d2 .cren { clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+.d2 nav { background: var(--s); }
+.d2 .marque, .d2 h3, .d2 h4 { font-family: "Pixelify Sans", Inter, sans-serif; font-weight: 600; }
+.d2 .marque { font-size: 20px; color: var(--acc); }
+.d2 nav a:not(.marque) { color: var(--d); font-size: 14px; }
+.d2 nav a[aria-current] { color: var(--t); }
+.d2 h3 { margin: 0; font-size: 22px; }
+.d2 h4 { margin: 0; font-size: 16px; color: var(--acc); }
+.d2 .sous { color: var(--d); font-size: 13px; }
+.d2 .chiffres div { background: var(--s); padding: 6px 9px; font-size: 12px; color: var(--d); }
+.d2 .chiffres b { font: 600 19px "Pixelify Sans", Inter, sans-serif; color: var(--t); }
+.d2 .chron { margin: 0; font-size: 14px; color: var(--d); background: var(--s); padding: 8px 10px; }
+.d2 .chron em { font-style: normal; color: var(--lichen); }
+.d2 a.btn { background: var(--acc); color: #1d1406; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.d2 .carte { background: var(--s); padding: 14px; display: grid; gap: 12px; }
+.d2 .seg { gap: 1px; } .d2 .seg i { background: var(--s2); } .d2 .seg i.on { background: var(--lichen); }
+.d2 .ligne span:last-child { color: var(--d); }
+.d2 .flux li { background: var(--s2); padding: 3px 8px; }
+.d2 .modele { background: var(--acc); color: #1d1406; padding: 6px 10px; font: 600 15px "Pixelify Sans", Inter, sans-serif; text-align: center; }
+
+/* ── D3 · Trame : interface moderne et plate, avec une trame tramée (dithering 2 px) en fond des
+   en-têtes et des zones actives, une police pixel fine (Tiny5) pour les étiquettes et chiffres,
+   une palette de 12 couleurs tirée de celle des sprites. */
+.d3 { --f: #101318; --s: #171b22; --t: #dde3e8; --d: #87929e; --l: #262c35; --acc: #78c2a4; --ocre: #e0a84e; --rouge: #d86a4f;
+  --trame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Crect width='2' height='2' fill='%23ffffff' fill-opacity='.05'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23ffffff' fill-opacity='.05'/%3E%3C/svg%3E");
+  background: var(--f); color: var(--t); border: 1px solid var(--l); border-radius: 4px; }
+.d3 nav { background: var(--trame), var(--s); border-bottom: 1px solid var(--l); }
+.d3 .marque { font: 400 18px Tiny5, monospace; color: var(--acc); letter-spacing: .06em; }
+.d3 nav a:not(.marque) { color: var(--d); font-size: 14px; }
+.d3 nav a[aria-current] { color: var(--t); box-shadow: inset 0 -2px 0 var(--acc); padding-bottom: 2px; }
+.d3 h3 { margin: 0; font-size: 20px; font-weight: 600; }
+.d3 h4, .d3 .eti { margin: 0; font: 400 13px Tiny5, monospace; color: var(--d); letter-spacing: .06em; text-transform: uppercase; }
+.d3 .sous { color: var(--d); font-size: 13px; }
+.d3 .chiffres div { font-size: 12px; color: var(--d); }
+.d3 .chiffres b { font: 400 22px Tiny5, monospace; color: var(--t); }
+.d3 .chron { margin: 0; font-size: 14px; color: var(--d); padding-left: 10px; border-left: 2px dotted var(--ocre); }
+.d3 .chron em { font-style: normal; color: var(--ocre); }
+.d3 a.btn { background: var(--trame), var(--acc); color: #0b1a14; padding: 8px 14px; border-radius: 3px; font-weight: 600; font-size: 14px; }
+.d3 .carte { background: var(--s); border: 1px solid var(--l); border-radius: 4px; padding: 14px; display: grid; gap: 12px; }
+.d3 .seg { gap: 0; height: 6px; } .d3 .seg i { background: var(--l); } .d3 .seg i.on { background: var(--trame), var(--acc); }
+.d3 .ligne span:last-child { font-family: Tiny5, monospace; color: var(--d); font-size: 14px; }
+.d3 .flux li { border: 1px solid var(--l); border-radius: 3px; padding: 2px 8px; }
+.d3 .modele { background: var(--trame), var(--ocre); color: #1d1406; border-radius: 3px; padding: 6px 10px; font-weight: 600; text-align: center; }
+</style>
+
+<div class="page">
+  <header class="intro">
+    <h1>Cairn : trois nuances, moderne et pixel</h1>
+    <p>Trois façons de poser la touche rétro sur une interface moderne et légère, toutes sombres. Chaque nuance montre l'accueil et une fiche de modèle de la documentation. Les chiffres et les noms sont des exemples.</p>
+    <p>La vignette isométrique est refaite : tuiles quatre fois plus petites, pentes lissées au lieu de gradins, éclairage par la pente, trame de pixels, arbres, huttes et humains en sprites de quelques pixels. Elle est la même dans les trois nuances ; seul le cadre change.</p>
+  </header>
+
+  <!-- D1 -->
+  <section aria-labelledby="t1">
+    <div class="piste-tete"><h2 id="t1">D1 · Ardoise ponctuée</h2><span>la piste A, avec le pixel en ponctuation seulement</span></div>
+    <div class="maq d1">
+      <nav><a class="marque" href="#t1"><span class="ico" data-ico="cairn"></span>CAIRN</a><a href="#t1" aria-current="page">Mondes</a><a href="#t1">Documentation</a></nav>
+      <main>
+        <div class="col">
+          <canvas class="iso" width="480" height="270" aria-label="Vue isométrique du monde 42"></canvas>
+          <div><div class="eti">MONDE EN COURS</div><h3>Monde 42 · tempéré</h3><div class="sous">en marche depuis 3 j 4 h · 19,8 ticks/s sur 20</div></div>
+          <div class="chiffres"><div><b>An 3</b>jour 212</div><div><b>58</b>humains</div><div><b>2</b>clans</div><div><b>3</b>techniques</div></div>
+          <p class="chron"><em>Jour 209.</em> Une femme des Ashkar a frotté deux bois secs jusqu'à la flamme.</p>
+          <a class="btn" href="#t1"><span class="ico" data-ico="oeil"></span>Regarder ce monde</a>
+        </div>
+        <div class="col">
+          <div class="carte bancs"><div class="eti">BANCS · LA PI</div>
+            <ul data-bancs></ul>
+          </div>
+          <div class="carte"><div class="titre-ico"><span class="ico" data-ico="flamme"></span><div><div class="eti">MODÈLE · CORPS</div><strong>Le froid humain</strong></div></div>
+            <div class="flux"><ul><li>air, vent</li><li>vêtement, abri</li><li>effort</li></ul><div class="modele">couches</div><ul><li>température du noyau</li><li>frisson</li><li>santé</li></ul></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <p class="note">Le plus léger : on garde ce que tu as aimé en A, le pixel ne sert qu'à signer (logo, icônes, étiquettes, barres en segments).</p>
+  </section>
+
+  <!-- D2 -->
+  <section aria-labelledby="t2">
+    <div class="piste-tete"><h2 id="t2">D2 · Coins crénelés</h2><span>le pixel dans la forme : coins taillés en escalier, titres en pixel arrondi</span></div>
+    <div class="maq d2">
+      <nav><a class="marque" href="#t2"><span class="ico" data-ico="cairn"></span>Cairn</a><a href="#t2" aria-current="page">Mondes</a><a href="#t2">Documentation</a></nav>
+      <main>
+        <div class="col">
+          <canvas class="iso cren" width="480" height="270" aria-label="Vue isométrique du monde 42"></canvas>
+          <div><h3>Monde 42</h3><div class="sous">tempéré · en marche depuis 3 j 4 h · 19,8 ticks/s sur 20</div></div>
+          <div class="chiffres"><div class="cren"><b>An 3</b>jour 212</div><div class="cren"><b>58</b>humains</div><div class="cren"><b>2</b>clans</div><div class="cren"><b>3</b>techniques</div></div>
+          <p class="chron cren"><em>Jour 209.</em> Une femme des Ashkar a frotté deux bois secs jusqu'à la flamme.</p>
+          <a class="btn cren" href="#t2"><span class="ico" data-ico="oeil"></span>Regarder</a>
+        </div>
+        <div class="col">
+          <div class="carte cren bancs"><h4>Bancs · la Pi</h4><ul data-bancs></ul></div>
+          <div class="carte cren"><div class="titre-ico"><span class="ico" data-ico="flamme"></span><h4>Le froid humain</h4></div>
+            <div class="flux"><ul><li class="cren">air, vent</li><li class="cren">vêtement, abri</li><li class="cren">effort</li></ul><div class="modele cren">couches</div><ul><li class="cren">noyau</li><li class="cren">frisson</li><li class="cren">santé</li></ul></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <p class="note">Le plus « jeu » des trois sans perdre en lisibilité : la police pixel arrondie se lit en titre, le texte courant reste moderne.</p>
+  </section>
+
+  <!-- D3 -->
+  <section aria-labelledby="t3">
+    <div class="piste-tete"><h2 id="t3">D3 · Trame</h2><span>plat et moderne, avec une trame de pixels et des chiffres en police pixel fine</span></div>
+    <div class="maq d3">
+      <nav><a class="marque" href="#t3"><span class="ico" data-ico="cairn"></span>CAIRN</a><a href="#t3" aria-current="page">Mondes</a><a href="#t3">Documentation</a></nav>
+      <main>
+        <div class="col">
+          <canvas class="iso" width="480" height="270" aria-label="Vue isométrique du monde 42"></canvas>
+          <div><h4>Monde en cours</h4><h3>Monde 42 · tempéré</h3><div class="sous">en marche depuis 3 j 4 h · 19,8 ticks/s sur 20</div></div>
+          <div class="chiffres"><div><b>AN 3</b>jour 212</div><div><b>58</b>humains</div><div><b>2</b>clans</div><div><b>3</b>techniques</div></div>
+          <p class="chron"><em>Jour 209.</em> Une femme des Ashkar a frotté deux bois secs jusqu'à la flamme.</p>
+          <a class="btn" href="#t3"><span class="ico" data-ico="oeil"></span>Regarder ce monde</a>
+        </div>
+        <div class="col">
+          <div class="carte bancs"><h4>Bancs · la Pi</h4><ul data-bancs></ul></div>
+          <div class="carte"><div class="titre-ico"><span class="ico" data-ico="flamme"></span><div><h4>Modèle · corps</h4><strong>Le froid humain</strong></div></div>
+            <div class="flux"><ul><li>air, vent</li><li>vêtement, abri</li><li>effort</li></ul><div class="modele">couches</div><ul><li>noyau</li><li>frisson</li><li>santé</li></ul></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <p class="note">Le plus texturé : la trame rappelle l'écran d'époque sans alourdir, et les chiffres en pixel fin font tableau de bord de jeu.</p>
+  </section>
+</div>
+
+<script>
+/* Icônes pixel 8×8 (un caractère par pixel), rendues en SVG à la couleur du texte. */
+const ICONES = {
+  cairn:  ["...##...", "..####..", "........", ".######.", "........", "########", "########", "........"],
+  oeil:   ["........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"],
+  flamme: ["...#....", "...##...", "..###...", "..####..", ".##.###.", ".#...##.", ".##.##..", "..###..."],
+};
+document.querySelectorAll("[data-ico]").forEach(el => {
+  const g = ICONES[el.dataset.ico]; let r = "";
+  g.forEach((l, y) => [...l].forEach((c, x) => { if (c === "#") r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
+  el.innerHTML = `<svg viewBox="0 0 8 8" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+});
+
+/* Bancs d'exemple, barres en 20 segments. */
+const BANCS = [["longue · seed 7 · froid", "an 4,1 / 10", .41, false], ["acceptation · 4 seeds", "an 2,6 / 3", .87, false], ["nourriture · seed 42", "terminé", 1, true]];
+document.querySelectorAll("[data-bancs]").forEach(ul => {
+  ul.innerHTML = BANCS.map(([n, v, p, fini]) => `<li><div class="ligne"><span>${n}</span><span>${v}</span></div><div class="seg${fini ? " fini" : ""}" role="img" aria-label="${Math.round(p * 100)} %">${Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(p * 20) ? "on" : ""}"></i>`).join("")}</div></li>`).join("");
+});
+
+/* Vignette isométrique : relief continu par coins de tuile (pentes lissées), éclairage par la pente,
+   trame ordonnée de 4×4 pour la texture, sprites de quelques pixels. Bruit de valeur, seed 42. */
+function bruit(seed) {
+  const h = (x, y) => { let n = (x * 374761393 + y * 668265263 + seed * 69069) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+  const l = t => t * t * (3 - 2 * t);
+  const v = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = l(x - xi), fy = l(y - yi), a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+  return (x, y) => { let s = 0, a = 1, f = 1, n = 0; for (let o = 0; o < 5; o++) { s += a * v(x * f, y * f); n += a; a *= .5; f *= 2; } return s / n; };
+}
+const alt = bruit(42), hum = bruit(7);
+const N = 56, T = 4; // tuiles de 8×4 px
+const E = (x, y) => alt(x / 18 + 3, y / 18 + 1) - 0.45 + 0.22 * (1 - Math.hypot(x / N * 2 - 1, y / N * 2 - 1));
+const Z = e => Math.max(0, e) * 70;
+
+function dessinerIso(cv) {
+  const ctx = cv.getContext("2d"), W = cv.width, Hh = cv.height, ox = W / 2, oy = 22;
+  ctx.fillStyle = "#0b0e12"; ctx.fillRect(0, 0, W, Hh);
+  const proj = (gx, gy, z) => [ox + (gx - gy) * T, oy + (gx + gy) * T / 2 - z];
+  const sprites = [];
+  for (let s = 0; s < 2 * N - 1; s++) for (let gx = Math.max(0, s - N + 1); gx <= Math.min(s, N - 1); gx++) {
+    const gy = s - gx;
+    const e = [E(gx, gy), E(gx + 1, gy), E(gx + 1, gy + 1), E(gx, gy + 1)], em = (e[0] + e[1] + e[2] + e[3]) / 4;
+    const z = e.map(Z), p = [proj(gx, gy, z[0]), proj(gx + 1, gy, z[1]), proj(gx + 1, gy + 1, z[2]), proj(gx, gy + 1, z[3])];
+    const lum = Math.max(0.55, Math.min(1.35, 1 + ((z[0] + z[3]) - (z[1] + z[2])) * 0.05 + ((z[0] + z[1]) - (z[2] + z[3])) * 0.03));
+    const hu = hum(gx / 9, gy / 9);
+    let c;
+    if (em < -0.06) c = [38, 74, 118]; else if (em < 0) c = [56, 104, 150];
+    else if (em < .025) c = [196, 178, 120];
+    else if (em < .2) c = hu > .52 ? [62, 112, 58] : [104, 142, 70];
+    else if (em < .3) c = [118, 112, 98]; else c = [214, 216, 220];
+    const k = em < 0 ? 1 : lum;
+    ctx.fillStyle = `rgb(${c[0] * k | 0},${c[1] * k | 0},${c[2] * k | 0})`;
+    ctx.beginPath(); ctx.moveTo(...p[0]); ctx.lineTo(...p[1]); ctx.lineTo(...p[2]); ctx.lineTo(...p[3]); ctx.closePath(); ctx.fill();
+    const r = ((gx * 73856093) ^ (gy * 19349663)) >>> 0;
+    const [cx, cy] = proj(gx + .5, gy + .5, Z(em));
+    if (em > .03 && em < .2 && hu > .52 && r % 3 === 0) sprites.push(["arbre", cx, cy, r]);
+    else if (em > .03 && em < .2 && r % 41 === 0) sprites.push(["buisson", cx, cy, r]);
+    if (em > .2 && em < .3 && r % 17 === 0) sprites.push(["roche", cx, cy, r]);
+  }
+  // Un camp au bord de la prairie : huttes, feu, humains.
+  const camp = [[24, 30], [25, 31], [23, 31]];
+  camp.forEach(([gx, gy], i) => { const [x, y] = proj(gx + .5, gy + .5, Z(E(gx, gy))); sprites.push([i === 0 ? "feu" : "hutte", x, y, 0]); });
+  [[22.2, 29.6], [24.6, 29.1], [26.2, 30.4], [25.6, 32.4], [21.5, 32.6]].forEach(([gx, gy], i) => { const [x, y] = proj(gx, gy, Z(E(gx, gy))); sprites.push(["humain", x, y, i]); });
+  // Un troupeau dans la plaine (dessiné en bêtes, l'entité simulée reste le troupeau).
+  for (let i = 0; i < 7; i++) { const gx = 36 + (i * 37 % 5) * .7, gy = 20 + (i * 53 % 4) * .8; const [x, y] = proj(gx, gy, Z(E(gx, gy))); sprites.push(["bete", x, y, i]); }
+  sprites.sort((a, b) => a[2] - b[2]);
+  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  for (const [k, x, y, r] of sprites) {
+    if (k === "arbre") { const v = r % 2; px(x, y - 2, 1, 3, "#4a3322"); px(x - 2, y - 7, 5, 5, v ? "#2c5a2c" : "#33642e"); px(x - 1, y - 9, 3, 2, v ? "#2c5a2c" : "#33642e"); px(x - 1, y - 8, 1, 1, "#5d9a4a"); px(x - 2, y - 6, 1, 1, "#5d9a4a"); px(x + 1, y - 4, 2, 1, "#1f421f"); }
+    if (k === "buisson") { px(x - 1, y - 2, 3, 2, "#3e7334"); px(x, y - 3, 1, 1, "#6aa553"); }
+    if (k === "roche") { px(x - 1, y - 2, 3, 2, "#7d776b"); px(x - 1, y - 2, 1, 1, "#a9a291"); }
+    if (k === "hutte") { px(x - 3, y - 2, 7, 2, "#7a5a36"); px(x - 2, y - 4, 5, 2, "#8e6a40"); px(x - 1, y - 6, 3, 2, "#a37b4a"); px(x, y - 7, 1, 1, "#c4975d"); px(x, y - 2, 1, 2, "#2a1d12"); }
+    if (k === "feu") { ctx.fillStyle = "rgba(255,170,70,.18)"; ctx.beginPath(); ctx.ellipse(x, y, 12, 6, 0, 0, 7); ctx.fill(); px(x - 1, y - 1, 3, 1, "#5a3a20"); px(x, y - 3, 1, 2, "#f2b046"); px(x - 1, y - 2, 1, 1, "#e0602e"); px(x + 1, y - 2, 1, 1, "#e0602e"); px(x, y - 4, 1, 1, "#ffe9a8"); }
+    if (k === "humain") { const habit = ["#b5562f", "#8a6f3a", "#5d7f9b", "#a5463c", "#7b8a4b"][r]; px(x, y - 4, 1, 1, "#e0b48c"); px(x, y - 3, 1, 2, habit); px(x, y - 1, 1, 1, "#3a2a1c"); }
+    if (k === "bete") { px(x - 1, y - 2, 3, 1, "#8a6a48"); px(x + 2, y - 3, 1, 1, "#6e5238"); px(x - 1, y - 1, 1, 1, "#5a4430"); px(x + 1, y - 1, 1, 1, "#5a4430"); }
+  }
+  // Trame ordonnée 4×4 : texture de pixel et palette légèrement quantifiée.
+  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const img = ctx.getImageData(0, 0, W, Hh), d = img.data;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const i = 4 * (y * W + x), t = (B[(y & 3) * 4 + (x & 3)] / 16 - .5) * 10;
+    for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round((d[i + c] + t) / 6) * 6));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+document.querySelectorAll("canvas.iso").forEach(dessinerIso);
+</script>

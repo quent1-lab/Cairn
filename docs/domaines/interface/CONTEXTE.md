@@ -61,3 +61,7 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
 - 2026-11-18 : **revue d'entrée à chaque chantier** — avant de commencer un chantier, on
   repasse avec l'utilisateur sur ce qu'il contient et s'il faut l'approfondir, en tenant
   compte de ce que la simulation a changé entre-temps (`git log main`).
+- 2026-11-18 (revue d'entrée de STY) : ordre du plan et ordre sim (P4, P1, P2) validés.
+  Rendu isométrique de la maquette B « trop gros et pas assez détaillé ». Interface : allier
+  le moderne au pixel, rester léger avec une touche rétro. Trois nuances proposées
+  (`maquettes/sty-nuances.html`, D1 ardoise ponctuée, D2 coins crénelés, D3 trame).
