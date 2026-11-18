@@ -145,6 +145,11 @@ fn main() {
         born.insert(id.0, d.born_tick);
     }
     let mut shadows: BTreeMap<u64, Shadow> = BTreeMap::new();
+    // Trace d'un humain et d'une ombre, heure par heure : FROID_TRACE="id,ombre,jour_début,jour_fin".
+    let trace: Option<(u64, usize, u64, u64)> = std::env::var("FROID_TRACE").ok().and_then(|v| {
+        let p: Vec<u64> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+        (p.len() == 4).then(|| (p[0], p[1] as usize, p[2], p[3]))
+    });
     // Heures par (enfant, ombre, dort, trimestre, ancienne jauge, sensation), noyau > 35 °C seulement.
     let mut sensation: BTreeMap<(bool, usize, bool, u8, u8, u8), u64> = BTreeMap::new();
     let total = years * 360;
@@ -276,6 +281,15 @@ fn main() {
                         sh.first[k] = Some((day, tick % TICKS_PER_DAY, air, act, shelter_kind, sh.sleep_max, sh.sleep_run, before24, sh.since35[k], rain24));
                     }
                     let tsens = sh.th[k].sensation(&e);
+                    if let Some((tid, tk, d0, d1)) = trace {
+                        let day = (tick / TICKS_PER_DAY).saturating_sub(start_day);
+                        if tid == id.0 && tk == k && (d0..=d1).contains(&day) {
+                            println!(
+                                "TRACE j{day} h{} {:?} {shelter_kind} air {air:.1} ciel {:.1} soleil {:.0} act {act_w:.0} couché {lying} éveil-ombre {} noyau {core:.2} peau {:.1} TSENS {tsens:.2} sol_s {:.0}",
+                                tick % TICKS_PER_DAY, behavior.activity, e.around.sky_c, e.around.solar_w_m2, sh.awake[k], sh.th[k].skin, sh.th[k].lying_s
+                            );
+                        }
+                    }
                     // Le réveil par le froid : décidé sur la sensation de l'heure, vaut pour la suivante.
                     if sleeping {
                         if sh.awake[k] {

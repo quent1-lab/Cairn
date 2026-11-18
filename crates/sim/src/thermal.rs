@@ -802,4 +802,29 @@ mod tests {
             }
         }
     }
+
+    /// Trace d'une nuit (lecture) : `cargo test --release -p cairn-sim --lib thermal::tests::trace_nuit -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn trace_nuit() {
+        let air = -1.0;
+        let around = Surroundings { sky_view: 0.6, sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), 0.0), contact: 0.175, ground_effusivity: 2500.0, ..Surroundings::air(air) };
+        let e = Exposure { activity_w_m2: BMR, around, ..rest(air) };
+        let standing = Surroundings { sky_view: 0.5, contact: 0.0, ..around };
+        let idle = Exposure { activity_w_m2: 1.4 * BMR, around: standing, ..rest(air) };
+        let walk = Exposure { activity_w_m2: 3.0 * BMR, walk_ms: 1.11, around: standing, ..rest(air) };
+        for (label, x) in [("éveillé au repos", idle), ("en marche", walk)] {
+            for a in [-1.0, 5.0] {
+                let x = Exposure { air_c: a, around: Surroundings { sky_c: sky_temp_c(a, clear_sky_emissivity_swinbank(a), 0.0), ground_c: a, soil_c: a, ..x.around }, ..x };
+                let mut t = Thermal::default();
+                let c: Vec<String> = (0..8).map(|_| { t.hour(&x, BODY, 1.5); format!("{:.2}", t.core) }).collect();
+                println!("{label} à {a} °C, ciel clair, plafond 1,5 : {}", c.join(" "));
+            }
+        }
+        let mut t = Thermal::default();
+        for h in 1..=8 {
+            let b = t.hour(&e, BODY, 1.5);
+            println!("h{h} noyau {:.2} peau {:.1} débit {:.2} frisson {:.0} contact {:.0} sèche {:.0} TSENS {:.2}", t.core, t.skin, t.skin_flow, b.shiver_w_m2, b.contact_loss_w_m2, b.dry_loss_w_m2, t.sensation(&e));
+        }
+    }
 }
