@@ -284,6 +284,9 @@
     body.iso #iso-mesures { top: 12px; }
     body.iso #iso-banc { top: 52px; }
     body.iso #iso-banc:empty { display: none; }
+    /* Mode serveur : les mesures ne s'affichent qu'avec ?mesures=1. */
+    body.observateur.iso #iso-mesures { display: none; }
+    body.observateur.iso.mesures #iso-mesures { display: block; top: 76px; left: 12px; right: auto; max-width: 720px; }
     #mini { display: none; position: fixed; right: 20px; bottom: 20px; width: 220px; height: 220px;
       z-index: 25; image-rendering: pixelated; background: var(--surface); touch-action: none; cursor: grab; }
     #mini:active { cursor: grabbing; }

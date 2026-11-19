@@ -16,10 +16,13 @@ use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
 use cairn_sim::fauna::{HerdState, Pack, Species};
-use cairn_sim::{Behavior, ClanMembership, Kinship};
+use cairn_sim::{Activity, Behavior, ClanMembership, Kinship};
+use cairn_worldgen::WorldGen;
 
+use crate::buildings::{Building, building, spread};
 use crate::decor::{Decor, DecorKind, Sprite, sprite};
 use crate::figures::{BeastPose, FIGURE_MIN_TW, Facing, HERD_DRAWN_MAX, Look, Pose, beast, beast_offset, human};
+use crate::humid::HumidityGrid;
 use crate::iso::{Iso, bake_block};
 use crate::mini::{MiniMap, SIDE, inside};
 use crate::{App, document, set_html, set_text};
@@ -56,7 +59,8 @@ struct SpriteCanvas {
 enum Item<'a> {
     Decor(&'a Decor),
     Beast { x: f64, y: f64, species: Species, variant: u8, pose: BeastPose, frame: u8, right: bool },
-    Human { x: f64, y: f64, look: Look, pose: Pose, frame: u8, facing: Facing },
+    Human { id: u64, x: f64, y: f64, look: Look, pose: Pose, frame: u8, facing: Facing },
+    Building { x: f64, y: f64, kind: Building, abandoned: bool, clan: Option<u64> },
 }
 
 /// Clé d'un sprite de personnage (ISO-2), à la taille de tuile du moment.
@@ -64,6 +68,7 @@ enum Item<'a> {
 enum FigKey {
     Human(Look, Pose, u8, Facing),
     Beast(u8, u8, BeastPose, u8, bool),
+    Building(Building, bool, Option<[u8; 3]>),
 }
 
 /// Couleur d'un clan en RGB : la même teinte que son halo dans la vue de
@@ -125,6 +130,9 @@ pub struct IsoView {
     facing: BTreeMap<u64, Facing>,
     perf: VecDeque<(f64, Phases)>,
     raf_last: Option<f64>,
+    /// Humains dessinés à la dernière image (identifiant, centre à l'écran) :
+    /// le clic choisit parmi eux.
+    shown_humans: Vec<(u64, f64, f64)>,
 }
 
 /// Temps passé dans chaque phase d'une image, en millisecondes.
@@ -216,6 +224,7 @@ impl IsoView {
             facing: BTreeMap::new(),
             perf: VecDeque::new(),
             raf_last: None,
+            shown_humans: Vec::new(),
             mini: canvas_2d(Some("mini"), 2 * SIDE as u32, 2 * SIDE as u32).zip(canvas_2d(None, SIDE as u32, SIDE as u32)).map(|((canvas, ctx), (base, bctx))| MiniView {
                 canvas,
                 ctx,
@@ -293,38 +302,108 @@ pub fn tile_px(scale: f64) -> f64 {
     2f64.powf(raw.log2().round())
 }
 
-impl App {
-    /// La vue isométrique est-elle active pour la caméra actuelle ?
-    pub(crate) fn iso_active(&self) -> bool {
-        self.iso.is_some() && (self.width as f64 / self.camera.scale) < SWITCH_TILES
-    }
+/// La caméra vue par l'isométrique : centre (tuiles), échelle de la vue de
+/// dessus (px par tuile), taille de l'écran.
+#[derive(Clone, Copy)]
+pub(crate) struct Cam {
+    pub cx: f64,
+    pub cy: f64,
+    pub scale: f64,
+    pub w: f64,
+    pub h: f64,
+}
 
-    /// Dessine une image en isométrique : terrain par blocs, puis entités.
-    pub(crate) fn render_iso(&mut self) {
+impl Cam {
+    /// La vue isométrique s'applique-t-elle à cette caméra ?
+    pub fn iso(&self) -> bool {
+        self.w / self.scale < SWITCH_TILES
+    }
+    /// Un écart à l'écran (px) en écart au sol (tuiles), en isométrique
+    /// (inverse de la projection 2:1, relief ignoré : ISO.md).
+    pub fn offset_to_tiles(&self, sx: f64, sy: f64) -> (f64, f64) {
+        let s = self.scale;
+        let (u, v) = (sx * std::f64::consts::SQRT_2 / s, sy * 2.0 * std::f64::consts::SQRT_2 / s);
+        ((u + v) / 2.0, (v - u) / 2.0)
+    }
+    /// L'empreinte de l'écran au sol (quatre coins, en tuiles).
+    pub fn footprint(&self) -> [(f64, f64); 4] {
+        let at = |px: f64, py: f64| {
+            let (dx, dy) = self.offset_to_tiles(px - self.w / 2.0, py - self.h / 2.0);
+            (self.cx + dx, self.cy + dy)
+        };
+        [at(0.0, 0.0), at(self.w, 0.0), at(self.w, self.h), at(0.0, self.h)]
+    }
+}
+
+/// Qui est dessiné : un humain, ou un troupeau / une meute.
+#[derive(Clone, Copy)]
+pub(crate) enum Who {
+    Human { female: bool, age: f64, clan: Option<u64>, activity: Activity, carrying: bool },
+    Herd { species: Species, population: f32, fleeing: bool },
+}
+
+/// Une figure de la scène : son identifiant (les troupeaux portent le bit
+/// 63), sa position au tick précédent et au tick courant.
+#[derive(Clone, Copy)]
+pub(crate) struct Figure {
+    pub id: u64,
+    pub from: (f64, f64),
+    pub to: (f64, f64),
+    pub who: Who,
+}
+
+/// Une construction posée (tuiles).
+#[derive(Clone, Copy)]
+pub(crate) struct Built {
+    pub kind: Building,
+    pub clan: Option<u64>,
+    pub abandoned: bool,
+    pub x: f64,
+    pub y: f64,
+}
+
+/// Ce que l'isométrique dessine, rempli par le mode local (la simulation de
+/// l'onglet) ou par le mode serveur (l'instantané reçu) : la vue ne lit
+/// qu'elle.
+#[derive(Default)]
+pub(crate) struct Scene {
+    pub figures: Vec<Figure>,
+    pub buildings: Vec<Built>,
+    /// Curseur d'interpolation entre `from` et `to`, dans [0, 1].
+    pub alpha: f64,
+    /// L'humain choisi : entouré au sol.
+    pub selected: Option<u64>,
+}
+
+/// Marque d'identifiant des troupeaux et meutes (pas de collision avec les
+/// humains dans les tables d'orientation).
+pub(crate) const HERD_BIT: u64 = 1 << 63;
+
+impl IsoView {
+    /// Dessine une image en isométrique : terrain par blocs, puis décor,
+    /// constructions et figures, puis la mini-carte.
+    pub(crate) fn render(&mut self, ctx: &CanvasRenderingContext2d, wg: &WorldGen, humid: &mut HumidityGrid, cam: Cam, scene: &Scene) {
         let t0 = now_ms();
-        let Some(view) = self.iso.as_mut() else { return };
-        view.frame += 1;
-        if let Some(last) = view.last_ts {
-            view.frame_ms.push_back(t0 - last);
-            if view.frame_ms.len() > 120 {
-                view.frame_ms.pop_front();
+        self.frame += 1;
+        if let Some(last) = self.last_ts {
+            self.frame_ms.push_back(t0 - last);
+            if self.frame_ms.len() > 120 {
+                self.frame_ms.pop_front();
             }
         }
-        view.last_ts = Some(t0);
+        self.last_ts = Some(t0);
 
-        let (w, h) = (self.width as f64, self.height as f64);
-        let tw = tile_px(self.camera.scale);
-        let iso = Iso { tw, exag: view.exag };
+        let (w, h) = (cam.w, cam.h);
+        let tw = tile_px(cam.scale);
+        let iso = Iso { tw, exag: self.exag };
         // Facteur entre le palier et l'échelle demandée (≈ 0,7 à 1,4).
-        let k = self.camera.scale * std::f64::consts::SQRT_2 / tw;
-        let wg = self.sim.world.worldgen();
-        let (cx, cy) = (self.camera.cx, self.camera.cy);
+        let k = cam.scale * std::f64::consts::SQRT_2 / tw;
+        let (cx, cy) = (cam.cx, cam.cy);
         let zc = iso.z(wg.elevation(cx as i64, cy as i64));
         let (gx, gy) = iso.project(cx, cy, zc);
         let to_screen = |x: f64, y: f64| ((x - gx) * k + w / 2.0, (y - gy) * k + h / 2.0);
 
         let t_ground = now_ms();
-        let ctx = &self.ctx;
         ctx.set_image_smoothing_enabled(false);
         ctx.set_fill_style_str("#12151c");
         ctx.fill_rect(0.0, 0.0, w, h);
@@ -346,7 +425,7 @@ impl App {
         let (bx0, bx1) = span(|c| c.0);
         let (by0, by1) = span(|c| c.1);
         let lvl = tw.log2().round() as i32;
-        let ex = view.exag as u32;
+        let ex = self.exag as u32;
         let mut keys: Vec<Key> = Vec::new();
         for bx in bx0..=bx1 {
             for by in by0..=by1 {
@@ -366,10 +445,10 @@ impl App {
         // posés à leur origine entière dans le canevas d'assemblage (palier
         // natif), puis l'assemblage est mis à l'échelle de l'écran en un seul
         // tracé.
-        let frame = view.frame;
+        let frame = self.frame;
         let (cw, ch) = ((w / k).ceil() as u32 + 2, (h / k).ceil() as u32 + 2);
-        if view.compose.as_ref().is_none_or(|(c, _)| c.width() != cw || c.height() != ch) {
-            view.compose = document()
+        if self.compose.as_ref().is_none_or(|(c, _)| c.width() != cw || c.height() != ch) {
+            self.compose = document()
                 .create_element("canvas")
                 .ok()
                 .and_then(|e| e.dyn_into::<HtmlCanvasElement>().ok())
@@ -382,38 +461,38 @@ impl App {
         }
         // Origine entière de l'assemblage, en pixels projetés du palier.
         let (ax, ay) = ((gx - cw as f64 / 2.0).floor(), (gy - ch as f64 / 2.0).floor());
-        if let Some((_, cctx)) = view.compose.as_ref() {
+        if let Some((_, cctx)) = self.compose.as_ref() {
             cctx.clear_rect(0.0, 0.0, cw as f64, ch as f64);
         }
         for key in &keys {
-            if let Some(c) = view.cache.get_mut(key) {
+            if let Some(c) = self.cache.get_mut(key) {
                 c.used = frame;
-                if let Some((_, cctx)) = view.compose.as_ref() {
+                if let Some((_, cctx)) = self.compose.as_ref() {
                     let _ = cctx.draw_image_with_html_canvas_element(&c.canvas, c.ox - ax, c.oy - ay);
                 }
-            } else if view.queued.insert(*key) {
-                view.queue.push_back(*key);
+            } else if self.queued.insert(*key) {
+                self.queue.push_back(*key);
             }
         }
-        if let Some((canvas, _)) = view.compose.as_ref() {
+        if let Some((canvas, _)) = self.compose.as_ref() {
             let (sx, sy) = to_screen(ax, ay);
             let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(canvas, sx.round(), sy.round(), (cw as f64 * k).round(), (ch as f64 * k).round());
         }
         // On jette de la file ce qui n'est plus à l'écran (palier changé).
         let wanted: BTreeSet<Key> = keys.iter().copied().collect();
-        view.queue.retain(|k| wanted.contains(k));
-        view.queued.retain(|k| wanted.contains(k));
+        self.queue.retain(|k| wanted.contains(k));
+        self.queued.retain(|k| wanted.contains(k));
 
         // Cuisson dans le budget de l'image : les plus proches du centre d'abord.
         let center = ((cx / n as f64).floor() as i64, (cy / n as f64).floor() as i64);
-        view.queue.make_contiguous().sort_by_key(|&(bx, by, _, _)| (bx - center.0).abs() + (by - center.1).abs());
+        self.queue.make_contiguous().sort_by_key(|&(bx, by, _, _)| (bx - center.0).abs() + (by - center.1).abs());
         let start = now_ms();
-        view.cur.ground = start - t_ground;
+        self.cur.ground = start - t_ground;
         while now_ms() - start < BAKE_BUDGET_MS {
-            let Some(key) = view.queue.pop_front() else { break };
-            view.queued.remove(&key);
+            let Some(key) = self.queue.pop_front() else { break };
+            self.queued.remove(&key);
             let tb = now_ms();
-            let blk = bake_block(wg, &mut self.humid, Iso { tw: 2f64.powi(key.2), exag: key.3 as f64 }, key.0, key.1);
+            let blk = bake_block(wg, humid, Iso { tw: 2f64.powi(key.2), exag: key.3 as f64 }, key.0, key.1);
             let Ok(canvas) = document().create_element("canvas").and_then(|e| e.dyn_into::<HtmlCanvasElement>().map_err(Into::into)) else { break };
             canvas.set_width(blk.w as u32);
             canvas.set_height(blk.h as u32);
@@ -423,113 +502,88 @@ impl App {
             {
                 let _ = c2.put_image_data(&img, 0.0, 0.0);
             }
-            view.bake_ms.push_back(now_ms() - tb);
-            if view.bake_ms.len() > 200 {
-                view.bake_ms.pop_front();
+            self.bake_ms.push_back(now_ms() - tb);
+            if self.bake_ms.len() > 200 {
+                self.bake_ms.pop_front();
             }
-            view.cache.insert(key, Cached { canvas, decor: blk.decor, ox: blk.ox, oy: blk.oy, bytes: blk.rgba.len(), used: frame });
+            self.cache.insert(key, Cached { canvas, decor: blk.decor, ox: blk.ox, oy: blk.oy, bytes: blk.rgba.len(), used: frame });
         }
-        view.evict();
+        self.evict();
         let t_items = now_ms();
-        view.cur.bake = t_items - start;
+        self.cur.bake = t_items - start;
 
-        // Par-dessus le sol : décor, bêtes et humains, triés par profondeur
-        // (x + y) et posés sur le sol de leur tuile. Faune : quelques bêtes
-        // dessinées autour du centre du troupeau (l'entité simulée reste le
-        // troupeau : c'est du dessin).
-        let a = self.render_alpha;
-        let place = |prev: Option<&(f64, f64)>, x: f64, y: f64| {
-            let (px, py) = prev.copied().unwrap_or((x, y));
-            (px + (x - px) * a, py + (y - py) * a)
-        };
+        // Par-dessus le sol : décor, constructions, bêtes et humains, triés
+        // par profondeur (x + y) et posés sur le sol de leur tuile.
+        let a = scene.alpha;
         let ground = |x: f64, y: f64| iso.z(wg.elevation(x.floor() as i64, y.floor() as i64));
         let unit = tw * k; // pixels d'une tuile de large à l'écran
         let mut items: Vec<(f64, Item)> = Vec::new();
         if tw >= DECOR_MIN_TW {
             for key in &keys {
-                if let Some(c) = view.cache.get(key) {
+                if let Some(c) = self.cache.get(key) {
                     items.extend(c.decor.iter().map(|d| (d.x + d.y, Item::Decor(d))));
                 }
             }
+        }
+        for b in &scene.buildings {
+            let (dx, dy) = spread(b.kind);
+            let (x, y) = (b.x + dx, b.y + dy);
+            items.push((x + y, Item::Building { x, y, kind: b.kind, abandoned: b.abandoned, clan: b.clan }));
         }
         // Bêtes : une par tête simulée, plafonnée, placées par hachage autour
         // du centre du troupeau (l'entité simulée reste le troupeau). Humains :
         // sexe, âge, clan, activité et déplacement (ISO-2).
         let now = t0;
-        let mut beasts: Vec<(u64, f64, f64, f64, f64, f32, Species, bool)> = Vec::new();
-        for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
-            let prev = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            beasts.push((id.0, prev.0, prev.1, pos.x, pos.y, herd.population, herd.species, herd.state == HerdState::Fleeing));
-        }
-        for (_, (id, pack, pos)) in self.sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
-            let prev = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            beasts.push((id.0, prev.0, prev.1, pos.x, pos.y, pack.population, pack.species, false));
-        }
-        for (fid, px, py, x1, y1, population, species, fleeing) in beasts {
+        for f in &scene.figures {
+            let (px, py) = f.from;
+            let (x1, y1) = f.to;
             let (x, y) = (px + (x1 - px) * a, py + (y1 - py) * a);
             let (mx, my) = (x1 - px, y1 - py);
             let moving = mx.abs() + my.abs() > 0.05;
-            let key = fid | 1 << 63;
-            if moving {
-                view.facing.insert(key, Facing::of_motion(mx, my));
+            match f.who {
+                Who::Herd { species, population, fleeing } => {
+                    if moving {
+                        self.facing.insert(f.id, Facing::of_motion(mx, my));
+                    }
+                    let right = self.facing.get(&f.id).is_none_or(|f| f.right);
+                    let fid = f.id & !HERD_BIT;
+                    let n = (population.round() as u64).clamp(1, HERD_DRAWN_MAX);
+                    for b in 0..n {
+                        let (dx, dy, variant) = beast_offset(fid, b, n);
+                        let bid = fid.wrapping_mul(31).wrapping_add(b);
+                        let pose = if fleeing {
+                            BeastPose::Run
+                        } else if moving {
+                            BeastPose::Walk
+                        } else if variant == 1 {
+                            BeastPose::Graze
+                        } else {
+                            BeastPose::Stand
+                        };
+                        let frame = anim_frame(now, bid, pose.frames(), if pose == BeastPose::Run { 90.0 } else { 160.0 });
+                        items.push((x + dx + y + dy, Item::Beast { x: x + dx, y: y + dy, species, variant, pose, frame, right }));
+                    }
+                }
+                Who::Human { female, age, clan, activity, carrying } => {
+                    if moving {
+                        self.facing.insert(f.id, Facing::of_motion(mx, my));
+                    }
+                    let facing = self.facing.get(&f.id).copied().unwrap_or(Facing { right: true, front: true });
+                    let mut look = Look::new(female, age, f.id, clan.map(clan_rgb));
+                    look.carrying = carrying;
+                    let pose = Pose::of(activity, moving);
+                    let frame = anim_frame(now, f.id, pose.frames(), if pose == Pose::Run { 90.0 } else { 150.0 });
+                    items.push((x + y, Item::Human { id: f.id, x, y, look, pose, frame, facing }));
+                }
             }
-            let right = view.facing.get(&key).is_none_or(|f| f.right);
-            let n = (population.round() as u64).clamp(1, HERD_DRAWN_MAX);
-            for b in 0..n {
-                let (dx, dy, variant) = beast_offset(fid, b, n);
-                let bid = fid.wrapping_mul(31).wrapping_add(b);
-                let pose = if fleeing {
-                    BeastPose::Run
-                } else if moving {
-                    BeastPose::Walk
-                } else if variant == 1 {
-                    BeastPose::Graze
-                } else {
-                    BeastPose::Stand
-                };
-                let frame = anim_frame(now, bid, pose.frames(), if pose == BeastPose::Run { 90.0 } else { 160.0 });
-                items.push((x + dx + y + dy, Item::Beast { x: x + dx, y: y + dy, species, variant, pose, frame, right }));
-            }
-        }
-        let tick = self.sim.time.tick;
-        // Un nourrisson (moins d'un an) est porté par sa mère : on ne le
-        // dessine pas, elle le porte (décision de l'utilisateur, ISO-2).
-        let alive: BTreeSet<u64> = self.sim.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).collect();
-        let infants: BTreeMap<u64, u64> = self
-            .sim
-            .agents
-            .query::<(&AgentId, &Demographics, &Kinship)>()
-            .iter()
-            .filter(|(_, (_, d, _))| d.age_years(tick) < 1.0)
-            .filter_map(|(_, (id, _, k))| k.mother.map(|m| (id.0, m.0)))
-            .filter(|(_, m)| alive.contains(m))
-            .collect();
-        let mothers: BTreeSet<u64> = infants.values().copied().collect();
-        for (_, (id, pos, demo, beh, clan)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics, &Behavior, Option<&ClanMembership>)>().iter() {
-            let prev = self.prev_pos.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            let (x, y) = place(Some(&prev), pos.x, pos.y);
-            let (mx, my) = (pos.x - prev.0, pos.y - prev.1);
-            let moving = mx.abs() + my.abs() > 0.05;
-            if moving {
-                view.facing.insert(id.0, Facing::of_motion(mx, my));
-            }
-            let facing = view.facing.get(&id.0).copied().unwrap_or(Facing { right: true, front: true });
-            let age = demo.age_years(tick);
-            if infants.contains_key(&id.0) {
-                continue;
-            }
-            let mut look = Look::new(demo.sex == cairn_sim::Sex::Female, age, id.0, clan.and_then(|c| c.0).map(|c| clan_rgb(c.0)));
-            look.carrying = mothers.contains(&id.0);
-            let pose = Pose::of(beh.activity, moving);
-            let frame = anim_frame(now, id.0, pose.frames(), if pose == Pose::Run { 90.0 } else { 150.0 });
-            items.push((x + y, Item::Human { x, y, look, pose, frame, facing }));
         }
         items.sort_by(|p, q| p.0.total_cmp(&q.0));
         let lvl_now = tw.log2().round() as i32;
-        if view.fig_lvl != lvl_now {
-            view.figures.clear();
-            view.fig_lvl = lvl_now;
+        if self.fig_lvl != lvl_now {
+            self.figures.clear();
+            self.fig_lvl = lvl_now;
         }
+        self.shown_humans.clear();
         for (_, item) in &items {
             match item {
                 Item::Decor(d) => {
@@ -537,14 +591,17 @@ impl App {
                     if sx < -200.0 || sx > w + 200.0 || sy < -20.0 || sy > h + 400.0 {
                         continue;
                     }
-                    let sp = view.sprites.entry((d.kind, d.variant, lvl_now)).or_insert_with(|| make_sprite(d.kind, d.variant, tw));
-                    let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
-                        &sp.canvas,
-                        (sx - sp.ax * k).round(),
-                        (sy - sp.ay * k).round(),
-                        (sp.canvas.width() as f64 * k).round(),
-                        (sp.canvas.height() as f64 * k).round(),
-                    );
+                    let sp = self.sprites.entry((d.kind, d.variant, lvl_now)).or_insert_with(|| make_sprite(d.kind, d.variant, tw));
+                    draw_sprite(ctx, sp, sx, sy, k);
+                }
+                Item::Building { x, y, kind, abandoned, clan } => {
+                    let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
+                    if sx < -300.0 || sx > w + 300.0 || sy < -20.0 || sy > h + 300.0 {
+                        continue;
+                    }
+                    let rgb = clan.map(clan_rgb);
+                    let sp = self.figures.entry(FigKey::Building(*kind, *abandoned, rgb)).or_insert_with(|| to_canvas(&building(*kind, *abandoned, rgb, tw)));
+                    draw_sprite(ctx, sp, sx, sy, k);
                 }
                 Item::Beast { x, y, species, variant, pose, frame, right } => {
                     let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
@@ -558,19 +615,29 @@ impl App {
                         ctx.fill_rect((sx - bw / 2.0).round(), (sy - bh).round(), bw, bh);
                         continue;
                     }
-                    let sp = view.figures.entry(FigKey::Beast(*species as u8, *variant, *pose, *frame, *right)).or_insert_with(|| to_canvas(&beast(*species, *variant, *pose, *frame, *right, tw)));
+                    let sp = self.figures.entry(FigKey::Beast(*species as u8, *variant, *pose, *frame, *right)).or_insert_with(|| to_canvas(&beast(*species, *variant, *pose, *frame, *right, tw)));
                     draw_sprite(ctx, sp, sx, sy, k);
                 }
-                Item::Human { x, y, look, pose, frame, facing } => {
+                Item::Human { id, x, y, look, pose, frame, facing } => {
                     let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
                     if sx < -40.0 || sx > w + 40.0 || sy < -20.0 || sy > h + 60.0 {
                         continue;
                     }
+                    let tall = look.height_m() * crate::iso::px_per_m_up(unit);
+                    self.shown_humans.push((*id, sx, sy - tall.max(3.0) / 2.0));
+                    if scene.selected == Some(*id) {
+                        // L'humain choisi : un anneau au sol.
+                        let r = (0.6 * crate::iso::px_per_m_across(unit)).max(5.0);
+                        ctx.set_stroke_style_str("#e7a94b");
+                        ctx.set_line_width(2.0);
+                        ctx.begin_path();
+                        let _ = ctx.ellipse(sx, sy, r, r / 2.0, 0.0, 0.0, std::f64::consts::TAU);
+                        ctx.stroke();
+                    }
                     if tw < FIGURE_MIN_TW {
                         // Au loin, un marqueur de 2 × 3 px au moins (ISO-3) :
                         // tête couleur de peau, corps couleur du clan.
-                        let tall = look.height_m();
-                        let (pw, ph) = ((0.55 * crate::iso::px_per_m_across(unit)).max(2.0), (tall * crate::iso::px_per_m_up(unit)).max(3.0));
+                        let (pw, ph) = ((0.55 * crate::iso::px_per_m_across(unit)).max(2.0), tall.max(3.0));
                         let (x0, y0) = ((sx - pw / 2.0).round(), (sy - ph).round());
                         ctx.set_fill_style_str("#e0b48c");
                         ctx.fill_rect(x0, y0, pw, (ph * 0.34).max(1.0));
@@ -579,49 +646,53 @@ impl App {
                         ctx.fill_rect(x0, y0 + (ph * 0.34).max(1.0), pw, ph - (ph * 0.34).max(1.0));
                         continue;
                     }
-                    let sp = view.figures.entry(FigKey::Human(*look, *pose, *frame, *facing)).or_insert_with(|| to_canvas(&human(look, *pose, *frame, *facing, tw)));
+                    let sp = self.figures.entry(FigKey::Human(*look, *pose, *frame, *facing)).or_insert_with(|| to_canvas(&human(look, *pose, *frame, *facing, tw)));
                     draw_sprite(ctx, sp, sx, sy, k);
                 }
             }
         }
 
         let t_mini = now_ms();
-        self.draw_mini();
-        let Some(view) = self.iso.as_mut() else { return };
-        view.cur.items = t_mini - t_items;
-        view.cur.mini = now_ms() - t_mini;
+        let dots: Vec<(f64, f64)> = scene.figures.iter().filter(|f| matches!(f.who, Who::Human { .. })).map(|f| f.to).collect();
+        self.draw_mini(wg, humid, cam, &dots);
+        self.cur.items = t_mini - t_items;
+        self.cur.mini = now_ms() - t_mini;
 
         // Mesures.
-        if view.frame % 15 == 0 {
-            let med = percentile(&view.frame_ms, 0.5);
-            let p95 = percentile(&view.frame_ms, 0.95);
-            let bake = percentile(&view.bake_ms, 0.5);
+        if self.frame % 15 == 0 {
+            let med = percentile(&self.frame_ms, 0.5);
+            let p95 = percentile(&self.frame_ms, 0.95);
+            let bake = percentile(&self.bake_ms, 0.5);
             set_text(
                 "iso-mesures",
                 &format!(
                     "isométrique · tuile {tw} px · relief ×{} (touche R) · {:.0} images/s (médiane), {:.0} au pire 5 % · cuisson {:.1} ms/bloc · {} blocs, {:.0} Mo · {} en attente · rendu {:.1} ms",
-                    view.exag,
+                    self.exag,
                     1000.0 / med.max(0.1),
                     1000.0 / p95.max(0.1),
                     bake,
-                    view.cache.len(),
-                    view.mem_mb(),
-                    view.queue.len(),
+                    self.cache.len(),
+                    self.mem_mb(),
+                    self.queue.len(),
                     now_ms() - t0,
                 ),
             );
         }
     }
 
-    /// L'empreinte de l'écran au sol (quatre coins, en tuiles).
-    fn footprint(&self) -> [(f64, f64); 4] {
-        let (w, h) = (self.width as f64, self.height as f64);
-        [self.tile_at(0.0, 0.0), self.tile_at(w, 0.0), self.tile_at(w, h), self.tile_at(0.0, h)]
+    /// L'humain dessiné le plus proche d'un point de l'écran, à `radius` px.
+    pub(crate) fn pick(&self, x: f64, y: f64, radius: f64) -> Option<u64> {
+        self.shown_humans
+            .iter()
+            .map(|&(id, sx, sy)| ((sx - x).hypot(sy - y), id))
+            .filter(|&(d, _)| d <= radius)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
     }
 
     /// Montre ou cache la mini-carte (elle n'existe qu'en isométrique).
     pub(crate) fn show_mini(&mut self, on: bool) {
-        let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) else { return };
+        let Some(m) = self.mini.as_mut() else { return };
         if m.visible != on {
             m.visible = on;
             let _ = m.canvas.style().set_property("display", if on { "block" } else { "none" });
@@ -630,15 +701,13 @@ impl App {
 
     /// Peint (par morceaux) et dessine la mini-carte : biomes, humains, cadre
     /// de la zone vue.
-    fn draw_mini(&mut self) {
+    fn draw_mini(&mut self, wg: &WorldGen, humid: &mut HumidityGrid, cam: Cam, humans: &[(f64, f64)]) {
         self.show_mini(true);
-        let foot = self.footprint();
-        let (cx, cy) = (self.camera.cx, self.camera.cy);
+        let foot = cam.footprint();
+        let (cx, cy) = (cam.cx, cam.cy);
         let span = foot.iter().map(|c| (c.0 - cx).abs().max((c.1 - cy).abs())).fold(0.0, f64::max) * 2.0;
         let extent = MINI_SPAN * span;
-        let humans: Vec<(f64, f64)> = self.sim.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).collect();
-        let wg = self.sim.world.worldgen();
-        let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) else { return };
+        let Some(m) = self.mini.as_mut() else { return };
         // Nouvelle peinture si le zoom a trop changé ou si la vue approche
         // du bord ; jamais pendant un glisser (le repère bougerait sous le
         // doigt).
@@ -654,7 +723,7 @@ impl App {
         }
         if let Some(p) = m.pending.as_mut() {
             let start = now_ms();
-            p.paint(wg, &mut self.humid, || now_ms() - start < MINI_BUDGET_MS);
+            p.paint(wg, humid, || now_ms() - start < MINI_BUDGET_MS);
             if p.done() {
                 if let Ok(img) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&p.rgba), SIDE as u32, SIDE as u32) {
                     let _ = m.bctx.put_image_data(&img, 0.0, 0.0);
@@ -668,7 +737,7 @@ impl App {
         let Some(shown) = m.shown.as_ref() else { return };
         let _ = m.ctx.draw_image_with_html_canvas_element_and_dw_and_dh(&m.base, 0.0, 0.0, side, side);
         m.ctx.set_fill_style_str("#e6e9ee");
-        for (x, y) in humans {
+        for &(x, y) in humans {
             let (px, py) = shown.to_mini(x, y);
             m.ctx.fill_rect((2.0 * px).floor() - 1.0, (2.0 * py).floor() - 1.0, 2.0, 2.0);
         }
@@ -688,35 +757,125 @@ impl App {
     }
 
     /// Appui sur la mini-carte, en points de la mini-carte : dans le cadre,
-    /// on le saisit ; ailleurs, la vue y saute (et on peut continuer à glisser).
-    pub(crate) fn mini_press(&mut self, px: f64, py: f64) {
-        let foot = self.footprint();
-        let (cx, cy) = (self.camera.cx, self.camera.cy);
-        let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) else { return };
-        let Some(shown) = m.shown.as_ref() else { return };
+    /// on le saisit ; ailleurs, la vue y saute (et on peut continuer à
+    /// glisser). Rend le nouveau centre de la vue.
+    pub(crate) fn mini_press(&mut self, cam: Cam, px: f64, py: f64) -> Option<(f64, f64)> {
+        let foot = cam.footprint();
+        let m = self.mini.as_mut()?;
+        let shown = m.shown.as_ref()?;
         let (wx, wy) = shown.to_world(px, py);
         let q = foot.map(|c| shown.to_mini(c.0, c.1));
-        m.drag = Some(if inside(&q, px, py) { (cx - wx, cy - wy) } else { (0.0, 0.0) });
-        let (dx, dy) = m.drag.unwrap_or_default();
-        self.camera.cx = wx + dx;
-        self.camera.cy = wy + dy;
+        let d = if inside(&q, px, py) { (cam.cx - wx, cam.cy - wy) } else { (0.0, 0.0) };
+        m.drag = Some(d);
+        Some((wx + d.0, wy + d.1))
+    }
+
+    /// Glisser sur la mini-carte : le nouveau centre de la vue, si l'on glisse.
+    pub(crate) fn mini_drag(&self, px: f64, py: f64) -> Option<(f64, f64)> {
+        let m = self.mini.as_ref()?;
+        let (Some((dx, dy)), Some(shown)) = (m.drag, m.shown.as_ref()) else { return None };
+        let (wx, wy) = shown.to_world(px, py);
+        Some((wx + dx, wy + dy))
+    }
+
+    pub(crate) fn mini_release(&mut self) {
+        if let Some(m) = self.mini.as_mut() {
+            m.drag = None;
+        }
+    }
+}
+
+impl App {
+    /// La caméra du mode local, vue par l'isométrique.
+    pub(crate) fn cam(&self) -> Cam {
+        Cam { cx: self.camera.cx, cy: self.camera.cy, scale: self.camera.scale, w: self.width as f64, h: self.height as f64 }
+    }
+
+    /// La vue isométrique est-elle active pour la caméra actuelle ?
+    pub(crate) fn iso_active(&self) -> bool {
+        self.iso.is_some() && self.cam().iso()
+    }
+
+    /// La scène du mode local, lue dans la simulation de l'onglet.
+    fn local_scene(&self) -> Scene {
+        let mut s = Scene { alpha: self.render_alpha, selected: self.selected, ..Scene::default() };
+        for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
+            let from = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
+            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), who: Who::Herd { species: herd.species, population: herd.population, fleeing: herd.state == HerdState::Fleeing } });
+        }
+        for (_, (id, pack, pos)) in self.sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
+            let from = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
+            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), who: Who::Herd { species: pack.species, population: pack.population, fleeing: false } });
+        }
+        let tick = self.sim.time.tick;
+        // Un nourrisson (moins d'un an) est porté par sa mère : on ne le
+        // dessine pas, elle le porte (décision de l'utilisateur, ISO-2).
+        let alive: BTreeSet<u64> = self.sim.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).collect();
+        let infants: BTreeMap<u64, u64> = self
+            .sim
+            .agents
+            .query::<(&AgentId, &Demographics, &Kinship)>()
+            .iter()
+            .filter(|(_, (_, d, _))| d.age_years(tick) < 1.0)
+            .filter_map(|(_, (id, _, k))| k.mother.map(|m| (id.0, m.0)))
+            .filter(|(_, m)| alive.contains(m))
+            .collect();
+        let mothers: BTreeSet<u64> = infants.values().copied().collect();
+        for (_, (id, pos, demo, beh, clan)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics, &Behavior, Option<&ClanMembership>)>().iter() {
+            if infants.contains_key(&id.0) {
+                continue;
+            }
+            let from = self.prev_pos.get(&id.0).copied().unwrap_or((pos.x, pos.y));
+            s.figures.push(Figure {
+                id: id.0,
+                from,
+                to: (pos.x, pos.y),
+                who: Who::Human {
+                    female: demo.sex == cairn_sim::Sex::Female,
+                    age: demo.age_years(tick),
+                    clan: clan.and_then(|c| c.0).map(|c| c.0),
+                    activity: beh.activity,
+                    carrying: mothers.contains(&id.0),
+                },
+            });
+        }
+        for st in &self.sim.structures {
+            s.buildings.push(Built { kind: Building::Structure(st.kind), clan: Some(st.clan.0), abandoned: st.abandoned_since.is_some(), x: st.pos.0, y: st.pos.1 });
+        }
+        s
+    }
+
+    /// Dessine une image en isométrique (mode local).
+    pub(crate) fn render_iso(&mut self) {
+        let scene = self.local_scene();
+        let cam = self.cam();
+        let Some(view) = self.iso.as_mut() else { return };
+        view.render(&self.ctx, self.sim.world.worldgen(), &mut self.humid, cam, &scene);
+    }
+
+    pub(crate) fn show_mini(&mut self, on: bool) {
+        if let Some(v) = self.iso.as_mut() {
+            v.show_mini(on);
+        }
+    }
+
+    pub(crate) fn mini_press(&mut self, px: f64, py: f64) {
+        let cam = self.cam();
+        let Some(c) = self.iso.as_mut().and_then(|v| v.mini_press(cam, px, py)) else { return };
+        (self.camera.cx, self.camera.cy) = c;
         self.set_follow(false);
         self.invalidate_terrain();
     }
 
-    /// Glisser sur la mini-carte : la vue suit le cadre.
     pub(crate) fn mini_drag(&mut self, px: f64, py: f64) {
-        let Some(m) = self.iso.as_ref().and_then(|v| v.mini.as_ref()) else { return };
-        let (Some((dx, dy)), Some(shown)) = (m.drag, m.shown.as_ref()) else { return };
-        let (wx, wy) = shown.to_world(px, py);
-        self.camera.cx = wx + dx;
-        self.camera.cy = wy + dy;
+        let Some(c) = self.iso.as_ref().and_then(|v| v.mini_drag(px, py)) else { return };
+        (self.camera.cx, self.camera.cy) = c;
         self.invalidate_terrain();
     }
 
     pub(crate) fn mini_release(&mut self) {
-        if let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) {
-            m.drag = None;
+        if let Some(v) = self.iso.as_mut() {
+            v.mini_release();
         }
     }
 

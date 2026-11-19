@@ -395,3 +395,43 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   l'affichage seul fait tomber la médiane (14 images/s) ; non instruit.
 - **ISO-2 clos.** Suites : la vue isométrique en mode serveur, la demande chiffrée à la
   session sim (coût d'un tick en WASM : 80 à 230 ms sur la machine de référence).
+
+## ISO-S — l'isométrique en mode serveur (revue d'entrée, 2026-11-19, nuit)
+
+### Ce qui existe (lu dans le code)
+- `iso_view.rs` est écrit comme des méthodes de `App` (mode local) : il lit `self.sim`
+  (troupeaux, meutes, humains, parenté, état de fuite), `prev_pos`, `render_alpha`, la
+  caméra. `live.rs` (mode serveur) n'a que la vue de dessus et ses propres gestes
+  (glisser, pincer, clic, suivre). Travail : sortir de `App` une **scène neutre** (liste de
+  figures : position avant / après, sexe, âge, activité, clan ; troupeau : espèce, effectif)
+  que les deux modes remplissent, et une vue isométrique qui ne lit qu'elle, la caméra, le
+  `WorldGen` et la grille d'humidité.
+- **Cadence** : le serveur publie 5 instantanés par seconde, quelle que soit sa cadence de
+  ticks (1 tick/s sur le serveur de test, 20 visés en production, 7,7 tenus). `live.rs`
+  remplace la position « avant » à **chaque** instantané : à 1 tick/s, un humain glisse
+  pendant 200 ms puis reste figé 800 ms. Correction prévue : n'avancer l'interpolation
+  qu'au changement de tick (l'instantané porte `status.tick`), sur la durée mesurée entre
+  deux ticks.
+- **Vitesse** : un marcheur fait 4 km par tick (`WALK_TILES_PER_TICK`). La vue isométrique
+  fait au plus 8 km de large : à 1 tick/s, il la traverse en deux secondes ; à 20, en une
+  image. De près, on ne verra bien que ceux qui s'arrêtent (repos, repas, sommeil). C'est
+  le sujet de la bulle temporelle (LOUPE), pas de ce chantier. « Suivre » impose 12 km de
+  large (`FOLLOW_MIN_KM`) : il repasse en vue de dessus.
+- **Le fil n'apporte pas** (à demander à la sim, P8 de `PROTOCOLE.md`) : l'état de fuite
+  d'un troupeau (galop) ; la mère d'un nourrisson (porté sur le dos). Sans eux : les bêtes
+  marchent quand le troupeau bouge, jamais au galop.
+- Constructions (huttes, feux), autels, météo : la vue de dessus du mode serveur les
+  dessine ; l'isométrique locale ne les dessine pas.
+- Mini-carte : le serveur n'envoie que la fenêtre regardée (+25 %) ; la mini-carte couvre
+  8 fois la vue : les humains hors fenêtre n'y figurent pas (les foyers des clans, si :
+  `ClanSummary::home_x/y`, pour tout le monde).
+
+### Décisions de l'utilisateur (2026-11-19, nuit)
+- Nourrisson en mode serveur : **rien** (ni dessiné, ni porté) tant que le fil n'a pas la
+  mère (P8).
+- Isométrique **par défaut** sous 8 km en mode serveur (mini-carte comprise) ; `?iso=0`
+  garde la vue de dessus seule.
+- Constructions et autels : **sprites dès maintenant**, à l'échelle réelle, planche à
+  valider avant intégration.
+- Demande sur le coût d'un tick : **le serveur d'abord** (cible 50 ms natif, 20 ticks/s),
+  le WASM en second.

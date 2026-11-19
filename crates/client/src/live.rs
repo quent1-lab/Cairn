@@ -62,7 +62,6 @@ struct Live {
     /// départ de l'interpolation.
     prev_agents: BTreeMap<u64, (f64, f64)>,
     prev_fauna: BTreeMap<u64, (f64, f64)>,
-    received_ms: f64,
     /// La caméra ne s'est pas encore posée sur le peuple.
     framed: bool,
     subscribed: Option<Region>,
@@ -77,6 +76,47 @@ struct Live {
     press: Option<(f64, f64)>,
     /// La caméra suit l'humain choisi, image par image.
     follow: bool,
+    /// La vue isométrique sous 8 km de large (ISO-S), sauf `?iso=0`.
+    iso: Option<crate::iso_view::IsoView>,
+    /// Tick de l'instantané courant, et quand il a changé : l'interpolation
+    /// va d'un tick au suivant, pas d'un instantané au suivant (à 1 tick/s,
+    /// cinq instantanés de suite portent les mêmes positions).
+    clock: TickClock,
+}
+
+/// L'horloge d'interpolation du mode serveur : le serveur publie 5 instantanés
+/// par seconde quelle que soit sa cadence de ticks, et seuls ceux qui portent
+/// un nouveau tick font bouger le monde. Le trajet d'un tick au suivant
+/// s'étale sur l'intervalle mesuré entre deux changements de tick.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TickClock {
+    tick: Option<u64>,
+    since_ms: f64,
+    period_ms: f64,
+}
+
+impl TickClock {
+    pub fn new() -> Self {
+        Self { tick: None, since_ms: 0.0, period_ms: FRAME_MS }
+    }
+    /// Un instantané au tick `tick` arrive à `now` : vrai s'il ouvre un
+    /// nouveau trajet (le tick a changé).
+    pub fn on_snapshot(&mut self, tick: u64, now: f64) -> bool {
+        if self.tick == Some(tick) {
+            return false;
+        }
+        if self.tick.is_some() {
+            let span = (now - self.since_ms).clamp(FRAME_MS * 0.5, 5_000.0);
+            self.period_ms = 0.7 * self.period_ms + 0.3 * span;
+        }
+        self.tick = Some(tick);
+        self.since_ms = now;
+        true
+    }
+    /// Où en est le trajet en cours, dans [0, 1].
+    pub fn alpha(&self, now: f64) -> f64 {
+        ((now - self.since_ms) / self.period_ms.max(1.0)).clamp(0.0, 1.0)
+    }
 }
 
 fn with_live(f: impl FnOnce(&mut Live)) {
@@ -156,7 +196,6 @@ pub fn start() -> Result<(), JsValue> {
         snapshot: None,
         prev_agents: BTreeMap::new(),
         prev_fauna: BTreeMap::new(),
-        received_ms: 0.0,
         framed: false,
         subscribed: None,
         selected: None,
@@ -164,7 +203,17 @@ pub fn start() -> Result<(), JsValue> {
         press: None,
         follow: false,
         status: "connexion au serveur…".into(),
+        iso: (!crate::query_param_u64("iso").is_some_and(|v| v == 0)).then(|| crate::iso_view::IsoView::new(false)),
+        clock: TickClock::new(),
     };
+    if live.iso.is_some()
+        && let Some(body) = document().body()
+    {
+        let _ = body.class_list().add_1("iso");
+        if crate::query_param_present("mesures") {
+            let _ = body.class_list().add_1("mesures");
+        }
+    }
     live.resize();
     LIVE.with(|slot| *slot.borrow_mut() = Some(live));
     install_handlers()?;
@@ -182,6 +231,63 @@ impl Live {
         self.canvas.set_width(self.width as u32);
         self.canvas.set_height(self.height as u32);
         self.terrain_valid = false;
+    }
+
+    /// Curseur d'interpolation : où en est-on entre le dernier tick reçu et
+    /// le suivant attendu.
+    fn alpha(&self) -> f64 {
+        self.clock.alpha(now_ms())
+    }
+
+    fn cam(&self) -> crate::iso_view::Cam {
+        crate::iso_view::Cam { cx: self.cx, cy: self.cy, scale: self.scale, w: self.width as f64, h: self.height as f64 }
+    }
+
+    /// L'isométrique s'applique-t-elle à la caméra actuelle ?
+    fn iso_active(&self) -> bool {
+        self.iso.is_some() && self.cam().iso()
+    }
+
+    /// Un écart à l'écran (px) en écart au sol (tuiles), selon la vue.
+    fn offset_to_tiles(&self, sx: f64, sy: f64) -> (f64, f64) {
+        if self.iso_active() { self.cam().offset_to_tiles(sx, sy) } else { (sx / self.scale, sy / self.scale) }
+    }
+
+    /// Le point du monde sous un pixel de l'écran.
+    fn tile_at(&self, px: f64, py: f64) -> (f64, f64) {
+        let (dx, dy) = self.offset_to_tiles(px - self.width as f64 / 2.0, py - self.height as f64 / 2.0);
+        (self.cx + dx, self.cy + dy)
+    }
+
+    /// La scène isométrique, tirée de l'instantané : les nourrissons ne sont
+    /// pas dessinés (le fil ne dit pas qui les porte ; décision de
+    /// l'utilisateur), les troupeaux ne galopent pas (le fil ne dit pas qu'ils
+    /// fuient) : P8, `PROTOCOLE.md`.
+    fn scene(&self) -> crate::iso_view::Scene {
+        use crate::buildings::Building;
+        use crate::iso_view::{Built, Figure, HERD_BIT, Scene, Who};
+        let mut sc = Scene { alpha: self.alpha(), selected: self.selected, ..Scene::default() };
+        let Some(snap) = &self.snapshot else { return sc };
+        for f in &snap.fauna {
+            let from = self.prev_fauna.get(&f.id).copied().unwrap_or((f.x, f.y));
+            sc.figures.push(Figure { id: f.id | HERD_BIT, from, to: (f.x, f.y), who: Who::Herd { species: f.species, population: f.population, fleeing: false } });
+        }
+        for g in snap.agents.iter().filter(|g| g.age_years >= 1.0) {
+            let from = self.prev_agents.get(&g.id).copied().unwrap_or((g.x, g.y));
+            sc.figures.push(Figure {
+                id: g.id,
+                from,
+                to: (g.x, g.y),
+                who: Who::Human { female: g.sex == cairn_sim::Sex::Female, age: f64::from(g.age_years), clan: g.clan, activity: g.activity, carrying: false },
+            });
+        }
+        for st in &snap.structures {
+            sc.buildings.push(Built { kind: Building::Structure(st.kind), clan: Some(st.clan), abandoned: st.abandoned, x: st.x, y: st.y });
+        }
+        for &(x, y) in &snap.shrines {
+            sc.buildings.push(Built { kind: Building::Shrine, clan: None, abandoned: false, x, y });
+        }
+        sc
     }
 
     fn on_message(&mut self, bytes: &[u8]) {
@@ -209,13 +315,23 @@ impl Live {
                 self.send_subscribe(Region::everything());
             }
             ServerMsg::Snapshot(snap) => {
-                self.prev_agents.clear();
-                self.prev_fauna.clear();
-                if let Some(old) = &self.snapshot {
-                    self.prev_agents.extend(old.agents.iter().map(|a| (a.id, (a.x, a.y))));
-                    self.prev_fauna.extend(old.fauna.iter().map(|f| (f.id, (f.x, f.y))));
+                // Le point de départ de l'interpolation ne change qu'avec le
+                // tick : un instantané au même tick n'apporte que la fenêtre
+                // (abonnement) et les humains qui y entrent.
+                let now = now_ms();
+                // Position affichée juste avant (l'interpolation en cours
+                // n'était peut-être pas finie) : le départ du nouveau trajet.
+                let a = self.alpha();
+                if self.clock.on_snapshot(snap.status.tick, now)
+                    && let Some(old) = &self.snapshot
+                {
+                    let mid = |p: Option<&(f64, f64)>, x: f64, y: f64| {
+                        let (px, py) = p.copied().unwrap_or((x, y));
+                        (px + (x - px) * a, py + (y - py) * a)
+                    };
+                    self.prev_agents = old.agents.iter().map(|g| (g.id, mid(self.prev_agents.get(&g.id), g.x, g.y))).collect();
+                    self.prev_fauna = old.fauna.iter().map(|f| (f.id, mid(self.prev_fauna.get(&f.id), f.x, f.y))).collect();
                 }
-                self.received_ms = now_ms();
                 if !self.framed {
                     self.frame_on(&snap);
                 }
@@ -258,8 +374,15 @@ impl Live {
         if !self.framed {
             return;
         }
-        let half_w = self.width as f64 / 2.0 / self.scale;
-        let half_h = self.height as f64 / 2.0 / self.scale;
+        let (half_w, half_h) = if self.iso_active() {
+            // En isométrique, l'écran couvre un losange au sol : sa boîte.
+            let f = self.cam().footprint();
+            let hx = f.iter().map(|c| (c.0 - self.cx).abs()).fold(0.0, f64::max);
+            let hy = f.iter().map(|c| (c.1 - self.cy).abs()).fold(0.0, f64::max);
+            (hx, hy)
+        } else {
+            (self.width as f64 / 2.0 / self.scale, self.height as f64 / 2.0 / self.scale)
+        };
         let seen = Region {
             min_x: (self.cx - half_w) as i64,
             min_y: (self.cy - half_h) as i64,
@@ -304,6 +427,20 @@ impl Live {
             }
         }
         self.update_subscription();
+        if self.iso_active()
+            && let Some(wg) = &self.worldgen
+        {
+            let (scene, cam) = (self.scene(), self.cam());
+            if let Some(v) = self.iso.as_mut() {
+                v.render(&self.ctx, wg, &mut self.humid, cam, &scene);
+            }
+            self.update_readout();
+            return;
+        }
+        if let Some(v) = self.iso.as_mut() {
+            v.show_mini(false);
+            set_text("iso-mesures", "vue de dessus (au-delà de 8 km de large) : zoomer pour passer en isométrique");
+        }
         if let (Some(wg), false) = (&self.worldgen, self.terrain_valid) {
             self.terrain = render::render_to_buffer(
                 wg,
@@ -337,7 +474,7 @@ impl Live {
         let Some(snap) = &self.snapshot else { return };
         let (w, h) = (self.width as f64, self.height as f64);
         let (cx, cy, scale) = (self.cx, self.cy, self.scale);
-        let a = ((now_ms() - self.received_ms) / FRAME_MS).clamp(0.0, 1.0);
+        let a = self.alpha();
         let to_screen = |x: f64, y: f64| ((x - cx) * scale + w / 2.0, (y - cy) * scale + h / 2.0);
         let place = |prev: Option<&(f64, f64)>, x: f64, y: f64| {
             let (px, py) = prev.copied().unwrap_or((x, y));
@@ -453,11 +590,17 @@ impl Live {
         set_text(
             "readout",
             &format!(
-                "{} · centre ({:.0}, {:.0}) km · largeur {:.0} km",
+                "{} · centre ({:.0}, {:.0}) km · largeur {:.1} km",
                 self.status,
                 tiles_to_km(self.cx),
                 tiles_to_km(self.cy),
-                tiles_to_km(self.width as f64 / self.scale),
+                tiles_to_km(if self.iso_active() {
+                    // En isométrique : la diagonale au sol de l'écran.
+                    let f = self.cam().footprint();
+                    (f[1].0 - f[3].0).hypot(f[1].1 - f[3].1)
+                } else {
+                    self.width as f64 / self.scale
+                }),
             ),
         );
         let Some(snap) = &self.snapshot else { return };
@@ -488,17 +631,19 @@ impl Live {
 
     /// Zoome d'un facteur en gardant fixe le point du monde sous (mx, my).
     fn zoom_at(&mut self, factor: f64, mx: f64, my: f64) {
-        let (wx, wy) = render::tile_at(mx, my, self.cx, self.cy, self.scale, self.width, self.height);
+        let (wx, wy) = self.tile_at(mx, my);
         self.scale = (self.scale * factor).clamp(MIN_SCALE, MAX_SCALE);
-        self.cx = wx - (mx - self.width as f64 / 2.0) / self.scale;
-        self.cy = wy - (my - self.height as f64 / 2.0) / self.scale;
+        let (dx, dy) = self.offset_to_tiles(mx - self.width as f64 / 2.0, my - self.height as f64 / 2.0);
+        self.cx = wx - dx;
+        self.cy = wy - dy;
         self.terrain_valid = false;
     }
 
     fn on_move(&mut self, px: f64, py: f64) {
         if let Some((lx, ly)) = self.drag {
-            self.cx -= (px - lx) / self.scale;
-            self.cy -= (py - ly) / self.scale;
+            let (dx, dy) = self.offset_to_tiles(px - lx, py - ly);
+            self.cx -= dx;
+            self.cy -= dy;
             self.drag = Some((px, py));
             self.terrain_valid = false;
         }
@@ -548,6 +693,11 @@ impl Live {
 
     /// Le clic : l'humain le plus proche sous le pointeur, ou personne.
     fn pick(&mut self, x: f64, y: f64) {
+        if self.iso_active() {
+            self.selected = self.iso.as_ref().and_then(|v| v.pick(x, y, PICK_RADIUS_PX));
+            announce_selection(self.selected);
+            return;
+        }
         let Some(snap) = &self.snapshot else { return };
         let mut best: Option<(f64, u64)> = None;
         for ag in &snap.agents {
@@ -563,7 +713,7 @@ impl Live {
 
     /// Position d'un humain dans le monde, interpolée comme au dessin.
     fn world_of(&self, id: u64, x: f64, y: f64) -> (f64, f64) {
-        let a = ((now_ms() - self.received_ms) / FRAME_MS).clamp(0.0, 1.0);
+        let a = self.alpha();
         let (px, py) = self.prev_agents.get(&id).copied().unwrap_or((x, y));
         (px + (x - px) * a, py + (y - py) * a)
     }
@@ -693,5 +843,113 @@ fn install_handlers() -> Result<(), JsValue> {
     });
     win.add_event_listener_with_callback("resize", resize.as_ref().unchecked_ref())?;
     resize.forget();
+    // Mini-carte : saisir le cadre, ou sauter ailleurs, puis glisser.
+    if let Some(mini) = document().get_element_by_id("mini") {
+        let local = |el: &web_sys::Element, e: &web_sys::PointerEvent| {
+            let r = el.get_bounding_client_rect();
+            let k = crate::mini::SIDE as f64 / r.width().max(1.0);
+            ((e.client_x() as f64 - r.left()) * k, (e.client_y() as f64 - r.top()) * k)
+        };
+        let el = mini.clone();
+        let press = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(move |e: web_sys::PointerEvent| {
+            e.prevent_default();
+            e.stop_propagation();
+            let (x, y) = local(&el, &e);
+            with_live(|l| {
+                let cam = l.cam();
+                if let Some(c) = l.iso.as_mut().and_then(|v| v.mini_press(cam, x, y)) {
+                    (l.cx, l.cy) = c;
+                    l.follow = false;
+                    l.framed = true;
+                    l.terrain_valid = false;
+                }
+            });
+        });
+        mini.add_event_listener_with_callback("pointerdown", press.as_ref().unchecked_ref())?;
+        press.forget();
+        let el = mini.clone();
+        let drag = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(move |e: web_sys::PointerEvent| {
+            let (x, y) = local(&el, &e);
+            with_live(|l| {
+                if let Some(c) = l.iso.as_ref().and_then(|v| v.mini_drag(x, y)) {
+                    (l.cx, l.cy) = c;
+                    l.terrain_valid = false;
+                }
+            });
+        });
+        win.add_event_listener_with_callback("pointermove", drag.as_ref().unchecked_ref())?;
+        drag.forget();
+        let release = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(|_e: web_sys::PointerEvent| {
+            with_live(|l| {
+                if let Some(v) = l.iso.as_mut() {
+                    v.mini_release();
+                }
+            });
+        });
+        win.add_event_listener_with_callback("pointerup", release.as_ref().unchecked_ref())?;
+        release.forget();
+        let wheel = Closure::<dyn FnMut(web_sys::WheelEvent)>::new(|e: web_sys::WheelEvent| {
+            e.prevent_default();
+            with_live(|l| {
+                let (w, h) = (l.width as f64, l.height as f64);
+                l.on_wheel(e.delta_y(), w / 2.0, h / 2.0);
+            });
+        });
+        mini.add_event_listener_with_callback("wheel", wheel.as_ref().unchecked_ref())?;
+        wheel.forget();
+    }
+    // Isométrique : R bascule le relief vrai / exagéré ×4.
+    let key = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|e: web_sys::KeyboardEvent| {
+        if e.key() == "r" || e.key() == "R" {
+            with_live(|l| {
+                if let Some(v) = l.iso.as_mut() {
+                    v.toggle_exag();
+                }
+            });
+        }
+    });
+    win.add_event_listener_with_callback("keydown", key.as_ref().unchecked_ref())?;
+    key.forget();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// À 1 tick/s, le serveur envoie cinq instantanés par tick : le trajet
+    /// doit durer la seconde, pas les 200 ms d'un instantané (avant ISO-S,
+    /// l'humain glissait 200 ms puis restait figé 800 ms).
+    #[test]
+    fn le_trajet_dure_l_intervalle_entre_deux_ticks() {
+        let mut c = TickClock::new();
+        let mut t = 0.0;
+        // Quelques secondes de régime : 5 instantanés par tick.
+        for tick in 0..6u64 {
+            for _ in 0..5 {
+                c.on_snapshot(tick, t);
+                t += 200.0;
+            }
+        }
+        // Le tick 6 arrive à t ; 600 ms plus tard, on est aux ~3/5 du trajet.
+        assert!(c.on_snapshot(6, t));
+        assert!(!c.on_snapshot(6, t + 200.0));
+        let a = c.alpha(t + 600.0);
+        assert!((0.5..0.7).contains(&a), "alpha à 600 ms : {a}");
+        assert!(c.alpha(t + 1_100.0) >= 0.99);
+    }
+
+    /// À 20 ticks/s, chaque instantané porte de nouveaux ticks : le trajet
+    /// dure l'intervalle des instantanés.
+    #[test]
+    fn a_cadence_rapide_le_trajet_dure_un_instantane() {
+        let mut c = TickClock::new();
+        let mut t = 0.0;
+        for i in 0..20u64 {
+            assert!(c.on_snapshot(i * 4, t));
+            t += 200.0;
+        }
+        let a = c.alpha(t - 200.0 + 100.0);
+        assert!((0.4..0.6).contains(&a), "alpha à mi-chemin : {a}");
+    }
 }

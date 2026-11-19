@@ -17,6 +17,7 @@
 #![allow(clippy::missing_const_for_thread_local)]
 
 mod live;
+pub mod buildings;
 pub mod decor;
 pub mod figures;
 pub mod humid;
@@ -1467,6 +1468,11 @@ impl App {
     /// sous le seuil de sélection). Balayage linéaire : la scène du client est
     /// petite, et c'est un événement de clic, pas une boucle chaude.
     fn pick_agent(&self, px: f64, py: f64) -> Option<u64> {
+        // En isométrique, parmi les figures dessinées (relief et hauteur du
+        // corps compris).
+        if self.iso_active() {
+            return self.iso.as_ref().and_then(|v| v.pick(px, py, PICK_RADIUS_PX));
+        }
         let (w, h) = (self.width as f64, self.height as f64);
         let (cx, cy) = (self.camera.cx, self.camera.cy);
         let mut best: Option<(u64, f64)> = None;
