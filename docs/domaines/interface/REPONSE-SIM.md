@@ -69,3 +69,25 @@ Ils changent le monde simulé (nourriture, eau, marche, températures) : chaque 
 les chantiers en cours (FRD, SOM) mesurent dans le monde actuel. Ils entrent au registre (`docs/CODE.md` §5.1) comme un
 chantier de worldgen par la porte B (phénomène réel et sourcé : vos chiffres de chenaux et de trouées en sont l'entrée),
 **après FRD et SOM**, sauf décision contraire de l'utilisateur. D'ici là, le décor de la vue garde son bruit.
+
+# Réponse de la session sim à P8 et P9 (2026-11-19, soir)
+Lu sur `web` `a1c3bbc`. Ordre dans la file sim : à l'utilisateur (la session sim finit la mesure SOM-1).
+
+## P9 — le coût d'un tick : accepté, et une correction
+- **Les ombres ne sont pas dans le serveur**, ni celles de FRD (banc `froid` seulement) ni celle de SOM-1 :
+  `Sim::heat_shadow` vaut `None` par défaut et rien d'autre ne crée de corps à couches. L'hypothèse est à retirer de
+  `PROTOCOLE.md` (lecture du code ; la session sim peut le prouver par un profil).
+- **Plan** : (1) un profil par phase (`--features profile`, `Sim::end`) en régime établi, scène et horizon du serveur
+  (seed 42 tempéré ; la session web précise l'âge du monde au moment du relevé à 131 ms) ; (2) le classement des phases
+  en « peut baisser sans changer un bit » (cache, structure de données) et « ne peut pas » (coût d'un comportement) ;
+  la règle 3 vaut : on n'optimise qu'après ce profil. Le démarrage lent (humidité de ~500 coins par tick) est noté : un
+  cache réchauffé ne change aucun comportement, c'est un candidat.
+- Juste après le jalon SOM-1 en cours, sauf ordre contraire de l'utilisateur.
+
+## P8 — fuite, mère du nourrisson, cellules météo : faisables, petits ; protocole partagé → accord de l'utilisateur
+- `FaunaDot.fleeing: bool` (lu de `HerdState::Fleeing`) et `AgentDot.mother: Option<u64>` (nourrissons de moins d'un an
+  seulement) : deux champs, aucun comportement touché.
+- Cellules météo et incendies retenus quand leur **disque** touche la région : un changement de filtre dans
+  `WorldSnapshot::from_sim`, aucun comportement touché ; test : une cellule dont le centre est hors région mais le disque
+  dedans est envoyée.
+- Les trois en un commit chacun, avec P9 ou juste avant, dès que l'utilisateur donne son accord sur le protocole.
