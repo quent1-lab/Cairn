@@ -498,5 +498,28 @@ mod tests {
             );
         }
     }
+
+    /// Contre-lecture de SOM-1, point 1 : à +10 °C sous le ciel nocturne, le Δ (couché − levé,
+    /// rectale en fin d'heure) dépend-il de l'état de départ (neutre contre couché 3 h) ?
+    #[test]
+    #[ignore = "mesure"]
+    fn delta_selon_le_depart() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        for air in [6.0, 10.0, 14.0] {
+            let lived = adult(air, 0.1);
+            let neutral = Layers::neutral(frame, basal);
+            let mut lain = neutral.clone();
+            for _ in 0..3 {
+                lain.hour(&exposure(&lived, Activity::Sleeping, false), frame, basal, 1.5);
+            }
+            for (label, start) in [("neutre", &neutral), ("couché 3 h", &lain)] {
+                let one = [(air, -30.0)];
+                let lie = project(start, &lived, Activity::Sleeping, false, &one, 1.5);
+                let rise = project(start, &lived, Activity::Walking, false, &one, 1.5);
+                println!("air {air} · départ {label} (rectale {:.2}) · Δ {:.2} · couché {:.2} · levé {:.2}", start.rectal(), lie.rectal_end - rise.rectal_end, lie.rectal_end, rise.rectal_end);
+            }
+        }
+    }
 }
 

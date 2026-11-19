@@ -411,3 +411,34 @@ Régime : `main` + ombre, ANO × 0, j135, 1 an, 4 seeds × 2 scènes (tempéré 
 - **Biais de sélection** : 50-81 % des heures de nuit partent sous 36,5 °C même avec le secours du soir ; les heures
   retenues sont surtout celles du début de nuit. L'aube (« jusqu'au lever », une fois par nuit) donne des Δ de 3 à 14 °C :
   marcher nu toute la nuit est mortel dans ce modèle, quel que soit le plafond.
+
+## Débat (2026-11-19, soir, contre-lecture de SOM-1 dans le monde) — réponses
+1. *La marge de 0,6 °C vient de Nielsen (intérieur, 630 W, départ neutre) ; le régime du monde (2,4 met, ciel, coque
+   refroidie couché) n'est pas couvert : le biais peut être tout le Δ.* **Retenu, test** (prédiction avant : à +10 °C
+   sous le ciel, Δ depuis « couché 3 h » dépasse de plus de 0,6 °C le Δ depuis la neutralité).
+2. *Rectale et contenu de chaleur se contredisent (se lever gagne des kJ et fait baisser la rectale) : redistribution
+   propre à JOS-3, pas un coût.* **Retenu** : la grandeur lue par le cerveau sera fixée sur une source, sinon écrite
+   provisoire.
+3. *Le filtre ≥ 36,5 °C trie par la masse (la rectale neutre en dépend).* **Retenu, non fait** : la masse n'est pas
+   exportée ; à refaire contre la neutralité de chaque corps.
+4. *La « saison » est l'air.* **Retenu, vérifié** (`out/som1/`, Δ médian par tranche d'air, départ ≥ 36,5) : tempéré,
+   plafond 1,5 : [4, 8[ °C 3,05 (hiver) / 3,01 (été) ; [8, 12[ 1,25 / 1,75 ; [12, 16[ 0,18 / 0,45 ; [16, 20[ 0,03 /
+   0,07 ; ≥ 20 °C −0,14 à −0,48. **Δ suit l'air, pas la saison** ; à air égal, l'été n'est pas moins cher. La
+   « dépendance à la saison » de la section précédente est retirée.
+5. *« Se lever » mêle marcher, se tenir debout et quitter l'abri.* **Retenu** : découpage par abri et posture, option
+   assise ; une nouvelle série, à décider.
+6. *P1 : la phase n'est qu'une hypothèse.* **Vérifié en partie** : |jour sim − jour frdl| = 0 pour 289 adultes, 1 pour 54,
+   2-9 pour 106, ≥ 10 pour 28 (sur 477) : la phase ne suffit pas à tout expliquer ; empreinte des binaires à comparer.
+7. *La fermeture du bilan ne vérifie pas l'exposition.* **Retenu** : compteur d'heures par activité et abri, à faire.
+8. *L'aube (Δ 3-14 °C) montre la limite du modèle.* **Retenu** : horizon lu borné à 1 h tant que FRD-v n'a pas de
+   mécanisme.
+**Point 1 mesuré** (`heat_shadow::tests::delta_selon_le_depart`, 70 kg, ciel nocturne, plafond 1,5) — **prédiction tenue** :
+Δ depuis la neutralité 0,35 / 0,11 / 0,02 °C à 6 / 10 / 14 °C ; depuis « couché 3 h » **2,82 / 2,00 / 1,16 °C** (la
+rectale du levé tombe à 34,35 / 35,21 / 36,09). Presque tout le Δ du monde vient de **se lever après être resté couché
+au frais** : la coque refroidie couchée se vide dans le noyau à la marche. Ce transitoire n'est validé qu'à ~1 °C et à
+22 °C (Giesbrecht) ; une chute de 2 °C en une heure en se levant d'une nuit à +10 °C ferait d'un réveil de campeur une
+hypothermie modérée, ce qui n'est pas ce qu'on observe. **Le coût de se lever mesuré par SOM-1 est dominé par un
+comportement non validé du modèle à couches** ; il n'est pas lisible par le cerveau en l'état.
+**Conclusion de SOM-1** : l'ombre thermique est en place et vérifiée (P0, fermeture du bilan) ; le coût thermique de se
+lever qu'elle donne n'est pas établi. L'étape 2 de la voie retenue (l'état de Skeldon remplace la fatigue) n'en dépend
+pas ; l'étape 3 (options de nuit chiffrées) en dépend.
