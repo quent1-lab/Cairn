@@ -64,6 +64,23 @@ pub fn render_to_buffer(
     w: usize,
     h: usize,
 ) -> Vec<u8> {
+    render_with_humidity_lattice(wg, cx, cy, scale, layer, w, h, HUMIDITY_LATTICE)
+}
+
+/// Comme [`render_to_buffer`], avec la maille d'humidité choisie (en nœuds
+/// de rendu). La mini-carte (MINI) la prend bien plus lâche : l'humidité de la
+/// simulation est complète, donc chère, et varie à l'échelle de 4 km.
+#[allow(clippy::too_many_arguments)]
+pub fn render_with_humidity_lattice(
+    wg: &WorldGen,
+    cx: f64,
+    cy: f64,
+    scale: f64,
+    layer: Layer,
+    w: usize,
+    h: usize,
+    humidity_lattice: usize,
+) -> Vec<u8> {
     // Pas d'échantillonnage en tuiles = plus petite puissance de deux tenant le
     // budget. `world_w·world_h / pas²` est le nombre de nœuds à l'écran ; on
     // veut ≤ MAX_SAMPLES, d'où `pas ≥ √(world_w·world_h / MAX_SAMPLES)`.
@@ -90,7 +107,7 @@ pub fn render_to_buffer(
     // lisse et coûteuse) : ses nœuds sont les nœuds principaux d'indice
     // multiple de HUMIDITY_LATTICE — donc eux aussi figés dans le monde. On
     // ancre sa base sur un tel multiple pour couvrir tout l'écran.
-    let hl = HUMIDITY_LATTICE as i64;
+    let hl = humidity_lattice.max(1) as i64;
     let hbx = kx_min.div_euclid(hl) * hl;
     let hby = ky_min.div_euclid(hl) * hl;
     let hnx = ((node_x[w - 1] - hbx) / hl + 2) as usize;
@@ -105,8 +122,8 @@ pub fn render_to_buffer(
     }
     // Humidité bilinéaire au nœud principal (kx, ky).
     let humidity_at = |kx: i64, ky: i64| -> f64 {
-        let fx = (kx - hbx) as f64 / HUMIDITY_LATTICE as f64;
-        let fy = (ky - hby) as f64 / HUMIDITY_LATTICE as f64;
+        let fx = (kx - hbx) as f64 / hl as f64;
+        let fy = (ky - hby) as f64 / hl as f64;
         let i0 = (fx as usize).min(hnx - 2);
         let j0 = (fy as usize).min(hny - 2);
         let (tx, ty) = (fx - i0 as f64, fy - j0 as f64);

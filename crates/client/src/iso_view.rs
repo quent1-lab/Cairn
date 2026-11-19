@@ -17,6 +17,7 @@ use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
 use crate::decor::{Decor, DecorKind, sprite};
 use crate::iso::{Iso, bake_block};
+use crate::mini::{MiniMap, SIDE, inside};
 use crate::{App, document, set_html, set_text};
 
 /// Largeur de vue sous laquelle on passe en isométrique (décision 2026-11-19).
@@ -72,6 +73,40 @@ pub struct IsoView {
     /// palier, avant d'être mis à l'échelle de l'écran d'un seul coup : deux
     /// blocs ne peuvent plus être arrondis chacun de son côté (jointures).
     compose: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
+    /// La mini-carte (MINI), si la page en a une.
+    mini: Option<MiniView>,
+}
+
+/// La mini-carte à l'écran : son canevas (`#mini`, 2 × `mini::SIDE` px), la
+/// peinture affichée, celle en cours, et le glisser du cadre.
+struct MiniView {
+    canvas: HtmlCanvasElement,
+    ctx: CanvasRenderingContext2d,
+    base: HtmlCanvasElement,
+    bctx: CanvasRenderingContext2d,
+    shown: Option<MiniMap>,
+    pending: Option<MiniMap>,
+    /// Pendant un glisser : écart entre le centre de la vue et le point saisi.
+    drag: Option<(f64, f64)>,
+    visible: bool,
+}
+
+/// La mini-carte couvre ce multiple de la largeur de la vue (décision de
+/// l'utilisateur, 2026-11-19).
+const MINI_SPAN: f64 = 8.0;
+/// Budget de peinture de la mini-carte par image, en millisecondes.
+const MINI_BUDGET_MS: f64 = 4.0;
+
+fn canvas_2d(id: Option<&str>, w: u32, h: u32) -> Option<(HtmlCanvasElement, CanvasRenderingContext2d)> {
+    let c = match id {
+        Some(id) => document().get_element_by_id(id)?.dyn_into::<HtmlCanvasElement>().ok()?,
+        None => document().create_element("canvas").ok()?.dyn_into::<HtmlCanvasElement>().ok()?,
+    };
+    c.set_width(w);
+    c.set_height(h);
+    let x = c.get_context("2d").ok()??.dyn_into::<CanvasRenderingContext2d>().ok()?;
+    x.set_image_smoothing_enabled(false);
+    Some((c, x))
 }
 
 /// Le banc : une suite de vues (tuile, exagération), chacune mesurée 4 s une
@@ -96,6 +131,16 @@ impl IsoView {
             last_ts: None,
             bake_ms: VecDeque::new(),
             compose: None,
+            mini: canvas_2d(Some("mini"), 2 * SIDE as u32, 2 * SIDE as u32).zip(canvas_2d(None, SIDE as u32, SIDE as u32)).map(|((canvas, ctx), (base, bctx))| MiniView {
+                canvas,
+                ctx,
+                base,
+                bctx,
+                shown: None,
+                pending: None,
+                drag: None,
+                visible: false,
+            }),
             bench: bench.then(|| Bench {
                 steps: vec![(4.0, 1.0), (8.0, 1.0), (16.0, 1.0), (32.0, 1.0), (8.0, 4.0), (16.0, 4.0)],
                 i: 0,
@@ -355,6 +400,8 @@ impl App {
             }
         }
 
+        self.draw_mini();
+
         // Mesures.
         let Some(view) = self.iso.as_ref() else { return };
         if view.frame % 15 == 0 {
@@ -375,6 +422,113 @@ impl App {
                     now_ms() - t0,
                 ),
             );
+        }
+    }
+
+    /// L'empreinte de l'écran au sol (quatre coins, en tuiles).
+    fn footprint(&self) -> [(f64, f64); 4] {
+        let (w, h) = (self.width as f64, self.height as f64);
+        [self.tile_at(0.0, 0.0), self.tile_at(w, 0.0), self.tile_at(w, h), self.tile_at(0.0, h)]
+    }
+
+    /// Montre ou cache la mini-carte (elle n'existe qu'en isométrique).
+    pub(crate) fn show_mini(&mut self, on: bool) {
+        let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) else { return };
+        if m.visible != on {
+            m.visible = on;
+            let _ = m.canvas.style().set_property("display", if on { "block" } else { "none" });
+        }
+    }
+
+    /// Peint (par morceaux) et dessine la mini-carte : biomes, humains, cadre
+    /// de la zone vue.
+    fn draw_mini(&mut self) {
+        self.show_mini(true);
+        let foot = self.footprint();
+        let (cx, cy) = (self.camera.cx, self.camera.cy);
+        let span = foot.iter().map(|c| (c.0 - cx).abs().max((c.1 - cy).abs())).fold(0.0, f64::max) * 2.0;
+        let extent = MINI_SPAN * span;
+        let humans: Vec<(f64, f64)> = self.sim.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).collect();
+        let wg = self.sim.world.worldgen();
+        let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) else { return };
+        // Nouvelle peinture si le zoom a trop changé ou si la vue approche
+        // du bord ; jamais pendant un glisser (le repère bougerait sous le
+        // doigt).
+        if m.drag.is_none() {
+            let target = m.pending.as_ref().or(m.shown.as_ref());
+            let stale = target.is_none_or(|t| {
+                let r = extent / t.extent;
+                !(0.7..=1.4).contains(&r) || (cx - t.cx).abs().max((cy - t.cy).abs()) > 0.3 * t.extent
+            });
+            if stale {
+                m.pending = Some(MiniMap::new(cx, cy, extent));
+            }
+        }
+        if let Some(p) = m.pending.as_mut() {
+            let start = now_ms();
+            p.paint(wg, || now_ms() - start < MINI_BUDGET_MS);
+            if p.done() {
+                if let Ok(img) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&p.rgba), SIDE as u32, SIDE as u32) {
+                    let _ = m.bctx.put_image_data(&img, 0.0, 0.0);
+                }
+                m.shown = m.pending.take();
+            }
+        }
+        let side = 2.0 * SIDE as f64;
+        m.ctx.set_fill_style_str("#1b202b");
+        m.ctx.fill_rect(0.0, 0.0, side, side);
+        let Some(shown) = m.shown.as_ref() else { return };
+        let _ = m.ctx.draw_image_with_html_canvas_element_and_dw_and_dh(&m.base, 0.0, 0.0, side, side);
+        m.ctx.set_fill_style_str("#e6e9ee");
+        for (x, y) in humans {
+            let (px, py) = shown.to_mini(x, y);
+            m.ctx.fill_rect((2.0 * px).floor() - 1.0, (2.0 * py).floor() - 1.0, 2.0, 2.0);
+        }
+        m.ctx.set_stroke_style_str("#e7a94b");
+        m.ctx.set_line_width(2.0);
+        m.ctx.begin_path();
+        for (i, c) in foot.iter().enumerate() {
+            let (px, py) = shown.to_mini(c.0, c.1);
+            if i == 0 {
+                m.ctx.move_to(2.0 * px, 2.0 * py);
+            } else {
+                m.ctx.line_to(2.0 * px, 2.0 * py);
+            }
+        }
+        m.ctx.close_path();
+        m.ctx.stroke();
+    }
+
+    /// Appui sur la mini-carte, en points de la mini-carte : dans le cadre,
+    /// on le saisit ; ailleurs, la vue y saute (et on peut continuer à glisser).
+    pub(crate) fn mini_press(&mut self, px: f64, py: f64) {
+        let foot = self.footprint();
+        let (cx, cy) = (self.camera.cx, self.camera.cy);
+        let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) else { return };
+        let Some(shown) = m.shown.as_ref() else { return };
+        let (wx, wy) = shown.to_world(px, py);
+        let q = foot.map(|c| shown.to_mini(c.0, c.1));
+        m.drag = Some(if inside(&q, px, py) { (cx - wx, cy - wy) } else { (0.0, 0.0) });
+        let (dx, dy) = m.drag.unwrap_or_default();
+        self.camera.cx = wx + dx;
+        self.camera.cy = wy + dy;
+        self.set_follow(false);
+        self.invalidate_terrain();
+    }
+
+    /// Glisser sur la mini-carte : la vue suit le cadre.
+    pub(crate) fn mini_drag(&mut self, px: f64, py: f64) {
+        let Some(m) = self.iso.as_ref().and_then(|v| v.mini.as_ref()) else { return };
+        let (Some((dx, dy)), Some(shown)) = (m.drag, m.shown.as_ref()) else { return };
+        let (wx, wy) = shown.to_world(px, py);
+        self.camera.cx = wx + dx;
+        self.camera.cy = wy + dy;
+        self.invalidate_terrain();
+    }
+
+    pub(crate) fn mini_release(&mut self) {
+        if let Some(m) = self.iso.as_mut().and_then(|v| v.mini.as_mut()) {
+            m.drag = None;
         }
     }
 

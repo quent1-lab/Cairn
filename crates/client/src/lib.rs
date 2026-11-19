@@ -20,6 +20,7 @@ mod live;
 pub mod decor;
 pub mod iso;
 mod iso_view;
+pub mod mini;
 pub mod palette;
 pub mod render;
 
@@ -525,6 +526,7 @@ impl App {
             return;
         }
         if self.iso.is_some() {
+            self.show_mini(false);
             set_text("iso-mesures", "vue de dessus (au-delà de 2 km de large) : zoomer pour passer en isométrique");
         }
         if !self.terrain_valid {
@@ -1974,6 +1976,36 @@ fn install_event_handlers() -> Result<(), JsValue> {
     listen!(win, "resize", web_sys::Event, move |_e: web_sys::Event| {
         with_app(App::on_resize);
     });
+    // Mini-carte (MINI) : saisir le cadre, ou sauter ailleurs, puis glisser.
+    if let Some(mini) = document().get_element_by_id("mini") {
+        let local = |el: &web_sys::Element, e: &web_sys::MouseEvent| {
+            let r = el.get_bounding_client_rect();
+            let k = mini::SIDE as f64 / r.width().max(1.0);
+            ((e.client_x() as f64 - r.left()) * k, (e.client_y() as f64 - r.top()) * k)
+        };
+        let el = mini.clone();
+        listen!(mini, "pointerdown", web_sys::MouseEvent, move |e: web_sys::MouseEvent| {
+            e.prevent_default();
+            e.stop_propagation();
+            let (x, y) = local(&el, &e);
+            with_app(|a| a.mini_press(x, y));
+        });
+        let el = mini.clone();
+        listen!(win, "pointermove", web_sys::MouseEvent, move |e: web_sys::MouseEvent| {
+            let (x, y) = local(&el, &e);
+            with_app(|a| a.mini_drag(x, y));
+        });
+        listen!(win, "pointerup", web_sys::MouseEvent, move |_e: web_sys::MouseEvent| {
+            with_app(App::mini_release);
+        });
+        listen!(mini, "wheel", web_sys::WheelEvent, move |e: web_sys::WheelEvent| {
+            e.prevent_default();
+            with_app(|a| {
+                let (w, h) = (a.width as f64, a.height as f64);
+                a.on_wheel(e.delta_y(), w / 2.0, h / 2.0);
+            });
+        });
+    }
     // Vue isométrique : R bascule le relief vrai / exagéré ×4.
     listen!(win, "keydown", web_sys::KeyboardEvent, move |e: web_sys::KeyboardEvent| {
         if e.key() == "r" || e.key() == "R" {

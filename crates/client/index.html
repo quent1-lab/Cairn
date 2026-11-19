@@ -284,6 +284,15 @@
     body.iso #iso-mesures { top: 12px; }
     body.iso #iso-banc { top: 52px; }
     body.iso #iso-banc:empty { display: none; }
+    #mini { display: none; position: fixed; right: 20px; bottom: 20px; width: 220px; height: 220px;
+      z-index: 25; image-rendering: pixelated; background: var(--surface); touch-action: none; cursor: grab; }
+    #mini:active { cursor: grabbing; }
+    /* Coins crénelés (STYLE.md : marches de 2 px sur 4 px). */
+    #mini { clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+      100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%,
+      4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px),
+      0 4px, 2px 4px, 2px 2px, 4px 2px); }
+    @media (max-width: 760px) { #mini { width: 140px; height: 140px; right: 12px; bottom: 76px; } }
     #iso-banc table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
     #iso-banc td, #iso-banc th { padding: 2px 10px; text-align: right; border-bottom: 1px solid var(--bordure); }
 
@@ -346,6 +355,8 @@
   <!-- Vue isométrique (?iso=1) : mesures et banc (ISO-0). -->
   <div id="iso-mesures" class="iso-seul"></div>
   <div id="iso-banc" class="iso-seul"></div>
+  <!-- Mini-carte (MINI) : la région autour de la vue, le cadre de la zone vue. -->
+  <canvas id="mini" title="Glisser le cadre pour déplacer la vue ; cliquer ailleurs pour y aller"></canvas>
 
 
   <!-- ————— PANNEAU GAUCHE : Carte & Population ————— -->
