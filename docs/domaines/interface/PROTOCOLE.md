@@ -164,8 +164,10 @@ Ce qui est demandé à la session sim :
    et le mode local, qui n'est plus qu'un outil.
 
 ### Suite (2026-11-19, nuit) : réponse de la sim reçue (`REPONSE-SIM.md`)
-- P9 accepté : profil par phase (`--features profile`) en régime établi, après le jalon
-  SOM-1. P8 accepté, en attente de **l'accord de l'utilisateur** (protocole partagé).
+- P9 accepté : profil par phase (`--features profile`) sur j0-j180 depuis le départ du
+  serveur, bosse comprise, après le jalon SOM. P8 accepté ; **accord de l'utilisateur
+  donné le 2026-11-19 (nuit)**, transmis à la sim : un commit par champ, puis branchement
+  côté client (galop, portage, cellules).
 - **L'âge du monde au relevé de 131 ms n'a pas été noté.** Ce qu'on sait : le serveur
   repart d'un monde neuf à chaque lancement (`scene::build`, jour 135 de l'an 0) et le
   relevé a été pris peu après le lancement, donc probablement dans les premiers jours de
