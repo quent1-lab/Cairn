@@ -117,8 +117,13 @@ les déduit pas (décision de l'utilisateur) :
   dessiné à part ; en mode serveur, il n'est pas dessiné du tout et personne ne le porte
   (décision de l'utilisateur). Demande : `mother: Option<u64>` dans `AgentDot`, ou
   seulement pour les moins d'un an ; ou, côté mère, `carrying: bool`.
-- Autres manques notés, sans demande pour l'instant : feux et cellules météo ne sont pas
-  dessinés en isométrique (choix de la session web, à décider avec l'utilisateur).
+- **Les cellules météo hors fenêtre** (ajout du 2026-11-19, nuit) : `WorldSnapshot::from_sim`
+  ne retient une cellule (pluie, sécheresse : 1,5 km de rayon) ou un incendie que si son
+  **centre** est dans la région demandée. En isométrique, la fenêtre fait quelques
+  centaines de mètres : on peut être sous la pluie sans la recevoir. Demande : retenir une
+  cellule dont le **disque** touche la région (centre à moins de `radius` du rectangle).
+- Ce qui a brûlé : sans P2, la vue ne sait pas où le feu est passé ; au cœur d'un incendie
+  actif, elle ne dessine plus la végétation (dessin), et rien ensuite.
 
 ## P9 — le coût d'un tick (2026-11-19, nuit ; décision de l'utilisateur : le serveur d'abord)
 Demande chiffrée, pour que la session sim décide où regarder ; la session web ne touche

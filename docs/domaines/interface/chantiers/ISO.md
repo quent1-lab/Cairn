@@ -461,3 +461,20 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   s'arrêtent (LOUPE) ; « Suivre » repasse en vue de dessus (12 km imposés) ; feux et
   météo ne sont pas dessinés en isométrique ; un humain qui entre dans la fenêtre
   apparaît sans trajet ; le clic ne choisit que parmi les figures de la dernière image.
+
+### Feu et météo en sprites (2026-11-19, nuit, demande de l'utilisateur ; planche des constructions validée)
+- `meteo.rs` : flammes (1,2 / 1,8 / 2,6 m, trois images), fumée en boules translucides ;
+  flammes posées sur une grille fixe dans le monde, au pas en puissance de deux (le test
+  « fixes quand le feu s'étend » a été rouge avec un pas proportionnel au rayon), plus
+  serrées sur le front qu'au cœur (test : densité ≥ 2,5 fois). Planche
+  `out/isos_feu.png` (servie sous `/maquettes/`).
+- Dans la vue : sol noirci sous l'incendie, végétation retirée au cœur (dessin), flammes
+  triées avec le reste, fumée qui monte à ~35 m et dérive. Pluie : voile sombre et
+  gouttes obliques animées sur l'ellipse de la cellule (vitesse réelle ~7 m/s, au moins
+  150 px/s). Sécheresse : un voile ocre seulement (rien ne tombe ; à revoir avec
+  l'utilisateur).
+- Essai sans attendre le monde : `?iso=1&essai_meteo=1` (incendie et pluie) ou `=2`
+  (incendie et sécheresse), mode local, **dessin seulement** (rien n'entre dans la
+  simulation). Vérifié en capture à 8 et 32 px.
+- Limites : sous 16 px, le décor est cuit dans les blocs et reste dessiné au cœur du feu ;
+  en mode serveur, une cellule n'arrive que si son centre est dans la fenêtre (P8).

@@ -23,6 +23,7 @@ pub mod figures;
 pub mod humid;
 pub mod iso;
 mod iso_view;
+pub mod meteo;
 pub mod mini;
 pub mod palette;
 pub mod render;

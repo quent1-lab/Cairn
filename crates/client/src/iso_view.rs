@@ -16,13 +16,14 @@ use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
 use cairn_sim::fauna::{HerdState, Pack, Species};
-use cairn_sim::{Activity, Behavior, ClanMembership, Kinship};
+use cairn_sim::{Activity, Behavior, ClanMembership, Kinship, WeatherKind};
 use cairn_worldgen::WorldGen;
 
 use crate::buildings::{Building, building, spread};
 use crate::decor::{Decor, DecorKind, Sprite, sprite};
 use crate::figures::{BeastPose, FIGURE_MIN_TW, Facing, HERD_DRAWN_MAX, Look, Pose, beast, beast_offset, human};
 use crate::humid::HumidityGrid;
+use crate::meteo::{FLAME_FRAMES, flame, flame_points, smoke};
 use crate::iso::{Iso, bake_block};
 use crate::mini::{MiniMap, SIDE, inside};
 use crate::{App, document, set_html, set_text};
@@ -61,6 +62,7 @@ enum Item<'a> {
     Beast { x: f64, y: f64, species: Species, variant: u8, pose: BeastPose, frame: u8, right: bool },
     Human { id: u64, x: f64, y: f64, look: Look, pose: Pose, frame: u8, facing: Facing },
     Building { x: f64, y: f64, kind: Building, abandoned: bool, clan: Option<u64> },
+    Flame { x: f64, y: f64, variant: u8, frame: u8 },
 }
 
 /// Clé d'un sprite de personnage (ISO-2), à la taille de tuile du moment.
@@ -69,6 +71,8 @@ enum FigKey {
     Human(Look, Pose, u8, Facing),
     Beast(u8, u8, BeastPose, u8, bool),
     Building(Building, bool, Option<[u8; 3]>),
+    Flame(u8, u8),
+    Smoke(u8),
 }
 
 /// Couleur d'un clan en RGB : la même teinte que son halo dans la vue de
@@ -362,6 +366,15 @@ pub(crate) struct Built {
     pub y: f64,
 }
 
+/// Un incendie (`kind: None`) ou une cellule météo, en tuiles.
+#[derive(Clone, Copy)]
+pub(crate) struct Cell {
+    pub x: f64,
+    pub y: f64,
+    pub radius: f64,
+    pub kind: Option<WeatherKind>,
+}
+
 /// Ce que l'isométrique dessine, rempli par le mode local (la simulation de
 /// l'onglet) ou par le mode serveur (l'instantané reçu) : la vue ne lit
 /// qu'elle.
@@ -369,6 +382,7 @@ pub(crate) struct Built {
 pub(crate) struct Scene {
     pub figures: Vec<Figure>,
     pub buildings: Vec<Built>,
+    pub cells: Vec<Cell>,
     /// Curseur d'interpolation entre `from` et `to`, dans [0, 1].
     pub alpha: f64,
     /// L'humain choisi : entouré au sol.
@@ -530,10 +544,34 @@ impl IsoView {
             let (x, y) = (b.x + dx, b.y + dy);
             items.push((x + y, Item::Building { x, y, kind: b.kind, abandoned: b.abandoned, clan: b.clan }));
         }
+        let now = t0;
+        // Cellules : leur ellipse à l'écran (centre, demi-axes).
+        let r2 = std::f64::consts::SQRT_2;
+        let ellipse = |c: &Cell| {
+            let (sx, sy) = to_screen_pt(iso.project(c.x, c.y, ground(c.x, c.y)), gx, gy, k, w, h);
+            (sx, sy, c.radius * r2 * hw * k, c.radius * r2 * hh * k)
+        };
+        let on_screen = |(sx, sy, rx, ry): (f64, f64, f64, f64)| sx + rx > 0.0 && sx - rx < w && sy + ry > 0.0 && sy - ry < h;
+        // Incendies : sol noirci sous le disque, flammes sur le front.
+        for c in scene.cells.iter().filter(|c| c.kind.is_none()) {
+            let e = ellipse(c);
+            if !on_screen(e) {
+                continue;
+            }
+            ctx.set_global_alpha(0.45);
+            ctx.set_fill_style_str("#1c1612");
+            ctx.begin_path();
+            let _ = ctx.ellipse(e.0, e.1, e.2, e.3, 0.0, 0.0, std::f64::consts::TAU);
+            ctx.fill();
+            ctx.set_global_alpha(1.0);
+            for (x, y, variant) in flame_points((c.x, c.y), c.radius) {
+                let frame = anim_frame(now, (x.to_bits() ^ y.to_bits()) >> 3, FLAME_FRAMES, 110.0);
+                items.push((x + y, Item::Flame { x, y, variant, frame }));
+            }
+        }
         // Bêtes : une par tête simulée, plafonnée, placées par hachage autour
         // du centre du troupeau (l'entité simulée reste le troupeau). Humains :
         // sexe, âge, clan, activité et déplacement (ISO-2).
-        let now = t0;
         for f in &scene.figures {
             let (px, py) = f.from;
             let (x1, y1) = f.to;
@@ -578,6 +616,7 @@ impl IsoView {
             }
         }
         items.sort_by(|p, q| p.0.total_cmp(&q.0));
+        let fires: Vec<&Cell> = scene.cells.iter().filter(|c| c.kind.is_none()).collect();
         let lvl_now = tw.log2().round() as i32;
         if self.fig_lvl != lvl_now {
             self.figures.clear();
@@ -587,6 +626,11 @@ impl IsoView {
         for (_, item) in &items {
             match item {
                 Item::Decor(d) => {
+                    // Au cœur d'un incendie, la végétation est consumée
+                    // (dessin : le fil ne dit pas encore ce qui a brûlé, P2).
+                    if fires.iter().any(|c| (d.x - c.x).hypot(d.y - c.y) < 0.6 * c.radius) {
+                        continue;
+                    }
                     let (sx, sy) = to_screen_pt(iso.project(d.x, d.y, iso.z(d.elevation)), gx, gy, k, w, h);
                     if sx < -200.0 || sx > w + 200.0 || sy < -20.0 || sy > h + 400.0 {
                         continue;
@@ -601,6 +645,20 @@ impl IsoView {
                     }
                     let rgb = clan.map(clan_rgb);
                     let sp = self.figures.entry(FigKey::Building(*kind, *abandoned, rgb)).or_insert_with(|| to_canvas(&building(*kind, *abandoned, rgb, tw)));
+                    draw_sprite(ctx, sp, sx, sy, k);
+                }
+                Item::Flame { x, y, variant, frame } => {
+                    let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
+                    if sx < -40.0 || sx > w + 40.0 || sy < -10.0 || sy > h + 60.0 {
+                        continue;
+                    }
+                    if tw < 8.0 {
+                        // Au loin, un point orangé de 2 px.
+                        ctx.set_fill_style_str(if *frame == 1 { "#ffd27a" } else { "#f08a2c" });
+                        ctx.fill_rect((sx - 1.0).round(), (sy - 2.0).round(), 2.0, 2.0);
+                        continue;
+                    }
+                    let sp = self.figures.entry(FigKey::Flame(*variant, *frame)).or_insert_with(|| to_canvas(&flame(*variant, *frame, tw)));
                     draw_sprite(ctx, sp, sx, sy, k);
                 }
                 Item::Beast { x, y, species, variant, pose, frame, right } => {
@@ -648,6 +706,74 @@ impl IsoView {
                     }
                     let sp = self.figures.entry(FigKey::Human(*look, *pose, *frame, *facing)).or_insert_with(|| to_canvas(&human(look, *pose, *frame, *facing, tw)));
                     draw_sprite(ctx, sp, sx, sy, k);
+                }
+            }
+        }
+
+        // Par-dessus tout : fumée des incendies, voile et gouttes de la pluie,
+        // voile de la sécheresse.
+        for c in &scene.cells {
+            let e = ellipse(c);
+            if !on_screen(e) {
+                continue;
+            }
+            match c.kind {
+                None => {
+                    // Quelques volutes qui montent et dérivent, puis s'effacent.
+                    let n = (2.0 + c.radius / 4.0).min(10.0) as u64;
+                    for i in 0..n {
+                        let seed = (c.x.to_bits() ^ c.y.to_bits().rotate_left(17)).wrapping_add(i.wrapping_mul(0x9E37_79B9));
+                        let p = (now / 5000.0 + i as f64 * 0.37 + (seed % 1000) as f64 / 1000.0).fract();
+                        let ang = (seed >> 12) as f64 / 1000.0;
+                        let (ox, oy) = (ang.cos() * 0.6 * c.radius, ang.sin() * 0.6 * c.radius);
+                        let (sx, sy) = to_screen_pt(iso.project(c.x + ox, c.y + oy, ground(c.x, c.y)), gx, gy, k, w, h);
+                        // Monte jusqu'à ~35 m (au-dessus des arbres), grossit
+                        // de 8 à 20 m, dérive.
+                        let up = p * 35.0 * crate::iso::px_per_m_up(unit);
+                        let drift = p * 12.0 * crate::iso::px_per_m_across(unit);
+                        let size = (8.0 + 12.0 * p) as u8;
+                        let sp = self.figures.entry(FigKey::Smoke(size)).or_insert_with(|| to_canvas(&smoke(f64::from(size), u64::from(size), tw)));
+                        ctx.set_global_alpha(0.85 * (1.0 - p * p));
+                        draw_sprite(ctx, sp, sx + drift, sy - up - 2.0 * crate::iso::px_per_m_up(unit), k);
+                    }
+                    ctx.set_global_alpha(1.0);
+                }
+                Some(WeatherKind::Rain) => {
+                    ctx.save();
+                    ctx.begin_path();
+                    let _ = ctx.ellipse(e.0, e.1, e.2, e.3, 0.0, 0.0, std::f64::consts::TAU);
+                    ctx.clip();
+                    ctx.set_fill_style_str("rgba(20,30,52,0.20)");
+                    ctx.fill_rect(0.0, 0.0, w, h);
+                    // Gouttes : un trait oblique par ~500 px² de l'écran
+                    // couvert, à la vitesse réelle (~7 m/s), jamais moins de
+                    // 150 px/s pour qu'on les voie tomber au loin.
+                    let (x0, x1) = ((e.0 - e.2).max(0.0), (e.0 + e.2).min(w));
+                    let (y0, y1) = ((e.1 - e.3).max(0.0), (e.1 + e.3).min(h));
+                    let (bw, bh) = (x1 - x0, y1 - y0);
+                    let speed = (7.0 * crate::iso::px_per_m_up(unit)).max(150.0);
+                    let len = (0.8 * crate::iso::px_per_m_up(unit)).clamp(4.0, 14.0);
+                    let n = ((bw * bh) / 500.0).min(2500.0) as u64;
+                    ctx.set_stroke_style_str("rgba(176,204,236,0.6)");
+                    ctx.set_line_width(1.0);
+                    ctx.begin_path();
+                    for i in 0..n {
+                        let hsh = i.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xA5A5;
+                        let (u, v) = ((hsh >> 16 & 0xFFFF) as f64 / 65535.0, (hsh >> 32 & 0xFFFF) as f64 / 65535.0);
+                        let px = x0 + u * bw;
+                        let py = y0 + ((v * bh + now / 1000.0 * speed) % bh.max(1.0));
+                        ctx.move_to(px.round() + 0.5, py.round());
+                        ctx.line_to(px.round() + 0.5 - len * 0.25, py.round() + len);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                Some(WeatherKind::Drought) => {
+                    // Sécheresse : un voile ocre de chaleur (rien ne tombe).
+                    ctx.set_fill_style_str("rgba(214,160,64,0.13)");
+                    ctx.begin_path();
+                    let _ = ctx.ellipse(e.0, e.1, e.2, e.3, 0.0, 0.0, std::f64::consts::TAU);
+                    ctx.fill();
                 }
             }
         }
@@ -838,6 +964,22 @@ impl App {
                     carrying: mothers.contains(&id.0),
                 },
             });
+        }
+        for f in &self.sim.fires {
+            s.cells.push(Cell { x: f.pos.0, y: f.pos.1, radius: f.radius, kind: None });
+        }
+        for c in &self.sim.weather {
+            s.cells.push(Cell { x: c.pos.0, y: c.pos.1, radius: c.radius, kind: Some(c.kind) });
+        }
+        // `?essai_meteo=1` (pluie) ou `=2` (sécheresse), avec un incendie :
+        // des cellules de **dessin seulement**, près de la caméra, pour voir
+        // le rendu sans attendre que le monde en produise (rien n'entre dans
+        // la simulation).
+        if let Some(m) = crate::query_param_u64("essai_meteo") {
+            let (cx, cy) = (self.camera.cx, self.camera.cy);
+            s.cells.push(Cell { x: cx - 10.0, y: cy + 10.0, radius: 24.0, kind: None });
+            let kind = if m == 2 { WeatherKind::Drought } else { WeatherKind::Rain };
+            s.cells.push(Cell { x: cx + 300.0, y: cy - 300.0, radius: 750.0, kind: Some(kind) });
         }
         for st in &self.sim.structures {
             s.buildings.push(Built { kind: Building::Structure(st.kind), clan: Some(st.clan.0), abandoned: st.abandoned_since.is_some(), x: st.pos.0, y: st.pos.1 });

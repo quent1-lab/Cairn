@@ -284,6 +284,9 @@ impl Live {
         for st in &snap.structures {
             sc.buildings.push(Built { kind: Building::Structure(st.kind), clan: Some(st.clan), abandoned: st.abandoned, x: st.x, y: st.y });
         }
+        for c in &snap.weather {
+            sc.cells.push(crate::iso_view::Cell { x: c.x, y: c.y, radius: c.radius, kind: c.kind });
+        }
         for &(x, y) in &snap.shrines {
             sc.buildings.push(Built { kind: Building::Shrine, clan: None, abandoned: false, x, y });
         }
