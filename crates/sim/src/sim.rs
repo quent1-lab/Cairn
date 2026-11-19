@@ -5262,9 +5262,12 @@ mod tests {
     /// médian 3-4 h ; FRD.md, « L'emploi du temps d'hiver »).
     #[test]
     fn un_dormeur_ne_se_leve_pas_au_tour_de_deliberation() {
-        let (mut sim, _home) = scenario_au_foyer(5, 1, 0);
-        sim.time.tick = 20; // la nuit
+        let (mut sim, home) = scenario_au_foyer(5, 1, 0);
+        sim.time.tick = 30 * TICKS_PER_DAY + 21; // la nuit, après un mois de calage
+        // Un adulte dort selon son horloge (SOM-2) : calée sur ce lieu jusqu'à 21 h.
+        let clock = crate::circadian::Skeldon::settled(sim.climate.latitude_deg(home.1), sim.time.tick, 30);
         for (_, (phys, behavior, pos)) in sim.agents.query_mut::<(&mut Physiology, &mut Behavior, &Position)>() {
+            phys.clock = clock;
             phys.fatigue = 0.6;
             phys.thirst = 0.5;
             phys.hunger = 0.5;
