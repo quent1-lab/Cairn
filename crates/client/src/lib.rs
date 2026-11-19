@@ -37,7 +37,7 @@ use cairn_sim::{
     Kinship, Knowledge, Memory, Pack, Physiology, Position, Sex, Sim, Skills, Species,
     StructureKind, TaskKind, Traits,
 };
-use cairn_worldgen::{HumidityConfig, WorldGenConfig};
+use cairn_worldgen::WorldGenConfig;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
@@ -1658,15 +1658,10 @@ impl App {
 /// population avec son gibier près d'un continent connu de la seed. Renvoie la
 /// sim et le foyer retenu.
 fn build_sim(seed: u64, agents: usize, herd_grid: i64) -> (Sim, (i64, i64)) {
-    let cfg = WorldGenConfig {
-        humidity: HumidityConfig {
-            steps: 32,
-            lateral_samples: 0,
-            ..HumidityConfig::default()
-        },
-        ..WorldGenConfig::default()
-    };
-    let mut sim = Sim::with_config(WorldSeed(seed), CHUNK_CAPACITY, cfg);
+    // La configuration du serveur : une seed, un seul monde (FON-2). La
+    // configuration « rapide » d'avant (trajet d'humidité unique) donnait un
+    // autre monde et des stries d'advection.
+    let mut sim = Sim::with_config(WorldSeed(seed), CHUNK_CAPACITY, WorldGenConfig::default());
     let seed_point = (km_to_tiles(1500.0) as i64, km_to_tiles(2100.0) as i64);
     let home = cairn_sim::scenario::find_home(&mut sim, seed_point);
     cairn_sim::scenario::populate(&mut sim, home, agents, herd_grid);

@@ -20,7 +20,7 @@ use cairn_core::{WorldSeed, km_to_tiles};
 use cairn_sim::{
     Activity, AgentId, Behavior, Demographics, Expedition, Fire, Herd, Pack, Position, Sim, Species,
 };
-use cairn_worldgen::{HumidityConfig, WorldGenConfig};
+use cairn_worldgen::WorldGenConfig;
 
 const W: usize = 1100;
 const H: usize = 800;
@@ -37,12 +37,8 @@ fn main() {
     // sont rares, voire absents, de la scène tempérée par défaut.
     let overlays_demo = args.next().is_some_and(|s| s == "overlays");
 
-    // — Même construction que le client (humidité rapide). —
-    let cfg = WorldGenConfig {
-        humidity: HumidityConfig { steps: 32, lateral_samples: 0, ..HumidityConfig::default() },
-        ..WorldGenConfig::default()
-    };
-    let mut sim = Sim::with_config(WorldSeed(seed), 2048, cfg);
+    // — Même construction que le client (configuration du serveur, FON-2). —
+    let mut sim = Sim::with_config(WorldSeed(seed), 2048, WorldGenConfig::default());
     let seed_point = (km_to_tiles(1500.0) as i64, km_to_tiles(2100.0) as i64);
     let home = cairn_sim::scenario::find_home(&mut sim, seed_point);
     let placed = cairn_sim::scenario::populate(&mut sim, home, 40, 2);

@@ -60,3 +60,50 @@ ses frontières nettes).
   qui ressemblent aux stries d'advection que le worldgen décrit lui-même (trajets au vent,
   `HumidityConfig::lateral_samples`, mis à 0 en mode local). À instruire avec la session
   sim quand on reprendra : est-ce la configuration rapide (sans diffusion latérale) ?
+
+## FON-2 — l'humidité du mode local (2026-11-19, nuit, demandé avec ISO-S)
+- Constat : `build_sim` (mode local) génère son monde en humidité « rapide »
+  (`steps: 32, lateral_samples: 0`), le serveur en configuration par défaut (64 pas,
+  diffusion latérale). Même seed, deux mondes : 41,5 % des points changent de biome
+  (§1) ; vu sur capture, le foyer local est une prairie arborée, celui du serveur une
+  forêt (ISO-S, 2026-11-19).
+- **Hypothèse** : les longues bandes droites en diagonale vues par l'utilisateur sont
+  les stries d'advection du trajet unique (`lateral_samples: 0`).
+- **Prédiction, écrite avant** : sur la même zone (seed 42, 80 et 300 km de large,
+  couches biome et humidité), la configuration rapide montre des bandes droites
+  parallèles au vent ; la configuration du serveur ne les montre pas, ou nettement
+  atténuées. **Réfutation** : les mêmes bandes en configuration serveur → défaut du
+  worldgen, à demander à la session sim.
+- Décision prévue si tenue : le mode local prend la configuration du serveur (un seul
+  monde par seed) ; coût à mesurer sur la génération des chunks du mode local.
+
+### Mesure (2026-11-19, nuit, natif sur cette machine, `examples/stries.rs`, `cout_local.rs`)
+- **Prédiction tenue.** Rugosité de l'humidité sur 80 × 80 km au pas de 1 km autour du
+  point de départ (écart entre voisins, moyenne / 99ᵉ centile / max) :
+  | seed | rapide | serveur |
+  |---|---|---|
+  | 42 | 0,0152 / 0,146 / 0,261 | 0,0042 / 0,024 / 0,051 |
+  | 7 | 0,0031 / 0,011 / 0,017 | 0,0024 / 0,008 / 0,013 |
+  | 1234, 99 | point en mer (0) | point en mer (0) |
+  Les arêtes (99ᵉ centile) sont 6 fois plus fortes en rapide sur la 42, 1,35 fois sur la
+  7. Sur les cartes (`out/client_humidity_{80,300}_{rapide,serveur}.png`), la rapide
+  montre des bandes diagonales parallèles au vent et une arête droite ; la serveur est
+  lisse. Les biomes des deux configurations n'ont presque rien en commun à 300 km.
+- **Correction** : `build_sim` (et `client_render`) prennent la configuration du serveur.
+  Le mode local et le serveur ont désormais le même monde pour une seed (foyer de la 42 :
+  (750 000, 1 050 000), celui du serveur).
+- **Coût** (seed 42, 40 humains, ms par tick, natif) :
+  | ticks | rapide | serveur | humidités calculées par tick (serveur) |
+  |---|---|---|---|
+  | 0-47 | 49 | 235 | 495 |
+  | 48-95 | 56 | 106 | 205 |
+  | 96-143 | 59 | 169 | 107 |
+  | 240-287 | 56 | 65 | 25 |
+  Une humidité complète coûte ~0,32 ms (§1) : au départ, les ~500 coins de chunks neufs
+  par tick font ~160 ms à eux seuls ; le surcoût fond quand le pays autour est vu
+  (~10 jours de jeu). Le reste de l'écart (fenêtre 96-143) tient au monde lui-même
+  (forêt contre prairie). Accepté : le mode local n'est qu'un outil (décision du
+  2026-11-19, soir). Transmis à la session sim avec P9.
+- Ce que j'ai pu manquer : la rugosité n'est mesurée qu'à 1 km ; les bandes vues par
+  l'utilisateur en isométrique lointaine passent par la grille de la vue (pas de 64
+  tuiles) et le bruit de frontière (§3), non remesurés avec la nouvelle configuration.

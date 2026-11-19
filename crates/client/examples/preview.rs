@@ -1,7 +1,7 @@
 //! Aperçu natif du rendu du client : produit le même tampon que le canvas,
 //! écrit en PNG. Permet de vérifier l'affichage sans navigateur.
 //!
-//! Usage : cargo run --release -p cairn-client --example preview -- [couche] [km/écran]
+//! Usage : cargo run --release -p cairn-client --example preview -- [couche] [km/écran] [serveur|rapide]
 //! couche : biome | elevation | temperature | humidity | geology
 
 use cairn_core::WorldSeed;
@@ -22,14 +22,20 @@ fn main() {
         .unwrap_or(Layer::Biome);
     let km_per_screen: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(80.0);
 
-    // Même config « rapide » d'humidité que le client interactif.
-    let cfg = WorldGenConfig {
-        humidity: HumidityConfig {
-            steps: 32,
-            lateral_samples: 0,
-            ..HumidityConfig::default()
-        },
-        ..WorldGenConfig::default()
+    // Configuration d'humidité : « serveur » (celle du serveur, par défaut)
+    // ou « rapide » (l'ancienne du mode local : trajet unique, 32 pas).
+    let conf = args.next().unwrap_or_else(|| "serveur".into());
+    let cfg = if conf == "rapide" {
+        WorldGenConfig {
+            humidity: HumidityConfig {
+                steps: 32,
+                lateral_samples: 0,
+                ..HumidityConfig::default()
+            },
+            ..WorldGenConfig::default()
+        }
+    } else {
+        WorldGenConfig::default()
     };
     let wg = WorldGen::with_config(WorldSeed(42), cfg);
 
@@ -41,7 +47,7 @@ fn main() {
 
     let img = image::RgbaImage::from_raw(W as u32, H as u32, buf).expect("buffer");
     std::fs::create_dir_all("out").expect("dossier out/");
-    let path = format!("out/client_{}.png", layer.id());
+    let path = format!("out/client_{}_{}_{conf}.png", layer.id(), km_per_screen as u64);
     img.save(&path).expect("écriture du PNG");
     println!("{path} — {km_per_screen:.0} km de large, échelle {scale:.4} px/tuile");
 }
