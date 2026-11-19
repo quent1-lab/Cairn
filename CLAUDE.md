@@ -38,7 +38,7 @@ Deux sessions Claude travaillent en même temps sur Cairn. Chacune se reconnaît
 6. **La Pi** est réservée aux bancs de la session sim.
 7. **Méthode.** La session web suit le noyau : `cadrage` pour une fonctionnalité, `style-visuel` avant tout visible (le style vit dans `docs/domaines/STYLE.md`, à définir avec l'utilisateur), `style-redaction` pour un texte destiné à d'autres, `dossiers` pour ranger (domaine `interface`). Vérifier un rendu sans navigateur : `cargo run --release -p cairn-client --example preview` ou `client_render` (PNG dans `out/`, propre à chaque worktree).
 
-**Où reprendre — web** : plan d'interface validé (`docs/domaines/interface/chantiers/IHM.md` §11, registre `CHANTIERS.md`) ; chaque chantier s'ouvre par une revue d'entrée avec l'utilisateur. STY clos (style dans `docs/domaines/STYLE.md`, maquette https://claude.ai/artifact/NpxznEuzH2apgquUb5iCPN). En cours : **revue d'entrée de SITE**. Réponse sim à la demande de protocole : `~/Cairn/docs/domaines/interface/REPONSE-SIM.md` (ordre P4, P1, P2 validé).
+**Où reprendre — web** : plan IHM §11, registre `docs/domaines/interface/CHANTIERS.md` (revue d'entrée à chaque chantier). Fait (nuit du 18 au 19/11, en autonomie) : STY, SITE, ACC, DOC-1 à DOC-4 (13 modèles, arbre des techniques, humain réel), OBS-1 (vue d'observateur). En attente de l'utilisateur : garder ou couper l'inspection en direct (elle change le monde servi, PROTOCOLE P5) ; revue de JEU (qui joue sur un monde partagé). Ensuite : ISO-0.
 
 ## Règles non négociables (BRIEF §0 et §11)
 

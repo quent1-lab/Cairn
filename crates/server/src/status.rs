@@ -42,6 +42,16 @@ pub fn json_str(out: &mut String, s: &str) {
     out.push('"');
 }
 
+/// Écrit un nombre JSON, ou `null` s'il n'est pas fini : `NaN` n'est pas du
+/// JSON, et une grandeur simulée qui déraille ne doit pas casser la page.
+pub fn json_num(out: &mut String, v: f64, decimals: usize) {
+    if v.is_finite() {
+        let _ = write!(out, "{v:.decimals$}");
+    } else {
+        out.push_str("null");
+    }
+}
+
 /// Ce que le fil de simulation tient pour composer l'état : la courbe de
 /// population et la mesure de cadence. Il en est le seul propriétaire.
 pub struct StatusBuilder {
@@ -100,7 +110,7 @@ impl StatusBuilder {
             o,
             "{{\"seed\":{},\"scene\":\"{}\",\"tick\":{},\"an\":{},\"jour\":{},\"heure\":{},\
              \"depuis_s\":{},\"ticks_s\":{:.1},\"ticks_s_vise\":{},\"population\":{},\
-             \"enfants\":{},\"naissances\":{},\"morts\":{},\"foi\":{:.1}",
+             \"enfants\":{},\"naissances\":{},\"morts\":{}",
             self.seed,
             if self.cold { "froid" } else { "tempere" },
             st.tick,
@@ -114,8 +124,9 @@ impl StatusBuilder {
             st.children,
             st.births,
             st.deaths,
-            st.faith,
         );
+        o.push_str(",\"foi\":");
+        json_num(&mut o, f64::from(st.faith), 1);
         o.push_str(",\"clans\":[");
         for (i, c) in snap.clans.iter().enumerate() {
             if i > 0 {
@@ -179,7 +190,7 @@ impl Benches {
     pub fn poll(&self, host: &str, every: Duration) -> ! {
         loop {
             let out = std::process::Command::new("ssh")
-                .args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host])
+                .args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2", host])
                 .arg("for f in ~/cairn/out/etat/*.json; do [ -f \"$f\" ] && tr -d '\\n' < \"$f\" && echo; done")
                 .output();
             let mut o = String::new();
@@ -206,6 +217,17 @@ impl Benches {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nombre_non_fini_devient_null() {
+        let mut o = String::new();
+        json_num(&mut o, f64::NAN, 2);
+        o.push(',');
+        json_num(&mut o, f64::INFINITY, 2);
+        o.push(',');
+        json_num(&mut o, 0.125, 2);
+        assert_eq!(o, "null,null,0.12");
+    }
 
     #[test]
     fn echappe_guillemets_et_controles() {

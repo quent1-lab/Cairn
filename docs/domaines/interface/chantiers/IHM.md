@@ -228,3 +228,26 @@ proposition de départ, pas un engagement.
 | 12 | **ISO-1…4** | Décor procédural (avec P2), sprites, paliers de zoom, lumière et saisons. | ISO-0, P2 |
 | 13 | **LOUPE** | Suivre un humain à 1:1, marche rejouée (P1), gestes dessinés et marqués. | ISO, P1 |
 | — | **DOC-5** | Bacs à sable : le vrai code d'un modèle branché, curseurs. | DOC-2 |
+
+## 12. Contre-lecture du travail de nuit (contradicteur, 2026-11-19)
+1. **L'inspection change le monde servi** — *accepté, vérifié* (`world.rs:362-397`,
+   `ecology.rs:100-105`, `gathering.rs`). Demandé à la sim (PROTOCOLE P5) ; décision de
+   garder ou couper l'inspection en direct posée à l'utilisateur.
+2. **Chiffres faux ou ambigus dans la doc publique** — *accepté, corrigé* : saisons
+   (±18 °C au pôle, nul à l'équateur), météo (6 % par jour, pas « quelques jours par an »),
+   40 % au centre seulement, feu de 80 m de rayon au plus, cône d'odeur de 90°. Le test ne
+   lit que les constantes déclarées, pas la prose : la proposition de lier chaque nombre de
+   la prose à sa constante est retenue pour plus tard (pas faite).
+3. **File d'inspections non bornée** — *accepté, corrigé* : 8 demandes au plus, 503 au-delà
+   (vérifié : rafale de 30, 8 servies). Pas encore de cache ni de budget par pas.
+4. **JSON invalide sur NaN** — *accepté, corrigé* : `json_num` écrit `null` (test) ;
+   `?id=` illisible → 400 (vérifié).
+5. **Contenu brut de la Pi relayé** — *en partie* : ssh borné (`ServerAliveInterval`) ;
+   la liste blanche des champs reste à faire avant toute mise en ligne publique (le serveur
+   public n'aura pas `CAIRN_BANCS`).
+6. **« 12 km » présenté comme mesuré** — *accepté* : reformulé (observé à 1 km, déduit
+   pour la vitesse). Le rejeu de la marche (LOUPE) rejoue le **calcul** de la sim (voie D,
+   pas inventé), mais seulement après P1.
+7. **Faits contradictoires** — *corrigé* (« aucun point d'état HTTP »). La cadence de
+   8 ticks/s pour 20 reste attribuée par hypothèse (signal transmis à la sim).
+8. **Territoire** — vérifié : `git diff main...web -- crates/sim crates/protocol` est vide.

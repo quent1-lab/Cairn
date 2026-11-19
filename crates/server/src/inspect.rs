@@ -18,10 +18,13 @@ use cairn_sim::Sim;
 use cairn_core::tiles_to_km;
 use tokio::sync::oneshot;
 
-use crate::status::json_str;
+use crate::status::{json_num, json_str};
 
 /// Nombre de motivations rendues (les plus probables).
 const MOTIFS: usize = 8;
+/// Demandes en attente au plus : au-delà, on refuse plutôt que de faire
+/// attendre le monde (chaque inspection se paie sur le fil de simulation).
+const MAX_PENDING: usize = 8;
 
 /// Les demandes en attente : un identifiant (ou aucun : « un adulte au
 /// hasard du monde ») et où répondre.
@@ -31,10 +34,15 @@ pub struct Requests {
 }
 
 impl Requests {
-    pub fn ask(&self, id: Option<u64>) -> oneshot::Receiver<String> {
+    /// Dépose une demande ; `None` si la file est pleine.
+    pub fn ask(&self, id: Option<u64>) -> Option<oneshot::Receiver<String>> {
+        let mut q = self.queue.lock().expect("inspection");
+        if q.len() >= MAX_PENDING {
+            return None;
+        }
         let (tx, rx) = oneshot::channel();
-        self.queue.lock().expect("inspection").push((id, tx));
-        rx
+        q.push((id, tx));
+        Some(rx)
     }
 
     /// Sert toutes les demandes en attente (fil de simulation).
@@ -115,7 +123,11 @@ fn inspect(sim: &mut Sim, wanted: Option<u64>) -> String {
     let next = adults.iter().copied().find(|&a| a > id.0).or(adults.first().copied());
 
     let mut o = String::with_capacity(1024);
-    let _ = write!(o, "{{\"trouve\":true,\"id\":{},\"x\":{:.1},\"y\":{:.1},\"suivant\":", id.0, pos.0, pos.1);
+    let _ = write!(o, "{{\"trouve\":true,\"id\":{},\"x\":", id.0);
+    json_num(&mut o, pos.0, 1);
+    o.push_str(",\"y\":");
+    json_num(&mut o, pos.1, 1);
+    o.push_str(",\"suivant\":");
     match next {
         Some(n) => {
             let _ = write!(o, "{n}");
@@ -134,11 +146,18 @@ fn inspect(sim: &mut Sim, wanted: Option<u64>) -> String {
         Some(t) => json_str(&mut o, &task_label(t.kind)),
         None => o.push_str("null"),
     }
-    let _ = write!(
-        o,
-        ",\"besoins\":{{\"faim\":{:.2},\"soif\":{:.2},\"fatigue\":{:.2},\"froid\":{:.2},\"sante\":{:.2}}}",
-        phys.hunger, phys.thirst, phys.fatigue, phys.cold, phys.health
-    );
+    o.push_str(",\"besoins\":{");
+    for (i, (k, v)) in [("faim", phys.hunger), ("soif", phys.thirst), ("fatigue", phys.fatigue), ("froid", phys.cold), ("sante", phys.health)]
+        .into_iter()
+        .enumerate()
+    {
+        if i > 0 {
+            o.push(',');
+        }
+        let _ = write!(o, "\"{k}\":");
+        json_num(&mut o, f64::from(v), 2);
+    }
+    o.push('}');
     o.push_str(",\"motifs\":[");
     let motifs = sim.inspect_agent(id).unwrap_or_default();
     for (i, m) in motifs.iter().take(MOTIFS).enumerate() {
@@ -148,7 +167,13 @@ fn inspect(sim: &mut Sim, wanted: Option<u64>) -> String {
         let dist = ((m.target.0 as f64 + 0.5 - pos.0).powi(2) + (m.target.1 as f64 + 0.5 - pos.1).powi(2)).sqrt();
         o.push_str("{\"tache\":");
         json_str(&mut o, &task_label(m.kind));
-        let _ = write!(o, ",\"note\":{:.3},\"chance\":{:.3},\"km\":{:.2}}}", m.score, m.probability, tiles_to_km(dist));
+        o.push_str(",\"note\":");
+        json_num(&mut o, f64::from(m.score), 3);
+        o.push_str(",\"chance\":");
+        json_num(&mut o, f64::from(m.probability), 3);
+        o.push_str(",\"km\":");
+        json_num(&mut o, tiles_to_km(dist), 2);
+        o.push('}');
     }
     let _ = write!(o, "],\"motifs_total\":{}}}", motifs.len());
     o

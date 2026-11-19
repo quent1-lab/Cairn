@@ -66,3 +66,15 @@ simulation. Il lui faut donc les entrées exactes de ce qu'il recalcule.
   **131 ms** (relevé du serveur) ; la cadence lue par `/api/status` (8,1) concorde. Hypothèse
   non vérifiée : les ombres à couches de FRD (quatre corps JOS-3 par humain, ~1,1 ms par
   heure de corps). Pour la session sim, qui décidera.
+
+## P5 — inspection en lecture seule (2026-11-19, demande nouvelle)
+- Constat (contradicteur, vérifié dans le code) : `Sim::inspect_agent` passe par
+  `brain::inspect` → `build_candidates` → `World::tile` (`ensure_resident` : horloge,
+  LRU, génération et éviction de chunks ; un chunk sale évincé rattrape sa repousse
+  autrement, `ecology.rs:100-105`) et `World::edible_kcal` (crée ou avance un stock,
+  `gathering.rs`). La doc de `sim.rs` (« sans aucun effet de bord ») est donc fausse.
+- Conséquence : le serveur, qui inspecte à la demande des visiteurs (`/api/humain`),
+  sert un monde qui n'est plus celui d'un banc de même graine. Le client local aussi.
+- Demande : un chemin d'inspection en lecture seule (`peek` des tuiles sans toucher au
+  LRU, `edible_kcal_peek` qui existe déjà), et un test rouge d'abord : mêmes pas avec et
+  sans inspections, même empreinte de l'état.

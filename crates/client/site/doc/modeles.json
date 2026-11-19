@@ -163,7 +163,7 @@
     {
       "id": "climat",
       "nom": "Climat et météo",
-      "resume": "Un tick vaut une heure. La température du moment ajoute à la moyenne de la tuile la saison et le cycle du jour, plus ample en air sec. La hauteur du soleil donne la lumière, donc ce qu'un humain voit et le temps qu'il lui reste avant la nuit. Quelques jours par an, une averse ou une sécheresse naît près des humains et change la pousse ; des feux prennent sur la végétation sèche. Le vent du jour tourne autour du vent dominant. Une anomalie de température d'un jour à l'autre est écrite mais éteinte pour l'instant.",
+      "resume": "Un tick vaut une heure. La température du moment ajoute à la moyenne de la tuile la saison et le cycle du jour, plus ample en air sec. La hauteur du soleil donne la lumière, donc ce qu'un humain voit et le temps qu'il lui reste avant la nuit. Certains jours, une averse ou une sécheresse naît près des humains et change la pousse ; des feux prennent sur la végétation sèche. Le vent du jour tourne autour du vent dominant. Une anomalie de température d'un jour à l'autre est écrite mais éteinte pour l'instant.",
       "cadence": "chaque heure, et chaque jour pour la météo et les feux",
       "etat": "branche",
       "fichiers": [
@@ -209,7 +209,7 @@
             "nom": "Saisons et journées",
             "x": 420,
             "y": 110,
-            "resume": "La température du moment ajoute à la moyenne du lieu la saison (18 °C d'écart, hémisphères opposés) et le cycle du jour, plus ample en air sec.",
+            "resume": "La température du moment ajoute à la moyenne du lieu la saison, dont l'écart grandit avec la latitude (nul à l'équateur, ±18 °C au pôle, hémisphères opposés) et le cycle du jour, plus ample en air sec.",
             "fonctions": [
               "climate::instant"
             ]
@@ -238,7 +238,7 @@
             "nom": "Averses et sécheresses",
             "x": 420,
             "y": 330,
-            "resume": "Quelques jours par an (6 %), une averse ou une sécheresse naît près des humains pour cinq jours ; elle change de 40 % ce que la végétation peut porter.",
+            "resume": "Chaque jour, une chance sur seize qu'une averse ou une sécheresse naisse près des humains, pour cinq jours ; en son centre, elle change jusqu'à 40 % ce que la végétation peut porter, moins vers ses bords.",
             "fonctions": [
               "weather::daily"
             ]
@@ -256,7 +256,7 @@
             "nom": "Les feux",
             "x": 980,
             "y": 330,
-            "resume": "Un jour sur dix, un feu peut prendre près des humains sur une végétation dense, sèche et assez chaude. Il brûle un disque de 80 m au plus pendant quatre jours, et ceux qui le voient ont vu le feu.",
+            "resume": "Un jour sur dix, un feu peut prendre près des humains sur une végétation dense, sèche et assez chaude. Il s'étend pendant quatre jours, jusqu'à 80 m de rayon au plus, et ceux qui le voient ont vu le feu.",
             "fonctions": [
               "fire::daily"
             ]
@@ -333,7 +333,7 @@
           {
             "de": "meteo",
             "vers": "@vegetation",
-            "quoi": "±40 % de capacité"
+            "quoi": "jusqu'à ±40 % de capacité"
           },
           {
             "de": "vent",
@@ -548,7 +548,7 @@
             "nom": "Fuir",
             "x": 420,
             "y": 330,
-            "resume": "Une menace, humain ou loup, se sent au vent dans un cône étroit (de 0,4 à 1 km selon l'espèce) ou se voit (200 m en forêt, plus loin à découvert). Le troupeau fuit, et le centre de son domaine glisse un peu vers où la fuite l'a mené : un harcèlement répété l'éloigne des camps.",
+            "resume": "Une menace, humain ou loup, se sent si elle est au vent, dans un cône de 90° (de 0,4 à 1 km selon l'espèce) ou se voit (200 m en forêt, plus loin à découvert). Le troupeau fuit, et le centre de son domaine glisse un peu vers où la fuite l'a mené : un harcèlement répété l'éloigne des camps.",
             "fonctions": []
           },
           {

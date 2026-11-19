@@ -50,13 +50,16 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   pincer pour zoomer), clic → humain le plus proche à 16 px, entouré ; exports
   `choisir_humain`, `suivre_humain`, `rattraper`, `centrer`. Lien direct
   `#humain-<id>`. Jetons du style dans `site/jetons.css`, lus par le site et la vue.
-  Mesuré : à la cadence du serveur (≈ 8 ticks/s, 4 km de marche par tick), un humain
-  suivi fait ≈ 30 km par seconde réelle ; sous 12 km de large il sort de la fenêtre
-  reçue entre deux instantanés (0 visible) — le suivi élargit donc la vue à 12 km.
-  C'est la mesure du problème du zoom 1:1 (IHM §4).
+  Observé (une seule run, seed 42) : suivi à 1 km de large, l'humain choisi n'est dans
+  aucun instantané (« 0 visible ») ; à 12 km, il reste dans la fenêtre. Déduit, non
+  mesuré : à ≈ 8 ticks/s et jusqu'à 4 km de marche par tick, un humain qui marche fait
+  jusqu'à ≈ 30 km par seconde réelle (le pire cas ; la distribution réelle des
+  déplacements par tick reste à mesurer). Le suivi élargit donc la vue à 12 km : c'est
+  renoncer à l'échelle humaine en direct, ce qui confirme IHM §4 (le 1:1 est au mode
+  local ralenti ou au rejeu).
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
-  fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
-  d'état HTTP, aucune persistance.
+  fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du site ; points d'état
+  HTTP ajoutés par la session web (voir plus bas) ; aucune persistance.
 - `crates/protocol` : `Hello`, `WorldSnapshot` (agents : position, sexe, âge, activité,
   clan ; faune **par groupe** ; structures ; météo ; clans ; statut global).
 
@@ -136,3 +139,10 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   Observation (non jugée, à transmettre) : au début du monde, les notes des tâches sont
   petites devant τ = 0,12 (dormir 0,11, boire 0,025…), et le tirage est presque égal entre
   elles ; le choix ne devient net que quand un besoin presse.
+- 2026-11-19 (contre-lecture du contradicteur, IHM.md §12) : **`Sim::inspect_agent` n'est
+  pas sans effet** — il lit les tuiles par `World::tile` (LRU, génération et éviction de
+  chunks, donc repousse rattrapée autrement) et `edible_kcal` (crée ou avance un stock de
+  cueillette). Une inspection demandée par un visiteur peut donc changer l'histoire du monde
+  servi au bit près. **Décision à l'utilisateur** : garder l'inspection en direct
+  (monde servi non reproductible tant qu'on l'utilise) ou la couper, en attendant le
+  chemin en lecture seule demandé à la sim (PROTOCOLE P5).
