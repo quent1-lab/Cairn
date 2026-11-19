@@ -33,3 +33,19 @@ Rien d'autre (pas encore de décor riche, de sprites animés ni de lumière : IS
    le croquis) ?
 2. Machine de référence : quel PC, quel téléphone ?
 3. Seuil de bascule dessus / isométrique : proposition, vue de moins de 2 km de large.
+
+### Décisions de l'utilisateur (2026-11-19)
+- Bascule vers l'isométrique sous 2 km de large : **validée**.
+- Relief : **tester vrai et exagéré** pour juger ce qui rend réaliste.
+- Machine cible : « la moyenne des PC ». Traduction proposée : le BRIEF §8.6 vise « un GPU
+  intégré de 2012 » ; on prend un portable à GPU intégré, écran 1920×1080, Chrome ou
+  Firefox récent. À confirmer.
+
+### Premiers résultats (RESULTATS.md)
+- `iso.rs` (module pur, deux tests : cuisson identique, aucun trou) ; aperçus natifs.
+- **Le relief ne se voit pas** : 2,6 m sur 360 m là où vit le peuple, 49 m sur 2 km au
+  plus vallonné à 40 km. À ×1, ×4 et même ×10, la vue est un aplat. Ce n'est pas un
+  défaut du rendu : le worldgen n'a pas de relief à l'échelle de la centaine de mètres.
+- Cuisson : 2 à 4,7 ms par bloc en natif, 0,4 à 1 s pour un écran : cuisson progressive
+  nécessaire.
+- Question ouverte à l'utilisateur : d'où viendra le relief visible (voir la réponse).

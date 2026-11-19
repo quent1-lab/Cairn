@@ -98,7 +98,7 @@ fn geology_color(s: &Sample) -> [u8; 3] {
     }
 }
 
-fn biome_color(biome: Biome) -> [u8; 3] {
+pub(crate) fn biome_color(biome: Biome) -> [u8; 3] {
     match biome {
         Biome::Ocean => [24, 48, 96],
         Biome::Coast => [56, 108, 160],

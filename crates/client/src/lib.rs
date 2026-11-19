@@ -17,6 +17,7 @@
 #![allow(clippy::missing_const_for_thread_local)]
 
 mod live;
+pub mod iso;
 pub mod palette;
 pub mod render;
 
