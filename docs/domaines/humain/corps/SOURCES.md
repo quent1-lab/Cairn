@@ -450,3 +450,13 @@ de seconde main (articles bloqués) :
 - Castellani 1999 (J Appl Physiol 87:247), Rissanen & Rintamäki 1998 (Eur J Appl Physiol 78:560, 8 h à −10 °C, marche),
   Oksa et al. 1997 (Eur J Appl Physiol 75:484, 60 min assis à 10 °C en short puis marche) : valeurs non extraites, à ouvrir.
 - Nielsen 1938 : élévation centrale à l'exercice indépendante de l'air, proportionnelle au métabolisme (3 sujets).
+
+## Test au froid nu et exercice nu dans l'air froid (sourceur, 2026-11-19, pour la validation FRD-v ; tout bloqué ou de seconde main)
+- Young AJ et al. 1986 (J Appl Physiol 60:1542, doi 10.1152/jappl.1986.60.5.1542) : 7 hommes, 90 min à 5 °C au repos
+  après 30 min à 24 °C ; valeurs non obtenues. Synthèse NAP (Young, Sawka & Pandolf, nap.edu/read/5197/chapter/12) :
+  au repos à 5 °C (vent 1 m/s), VO2 600-700 mL/min (~15 % du VO2max) ; frisson : métabolisme ×2 à ×5 selon l'intensité.
+- Tikuisis, Bell & Jacobs 1991 (J Appl Physiol 70:1996) : 13 hommes couchés en short, 10 °C, 2 h ; le frisson à baisse de
+  peau donnée est atténué selon la racine du % de graisse ; chiffres non vus.
+- Exercice dans l'air froid, sans chiffres : marche 60 min à 4 °C en short et T-shirt (8 hommes) ; vélo 30 min à ~6 °C
+  en short (8 hommes) ; Weller et al. 1997 (habillés, +5 °C humide et venteux, 6 h).
+- **Manque** : les textes complets (Young 1986 ; un essai d'exercice nu ou en short dans l'air froid avec la rectale).

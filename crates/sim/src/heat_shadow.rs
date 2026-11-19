@@ -461,5 +461,34 @@ mod tests {
             }
         }
     }
+
+    /// Diagnostic : pourquoi assis refroidit tant plus que couché ? Un facteur à la fois,
+    /// 2 h à +5 °C depuis la neutralité, 70 kg, plafond 1,5.
+    #[test]
+    #[ignore = "diagnostic"]
+    fn couche_contre_assis_un_facteur() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        let lived = adult(5.0, 0.1);
+        let lie = exposure(&lived, Activity::Sleeping, false);
+        let sit = exposure(&lived, Activity::Idle, false);
+        let mut variants: Vec<(&str, Exposure)> = vec![("couché", lie), ("assis", sit)];
+        variants.push(("assis, métabolisme du couché", Exposure { activity_w_m2: lie.activity_w_m2, ..sit }));
+        variants.push(("couché, métabolisme de l'assis", Exposure { activity_w_m2: sit.activity_w_m2, ..lie }));
+        variants.push(("couché sans contact", Exposure { around: Surroundings { contact: 0.0, ..lie.around }, ..lie }));
+        variants.push(("assis, ciel du couché", Exposure { around: Surroundings { sky_view: 0.6, ..sit.around }, ..sit }));
+        for (label, e) in variants {
+            let mut b = Layers::neutral(frame, basal);
+            let mut last = None;
+            for _ in 0..2 {
+                last = Some(b.hour(&e, frame, basal, 1.5));
+            }
+            let hb = last.expect("deux heures");
+            println!(
+                "{label:<32} rectale {:.2} tête {:.2} peau {:.1} · frisson {:.0} W/m² · sèche {:.0} · sol {:.0} · prod {:.0} W · net {:.0} W · act {:.0} W/m²",
+                b.rectal(), b.core(0), b.mean_skin(), hb.shiver_w_m2, hb.dry_loss_w_m2, hb.contact_loss_w_m2, hb.production_w, hb.net_w, e.activity_w_m2
+            );
+        }
+    }
 }
 

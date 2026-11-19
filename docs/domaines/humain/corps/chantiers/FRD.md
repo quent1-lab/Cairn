@@ -1322,3 +1322,18 @@ Emploi du temps (froid sans ombres, hiver, 4 seeds), `main` → `som` :
 8 h de sommeil) tourne en 24 h à **n'importe quelle phase**, et la phase qui s'installe met l'éveil en pleine nuit
 d'hiver, où rien ne nourrit. **SOM-0 ne va pas seul sur `main`** (décision de nuit) : la branche `som` attend le
 rythme circadien (SOM-a), et l'ensemble sera mesuré avant l'avance rapide.
+
+## FRD-v — le modèle à couches nu dans l'air froid : validation (2026-11-19, décision de l'utilisateur)
+Né de SOM-1 (`SOM.md`, « tête contre bassin ») : dans le modèle, s'asseoir ou marcher nu dans l'air froid refroidit le
+noyau bien plus que rester couché (à +5 °C, 8 h : couché 37,1 °C, assis 34,6, marche 32,9), contre Nielsen 1938.
+**Diagnostic, un facteur à la fois** (`heat_shadow::tests::couche_contre_assis_un_facteur`, 2 h à +5 °C depuis la
+neutralité, 70 kg, plafond 1,5) : la différence couché/assis vient **toute** du métabolisme d'activité (assis 1,4 × BMR,
+couché 1,0) ; ni le contact au sol, ni la part de ciel n'y font rien. **Paradoxe** : l'assis produit plus (288 contre
+222 W), son bilan net est meilleur (−34 contre −59 W), et son noyau est **plus froid** (36,80 contre 37,20 °C). Le
+surcroît d'activité est déposé dans le noyau des membres (`WORK_F` : 60 % aux jambes) avec un débit de sang de
+1 L/h par 1,163 W (`bf_core += extra / 1,163`, membres sans couche de muscle ni de graisse) : la chaleur va aux membres et
+s'y perd par la peau, le tronc se refroidit. C'est la forme de JOS-3 (et du 65MN dont il dérive), pas une erreur de recopie
+présumée ; JOS-3 a été validé habillé.
+**Validation bloquée** : le sourceur n'a trouvé aucun chiffre lisible (articles bloqués) ni pour le test au froid nu au
+repos (Young 1986, 5 °C) ni pour l'exercice nu dans l'air froid (`../SOURCES.md`). Sans référence, le diagnostic ne
+peut dire si le paradoxe est un défaut ou une réalité (l'exercice supprime l'isolation des muscles : vrai dans l'eau).
