@@ -101,6 +101,32 @@ fn main() {
         }
         y = y2 + row_h * 0.12;
     }
+    // Gros plan des poses à 64 px de tuile (×4), dont une mère qui porte.
+    {
+        let (pw, ph) = (520usize, 70usize);
+        let mut ps = Sheet { w: pw, h: ph, px: vec![[96, 124, 70]; pw * ph] };
+        let mut x = 14.0;
+        let mut mum = looks[1].1;
+        mum.carrying = true;
+        for (l, p) in [(&looks[0].1, Pose::Eat), (&looks[0].1, Pose::Drink), (&looks[0].1, Pose::Farm), (&mum, Pose::Idle), (&mum, Pose::Walk), (&looks[0].1, Pose::Shelter), (&looks[0].1, Pose::Sleep)] {
+            for f in 0..p.frames().min(2) {
+                let s = human(l, p, f, fr, 64.0);
+                ps.blit(&s, x + s.ax, 62.0);
+                x += s.w as f64 + 6.0;
+            }
+        }
+        let z = 4;
+        let mut img = image::RgbImage::new((pw * z) as u32, (ph * z) as u32);
+        for (i, p) in ps.px.iter().enumerate() {
+            for dy in 0..z {
+                for dx in 0..z {
+                    img.put_pixel(((i % pw) * z + dx) as u32, ((i / pw) * z + dy) as u32, image::Rgb(*p));
+                }
+            }
+        }
+        std::fs::create_dir_all("out").ok();
+        img.save("out/iso2_poses.png").expect("png");
+    }
     let mut img = image::RgbImage::new((w * zoom) as u32, (h * zoom) as u32);
     for (i, p) in sh.px.iter().enumerate() {
         let (x, y) = (i % w, i / w);

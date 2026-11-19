@@ -16,7 +16,7 @@ use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
 use cairn_sim::fauna::{HerdState, Pack, Species};
-use cairn_sim::{Behavior, ClanMembership};
+use cairn_sim::{Behavior, ClanMembership, Kinship};
 
 use crate::decor::{Decor, DecorKind, Sprite, sprite};
 use crate::figures::{BeastPose, FIGURE_MIN_TW, Facing, HERD_DRAWN_MAX, Look, Pose, beast, beast_offset, human};
@@ -494,6 +494,19 @@ impl App {
             }
         }
         let tick = self.sim.time.tick;
+        // Un nourrisson (moins d'un an) est porté par sa mère : on ne le
+        // dessine pas, elle le porte (décision de l'utilisateur, ISO-2).
+        let alive: BTreeSet<u64> = self.sim.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).collect();
+        let infants: BTreeMap<u64, u64> = self
+            .sim
+            .agents
+            .query::<(&AgentId, &Demographics, &Kinship)>()
+            .iter()
+            .filter(|(_, (_, d, _))| d.age_years(tick) < 1.0)
+            .filter_map(|(_, (id, _, k))| k.mother.map(|m| (id.0, m.0)))
+            .filter(|(_, m)| alive.contains(m))
+            .collect();
+        let mothers: BTreeSet<u64> = infants.values().copied().collect();
         for (_, (id, pos, demo, beh, clan)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics, &Behavior, Option<&ClanMembership>)>().iter() {
             let prev = self.prev_pos.get(&id.0).copied().unwrap_or((pos.x, pos.y));
             let (x, y) = place(Some(&prev), pos.x, pos.y);
@@ -503,7 +516,12 @@ impl App {
                 view.facing.insert(id.0, Facing::of_motion(mx, my));
             }
             let facing = view.facing.get(&id.0).copied().unwrap_or(Facing { right: true, front: true });
-            let look = Look::new(demo.sex == cairn_sim::Sex::Female, demo.age_years(tick), id.0, clan.and_then(|c| c.0).map(|c| clan_rgb(c.0)));
+            let age = demo.age_years(tick);
+            if infants.contains_key(&id.0) {
+                continue;
+            }
+            let mut look = Look::new(demo.sex == cairn_sim::Sex::Female, age, id.0, clan.and_then(|c| c.0).map(|c| clan_rgb(c.0)));
+            look.carrying = mothers.contains(&id.0);
             let pose = Pose::of(beh.activity, moving);
             let frame = anim_frame(now, id.0, pose.frames(), if pose == Pose::Run { 90.0 } else { 150.0 });
             items.push((x + y, Item::Human { x, y, look, pose, frame, facing }));

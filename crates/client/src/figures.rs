@@ -97,6 +97,8 @@ pub struct Look {
     pub hair: u8,
     /// Couleur du clan (peinture corporelle), s'il en a un.
     pub clan: Option<[u8; 3]>,
+    /// Porte un nourrisson (de moins d'un an), qui n'est pas dessiné à part.
+    pub carrying: bool,
 }
 
 /// Taille adulte, en mètres : ordre de grandeur des chasseurs-cueilleurs
@@ -132,6 +134,7 @@ impl Look {
             elder: age_years >= ELDER_YEARS,
             hair: ((id.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) % 3) as u8,
             clan,
+            carrying: false,
         }
     }
     pub fn height_m(&self) -> f64 {
@@ -302,11 +305,14 @@ fn angles(pose: Pose, frame: u8) -> Angles {
             2 => a(16.0, (-30.0, -50.0), (40.0, -20.0), (40.0, 80.0), (-30.0, 80.0)),
             _ => a(16.0, (25.0, -95.0), (10.0, -10.0), (5.0, 80.0), (5.0, 80.0)),
         },
-        Pose::Eat => a(62.0, (12.0, -8.0), (-6.0, -4.0), (70.0, 10.0), (45.0, 30.0)),
-        Pose::Drink => a(55.0, (85.0, -175.0), (70.0, -160.0), (40.0, 0.0), (30.0, 5.0)),
+        // Cueillir ou manger : accroupi, une main au sol, l'autre à la bouche.
+        Pose::Eat => a(25.0, (100.0, -160.0), (85.0, -150.0), (20.0, 0.0), (40.0, 120.0)),
+        // Boire : à genoux, penché, les mains en coupe vers l'eau.
+        Pose::Drink => a(60.0, (20.0, -100.0), (10.0, -95.0), (15.0, 5.0), (10.0, 10.0)),
+        // Cultiver : penché, les mains au sol, puis on se redresse un peu.
         Pose::Farm => match f {
-            0 => a(45.0, (20.0, -10.0), (-18.0, 0.0), (55.0, 0.0), (40.0, 5.0)),
-            _ => a(30.0, (20.0, -10.0), (-18.0, 0.0), (100.0, 20.0), (90.0, 25.0)),
+            0 => a(70.0, (18.0, -6.0), (-14.0, 0.0), (10.0, 0.0), (-5.0, 5.0)),
+            _ => a(50.0, (18.0, -6.0), (-14.0, 0.0), (30.0, 10.0), (20.0, 15.0)),
         },
         Pose::Shelter => a(18.0, (95.0, -150.0), (85.0, -145.0), (55.0, 70.0), (45.0, 75.0)),
         Pose::Sleep => a(0.0, (8.0, -12.0), (-2.0, -6.0), (10.0, 20.0), (-8.0, 10.0)),
@@ -451,6 +457,14 @@ pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Spr
         }
         Some(if u > 0.5 { SKIN[0] } else { SKIN[1] })
     });
+    // Le nourrisson porté sur le dos, la tête dépassant de l'épaule (couché :
+    // contre la mère).
+    if look.carrying {
+        let at = (shoulder.0 - rs * 1.15, shoulder.1 - torso * 0.2);
+        r.ellipse(sh(at), 0.10 * k, 0.15 * k, |u, _| Some(if u < -0.3 { SKIN[2] } else { SKIN[1] }));
+        let hd = (at.0 + 0.02 * k, at.1 + 0.19 * k);
+        r.ellipse(sh(hd), 0.065 * k, 0.065 * k, |u, v| Some(if v > 0.1 || u < -0.2 { HAIR[0] } else { SKIN[0] }));
+    }
     if long_hair && !lying {
         let nape = limb(head, 180.0 - lean + 180.0 + 35.0, hr * 0.9);
         r.capsule(sh(nape), sh(limb(nape, -lean * 0.5, hr * 1.1)), hr * 0.35, hair);
