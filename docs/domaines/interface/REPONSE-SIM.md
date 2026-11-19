@@ -44,3 +44,28 @@ humain), qui touche `sim` en profondeur : chaque demande ci-dessous s'insère en
 ## Ordre proposé à l'utilisateur
 P4 tout de suite (scripts seulement) ; P1 et la variante d'inspection au prochain jalon de FRD (un refactor pur, un
 test de déterminisme) ; P2 ensuite (une mesure de coût au serveur).
+
+# Réponse de la session sim aux demandes P4b, P5, P6, P7 et au signal de coût (2026-11-19, après-midi)
+Lu sur `web` `e1d0d5f` (`PROTOCOLE.md`). **L'ordre dans la file sim reste à l'utilisateur** ; la session sim est sur FRD
+(valider le modèle à couches nu dans l'air froid, décision de l'utilisateur du 2026-11-19), puis SOM.
+
+## Signal de coût (131 ms par pas) : l'hypothèse « ombres à couches » est fausse, par lecture du code
+Les ombres à couches de FRD ne vivent que dans le banc `froid` (`crates/sim/examples/froid.rs`). Depuis `16bc391`, `Sim`
+porte une ombre thermique (`heat_shadow`) **désactivée par défaut** (`None`) : le serveur ne la calcule pas. Pour savoir
+où passent les 131 ms : la feature `profile` de `cairn-sim` chronomètre chaque grande phase du pas (`Sim::end`) ; à
+lancer côté serveur, la session sim lira le relevé.
+
+## P4b — champ `avancement` : accepté
+Il faut que chaque banc écrive son propre jour atteint ; fait banc par banc, au fil des chantiers (d'abord `longue` et
+`acceptation`, les plus longs). Pas de date.
+
+## P5 — inspection en lecture seule : accepté, c'est un bug de la simulation
+La lecture est juste : `inspect_agent` touche au LRU et aux stocks, la doc de `sim.rs` ment, et un serveur inspecté ne
+rejoue plus un banc de même graine (règle 4). Plan : test rouge d'abord (mêmes pas avec et sans inspections, même
+empreinte), puis un chemin `peek` sans effet de bord. Petit ; proposé à l'utilisateur **juste après le jalon FRD en cours**.
+
+## P6 et P7 — relief fin, lisières, trouées et ruisseaux dans le monde : reçus, chantiers de la session sim
+Ils changent le monde simulé (nourriture, eau, marche, températures) : chaque banc de référence serait à remesurer, et
+les chantiers en cours (FRD, SOM) mesurent dans le monde actuel. Ils entrent au registre (`docs/CODE.md` §5.1) comme un
+chantier de worldgen par la porte B (phénomène réel et sourcé : vos chiffres de chenaux et de trouées en sont l'entrée),
+**après FRD et SOM**, sauf décision contraire de l'utilisateur. D'ici là, le décor de la vue garde son bruit.
