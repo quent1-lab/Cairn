@@ -6,6 +6,7 @@
 
 use std::time::Instant;
 
+use cairn_client::decor::{Decor, sprite};
 use cairn_client::iso::{Iso, bake_block};
 use cairn_core::WorldSeed;
 use cairn_worldgen::WorldGen;
@@ -44,6 +45,7 @@ fn main() {
         p.copy_from_slice(&[18, 21, 28, 255]);
     }
     let (mut cuits, mut ms, mut octets) = (0usize, 0.0f64, 0usize);
+    let mut decor: Vec<Decor> = Vec::new();
     // Peintre : blocs du fond d'abord.
     let mut blocs: Vec<(i64, i64)> = (bx0..=bx1).flat_map(|bx| (by0..=by1).map(move |by| (bx, by))).collect();
     blocs.sort_by_key(|&(bx, by)| (bx + by, bx));
@@ -62,6 +64,7 @@ fn main() {
         ms += t.elapsed().as_secs_f64() * 1e3;
         cuits += 1;
         octets += blk.rgba.len();
+        decor.extend(blk.decor.iter().copied());
         let (dx, dy) = ((blk.ox - left).round() as i64, (blk.oy - top).round() as i64);
         for yy in 0..blk.h {
             let ty = dy + yy as i64;
@@ -82,14 +85,37 @@ fn main() {
             }
         }
     }
+    // Le décor, trié par profondeur (x + y), posé sur le sol.
+    decor.sort_by(|a, b| (a.x + a.y).total_cmp(&(b.x + b.y)));
+    let mut sprites = std::collections::BTreeMap::new();
+    for d in &decor {
+        let sp = sprites.entry((d.kind, d.variant)).or_insert_with(|| sprite(d.kind, d.variant, iso.tw));
+        let (gx2, gy2) = iso.project(d.x, d.y, iso.z(d.elevation));
+        let (dx, dy) = ((gx2 - left - sp.ax).round() as i64, (gy2 - top - sp.ay).round() as i64);
+        for yy in 0..sp.h {
+            for xx in 0..sp.w {
+                let s4 = (yy * sp.w + xx) * 4;
+                if sp.rgba[s4 + 3] == 0 {
+                    continue;
+                }
+                let (tx, ty) = (dx + xx as i64, dy + yy as i64);
+                if tx < 0 || ty < 0 || tx >= w as i64 || ty >= h as i64 {
+                    continue;
+                }
+                let d4 = (ty as usize * w + tx as usize) * 4;
+                img[d4..d4 + 4].copy_from_slice(&sp.rgba[s4..s4 + 4]);
+            }
+        }
+    }
     std::fs::create_dir_all("out").ok();
     let path = format!("out/iso_{seed}_{}_x{}.png", iso.tw, iso.exag);
     image::save_buffer(&path, &img, w as u32, h as u32, image::ColorType::Rgba8).expect("png");
     println!(
-        "{path} · tuile {} px, blocs de {} tuiles · {cuits} blocs cuits en {ms:.0} ms ({:.2} ms/bloc) · {:.1} Mo de blocs",
+        "{path} · tuile {} px, blocs de {} tuiles · {cuits} blocs cuits en {ms:.0} ms ({:.2} ms/bloc) · {:.1} Mo de blocs · {} éléments de décor",
         iso.tw,
         n,
         ms / cuits.max(1) as f64,
-        octets as f64 / 1e6
+        octets as f64 / 1e6,
+        decor.len()
     );
 }

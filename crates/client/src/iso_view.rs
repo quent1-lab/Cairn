@@ -15,6 +15,7 @@ use cairn_sim::fauna::{FaunaId, Herd};
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
+use crate::decor::{Decor, DecorKind, sprite};
 use crate::iso::{Iso, bake_block};
 use crate::{App, document, set_html, set_text};
 
@@ -27,6 +28,7 @@ const CACHE_MAX_MB: f64 = 160.0;
 
 struct Cached {
     canvas: HtmlCanvasElement,
+    decor: Vec<Decor>,
     ox: f64,
     oy: f64,
     bytes: usize,
@@ -37,8 +39,27 @@ struct Cached {
 /// l'exagération (×1 ou ×4).
 type Key = (i64, i64, u32, u32);
 
+/// Un sprite prêt à dessiner : son canevas et son pied.
+struct SpriteCanvas {
+    canvas: HtmlCanvasElement,
+    ax: f64,
+    ay: f64,
+}
+
+/// Ce qu'on dessine par-dessus le sol, trié par profondeur.
+enum Item<'a> {
+    Decor(&'a Decor),
+    Beast { x: f64, y: f64, color: &'static str },
+    Human { x: f64, y: f64, adult: bool },
+}
+
+/// En deçà de cette taille de tuile, le décor n'est pas dessiné (trop petit
+/// pour se lire, et trop nombreux).
+const DECOR_MIN_TW: f64 = 8.0;
+
 pub struct IsoView {
     pub exag: f64,
+    sprites: BTreeMap<(DecorKind, u8, u32), SpriteCanvas>,
     cache: BTreeMap<Key, Cached>,
     queued: BTreeSet<Key>,
     queue: VecDeque<Key>,
@@ -62,6 +83,7 @@ impl IsoView {
     pub fn new(bench: bool) -> Self {
         Self {
             exag: 1.0,
+            sprites: BTreeMap::new(),
             cache: BTreeMap::new(),
             queued: BTreeSet::new(),
             queue: VecDeque::new(),
@@ -228,11 +250,12 @@ impl App {
             if view.bake_ms.len() > 200 {
                 view.bake_ms.pop_front();
             }
-            view.cache.insert(key, Cached { canvas, ox: blk.ox, oy: blk.oy, bytes: blk.rgba.len(), used: frame });
+            view.cache.insert(key, Cached { canvas, decor: blk.decor, ox: blk.ox, oy: blk.oy, bytes: blk.rgba.len(), used: frame });
         }
         view.evict();
 
-        // Les entités, posées sur le sol de leur tuile. Faune : quelques bêtes
+        // Par-dessus le sol : décor, bêtes et humains, triés par profondeur
+        // (x + y) et posés sur le sol de leur tuile. Faune : quelques bêtes
         // dessinées autour du centre du troupeau (l'entité simulée reste le
         // troupeau : c'est du dessin).
         let a = self.render_alpha;
@@ -242,33 +265,69 @@ impl App {
         };
         let ground = |x: f64, y: f64| iso.z(wg.elevation(x.floor() as i64, y.floor() as i64));
         let unit = tw * k; // pixels d'une tuile de large à l'écran
+        let mut items: Vec<(f64, Item)> = Vec::new();
+        if tw >= DECOR_MIN_TW {
+            for key in &keys {
+                if let Some(c) = view.cache.get(key) {
+                    items.extend(c.decor.iter().map(|d| (d.x + d.y, Item::Decor(d))));
+                }
+            }
+        }
         for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
             let (x, y) = place(self.prev_fauna.get(&id.0), pos.x, pos.y);
             let beasts = (herd.population.ceil() as u64).clamp(1, 6);
-            ctx.set_fill_style_str(crate::species_color(herd.species));
             for b in 0..beasts {
                 let hsh = id.0.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(b.wrapping_mul(0xC2B2_AE3D_27D4_EB4F));
                 let (dx, dy) = (((hsh >> 8) & 0xFF) as f64 / 255.0 * 6.0 - 3.0, ((hsh >> 16) & 0xFF) as f64 / 255.0 * 6.0 - 3.0);
-                let (bx, by) = (x + dx, y + dy);
-                let (sx, sy) = to_screen_pt(iso.project(bx, by, ground(bx, by)), gx, gy, k, w, h);
-                let (bw, bh) = ((unit * 0.5).max(2.0), (unit * 0.3).max(1.0));
-                ctx.fill_rect(sx - bw / 2.0, sy - bh, bw, bh);
+                items.push((x + dx + y + dy, Item::Beast { x: x + dx, y: y + dy, color: crate::species_color(herd.species) }));
             }
         }
         let tick = self.sim.time.tick;
         for (_, (id, pos, demo)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics)>().iter() {
             let (x, y) = place(self.prev_pos.get(&id.0), pos.x, pos.y);
-            let (sx, sy) = to_screen_pt(iso.project(x, y, ground(x, y)), gx, gy, k, w, h);
-            if sx < -20.0 || sx > w + 20.0 || sy < -40.0 || sy > h + 20.0 {
-                continue;
+            items.push((x + y, Item::Human { x, y, adult: demo.is_adult(tick) }));
+        }
+        items.sort_by(|p, q| p.0.total_cmp(&q.0));
+        let lvl_now = tw.log2() as u32;
+        for (_, item) in &items {
+            match item {
+                Item::Decor(d) => {
+                    let (sx, sy) = to_screen_pt(iso.project(d.x, d.y, iso.z(d.elevation)), gx, gy, k, w, h);
+                    if sx < -200.0 || sx > w + 200.0 || sy < -20.0 || sy > h + 400.0 {
+                        continue;
+                    }
+                    let sp = view.sprites.entry((d.kind, d.variant, lvl_now)).or_insert_with(|| make_sprite(d.kind, d.variant, tw));
+                    let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
+                        &sp.canvas,
+                        (sx - sp.ax * k).round(),
+                        (sy - sp.ay * k).round(),
+                        (sp.canvas.width() as f64 * k).round(),
+                        (sp.canvas.height() as f64 * k).round(),
+                    );
+                }
+                Item::Beast { x, y, color } => {
+                    let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
+                    if sx < -20.0 || sx > w + 20.0 || sy < -20.0 || sy > h + 20.0 {
+                        continue;
+                    }
+                    let (bw, bh) = ((unit * 0.5).max(2.0), (unit * 0.3).max(1.0));
+                    ctx.set_fill_style_str(color);
+                    ctx.fill_rect(sx - bw / 2.0, sy - bh, bw, bh);
+                }
+                Item::Human { x, y, adult } => {
+                    let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
+                    if sx < -20.0 || sx > w + 20.0 || sy < -40.0 || sy > h + 20.0 {
+                        continue;
+                    }
+                    // Un humain de 1,7 m : à l'échelle de la tuile de 2 m.
+                    let tall = if *adult { 0.43 } else { 0.28 };
+                    let (pw, ph) = ((unit * 0.14).max(1.0), (unit * tall).max(3.0));
+                    ctx.set_fill_style_str("#e0b48c");
+                    ctx.fill_rect(sx - pw / 2.0, sy - ph, pw, (ph * 0.25).max(1.0));
+                    ctx.set_fill_style_str("#b5562f");
+                    ctx.fill_rect(sx - pw / 2.0, sy - ph * 0.75, pw, ph * 0.75);
+                }
             }
-            // Un humain de 1,7 m : à l'échelle de la tuile de 2 m.
-            let tall = if demo.is_adult(tick) { 0.43 } else { 0.28 };
-            let (pw, ph) = ((unit * 0.14).max(1.0), (unit * tall).max(3.0));
-            ctx.set_fill_style_str("#e0b48c");
-            ctx.fill_rect(sx - pw / 2.0, sy - ph, pw, (ph * 0.25).max(1.0));
-            ctx.set_fill_style_str("#b5562f");
-            ctx.fill_rect(sx - pw / 2.0, sy - ph * 0.75, pw, ph * 0.75);
         }
 
         // Mesures.
@@ -344,6 +403,22 @@ impl App {
             _ => {}
         }
     }
+}
+
+/// Le sprite d'un élément de décor, peint dans un canevas une fois pour toutes
+/// (par taille de tuile).
+fn make_sprite(kind: DecorKind, variant: u8, tw: f64) -> SpriteCanvas {
+    let sp = sprite(kind, variant, tw);
+    let canvas: HtmlCanvasElement = document().create_element("canvas").expect("canvas").dyn_into().expect("canvas");
+    canvas.set_width(sp.w as u32);
+    canvas.set_height(sp.h as u32);
+    if let Ok(Some(c2)) = canvas.get_context("2d")
+        && let Ok(c2) = c2.dyn_into::<CanvasRenderingContext2d>()
+        && let Ok(img) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&sp.rgba), sp.w as u32, sp.h as u32)
+    {
+        let _ = c2.put_image_data(&img, 0.0, 0.0);
+    }
+    SpriteCanvas { canvas, ax: sp.ax, ay: sp.ay }
 }
 
 fn to_screen_pt(p: (f64, f64), gx: f64, gy: f64, k: f64, w: f64, h: f64) -> (f64, f64) {

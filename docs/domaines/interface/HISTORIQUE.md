@@ -19,3 +19,4 @@
 - 2026-11-19 : documentation en une page (modèles et techniques dans la même page, graphes ajustés à l'écran, seuls les textes défilent), arbre des techniques de gauche à droite à liens droits ; vérifié bureau et téléphone.
 - 2026-11-19 : ISO-0 commencé — iso.rs (cuisson de blocs, tests), aperçus natifs ; mesuré : relief du worldgen invisible à l'échelle de la vue (RESULTATS.md).
 - 2026-11-19 : ISO-0 branché dans le navigateur (?iso=1, ?banc=1) ; banc vérifié en navigateur sans tête (chiffres non représentatifs).
+- 2026-11-19 : ISO-1, premier passage — décor tiré du biome et de sa capacité (arbres, buissons, herbes, rochers), rive à la demi-tuile ; vérifié en aperçu natif et dans le navigateur.

@@ -67,3 +67,18 @@ Rien d'autre (pas encore de décor riche, de sprites animés ni de lumière : IS
   entier (0,7 à 1,4), qui peut rendre des pixels inégaux ; pas d'occultation des entités
   par le relief (sans objet tant que le relief est plat).
 - Décision canvas / WebGL2 : en attente de la mesure sur la machine de référence.
+
+## ISO-1 — le décor (premier passage, 2026-11-19)
+- `decor.rs` : où pousse quoi, tiré du biome de la tuile et de sa capacité de végétation
+  dans le modèle (`tile::baseline_biomass`), par hachage de la position (fixe dans le
+  monde) ; feuillus, conifères, arbres tropicaux, buissons, herbes vertes ou sèches,
+  rochers ; sprites en pixel art générés pour chaque taille de tuile, à l'échelle réelle
+  (feuillu ~10 m, conifère ~12 m). Trois tests : placement fixe, densité qui suit la
+  capacité (forêt ~24 % des tuiles, glacier 0), sprites non vides.
+- Le décor est dessiné à chaque image, trié par profondeur avec humains et bêtes (pas cuit
+  dans les blocs : il serait coupé à leurs bords) ; absent sous 8 px de tuile.
+- Rive : l'eau et le sable se décident par demi-tuile.
+- Limites : la capacité du biome, pas la biomasse réelle (broutée, brûlée) — attend P2 ;
+  pas de saisons ni de neige ; le décor masque parfois les humains (pas encore de
+  transparence ni de silhouette).
+- `?tuile=<px>` cadre la population à cette taille de tuile (capture, essai).

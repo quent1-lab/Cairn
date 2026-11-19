@@ -60,6 +60,9 @@ impl Iso {
 /// Un bloc cuit : son image et la position de son coin haut-gauche dans le
 /// repère iso global.
 pub struct Block {
+    /// Le décor posé sur les tuiles du bloc (dessiné à part, trié avec les
+    /// entités, pour ne pas être coupé aux bords du bloc).
+    pub decor: Vec<crate::decor::Decor>,
     pub rgba: Vec<u8>,
     pub w: usize,
     pub h: usize,
@@ -110,6 +113,7 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
     let w = (2.0 * n as f64 * hw).ceil() as usize + 2;
     let h = (2.0 * n as f64 * hh + (zmax - zmin)).ceil() as usize + 2;
     let mut rgba = vec![0u8; w * h * 4];
+    let mut decor = Vec::new();
     // Coin haut du bloc (tuile x0, y0) au milieu du bord haut de l'image.
     let px = |i: f64, j: f64, z: f64| ((i - j) * hw + n as f64 * hw + 1.0, (i + j) * hh + (zmax - z) + 1.0);
 
@@ -132,25 +136,40 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
             );
             let e_mid = (e_a + e_b + e_c + e_d) / 4.0;
             let (wx, wy) = (x0 + i as i64, y0 + j as i64);
-            let water = e_mid <= 0.0;
-            let base = if water {
-                if e_mid < -0.05 { [38, 70, 112] } else { [58, 104, 150] }
+            // La couleur de terre de la tuile (biome) et son décor.
+            let all_land = e_a.min(e_b).min(e_c).min(e_d) > 0.0;
+            let all_water = e_a.max(e_b).max(e_c).max(e_d) <= 0.0;
+            let land = if all_water {
+                [0, 0, 0]
             } else {
-                let t = wg.mean_temperature(wx, wy, e_mid);
-                let biome = Biome::classify(e_mid, t, humidity_at(i as f64 + 0.5, j as f64 + 0.5));
+                let em = e_mid.max(1e-4);
+                let t = wg.mean_temperature(wx, wy, em);
+                let biome = Biome::classify(em, t, humidity_at(i as f64 + 0.5, j as f64 + 0.5));
+                if all_land && let Some(d) = crate::decor::decor_at(wx, wy, biome, e_mid) {
+                    decor.push(d);
+                }
                 palette::biome_color(biome)
             };
-            // Une légère variation par tuile, tirée de sa position : elle casse
-            // l'aplat sans rien inventer du monde (ISO-1 fera le vrai décor).
+            // Une légère variation par tuile, tirée de sa position.
             let hsh = (wx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (wy as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
-            let jitter = if water { 1.0 } else { 0.95 + 0.1 * ((hsh >> 40) & 0xFF) as f64 / 255.0 };
+            let jitter_land = 0.95 + 0.1 * ((hsh >> 40) & 0xFF) as f64 / 255.0;
             // Les deux triangles de la tuile, coupés le long de sa diagonale
-            // verticale à l'écran (A en haut, C en bas).
+            // verticale à l'écran (A en haut, C en bas). L'eau et la rive se
+            // décident par triangle : le trait de côte suit la demi-tuile.
             let a = px(i as f64, j as f64, zc(i, j));
             let b = px(i as f64 + 1.0, j as f64, zc(i + 1, j));
             let c = px(i as f64 + 1.0, j as f64 + 1.0, zc(i + 1, j + 1));
             let d = px(i as f64, j as f64 + 1.0, zc(i, j + 1));
             for (p, q, r, ep, eq, er, side) in [(a, b, c, e_a, e_b, e_c, 0), (a, c, d, e_a, e_c, e_d, 1)] {
+                let e_tri = (ep + eq + er) / 3.0;
+                let water = e_tri <= 0.0;
+                let (base, jitter) = if water {
+                    (if e_tri < -0.05 { [38, 70, 112] } else { [58, 104, 150] }, 1.0)
+                } else if ep.min(eq).min(er) <= 0.0 {
+                    ([190, 176, 128], 1.0) // la rive : sable ou vase
+                } else {
+                    (land, jitter_land)
+                };
                 let shade = if water {
                     1.0
                 } else {
@@ -177,7 +196,7 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
         }
     }
     let (ox, oy) = iso.project(x0 as f64, y0 as f64, zmax);
-    Block { rgba, w, h, ox: ox - n as f64 * hw - 1.0, oy: oy - 1.0 }
+    Block { decor, rgba, w, h, ox: ox - n as f64 * hw - 1.0, oy: oy - 1.0 }
 }
 
 /// Remplit un triangle (centres de pixels), avec la trame de Bayer.

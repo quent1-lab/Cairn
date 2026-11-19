@@ -17,6 +17,7 @@
 #![allow(clippy::missing_const_for_thread_local)]
 
 mod live;
+pub mod decor;
 pub mod iso;
 mod iso_view;
 pub mod palette;
@@ -105,8 +106,19 @@ pub fn start() -> Result<(), JsValue> {
     if let Some(sel) = query_param_u64("select") {
         app.selected = Some(sel);
     }
+    // Hook `?tuile=<px>` (vue isométrique) : cadre d'abord sur la population,
+    // puis fixe la taille de tuile et lâche le suivi — pour regarder et
+    // capturer la vue isométrique sans zoomer à la main.
+    let tuile = query_param_u64("tuile");
     APP.with(|slot| *slot.borrow_mut() = Some(app));
     install_event_handlers()?;
+    if let Some(tw) = tuile {
+        with_app(|a| {
+            a.follow_population();
+            a.follow = false;
+            a.camera.scale = tw as f64 / std::f64::consts::SQRT_2;
+        });
+    }
     // Première frame **synchrone** (cadrée sur la population) : le monde
     // s'affiche dès le chargement, sans flash noir en attendant le premier
     // `requestAnimationFrame`.
