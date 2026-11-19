@@ -502,3 +502,33 @@ une faim qui reste à −40 % en froid 42 (la cause de la faim de SOM-0 n'est pa
 6. *Enfants : même modèle que l'adulte, non sourcé.* **Retenu** : les moins de 12 ans gardent la fatigue.
 7. *L'endurance disparaît du sommeil ; l'envoyé.* **Retenu** : durée et aboutissement des expéditions mesurés.
 8. *Régime, coût.* **Retenu** : latitude et saison affichées ; temps par tick mesuré avant et après a.
+
+## SOM-2 — mesuré (Pi, 2026-11-19, 22 h 02-23 h 50 ; `out/som2/`, `scripts/som2.py`)
+Régime : `froid` sans ombre, j135, 1 an, 4 seeds × 2 scènes (tempéré 42,8-47,2°, froid 50,4-61,7°) ; `main` `8502f15`,
+SOM-0 seul `a6126d5`, SOM-2 complet `24a3ecd` (branche `som2`). Part des adultes endormis l'hiver (trimestres 0 et 3) :
+
+| | 21 h | 22 h | 23 h | 0-5 h | 6 h | 7 h | 8-20 h | sommeil médian | réveils |
+|---|---|---|---|---|---|---|---|---|---|
+| tempéré main | 63 | 58 | 52 | 40-45 | 41 | 39 | 10-52 | 3 h | 76 % sans cause |
+| tempéré SOM-0 | 72 | 74 | 74 | 28-70 | 27 | 28 | 15-67 | 6 h | fatigue 97 % |
+| tempéré SOM-2 | 8 | 47 | 82 | **95-100** | 47 | 6 | **2-5** | **8 h** | horloge 95 % |
+| froid SOM-2 | 10 | 52 | 85 | **95-100** | 41 | 4 | **1-4** | **8 h** | horloge 95 % |
+
+- **Sommeil consolidé de 22-23 h à 6 h**, l'hiver, dans les deux scènes ; le jour, 1-5 % dorment. La cueillette nocturne
+  disparaît (0-3 % de 0 h à 5 h, contre 13-17 % sur `main`) : **on ne marche plus dans le noir avant l'aube**.
+- **Prédiction « réveil à 3-4 h » réfutée** (dans le bon sens) : le réveil est à 6 h. L'endormissement, prédit 20-23 h,
+  vient plus tard (22-23 h) qu'en Skeldon libre (20 h) : le sommeil y entre au softmax contre les autres tâches. Réel
+  (Yetish, 2-20° : endormissement 3,3 h après le coucher du soleil, réveil ~1 h avant le lever) : à 45° l'hiver, ~20 h et
+  ~6 h 40 ; le modèle s'endort ~2 h trop tard, se réveille à l'heure.
+- **La faim de SOM-0 disparaît** (seuil écrit avant tenu) : morts de faim 0 (SOM-0 : 15 en froid) ; population à 1 an
+  tempéré 53 / 48 / 47 / 51 (main 52 / 48 / 47 / 49), froid 78 / 68 / 69 / 73 (main 77 / 70 / 70 / 69 ; SOM-0 29 / 60 /
+  73 / 67). Morts : tempéré 1 (main 4), froid 11 (main 12).
+- **Idées : prédiction réfutée, 0 partout** (main froid : 2 / 2 / 1 / 1, préservation et feu). Cause lue dans le code :
+  `tech::insight` ne tourne qu'**à minuit**, et ne retient que les adultes dont la somnolence est sous 0,7 ; avec SOM-2,
+  à minuit tous dorment (somnolence 1). Sur `main`, l'idée venait d'un adulte éveillé — ou endormi peu fatigué — à
+  minuit. **Voisin révélé** : l'instant fixe de l'idée est un artefact ; à décider (chantier du domaine des techniques).
+- **Micro-sommeils** (pré-mortem, point 3, tenu) : 21-25 % des endormissements ont lieu à s < 0,3, presque tous autour
+  de s ≈ −2 (le jour) : le softmax tire parfois « dormir » à score nul, et le sommeil finit à l'heure suivante (s ≤ 0).
+  Une heure de sieste de jour, 1-5 % des heures.
+- Test `les_curieux_explorent_plus_loin` (rouge sur `main`) vert sur `som2` : le confort d'explorer ne baisse plus au
+  fil du jour.
