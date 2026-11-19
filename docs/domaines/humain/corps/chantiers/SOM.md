@@ -362,3 +362,23 @@ de la tête en fin d'horizon, 70 kg :
 - **P0 tenue** (`heat_shadow::tests::l_ombre_ne_touche_a_rien`, froid 42, 30 jours) : même état au bit près avec et sans
   ombre ; 13 920 lectures de nuit. **Limite** : ni mort ni naissance dans la fenêtre, l'oubli des morts n'est pas couvert.
   Coût : les deux runs en 828 s ici (l'ombre et ses projections de nuit multiplient la physiologie par ~6).
+
+## SOM-1 repris (décision de l'utilisateur, 2026-11-19, après FRD-v) — banc dans le monde : critère réécrit avant la mesure
+Biais connu (FRD-v) : à l'effort dans l'air froid, le modèle est trop froid d'au plus 0,6 °C par heure (Nielsen), dans le
+sens « se lever coûte ». Le critère porte sur **une seule grandeur** (débat, point 2) : **Δ = rectale en fin d'heure si l'on
+reste couché − rectale en fin d'heure si l'on se lève et marche** (positif : se lever coûte), sur les heures-adultes de
+nuit de l'ombre **secourue**, à rectale de départ ≥ 36,5 °C. Hiver = trimestres 0 et 3, été = 1 et 2.
+- **Banc** : `froid` avec l'ombre de la simulation (`FROID_OMBRE_SIM`), `main` + instrument, ANO × 0, j135, 1 an,
+  4 seeds × 2 scènes, Pi. Ombre secourue aux deux plafonds (0,8 ; 1,5) ; ombre non secourue au plafond 1,5, sans
+  lecture de nuit, pour P1.
+- **P1** (concordance) : l'ombre non secourue redonne, humain par humain, le premier passage sous 32 °C de `out/frdl/`
+  (« 1,5 doux ») : même jour pour au moins 90 % des adultes ; l'écart éventuel s'explique par la phase de lecture (la
+  physiologie lit l'activité et l'air de l'heure en cours, froid.rs ceux d'après le pas). Second compteur : |gain net
+  intégré − variation du contenu de chaleur| < 2 % sur la run.
+- **P3** (prédiction, d'après SOM-1 P2 en fonction pure : à 0-5 °C, se lever fait perdre 1-2 °C de plus que rester
+  couché) : Δ médian d'hiver **0,8 à 2,5 °C** en tempéré, plus en froid ; Δ médian d'été **sous 0,4 °C** ; plus grand au
+  plafond 0,8.
+- **Seuil** (écrit avant) : si le Δ médian d'hiver dépasse **0,6 °C** (la marge du biais) dans les deux scènes et aux deux
+  plafonds, **et** si le Δ médian d'été est au plus la moitié de celui d'hiver, le froid donne à « rester couché » une
+  valeur qui dépend de la saison, au-delà du biais du modèle : étape 2. Entre 0,3 et 0,6 : non concluant (dans le biais).
+  Sous 0,3, ou été comme hiver : question de vision.

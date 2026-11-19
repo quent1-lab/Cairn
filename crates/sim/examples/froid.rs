@@ -100,6 +100,27 @@ fn main() {
     if grant_fire {
         scenario::grant_techs(&mut sim, &["fire_mastery"]);
     }
+    // SOM-1 : l'ombre thermique de la simulation, FROID_OMBRE_SIM="plafond,secours 0|1,lectures 0|1".
+    let sim_shadow: Option<(f64, bool, bool)> = std::env::var("FROID_OMBRE_SIM").ok().and_then(|v| {
+        let p: Vec<&str> = v.split(',').collect();
+        (p.len() == 3).then(|| (p[0].parse().unwrap_or(1.5), p[1] == "1", p[2] == "1"))
+    });
+    if let Some((cap, rescue, readings)) = sim_shadow {
+        sim.heat_shadow = Some(cairn_sim::heat_shadow::HeatShadow::new(cairn_sim::heat_shadow::ShadowConfig {
+            shiver_cap: cap,
+            rescue_at_dusk: rescue,
+            night_readings: readings,
+        }));
+    }
+    // Ombre de la simulation : par humain, (heures suivies, adulte, premier passage sous 32 °C :
+    // jour, heure, air, activité) ; fermeture du bilan (Σ |net − stock|, Σ |stock|).
+    let mut sim_bodies: BTreeMap<u64, (u32, bool, Option<(u64, u64, f64, Activity)>)> = BTreeMap::new();
+    let (mut closure_err, mut closure_abs) = (0.0f64, 0.0f64);
+    let mut nuit_sim = sim_shadow.map(|_| {
+        let mut f = std::fs::File::create(format!("{prefix}.nuit_sim.csv")).expect("nuit_sim");
+        writeln!(f, "jour,trimestre,heure,id,rectale0,air,couche,abri,couche_fin,leve_fin,couche_min,leve_min,couche_kj,leve_kj,couche_prod,leve_prod,aube_h,aube_couche_fin,aube_leve_fin,aube_couche_min,aube_leve_min").unwrap();
+        f
+    });
     let fire = sim.tech_tree.id_of("fire_mastery").expect("le feu est dans l'arbre");
     let home_tile = sim.world.tile(home.0, home.1);
     println!(
@@ -163,6 +184,36 @@ fn main() {
                 born.insert(b.child.0, b.tick as i64);
             }
             seen_births = sim.births.len();
+            if let Some(shadow) = sim.heat_shadow.as_mut() {
+                let d = (tick / TICKS_PER_DAY).saturating_sub(start_day);
+                for h in shadow.hours.drain(..) {
+                    let e = sim_bodies.entry(h.agent).or_insert((0, h.adult, None));
+                    e.0 += 1;
+                    e.1 = h.adult;
+                    if h.rectal < 32.0 && e.2.is_none() {
+                        e.2 = Some(((h.tick / TICKS_PER_DAY).saturating_sub(start_day), h.tick % TICKS_PER_DAY, h.air_c, h.activity));
+                    }
+                    closure_err += (h.net_kj - h.heat_kj).abs();
+                    closure_abs += h.heat_kj.abs();
+                }
+                if let Some(f) = nuit_sim.as_mut() {
+                    for r in shadow.readings.drain(..) {
+                        let q = (r.tick / TICKS_PER_DAY) % 360 / 90;
+                        let (ah, a) = match r.dawn {
+                            Some((l, u)) => (l.hours, format!("{:.2},{:.2},{:.2},{:.2}", l.rectal_end, u.rectal_end, l.rectal_min, u.rectal_min)),
+                            None => (0, ",,,".to_string()),
+                        };
+                        writeln!(
+                            f,
+                            "{d},{q},{},{},{:.2},{:.1},{},{},{:.2},{:.2},{:.2},{:.2},{:.0},{:.0},{:.0},{:.0},{ah},{a}",
+                            r.tick % TICKS_PER_DAY, r.agent, r.rectal0, r.air_c, u8::from(r.lying), u8::from(r.roofed),
+                            r.lie.rectal_end, r.rise.rectal_end, r.lie.rectal_min, r.rise.rectal_min,
+                            r.lie.heat_kj, r.rise.heat_kj, r.lie.production_kj, r.rise.production_kj
+                        )
+                        .unwrap();
+                    }
+                }
+            }
             {
                 let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
                 let hour = tick % TICKS_PER_DAY;
@@ -391,6 +442,17 @@ fn main() {
     writeln!(nf, "trimestre,activite,tache,heures").unwrap();
     for ((q, a, t), n) in &night_tasks {
         writeln!(nf, "{q},{a},{t},{n}").unwrap();
+    }
+    if sim_shadow.is_some() {
+        let mut f = std::fs::File::create(format!("{prefix}.sim_passages.csv")).expect("sim_passages");
+        writeln!(f, "id,adulte,heures,jour,heure,air,activite").unwrap();
+        for (id, (hours, adult, first)) in &sim_bodies {
+            match first {
+                Some((d, h, air, act)) => writeln!(f, "{id},{},{hours},{d},{h},{air:.1},{act:?}", u8::from(*adult)).unwrap(),
+                None => writeln!(f, "{id},{},{hours},,,,", u8::from(*adult)).unwrap(),
+            }
+        }
+        println!("# ombre de la simulation : fermeture du bilan {:.3} % ({closure_err:.0} kJ sur {closure_abs:.0})", 100.0 * closure_err / closure_abs.max(1.0));
     }
     let mut techs = std::fs::File::create(format!("{prefix}.techs.csv")).expect("techs");
     writeln!(techs, "jour,evenement,tech").unwrap();

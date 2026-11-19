@@ -45,6 +45,8 @@ pub struct ShadowConfig {
     pub shiver_cap: f64,
     /// Le corps repart de l'équilibre neutre à chaque coucher du soleil.
     pub rescue_at_dusk: bool,
+    /// Chiffrer les options de nuit (le plus coûteux).
+    pub night_readings: bool,
 }
 
 /// Ce que vit un humain pendant l'heure (lu par la physiologie).
@@ -98,7 +100,10 @@ pub struct NightReading {
 #[derive(Debug, Clone, Copy)]
 pub struct HourRecord {
     pub agent: u64,
+    pub tick: u64,
     pub adult: bool,
+    pub air_c: f64,
+    pub activity: Activity,
     pub rectal: f64,
     /// Gain net intégré de l'heure (kJ), par le bilan des flux.
     pub net_kj: f64,
@@ -230,7 +235,7 @@ impl HeatShadow {
             return;
         }
         // Lecture de nuit, sur l'état du début de l'heure.
-        if night && lived.adult && tick >= b.created_tick + 24 {
+        if self.config.night_readings && night && lived.adult && tick >= b.created_tick + 24 {
             let lying = lived.activity == Activity::Sleeping;
             let one = [(lived.air_c, lived.sun_elevation_deg)];
             let lie = project(&b.layers, &lived, Activity::Sleeping, lived.roofed, &one, cap);
@@ -269,7 +274,10 @@ impl HeatShadow {
         b.dead = rectal < SHADOW_DEATH_C;
         self.hours.push(HourRecord {
             agent,
+            tick,
             adult: lived.adult,
+            air_c: lived.air_c,
+            activity: lived.activity,
             rectal,
             net_kj: hb.net_w * 3.6,
             heat_kj: (b.layers.heat_content_j(frame) - h0) / 1000.0,
@@ -313,7 +321,7 @@ mod tests {
         let run = |shadow: bool| {
             let (mut sim, _, _) = scenario::reference(42, true, 135);
             if shadow {
-                sim.heat_shadow = Some(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true }));
+                sim.heat_shadow = Some(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: true }));
             }
             let mut readings = 0usize;
             for _ in 0..days * TICKS_PER_DAY {
