@@ -329,6 +329,12 @@ impl Default for Physiology {
 }
 
 impl Physiology {
+    /// La somnolence lue par le cerveau (0-1) : la position de la pression de sommeil
+    /// dans la bande de Skeldon pour un adulte (`circadian`), la fatigue pour un enfant.
+    pub fn drowsiness(&self) -> f32 {
+        if self.circadian { self.clock.sleepiness().clamp(0.0, 1.0) as f32 } else { self.fatigue }
+    }
+
     /// Une heure de dérive passive : les besoins montent, le corps subit la
     /// température **ressentie** `felt_c` (air + abris), la santé s'érode ou
     /// se répare. Pure — c'est ce qui la rend testable sans monde.

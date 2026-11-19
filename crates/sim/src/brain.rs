@@ -536,8 +536,14 @@ fn build_candidates(
 
     // — Dormir : sur place, surtout la nuit ; la fatigue extrême s'impose.
     // La nuit suit le soleil (MAR-1) : longue l'hiver et vers les pôles.
-    let night_factor = 0.55 + 0.6 * (1.0 - agent.light);
-    let sleep_score = Curve::Power { k: 2.5 }.eval(phys.fatigue) * night_factor;
+    // SOM-2b : un adulte dort selon son horloge (la somnolence de Skeldon contient
+    // déjà la nuit) ; un enfant garde la fatigue et le facteur de nuit.
+    let sleep_score = if phys.circadian {
+        Curve::Power { k: 2.5 }.eval(phys.drowsiness())
+    } else {
+        let night_factor = 0.55 + 0.6 * (1.0 - agent.light);
+        Curve::Power { k: 2.5 }.eval(phys.fatigue) * night_factor
+    };
     candidates.push((TaskKind::Sleep, here, sleep_score));
     // — Ou rentrer dormir au campement (D10) : un membre de clan loin du foyer
     //   peut aller dormir près des siens. Personne ne l'y oblige — c'est la
