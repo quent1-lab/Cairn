@@ -72,7 +72,207 @@
         "fauna::update_packs"
       ],
       "x": 400,
-      "y": 350
+      "y": 350,
+      "constantes": [
+        {
+          "code": "fauna::DEER_APPETITE_DROP",
+          "valeur": "0.34",
+          "sens": "baisse d'appétit du cerf au cœur de l'hiver"
+        },
+        {
+          "code": "fauna::HOME_FEAR_SHIFT",
+          "valeur": "0.05",
+          "sens": "part dont le domaine glisse vers où mène une fuite"
+        },
+        {
+          "code": "fauna::TRAIL_SIGHT",
+          "valeur": "0.5",
+          "sens": "sous cette vue (nuit), on ne piste plus"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "troupeau",
+            "nom": "Le troupeau",
+            "x": 420,
+            "y": 110,
+            "resume": "L'animal simulé est le groupe : une espèce (cerf, aurochs, gazelle, renne), un effectif qui n'est pas forcément entier, des réserves, des adultes, des jeunes de l'année et des subadultes. Chaque troupeau a un domaine autour d'un centre ; seul le renne migre l'hiver.",
+            "fonctions": [
+              "fauna::update_herds"
+            ]
+          },
+          {
+            "id": "brouter",
+            "nom": "Brouter",
+            "x": 700,
+            "y": 110,
+            "resume": "Le troupeau mange le fourrage de sa maille de 2 km, au plus son appétit du jour, plus faible l'hiver chez le cerf. Ce qu'il mange remplit ses réserves ; à ration nulle, elles se vident en 85 jours.",
+            "fonctions": []
+          },
+          {
+            "id": "fuir",
+            "nom": "Fuir",
+            "x": 420,
+            "y": 330,
+            "resume": "Une menace, humain ou loup, se sent au vent dans un cône étroit (de 0,4 à 1 km selon l'espèce) ou se voit (200 m en forêt, plus loin à découvert). Le troupeau fuit, et le centre de son domaine glisse un peu vers où la fuite l'a mené : un harcèlement répété l'éloigne des camps.",
+            "fonctions": []
+          },
+          {
+            "id": "naitre",
+            "nom": "Naître et mourir",
+            "x": 980,
+            "y": 110,
+            "resume": "Le rut et la mise bas suivent la durée du jour : vers la fin mai pour le cerf. Les naissances dépendent des réserves des mères ; la faim tue d'abord les jeunes, puis les adultes. Une mère qui allaite mange plus et paie le lait sur ses réserves.",
+            "fonctions": []
+          },
+          {
+            "id": "meute",
+            "nom": "Les meutes",
+            "x": 700,
+            "y": 330,
+            "resume": "Les loups vivent en meutes avec un domaine. Une meute ne sent une proie qu'à 400 m, ne chasse que le ventre vide, et réussit selon la proie et le nombre : 2 % pour un loup seul face à un wapiti, 20 % dès quatre. Une réussite tue une bête entière.",
+            "fonctions": [
+              "fauna::update_packs"
+            ]
+          },
+          {
+            "id": "pistes",
+            "nom": "Les pistes",
+            "x": 420,
+            "y": 550,
+            "resume": "Chaque troupeau laisse une trace par heure, lisible deux jours. Un adulte qui marche de jour et coupe une piste à moins de 15 m apprend où le troupeau était le plus récemment.",
+            "fonctions": []
+          },
+          {
+            "id": "perimetre",
+            "nom": "Là où sont les humains",
+            "x": 980,
+            "y": 330,
+            "resume": "La faune n'existe que près des humains : des troupeaux naissent à 1-4 km d'eux, ceux qui s'en éloignent de plus de 16 km quittent la simulation, et les mailles lointaines s'endorment en simples comptes par espèce, rejoués jour par jour à leur réveil.",
+            "fonctions": [
+              "fauna::lay_trails"
+            ]
+          },
+          {
+            "id": "apprivoiser",
+            "nom": "Apprivoiser",
+            "x": 700,
+            "y": 550,
+            "resume": "Un troupeau d'aurochs ou de rennes près d'un foyer de clan, peu harcelé, s'apprivoise et s'ancre au foyer ; délaissé, il redevient sauvage.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "vegetation",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "climat",
+            "x": 130,
+            "y": 250
+          },
+          {
+            "id": "actes",
+            "x": 130,
+            "y": 400
+          },
+          {
+            "id": "perception",
+            "x": 1240,
+            "y": 550
+          },
+          {
+            "id": "societe",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "chronique",
+            "x": 1240,
+            "y": 330
+          }
+        ],
+        "liens": [
+          {
+            "de": "@vegetation",
+            "vers": "brouter",
+            "quoi": "fourrage de la maille"
+          },
+          {
+            "de": "@climat",
+            "vers": "naitre",
+            "quoi": "durée du jour"
+          },
+          {
+            "de": "@climat",
+            "vers": "fuir",
+            "quoi": "vent : d'où vient l'odeur"
+          },
+          {
+            "de": "@actes",
+            "vers": "fuir",
+            "quoi": "humains qui approchent"
+          },
+          {
+            "de": "@actes",
+            "vers": "troupeau",
+            "quoi": "prises"
+          },
+          {
+            "de": "brouter",
+            "vers": "naitre",
+            "quoi": "réserves"
+          },
+          {
+            "de": "troupeau",
+            "vers": "brouter",
+            "quoi": "bouches à nourrir"
+          },
+          {
+            "de": "meute",
+            "vers": "fuir",
+            "quoi": "loups qui approchent"
+          },
+          {
+            "de": "meute",
+            "vers": "troupeau",
+            "quoi": "bête tuée"
+          },
+          {
+            "de": "troupeau",
+            "vers": "pistes",
+            "quoi": "une trace par heure"
+          },
+          {
+            "de": "perimetre",
+            "vers": "troupeau",
+            "quoi": "naissance, départ"
+          },
+          {
+            "de": "troupeau",
+            "vers": "apprivoiser",
+            "quoi": "près d'un foyer"
+          },
+          {
+            "de": "pistes",
+            "vers": "@perception",
+            "quoi": "piste coupée"
+          },
+          {
+            "de": "troupeau",
+            "vers": "@societe",
+            "quoi": "gibier autour des foyers"
+          },
+          {
+            "de": "apprivoiser",
+            "vers": "@chronique",
+            "quoi": "troupeau apprivoisé"
+          }
+        ]
+      }
     },
     {
       "id": "perception",
@@ -89,7 +289,167 @@
         "memory::exchange_knowledge"
       ],
       "x": 680,
-      "y": 90
+      "y": 90,
+      "constantes": [
+        {
+          "code": "memory::MAX_KNOWN_SPRINGS",
+          "valeur": "256",
+          "sens": "sources d'eau retenues au plus"
+        },
+        {
+          "code": "memory::MAX_KNOWN_CELLS",
+          "valeur": "4096",
+          "sens": "lieux de 512 m retenus au plus"
+        },
+        {
+          "code": "memory::TALK_RADIUS_TILES",
+          "valeur": "60.0",
+          "sens": "120 m : à cette distance, on se parle"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "sources",
+            "nom": "Les sources d'eau",
+            "x": 420,
+            "y": 110,
+            "resume": "Un humain retient 256 sources au plus, chacune avec la date où il l'a vue. Au-delà, il oublie celle qu'il a vue le moins récemment : le pays quitté s'efface par désusage, pas par la distance.",
+            "fonctions": []
+          },
+          {
+            "id": "lieux",
+            "nom": "Les lieux",
+            "x": 700,
+            "y": 110,
+            "resume": "Il garde les cellules de 512 m qu'il a parcourues, 4 096 au plus, et ce que chaque lieu travaillé lui a rendu.",
+            "fonctions": []
+          },
+          {
+            "id": "gibier",
+            "nom": "Le gibier souvenu",
+            "x": 980,
+            "y": 110,
+            "resume": "Le dernier troupeau aperçu, ou le point le plus récent d'une piste coupée. Arrivé sur place sans rien voir, il l'oublie.",
+            "fonctions": []
+          },
+          {
+            "id": "vu",
+            "nom": "Ce qu'il a vu",
+            "x": 420,
+            "y": 330,
+            "resume": "Le gisement et la matière de la tuile où il marche, lus chaque heure : silex, argile, bois, graminées. Un feu vu brûler s'y ajoute.",
+            "fonctions": []
+          },
+          {
+            "id": "parler",
+            "nom": "Se parler",
+            "x": 700,
+            "y": 330,
+            "resume": "Toutes les quatre heures, deux humains à moins de 120 m se parlent : chacun réunit les sources de tous ceux qu'il entend, puis oublie les plus anciennes.",
+            "fonctions": [
+              "memory::exchange_knowledge"
+            ]
+          },
+          {
+            "id": "rendements",
+            "nom": "Ce que rapporte chaque activité",
+            "x": 980,
+            "y": 330,
+            "resume": "Pour la chasse et la cueillette, il tient le compte des heures passées et des calories gagnées et dépensées. Il en juge le rendement sur son expérience récente (demi-vie de 30 jours) et sur ce qu'il voit faire à ses proches.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "terrain",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "faune",
+            "x": 130,
+            "y": 330
+          },
+          {
+            "id": "actes",
+            "x": 130,
+            "y": 550
+          },
+          {
+            "id": "decision",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "invention",
+            "x": 1240,
+            "y": 400
+          }
+        ],
+        "liens": [
+          {
+            "de": "@terrain",
+            "vers": "sources",
+            "quoi": "source vue"
+          },
+          {
+            "de": "@terrain",
+            "vers": "vu",
+            "quoi": "matière sous les pieds"
+          },
+          {
+            "de": "@faune",
+            "vers": "gibier",
+            "quoi": "troupeau vu, piste coupée"
+          },
+          {
+            "de": "@actes",
+            "vers": "parler",
+            "quoi": "humains proches"
+          },
+          {
+            "de": "@actes",
+            "vers": "rendements",
+            "quoi": "heures, calories"
+          },
+          {
+            "de": "@actes",
+            "vers": "lieux",
+            "quoi": "pas faits"
+          },
+          {
+            "de": "parler",
+            "vers": "sources",
+            "quoi": "sources des autres"
+          },
+          {
+            "de": "parler",
+            "vers": "rendements",
+            "quoi": "ce que font les proches"
+          },
+          {
+            "de": "sources",
+            "vers": "@decision",
+            "quoi": "où boire"
+          },
+          {
+            "de": "gibier",
+            "vers": "@decision",
+            "quoi": "où chasser"
+          },
+          {
+            "de": "rendements",
+            "vers": "@decision",
+            "quoi": "ce qui rapporte"
+          },
+          {
+            "de": "vu",
+            "vers": "@invention",
+            "quoi": "ce qu'il faut avoir vu"
+          }
+        ]
+      }
     },
     {
       "id": "decision",
@@ -300,7 +660,169 @@
         "combat::resolve_clashes"
       ],
       "x": 680,
-      "y": 350
+      "y": 350,
+      "constantes": [
+        {
+          "code": "agent::WALK_TILES_PER_TICK",
+          "valeur": "km_to_tiles(4.0)",
+          "sens": "4 km de marche par heure"
+        },
+        {
+          "code": "sim::WALK_SAMPLE_TILES",
+          "valeur": "8.0",
+          "sens": "longueur d'un pas de marche, en tuiles de 2 m"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "marcher",
+            "nom": "Marcher",
+            "x": 420,
+            "y": 110,
+            "resume": "Jusqu'à 4 km par heure, par pas de 16 m. La marche s'arrête net devant l'eau ; pour la contourner, un chemin est calculé, avec un budget de calculs par heure pour tout le monde.",
+            "fonctions": [
+              "sim::follow_route"
+            ]
+          },
+          {
+            "id": "cueillir",
+            "nom": "Cueillir",
+            "x": 700,
+            "y": 110,
+            "resume": "On retire de la nourriture du stock de la maille. La nuit, on voit mal, et l'on cueille moins.",
+            "fonctions": []
+          },
+          {
+            "id": "chasser",
+            "nom": "Chasser",
+            "x": 980,
+            "y": 110,
+            "resume": "Approcher le troupeau, puis, à portée, une chance de tuer de 2 % par heure, multipliée par 0,5 plus l'habileté. Une journée de chasse réussit une fois sur dix environ, comme chez les Hadza.",
+            "fonctions": []
+          },
+          {
+            "id": "partager",
+            "nom": "Manger, partager, rapporter",
+            "x": 980,
+            "y": 330,
+            "resume": "Le chasseur mange sa ration, offre une part aux affamés à moins de 500 m selon sa sociabilité, garde le reste sur lui (gâté en trois jours) et le rapporte au clan s'il en a un.",
+            "fonctions": []
+          },
+          {
+            "id": "batir",
+            "nom": "Bâtir",
+            "x": 420,
+            "y": 330,
+            "resume": "Bâtir puise dans le stock du clan, sur le lieu choisi par le clan.",
+            "fonctions": []
+          },
+          {
+            "id": "combattre",
+            "nom": "Se battre",
+            "x": 700,
+            "y": 550,
+            "resume": "Des humains agressifs attaquent une meute proche du foyer ; la meute riposte en plaies. Contre un clan rival en tension, un raider frappe le plus proche, qui seul riposte ; blessé à mi-plaie, le raider renonce.",
+            "fonctions": [
+              "combat::resolve_clashes"
+            ]
+          }
+        ],
+        "externes": [
+          {
+            "id": "decision",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "terrain",
+            "x": 130,
+            "y": 250
+          },
+          {
+            "id": "vegetation",
+            "x": 700,
+            "y": 330
+          },
+          {
+            "id": "faune",
+            "x": 130,
+            "y": 550
+          },
+          {
+            "id": "corps",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "societe",
+            "x": 1240,
+            "y": 550
+          }
+        ],
+        "liens": [
+          {
+            "de": "@decision",
+            "vers": "marcher",
+            "quoi": "la tâche et sa cible"
+          },
+          {
+            "de": "@terrain",
+            "vers": "marcher",
+            "quoi": "l'eau qui arrête"
+          },
+          {
+            "de": "marcher",
+            "vers": "cueillir",
+            "quoi": "arrivé"
+          },
+          {
+            "de": "marcher",
+            "vers": "batir",
+            "quoi": "arrivé"
+          },
+          {
+            "de": "cueillir",
+            "vers": "@vegetation",
+            "quoi": "stock prélevé"
+          },
+          {
+            "de": "@faune",
+            "vers": "chasser",
+            "quoi": "gibier à portée"
+          },
+          {
+            "de": "@faune",
+            "vers": "combattre",
+            "quoi": "meute proche"
+          },
+          {
+            "de": "chasser",
+            "vers": "partager",
+            "quoi": "une bête"
+          },
+          {
+            "de": "cueillir",
+            "vers": "@corps",
+            "quoi": "nourriture"
+          },
+          {
+            "de": "partager",
+            "vers": "@corps",
+            "quoi": "nourriture"
+          },
+          {
+            "de": "partager",
+            "vers": "@societe",
+            "quoi": "viande rapportée"
+          },
+          {
+            "de": "combattre",
+            "vers": "@corps",
+            "quoi": "plaies"
+          }
+        ]
+      }
     },
     {
       "id": "corps",
@@ -541,7 +1063,189 @@
         "camp::lift"
       ],
       "x": 680,
-      "y": 610
+      "y": 610,
+      "constantes": [
+        {
+          "code": "social::MIN_CLAN_SIZE",
+          "valeur": "8",
+          "sens": "membres au moins pour qu'un groupe devienne clan"
+        },
+        {
+          "code": "social::MAX_BONDS_PER_AGENT",
+          "valeur": "15",
+          "sens": "liens au plus par humain"
+        },
+        {
+          "code": "social::RESIDENCE_FRACTION",
+          "valeur": "0.7",
+          "sens": "part des membres qui doivent vivre près du foyer"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "liens",
+            "nom": "Les liens",
+            "x": 420,
+            "y": 110,
+            "resume": "Chaque rencontre à portée renforce un lien, plus vite entre parents ; un lien qu'on n'entretient pas s'use. Un humain en garde quinze au plus.",
+            "fonctions": [
+              "social::encounter"
+            ]
+          },
+          {
+            "id": "clan",
+            "nom": "Devenir un clan",
+            "x": 700,
+            "y": 110,
+            "resume": "Chaque jour, un groupe d'au moins huit, soudé par ses liens et dont 70 % vivent à moins de 4,5 km de son centre, devient un clan s'il n'a pas de ligne de faille. S'il en a une, il se scinde le long d'elle. Un clan garde son identité tant que son noyau demeure.",
+            "fonctions": [
+              "social::daily"
+            ]
+          },
+          {
+            "id": "foyer",
+            "nom": "Foyer, stock et chef",
+            "x": 980,
+            "y": 110,
+            "resume": "Le clan a un foyer, un territoire, un stock commun (trois parts par membre, plus ce que tiennent les greniers) et un chef choisi par le prestige, gagné en nourrissant les siens.",
+            "fonctions": []
+          },
+          {
+            "id": "camp",
+            "nom": "Lever le camp",
+            "x": 420,
+            "y": 330,
+            "resume": "Chaque nuit, le clan compare ce que rend son camp à ce dont ses adultes ont l'habitude. En dessous, il part vers le lieu connu qui promet le mieux, trajet compris ; le camp suit la bande nuit après nuit jusqu'à l'arrivée.",
+            "fonctions": [
+              "camp::lift"
+            ]
+          },
+          {
+            "id": "batir",
+            "nom": "Bâtir",
+            "x": 700,
+            "y": 330,
+            "resume": "Une hutte quand le froid presse, un grenier quand le stock déborde, une palissade quand la menace monte, payés sur le stock commun. Une construction que plus aucun clan ne revendique tombe en ruine.",
+            "fonctions": []
+          },
+          {
+            "id": "tension",
+            "nom": "La tension",
+            "x": 980,
+            "y": 330,
+            "resume": "Entre deux clans voisins, la tension monte quand le gibier manque pour les bouches à nourrir autour d'eux. Au-delà de 0,4, des adultes agressifs vont frapper le clan rival : c'est la razzia.",
+            "fonctions": []
+          },
+          {
+            "id": "expedition",
+            "nom": "L'expédition",
+            "x": 700,
+            "y": 550,
+            "resume": "Un clan qui sait travailler le cuivre sans avoir jamais vu d'étain envoie son meilleur marcheur vers l'étain le plus proche ; s'il revient, le clan l'a vu.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "naissance",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "actes",
+            "x": 130,
+            "y": 330
+          },
+          {
+            "id": "faune",
+            "x": 130,
+            "y": 550
+          },
+          {
+            "id": "decision",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "invention",
+            "x": 1240,
+            "y": 330
+          },
+          {
+            "id": "chronique",
+            "x": 1240,
+            "y": 550
+          }
+        ],
+        "liens": [
+          {
+            "de": "@naissance",
+            "vers": "liens",
+            "quoi": "parenté"
+          },
+          {
+            "de": "@actes",
+            "vers": "liens",
+            "quoi": "rencontres"
+          },
+          {
+            "de": "@actes",
+            "vers": "foyer",
+            "quoi": "viande rapportée"
+          },
+          {
+            "de": "@faune",
+            "vers": "tension",
+            "quoi": "gibier autour des foyers"
+          },
+          {
+            "de": "liens",
+            "vers": "clan",
+            "quoi": "groupes soudés"
+          },
+          {
+            "de": "clan",
+            "vers": "foyer",
+            "quoi": "un clan de plus"
+          },
+          {
+            "de": "foyer",
+            "vers": "camp",
+            "quoi": "ce que rend le lieu"
+          },
+          {
+            "de": "foyer",
+            "vers": "batir",
+            "quoi": "stock commun"
+          },
+          {
+            "de": "foyer",
+            "vers": "@decision",
+            "quoi": "foyer, stock, camp"
+          },
+          {
+            "de": "tension",
+            "vers": "@decision",
+            "quoi": "razzias possibles"
+          },
+          {
+            "de": "tension",
+            "vers": "@invention",
+            "quoi": "la menace"
+          },
+          {
+            "de": "foyer",
+            "vers": "expedition",
+            "quoi": "le cuivre sans l'étain"
+          },
+          {
+            "de": "tension",
+            "vers": "@chronique",
+            "quoi": "razzias"
+          }
+        ]
+      }
     },
     {
       "id": "invention",
@@ -745,7 +1449,157 @@
         "faith::preach"
       ],
       "x": 120,
-      "y": 610
+      "y": 610,
+      "constantes": [
+        {
+          "code": "faith::WITNESS_FERVOR",
+          "valeur": "0.6",
+          "sens": "ferveur de qui voit un geste divin"
+        },
+        {
+          "code": "faith::PREACH_RATE",
+          "valeur": "0.05",
+          "sens": "chance de convaincre à chaque rencontre"
+        },
+        {
+          "code": "faith::FERVOR_DECAY_PER_DAY",
+          "valeur": "0.004",
+          "sens": "la ferveur qui s'efface chaque jour"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "gestes",
+            "nom": "Les gestes",
+            "x": 420,
+            "y": 110,
+            "resume": "Le dieu choisit un lieu et un geste : la foudre (un feu si le sol peut brûler, la mort pour qui se tient dessous), la pluie, la sécheresse, la fertilité (la santé rendue), la maladie (la santé retirée), un signe, une révélation à un humain. Chacun aide les uns et nuit aux autres selon l'endroit.",
+            "fonctions": [
+              "divine::invoke"
+            ]
+          },
+          {
+            "id": "temoins",
+            "nom": "Les témoins",
+            "x": 700,
+            "y": 110,
+            "resume": "Qui voit un geste se met à croire, avec une ferveur de 0,6, et ce qu'il croit dépend de ce qu'il a vu : un dieu qui donne, un dieu qui frappe, ou les deux sans qu'on sache lequel viendra.",
+            "fonctions": []
+          },
+          {
+            "id": "parole",
+            "nom": "La parole",
+            "x": 700,
+            "y": 330,
+            "resume": "La foi passe par la parole : à chaque rencontre, un croyant fervent peut convaincre. La ferveur s'efface lentement si rien ne la ranime.",
+            "fonctions": [
+              "faith::preach",
+              "faith::daily"
+            ]
+          },
+          {
+            "id": "culte",
+            "nom": "Le culte",
+            "x": 980,
+            "y": 330,
+            "resume": "Ce qu'un clan croit de vous est la somme de ce que croient ses membres, recalculée quand on la demande : son credo, ses fidèles, sa ferveur.",
+            "fonctions": []
+          },
+          {
+            "id": "sacre",
+            "nom": "Le lieu sacré",
+            "x": 420,
+            "y": 330,
+            "resume": "Un signe désigne un lieu. Les fidèles de tous les peuples y viennent en pèlerinage, et peuvent s'y disputer.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "climat",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "corps",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "invention",
+            "x": 130,
+            "y": 250
+          },
+          {
+            "id": "decision",
+            "x": 130,
+            "y": 400
+          },
+          {
+            "id": "societe",
+            "x": 420,
+            "y": 550
+          },
+          {
+            "id": "chronique",
+            "x": 1240,
+            "y": 550
+          }
+        ],
+        "liens": [
+          {
+            "de": "gestes",
+            "vers": "@climat",
+            "quoi": "pluie, sécheresse, foudre"
+          },
+          {
+            "de": "gestes",
+            "vers": "@corps",
+            "quoi": "fertilité, maladie"
+          },
+          {
+            "de": "gestes",
+            "vers": "@invention",
+            "quoi": "révélation"
+          },
+          {
+            "de": "gestes",
+            "vers": "temoins",
+            "quoi": "ce qu'on a vu"
+          },
+          {
+            "de": "gestes",
+            "vers": "sacre",
+            "quoi": "signe"
+          },
+          {
+            "de": "sacre",
+            "vers": "@decision",
+            "quoi": "pèlerinage"
+          },
+          {
+            "de": "temoins",
+            "vers": "parole",
+            "quoi": "croyants"
+          },
+          {
+            "de": "@societe",
+            "vers": "parole",
+            "quoi": "rencontres"
+          },
+          {
+            "de": "parole",
+            "vers": "culte",
+            "quoi": "fidèles d'un clan"
+          },
+          {
+            "de": "gestes",
+            "vers": "@chronique",
+            "quoi": "geste divin"
+          }
+        ]
+      }
     },
     {
       "id": "chronique",
@@ -915,6 +1769,16 @@
       "vers": "chronique",
       "quoi": "clans, chefs, razzias, expéditions",
       "discret": true
+    },
+    {
+      "de": "faune",
+      "vers": "societe",
+      "quoi": "gibier autour des foyers : la tension"
+    },
+    {
+      "de": "foi",
+      "vers": "decision",
+      "quoi": "lieu sacré : le pèlerinage"
     },
     {
       "de": "invention",

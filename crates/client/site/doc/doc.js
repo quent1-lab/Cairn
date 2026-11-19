@@ -75,7 +75,28 @@ function dessiner(noeuds, liens, cadre) {
     const double = paires.has(`${l.vers}>${l.de}`);
     const [x1, y1] = bord(a.x, a.y, b.x, b.y, 2), [x2, y2] = bord(b.x, b.y, a.x, a.y, 8);
     const nx = -(y2 - y1), ny = x2 - x1, n = Math.hypot(nx, ny) || 1;
-    const off = double ? 26 : 0;
+    // Courbure : on écarte deux liens de sens contraire, et l'on courbe un lien
+    // dont la droite heurterait un autre nœud (le moins d'obstacles gagne).
+    const autres = noeuds.filter((x) => x !== a && x !== b);
+    const heurts = (off) => {
+      const cx = (x1 + x2) / 2 + nx / n * off, cy = (y1 + y2) / 2 + ny / n * off;
+      let k = 0;
+      for (let i = 1; i < 20; i++) {
+        const t = i / 20, u = 1 - t;
+        const px = u * u * x1 + 2 * u * t * cx + t * t * x2, py = u * u * y1 + 2 * u * t * cy + t * t * y2;
+        if (autres.some((o) => Math.abs(px - o.x) < W / 2 + 6 && Math.abs(py - o.y) < H / 2 + 6)) k++;
+      }
+      return k;
+    };
+    let off = double ? 26 : 0;
+    if (heurts(off) > 0) {
+      let mieux = heurts(off);
+      for (const essai of [70, -70, 120, -120, 180, -180]) {
+        const h = heurts(essai);
+        if (h < mieux) { mieux = h; off = essai; }
+        if (h === 0) break;
+      }
+    }
     const mx = (x1 + x2) / 2 + nx / n * off, my = (y1 + y2) / 2 + ny / n * off;
     const g = svgEl("g", { class: "lien" + (l.cls ? ` ${l.cls}` : "") }, gl);
     l.g = g;
@@ -83,8 +104,8 @@ function dessiner(noeuds, liens, cadre) {
     // Étiquette au milieu de la courbe ; entre voisins d'une même rangée (ou
     // colonne), sortie de l'intervalle pour ne pas couvrir les nœuds.
     let lx = (x1 + 2 * mx + x2) / 4, ly = (y1 + 2 * my + y2) / 4, ancre = "middle";
-    if (Math.abs(b.y - a.y) < 30) ly += b.x > a.x ? -(H / 2 + 12) : H / 2 + 14;
-    else if (Math.abs(b.x - a.x) < 30) { lx += b.y > a.y ? 10 : -10; ancre = b.y > a.y ? "start" : "end"; }
+    if (off === 0 && Math.abs(b.y - a.y) < 30) ly += b.x > a.x ? -(H / 2 + 12) : H / 2 + 14;
+    else if (off === 0 && Math.abs(b.x - a.x) < 30) { lx += b.y > a.y ? 10 : -10; ancre = b.y > a.y ? "start" : "end"; }
     l.etiquette = svgEl("text", { class: "etiquette", x: lx, y: ly, "text-anchor": ancre }, gt);
     l.etiquette.textContent = l.quoi;
     svgEl("title", {}, g).textContent = `${a.nom} → ${b.nom} : ${l.quoi}`;

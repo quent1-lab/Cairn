@@ -13,7 +13,7 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **SITE** squelette : accueil, monde, documentation
 - ✔ **ACC** `/api/status`, accueil d'un monde, bancs de la Pi (vignette du monde reportée à ISO)
 - ✔ **DOC-1** graphe des modèles et de leurs flux
-- ▶ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties (mécanique faite ; décision, corps, invention décrits ; 10 modèles restent)
+- ▶ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties (mécanique faite ; 8 modèles décrits : décision, corps, invention, faune, liens et clans, actes, savoir, foi ; restent terrain, climat, végétation, naissance, Chronique)
 - ✔ **DOC-3** comment un humain choisit (intérieur du modèle, humain réel en direct)
 - ✔ **DOC-4** arbre des techniques et contexte des découvertes (contexte limité à ce que la Chronique dit : qui, clan, date ; le lieu et la pression du moment restent à exposer)
 - ○ **OBS-1** vue d'observation épurée, liens profonds, gestes tactiles, mise en page étroite
