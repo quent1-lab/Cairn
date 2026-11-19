@@ -257,6 +257,73 @@ impl Skeldon {
     }
 }
 
+/// Le modèle d'horloge à deux populations de Hannay, Booth & Forger 2019 (code
+/// ouvert du laboratoire, `SOURCES.md`) : une population ventrale qui reçoit la
+/// lumière et une dorsale qui ne la reçoit pas, couplées. Lecture seulement.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TwoPop {
+    pub rv: f64,
+    pub rd: f64,
+    pub psiv: f64,
+    pub psid: f64,
+    pub n: f64,
+}
+
+impl Default for TwoPop {
+    /// État à minuit d'un horaire 16 h de jour, 8 h de nuit (code du laboratoire).
+    fn default() -> Self {
+        Self { rv: 0.82423745, rd: 0.82304996, psiv: 1.75233424, psid: 1.863457, n: 0.52318122 }
+    }
+}
+
+impl TwoPop {
+    fn derive(s: [f64; 5], lux: f64) -> [f64; 5] {
+        let (tau_v, tau_d, kvv, kdd, kvd, kdv, gamma) = (24.25, 24.0, 0.05, 0.04, 0.05, 0.01, 0.024);
+        let (a1, a2, bl, bl2, sigma, g, alpha0, delta, p, i0) =
+            (0.440068, 0.159136, 0.06452, -1.38935, 0.0477375, 33.75, 0.05, 0.0075, 1.5, 9325.0);
+        let [rv, rd, psiv, psid, n] = s;
+        let lp = lux.max(0.0).powf(p);
+        let alpha = alpha0 * lp / (lp + i0);
+        let bhat = g * (1.0 - n) * alpha;
+        let light_amp = a1 * 0.5 * bhat * (1.0 - rv.powi(4)) * (psiv + bl).cos()
+            + a2 * 0.5 * bhat * rv * (1.0 - rv.powi(8)) * (2.0 * psiv + bl2).cos();
+        let light_phase = sigma * bhat
+            - a1 * bhat * 0.5 * (rv.powi(3) + 1.0 / rv) * (psiv + bl).sin()
+            - a2 * bhat * 0.5 * (1.0 + rv.powi(8)) * (2.0 * psiv + bl2).sin();
+        [
+            -gamma * rv + kvv / 2.0 * rv * (1.0 - rv.powi(4)) + kdv / 2.0 * rd * (1.0 - rv.powi(4)) * (psid - psiv).cos() + light_amp,
+            -gamma * rd + kdd / 2.0 * rd * (1.0 - rd.powi(4)) + kvd / 2.0 * rv * (1.0 - rd.powi(4)) * (psid - psiv).cos(),
+            TAU / tau_v + kdv / 2.0 * rd * (rv.powi(3) + 1.0 / rv) * (psid - psiv).sin() + light_phase,
+            TAU / tau_d - kvd / 2.0 * rv * (rd.powi(3) + 1.0 / rd) * (psid - psiv).sin(),
+            60.0 * (alpha * (1.0 - n) - delta * n),
+        ]
+    }
+
+    /// Une heure sous `lux` (Runge-Kutta 4, pas de 3 min).
+    pub fn hour(&mut self, lux: f64) {
+        let h = 0.05;
+        let mut s = [self.rv, self.rd, self.psiv, self.psid, self.n];
+        for _ in 0..20 {
+            let k1 = Self::derive(s, lux);
+            let at = |k: [f64; 5], f: f64| std::array::from_fn::<f64, 5, _>(|i| s[i] + f * k[i]);
+            let k2 = Self::derive(at(k1, h / 2.0), lux);
+            let k3 = Self::derive(at(k2, h / 2.0), lux);
+            let k4 = Self::derive(at(k3, h), lux);
+            for i in 0..5 {
+                s[i] += h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+            }
+        }
+        [self.rv, self.rd, self.psiv, self.psid, self.n] = s;
+    }
+
+    /// Écart de phase ventral − dorsal, en heures (−12 à 12).
+    pub fn spread_h(&self) -> f64 {
+        let d = (self.psiv - self.psid).rem_euclid(TAU);
+        let d = if d > std::f64::consts::PI { d - TAU } else { d };
+        d * 24.0 / TAU
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -457,6 +524,23 @@ mod tests {
                     (onset - sunset).rem_euclid(24.0),
                     ((wake - sunrise + 12.0).rem_euclid(24.0)) - 12.0
                 );
+            }
+        }
+    }
+
+    /// Deux populations (lecture) :
+    /// `cargo test --release -p cairn-sim --lib circadian::tests::deux_populations -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn deux_populations() {
+        for lat in [20.0, 45.0, 60.0] {
+            for (season, day) in [("hiver", 340u64), ("été", 160u64)] {
+                let mut m = TwoPop::default();
+                for t in (day - 90) * 24..day * 24 {
+                    // Lumière reçue sans sommeil modélisé : éveillé le jour, yeux fermés la nuit (borne).
+                    m.hour(outdoor_lux(sun_elevation_deg(lat, SimTime { tick: t })));
+                }
+                println!("{lat}° {season} : écart ventral − dorsal {:+.2} h, amplitudes Rv {:.3} Rd {:.3}", m.spread_h(), m.rv, m.rd);
             }
         }
     }

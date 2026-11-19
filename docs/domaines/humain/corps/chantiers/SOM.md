@@ -177,3 +177,20 @@ de seconde main) ; chez les Hadza (nuits de ~12 h), 2,4 h d'éveil à l'intérie
 (Samson 2017). Le modèle de Skeldon a été ajusté sur des sujets à lumière électrique (nuits courtes) : **il ne dit rien de
 l'allongement du sommeil dans les nuits longues**, ni de l'éveil passé couché. C'est précisément le régime de l'hiver de
 Cairn (nuits de 15-16 h). Brancher Skeldon tel quel ferait encore marcher la scène froide de 3 h à 8 h.
+
+## Étape 1 du plan « nuits longues » (décision de l'utilisateur, 2026-11-19 : le modèle doit être bon, rien de scripté)
+Plan écrit dans la réponse à l'utilisateur et ici : (1) sourcer Wehr et un modèle de la durée de la nuit biologique ; valider
+en fonction pure qu'un sommeil plus long, en deux épisodes, apparaît dans les nuits de 14-16 h ; (2) brancher assez de
+thermique pour que se lever dans le froid coûte ; (3) remplacer la fatigue par le corps (horloge et pression), les options de
+nuit chiffrées par leurs coûts, sur une branche, mesuré avant fusion ; (4) le feu comme lumière et chaleur.
+**Lecture d'abord, prédiction** (`circadian::tests::deux_populations`, avant le code) : le modèle de Hannay 2019 en lumière
+naturelle à 45° ; l'écart de phase entre les populations ventrale et dorsale (en heures) est **plus grand l'hiver que l'été
+d'au moins 0,5 h**. Réfuté sinon : le modèle ne porte pas l'effet de la photopériode, et il faut une autre source.
+**Mesuré** (`circadian::tests::deux_populations`, 90 jours de lumière naturelle) : écart ventral − dorsal −0,44 / −0,67 h
+(20° hiver / été), −0,29 / −0,87 (45°), −0,11 / −1,08 (60°). **Prédiction réfutée** : l'écart est plus grand **l'été**, pas
+l'hiver ; l'article ne modélise ni la mélatonine ni le sommeil (`../SOURCES.md`). Aucun modèle publié trouvé ne reproduit
+l'allongement du sommeil de Wehr (10,6 h pour 14 h d'obscurité contre 7,6 h pour 8 h).
+**Lecture des données de Wehr** : l'obscurité y est imposée, au lit ; le sommeil mesuré (76 % des 14 h) se loge dans un temps
+**couché**, en deux épisodes séparés d'éveil calme. Pour le froid, ce qui compte est la posture (couché, abrité) bien plus
+que l'étiquette « dort » ou « éveillé calme ». Le levier est donc ce que l'humain éveillé fait dans le noir (étape 3 du plan :
+options de nuit chiffrées par leurs coûts), Skeldon donnant la vigilance là où il est validé.

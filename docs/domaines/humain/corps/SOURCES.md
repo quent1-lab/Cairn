@@ -416,3 +416,24 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
 - Perte d'eau en dormant, soif qui réveille : **non trouvé** (sites grand public seulement, contradictoires).
 - Enfant : Galland et al. 2012 (revue, 34 études, surtout hors chasseurs-cueilleurs) : 1-2 ans 11,9 h (9,9-13,8) ;
   enfant 9,2 h (7,6-10,8) ; Iglowstein 2003 (Zurich) : 14,2 h à 6 mois, 8,1 h à 16 ans. Sans électricité : non trouvé.
+- **Modèle à deux populations, Hannay, Booth & Forger 2019** (« Macroscopic models for human circadian rhythms », J Biol
+  Rhythms), lu dans le même code (classe `Hannay19TP`, lue en entier) : populations ventrale (reçoit la lumière, τV 24,25 h)
+  et dorsale (τD 24,0 h), amplitudes Rv, Rd et phases Ψv, Ψd ; couplages Kvv 0,05, Kdd 0,04, Kvd 0,05, Kdv 0,01 ; γ 0,024 ;
+  lumière : A1 0,440068, A2 0,159136, βL 0,06452, βL2 −1,38935, σ 0,0477375, G 33,75, α0 0,05, δ 0,0075, p 1,5,
+  I0 9 325 lux (α = α0 I^p/(I^p + I0)).
+
+## Nuits longues (Wehr ; sous-agent `sourceur`, 2026-11-19 ; résumés, de seconde main)
+- **Wehr 1991** (J Clin Endocrinol Metab 73:1276) : 8 volontaires, 1 semaine à 16 h de lumière / 8 h d'obscurité puis
+  4 semaines à 10 h / 14 h : mélatonine **12,5 ± 1,8 h** contre 10,3 ± 0,8 ; phase de sommeil (EEG) **11,0 ± 0,8 h** contre
+  7,7 ± 0,2 h.
+- **Wehr et al. 1993** (Am J Physiol 265:R846) : 15 sujets, nuits de 14 h contre 8 h : mélatonine 11,9 ± 1,6 contre
+  10,3 ± 1,3 h ; prolactine 12,9 contre 9,9 ; **sommeil 10,6 ± 0,8 contre 7,6 ± 0,4 h** ; température rectale basse 11,6
+  contre 9,5 ; différences persistantes en veille forcée (le pacemaker lui-même change).
+- **Wehr 1992** (J Sleep Res 1:103) : 14 h d'obscurité par jour pendant un mois : deux épisodes de sommeil de ~3-5 h séparés
+  de 1 à 3 h d'éveil calme (nombre de sujets incertain). Dans ces protocoles, l'obscurité est imposée (au lit) : le sommeil
+  mesuré est une part du temps couché dans le noir (10,6 h sur 14, ~76 %).
+- Lumière naturelle, saisons : effet saisonnier de la mélatonine faible ou absent chez des citadins (Wehr 1995, 39° N ;
+  la lumière artificielle le supprimerait) ; plus long l'hiver chez « beaucoup d'individus » (Wehr 1997) ; chasseurs-
+  cueilleurs : non trouvé.
+- **Hannay et al. 2019** (préimpression arXiv 1910.04844) : ni mélatonine ni sommeil ; pas d'allongement de la nuit
+  biologique modélisé.
