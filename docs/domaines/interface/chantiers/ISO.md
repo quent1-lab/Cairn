@@ -371,3 +371,27 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   (`~/outils`), il va au bout sur la terre ferme (commit dd5bbf4, 8 images/s
   sur cette machine lente, sim 140 à 660 ms dans le pire 5 %). Cause chez l'utilisateur
   à préciser. Défaut vu : sous 20 images mesurées, la ligne d'à-coups est omise.
+
+### Banc de la machine de référence avec les sprites (2026-11-19, commit 1990c1e, écran ~2000 px, an 0)
+- Le banc attendait sans fin : sur un écran de 2000 px, le palier 0,5 px fait plus de
+  8 km de large et reste en vue de dessus, où le banc ne tournait pas (il remettait aussi
+  le zoom à chaque image). Corrigé : le banc tourne à chaque image, un palier trop large
+  est noté et sauté.
+- Résultat, sur la terre ferme et avec les sprites (pire 5 %, ms) :
+  | palier | régime | images/s | tick (pire 5 %) | sim | sol | cuisson | entités | mini | panneaux |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 1 px | glisse | 18 | 100 % | 112 | 23 | 10,5 | 3,5 | 0,2 | 0,8 |
+  | 4 px | fixe | 48 | 100 % | 152 | 10 | 0 | 4,5 | 0,8 | 0,5 |
+  | 16 px | glisse | 36 | 100 % | 203 | 13 | 2,3 | 4,8 | 0,5 | 1,2 |
+  | 32 px | fixe | 48 | 100 % | 229 | 7,6 | 0 | 6,2 | 0 | 0,6 |
+  | 8 px ×4 | fixe | 14 | 100 % | 96 | 58 | 0 | 4,0 | 0,3 | 0,7 |
+  (16 lignes en tout ; même lecture partout.)
+- **Diagnostic confirmé sur la terre ferme** : 83 à 100 % des pires images portent un tick ;
+  la simulation y fait 81 à 229 ms. Cuisson ≤ 11 ms (en déplacement), mini-carte ≤ 1 ms,
+  panneaux ≤ 1,2 ms. **Les sprites coûtent 3 à 9 ms** (entités), y compris 30 bêtes par
+  troupeau.
+- L'anomalie « sol 180 ms à 32 px » du premier banc venait de l'eau : 7,6 ms ici.
+- Reste à regarder : **sol 39 à 58 ms à 8 px ×4** (relief exagéré), seul palier où
+  l'affichage seul fait tomber la médiane (14 images/s) ; non instruit.
+- **ISO-2 clos.** Suites : la vue isométrique en mode serveur, la demande chiffrée à la
+  session sim (coût d'un tick en WASM : 80 à 230 ms sur la machine de référence).
