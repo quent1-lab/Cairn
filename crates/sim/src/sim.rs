@@ -2241,8 +2241,11 @@ fn execute(
         }
         TaskKind::Sleep => {
             behavior.activity = Activity::Sleeping;
-            // On dort jusqu'à récupération — sauf urgence qui réveille.
-            if phys.fatigue <= 0.02 || phys.thirst > 0.95 || phys.cold > 0.95 {
+            // On dort jusqu'à récupération — sauf urgence qui réveille. Un adulte
+            // récupère quand sa pression de sommeil passe le seuil de réveil de
+            // Skeldon (SOM-2c) ; un enfant, quand sa fatigue est retombée.
+            let rested = if phys.circadian { phys.clock.sleepiness() <= 0.0 } else { phys.fatigue <= 0.02 };
+            if rested || phys.thirst > 0.95 || phys.cold > 0.95 {
                 behavior.task = None;
             }
         }
