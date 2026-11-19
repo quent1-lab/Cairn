@@ -194,3 +194,18 @@ l'allongement du sommeil de Wehr (10,6 h pour 14 h d'obscurité contre 7,6 h pou
 **couché**, en deux épisodes séparés d'éveil calme. Pour le froid, ce qui compte est la posture (couché, abrité) bien plus
 que l'étiquette « dort » ou « éveillé calme ». Le levier est donc ce que l'humain éveillé fait dans le noir (étape 3 du plan :
 options de nuit chiffrées par leurs coûts), Skeldon donnant la vigilance là où il est validé.
+
+## Décision de l'utilisateur (2026-11-19) — la voie retenue
+**Skeldon 2023** pour l'horloge et la vigilance (validé : Yetish, Wright) ; les **nuits longues émergent des conduites** :
+l'éveillé dans le noir choisit entre se lever et rester couché selon leurs coûts réels (rien à voir, chaleur perdue dans le
+froid, énergie, risque), sans horaire écrit. L'allongement de l'horloge elle-même (mélatonine de Wehr) n'est **pas
+modélisé**, faute de modèle publié : à écrire comme limite. Ordre :
+1. **Brancher la thermique** (modèle à couches de FRD) assez pour que se lever dans le froid ait un coût lu par le cerveau
+   (sensation ou perte de chaleur), en ombre d'abord.
+2. **Le corps du sommeil** : l'état de Skeldon remplace la fatigue (`asleep` en entrée = l'activité ; la distance de H au seuil
+   remplace la fatigue dans les scores ; chaque lecteur de `fatigue` classé somnolence ou épuisement, un changement par
+   lecteur) ; SOM-0 avec lui, sur une branche.
+3. **Les options de nuit chiffrées par leurs coûts** ; validation en fonction pure contre Wehr (couché dans le noir 14 h :
+   deux épisodes, ~75 % de sommeil) sans régler une constante.
+4. Mesure avant fusion : emploi du temps (`froid` avec `FROID_SANS_OMBRE`, Skeldon en ombre), `acceptation` 1 an 4 seeds ×
+   2 scènes, faim de SOM-0 expliquée (heures de fourrage de jour).
