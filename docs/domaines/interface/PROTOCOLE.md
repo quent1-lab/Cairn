@@ -104,3 +104,55 @@ simulation. Il lui faut donc les entrées exactes de ce qu'il recalcule.
   de ruisseaux (lié à P6, le relief fin qui les dessinerait). Ça change le monde simulé
   (nourriture, eau, déplacements) : chantier de la session sim, porte de type B. Quand il
   existera, le décor de la vue lira ces champs au lieu de son bruit.
+
+## P8 — ce que l'isométrique du mode serveur ne reçoit pas (2026-11-19, nuit, après ISO-S)
+L'isométrique tourne en mode serveur (`chantiers/ISO.md`, ISO-S). Elle dessine ce que le
+mode local dessine, sauf deux choses que l'instantané ne porte pas ; la session web ne
+les déduit pas (décision de l'utilisateur) :
+- **La fuite d'un troupeau** : `HerdState::Fleeing` n'est pas dans `FaunaDot`. Sans lui,
+  les bêtes marchent quand le troupeau bouge, jamais au galop. Demande : un champ
+  `fleeing: bool` (ou l'état du troupeau) dans `FaunaDot`. Coût : un octet par troupeau.
+- **La mère d'un nourrisson** : `Kinship::mother` n'est pas dans `AgentDot`. En local, un
+  nourrisson (moins d'un an, mère vivante) est porté sur le dos de sa mère et n'est pas
+  dessiné à part ; en mode serveur, il n'est pas dessiné du tout et personne ne le porte
+  (décision de l'utilisateur). Demande : `mother: Option<u64>` dans `AgentDot`, ou
+  seulement pour les moins d'un an ; ou, côté mère, `carrying: bool`.
+- Autres manques notés, sans demande pour l'instant : feux et cellules météo ne sont pas
+  dessinés en isométrique (choix de la session web, à décider avec l'utilisateur).
+
+## P9 — le coût d'un tick (2026-11-19, nuit ; décision de l'utilisateur : le serveur d'abord)
+Demande chiffrée, pour que la session sim décide où regarder ; la session web ne touche
+pas à la simulation. Toutes les mesures portent leur régime.
+
+**Cible proposée par l'utilisateur** : **50 ms par tick en natif** sur la machine de
+déploiement (20 ticks/s visés par le serveur) ; ensuite le WASM.
+
+Ce qui est mesuré :
+| où | régime | coût d'un tick | source |
+|---|---|---|---|
+| serveur natif (cette machine) | `main` 3b35dd2 + SITE/ACC, seed 42 tempéré, 40 humains | **131 ms** (7,7 ticks/s tenus pour 20 visés) | relevé du serveur, 2026-11-18 (§ « Retours » ci-dessus) |
+| WASM, navigateur de la machine de référence (PC de l'utilisateur) | mode local, humidité « rapide », an 0, ×6 | **80 à 230 ms** dans les pires images (pire 5 %), ~100 à 160 typique | `chantiers/ISO.md`, bancs du 2026-11-19 (commits bf33658, 1990c1e) |
+| natif (cette machine), `cairn-client/examples/cout_local.rs` | seed 42, 40 humains, configuration du serveur, du tick 0 | ticks 0-47 : **235 ms** ; 48-95 : 106 ; 96-143 : 169 ; 240-287 : **65** | `chantiers/FON.md`, FON-2, commit 35d42bc |
+| idem, humidité « rapide » | même scène, autre monde (foyer en prairie) | 49 à 59 ms | idem |
+
+Ce que la mesure de FON-2 dit déjà (compteur `World::humidity_computed`) :
+- Une humidité complète (`WorldGen::humidity`, configuration par défaut) coûte ~0,32 ms
+  en natif (`examples/humidite_cout.rs`, 400 points) ; la rapide 0,036 ms.
+- Au départ d'un monde, la simulation calcule **~500 coins d'humidité par tick** (chunks
+  neufs), soit ~160 ms à eux seuls ; 25 par tick après dix jours. Le cache des coins
+  (1 million) ne se vide pas dans cet horizon. Ce n'est donc **probablement pas** la
+  cause du régime établi du serveur (131 ms après des jours), mais c'est la cause du
+  démarrage lent, et d'un coût à chaque région neuve (troupeaux, exploration).
+- Ce qui reste du tick en régime établi (65 ms natif ici à 10 jours, 131 au serveur après
+  des mois, 57 humains et deux clans) n'est pas décomposé. L'hypothèse du 2026-11-18 (les
+  ombres thermiques de FRD, quatre corps à couches par humain) reste non vérifiée ;
+  SOM-1 (`heat_shadow.rs`) en ajoute une.
+
+Ce qui est demandé à la session sim :
+1. Un **profil d'un tick en régime établi** (serveur, seed 42, scène et horizon du
+   serveur de déploiement), par phase de `Sim::step` : où partent les 131 ms.
+2. Ce qui, dans ce profil, peut descendre vers **50 ms** sans changer un seul
+   comportement simulé (déterminisme bit à bit, règle 4) ; ce qui ne le peut pas.
+3. Ensuite seulement, le WASM : le même tick y coûte ~1,5 à 2 fois le natif sur la
+   machine de référence (ordre de grandeur, à confirmer) ; il compte pour la bulle
+   temporelle (LOUPE) et le mode local, qui n'est plus qu'un outil.
