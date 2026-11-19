@@ -1679,6 +1679,22 @@ fn nearest_threat(
     best.map(|(_, t)| t)
 }
 
+/// Où naît la fille d'une scission : à `d` tuiles de la mère dans la direction
+/// tirée, ou, si c'est l'eau, en tournant de 45° en 45° de part et d'autre ;
+/// sinon auprès de la mère. Avant (2026-11-19), la direction tirée était gardée
+/// même au large : un troupeau de la côte semait des filles en mer, qui n'en
+/// sortaient plus (`try_move` refuse l'eau).
+pub(crate) fn fission_spot(pos: (f64, f64), angle: f64, d: f64, land: impl Fn(i64, i64) -> bool) -> (f64, f64) {
+    for turn in [0.0f64, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0] {
+        let a = angle + turn.to_radians();
+        let p = (pos.0 + a.cos() * d, pos.1 + a.sin() * d);
+        if land(p.0.floor() as i64, p.1.floor() as i64) {
+            return p;
+        }
+    }
+    pos
+}
+
 /// Déplace `pos` de `step` tuiles dans la direction `dir`, en refusant
 /// d'entrer dans l'eau : la faune terrestre ne traverse pas l'océan. Sondé
 /// dans le **baseline** (élévation), comme la marche humaine — matérialiser
@@ -2209,7 +2225,9 @@ pub fn update_herds(
             daughter.bearing_ticks = herd.bearing_ticks;
             daughter.since_birth_season = herd.since_birth_season;
             daughter.since_rut = herd.since_rut;
-            fissions.push((pos.x + angle.cos() * d, pos.y + angle.sin() * d, daughter));
+            let wg = world.worldgen();
+            let at = fission_spot((pos.x, pos.y), angle, d, |x, y| wg.elevation(x, y) > 0.0);
+            fissions.push((at.0, at.1, daughter));
         }
     }
     #[cfg(feature = "profile")]
@@ -4338,6 +4356,71 @@ mod ano_tests {
             let ratio = total / years as f32 / npp;
             println!("maille {zone:?} : {} jours de saison moyenne, production / NPP = {ratio:.3}", land.growing_days(&wg, &climate, zone));
             assert!((0.97..1.03).contains(&ratio), "maille {zone:?} : production moyenne / NPP = {ratio:.3}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod fille_sur_la_terre {
+    use super::fission_spot;
+
+    /// Une mère à 40 tuiles d'une côte droite (terre pour x < 50) : quelle que soit la
+    /// direction tirée, sa fille naît sur la terre.
+    #[test]
+    fn la_fille_d_une_scission_nait_sur_la_terre() {
+        let land = |x: i64, _y: i64| x < 50;
+        let wet = (0..72)
+            .map(|k| fission_spot((10.0, 0.0), f64::from(k) * 5f64.to_radians(), 101.0, land))
+            .filter(|p| !land(p.0.floor() as i64, p.1.floor() as i64))
+            .count();
+        assert_eq!(wet, 0, "{wet} filles sur 72 dans l'eau");
+    }
+}
+
+#[cfg(test)]
+mod gibier_dans_l_eau {
+    use crate::{FaunaId, Position, scenario};
+    use cairn_core::TICKS_PER_DAY;
+    use std::collections::BTreeMap;
+
+    /// Diagnostic (question de l'utilisateur, 2026-11-19) : la scène du serveur
+    /// (`scenario::reference`, seed 42, tempéré, j135) a-t-elle du gibier posé sur
+    /// l'eau (élévation ≤ 0), et depuis quand ?
+    /// `cargo test --release -p cairn-sim --lib gibier_dans_l_eau -- --ignored --nocapture`
+    #[test]
+    #[ignore = "diagnostic"]
+    fn compte() {
+        for (seed, cold) in [(42u64, false)] {
+            let (mut sim, _, _) = scenario::reference(seed, cold, 135);
+            let mut first: BTreeMap<u64, (u64, bool)> = BTreeMap::new();
+            let (mut wet_herds, mut wet_packs) = (0u32, 0u32);
+            for day in 0..60u64 {
+                let wg = sim.world.worldgen();
+                for (_, (id, pos)) in sim.fauna.query::<(&FaunaId, &Position)>().iter() {
+                    let wet = wg.elevation(pos.x.floor() as i64, pos.y.floor() as i64) <= 0.0;
+                    if !first.contains_key(&id.0) && wet {
+                        let e = sim.fauna.query::<(&FaunaId, Option<&crate::Pack>)>().iter().find(|(_, (i, _))| i.0 == id.0).map(|(_, (_, p))| p.is_some());
+                        if e == Some(true) { wet_packs += 1 } else { wet_herds += 1 }
+                    }
+                    let e = first.entry(id.0).or_insert((day, wet));
+                    if wet && !e.1 {
+                        e.1 = true;
+                        println!("seed {seed} froid {cold} : {} passe dans l'eau au jour {day}", id.0);
+                    }
+                }
+                for _ in 0..TICKS_PER_DAY {
+                    sim.step();
+                }
+            }
+            let born_wet: Vec<_> = first.iter().filter(|(_, (_, w))| *w).map(|(i, (d, _))| (*i, *d)).collect();
+            let alive_wet = sim
+                .fauna
+                .query::<(&FaunaId, &Position)>()
+                .iter()
+                .filter(|(_, (_, p))| sim.world.worldgen().elevation(p.x.floor() as i64, p.y.floor() as i64) <= 0.0)
+                .count();
+            println!("nés dans l'eau : troupeaux {wet_herds}, meutes {wet_packs}");
+            println!("seed {seed} froid {cold} : {} groupes vus, {} vus dans l'eau (id, jour de première vue) {:?} ; dans l'eau au jour 60 : {alive_wet}", first.len(), born_wet.len(), born_wet);
         }
     }
 }
