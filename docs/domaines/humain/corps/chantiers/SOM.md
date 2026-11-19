@@ -163,3 +163,17 @@ la simulation, après pré-mortem.
    chaque lecteur de `fatigue` sera classé (somnolence ou épuisement), un changement par lecteur.
 6. *Soif en dormant, enfants, malades, état initial identique pour tous.* **Retenu** : perte d'eau en dormant à sourcer ;
    enfants exclus faute de source ; lectures après le calage de l'horloge.
+
+## Skeldon en ombre dans le monde (`main` `5a… froid`, Pi, 2026-11-19, 8 h 57-9 h 20 ; `out/somk/`)
+Latitudes des foyers : **tempéré 42,8-47,2°**, **froid 50,4-61,7°**. Adultes, 4 seeds, après 30 jours de calage ; part qui dort
+selon l'heure, Skeldon (vigilance prédite, sous la lumière de sa position) contre l'activité de la simulation :
+- **Hiver, tempéré** : Skeldon 96-100 % de 20 h à 2 h, 70 % à 3 h, **0 % de 4 h à 19 h** ; simulation 38-62 % le soir, 40-45 % la
+  nuit, 9-16 % le jour. **Hiver, froid** : Skeldon 97-100 % de 20 h à 2 h, 46 % à 3 h, 0 % ensuite.
+- **Été** : Skeldon de 21-22 h à 4-5 h (tempéré), 21 h à 6 h en déclin (froid).
+**Lecture** : Skeldon donne un sommeil consolidé de ~7 h, calé sur le crépuscule, **mais le même l'hiver que l'été** : réveil à
+3-4 h quand le soleil se lève vers 8 h. Or dans les nuits longues, le réel dort plus longtemps : sous 14 h d'obscurité,
+**10,6 h de sommeil** contre 7,6 h en nuit de 8 h, en deux épisodes séparés de 1 à 3 h d'éveil calme au lit (Wehr 1992-1993,
+de seconde main) ; chez les Hadza (nuits de ~12 h), 2,4 h d'éveil à l'intérieur d'une période de sommeil de 22 h à 7 h
+(Samson 2017). Le modèle de Skeldon a été ajusté sur des sujets à lumière électrique (nuits courtes) : **il ne dit rien de
+l'allongement du sommeil dans les nuits longues**, ni de l'éveil passé couché. C'est précisément le régime de l'hiver de
+Cairn (nuits de 15-16 h). Brancher Skeldon tel quel ferait encore marcher la scène froide de 3 h à 8 h.
