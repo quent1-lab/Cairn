@@ -87,14 +87,11 @@ pub fn decor_at(x: i64, y: i64, biome: Biome, elevation: f64) -> Option<Decor> {
     };
     let h = hash(x, y, 0xDEC0);
     let mut r = unit(h, 0);
-    // ECH, variante « bosquets » : les arbres se groupent et s'ouvrent en
-    // trouées selon un bruit de ~50 m, à densité moyenne ~inchangée.
-    let grove = if crate::ech::on(crate::ech::BOSQUETS) {
-        let g = 0.65 * smooth_noise(x as f64, y as f64, 25.0, 0x6B05) + 0.35 * smooth_noise(x as f64, y as f64, 8.0, 0x6B06);
-        ((g - 0.3) / 0.4).clamp(0.0, 1.0) * 2.0
-    } else {
-        1.0
-    };
+    // Les arbres se groupent en bosquets et s'ouvrent en trouées selon un
+    // bruit de ~50 m, à densité moyenne à peu près gardée (ECH ; trouées de
+    // 10 à 18 % en forêt ancienne, SOURCES.md). Dessin, pas simulation.
+    let g = 0.65 * smooth_noise(x as f64, y as f64, 25.0, 0x6B05) + 0.35 * smooth_noise(x as f64, y as f64, 8.0, 0x6B06);
+    let grove = ((g - 0.3) / 0.4).clamp(0.0, 1.0) * 2.0;
     for &(kind, p) in table {
         let p = if matches!(kind, DecorKind::Broadleaf | DecorKind::Conifer | DecorKind::Tropical) { p * grove } else { p };
         // La capacité module la densité ; en désert, la faible capacité fait

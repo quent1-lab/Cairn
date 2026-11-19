@@ -18,7 +18,6 @@
 
 mod live;
 pub mod decor;
-pub mod ech;
 pub mod iso;
 mod iso_view;
 pub mod palette;
@@ -90,10 +89,6 @@ pub fn start() -> Result<(), JsValue> {
     // lieu d'en faire tourner un dans l'onglet.
     if query_param_u64("live").is_some() || query_param_present("server") {
         return live::start();
-    }
-    // ECH (provisoire) : `?ech=<bits>`, variante d'échelle de la vue isométrique.
-    if let Some(b) = query_param_u64("ech") {
-        ech::set(b as u8);
     }
     let mut app = App::new()?;
     // Hook `?ticks=N` : pré-avance la simulation avant le premier rendu. Sert

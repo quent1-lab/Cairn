@@ -19,8 +19,6 @@ fn main() {
     let iso = Iso { tw: arg(3, 16.0), exag: arg(4, 1.0) };
     let (w, h) = (arg(5, 1440.0) as usize, arg(6, 900.0) as usize);
 
-    let ech: u8 = std::env::var("CAIRN_ECH").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
-    cairn_client::ech::set(ech);
     let wg = WorldGen::new(WorldSeed(seed));
     let n = iso.block_tiles();
     // La caméra regarde le sol au centre.
@@ -138,7 +136,7 @@ fn main() {
         put(x as i64, y as i64 + 1, [20, 20, 20]);
     }
     std::fs::create_dir_all("out").ok();
-    let path = format!("out/iso_{seed}_{}_x{}_e{ech}.png", iso.tw, iso.exag);
+    let path = format!("out/iso_{seed}_{}_x{}.png", iso.tw, iso.exag);
     image::save_buffer(&path, &img, w as u32, h as u32, image::ColorType::Rgba8).expect("png");
     println!(
         "{path} · tuile {} px, blocs de {} tuiles · {cuits} blocs cuits en {ms:.0} ms ({:.2} ms/bloc) · {:.1} Mo de blocs · {} éléments de décor",
