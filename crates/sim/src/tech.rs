@@ -562,7 +562,7 @@ pub(crate) fn insight(sim: &mut Sim) {
         if phys.hunger >= INSIGHT_MAX_HUNGER
             || phys.thirst >= INSIGHT_MAX_THIRST
             || phys.cold >= INSIGHT_MAX_COLD
-            || phys.fatigue >= INSIGHT_MAX_FATIGUE
+            || phys.drowsiness() >= INSIGHT_MAX_FATIGUE
         {
             continue;
         }
