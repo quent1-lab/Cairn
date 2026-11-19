@@ -544,4 +544,27 @@ mod tests {
             }
         }
     }
+
+    /// SOM-2, pré-mortem point 1 : la somnolence s (position de H dans la bande de
+    /// Skeldon) selon l'heure, Skeldon libre sous la lumière naturelle, 45°.
+    #[test]
+    #[ignore = "mesure"]
+    fn somnolence_selon_l_heure() {
+        for (season, day) in [("hiver", 340u64), ("été", 160u64)] {
+            let mut m = Skeldon::default();
+            for t in (day - 60) * 24..day * 24 {
+                m.hour(outdoor_lux(sun_elevation_deg(45.0, SimTime { tick: t })));
+            }
+            let mut line = String::new();
+            for t in day * 24..(day + 1) * 24 {
+                m.hour(outdoor_lux(sun_elevation_deg(45.0, SimTime { tick: t })));
+                let c = m.c();
+                let wake = sk::H0 - 0.5 * sk::DELTA + sk::CA * c;
+                let s = (m.h - wake) / sk::DELTA;
+                line += &format!(" {}h:{:.1}{}", t % 24, s, if m.asleep { "z" } else { "" });
+            }
+            println!("{season} 45° · s (z = endormi) :{line}");
+        }
+    }
 }
+

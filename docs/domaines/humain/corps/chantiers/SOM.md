@@ -479,3 +479,26 @@ Pi ; part des adultes qui dorment selon l'heure, trimestres d'hiver ; mortalité
 - après e : `acceptation` 1 an 4 seeds × 2 scènes dans ±10 % de `main` sur la population ; les rouges connus seuls.
 **Ce qui réfuterait** : après d, un sommeil qui glisse encore hors de la nuit (horloge non entraînée dans le monde), ou
 une faim qui reste à −40 % en froid 42 (la cause de la faim de SOM-0 n'est pas l'horaire).
+
+## Débat (2026-11-19, soir, pré-mortem de SOM-2) — réponses
+1. *s ne reste dans [0, 1] que quelques heures ; les seuils de la fatigue (0,5 ; 0,7 ; 0,8) changeraient de sens.*
+   **Retenu, mesuré** (`circadian::tests::somnolence_selon_l_heure`, Skeldon libre, 45°) : s vaut **−0,6 à −1,3 de 5-6 h
+   à 17 h**, passe de 0 à 1 entre 18 h et 20 h (hiver) ou 20 h et 22 h (été), monte à 2 dans le sommeil. La somnolence
+   réelle a cette forme (basse le jour, montée le soir) ; c'est la fatigue linéaire qui ne l'a pas. Conséquence à
+   prédire, pas à corriger : les lecteurs 3-5 ne bloquent plus le jour ; **prédiction ajoutée** : exploration et idées
+   par an **en hausse** (pas en baisse) après e.
+2. *b et c ne verront rien ; d reproduit Skeldon par construction.* **Retenu** : ordre changé — **SOM-0 seul d'abord**
+   (sur `fatigue`), mesuré contre `main` ; puis b, c, d ensemble contre SOM-0. Critères : les écarts au modèle (réveils
+   par soif ou froid, endormissements à s < 0,3, durée des épisodes), pas la part endormie qui reproduit Skeldon.
+3. *Plus d'hystérésis à l'endormissement : micro-sommeils possibles ; phase de lecture.* **Retenu** : sortie de la
+   durée des épisodes ; l'état de Skeldon avance dans la physiologie, avec l'activité de l'heure (même phase que la
+   fatigue aujourd'hui).
+4. *La faim de SOM-0 jugée sur une seule seed.* **Retenu** : 4 seeds, morts de faim et kcal par heure d'horloge.
+   Seuil écrit avant : la faim est expliquée si les morts de faim de SOM-0 + Skeldon reviennent dans ±50 % de `main` sur
+   au moins 3 seeds sur 4 de chaque scène.
+5. *État initial commun ; nouveau-nés déphasés ; pas de dispersion individuelle.* **Retenu en partie** : calage à la
+   naissance de l'agent (30 jours de Skeldon libre sous la lumière de son lieu) ; le nouveau-né reçoit l'état de sa mère
+   (**choix**, il dort avec elle) ; la dispersion de la période propre est à sourcer (Czeisler 1999), plus tard.
+6. *Enfants : même modèle que l'adulte, non sourcé.* **Retenu** : les moins de 12 ans gardent la fatigue.
+7. *L'endurance disparaît du sommeil ; l'envoyé.* **Retenu** : durée et aboutissement des expéditions mesurés.
+8. *Régime, coût.* **Retenu** : latitude et saison affichées ; temps par tick mesuré avant et après a.
