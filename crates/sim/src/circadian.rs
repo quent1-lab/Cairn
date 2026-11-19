@@ -11,6 +11,7 @@
 //! sommeil » ; chantier `SOM.md`.
 
 use std::f64::consts::TAU;
+use cairn_core::SimTime;
 
 /// Période propre de l'horloge humaine (h) : Czeisler et al. 1999.
 pub const INTRINSIC_PERIOD_H: f64 = 24.18;
@@ -232,6 +233,38 @@ impl Skeldon {
     /// Une heure sous `lux` (reçus seulement éveillé) : Runge-Kutta 4, pas de 3 min ;
     /// l'état veille-sommeil bascule aux seuils, vérifiés à chaque pas.
     pub fn hour(&mut self, lux: f64) {
+        self.integrate(lux, true);
+    }
+
+    /// Une heure dont l'état veille-sommeil est **imposé** (l'activité de la
+    /// simulation, SOM-2) : Skeldon ne bascule pas seul, il donne H et ses seuils.
+    pub fn hour_forced(&mut self, lux: f64, asleep: bool) {
+        self.asleep = asleep;
+        self.integrate(lux, false);
+    }
+
+    /// La somnolence : la position de H dans la bande de Skeldon, 0 au seuil de
+    /// réveil, 1 au seuil d'endormissement (Δ = 1). Négative le jour (−0,6 à −1,3),
+    /// au-dessus de 1 en dormant.
+    pub fn sleepiness(&self) -> f64 {
+        (self.h - (sk::H0 - 0.5 * sk::DELTA + sk::CA * self.c())) / sk::DELTA
+    }
+
+    /// L'état d'un humain qui a vécu `days` jours sous la lumière naturelle de sa
+    /// latitude jusqu'au tick `until`, en dormant quand Skeldon le dit (calage d'un
+    /// fondateur ; SOM-2).
+    pub fn settled(lat_deg: f64, until: u64, days: u64) -> Self {
+        let mut m = Self::default();
+        let start = until.saturating_sub(days * cairn_core::TICKS_PER_DAY);
+        // L'état du laboratoire est celui de minuit : on part d'un minuit.
+        let start = start - start % cairn_core::TICKS_PER_DAY;
+        for t in start..until {
+            m.hour(outdoor_lux(crate::climate::sun_elevation_deg(lat_deg, SimTime { tick: t })));
+        }
+        m
+    }
+
+    fn integrate(&mut self, lux: f64, switching: bool) {
         let dt = 0.05;
         for _ in 0..20 {
             let s = [self.x, self.xc, self.n, self.h];
@@ -240,13 +273,15 @@ impl Skeldon {
             let k2 = self.derive(at(k1, dt / 2.0), lux);
             let k3 = self.derive(at(k2, dt / 2.0), lux);
             let k4 = self.derive(at(k3, dt), lux);
-            let c = self.c();
-            if self.asleep {
-                if self.h <= sk::H0 - 0.5 * sk::DELTA + sk::CA * c {
-                    self.asleep = false;
+            if switching {
+                let c = self.c();
+                if self.asleep {
+                    if self.h <= sk::H0 - 0.5 * sk::DELTA + sk::CA * c {
+                        self.asleep = false;
+                    }
+                } else if self.h >= sk::H0 + 0.5 * sk::DELTA + sk::CA * c {
+                    self.asleep = true;
                 }
-            } else if self.h >= sk::H0 + 0.5 * sk::DELTA + sk::CA * c {
-                self.asleep = true;
             }
             let mut n = s;
             for i in 0..4 {
