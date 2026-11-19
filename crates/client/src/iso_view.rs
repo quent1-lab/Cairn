@@ -560,6 +560,10 @@ impl App {
             b.started_at = None;
             b.step_t0 = Some(now);
             view.frame_ms.clear();
+            // Cache vidé : le temps de remplissage mesure une vraie cuisson.
+            view.cache.clear();
+            view.queue.clear();
+            view.queued.clear();
             show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), cuisson…", b.i + 1, b.steps.len()));
             return;
         }
