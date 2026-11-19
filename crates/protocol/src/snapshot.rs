@@ -57,6 +57,14 @@ impl Region {
         x >= self.min_x as f64 && x <= self.max_x as f64
             && y >= self.min_y as f64 && y <= self.max_y as f64
     }
+
+    /// Un disque touche la région : son centre est à moins de `radius` du
+    /// rectangle (une averse dont le centre est hors de la fenêtre peut la couvrir).
+    pub fn touches_disk(&self, x: f64, y: f64, radius: f64) -> bool {
+        let dx = (self.min_x as f64 - x).max(0.0).max(x - self.max_x as f64);
+        let dy = (self.min_y as f64 - y).max(0.0).max(y - self.max_y as f64);
+        dx * dx + dy * dy <= radius * radius
+    }
 }
 
 /// Un humain tel qu'il se **dessine** : de quoi le placer, le colorer et le
@@ -296,9 +304,9 @@ impl WorldSnapshot {
         let weather = sim
             .weather
             .iter()
-            .filter(|c| region.contains(c.pos.0, c.pos.1))
+            .filter(|c| region.touches_disk(c.pos.0, c.pos.1, c.radius))
             .map(|c| WeatherDot { x: c.pos.0, y: c.pos.1, radius: c.radius, kind: Some(c.kind) })
-            .chain(sim.fires.iter().filter(|f| region.contains(f.pos.0, f.pos.1)).map(|f| {
+            .chain(sim.fires.iter().filter(|f| region.touches_disk(f.pos.0, f.pos.1, f.radius)).map(|f| {
                 WeatherDot { x: f.pos.0, y: f.pos.1, radius: f.radius, kind: None }
             }))
             .collect();
@@ -422,6 +430,30 @@ mod tests {
         assert_eq!(snap.agents.len(), 1, "un seul agent est dans la fenêtre");
         // …ce qui se résume ne l'est pas : la population est celle du monde.
         assert_eq!(snap.status.population, 2, "l'humanité entière est comptée");
+    }
+
+    /// P8 : une averse ou un incendie dont le centre est hors de la fenêtre mais dont le
+    /// disque la touche est envoyé ; un disque qui ne la touche pas ne l'est pas.
+    #[test]
+    fn une_cellule_dont_le_disque_touche_la_fenetre_est_envoyee() {
+        let mut sim = scene();
+        let window = Region::around((0.0, 0.0), 1_000, 1_000);
+        let edge = window.max_x as f64;
+        sim.weather.push(cairn_sim::weather::WeatherCell {
+            pos: (edge + 500.0, 0.0),
+            radius: 700.0,
+            kind: cairn_sim::weather::WeatherKind::Rain,
+            age_days: 0,
+        });
+        sim.weather.push(cairn_sim::weather::WeatherCell {
+            pos: (edge + 900.0, 0.0),
+            radius: 700.0,
+            kind: cairn_sim::weather::WeatherKind::Rain,
+            age_days: 0,
+        });
+        sim.fires.push(cairn_sim::fire::Fire { pos: (0.0, edge + 300.0), radius: 400.0, age_days: 0 });
+        let snap = WorldSnapshot::from_sim(&sim, window);
+        assert_eq!(snap.weather.len(), 2, "l'averse qui déborde et l'incendie, pas l'averse trop loin");
     }
 
     #[test]
