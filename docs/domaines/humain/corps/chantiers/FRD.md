@@ -1269,3 +1269,19 @@ absent) : (1) le modèle à deux processus de Borbély (pression de sommeil S, r
 paramètres à sourcer en fourchette ; (2) l'éveillé de nuit **se repose au camp** (une option « se reposer » dont la
 valeur suit l'obscurité, comme les autres suivent `sight`), sans horaire écrit. FRD attend SOM : les conduites contre le
 froid n'ont de prise qu'une fois les nuits passées au camp.
+
+## Débat (2026-11-19, nuit, pré-mortem de SOM) — réponses
+1. *Rien ne mesure que SOM sauverait FRD ; l'abri et les serrés n'ont été appliqués qu'en dormant, la moitié de la nuit.*
+   **Retenu** : une ombre « nuit au camp » (du coucher au lever du soleil : repos, abri, serrés) avant tout code de SOM.
+2. *Deux explications concurrentes : le réveil à 4-5 h vient de la fatigue (8 h après un coucher à 20-21 h), et des marches
+   nocturnes peuvent viser la forêt pour s'abriter sur l'ancienne jauge.* **Retenu, fait d'abord** : compter la cause de
+   chaque réveil et la tâche de chaque marche nocturne.
+3. *On mesure sous un comportement mené par l'ancienne jauge.* **Retenu** : si le point 2 attribue réveils ou marches au
+   froid, brancher d'abord la sensation (en ombre) ; SOM après.
+4. *« Se reposer selon l'obscurité » est un script ; Borbély est un mécanisme.* **Retenu** : SOM-a (rythme circadien seul,
+   sourcé aux deux bouts) séparé de SOM-b (l'inaction vaut ce qu'elle épargne : chaleur, énergie, risque ; pas une courbe
+   posée sur l'obscurité). Les chiffres de Yetish valident, ils ne règlent pas.
+5. *La part endormie à 3 h chez des chasseurs-cueilleurs n'est pas sourcée.* **Retenu** : au sourceur.
+6. *Rien n'est prédit de ce que SOM casserait (soif sans `sight`, faim d'hiver, liens, chasse).* **Retenu** : prédictions
+   sur `acceptation` et `nourriture` avant tout code.
+**Décision de nuit** : l'ordre du contradicteur (2, puis 1, puis selon les résultats : sensation, SOM-a ou le feu).
