@@ -153,7 +153,7 @@ impl Canvas {
 /// tailles sont réelles à la louche : un feuillu de ~10 m, un conifère de ~12 m,
 /// une touffe d'herbe d'une trentaine de centimètres.
 pub fn sprite(kind: DecorKind, variant: u8, tw: f64) -> Sprite {
-    let (mw, mh) = (crate::ech::px_per_m_across(tw), crate::ech::px_per_m_up(tw)); // pixels par mètre
+    let (mw, mh) = (crate::iso::px_per_m_across(tw), crate::iso::px_per_m_up(tw)); // pixels par mètre
     let v = 0.85 + 0.15 * f64::from(variant);
     let seed = (kind as u64) << 8 | u64::from(variant);
     // Largeur et hauteur en mètres. Herbe, buisson et rocher à leur taille

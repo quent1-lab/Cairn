@@ -35,11 +35,9 @@ impl Iso {
     pub fn hh(self) -> f64 {
         self.tw / 4.0
     }
-    /// Pixels par mètre de hauteur : en relief vrai, un mètre vertical a la
-    /// même longueur à l'écran qu'un mètre le long d'un bord de tuile vu de
-    /// face (une tuile de 2 m haute de `tw/2` px).
+    /// Pixels par mètre de hauteur du relief (exagération comprise).
     pub fn px_per_m(self) -> f64 {
-        self.tw / (2.0 * TILE_M) * self.exag
+        px_per_m_up(self.tw) * self.exag
     }
     /// Hauteur du sol en pixels pour une altitude normalisée (la mer est plate).
     pub fn z(self, elevation: f64) -> f64 {
@@ -55,6 +53,20 @@ impl Iso {
         let n = (256.0 / self.tw).max(16.0).min(128.0);
         1i64 << (n.log2().round() as u32)
     }
+}
+
+/// Le 2:1 est la vue d'une caméra à 30° au-dessus de l'horizon, tournée de
+/// 45°. Une tuile de 2 m fait `tw` px sur sa diagonale (2√2 m), d'où
+/// tw / 2√2 px par mètre parallèle à l'écran, et cos 30° de cela par mètre
+/// de hauteur. (ECH : l'ancien tw / 4 dessinait arbres et humains 18 % trop
+/// courts et 29 % trop étroits.)
+pub fn px_per_m_across(tw: f64) -> f64 {
+    tw / (TILE_M * std::f64::consts::SQRT_2)
+}
+
+/// Pixels par mètre de hauteur, pour une tuile de `tw` px.
+pub fn px_per_m_up(tw: f64) -> f64 {
+    px_per_m_across(tw) * (3f64.sqrt() / 2.0)
 }
 
 /// Un bloc cuit : son image et la position de son coin haut-gauche dans le

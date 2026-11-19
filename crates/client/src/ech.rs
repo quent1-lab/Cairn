@@ -10,7 +10,6 @@
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
-pub const PROJ: u8 = 2;
 pub const SOL: u8 = 4;
 pub const BOSQUETS: u8 = 8;
 
@@ -22,18 +21,6 @@ pub fn set(bits: u8) {
 
 pub fn on(bit: u8) -> bool {
     BITS.load(Ordering::Relaxed) & bit != 0
-}
-
-/// Pixels par mètre de hauteur, pour une tuile de `tw` px.
-pub fn px_per_m_up(tw: f64) -> f64 {
-    // Caméra à 30° : une hauteur vaut cos 30° × l'échelle horizontale
-    // (tw / 2√2 par mètre) = 0,306 tw ; l'ancien choix était tw / 4.
-    if on(PROJ) { tw * 0.306 } else { tw / 4.0 }
-}
-
-/// Pixels par mètre de largeur à l'écran (parallèle à l'écran).
-pub fn px_per_m_across(tw: f64) -> f64 {
-    if on(PROJ) { tw * 0.354 } else { tw / 4.0 }
 }
 
 /// Bruit de valeur lissé, entre 0 et 1, de maille `cell` tuiles : fixe dans

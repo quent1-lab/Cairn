@@ -119,8 +119,8 @@ fn main() {
     };
     let (sx0, sy0) = (w as f64 / 2.0, h as f64 / 2.0);
     for (dx, tall) in [(0.0, 1.7), (iso.tw * 0.4, 1.1)] {
-        let pw = (0.55 * cairn_client::ech::px_per_m_across(iso.tw)).max(1.0);
-        let ph = (tall * cairn_client::ech::px_per_m_up(iso.tw)).max(3.0);
+        let pw = (0.55 * cairn_client::iso::px_per_m_across(iso.tw)).max(1.0);
+        let ph = (tall * cairn_client::iso::px_per_m_up(iso.tw)).max(3.0);
         for yy in 0..ph.round() as i64 {
             for xx in 0..pw.round() as i64 {
                 let c = if (yy as f64) < ph * 0.25 { [224, 180, 140] } else { [181, 86, 47] };
