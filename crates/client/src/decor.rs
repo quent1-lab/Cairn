@@ -46,6 +46,26 @@ fn unit(h: u64, shift: u32) -> f64 {
     ((h >> shift) & 0xFFFF) as f64 / 65535.0
 }
 
+/// Bruit de valeur lissé, entre 0 et 1, de maille `cell` tuiles : fixe dans
+/// le monde (hachage des nœuds), interpolé en douceur.
+pub fn smooth_noise(x: f64, y: f64, cell: f64, salt: u64) -> f64 {
+    let (fx, fy) = (x / cell, y / cell);
+    let (ix, iy) = (fx.floor() as i64, fy.floor() as i64);
+    let (tx, ty) = (fx - ix as f64, fy - iy as f64);
+    let s = |t: f64| t * t * (3.0 - 2.0 * t);
+    let n = |i: i64, j: i64| {
+        let mut h = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (j as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F) ^ salt;
+        h ^= h >> 33;
+        h = h.wrapping_mul(0xFF51_AFD7_ED55_8CCD);
+        h ^= h >> 33;
+        (h & 0xFFFF) as f64 / 65535.0
+    };
+    let (a, b, c, d) = (n(ix, iy), n(ix + 1, iy), n(ix, iy + 1), n(ix + 1, iy + 1));
+    let top = a + (b - a) * s(tx);
+    let bot = c + (d - c) * s(tx);
+    top + (bot - top) * s(ty)
+}
+
 /// Ce qui se pose sur une tuile (au plus un élément), ou rien. La densité suit
 /// la capacité de végétation du biome : un arbre pour ~6 tuiles en forêt
 /// tempérée (canopée), bien moins en taïga claire, rien sur un glacier.
@@ -70,7 +90,7 @@ pub fn decor_at(x: i64, y: i64, biome: Biome, elevation: f64) -> Option<Decor> {
     // ECH, variante « bosquets » : les arbres se groupent et s'ouvrent en
     // trouées selon un bruit de ~50 m, à densité moyenne ~inchangée.
     let grove = if crate::ech::on(crate::ech::BOSQUETS) {
-        let g = 0.65 * crate::ech::smooth_noise(x as f64, y as f64, 25.0, 0x6B05) + 0.35 * crate::ech::smooth_noise(x as f64, y as f64, 8.0, 0x6B06);
+        let g = 0.65 * smooth_noise(x as f64, y as f64, 25.0, 0x6B05) + 0.35 * smooth_noise(x as f64, y as f64, 8.0, 0x6B06);
         ((g - 0.3) / 0.4).clamp(0.0, 1.0) * 2.0
     } else {
         1.0

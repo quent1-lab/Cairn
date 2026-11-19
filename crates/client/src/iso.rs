@@ -165,14 +165,10 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
                 }
                 palette::biome_color(biome)
             };
-            // Une légère variation par tuile, tirée de sa position.
-            let hsh = (wx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (wy as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
-            let jitter_land = if crate::ech::on(crate::ech::SOL) {
-                let (fx, fy) = (wx as f64, wy as f64);
-                0.93 + 0.14 * (0.7 * crate::ech::smooth_noise(fx, fy, 12.0, 0x501) + 0.3 * crate::ech::smooth_noise(fx, fy, 4.0, 0x502))
-            } else {
-                0.95 + 0.1 * ((hsh >> 40) & 0xFF) as f64 / 255.0
-            };
+            // Le sol varie par taches de quelques dizaines de mètres, pas par
+            // tuile : une grille de 2 m donnait une fausse échelle (ECH).
+            let (fx, fy) = (wx as f64, wy as f64);
+            let jitter_land = 0.93 + 0.14 * (0.7 * crate::decor::smooth_noise(fx, fy, 12.0, 0x501) + 0.3 * crate::decor::smooth_noise(fx, fy, 4.0, 0x502));
             // Les deux triangles de la tuile, coupés le long de sa diagonale
             // verticale à l'écran (A en haut, C en bas). L'eau et la rive se
             // décident par triangle : le trait de côte suit la demi-tuile.
