@@ -52,3 +52,11 @@ ses frontières nettes).
   une bande large (plusieurs km) ; près d'une montagne, étroite. Non mesuré.
 - Plage et désert : la rive reste une demi-tuile de sable ; le désert n'a pas été regardé
   en capture (aucun près du peuple).
+
+## Retour de l'utilisateur (2026-11-19, captures)
+- Humidité du mode local (rapide ≠ serveur) : **notée pour plus tard**. L'utilisateur
+  relève des « artefacts bizarres » de l'humidité : sur ses captures, de longues bandes
+  droites en diagonale entre steppe et prairie (vue de dessus et isométrique lointaine),
+  qui ressemblent aux stries d'advection que le worldgen décrit lui-même (trajets au vent,
+  `HumidityConfig::lateral_samples`, mis à 0 en mode local). À instruire avec la session
+  sim quand on reprendra : est-ce la configuration rapide (sans diffusion latérale) ?

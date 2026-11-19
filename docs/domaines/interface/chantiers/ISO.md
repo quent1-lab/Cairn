@@ -178,3 +178,30 @@ assez au global » ; l'essayer jusqu'à 4 ou 8 km ; le décor n'apparaît qu'à 
 - Ce que j'ai pu manquer : le couvert au loin suit la capacité du biome, comme les arbres
   de près ; quand la biomasse réelle arrivera (P2), les deux devront la lire ensemble. Le
   décor de 4 px coûte autant qu'avant (4,4 s) : c'est maintenant le palier le plus cher.
+
+### Banc sur la machine de référence (PC de l'utilisateur, 2026-11-19, commit du banc à avancement, avant FON)
+| tuile | relief | remplir l'écran (s) | images/s | pire 5 % | ms/bloc | blocs | Mo |
+|---|---|---|---|---|---|---|---|
+| 0,5 px | ×1 | 2,3 | 62 | 12 | 7,0 | 170 | 24 |
+| 1 px | ×1 | 3,6 | 48 | 9 | 6,0 | 466 | 67 |
+| 2 px | ×1 | 0,2 | 43 | 7 | 6,0 | 886 | 129 |
+| 4 px | ×1 | 0,0 | 59 | 29 | 6,0 | 1 079 | 160 |
+| 8 px | ×1 | 7,8 | **10** | 4 | 2,0 | 1 097 | 160 |
+| 16 px | ×1 | 1,0 | 33 | 6 | 1,0 | 1 124 | 160 |
+| 32 px | ×1 | 0,6 | 59 | 5 | 2,0 | 938 | 160 |
+| 8 px | ×4 | 4,2 | 12 | 4 | 2,0 | 952 | 160 |
+| 16 px | ×4 | 1,1 | 45 | 6 | 1,0 | 951 | 160 |
+- Les paliers cuits (0,5 à 4 px) tiennent 43 à 62 images/s ; le remplissage lointain
+  prend 2,3 à 3,6 s (prédit ~1,5 à 2 fois le natif : tenu). 2 et 4 px se remplissent en
+  0,0-0,2 s parce que leurs blocs étaient déjà en cache (le banc ne vide pas le cache
+  entre paliers ; à corriger si on veut ce chiffre).
+- **Seul 8 px passe sous le seuil de 30 images/s** écrit en ISO-0 (16 px juste au-dessus).
+  Cause lue dans le code : à 8 et 16 px, le décor était dessiné sprite par sprite à chaque
+  image (~80 000 arbres à 8 px) ; 7,8 s de remplissage = la cuisson étranglée par la
+  lenteur des images.
+- Décision : avant WebGL2, une chose — **cuire le décor jusqu'à 16 px** (sprites à chaque
+  image seulement à 32 px), avec une marge en haut et sur les côtés du bloc pour que les
+  houppiers ne soient pas coupés. Natif : 4,2 ms/bloc à 8 px, 2,0 à 16 px. Prédiction :
+  8 et 16 px au-dessus de 45 images/s sur la machine de référence ; sinon, WebGL2.
+- « Pire 5 % » bas partout (4 à 29 images/s) : des à-coups, sans doute la cuisson (8 ms
+  par image) et la mini-carte (4 ms) qui s'ajoutent au rendu ; non mesuré séparément.

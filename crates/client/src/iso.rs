@@ -93,9 +93,13 @@ pub struct Block {
 /// Matrice de Bayer 4×4 : la trame ordonnée, fixe dans le monde.
 const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-/// En deçà de cette taille de tuile, le décor est cuit dans le bloc (taches
-/// de quelques pixels) au lieu d'être dessiné sprite par sprite à chaque image.
-pub const DECOR_SPRITE_MIN_TW: f64 = 8.0;
+/// En deçà de cette taille de tuile, le décor est cuit dans le bloc au lieu
+/// d'être dessiné sprite par sprite à chaque image. Mesuré sur la machine de
+/// référence (banc, 2026-11-19) : sprites à chaque image, 10 images/s à 8 px
+/// (~80 000 arbres) et 33 à 16 px ; cuits, 59 à 4 px. Seul le palier de 32 px
+/// garde des sprites (peu nombreux, et c'est là qu'un arbre peut cacher un
+/// humain).
+pub const DECOR_SPRITE_MIN_TW: f64 = 32.0;
 
 /// Cuit le bloc (bx, by) : tuiles `[bx·n, (bx+1)·n) × [by·n, (by+1)·n)`, un
 /// point de cuisson pour `step` × `step` tuiles.
@@ -125,16 +129,18 @@ pub fn bake_block(wg: &WorldGen, grid: &mut crate::humid::HumidityGrid, iso: Iso
     let zmax = zmax.ceil();
     // Marge au-dessus pour le décor cuit (un conifère de 12 m dépasse du sol).
     let margin = if cook_decor { (14.0 * px_per_m_up(iso.tw)).ceil() + 2.0 } else { 0.0 };
+    // Et de chaque côté : un houppier de ~9 m posé au coin gauche ou droit.
+    let side = if cook_decor { (5.0 * px_per_m_across(iso.tw)).ceil() + 1.0 } else { 0.0 };
 
     // Image : largeur 2n·hw ; hauteur 2n·hh plus l'étendue du relief et la marge.
     let (hw, hh) = (iso.hw(), iso.hh());
-    let w = (2.0 * n as f64 * hw).ceil() as usize + 2;
+    let w = (2.0 * n as f64 * hw + 2.0 * side).ceil() as usize + 2;
     let h = (2.0 * n as f64 * hh + (zmax - zmin) + margin).ceil() as usize + 2;
     let mut rgba = vec![0u8; w * h * 4];
     let mut decor = Vec::new();
     // Coin haut du bloc (tuile x0, y0) au milieu du bord haut de l'image ;
     // (i, j) en tuiles depuis ce coin.
-    let px = |i: f64, j: f64, z: f64| ((i - j) * hw + n as f64 * hw + 1.0, (i + j) * hh + (zmax - z) + margin + 1.0);
+    let px = |i: f64, j: f64, z: f64| ((i - j) * hw + n as f64 * hw + side + 1.0, (i + j) * hh + (zmax - z) + margin + 1.0);
 
     // Lumière venue du haut-gauche de l'écran, dans le repère du monde (x vers
     // le bas-droite, y vers le bas-gauche, z vers le haut).
@@ -272,7 +278,7 @@ pub fn bake_block(wg: &WorldGen, grid: &mut crate::humid::HumidityGrid, iso: Iso
     }
 
     let (ox, oy) = iso.project(x0 as f64, y0 as f64, zmax);
-    Block { decor, rgba, w, h, ox: ox - n as f64 * hw - 1.0, oy: oy - margin - 1.0 }
+    Block { decor, rgba, w, h, ox: ox - n as f64 * hw - side - 1.0, oy: oy - margin - 1.0 }
 }
 
 /// La couleur de l'eau selon sa profondeur en mètres : claire près du bord,
