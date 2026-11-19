@@ -382,3 +382,32 @@ nuit de l'ombre **secourue**, à rectale de départ ≥ 36,5 °C. Hiver = trimes
   plafonds, **et** si le Δ médian d'été est au plus la moitié de celui d'hiver, le froid donne à « rester couché » une
   valeur qui dépend de la saison, au-delà du biais du modèle : étape 2. Entre 0,3 et 0,6 : non concluant (dans le biais).
   Sous 0,3, ou été comme hiver : question de vision.
+
+## SOM-1 — mesuré dans le monde (`190eb7a`, Pi, 2026-11-19, 15 h 56-20 h 20 ; `out/som1/`, `scripts/som1.py`)
+Régime : `main` + ombre, ANO × 0, j135, 1 an, 4 seeds × 2 scènes (tempéré 42,8-47,2°, froid 50,4-61,7°), adultes.
+- **P1 — en partie réfutée** : l'ombre non secourue de la simulation fait passer sous 32 °C **les mêmes adultes** que
+  `out/frdl/` (100 % des deux côtés, 8 sur 8), à un air médian à 0,4 °C près (tempéré +5,3 / +4,6 / +5,8 / +5,8 contre
+  +5,7 / +4,9 / +5,6 / +5,8 ; froid +3,8 / +4,3 / +4,8 / +3,4 contre +3,6 / +4,2 / +4,8 / +3,4) ; mais **le même jour
+  pour 51-62 % seulement** (prédit ≥ 90 %), la même heure pour 3-17 %. Explication avancée, non prouvée : la phase de
+  lecture (la physiologie lit l'air et l'activité de l'heure en cours, froid.rs ceux d'après le pas), qui décale chaque
+  heure d'exposition d'un cran. Le **second compteur tient** : fermeture du bilan 0,001 % sur chaque run.
+- **P3** : Δ médian (rectale en fin d'heure couché − levé), heures de nuit à départ ≥ 36,5 °C, ombre secourue :
+
+| | hiver tempéré | été tempéré | hiver froid | été froid |
+|---|---|---|---|---|
+| plafond 1,5 (42 / 7 / 1337 / 2024) | 1,05 / 1,36 / 1,07 / 1,44 | −0,09 / 0,14 / −0,03 / 0,11 | 2,65 / 2,47 / 2,41 / 2,69 | 1,12 / 1,05 / 0,89 / 1,26 |
+| plafond 0,8 | 1,19 / 1,15 / 1,23 / 1,20 | −0,08 / 0,55 / −0,01 / 0,41 | 2,04 / 1,89 / 2,34 / 1,92 | 1,22 / 1,12 / 1,28 / 1,30 |
+
+  Air médian des heures d'hiver retenues : tempéré +8,5 à +13,1 °C, froid −1,0 à +3,6 °C. Prédiction tenue en hiver
+  (tempéré 1,05-1,44, dans 0,8-2,5 ; froid au-dessus) ; été tempéré sous 0,4 sauf 7 et 2024 au plafond 0,8 (0,55,
+  0,41) ; **été froid 0,89-1,30, réfuté** (prédit < 0,4). Le plafond 0,8 ne grandit pas Δ (prédit) : il est plus petit en
+  froid.
+- **Seuil** : hiver > 0,6 partout (tenu, au-delà de la marge du biais) ; été ≤ moitié de l'hiver en tempéré aux deux
+  plafonds et en froid au plafond 1,5 (rapports 0,33-0,47), **pas en froid au plafond 0,8 (0,55-0,68)**. Lecture : dans
+  la scène froide (50-62°), les nuits d'été sont froides aussi, et se lever y coûte toute l'année ; la dépendance à la
+  saison n'est franche qu'en tempéré.
+- En chaleur (kJ), l'écart a le signe opposé en tempéré l'hiver (se lever gagne 86-152 kJ : la marche produit) et le
+  même en froid (+83 à +197) : la rectale et le contenu de chaleur divergent, comme en fonction pure.
+- **Biais de sélection** : 50-81 % des heures de nuit partent sous 36,5 °C même avec le secours du soir ; les heures
+  retenues sont surtout celles du début de nuit. L'aube (« jusqu'au lever », une fois par nuit) donne des Δ de 3 à 14 °C :
+  marcher nu toute la nuit est mortel dans ce modèle, quel que soit le plafond.
