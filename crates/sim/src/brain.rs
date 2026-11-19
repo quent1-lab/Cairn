@@ -754,7 +754,7 @@ fn build_candidates(
         - phys
             .hunger
             .max(phys.thirst)
-            .max(phys.fatigue)
+            .max(phys.drowsiness())
             .max(phys.cold);
     if adult && comfort > 0.5 {
         let mut unknown: Vec<(i64, i64)> = Vec::new();
