@@ -1163,7 +1163,7 @@ impl Sim {
                     let distress = phys.thirst > 0.7
                         || phys.hunger > 0.7
                         || phys.cold > 0.5
-                        || phys.fatigue > 0.8;
+                        || phys.drowsiness() > 0.8;
                     (!distress).then(|| commerce::waypoint(exp))
                 });
                 if let Some(target) = expedition_wp {
