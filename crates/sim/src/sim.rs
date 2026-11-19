@@ -606,10 +606,12 @@ impl Sim {
         let id = AgentId(self.next_agent_id);
         self.next_agent_id += 1;
         let (demo, traits) = demography::founder(self.world.seed(), id.0, self.time.tick);
+        // Un fondateur a vécu sous la lumière de son lieu : son horloge y est calée.
+        let clock = crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30);
         let entity = self.agents.spawn((
             id,
             Position { x, y },
-            Physiology::with_full_reserves(&demo, self.time.tick),
+            Physiology { clock, ..Physiology::with_full_reserves(&demo, self.time.tick) },
             Behavior::default(),
             traits,
             demo,
@@ -650,10 +652,18 @@ impl Sim {
     ) -> AgentId {
         let id = AgentId(self.next_agent_id);
         self.next_agent_id += 1;
+        // Le nouveau-né dort avec sa mère : il part de son horloge (choix, SOM-2).
+        let clock = kin
+            .mother
+            .and_then(|m| {
+                self.agents.query::<(&AgentId, &Physiology)>().iter().find(|(_, (i, _))| **i == m).map(|(_, (_, p))| p.clock)
+            })
+            .unwrap_or_else(|| crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30));
         let entity = self.agents.spawn((
             id,
             Position { x, y },
             Physiology {
+                clock,
                 hunger: 0.1,
                 thirst: 0.1,
                 fatigue: 0.0,
@@ -1452,6 +1462,12 @@ impl Sim {
                 kcal += energy::pregnancy_kcal_day(demography::GESTATION_DAYS as f64 - days_left) / 24.0;
             }
             phys.drift(felt, behavior.activity, traits.endurance, kcal);
+            // SOM-2 : l'horloge avance sous la lumière du lieu, l'activité dit si l'on dort.
+            phys.circadian = age >= 12.0;
+            phys.clock.hour_forced(
+                crate::circadian::outdoor_lux(self.climate.sun_elevation_deg(y, time)),
+                behavior.activity == Activity::Sleeping,
+            );
             if let Some(shadow) = self.heat_shadow.as_mut() {
                 let elevation = self.climate.sun_elevation_deg(y, time);
                 let roofed = behavior.activity == Activity::Sheltering

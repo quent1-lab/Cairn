@@ -299,6 +299,13 @@ pub struct Physiology {
     /// Réserves pleines de ce corps (`energy::Body::reserve_target`), tenu à
     /// jour par la physiologie. 0 : un corps sans réserves (tests).
     pub reserve_target: f32,
+    /// SOM-2 : l'horloge et la pression de sommeil (Skeldon 2023), avancées chaque
+    /// heure par la physiologie sous la lumière du lieu, l'état veille-sommeil
+    /// imposé par l'activité.
+    pub clock: crate::circadian::Skeldon,
+    /// Le sommeil suit l'horloge (adultes de 12 ans et plus) ; sinon la fatigue
+    /// (enfants : pas de source sur leur sommeil). Tenu à jour par la physiologie.
+    pub circadian: bool,
 }
 
 impl Default for Physiology {
@@ -315,6 +322,8 @@ impl Default for Physiology {
             burn_kcal: 0.0,
             reserves_kcal: 0.0,
             reserve_target: 0.0,
+            clock: crate::circadian::Skeldon::default(),
+            circadian: false,
         }
     }
 }
