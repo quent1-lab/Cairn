@@ -115,3 +115,14 @@ et la descente rapide de S (τ 4,2 h) fixe le réveil ~9 h plus tard, quelle que
 ~3 h après le coucher du soleil (Yetish), près du feu, à moins de 5 lux. Deux pistes, chacune un choix à sourcer : (a) la
 correspondance entre la phase de l'oscillateur et le C de Daan (ici C = x, sans décalage ; Daan ajuste C sur l'horaire
 d'un sujet entraîné, pas sur l'oscillateur) ; (b) l'éveil du soir, que porte la vie au camp et le feu, absents du modèle.
+
+## SOM-a, étape 2c — le modèle couplé de Skeldon 2023 : prédictions (2026-11-19, matin, écrites avant le code)
+Décision de l'utilisateur : sourcer le couplage horloge-sommeil (piste 1). Source : Skeldon et al. 2023, code ouvert
+(`../SOURCES.md`). Le modèle est pris **tel quel**, constantes comprises (horloge, pression, seuils et drive circadien
+ajustés ensemble sur des données réelles) ; il remplace le couple « Forger 1999 + seuils de Daan » de l'étape 2b. Seul
+choix gardé : l'éclairement extérieur de l'étape 2b (pas de lumière la nuit, ni feu ni lune).
+- P2c. À 20°, l'hiver : endormissement **2 à 5 h** après le coucher du soleil ; réveil entre **2 h avant et 1,5 h après**
+  le lever ; sommeil **6 à 9 h** (Yetish, même régime de latitude).
+- P3c. L'hiver allonge le sommeil d'au moins 30 min à 20° et 45° (Yetish : +53 à +56 min).
+- P5c. Début de la mélatonine à ±2 h du coucher du soleil, été comme hiver (Wright).
+- Ce qui réfuterait : réveil plus de 3 h avant le lever l'hiver à 20°, comme aux étapes 2 et 2b.

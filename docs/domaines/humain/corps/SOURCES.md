@@ -395,3 +395,11 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
   la mélatonine (DLMO) 7 h. Équations : α = α0 (I/I0)^p ; B̂ = G (1 − n) α (1 − 0,4 x)(1 − 0,4 xc) ;
   dx/dt = π/12 (xc + B̂) ; dxc/dt = π/12 [μ (xc − 4/3 xc³) − x ((24/(0,99669 τx))² + k B̂)] ; dn/dt = 60 [α (1 − n) − β n]
   (t en heures) ; le minimum de x marque le minimum de température centrale.
+- **Modèle veille-sommeil couplé à l'horloge, Skeldon et al. 2023** (« Method to determine whether sleep phenotypes are
+  driven by endogenous circadian rhythms or environmental light by combining longitudinal data and personalised
+  mathematical models », PLoS Comput Biol), lu dans le même code (classe `Skeldon23`, lue en entier). Sommeil :
+  pression H, dH/dt = (−H + (1 − S) μ)/χ, μ 17,78, χ 45 h ; endormissement si H ≥ H0 + Δ/2 + ca·C, réveil si
+  H ≤ H0 − Δ/2 + ca·C, H0 13, Δ 1, ca 1,72 ; **drive circadien de l'éveil C = c20 + α21 xc + α22 x + β21 xc² + β22 xc x
+  + β23 x²**, c20 0,7896, α21 −0,3912, α22 0,7583, β21 −0,4442, β22 0,0250, β23 −0,9647. Horloge (Kronauer, constantes
+  propres au modèle) : τc 24,2 h, f 0,99669, G 19,9, p 0,6, k 0,55, b 0,4, γ 0,23, α0 0,16, β 0,013, I0 9 500 lux,
+  κ = 24/2π ; la lumière n'entre que les yeux ouverts ; DLMO = minimum de température − 7 h.
