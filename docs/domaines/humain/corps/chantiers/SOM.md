@@ -147,3 +147,19 @@ choix gardé : l'éclairement extérieur de l'étape 2b (pas de lumière la nuit
   l'horloge reste avancée ; le feu la retarderait.
 **Décision de nuit (matin)** : le modèle de Skeldon est retenu pour le sommeil ; l'étape suivante est son branchement dans
 la simulation, après pré-mortem.
+
+## Débat (2026-11-19, matin, pré-mortem du branchement de Skeldon) — réponses
+1. *Skeldon prédit la vigilance, pas l'activité ; son réveil à 3 h aux hautes latitudes ferait marcher la scène froide
+   avant l'aube ; la latitude des scènes n'est toujours pas affichée.* **Retenu** : latitude affichée ; à sourcer, la part
+   de l'éveil nocturne passée couchée.
+2. *L'état « endormi » serait dédoublé (Skeldon bascule seul, l'activité fait foi ailleurs).* **Retenu** : au branchement,
+   `asleep` devient une entrée (l'activité), Skeldon ne donne que H et les seuils ; test des deux compteurs.
+3. *Le seuil haut n'est pas une impossibilité physique : on peut rester éveillé (chasse, danger, allaitement).* **Retenu** :
+   la distance de H au seuil remplacera la fatigue dans les scores ; seule une porte loin au-delà (endormissement
+   involontaire), à sourcer.
+4. *SOM-0 et Skeldon sont deux changements ; la faim de SOM-0 n'est pas expliquée.* **Retenu, ordre** : (a) Skeldon **en
+   ombre** sur `main` ; (b) expliquer la faim de SOM-0 (heures de fourrage de jour) ; (c) brancher ensuite.
+5. *La fatigue mêle somnolence et épuisement (endurance) ; une correspondance H → fatigue serait inventée.* **Retenu** :
+   chaque lecteur de `fatigue` sera classé (somnolence ou épuisement), un changement par lecteur.
+6. *Soif en dormant, enfants, malades, état initial identique pour tous.* **Retenu** : perte d'eau en dormant à sourcer ;
+   enfants exclus faute de source ; lectures après le calage de l'horloge.
