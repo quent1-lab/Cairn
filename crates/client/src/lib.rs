@@ -18,6 +18,7 @@
 
 mod live;
 pub mod iso;
+mod iso_view;
 pub mod palette;
 pub mod render;
 
@@ -231,6 +232,8 @@ struct App {
     // — Cache du terrain —
     terrain: Vec<u8>,
     terrain_valid: bool,
+    /// La vue isométrique (`?iso=1`, ISO-0) : active sous 2 km de large.
+    iso: Option<iso_view::IsoView>,
 }
 
 impl App {
@@ -289,7 +292,17 @@ impl App {
             render_alpha: 1.0,
             terrain: Vec::new(),
             terrain_valid: false,
+            iso: query_param_present("iso").then(|| iso_view::IsoView::new(query_param_present("banc"))),
         };
+        if app.iso.is_some() {
+            if let Some(body) = document().body() {
+                let _ = body.class_list().add_1("iso");
+            }
+            // Le banc pilote la caméra : la population ne la reprend pas.
+            if query_param_present("banc") {
+                app.follow = false;
+            }
+        }
         app.resize();
         Ok(app)
     }
@@ -466,6 +479,19 @@ impl App {
     }
 
     fn render(&mut self) {
+        if self.iso_active() {
+            self.render_iso();
+            self.update_readout();
+            self.update_population_stats();
+            self.update_clan_panel();
+            self.update_chronicle_panel();
+            self.update_agent_panel();
+            self.draw_population_chart();
+            return;
+        }
+        if self.iso.is_some() {
+            set_text("iso-mesures", "vue de dessus (au-delà de 2 km de large) : zoomer pour passer en isométrique");
+        }
         if !self.terrain_valid {
             self.terrain = render::render_to_buffer(
                 self.sim.world.worldgen(),
@@ -1910,6 +1936,16 @@ fn install_event_handlers() -> Result<(), JsValue> {
     });
     listen!(win, "resize", web_sys::Event, move |_e: web_sys::Event| {
         with_app(App::on_resize);
+    });
+    // Vue isométrique : R bascule le relief vrai / exagéré ×4.
+    listen!(win, "keydown", web_sys::KeyboardEvent, move |e: web_sys::KeyboardEvent| {
+        if e.key() == "r" || e.key() == "R" {
+            with_app(|a| {
+                if let Some(v) = a.iso.as_mut() {
+                    v.toggle_exag();
+                }
+            });
+        }
     });
 
     // Boutons de couche.

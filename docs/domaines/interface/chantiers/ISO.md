@@ -55,3 +55,15 @@ Rien d'autre (pas encore de décor riche, de sprites animés ni de lumière : IS
 - Relief : **pas de relief inventé** ; la richesse vient d'abord du décor (ISO-1) ; ensuite,
   des collines à l'échelle de la centaine de mètres **dans le worldgen** (chantier de la
   session sim, à lui demander).
+
+### ISO-0 dans le navigateur (2026-11-19)
+- `iso_view.rs` : `?iso=1` en mode local ; sous 2 km de large, terrain par blocs cuits
+  progressivement (8 ms par image, plus proches du centre d'abord), cache de canevas
+  plafonné à 160 Mo (le moins récemment vu part), humains à l'échelle (1,7 m pour une
+  tuile de 2 m), troupeaux dessinés en quelques bêtes ; touche R : relief ×1 / ×4 ;
+  mesures en haut de l'écran ; `?banc=1` : six vues mesurées, tableau à capturer.
+- Limites connues : le clic sur un humain suit encore la projection de dessus (faux en
+  isométrique) ; le palier de tuile est mis à l'échelle de la vue par un facteur non
+  entier (0,7 à 1,4), qui peut rendre des pixels inégaux ; pas d'occultation des entités
+  par le relief (sans objet tant que le relief est plat).
+- Décision canvas / WebGL2 : en attente de la mesure sur la machine de référence.

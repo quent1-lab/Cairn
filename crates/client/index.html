@@ -277,6 +277,16 @@
       #panel-params { right: 16px; width: calc(100vw - 32px); }
     }
 
+    /* ————— Vue isométrique (ISO-0) : mesures ————— */
+    .iso-seul { display: none; }
+    body.iso .iso-seul { display: block; position: fixed; left: 360px; right: 12px; z-index: 26;
+      font: 13px/1.4 var(--corps); color: var(--texte); background: var(--surface); padding: 6px 10px; }
+    body.iso #iso-mesures { top: 12px; }
+    body.iso #iso-banc { top: 52px; }
+    body.iso #iso-banc:empty { display: none; }
+    #iso-banc table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    #iso-banc td, #iso-banc th { padding: 2px 10px; text-align: right; border-bottom: 1px solid var(--bordure); }
+
     /* ————— Vue d'observateur (mode ?live=1) : épurée, outils sur demande ————— */
     #view { touch-action: none; }
     .obs { display: none; }
@@ -333,6 +343,9 @@
   </header>
   <section class="obs obs-carte cren" id="obs-fiche" aria-live="polite" hidden></section>
   <section class="obs obs-carte cren" id="obs-chron" hidden></section>
+  <!-- Vue isométrique (?iso=1) : mesures et banc (ISO-0). -->
+  <div id="iso-mesures" class="iso-seul"></div>
+  <div id="iso-banc" class="iso-seul"></div>
 
 
   <!-- ————— PANNEAU GAUCHE : Carte & Population ————— -->

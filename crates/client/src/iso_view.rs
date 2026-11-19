@@ -1,0 +1,351 @@
+//! La vue isométrique dans le navigateur (ISO-0), en mode local (`?iso=1`) :
+//! sous 2 km de large, la carte passe en isométrique. Le terrain est cuit par
+//! blocs (`iso::bake_block`) quelques-uns par image, gardés en cache dans des
+//! canevas ; les humains et la faune sont redessinés à chaque image.
+//!
+//! Mesures affichées (`#iso-mesures`) : images par seconde (médiane et
+//! 5ᵉ centile sur 120 images), temps de cuisson d'un bloc, blocs en cache et
+//! mémoire. `?banc=1` enchaîne une série de vues et en dresse le tableau.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use cairn_sim::agent::{AgentId, Position};
+use cairn_sim::demography::Demographics;
+use cairn_sim::fauna::{FaunaId, Herd};
+use wasm_bindgen::{Clamped, JsCast};
+use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
+
+use crate::iso::{Iso, bake_block};
+use crate::{App, document, set_html, set_text};
+
+/// Largeur de vue sous laquelle on passe en isométrique (décision 2026-11-19).
+pub const SWITCH_TILES: f64 = 1000.0; // 2 km
+/// Budget de cuisson par image, en millisecondes.
+const BAKE_BUDGET_MS: f64 = 8.0;
+/// Mémoire de blocs gardée au plus, en mégaoctets.
+const CACHE_MAX_MB: f64 = 160.0;
+
+struct Cached {
+    canvas: HtmlCanvasElement,
+    ox: f64,
+    oy: f64,
+    bytes: usize,
+    used: u64,
+}
+
+/// Clé d'un bloc : sa place, la taille de tuile (en puissance de deux) et
+/// l'exagération (×1 ou ×4).
+type Key = (i64, i64, u32, u32);
+
+pub struct IsoView {
+    pub exag: f64,
+    cache: BTreeMap<Key, Cached>,
+    queued: BTreeSet<Key>,
+    queue: VecDeque<Key>,
+    frame: u64,
+    frame_ms: VecDeque<f64>,
+    last_ts: Option<f64>,
+    bake_ms: VecDeque<f64>,
+    bench: Option<Bench>,
+}
+
+/// Le banc : une suite de vues (tuile, exagération), chacune mesurée 4 s une
+/// fois sa cuisson terminée.
+struct Bench {
+    steps: Vec<(f64, f64)>,
+    i: usize,
+    started_at: Option<f64>,
+    rows: Vec<String>,
+}
+
+impl IsoView {
+    pub fn new(bench: bool) -> Self {
+        Self {
+            exag: 1.0,
+            cache: BTreeMap::new(),
+            queued: BTreeSet::new(),
+            queue: VecDeque::new(),
+            frame: 0,
+            frame_ms: VecDeque::new(),
+            last_ts: None,
+            bake_ms: VecDeque::new(),
+            bench: bench.then(|| Bench {
+                steps: vec![(4.0, 1.0), (8.0, 1.0), (16.0, 1.0), (32.0, 1.0), (8.0, 4.0), (16.0, 4.0)],
+                i: 0,
+                started_at: None,
+                rows: Vec::new(),
+            }),
+        }
+    }
+
+    pub fn toggle_exag(&mut self) {
+        self.exag = if self.exag > 1.0 { 1.0 } else { 4.0 };
+    }
+
+    fn mem_mb(&self) -> f64 {
+        self.cache.values().map(|c| c.bytes).sum::<usize>() as f64 / 1e6
+    }
+
+    fn evict(&mut self) {
+        while self.mem_mb() > CACHE_MAX_MB {
+            let Some((&k, _)) = self.cache.iter().min_by_key(|(_, c)| c.used) else { break };
+            self.cache.remove(&k);
+        }
+    }
+}
+
+fn now_ms() -> f64 {
+    web_sys::window().and_then(|w| w.performance()).map(|p| p.now()).unwrap_or(0.0)
+}
+
+fn percentile(v: &VecDeque<f64>, p: f64) -> f64 {
+    if v.is_empty() {
+        return 0.0;
+    }
+    let mut s: Vec<f64> = v.iter().copied().collect();
+    s.sort_by(f64::total_cmp);
+    s[((s.len() - 1) as f64 * p).round() as usize]
+}
+
+/// Taille de tuile (palier en puissance de deux) pour une échelle de la vue de
+/// dessus : à surface égale, une tuile isométrique fait √2 fois l'échelle.
+pub fn tile_px(scale: f64) -> f64 {
+    let raw = (scale * std::f64::consts::SQRT_2).clamp(2.0, 64.0);
+    2f64.powf(raw.log2().round())
+}
+
+impl App {
+    /// La vue isométrique est-elle active pour la caméra actuelle ?
+    pub(crate) fn iso_active(&self) -> bool {
+        self.iso.is_some() && (self.width as f64 / self.camera.scale) < SWITCH_TILES
+    }
+
+    /// Dessine une image en isométrique : terrain par blocs, puis entités.
+    pub(crate) fn render_iso(&mut self) {
+        let t0 = now_ms();
+        // Le banc pilote la caméra.
+        self.bench_step(t0);
+        let Some(view) = self.iso.as_mut() else { return };
+        view.frame += 1;
+        if let Some(last) = view.last_ts {
+            view.frame_ms.push_back(t0 - last);
+            if view.frame_ms.len() > 120 {
+                view.frame_ms.pop_front();
+            }
+        }
+        view.last_ts = Some(t0);
+
+        let (w, h) = (self.width as f64, self.height as f64);
+        let tw = tile_px(self.camera.scale);
+        let iso = Iso { tw, exag: view.exag };
+        // Facteur entre le palier et l'échelle demandée (≈ 0,7 à 1,4).
+        let k = self.camera.scale * std::f64::consts::SQRT_2 / tw;
+        let wg = self.sim.world.worldgen();
+        let (cx, cy) = (self.camera.cx, self.camera.cy);
+        let zc = iso.z(wg.elevation(cx as i64, cy as i64));
+        let (gx, gy) = iso.project(cx, cy, zc);
+        let to_screen = |x: f64, y: f64| ((x - gx) * k + w / 2.0, (y - gy) * k + h / 2.0);
+
+        let ctx = &self.ctx;
+        ctx.set_image_smoothing_enabled(false);
+        ctx.set_fill_style_str("#12151c");
+        ctx.fill_rect(0.0, 0.0, w, h);
+
+        // Blocs visibles : on inverse la projection aux coins de l'écran.
+        let n = iso.block_tiles();
+        let (hw, hh) = (iso.hw(), iso.hh());
+        let inv = |sx: f64, sy: f64| {
+            let (u, v) = ((sx - w / 2.0) / k + gx, (sy - h / 2.0) / k + gy + zc);
+            let (u, v) = (u / hw, v / hh);
+            ((u + v) / 2.0, (v - u) / 2.0)
+        };
+        let corners = [inv(0.0, 0.0), inv(w, 0.0), inv(0.0, h), inv(w, h)];
+        let span = |f: fn(&(f64, f64)) -> f64| {
+            let lo = corners.iter().map(f).fold(f64::INFINITY, f64::min);
+            let hi = corners.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
+            ((lo / n as f64).floor() as i64 - 1, (hi / n as f64).ceil() as i64 + 1)
+        };
+        let (bx0, bx1) = span(|c| c.0);
+        let (by0, by1) = span(|c| c.1);
+        let lvl = tw.log2() as u32;
+        let ex = view.exag as u32;
+        let mut keys: Vec<Key> = Vec::new();
+        for bx in bx0..=bx1 {
+            for by in by0..=by1 {
+                // Rejet grossier : le losange plat du bloc hors de l'écran.
+                let (ox, oy) = iso.project((bx * n) as f64, (by * n) as f64, zc);
+                let (sx, sy) = to_screen(ox, oy);
+                let bw = 2.0 * n as f64 * hw * k;
+                if sx + bw / 2.0 < -bw || sx - bw / 2.0 > w + bw || sy > h + bw || sy + bw < -bw {
+                    continue;
+                }
+                keys.push((bx, by, lvl, ex));
+            }
+        }
+        keys.sort_by_key(|&(bx, by, _, _)| (bx + by, bx));
+
+        // Dessin des blocs cuits ; les autres vont à la file.
+        let frame = view.frame;
+        for key in &keys {
+            if let Some(c) = view.cache.get_mut(key) {
+                c.used = frame;
+                let (sx, sy) = to_screen(c.ox, c.oy);
+                let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
+                    &c.canvas,
+                    sx.round(),
+                    sy.round(),
+                    (c.canvas.width() as f64 * k).round(),
+                    (c.canvas.height() as f64 * k).round(),
+                );
+            } else if view.queued.insert(*key) {
+                view.queue.push_back(*key);
+            }
+        }
+        // On jette de la file ce qui n'est plus à l'écran (palier changé).
+        let wanted: BTreeSet<Key> = keys.iter().copied().collect();
+        view.queue.retain(|k| wanted.contains(k));
+        view.queued.retain(|k| wanted.contains(k));
+
+        // Cuisson dans le budget de l'image : les plus proches du centre d'abord.
+        let center = ((cx / n as f64).floor() as i64, (cy / n as f64).floor() as i64);
+        view.queue.make_contiguous().sort_by_key(|&(bx, by, _, _)| (bx - center.0).abs() + (by - center.1).abs());
+        let start = now_ms();
+        while now_ms() - start < BAKE_BUDGET_MS {
+            let Some(key) = view.queue.pop_front() else { break };
+            view.queued.remove(&key);
+            let tb = now_ms();
+            let blk = bake_block(wg, Iso { tw: 2f64.powi(key.2 as i32), exag: key.3 as f64 }, key.0, key.1);
+            let Ok(canvas) = document().create_element("canvas").and_then(|e| e.dyn_into::<HtmlCanvasElement>().map_err(Into::into)) else { break };
+            canvas.set_width(blk.w as u32);
+            canvas.set_height(blk.h as u32);
+            if let Ok(Some(c2)) = canvas.get_context("2d")
+                && let Ok(c2) = c2.dyn_into::<CanvasRenderingContext2d>()
+                && let Ok(img) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&blk.rgba), blk.w as u32, blk.h as u32)
+            {
+                let _ = c2.put_image_data(&img, 0.0, 0.0);
+            }
+            view.bake_ms.push_back(now_ms() - tb);
+            if view.bake_ms.len() > 200 {
+                view.bake_ms.pop_front();
+            }
+            view.cache.insert(key, Cached { canvas, ox: blk.ox, oy: blk.oy, bytes: blk.rgba.len(), used: frame });
+        }
+        view.evict();
+
+        // Les entités, posées sur le sol de leur tuile. Faune : quelques bêtes
+        // dessinées autour du centre du troupeau (l'entité simulée reste le
+        // troupeau : c'est du dessin).
+        let a = self.render_alpha;
+        let place = |prev: Option<&(f64, f64)>, x: f64, y: f64| {
+            let (px, py) = prev.copied().unwrap_or((x, y));
+            (px + (x - px) * a, py + (y - py) * a)
+        };
+        let ground = |x: f64, y: f64| iso.z(wg.elevation(x.floor() as i64, y.floor() as i64));
+        let unit = tw * k; // pixels d'une tuile de large à l'écran
+        for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
+            let (x, y) = place(self.prev_fauna.get(&id.0), pos.x, pos.y);
+            let beasts = (herd.population.ceil() as u64).clamp(1, 6);
+            ctx.set_fill_style_str(crate::species_color(herd.species));
+            for b in 0..beasts {
+                let hsh = id.0.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(b.wrapping_mul(0xC2B2_AE3D_27D4_EB4F));
+                let (dx, dy) = (((hsh >> 8) & 0xFF) as f64 / 255.0 * 6.0 - 3.0, ((hsh >> 16) & 0xFF) as f64 / 255.0 * 6.0 - 3.0);
+                let (bx, by) = (x + dx, y + dy);
+                let (sx, sy) = to_screen_pt(iso.project(bx, by, ground(bx, by)), gx, gy, k, w, h);
+                let (bw, bh) = ((unit * 0.5).max(2.0), (unit * 0.3).max(1.0));
+                ctx.fill_rect(sx - bw / 2.0, sy - bh, bw, bh);
+            }
+        }
+        let tick = self.sim.time.tick;
+        for (_, (id, pos, demo)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics)>().iter() {
+            let (x, y) = place(self.prev_pos.get(&id.0), pos.x, pos.y);
+            let (sx, sy) = to_screen_pt(iso.project(x, y, ground(x, y)), gx, gy, k, w, h);
+            if sx < -20.0 || sx > w + 20.0 || sy < -40.0 || sy > h + 20.0 {
+                continue;
+            }
+            // Un humain de 1,7 m : à l'échelle de la tuile de 2 m.
+            let tall = if demo.is_adult(tick) { 0.43 } else { 0.28 };
+            let (pw, ph) = ((unit * 0.14).max(1.0), (unit * tall).max(3.0));
+            ctx.set_fill_style_str("#e0b48c");
+            ctx.fill_rect(sx - pw / 2.0, sy - ph, pw, (ph * 0.25).max(1.0));
+            ctx.set_fill_style_str("#b5562f");
+            ctx.fill_rect(sx - pw / 2.0, sy - ph * 0.75, pw, ph * 0.75);
+        }
+
+        // Mesures.
+        let Some(view) = self.iso.as_ref() else { return };
+        if view.frame % 15 == 0 {
+            let med = percentile(&view.frame_ms, 0.5);
+            let p95 = percentile(&view.frame_ms, 0.95);
+            let bake = percentile(&view.bake_ms, 0.5);
+            set_text(
+                "iso-mesures",
+                &format!(
+                    "isométrique · tuile {tw} px · relief ×{} (touche R) · {:.0} images/s (médiane), {:.0} au pire 5 % · cuisson {:.1} ms/bloc · {} blocs, {:.0} Mo · {} en attente · rendu {:.1} ms",
+                    view.exag,
+                    1000.0 / med.max(0.1),
+                    1000.0 / p95.max(0.1),
+                    bake,
+                    view.cache.len(),
+                    view.mem_mb(),
+                    view.queue.len(),
+                    now_ms() - t0,
+                ),
+            );
+        }
+    }
+
+    /// Le banc : une vue après l'autre, mesurée 4 s une fois la file vide.
+    fn bench_step(&mut self, now: f64) {
+        let width = self.width as f64;
+        let Some(view) = self.iso.as_mut() else { return };
+        let Some(b) = view.bench.as_mut() else { return };
+        if b.i >= b.steps.len() {
+            return;
+        }
+        let (tw, exag) = b.steps[b.i];
+        if view.exag != exag || (self.camera.scale * std::f64::consts::SQRT_2 - tw).abs() > 1e-6 {
+            view.exag = exag;
+            self.camera.scale = tw / std::f64::consts::SQRT_2;
+            b.started_at = None;
+            view.frame_ms.clear();
+            return;
+        }
+        let _ = width;
+        if !view.queue.is_empty() {
+            return;
+        }
+        match b.started_at {
+            None => {
+                b.started_at = Some(now);
+                view.frame_ms.clear();
+            }
+            Some(t) if now - t > 4000.0 => {
+                let mem = view.cache.values().map(|c| c.bytes).sum::<usize>() as f64 / 1e6;
+                let med = percentile(&view.frame_ms, 0.5);
+                let p95 = percentile(&view.frame_ms, 0.95);
+                b.rows.push(format!(
+                    "<tr><td>{tw} px</td><td>×{exag}</td><td>{:.0}</td><td>{:.0}</td><td>{:.1}</td><td>{}</td><td>{:.0}</td></tr>",
+                    1000.0 / med.max(0.1),
+                    1000.0 / p95.max(0.1),
+                    percentile(&view.bake_ms, 0.5),
+                    view.cache.len(),
+                    mem
+                ));
+                b.i += 1;
+                set_html(
+                    "iso-banc",
+                    &format!(
+                        "<table><tr><th>tuile</th><th>relief</th><th>images/s</th><th>pire 5 %</th><th>ms/bloc</th><th>blocs</th><th>Mo</th></tr>{}</table>{}",
+                        b.rows.join(""),
+                        if b.i >= b.steps.len() { "<p>Banc terminé. Une capture de ce tableau suffit.</p>" } else { "<p>Banc en cours…</p>" }
+                    ),
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
+fn to_screen_pt(p: (f64, f64), gx: f64, gy: f64, k: f64, w: f64, h: f64) -> (f64, f64) {
+    ((p.0 - gx) * k + w / 2.0, (p.1 - gy) * k + h / 2.0)
+}

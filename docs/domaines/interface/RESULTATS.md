@@ -34,3 +34,21 @@ progressivement (quelques blocs par image) et resserrer la marge.
 Les montagnes du worldgen sont des dômes de centaines de kilomètres : à moins de 2 km de
 large, même un sommet de 3 244 m est une pente douce. Le relief n'existe qu'aux grandes
 échelles (vue de dessus).
+
+## ISO-0 — dans le navigateur (2026-11-19)
+
+Banc `?iso=1&banc=1` (mode local, la simulation tourne dans l'onglet), 1920×1080,
+**navigateur sans écran de cette machine (rendu logiciel, sans carte graphique, 2 vCPU
+partagés) : non représentatif d'un PC**, seulement le témoin que le banc tourne.
+| Tuile | Relief | Images/s (médiane) | Pire 5 % | ms par bloc (WASM) | Blocs en cache | Mo |
+|---|---|---|---|---|---|---|
+| 4 px | ×1 | 7 | 2 | 17,7 | 265 | 36 |
+| 8 px | ×1 | 7 | 2 | 6,4 | 530 | 72 |
+| 16 px | ×1 | 6 | 1 | 3,5 | 795 | 108 |
+| 32 px | ×1 | 2 | 1 | 7,3 | 884 | 160 |
+| 8 px | ×4 | 3 | 2 | 6,4 | 873 | 160 |
+| 16 px | ×4 | 6 | 2 | 3,6 | 864 | 160 |
+Cuisson en WASM ≈ 1,3 à 4 fois le natif (17,7 contre ~10,6 ms à 4 px ; 3,5 contre 2,0-2,7
+à 16 px). Le cache plafonne à 160 Mo (les blocs des vues précédentes y restent).
+**À mesurer sur la machine de référence** (portable à GPU intégré, 1920×1080) avant de
+trancher canvas 2D ou WebGL2 (seuil : 30 images/s).

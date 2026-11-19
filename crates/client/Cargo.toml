@@ -47,6 +47,7 @@ features = [
     "MessageEvent",
     "BinaryType",
     "PointerEvent",
+    "KeyboardEvent",
     "CustomEvent",
     "CustomEventInit",
 ]
