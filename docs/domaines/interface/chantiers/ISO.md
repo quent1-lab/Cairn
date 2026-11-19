@@ -264,3 +264,38 @@ de ticks), sol (assemblage des blocs), cuisson, entités (décor, bêtes, humain
 mini-carte, panneaux. L'intervalle entre deux appels de `requestAnimationFrame` donne la
 durée de l'image ; ce qui n'est pas dans une phase est « hors code ». Deuxième compteur :
 le pire 5 % déjà affiché (horloge prise au début du rendu), qui doit concorder.
+
+### Première mesure (machine de référence, 2026-11-19, commit bf33658, vitesse ×6, an 0)
+Moyennes du pire 5 % des images (ms), régime fixe puis en déplacement :
+| palier | régime | tick (toutes) | tick (pire 5 %) | pire 5 % : ms | sim | sol | cuisson | entités | mini | panneaux | hors code |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0,5 px | fixe | 11 % | 82 % | 61 | 56 | 0,5 | 0 | 4,6 | 0,3 | 0,3 | −0,6 |
+| 0,5 px | glisse | 14 % | 89 % | 98 | 68 | 16 | 6,2 | 2,7 | 0,2 | 0,3 | 4,2 |
+| 1 px | fixe | 29 % | 100 % | 183 | 145 | 32 | 0 | 2,8 | 0,5 | 0,2 | 2,6 |
+| 2 px | glisse | 19 % | 100 % | 198 | 164 | 17 | 7,8 | 3,2 | 0,3 | 0,3 | 5,1 |
+| 8 px | fixe | 14 % | 100 % | 140 | 131 | 4,2 | 0 | 3,9 | 0,6 | 0,6 | −0,9 |
+| 16 px | glisse | 19 % | 100 % | 200 | 158 | 26 | 2,2 | 4,0 | 0 | 0,7 | 9,0 |
+| 32 px | fixe | 30 % | 67 % | 350 | 162 | 180 | 0 | 3,7 | 0,7 | 0,3 | 3,6 |
+(extrait ; les 18 lignes donnent le même tableau : sim 55 à 185 ms, cuisson ≤ 10 ms,
+mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
+
+- **Prédiction tenue** : 67 à 100 % des images du pire 5 % portent un tick (contre 11 à
+  35 % de toutes les images), et la simulation y fait 55 à 185 ms, soit de 50 à 95 % de
+  l'image. La cuisson (≤ 10 ms, régime en déplacement) et la mini-carte (≤ 1 ms) ne sont
+  **pas** la cause. Le « hors code » est petit (−3 à +10 ms) : les phases chronométrées
+  couvrent l'image, les deux horloges concordent.
+- **Un tick coûte ~100 à 160 ms** en WASM sur la machine de référence ; à ×6 (6 ticks/s),
+  la simulation prend en moyenne 4 à 25 ms par image, ce qui fait aussi tomber la
+  **médiane** à 20-30 images/s à plusieurs paliers (62 partout au banc précédent : non
+  expliqué ; la simulation n'en était pas au même moment).
+- **Défaut du banc** (vu par l'utilisateur) : le glissement s'accumulait d'un palier à
+  l'autre, la vue a fini en mer dès le 3ᵉ palier ; les colonnes sol, cuisson, entités
+  sont donc lues sur de l'eau. La simulation, elle, ne dépend pas de la caméra : la
+  conclusion tient. Corrigé (chaque palier revient au point de départ). Le « pire 5 % »
+  du tableau des à-coups prenait la borne basse du pire 5 % ; il prend maintenant le
+  même centile que l'autre compteur.
+- Anomalie à revoir après correction : 32 px fixe, sol 180 ms (sur l'eau).
+- **Seuil franchi** (simulation > moitié du pire 5 %) : le remède est l'ordonnancement
+  des ticks, à décider avec l'utilisateur. Un tick ne se coupe pas ; la vue
+  isométrique n'existe qu'en mode local, où la simulation tourne dans le fil de
+  l'affichage. En mode serveur, le client ne simule pas.

@@ -149,6 +149,9 @@ struct Bench {
     pan_started: Option<f64>,
     /// Tableau des à-coups : une ligne par palier et par régime.
     jolts: Vec<String>,
+    /// Centre de la vue au premier palier : chaque palier y revient (le
+    /// glissement ne s'accumule pas d'un palier à l'autre).
+    home: Option<(f64, f64)>,
 }
 
 impl IsoView {
@@ -186,6 +189,7 @@ impl IsoView {
                 rows: Vec::new(),
                 pan_started: None,
                 jolts: Vec::new(),
+                home: None,
             }),
         }
     }
@@ -614,6 +618,9 @@ impl App {
         if view.exag != exag || (self.camera.scale * std::f64::consts::SQRT_2 - tw).abs() > 1e-6 {
             view.exag = exag;
             self.camera.scale = tw / std::f64::consts::SQRT_2;
+            let (hx, hy) = *b.home.get_or_insert((self.camera.cx, self.camera.cy));
+            self.camera.cx = hx;
+            self.camera.cy = hy;
             b.started_at = None;
             b.step_t0 = Some(now);
             view.frame_ms.clear();
@@ -707,7 +714,7 @@ fn jolt_row(perf: &VecDeque<(f64, Phases)>, tw: f64, exag: f64, regime: &str) ->
     format!(
         "<tr><td>{tw} px ×{exag}</td><td>{regime}</td><td>{n}</td><td>{:.0}</td><td>{:.0}</td><td>{tick_all:.0} %</td><td>{tick_worst:.0} %</td><td>{dur:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{rest:.1}</td><td>{:.1} / {:.1}</td></tr>",
         1000.0 / med.max(0.1),
-        1000.0 / v[n - n.div_ceil(20)].0.max(0.1),
+        1000.0 / v[((n - 1) as f64 * 0.95).round() as usize].0.max(0.1),
         avg(|p| p.sim),
         avg(|p| p.ground),
         avg(|p| p.bake),
