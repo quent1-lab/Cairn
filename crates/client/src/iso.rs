@@ -207,7 +207,7 @@ pub fn bake_block(wg: &WorldGen, grid: &mut crate::humid::HumidityGrid, iso: Iso
                 let e_tri = (ep + eq + er) / 3.0;
                 let water = e_tri <= 0.0;
                 let (base, jitter) = if water {
-                    (if e_tri < -0.05 { [38, 70, 112] } else { [58, 104, 150] }, 1.0)
+                    (water_color(-e_tri * ELEVATION_M), 1.0)
                 } else if ep.min(eq).min(er) <= 0.0 {
                     ([190, 176, 128], 1.0) // la rive : sable ou vase
                 } else {
@@ -268,6 +268,16 @@ pub fn bake_block(wg: &WorldGen, grid: &mut crate::humid::HumidityGrid, iso: Iso
 
     let (ox, oy) = iso.project(x0 as f64, y0 as f64, zmax);
     Block { decor, rgba, w, h, ox: ox - n as f64 * hw - 1.0, oy: oy - margin - 1.0 }
+}
+
+/// La couleur de l'eau selon sa profondeur en mètres : claire près du bord,
+/// sombre au large (FON). Le fond se voit sur quelques mètres, puis la couleur
+/// s'approche de celle de l'eau profonde sur ~30 m.
+pub fn water_color(depth_m: f64) -> [u8; 3] {
+    let (shallow, deep) = ([92, 150, 178], [26, 54, 102]);
+    let t = (depth_m.max(0.0) / 30.0).sqrt().min(1.0);
+    let mix = |a: u8, b: u8| (f64::from(a) + (f64::from(b) - f64::from(a)) * t).round() as u8;
+    [mix(shallow[0], deep[0]), mix(shallow[1], deep[1]), mix(shallow[2], deep[2])]
 }
 
 fn fill_triangle(buf: &mut [u8], w: usize, h: usize, a: (f64, f64), b: (f64, f64), c: (f64, f64), col: [f64; 3]) {
@@ -401,5 +411,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// L'eau s'assombrit avec la profondeur, sans palier (FON).
+    #[test]
+    fn l_eau_s_assombrit_avec_la_profondeur() {
+        let lum = |c: [u8; 3]| u32::from(c[0]) + u32::from(c[1]) + u32::from(c[2]);
+        let depths = [0.5, 2.0, 5.0, 10.0, 20.0];
+        for w in depths.windows(2) {
+            assert!(lum(water_color(w[0])) > lum(water_color(w[1])), "{} m pas plus clair que {} m", w[0], w[1]);
+        }
+        assert_eq!(water_color(30.0), water_color(300.0));
     }
 }
