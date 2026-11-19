@@ -11,7 +11,7 @@
 //! `X = (x − y)·tw/2`, `Y = (x + y)·tw/4 − z`, où `tw` est la largeur d'une tuile
 //! en pixels et `z` la hauteur du sol en pixels.
 
-use cairn_worldgen::{Biome, WorldGen};
+use cairn_worldgen::WorldGen;
 
 use crate::palette;
 
@@ -167,7 +167,7 @@ pub fn bake_block(wg: &WorldGen, grid: &mut crate::humid::HumidityGrid, iso: Iso
                 // L'humidité de la grille commune, au pas de la simulation :
                 // le même biome à tous les zooms, celui de la simulation (FON).
                 let hum = grid.at(wg, crate::humid::SIM_STEP, wx + st / 2, wy + st / 2);
-                let biome = Biome::classify(em, t, hum);
+                let biome = palette::display_biome(wx + st / 2, wy + st / 2, em, t, hum);
                 if all_land && st == 1 {
                     if let Some(d) = crate::decor::decor_at(wx, wy, biome, e_mid) {
                         decor.push(d);
@@ -179,7 +179,12 @@ pub fn bake_block(wg: &WorldGen, grid: &mut crate::humid::HumidityGrid, iso: Iso
                 if all_land && st > 1 {
                     let half = st as f64 / 2.0;
                     let cover = crate::decor::canopy_cover((wx as f64) + half, (wy as f64) + half, biome);
-                    let hsh = (wx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (wy as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+                    // Hachage bien mélangé : les points tombent sur des multiples
+                    // de `st`, un simple produit dessinait des stries.
+                    let mut hsh = (wx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (wy as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+                    hsh ^= hsh >> 33;
+                    hsh = hsh.wrapping_mul(0xFF51_AFD7_ED55_8CCD);
+                    hsh ^= hsh >> 33;
                     let r = ((hsh >> 24) & 0xFFFF) as f64 / 65535.0;
                     if r < cover {
                         // Houppier : sombre ou clair selon le tirage.

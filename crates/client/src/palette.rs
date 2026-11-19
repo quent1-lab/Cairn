@@ -98,6 +98,19 @@ fn geology_color(s: &Sample) -> [u8; 3] {
     }
 }
 
+/// Le biome **dessiné** en (x, y) (FON) : celui du modèle, mais avec une
+/// frontière en bande de transition, en dents irrégulières, au lieu d'une
+/// ligne nette. Le climat est décalé d'un bruit fixe dans le monde (mailles
+/// de ~100 m et ~16 m) de ±1,5 °C et ±0,03 d'humidité : près d'un seuil, les
+/// deux biomes s'entremêlent ; loin, rien ne change. **Dessin seulement** :
+/// le monde simulé garde sa frontière nette (décision de l'utilisateur,
+/// 2026-11-19 : fondre le dessin d'abord). La côte n'est pas touchée.
+pub fn display_biome(x: i64, y: i64, elevation: f64, temp_c: f64, humidity: f64) -> Biome {
+    let (fx, fy) = (x as f64, y as f64);
+    let n = 0.7 * crate::decor::smooth_noise(fx, fy, 48.0, 0xF0D1) + 0.3 * crate::decor::smooth_noise(fx, fy, 8.0, 0xF0D2) - 0.5;
+    Biome::classify(elevation, temp_c + 3.0 * n, humidity + 0.06 * n)
+}
+
 pub(crate) fn biome_color(biome: Biome) -> [u8; 3] {
     match biome {
         Biome::Ocean => [24, 48, 96],
@@ -162,4 +175,23 @@ fn ramp(stops: &[Stop], v: f64) -> [u8; 3] {
         }
     }
     stops[stops.len() - 1].1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Une frontière de biome se dessine en bande de transition, en dents
+    /// irrégulières (FON), et non en ligne nette ; loin d'elle, le biome est
+    /// celui du modèle. Transect synthétique : humidité de 0,55 à 0,70 sur
+    /// 2 000 tuiles à 10 °C (seuil prairie / forêt à 0,62).
+    #[test]
+    fn une_frontiere_se_dessine_en_bande() {
+        let h = |x: i64| 0.55 + 0.15 * x as f64 / 2_000.0;
+        let biomes: Vec<Biome> = (0..2_000).map(|x| display_biome(x, 7, 0.01, 10.0, h(x))).collect();
+        let switches = biomes.windows(2).filter(|w| w[0] != w[1]).count();
+        assert!(switches >= 3, "{switches} changement(s) : frontière nette");
+        assert!(biomes[..300].iter().all(|&b| b == Biome::Grassland), "prairie loin de la frontière");
+        assert!(biomes[1_700..].iter().all(|&b| b == Biome::TemperateForest), "forêt loin de la frontière");
+    }
 }

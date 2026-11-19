@@ -4,7 +4,7 @@
 //! PNG) : le canvas et les événements sont du plombage, le cœur est ce
 //! parcours d'échantillons.
 
-use cairn_worldgen::{Biome, WorldGen};
+use cairn_worldgen::WorldGen;
 
 use crate::humid::HumidityGrid;
 use crate::palette::{self, Layer, Sample};
@@ -33,7 +33,7 @@ fn sample(wg: &WorldGen, x: i64, y: i64, humidity: f64) -> Sample {
         elevation,
         temperature,
         humidity,
-        biome: Biome::classify(elevation, temperature, humidity),
+        biome: palette::display_biome(x, y, elevation, temperature, humidity),
         rock: wg.rock_type(x, y),
         deposit: wg.deposit(x, y, elevation),
     }

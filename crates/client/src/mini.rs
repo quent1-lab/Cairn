@@ -6,7 +6,7 @@
 //!
 //! Cœur sans DOM, testable nativement ; le dessin est dans `iso_view.rs`.
 
-use cairn_worldgen::{Biome, WorldGen};
+use cairn_worldgen::WorldGen;
 
 use crate::humid::{HumidityGrid, step_for};
 use crate::palette;
@@ -57,7 +57,7 @@ impl MiniMap {
                 let (xi, yi) = (x.floor() as i64, y.floor() as i64);
                 let e = wg.elevation(xi, yi);
                 let t = wg.mean_temperature(xi, yi, e);
-                let c = palette::biome_color(Biome::classify(e, t, grid.at(wg, hstep, xi, yi)));
+                let c = palette::biome_color(palette::display_biome(xi, yi, e, t, grid.at(wg, hstep, xi, yi)));
                 let o = (j * SIDE + i) * 4;
                 self.rgba[o..o + 4].copy_from_slice(&[c[0], c[1], c[2], 255]);
             }
