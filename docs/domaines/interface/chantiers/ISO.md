@@ -1,0 +1,35 @@
+# ISO — la vue isométrique
+
+## ISO-0 — revue d'entrée (proposition, 2026-11-19, à valider)
+
+Ce que le prototype doit trancher : **le rendu isométrique tient-il, et sur quoi ?**
+Rien d'autre (pas encore de décor riche, de sprites animés ni de lumière : ISO-1 à 4).
+
+### Contenu proposé
+- **Où** : en mode local (la simulation tourne dans l'onglet, vitesse réglable), sur une
+  page à part (`/monde/?iso=1`) ; la vue actuelle reste intacte.
+- **Projection** : losange 2:1 ; hauteur prise **aux coins** de chaque tuile dans
+  `worldgen.elevation` (pentes lissées, pas de gradins, comme le croquis approuvé) ;
+  éclairage par la pente ; couleur par biome avec la trame légère du croquis.
+- **Paliers** : vue de dessus actuelle au-dessus d'un seuil de largeur, isométrique en
+  dessous ; paliers entiers (×1, ×2, ×4) pour garder le pixel net.
+- **Technique** : terrain cuit par blocs de 16 × 16 tuiles dans des canevas hors écran,
+  gardés en cache ; entités redessinées à chaque image, triées par profondeur (x + y) ;
+  humains et troupeaux en sprites minimaux (carrés de quelques pixels, comme le croquis).
+- **Banc de rendu** : une page de mesure qui affiche images par seconde (médiane et 5ᵉ
+  centile), temps de cuisson d'un bloc, nombre de blocs et mémoire estimée, pour une vue
+  type écrite avant (zoom, nombre d'humains et de troupeaux). Mesuré **dans les
+  navigateurs de l'utilisateur** : le navigateur sans écran de la machine rend en logiciel
+  et ne dit rien d'un vrai écran.
+
+### Prédictions à écrire avant la mesure (à compléter avec l'utilisateur)
+- Cuisson d'un bloc 16 × 16 : de l'ordre de la milliseconde à quelques ms (l'humidité est
+  le calcul cher, déjà interpolée par le client).
+- Seuil de décision : moins de 30 images/s sur la vue type sur la machine de référence →
+  WebGL2 (et non `wgpu`, pour la taille du WASM ; décision à écrire).
+
+### Questions
+1. Exagération verticale : relief vrai (tuiles de 2 m : presque plat) ou exagéré (×4 comme
+   le croquis) ?
+2. Machine de référence : quel PC, quel téléphone ?
+3. Seuil de bascule dessus / isométrique : proposition, vue de moins de 2 km de large.

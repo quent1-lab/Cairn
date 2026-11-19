@@ -19,7 +19,7 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **OBS-1** vue d'observation épurée, liens profonds, gestes tactiles, mise en page étroite (tactile non essayé sur un vrai écran tactile)
 - ▶ **OBS-2** inspection et Chronique en direct (faites en HTTP dans OBS-1 ; restent les traits, savoirs, lignée, et les gestes divins = JEU)
 - ○ **JEU** jouable : Foi et gestes divins sur le fil — **un seul dieu par monde** (décision 2026-11-19)
-- ○ **ISO-0** prototype isométrique local, banc de rendu
+- ? **ISO-0** prototype isométrique local, banc de rendu — revue d'entrée : [chantiers/ISO.md](chantiers/ISO.md)
 - ○ **ISO-1…4** décor procédural, sprites, paliers de zoom, lumière
 - ○ **LOUPE** suivre un humain à 1:1
 - ✔ **DOC-6** documentation en une page qui tient dans l'écran (seuls les textes défilent), arbre des techniques de gauche à droite à liens droits, texte d'explication retiré du dessus des graphes
