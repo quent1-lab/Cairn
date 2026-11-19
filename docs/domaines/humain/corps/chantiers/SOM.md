@@ -532,3 +532,20 @@ SOM-0 seul `a6126d5`, SOM-2 complet `24a3ecd` (branche `som2`). Part des adultes
   Une heure de sieste de jour, 1-5 % des heures.
 - Test `les_curieux_explorent_plus_loin` (rouge sur `main`) vert sur `som2` : le confort d'explorer ne baisse plus au
   fil du jour.
+
+## Débat (2026-11-19, nuit, contre-lecture de SOM-2) — réponses
+1. *Idées à 0 : cause lue, non mesurée ; à minuit s = 0,9-1,7, même un éveillé est écarté ; moins d'expositions possible.*
+   **Retenu** : compteur des refus par porte de `insight`, `main` contre `som2` (banc à faire).
+2. *Fusionner som2 = plus aucune technique sur main.* **Retenu** : **pas de fusion** avant que l'idée sorte de minuit, dans
+   un chantier du domaine des techniques, mesuré sur `main` d'abord ; la forme est une décision de l'utilisateur.
+3. *Prédictions non relevées (acceptation, exploration, expéditions, coût par tick, kcal par heure).* **Retenu** : à faire
+   avant la fusion.
+4. *Endormissement tardif : horloge du monde retardée de ~2 h, et délai de délibération (4 h).* **Retenu** : à mesurer
+   (heure où s passe 0 dans le monde contre Skeldon libre ; écart endormissement − dernière délibération).
+5. *Micro-sommeils aussi à 19-20 h ; une sieste peut retarder le coucher.* **Retenu** : relier siestes et coucher ; ne
+   pas retirer « dormir » à s ≤ 0 sans décision (ce serait une porte).
+6. *Hiver seulement.* **Vérifié** (trimestres 1-2) : l'été, sommeil de 0-1 h à 7-8 h, 74-99 % endormis de 1 h à 7 h,
+   1-4 % de 9 h à 21 h, consolidé aussi ; réveil 2-3 h plus tard que le réel (Yetish : ~1 h avant le lever, ~5 h).
+7. *Le dormeur ne se réveille que par soif ou froid > 0,95 ; ANO éteinte.* **Retenu** : banc ANO rallumée avant le
+   branchement de la thermique.
+8. *Enfants sur la fatigue, peut-être éveillés seuls la nuit.* **Retenu** : part des enfants endormis selon l'heure.
