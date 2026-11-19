@@ -1138,8 +1138,11 @@ impl Sim {
             {
                 mem.block(stuck, time.tick + crate::memory::BLOCKED_SPRING_TICKS);
             }
+            // Un dormeur ne délibère pas (SOM-0) : son sommeil finit à la récupération
+            // ou sur une urgence qui réveille (`TaskKind::Sleep`), qui rendent la main.
+            let asleep = behavior.task.is_some_and(|t| t.kind == TaskKind::Sleep);
             let due = behavior.task.is_none()
-                || (time.tick.wrapping_add(id.0)) % DELIBERATION_PERIOD == 0;
+                || (!asleep && (time.tick.wrapping_add(id.0)) % DELIBERATION_PERIOD == 0);
             if due {
                 // Un envoyé en expédition file vers son étape (aller/retour),
                 // hors délibération normale — c'est ce qui le fait résister au
@@ -5232,6 +5235,35 @@ mod tests {
             .filter(|m| m.kind == TaskKind::Sleep)
             .find(|m| ((m.target.0 as f64 - camp.0).hypot(m.target.1 as f64 - camp.1)) < 50.0);
         assert!(rentrer.is_some(), "un membre fatigué, la nuit, loin du camp, doit envisager d'y rentrer dormir");
+    }
+
+    /// SOM-0 : un dormeur ne délibère pas. Le sommeil s'arrête à la récupération ou sur
+    /// une urgence (soif, froid : `TaskKind::Sleep`), pas toutes les 4 h au tour de
+    /// délibération, comme le faisait le modèle (76-84 % des réveils d'hiver, sommeil
+    /// médian 3-4 h ; FRD.md, « L'emploi du temps d'hiver »).
+    #[test]
+    fn un_dormeur_ne_se_leve_pas_au_tour_de_deliberation() {
+        let (mut sim, _home) = scenario_au_foyer(5, 1, 0);
+        sim.time.tick = 20; // la nuit
+        for (_, (phys, behavior, pos)) in sim.agents.query_mut::<(&mut Physiology, &mut Behavior, &Position)>() {
+            phys.fatigue = 0.6;
+            phys.thirst = 0.5;
+            phys.hunger = 0.5;
+            behavior.task = Some(crate::agent::Task { kind: TaskKind::Sleep, target: pos.tile() });
+            behavior.activity = Activity::Sleeping;
+        }
+        // 0,6 de fatigue : ~5 h de sommeil ; le tour de délibération tombe dans les 4 h.
+        for h in 0..4 {
+            sim.step();
+            let (activity, fatigue) = sim
+                .agents
+                .query::<(&Behavior, &Physiology)>()
+                .iter()
+                .map(|(_, (b, p))| (b.activity, p.fatigue))
+                .next()
+                .unwrap();
+            assert_eq!(activity, Activity::Sleeping, "réveillé à l'heure {h} avec une fatigue de {fatigue:.2}");
+        }
     }
 
     /// D11 : un humain mourait de soif à 300 m d'une source qu'il ne pouvait
