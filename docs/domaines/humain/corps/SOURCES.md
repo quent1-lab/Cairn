@@ -388,3 +388,10 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
 - **Hautes latitudes sans électricité** : non trouvé (Tromsø, Kiruna, Alert : villes éclairées).
 - **Nouveau-né** : pas de rythme net les premières semaines ; rythme du cortisol vers 8 semaines (6-18) ; sommeil de
   nuit consolidé vers 15 semaines (revue PMC9109407, de seconde main).
+- **Constantes de Forger, Jewett & Kronauer 1999** (« A simpler model of the human circadian pacemaker »), lues dans le
+  code ouvert du laboratoire (Arcascope, paquet `circadian`, licence MIT,
+  https://raw.githubusercontent.com/Arcascope/circadian/main/circadian/models.py, classe `Forger99`, lu en entier) :
+  τx 24,2 h ; μ 0,23 ; G 33,75 ; α0 0,05 ; β 0,0075 ; p 0,50 ; I0 9 500 lux ; k 0,55 ; minimum de température → début de
+  la mélatonine (DLMO) 7 h. Équations : α = α0 (I/I0)^p ; B̂ = G (1 − n) α (1 − 0,4 x)(1 − 0,4 xc) ;
+  dx/dt = π/12 (xc + B̂) ; dxc/dt = π/12 [μ (xc − 4/3 xc³) − x ((24/(0,99669 τx))² + k B̂)] ; dn/dt = 60 [α (1 − n) − β n]
+  (t en heures) ; le minimum de x marque le minimum de température centrale.

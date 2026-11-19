@@ -89,3 +89,17 @@ Un humain, 70 jours, les 10 derniers ; heures entières.
   décide : la courbe réelle a une longue zone morte au milieu du jour (Khalsa 2003, forme non lue).
 **Suite** : la forme réelle de la courbe de réponse (Khalsa 2003, figure ; ou les constantes de Kronauer-Forger, que la
 session n'a pas pu lire) avant toute autre étape. Rien n'est branché ; `main` est intact ; la branche `som` porte SOM-0.
+
+## SOM-a, étape 2b — l'horloge de Kronauer-Forger : prédictions (2026-11-19, matin, écrites avant le code)
+L'utilisateur n'a pas les articles ; source trouvée : le code ouvert du laboratoire de Forger (`../SOURCES.md`). L'horloge
+réduite à sa phase (courbe sinusoïdale, choix) est remplacée par l'oscillateur de Forger 1999, constantes publiées ; la
+pression S et les seuils de Daan restent ceux de l'étape 2 ; **C = x** (la variable de température de l'oscillateur, ±1).
+**Lumière en lux** (le modèle en a besoin ; le monde n'a que `daylight` 0-1) : **choix** borné par la physique — le jour,
+l'éclairement horizontal par ciel clair tiré du direct de `thermal` (1353·0,7^(AM^0,678) W/m², + 20 % de diffus) × 110 lm/W
+(efficacité lumineuse du soleil, ordre de grandeur) ; le crépuscule, de ~400 lux au coucher à ~3 lux à −6°, en exponentielle ;
+la nuit 0 (les feux, < 5 lux selon Yetish, viendront avec le feu). Les yeux fermés ne reçoivent rien.
+**Prédictions** (mêmes lectures que l'étape 2) :
+- P5. Le minimum de température tombe **dans la seconde moitié de la nuit** (entre le milieu de la nuit solaire et le lever)
+  à 20° et 45°, été comme hiver ; le début de la mélatonine (minimum − 7 h) à **±2 h du coucher du soleil** (Wright 2013).
+- P2 (reprise). À 20°, H0⁺ 0,60 : réveil entre 2 h avant et 1,5 h après le lever ; endormissement 2 à 5 h après le coucher.
+- P3 (reprise). L'hiver allonge le sommeil d'au moins 30 min à 20° et 45°.
