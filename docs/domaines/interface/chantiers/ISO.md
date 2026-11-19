@@ -368,6 +368,6 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
 - Nourrisson (moins d'un an, mère vivante) : **porté sur le dos de sa mère**, pas dessiné
   à part (décision de l'utilisateur).
 - « Le banc n'a pas marché » chez l'utilisateur : ici, dans un Chromium sans fenêtre
-  (`~/outils`, voir COMMANDES), il va au bout sur la terre ferme (commit dd5bbf4, 8 images/s
+  (`~/outils`), il va au bout sur la terre ferme (commit dd5bbf4, 8 images/s
   sur cette machine lente, sim 140 à 660 ms dans le pire 5 %). Cause chez l'utilisateur
   à préciser. Défaut vu : sous 20 images mesurées, la ligne d'à-coups est omise.
