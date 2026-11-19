@@ -81,6 +81,9 @@ pub struct AgentDot {
     pub age_years: f32,
     pub activity: Activity,
     pub clan: Option<u64>,
+    /// La mère d'un nourrisson de moins d'un an (le client le dessine porté par elle) ;
+    /// `None` au-delà, ou sans mère connue.
+    pub mother: Option<u64>,
 }
 
 /// Troupeau ou meute : l'entité de simulation est le **groupe**, pas la bête
@@ -222,7 +225,7 @@ impl WorldSnapshot {
         let (mut females, mut males, mut children) = (0usize, 0usize, 0usize);
         let (mut sum_foraging, mut sum_hunting) = (0.0f32, 0.0f32);
 
-        for (_, (id, pos, demo, behavior, membership, skills)) in sim
+        for (_, (id, pos, demo, behavior, membership, skills, kin)) in sim
             .agents
             .query::<(
                 &AgentId,
@@ -231,6 +234,7 @@ impl WorldSnapshot {
                 &Behavior,
                 &cairn_sim::ClanMembership,
                 &Skills,
+                Option<&cairn_sim::Kinship>,
             )>()
             .iter()
         {
@@ -258,6 +262,7 @@ impl WorldSnapshot {
                     age_years,
                     activity: behavior.activity,
                     clan: membership.0.map(|c| c.0),
+                    mother: if age_years < 1.0 { kin.and_then(|k| k.mother).map(|m| m.0) } else { None },
                 });
             }
         }
@@ -411,6 +416,7 @@ const ADULT_AGE_YEARS: f32 = 14.0;
 mod tests {
     use super::*;
     use cairn_core::WorldSeed;
+    use cairn_sim::AgentId;
 
     /// Une scène minuscule mais **réelle** : un vrai `Sim`, de vrais agents.
     fn scene() -> Sim {
@@ -459,6 +465,32 @@ mod tests {
         sim.fires.push(cairn_sim::fire::Fire { pos: (0.0, edge + 300.0), radius: 400.0, age_days: 0 });
         let snap = WorldSnapshot::from_sim(&sim, window);
         assert_eq!(snap.weather.len(), 2, "l'averse qui déborde et l'incendie, pas l'averse trop loin");
+    }
+
+    /// P8 : un nourrisson de moins d'un an porte l'identifiant de sa mère ; un enfant plus
+    /// âgé, non.
+    #[test]
+    fn un_nourrisson_connait_sa_mere() {
+        let mut sim = scene();
+        let mother = sim.spawn_agent(0.0, 0.0);
+        let baby = sim.spawn_agent(1.0, 0.0);
+        let older = sim.spawn_agent(2.0, 0.0);
+        let tick = sim.time.tick as i64;
+        let year = (cairn_core::TICKS_PER_DAY * cairn_core::DAYS_PER_YEAR) as i64;
+        for (_, (id, demo, kin)) in sim.agents.query_mut::<(&AgentId, &mut cairn_sim::Demographics, &mut cairn_sim::Kinship)>() {
+            if *id == baby {
+                demo.born_tick = tick - year / 2;
+                kin.mother = Some(mother);
+            } else if *id == older {
+                demo.born_tick = tick - 2 * year;
+                kin.mother = Some(mother);
+            }
+        }
+        let snap = WorldSnapshot::from_sim(&sim, Region::everything());
+        let get = |id: AgentId| snap.agents.iter().find(|a| a.id == id.0).expect("humain").mother;
+        assert_eq!(get(baby), Some(mother.0), "le nourrisson de six mois connaît sa mère");
+        assert_eq!(get(older), None, "l'enfant de deux ans n'est plus porté");
+        assert_eq!(get(mother), None);
     }
 
     /// P8 : l'état de fuite d'un troupeau passe dans l'instantané.
