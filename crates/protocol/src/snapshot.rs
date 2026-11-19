@@ -99,6 +99,9 @@ pub struct FaunaDot {
     pub role: FaunaRole,
     pub species: Species,
     pub population: f32,
+    /// Le troupeau fuit (`HerdState::Fleeing`) : le client fait galoper les bêtes.
+    /// Toujours faux pour une meute.
+    pub fleeing: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -272,6 +275,7 @@ impl WorldSnapshot {
                     role: FaunaRole::Herd,
                     species: herd.species,
                     population: herd.population,
+                    fleeing: herd.state == cairn_sim::HerdState::Fleeing,
                 });
             }
         }
@@ -284,6 +288,7 @@ impl WorldSnapshot {
                     role: FaunaRole::Pack,
                     species: pack.species,
                     population: pack.population,
+                    fleeing: false,
                 });
             }
         }
@@ -454,6 +459,21 @@ mod tests {
         sim.fires.push(cairn_sim::fire::Fire { pos: (0.0, edge + 300.0), radius: 400.0, age_days: 0 });
         let snap = WorldSnapshot::from_sim(&sim, window);
         assert_eq!(snap.weather.len(), 2, "l'averse qui déborde et l'incendie, pas l'averse trop loin");
+    }
+
+    /// P8 : l'état de fuite d'un troupeau passe dans l'instantané.
+    #[test]
+    fn un_troupeau_en_fuite_est_marque() {
+        let mut sim = scene();
+        let calm = sim.spawn_herd(0.0, 0.0, 20.0);
+        let fleeing = sim.spawn_herd(50.0, 0.0, 20.0);
+        for (_, (id, herd)) in sim.fauna.query_mut::<(&cairn_sim::FaunaId, &mut cairn_sim::Herd)>() {
+            herd.state = if *id == fleeing { cairn_sim::HerdState::Fleeing } else { cairn_sim::HerdState::Grazing };
+        }
+        let snap = WorldSnapshot::from_sim(&sim, Region::everything());
+        let get = |id: cairn_sim::FaunaId| snap.fauna.iter().find(|f| f.id == id.0).expect("troupeau").fleeing;
+        assert!(get(fleeing), "le troupeau en fuite est marqué");
+        assert!(!get(calm), "le troupeau qui broute ne l'est pas");
     }
 
     #[test]
