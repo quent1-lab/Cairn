@@ -416,9 +416,32 @@ impl App {
     }
 
     fn tile_at(&self, px: f64, py: f64) -> (f64, f64) {
-        render::tile_at(
-            px, py, self.camera.cx, self.camera.cy, self.camera.scale, self.width, self.height,
-        )
+        let (dx, dy) = self.offset_to_tiles(px - self.width as f64 / 2.0, py - self.height as f64 / 2.0);
+        (self.camera.cx + dx, self.camera.cy + dy)
+    }
+
+    /// Un écart à l'écran (pixels) en écart au sol (tuiles), selon la vue :
+    /// de dessus, une simple division ; en isométrique, l'inverse de la
+    /// projection 2:1 (une tuile fait `scale·√2` px de large et la moitié de
+    /// haut). Le relief est ignoré : il est plat à cette échelle (ISO.md).
+    fn offset_to_tiles(&self, sx: f64, sy: f64) -> (f64, f64) {
+        let s = self.camera.scale;
+        if self.iso_active() {
+            let (u, v) = (sx * std::f64::consts::SQRT_2 / s, sy * 2.0 * std::f64::consts::SQRT_2 / s);
+            ((u + v) / 2.0, (v - u) / 2.0)
+        } else {
+            (sx / s, sy / s)
+        }
+    }
+
+    /// L'inverse : un écart au sol (tuiles) en écart à l'écran (pixels).
+    fn tiles_to_offset(&self, dx: f64, dy: f64) -> (f64, f64) {
+        let s = self.camera.scale;
+        if self.iso_active() {
+            ((dx - dy) * s / std::f64::consts::SQRT_2, (dx + dy) * s / (2.0 * std::f64::consts::SQRT_2))
+        } else {
+            (dx * s, dy * s)
+        }
     }
 
     /// Une frame : avance la sim selon le temps écoulé, puis redessine.
@@ -1377,8 +1400,9 @@ impl App {
             if self.follow && (px != lx || py != ly) {
                 self.set_follow(false);
             }
-            self.camera.cx -= (px - lx) / self.camera.scale;
-            self.camera.cy -= (py - ly) / self.camera.scale;
+            let (dx, dy) = self.offset_to_tiles(px - lx, py - ly);
+            self.camera.cx -= dx;
+            self.camera.cy -= dy;
             self.drag = Some((px, py));
             self.invalidate_terrain();
         }
@@ -1418,11 +1442,11 @@ impl App {
     /// petite, et c'est un événement de clic, pas une boucle chaude.
     fn pick_agent(&self, px: f64, py: f64) -> Option<u64> {
         let (w, h) = (self.width as f64, self.height as f64);
-        let (cx, cy, scale) = (self.camera.cx, self.camera.cy, self.camera.scale);
+        let (cx, cy) = (self.camera.cx, self.camera.cy);
         let mut best: Option<(u64, f64)> = None;
         for (_, (id, pos)) in self.sim.agents.query::<(&AgentId, &Position)>().iter() {
-            let sx = (pos.x - cx) * scale + w / 2.0;
-            let sy = (pos.y - cy) * scale + h / 2.0;
+            let (ox, oy) = self.tiles_to_offset(pos.x - cx, pos.y - cy);
+            let (sx, sy) = (ox + w / 2.0, oy + h / 2.0);
             let d = (sx - px).hypot(sy - py);
             if d <= PICK_RADIUS_PX && best.is_none_or(|(_, bd)| d < bd) {
                 best = Some((id.0, d));
@@ -1565,8 +1589,9 @@ impl App {
         let (wx, wy) = self.tile_at(mx, my);
         let factor = (-delta_y * 0.0015).exp();
         self.camera.scale = (self.camera.scale * factor).clamp(MIN_SCALE, MAX_SCALE);
-        self.camera.cx = wx - (mx - self.width as f64 / 2.0) / self.camera.scale;
-        self.camera.cy = wy - (my - self.height as f64 / 2.0) / self.camera.scale;
+        let (dx, dy) = self.offset_to_tiles(mx - self.width as f64 / 2.0, my - self.height as f64 / 2.0);
+        self.camera.cx = wx - dx;
+        self.camera.cy = wy - dy;
         self.invalidate_terrain();
     }
 
