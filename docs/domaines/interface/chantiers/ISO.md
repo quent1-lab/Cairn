@@ -82,3 +82,20 @@ Rien d'autre (pas encore de décor riche, de sprites animés ni de lumière : IS
   pas de saisons ni de neige ; le décor masque parfois les humains (pas encore de
   transparence ni de silhouette).
 - `?tuile=<px>` cadre la population à cette taille de tuile (capture, essai).
+
+### Retour de l'utilisateur sur le rendu (2026-11-19)
+- « Pas mal le rendu », vu sur son PC (http://172.30.30.207:8090/monde/?iso=1&tuile=16).
+- **« Tout paraît gigantesque par rapport au réel »** : le terrain semble mal dimensionné.
+  À instruire au prochain passage (lui demander ce qui paraît trop grand : arbres, tuiles,
+  humains, étendue de la vue). Pistes lues dans le code, non vérifiées :
+  1. échelle : une tuile de 2 m fait `tw` px de large ; à 16 px, un feuillu de 10 m fait
+     ~40 px, un humain de 1,7 m ~7 px : les proportions entre eux sont réelles, mais une
+     forêt de feuillus adultes collés peut lire « géant » ;
+  2. la variation de couleur par tuile (2 m) et la trame dessinent une grille grossière
+     au sol qui donne une fausse échelle ;
+  3. densité et taille uniformes des arbres (3 variantes à ±15 %) ;
+  4. à la bascule (2 km), la tuile fait ~2 px : ce qui se voit est un champ, pas une
+     scène ; la taille des sprites dépend du palier, pas de la distance réelle.
+  Méthode : comparer à une photo ou à une échelle connue (un humain à côté d'un arbre, une
+  hutte), une variable à la fois.
+- Mesure du banc sur sa machine : pas encore reçue.

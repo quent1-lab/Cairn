@@ -20,3 +20,4 @@
 - 2026-11-19 : ISO-0 commencé — iso.rs (cuisson de blocs, tests), aperçus natifs ; mesuré : relief du worldgen invisible à l'échelle de la vue (RESULTATS.md).
 - 2026-11-19 : ISO-0 branché dans le navigateur (?iso=1, ?banc=1) ; banc vérifié en navigateur sans tête (chiffres non représentatifs).
 - 2026-11-19 : ISO-1, premier passage — décor tiré du biome et de sa capacité (arbres, buissons, herbes, rochers), rive à la demi-tuile ; vérifié en aperçu natif et dans le navigateur.
+- 2026-11-19 : retour de l'utilisateur (« tout paraît gigantesque ») et demande d'une mini-carte ; chantiers ECH et MINI ouverts au registre.
