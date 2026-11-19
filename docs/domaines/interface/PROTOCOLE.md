@@ -149,9 +149,10 @@ Ce que la mesure de FON-2 dit déjà (compteur `World::humidity_computed`) :
   cause du régime établi du serveur (131 ms après des jours), mais c'est la cause du
   démarrage lent, et d'un coût à chaque région neuve (troupeaux, exploration).
 - Ce qui reste du tick en régime établi (65 ms natif ici à 10 jours, 131 au serveur après
-  des mois, 57 humains et deux clans) n'est pas décomposé. L'hypothèse du 2026-11-18 (les
-  ombres thermiques de FRD, quatre corps à couches par humain) reste non vérifiée ;
-  SOM-1 (`heat_shadow.rs`) en ajoute une.
+  des mois, 57 humains et deux clans) n'est pas décomposé. ~~L'hypothèse du 2026-11-18
+  (les ombres thermiques de FRD)~~ **retirée** : `Sim::heat_shadow` vaut `None` par défaut
+  et les ombres de FRD ne vivent que dans le banc `froid` (réponse de la sim, lecture du
+  code, 2026-11-19 soir).
 
 Ce qui est demandé à la session sim :
 1. Un **profil d'un tick en régime établi** (serveur, seed 42, scène et horizon du
@@ -161,3 +162,44 @@ Ce qui est demandé à la session sim :
 3. Ensuite seulement, le WASM (rapport au natif non mesuré : les deux chiffres
    ci-dessus viennent de deux machines) ; il compte pour la bulle temporelle (LOUPE)
    et le mode local, qui n'est plus qu'un outil.
+
+### Suite (2026-11-19, nuit) : réponse de la sim reçue (`REPONSE-SIM.md`)
+- P9 accepté : profil par phase (`--features profile`) en régime établi, après le jalon
+  SOM-1. P8 accepté, en attente de **l'accord de l'utilisateur** (protocole partagé).
+- **L'âge du monde au relevé de 131 ms n'a pas été noté.** Ce qu'on sait : le serveur
+  repart d'un monde neuf à chaque lancement (`scene::build`, jour 135 de l'an 0) et le
+  relevé a été pris peu après le lancement, donc probablement dans les premiers jours de
+  jeu. Remesure :
+
+**Remesure (2026-11-19, nuit)** : `target/release/cairn-server 42 tempere 8091 20`, binaire
+construit le 2026-11-19 à 00:26 UTC depuis `web` (avant SOM-1 sur `main` ; commit exact
+non noté), cette machine (2 vCPU partagés, serveur de test à 1 tick/s actif à côté, sous
+`nice -n 10`), 10 min, relevé du serveur toutes les 30 s, 40 humains tout du long. Le
+monde démarre au tick 3 240 (jour 135, an 0).
+| tick | jours depuis le départ | ticks/s (visé 20) | pas (ms) |
+|---|---|---|---|
+| 3 426 | 7 | 6,2 | 162 |
+| 3 709 | 19 | 9,4 | 106 |
+| 4 029 | 32 | 10,7 | 93 |
+| 4 260 | 42 | 7,7 | 130 |
+| 4 473 | 51 | 7,1 | 141 |
+| 4 682 | 60 | 7,0 | 143 |
+| 4 767 | 63 | 2,8 | **355** |
+| 4 990 | 72 | 7,4 | 133 |
+| 5 153 | 79 | 5,4 | 186 |
+| 5 273 | 84 | 4,0 | 251 |
+| 5 387 | 89 | 3,8 | 263 |
+| 5 487 | 93 | 3,3 | 299 |
+| 5 596 | 98 | 3,6 | 272 |
+| 5 792 | 106 | 6,5 | 153 |
+| 5 968 | 113 | 5,9 | 171 |
+| 6 255 | 125 | 9,6 | 104 |
+| 6 547 | 137 | 9,7 | 102 |
+| 6 854 | 150 | 10,2 | 98 |
+| 7 168 | 163 | 10,5 | 96 |
+| 7 481 | 176 | 10,4 | 96 |
+- Lecture : le coût n'est **pas** un régime de démarrage qui décroît ; il oscille entre 93
+  et 355 ms sur les six premiers mois, avec une bosse de 63 à 113 jours (l'été et
+  l'automne de l'an 0 ; cause non instruite). Les 131 ms d'hier sont dans cette bande ;
+  mon hypothèse « régime de démarrage » est **réfutée**. Machine partagée : une part de la
+  bosse peut venir d'une autre charge (non mesurée) ; le profil par phase le dira.
