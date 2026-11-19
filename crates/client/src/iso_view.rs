@@ -211,14 +211,12 @@ impl App {
         for key in &keys {
             if let Some(c) = view.cache.get_mut(key) {
                 c.used = frame;
+                // Les deux bords arrondis, pas la position et la taille à
+                // part : deux blocs voisins se touchent alors au pixel près.
                 let (sx, sy) = to_screen(c.ox, c.oy);
-                let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
-                    &c.canvas,
-                    sx.round(),
-                    sy.round(),
-                    (c.canvas.width() as f64 * k).round(),
-                    (c.canvas.height() as f64 * k).round(),
-                );
+                let (x0, y0) = (sx.round(), sy.round());
+                let (x1, y1) = ((sx + c.canvas.width() as f64 * k).round(), (sy + c.canvas.height() as f64 * k).round());
+                let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(&c.canvas, x0, y0, x1 - x0, y1 - y0);
             } else if view.queued.insert(*key) {
                 view.queue.push_back(*key);
             }

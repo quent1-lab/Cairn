@@ -93,6 +93,9 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
         zmin = zmin.min(z);
         zmax = zmax.max(z);
     }
+    // Le haut du bloc tombe sur un pixel entier : sinon chaque bloc est
+    // dessiné décalé d'une fraction différente et les jointures se voient.
+    let zmax = zmax.ceil();
 
     // Humidité aux quatre coins du bloc, interpolée : elle est lisse et chère.
     let hum = [
@@ -284,6 +287,23 @@ mod tests {
                     let (gx, gy) = iso.project(x, y, iso.z(e));
                     let (px, py) = ((gx - blk.ox) as usize, (gy - blk.oy) as usize);
                     assert_eq!(blk.rgba[(py * blk.w + px) * 4 + 3], 255, "trou en ({i}, {j}), exag {exag}");
+                }
+            }
+        }
+    }
+
+    /// Les blocs sont dessinés à une origine arrondie au pixel : si elle a une
+    /// partie fractionnaire, chaque bloc glisse d'une fraction différente et
+    /// les jointures se voient (retour de l'utilisateur, 2026-11-19).
+    #[test]
+    fn l_origine_d_un_bloc_tombe_sur_un_pixel_entier() {
+        let wg = WorldGen::new(WorldSeed(42));
+        for tw in [4.0, 8.0, 16.0, 32.0] {
+            for exag in [1.0, 4.0] {
+                let iso = Iso { tw, exag };
+                for (bx, by) in [(47_000, 65_000), (47_001, 65_000), (46_870, 65_610), (2_000, 3_000)] {
+                    let blk = bake_block(&wg, iso, bx, by);
+                    assert_eq!((blk.ox.fract(), blk.oy.fract()), (0.0, 0.0), "bloc ({bx}, {by}), tuile {tw}, exag {exag} : origine ({}, {})", blk.ox, blk.oy);
                 }
             }
         }
