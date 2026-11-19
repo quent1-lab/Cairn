@@ -1213,3 +1213,40 @@ frisson, remontée 3,45 °C/h. **Prédiction tenue** : la chute à la marche du 
 et le bon signe (plus forte en exercice qu'au repos). Les passages à l'aube des ombres à couches reposent donc sur un
 mécanisme validé en ampleur : la nuit nue amène la rectale vers 33-34 °C, la marche y ajoute ~1 °C de chute. (Réserve :
 Giesbrecht mesure l'œsophage, le modèle donne la rectale ; refroidissement dans l'eau, rejoué à l'air.)
+
+## Conduites nocturnes en ombre (n2-n3, plafond de ce qu'elles peuvent) — conception et prédictions (2026-11-18, nuit)
+Décision de l'utilisateur : on continue (conduites, puis feu). Avant de toucher au cerveau, l'instrument mesure le
+**plafond** de ce que les conduites peuvent apporter : l'ombre de chaque humain fait la conduite **chaque fois qu'il
+dort**, quoi que fasse la simulation (contrefactuel ; aucune décision simulée).
+- **Abri** : en dormant, parois à l'air à la place du ciel (borne `sheltered`), sol inchangé (humide ou sec selon le
+  milieu), contact 0,175.
+- **Se serrer** : une part `huddle` de la peau qui ne touche pas le sol est couverte par d'autres corps et ne perd rien
+  (borne : le voisin est à la même température de peau). **Non sourcé chez l'humain** ; animaux : surface exposée
+  réduite de 29 à 39 % (`../SOURCES.md`). Deux bouts : **0,15 et 0,30**.
+- Ombres : plafond {0,8 ; 1,5} × conduite {abri ; abri + serrés 0,15 ; abri + serrés 0,30}, **milieu doux** (celui du
+  seuil de décision). Témoin : `out/frdl/` (sans conduite, mêmes milieux).
+
+**Prédictions** (régime de `out/frdl/` : `main`, ANO × 0, j135, 1 an, 4 seeds × 2 scènes, Pi)
+- C1. L'abri seul retarde le passage : en tempéré, plafond 1,5, l'air au passage baisse de **2 à 5 °C** (de +5,7 vers
+  0 à +4) ; la part passée reste au-dessus de 50 % (le sol et l'air nu suffisent à refroidir la nuit).
+- C2. Abri + serrés 0,30, plafond 1,5 : en tempéré, **moins de 50 %** passent sous 32 °C ; en froid, encore plus de
+  90 %.
+- C3. Les passages restent surtout **à la marche de l'aube** (≥ 70 %).
+- **Seuil de décision**, deux branches : si C2 tient (les conduites sauvent le tempéré au plafond haut), on code les
+  conduites dans le cerveau (lieu de sommeil, regroupement) et le feu suit pour la scène froide ; si même abri + serrés
+  0,30 laisse passer plus de la moitié du tempéré, les conduites ne suffisent pas sans technique : on passe d'abord au
+  feu et à la litière (techniques), les conduites venant ensuite.
+
+## Conduites nocturnes en ombre — mesuré (`e2dddac`, Pi, 2026-11-19, 0 h 02-1 h 37, heure de Paris ; `out/frdn/`)
+Milieu doux, adultes suivis ≥ 200 jours. Part passée sous 32 °C (air médian au passage) :
+- **Tempéré, plafond 1,5** : abri 100 % (+4,9 à +5,1 °C) ; abri + serrés 0,15 : 97-100 % (+4,7 à +5,0) ; abri + serrés
+  0,30 : **87-100 %** (+4,3 à +4,9). Sans conduite (`out/frdl/`) : 100 % (+4,9 à +5,8).
+- Tempéré, plafond 0,8 : 100 % partout (+8,8 à +10,7). Froid : 100 % partout (+3,1 à +9,8).
+- **C1 réfutée** : l'abri ne déplace le passage que de 0,4-0,8 °C d'air (prédit 2 à 5). **C2 réfutée** : abri + serrés
+  0,30 laisse passer 87-100 % du tempéré (prédit < 50 %). **C3 tenue** : 95-100 % des passages ont lieu **éveillé, en
+  marchant** (tempéré, 1,5, serrés 0,30 : 140 sur 150), entre 3 et 5 h du matin.
+- Le seuil écrit avant dirait « techniques d'abord (feu, litière) ». **Suspendu** : les conduites de sommeil n'agissent
+  pas parce que le passage n'a pas lieu en dormant. La trace d'un humain (`out/frdt/`, tempéré 7, j184-187) montre un
+  **emploi du temps d'hiver inversé** : sommeil 22 h-minuit, éveil et marche dans le noir de 1 h à 6 h, sommeil de 7 h à
+  midi au soleil. Hypothèse : l'ancienne jauge `cold` réveille la nuit (`sim`, réveil par le froid) et le sommeil revient
+  quand il fait chaud. À mesurer sur toute la population avant de conclure (décision de nuit).
