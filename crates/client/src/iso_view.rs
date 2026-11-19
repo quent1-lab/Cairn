@@ -302,8 +302,6 @@ impl App {
     /// Dessine une image en isométrique : terrain par blocs, puis entités.
     pub(crate) fn render_iso(&mut self) {
         let t0 = now_ms();
-        // Le banc pilote la caméra.
-        self.bench_step(t0);
         let Some(view) = self.iso.as_mut() else { return };
         view.frame += 1;
         if let Some(last) = view.last_ts {
@@ -723,7 +721,9 @@ impl App {
     }
 
     /// Le banc : une vue après l'autre, mesurée 4 s une fois la file vide.
-    fn bench_step(&mut self, now: f64) {
+    /// Appelé à chaque image, isométrique ou non : un palier trop large pour
+    /// l'écran resterait en vue de dessus, et le banc l'attendrait sans fin.
+    pub(crate) fn bench_step(&mut self, now: f64) {
         let width = self.width as f64;
         let Some(view) = self.iso.as_mut() else { return };
         let Some(b) = view.bench.as_mut() else { return };
@@ -735,6 +735,16 @@ impl App {
         let show = |b: &Bench, state: &str| {
             set_html("iso-banc", &format!("<table>{header}{}</table><p>{state}</p>", b.rows.join("")));
         };
+        if width * std::f64::consts::SQRT_2 / tw >= SWITCH_TILES {
+            b.rows.push(format!("<tr><td>{tw} px</td><td>×{exag}</td><td colspan=\"6\">écran trop large : vue de dessus à ce palier</td></tr>"));
+            b.i += 1;
+            if b.i >= b.steps.len() {
+                set_html("iso-banc", &bench_done_html(b, header));
+            } else {
+                show(b, "Banc en cours…");
+            }
+            return;
+        }
         if view.exag != exag || (self.camera.scale * std::f64::consts::SQRT_2 - tw).abs() > 1e-6 {
             view.exag = exag;
             self.camera.scale = tw / std::f64::consts::SQRT_2;
@@ -795,10 +805,11 @@ impl App {
                     b.started_at = None;
                     b.step_t0 = None;
                     b.i += 1;
-                    let done = b.i >= b.steps.len();
-                    let jh = "<tr><th>palier</th><th>régime</th><th>images</th><th>images/s</th><th>pire 5 %</th><th>tick (toutes)</th><th>tick (pire 5 %)</th><th>pire 5 % : ms</th><th>sim</th><th>sol</th><th>cuisson</th><th>entités</th><th>mini</th><th>panneaux</th><th>hors code</th><th>moy. sim / travail</th></tr>";
-                    let state = if done { "Banc terminé. Une capture de ces tableaux suffit." } else { "Banc en cours…" };
-                    set_html("iso-banc", &format!("<table>{header}{}</table><p>À-coups (ms, moyennes du pire 5 %) :</p><table>{jh}{}</table><p>{state}</p>", b.rows.join(""), b.jolts.join("")));
+                    if b.i >= b.steps.len() {
+                        set_html("iso-banc", &bench_done_html(b, header));
+                    } else {
+                        set_html("iso-banc", &format!("<table>{header}{}</table><p>Banc en cours…</p>", b.rows.join("")));
+                    }
                     return;
                 }
                 // Glissement : un écran (en tuiles au sol) en 4 s.
@@ -817,7 +828,7 @@ impl App {
 fn jolt_row(perf: &VecDeque<(f64, Phases)>, tw: f64, exag: f64, regime: &str) -> String {
     let n = perf.len();
     if n < 20 {
-        return String::new();
+        return format!("<tr><td>{tw} px ×{exag}</td><td>{regime}</td><td>{n}</td><td colspan=\"13\">trop peu d'images pour un pire 5 %</td></tr>");
     }
     let mut v: Vec<&(f64, Phases)> = perf.iter().collect();
     v.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -860,6 +871,16 @@ fn make_sprite(kind: DecorKind, variant: u8, tw: f64) -> SpriteCanvas {
         let _ = c2.put_image_data(&img, 0.0, 0.0);
     }
     SpriteCanvas { canvas, ax: sp.ax, ay: sp.ay }
+}
+
+/// Les deux tableaux du banc terminé.
+fn bench_done_html(b: &Bench, header: &str) -> String {
+    let jh = "<tr><th>palier</th><th>régime</th><th>images</th><th>images/s</th><th>pire 5 %</th><th>tick (toutes)</th><th>tick (pire 5 %)</th><th>pire 5 % : ms</th><th>sim</th><th>sol</th><th>cuisson</th><th>entités</th><th>mini</th><th>panneaux</th><th>hors code</th><th>moy. sim / travail</th></tr>";
+    format!(
+        "<table>{header}{}</table><p>À-coups (ms, moyennes du pire 5 %) :</p><table>{jh}{}</table><p>Banc terminé. Une capture de ces tableaux suffit.</p>",
+        b.rows.join(""),
+        b.jolts.join("")
+    )
 }
 
 /// Un sprite généré, mis dans un canevas une fois pour toutes.

@@ -530,6 +530,10 @@ impl App {
     }
 
     fn render(&mut self) {
+        // Le banc pilote la caméra, avant de choisir la vue.
+        if self.iso.is_some() {
+            self.bench_step(iso_view::now_ms());
+        }
         if self.iso_active() {
             self.render_iso();
             let t_panels = iso_view::now_ms();
