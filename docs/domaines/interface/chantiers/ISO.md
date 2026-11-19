@@ -479,3 +479,13 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   simulation). Vérifié en capture à 8 et 32 px.
 - Limites : sous 16 px, le décor est cuit dans les blocs et reste dessiné au cœur du feu ;
   en mode serveur, une cellule n'arrive que si son centre est dans la fenêtre (P8).
+
+### P8 branché (2026-11-19, nuit, après les commits sim 3fb9c76, bf6e1ac, 5a70f78)
+- Mode serveur : un troupeau qui fuit galope ; un nourrisson dont la mère est dans
+  l'instantané n'est pas dessiné, elle le porte ; si elle n'y est pas, il est dessiné
+  (comme en local quand la mère est morte). Test `la_mere_porte_son_nourrisson_et_le_troupeau_fuit`
+  (rouge sans le champ `fleeing`). Les cellules météo touchant la fenêtre arrivent
+  désormais (filtre côté serveur).
+- Client et serveur de test reconstruits ensemble ; serveur 8090 relancé (monde neuf).
+- Noté : `PROTOCOL_VERSION` est resté à 1 alors que le format a changé ; un onglet ancien
+  face au nouveau serveur affiche « message illisible » au lieu du message de version.

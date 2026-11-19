@@ -167,7 +167,8 @@ Ce qui est demandé à la session sim :
 - P9 accepté : profil par phase (`--features profile`) sur j0-j180 depuis le départ du
   serveur, bosse comprise, après le jalon SOM. P8 accepté ; **accord de l'utilisateur
   donné le 2026-11-19 (nuit)**, transmis à la sim : un commit par champ, puis branchement
-  côté client (galop, portage, cellules).
+  côté client (galop, portage, cellules). **Fait** : sur `main` (3fb9c76, bf6e1ac,
+  5a70f78), branché côté client le même soir (ISO.md, « P8 branché »).
 - **L'âge du monde au relevé de 131 ms n'a pas été noté.** Ce qu'on sait : le serveur
   repart d'un monde neuf à chaque lancement (`scene::build`, jour 135 de l'an 0) et le
   relevé a été pris peu après le lancement, donc probablement dans les premiers jours de

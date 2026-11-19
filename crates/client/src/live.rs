@@ -259,37 +259,13 @@ impl Live {
         (self.cx + dx, self.cy + dy)
     }
 
-    /// La scène isométrique, tirée de l'instantané : les nourrissons ne sont
-    /// pas dessinés (le fil ne dit pas qui les porte ; décision de
-    /// l'utilisateur), les troupeaux ne galopent pas (le fil ne dit pas qu'ils
-    /// fuient) : P8, `PROTOCOLE.md`.
     fn scene(&self) -> crate::iso_view::Scene {
-        use crate::buildings::Building;
-        use crate::iso_view::{Built, Figure, HERD_BIT, Scene, Who};
-        let mut sc = Scene { alpha: self.alpha(), selected: self.selected, ..Scene::default() };
-        let Some(snap) = &self.snapshot else { return sc };
-        for f in &snap.fauna {
-            let from = self.prev_fauna.get(&f.id).copied().unwrap_or((f.x, f.y));
-            sc.figures.push(Figure { id: f.id | HERD_BIT, from, to: (f.x, f.y), who: Who::Herd { species: f.species, population: f.population, fleeing: false } });
-        }
-        for g in snap.agents.iter().filter(|g| g.age_years >= 1.0) {
-            let from = self.prev_agents.get(&g.id).copied().unwrap_or((g.x, g.y));
-            sc.figures.push(Figure {
-                id: g.id,
-                from,
-                to: (g.x, g.y),
-                who: Who::Human { female: g.sex == cairn_sim::Sex::Female, age: f64::from(g.age_years), clan: g.clan, activity: g.activity, carrying: false },
-            });
-        }
-        for st in &snap.structures {
-            sc.buildings.push(Built { kind: Building::Structure(st.kind), clan: Some(st.clan), abandoned: st.abandoned, x: st.x, y: st.y });
-        }
-        for c in &snap.weather {
-            sc.cells.push(crate::iso_view::Cell { x: c.x, y: c.y, radius: c.radius, kind: c.kind });
-        }
-        for &(x, y) in &snap.shrines {
-            sc.buildings.push(Built { kind: Building::Shrine, clan: None, abandoned: false, x, y });
-        }
+        let mut sc = match &self.snapshot {
+            Some(snap) => scene_of(snap, &self.prev_agents, &self.prev_fauna),
+            None => crate::iso_view::Scene::default(),
+        };
+        sc.alpha = self.alpha();
+        sc.selected = self.selected;
         sc
     }
 
@@ -916,9 +892,65 @@ fn install_handlers() -> Result<(), JsValue> {
     Ok(())
 }
 
+/// La scène isométrique, tirée de l'instantané. Comme en local : un
+/// nourrisson (moins d'un an) dont la mère est dans l'instantané n'est pas
+/// dessiné, elle le porte ; un troupeau qui fuit galope (P8).
+fn scene_of(snap: &WorldSnapshot, prev_agents: &BTreeMap<u64, (f64, f64)>, prev_fauna: &BTreeMap<u64, (f64, f64)>) -> crate::iso_view::Scene {
+    use crate::buildings::Building;
+    use crate::iso_view::{Built, Figure, HERD_BIT, Scene, Who};
+    let mut sc = Scene { alpha: 1.0, ..Scene::default() };
+    for f in &snap.fauna {
+        let from = prev_fauna.get(&f.id).copied().unwrap_or((f.x, f.y));
+        sc.figures.push(Figure { id: f.id | HERD_BIT, from, to: (f.x, f.y), who: Who::Herd { species: f.species, population: f.population, fleeing: f.fleeing } });
+    }
+    let present: std::collections::BTreeSet<u64> = snap.agents.iter().map(|g| g.id).collect();
+    let mothers: std::collections::BTreeSet<u64> = snap.agents.iter().filter_map(|g| g.mother).filter(|m| present.contains(m)).collect();
+    for g in &snap.agents {
+        if g.mother.is_some_and(|m| present.contains(&m)) {
+            continue;
+        }
+        let from = prev_agents.get(&g.id).copied().unwrap_or((g.x, g.y));
+        sc.figures.push(Figure {
+            id: g.id,
+            from,
+            to: (g.x, g.y),
+            who: Who::Human { female: g.sex == cairn_sim::Sex::Female, age: f64::from(g.age_years), clan: g.clan, activity: g.activity, carrying: mothers.contains(&g.id) },
+        });
+    }
+    for st in &snap.structures {
+        sc.buildings.push(Built { kind: Building::Structure(st.kind), clan: Some(st.clan), abandoned: st.abandoned, x: st.x, y: st.y });
+    }
+    for c in &snap.weather {
+        sc.cells.push(crate::iso_view::Cell { x: c.x, y: c.y, radius: c.radius, kind: c.kind });
+    }
+    for &(x, y) in &snap.shrines {
+        sc.buildings.push(Built { kind: Building::Shrine, clan: None, abandoned: false, x, y });
+    }
+    sc
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// P8 : un nourrisson dont la mère est là n'est pas dessiné, elle le
+    /// porte ; un troupeau qui fuit galope. (Avant P8, le fil ne le disait
+    /// pas : le nourrisson était caché sans que personne le porte.)
+    #[test]
+    fn la_mere_porte_son_nourrisson_et_le_troupeau_fuit() {
+        use cairn_protocol::{AgentDot, FaunaDot};
+        use crate::iso_view::Who;
+        let mut snap = WorldSnapshot::from_sim(&cairn_sim::Sim::new(WorldSeed(42), 64), Region::everything());
+        let dot = |id, age: f32, mother| AgentDot { id, x: 0.0, y: 0.0, sex: cairn_sim::Sex::Female, age_years: age, activity: cairn_sim::Activity::Idle, clan: None, mother };
+        snap.agents = vec![dot(1, 25.0, None), dot(2, 0.5, Some(1)), dot(3, 0.4, Some(99))];
+        snap.fauna = vec![FaunaDot { id: 7, x: 0.0, y: 0.0, role: FaunaRole::Herd, species: cairn_sim::fauna::Species::Deer, population: 12.0, fleeing: true }];
+        let sc = scene_of(&snap, &BTreeMap::new(), &BTreeMap::new());
+        let human = |id: u64| sc.figures.iter().find(|f| f.id == id).map(|f| f.who);
+        assert!(matches!(human(1), Some(Who::Human { carrying: true, .. })), "la mère porte");
+        assert!(human(2).is_none(), "le nourrisson porté n'est pas dessiné à part");
+        assert!(human(3).is_some(), "mère absente de l'instantané : le nourrisson est dessiné");
+        assert!(sc.figures.iter().any(|f| matches!(f.who, Who::Herd { fleeing: true, .. })), "le troupeau fuit");
+    }
 
     /// À 1 tick/s, le serveur envoie cinq instantanés par tick : le trajet
     /// doit durer la seconde, pas les 200 ms d'un instantané (avant ISO-S,
