@@ -16,3 +16,4 @@
 - 2026-11-19 (nuit) : OBS-1 — vue d'observateur épurée, fiche de l'humain choisi, Chronique, tactile, liens directs ; vérifié en navigateur sans tête (bureau, téléphone).
 - 2026-11-19 (nuit) : DOC-2 clos — intérieurs du terrain, du climat, de la végétation, de la naissance et de la Chronique ; étiquettes qui évitent les nœuds ; tâches en double distinguées par la distance.
 - 2026-11-19 (nuit) : contre-lecture du contradicteur ; doc corrigée (5 chiffres), file d'inspections bornée, JSON sûr, 400 sur id illisible ; P5 demandé à la sim.
+- 2026-11-19 : documentation en une page (modèles et techniques dans la même page, graphes ajustés à l'écran, seuls les textes défilent), arbre des techniques de gauche à droite à liens droits ; vérifié bureau et téléphone.

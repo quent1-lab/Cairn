@@ -146,3 +146,10 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   servi au bit près. **Décision à l'utilisateur** : garder l'inspection en direct
   (monde servi non reproductible tant qu'on l'utilise) ou la couper, en attendant le
   chemin en lecture seule demandé à la sim (PROTOCOLE P5).
+- 2026-11-19 (réponses de l'utilisateur) : inspection en direct **gardée** (« pas d'impact
+  tant que la simulation reste viable ; on réglera plus tard », P5 reste demandé) ; **un
+  seul dieu par monde** (JEU) ; ISO-0 ensuite. Documentation : la carte des modèles plaît ;
+  l'arbre des techniques **de gauche à droite, liens droits** (lisible quand il grandira) ;
+  toute la documentation en **une seule page** qui tient dans l'écran, où seuls les textes
+  défilent ; le graphe doit rentrer dans la page ; **pas de texte d'explication au-dessus
+  des graphes**.

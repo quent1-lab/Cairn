@@ -139,7 +139,7 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
 .noeud .age { fill: var(--texte-doux); font: 500 12px var(--corps); }
 .tech .noeud text { font-size: 18px; }
 .tech .noeud .age { font-size: 14px; }
-.tech svg { max-height: 640px; }
+
 
 /* Un humain en direct, dans la fiche de la décision */
 .vivant { background: var(--surface-2); padding: 12px; display: grid; gap: 10px; }
@@ -152,3 +152,27 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
 .barre.sante i { background: var(--fini); }
 .vivant .motifs li.premier span:first-child { color: var(--texte); font-weight: 600; }
 .vivant .motifs li span:first-child { color: var(--texte-doux); }
+
+/* Documentation en une page : elle tient dans l'écran, seuls les textes défilent. */
+.page-doc { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.page-doc main.doc { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-block: 12px; }
+.doc-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.doc-barre .fil { margin: 0; }
+.vide-flex { flex: 1; }
+.page-doc .doc-corps { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.page-doc .graphe { height: 100%; min-height: 0; display: flex; }
+.page-doc .graphe svg { width: 100%; height: 100%; }
+.page-doc .fiche { position: static; height: 100%; overflow-y: auto; align-content: start; }
+.page-doc .liste { height: 100%; overflow-y: auto; }
+@media (max-width: 960px) {
+  .page-doc .doc-corps { grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .page-doc .doc-corps { grid-template-rows: minmax(0, 1fr); }
+  .page-doc #vue-techniques { grid-template-rows: minmax(0, 1fr) minmax(0, 1.2fr); }
+}
+@media (max-width: 760px) {
+  /* Sur téléphone, l'arbre garde une taille lisible et se parcourt du doigt. */
+  .page-doc #graphe-t { overflow-x: auto; }
+  .page-doc #graphe-t svg { width: auto; min-width: 900px; }
+}

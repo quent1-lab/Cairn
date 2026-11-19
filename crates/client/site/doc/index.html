@@ -7,7 +7,9 @@
   <link rel="preload" href="/fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body class="large">
+<!-- Une seule page qui tient dans l'écran : les graphes s'y ajustent, seuls les
+     panneaux de texte défilent. Deux vues : les modèles, l'arbre des techniques. -->
+<body class="large page-doc">
   <header class="bandeau">
     <nav>
       <a class="marque" href="/"><span class="ico" data-ico="cairn"></span>Cairn</a>
@@ -16,32 +18,41 @@
     </nav>
   </header>
   <main class="doc">
-    <nav class="sous-nav" aria-label="Documentation">
-      <a href="/doc/" aria-current="page">Les modèles</a>
-      <a href="/doc/techniques/">L'arbre des techniques</a>
-    </nav>
-    <div class="doc-tete">
-      <div>
-        <h1>Comment le monde fonctionne</h1>
-        <p class="sous">Treize modèles font tourner Cairn. Chaque flèche dit ce qu'un modèle donne à un autre. Cliquer un modèle pour lire ce qu'il fait ; double-cliquer pour entrer dedans.</p>
-        <nav class="fil" id="fil" aria-label="Où l'on est" hidden></nav>
-      </div>
-      <div class="bascule cren" role="group" aria-label="Affichage">
+    <div class="doc-barre">
+      <nav class="sous-nav" aria-label="Documentation">
+        <a href="/doc/" id="onglet-modeles" aria-current="page">Les modèles</a>
+        <a href="/doc/#techniques" id="onglet-techniques">L'arbre des techniques</a>
+      </nav>
+      <nav class="fil" id="fil" aria-label="Où l'on est" hidden></nav>
+      <span class="vide-flex"></span>
+      <ul class="legende" id="legende-t" aria-label="Légende" hidden>
+        <li><span class="pastille fini"></span>portée aujourd'hui</li>
+        <li><span class="pastille autre"></span>trouvée puis perdue</li>
+        <li><span class="pastille jamais"></span>jamais trouvée</li>
+      </ul>
+      <div class="bascule cren" role="group" aria-label="Affichage" id="bascule">
         <button type="button" id="vue-graphe" aria-pressed="true">Graphe</button>
         <button type="button" id="vue-liste" aria-pressed="false">Liste</button>
       </div>
     </div>
-    <div class="doc-corps">
+
+    <div class="doc-corps" id="vue-modeles">
       <figure class="graphe cren" id="graphe">
-        <svg id="svg" viewBox="0 30 1350 640" role="img" aria-label="Graphe des modèles de la simulation et de leurs liens"></svg>
+        <svg id="svg" viewBox="0 30 1350 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Graphe des modèles de la simulation et de leurs liens"></svg>
       </figure>
       <ol class="liste" id="liste" hidden></ol>
-      <aside class="fiche cren" id="fiche" aria-live="polite">
-        <p class="vide">Choisir un modèle dans le graphe. Ses liens s'allument : ce qu'il reçoit, ce qu'il donne.</p>
-      </aside>
+      <aside class="fiche cren" id="fiche" aria-live="polite"></aside>
+    </div>
+
+    <div class="doc-corps" id="vue-techniques" hidden>
+      <figure class="graphe tech cren" id="graphe-t">
+        <svg id="svg-t" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Arbre des techniques : chaque lien va d'un préalable à la technique qu'il permet"></svg>
+      </figure>
+      <aside class="fiche cren" id="fiche-t" aria-live="polite"></aside>
     </div>
   </main>
   <script src="/icones.js"></script>
+  <script src="/doc/techniques/techniques.js"></script>
   <script src="/doc/doc.js"></script>
 </body>
 </html>

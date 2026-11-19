@@ -207,7 +207,7 @@ function vueModeles(selection) {
   dessiner(noeuds, liens, null);
   if (selection) choisirModele(selection);
   else {
-    $("fiche").replaceChildren(html("p", "vide", "Choisir un modèle dans le graphe. Ses liens s'allument : en bleu ce qu'il reçoit, en orange ce qu'il donne. Un « + » marque un modèle dans lequel on peut entrer."));
+    $("fiche").replaceChildren(html("p", "vide", "Treize modèles font tourner Cairn ; chaque flèche dit ce que l'un donne à l'autre. Cliquer un modèle pour le lire : ses liens s'allument, en bleu ce qu'il reçoit, en orange ce qu'il donne. Double-cliquer (ou « Entrer dans le modèle ») pour voir ses étapes."));
     versHash("");
   }
 }
@@ -425,8 +425,27 @@ function vue(liste) {
   $("vue-liste").setAttribute("aria-pressed", String(liste));
 }
 
+// Les deux vues de la page : les modèles, l'arbre des techniques.
+function onglet(techniques) {
+  $("vue-modeles").hidden = techniques;
+  $("vue-techniques").hidden = !techniques;
+  $("bascule").hidden = techniques;
+  $("legende-t").hidden = !techniques;
+  if (techniques) $("fil").hidden = true;
+  $("onglet-modeles").toggleAttribute("aria-current", !techniques);
+  $("onglet-techniques").toggleAttribute("aria-current", techniques);
+  if (techniques) { $("onglet-techniques").setAttribute("aria-current", "page"); }
+  else { $("onglet-modeles").setAttribute("aria-current", "page"); window.Techniques?.cacher(); }
+}
+
 function depuisHash() {
   const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "techniques" || h.startsWith("technique-")) {
+    onglet(true);
+    window.Techniques?.montrer(h.startsWith("technique-") ? h.slice(10) : null);
+    return;
+  }
+  onglet(false);
   if (!$("liste").hidden) {
     $(`liste-${h.replace(/^dans-/, "")}`)?.scrollIntoView();
     return;
@@ -440,6 +459,9 @@ async function demarrer() {
   PAR_ID = Object.fromEntries(DATA.modeles.map((m) => [m.id, m]));
   dessinerListe();
   $("vue-graphe").addEventListener("click", () => { vue(false); depuisHash(); });
+  // Les onglets restent dans la page : on change de vue sans recharger.
+  $("onglet-modeles").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "/doc/"); depuisHash(); });
+  $("onglet-techniques").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#techniques"); depuisHash(); });
   $("vue-liste").addEventListener("click", () => vue(true));
   // Écran étroit : la liste se lit mieux qu'un graphe réduit.
   vue(window.matchMedia("(max-width: 760px)").matches);
