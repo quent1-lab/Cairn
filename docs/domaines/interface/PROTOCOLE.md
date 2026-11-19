@@ -86,3 +86,21 @@ simulation. Il lui faut donc les entrées exactes de ce qu'il recalcule.
 - Souhait de l'utilisateur : des collines et des vallons réels, **dans le worldgen** (la
   simulation les connaîtrait), plutôt qu'un relief décoratif. Ça change le monde simulé
   (marche, eau, températures) : chantier de la session sim, à porter par la porte de type B.
+
+## P7 — une structure du paysage entre 100 m et 1 km (2026-11-19, accord de l'utilisateur, après ECH)
+- Mesuré (banc `echelle` du client, `chantiers/ECH.md` du domaine interface, seeds 42, 7,
+  1234 ; la 99 n'a aucun transect retenu) : le long de transects de 20 km en terre
+  tempérée, le biome ne change presque jamais (0 à 0,04 changement par km) ; aucun cours
+  d'eau, des sources d'une tuile tous les 600 m à 1,2 km. Le relief (4 à 11 m/km) est
+  celui d'une plaine réelle et n'est pas en cause.
+- Réel (`SOURCES.md` du domaine interface, de seconde main) : 2 à 5 km de chenaux par km²
+  en climat humide (un chenal tous les 200 à 500 m) ; trouées sur 10 à 18 % d'une forêt
+  ancienne, de moins de 40 m² à ~5 000 m².
+- Effet vu par l'utilisateur : « l'échelle du monde paraît surdimensionnée par rapport aux
+  arbres et aux humains ». La vue dessine désormais des bosquets et trouées **décoratifs**
+  (densité moyenne gardée), qui ne sont pas dans le monde simulé.
+- Demande : que le worldgen ou la simulation porte une hétérogénéité réelle à cette
+  échelle — lisières, trouées et bosquets dans la biomasse ou la capacité, et un réseau
+  de ruisseaux (lié à P6, le relief fin qui les dessinerait). Ça change le monde simulé
+  (nourriture, eau, déplacements) : chantier de la session sim, porte de type B. Quand il
+  existera, le décor de la vue lira ces champs au lieu de son bruit.

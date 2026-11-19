@@ -85,3 +85,12 @@ Lu sur les captures : la forêt d'origine est un tapis de houppiers identiques, 
 trouée ; avec 8, des trouées et des lisières apparaissent et la scène se lit à l'échelle
 d'une forêt. Le groupe témoin (adulte, enfant, barre de 10 m) disparaît sous les
 houppiers : à 16 px, un humain fait 7 px pour un arbre de 40 px, ce qui est juste.
+
+### Décisions de l'utilisateur (2026-11-19)
+- Taille jugée « bien, c'est mieux comme ça » : les quatre variantes sont intégrées, un
+  commit chacune (herbe réelle 39023b7, proportions 354da8c, sol par taches 61ddf1c,
+  bosquets 6b3ebd4) ; le module provisoire `ech.rs` est retiré.
+- Demande à la session sim : **oui** → `PROTOCOLE.md` P7.
+- Gêne restante : la vue isométrique ne commence qu'à 2 km de large et « ne montre pas
+  assez au global » ; essayer l'isométrique jusqu'à 4 ou 8 km, et le décor sous 8 px de
+  tuile → ISO-3 (paliers de zoom), à instruire.
