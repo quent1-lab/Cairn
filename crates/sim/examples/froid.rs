@@ -125,6 +125,9 @@ fn main() {
         let p: Vec<u64> = v.split(',').filter_map(|x| x.parse().ok()).collect();
         (p.len() == 4).then(|| (p[0], p[1] as usize, p[2], p[3]))
     });
+    // Activité des adultes par heure du jour et par trimestre (emploi du temps).
+    let mut schedule: BTreeMap<(u8, u64, String), u64> = BTreeMap::new();
+    let no_shadow = std::env::var("FROID_SANS_OMBRE").is_ok();
     let total = years * 360;
     for day in 1..=total {
         let (mut adult_h, mut gate_h, mut numb_h, mut shelter_h) = (0u64, 0u64, 0u64, 0u64);
@@ -149,6 +152,15 @@ fn main() {
                 born.insert(b.child.0, b.tick as i64);
             }
             seen_births = sim.births.len();
+            {
+                let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
+                let hour = tick % TICKS_PER_DAY;
+                for (_, (behavior, demo)) in sim.agents.query::<(&Behavior, &cairn_sim::Demographics)>().iter() {
+                    if demo.is_adult(tick) {
+                        *schedule.entry((quarter, hour, format!("{:?}", behavior.activity))).or_insert(0) += 1;
+                    }
+                }
+            }
             // — Mode ombre —
             let huts: Vec<(f64, f64, cairn_sim::social::ClanId)> = sim
                 .structures
@@ -161,6 +173,7 @@ fn main() {
                 .agents
                 .query::<(&AgentId, &Position, &Behavior, &cairn_sim::Demographics, &Physiology, &ClanMembership)>()
                 .iter()
+                .filter(|_| !no_shadow)
             {
                 let (x, y) = pos.tile();
                 let tile = sim.world.tile(x, y);
@@ -313,6 +326,11 @@ fn main() {
                 writeln!(first, "{id},{},{},{d},{h},{air:.1},{act:?},{kind},{smax},{srun},{max24:.2},{since35}", u8::from(sh.age0 < 12.0), label(k)).unwrap();
             }
         }
+    }
+    let mut sched = std::fs::File::create(format!("{prefix}.horaire.csv")).expect("horaire");
+    writeln!(sched, "trimestre,heure,activite,heures").unwrap();
+    for ((q, h, a), n) in &schedule {
+        writeln!(sched, "{q},{h},{a},{n}").unwrap();
     }
     let mut techs = std::fs::File::create(format!("{prefix}.techs.csv")).expect("techs");
     writeln!(techs, "jour,evenement,tech").unwrap();
