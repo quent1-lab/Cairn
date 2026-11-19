@@ -43,6 +43,17 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   une file de demandes servie par le fil de simulation entre deux pas ; libellés des tâches
   par `match` exhaustif. Passe par HTTP, **sans toucher au protocole partagé**. La fiche
   de « Comment un humain choisit » affiche un humain réel, rafraîchi toutes les 5 s.
+- OBS-1 (2026-11-19) : vue d'observateur (`/monde/?live=1`) : `body.observateur` cache
+  les outils de développement (bouton « Outils » ou touche D) et la vitesse ; barre du
+  monde, fiche de l'humain choisi (`site/observateur.js`, `/api/humain`), Chronique
+  (`/api/chronique`, 30 derniers faits). `live.rs` : pointeurs (souris, doigt, stylet ;
+  pincer pour zoomer), clic → humain le plus proche à 16 px, entouré ; exports
+  `choisir_humain`, `suivre_humain`, `rattraper`, `centrer`. Lien direct
+  `#humain-<id>`. Jetons du style dans `site/jetons.css`, lus par le site et la vue.
+  Mesuré : à la cadence du serveur (≈ 8 ticks/s, 4 km de marche par tick), un humain
+  suivi fait ≈ 30 km par seconde réelle ; sous 12 km de large il sort de la fenêtre
+  reçue entre deux instantanés (0 visible) — le suivi élargit donc la vue à 12 km.
+  C'est la mesure du problème du zoom 1:1 (IHM §4).
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
   fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
   d'état HTTP, aucune persistance.

@@ -18,6 +18,8 @@ use cairn_sim::Sim;
 pub const STATUS_EVERY_S: f64 = 2.0;
 /// Longueur de la courbe de population : un point par jour de jeu.
 const CURVE_CAP: usize = 365;
+/// Faits de Chronique servis à la vue du monde, les plus récents d'abord.
+const CHRONICLE_TAIL: usize = 30;
 /// Fenêtre de mesure de la cadence réelle, en secondes.
 const RATE_WINDOW_S: f64 = 10.0;
 
@@ -80,7 +82,8 @@ impl StatusBuilder {
     }
 
     /// Compose le JSON de l'état.
-    pub fn build(&mut self, sim: &Sim) -> (String, String) {
+    /// L'état, l'arbre des techniques et la fin de la Chronique, en JSON.
+    pub fn build(&mut self, sim: &Sim) -> (String, String, String) {
         let now = Instant::now();
         let span = now.duration_since(self.rate_mark.0).as_secs_f64();
         if span >= RATE_WINDOW_S || self.rate == 0.0 && span > 0.5 {
@@ -144,7 +147,15 @@ impl StatusBuilder {
             let _ = write!(o, "{p}");
         }
         o.push_str("]}");
-        (o, crate::techs::build(sim, &snap.clans))
+        let mut chron = String::from("{\"lignes\":[");
+        for (i, l) in sim.chronicle_tail(CHRONICLE_TAIL).iter().enumerate() {
+            if i > 0 {
+                chron.push(',');
+            }
+            json_str(&mut chron, l);
+        }
+        chron.push_str("]}");
+        (o, crate::techs::build(sim, &snap.clans), chron)
     }
 }
 

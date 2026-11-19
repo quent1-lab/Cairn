@@ -1,0 +1,139 @@
+// La vue d'observateur du monde (/monde/?live=1) : la barre du monde, la fiche
+// de l'humain choisi (clic sur la carte, ou lien /monde/?live=1#humain-<id>),
+// la Chronique, et les outils de développement derrière un bouton (touche D).
+// Le client WASM dessine la carte ; cette page ne fait que lire le serveur.
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const html = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const nf = new Intl.NumberFormat("fr-FR");
+
+  let choisi = null, suivre = false, minuterie = null;
+
+  // ── La barre du monde ────────────────────────────────────────────────
+  async function barre() {
+    try {
+      const s = await (await fetch("/api/status", { cache: "no-store" })).json();
+      if (s.tick === undefined) return;
+      $("obs-monde").textContent = `Monde ${s.seed} · ${nf.format(s.population)} humains · ${s.clans.length} clan${s.clans.length > 1 ? "s" : ""}`;
+      $("obs-date").textContent = `an ${s.an}, jour ${s.jour}, ${s.heure} h`;
+    } catch { /* la barre garde son dernier état */ }
+  }
+
+  // ── L'humain choisi ──────────────────────────────────────────────────
+  const BESOINS = [["faim", "Faim"], ["soif", "Soif"], ["fatigue", "Fatigue"], ["froid", "Froid"], ["sante", "Santé"]];
+  function ligne(nom, frac, texte, cls) {
+    const li = html("li", cls);
+    const b = html("span", `barre ${nom === "Santé" ? "sante" : ""}`);
+    const i = html("i");
+    i.style.width = `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%`;
+    b.append(i);
+    li.append(html("span", null, nom), b, html("span", "chiffre", texte));
+    return li;
+  }
+
+  async function fiche() {
+    clearTimeout(minuterie);
+    const f = $("obs-fiche");
+    if (choisi === null) { f.hidden = true; return; }
+    let h;
+    try { h = await (await fetch(`/api/humain?id=${choisi}`, { cache: "no-store" })).json(); } catch { return; }
+    if (choisi === null) return;
+    f.hidden = false;
+    f.replaceChildren();
+    if (!h.trouve) {
+      f.append(html("p", "doux", "Cet humain n'est plus de ce monde."));
+      return;
+    }
+    const tete = html("div", "tete");
+    tete.append(html("h2", null, h.nom));
+    const fermer = html("button", "fermer", "✕");
+    fermer.type = "button"; fermer.title = "Fermer";
+    fermer.addEventListener("click", () => choisir(null));
+    tete.append(fermer);
+    f.append(tete);
+    f.append(html("p", "doux", `${h.femme ? "Femme" : "Homme"}, ${h.age} ans${h.clan ? `, des ${h.clan}` : ", sans clan"}${h.tache ? `. ${h.femme ? "Elle" : "Il"} est en train de ${h.tache}.` : "."}`));
+    const suivreBtn = html("button", "obs-bouton cren", "Suivre");
+    suivreBtn.type = "button";
+    suivreBtn.setAttribute("aria-pressed", String(suivre));
+    suivreBtn.addEventListener("click", () => { suivre = !suivre; window.cairn?.suivre_humain(suivre); fiche(); });
+    f.append(suivreBtn);
+    f.append(html("span", "eti", "Besoins"));
+    const ub = html("ul");
+    for (const [k, nom] of BESOINS) ub.append(ligne(nom, h.besoins[k], h.besoins[k].toFixed(2)));
+    f.append(ub);
+    f.append(html("span", "eti", "Ce qu'il pourrait faire, et ses chances"));
+    const um = html("ul", "motifs");
+    h.motifs.forEach((m, i) => {
+      const li = ligne(m.tache, m.chance, `${Math.round(m.chance * 100)} %`, i === 0 ? "premier" : "");
+      li.title = `note ${m.note.toFixed(3)} · cible à ${m.km.toFixed(2)} km`;
+      um.append(li);
+    });
+    f.append(um);
+    const doc = html("p", "doux");
+    const a = html("a", null, "Comment un humain choisit");
+    a.href = "/doc/#dans-decision";
+    doc.append("Lire ", a, ".");
+    f.append(doc);
+    if (suivre) { window.cairn?.suivre_humain(true); window.cairn?.rattraper(h.x, h.y); }
+    minuterie = setTimeout(fiche, 2000);
+  }
+
+  function choisir(id) {
+    choisi = id;
+    if (id === null) suivre = false;
+    window.cairn?.suivre_humain(suivre);
+    window.cairn?.choisir_humain(id ?? -1);
+    history.replaceState(null, "", id === null ? location.pathname + location.search : `#humain-${id}`);
+    fiche();
+  }
+
+  // ── La Chronique ─────────────────────────────────────────────────────
+  async function chronique() {
+    const c = $("obs-chron");
+    if (c.hidden) return;
+    try {
+      const d = await (await fetch("/api/chronique", { cache: "no-store" })).json();
+      c.replaceChildren(html("h3", null, "Chronique"));
+      if (!d.lignes.length) c.append(html("p", null, "Rien n'a encore fait date."));
+      for (const l of d.lignes) c.append(html("p", null, l));
+    } catch { /* on réessaie au prochain tour */ }
+  }
+
+  function basculer(btn, actif) {
+    btn.setAttribute("aria-pressed", String(actif));
+  }
+
+  function demarrer() {
+    if (!document.body.classList.contains("observateur")) return;
+    barre();
+    setInterval(barre, 5000);
+    window.addEventListener("cairn-humain", (e) => { suivre = false; choisir(e.detail); });
+    $("view").addEventListener("pointerdown", () => { if (suivre) { suivre = false; fiche(); } });
+    $("obs-chron-btn").addEventListener("click", () => {
+      const c = $("obs-chron");
+      c.hidden = !c.hidden;
+      basculer($("obs-chron-btn"), !c.hidden);
+      chronique();
+    });
+    setInterval(chronique, 10000);
+    const outils = () => {
+      const on = document.body.classList.toggle("outils");
+      basculer($("obs-outils-btn"), on);
+    };
+    $("obs-outils-btn").addEventListener("click", outils);
+    window.addEventListener("keydown", (e) => {
+      if ((e.key === "d" || e.key === "D") && !e.target.closest?.("input, textarea")) outils();
+      if (e.key === "Escape") choisir(null);
+    });
+    const m = location.hash.match(/^#humain-(\d+)$/);
+    if (m) { suivre = true; choisir(Number(m[1])); }
+  }
+
+  window.addEventListener("cairn-pret", demarrer);
+})();

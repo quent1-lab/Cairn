@@ -65,6 +65,16 @@ struct Live {
     framed: bool,
     subscribed: Option<Region>,
     status: String,
+    /// L'humain choisi d'un clic (ou d'un lien), entouré sur la carte ; la
+    /// page lit son inspection par `/api/humain`.
+    selected: Option<u64>,
+    /// Les doigts (ou la souris) posés sur la carte, par identifiant de
+    /// pointeur : un seul fait glisser, deux font pincer.
+    pointers: BTreeMap<i32, (f64, f64)>,
+    /// Où le pointeur s'est posé : un relâché tout près est un clic.
+    press: Option<(f64, f64)>,
+    /// La caméra suit l'humain choisi, image par image.
+    follow: bool,
 }
 
 fn with_live(f: impl FnOnce(&mut Live)) {
@@ -102,9 +112,13 @@ pub fn start() -> Result<(), JsValue> {
         .get_context("2d")?
         .ok_or("contexte 2d indisponible")?
         .dyn_into::<CanvasRenderingContext2d>()?;
-    // Ce qui suppose une simulation locale n'a pas de sens ici.
+    // Ce qui suppose une simulation locale n'a pas de sens ici ; la page
+    // passe en vue d'observateur (épurée, outils sur demande).
     for id in ["panel-right", "panel-params"] {
         set_display(id, false);
+    }
+    if let Some(body) = document().body() {
+        let _ = body.class_list().add_1("observateur");
     }
 
     let socket = WebSocket::new(&server_url())?;
@@ -142,6 +156,10 @@ pub fn start() -> Result<(), JsValue> {
         received_ms: 0.0,
         framed: false,
         subscribed: None,
+        selected: None,
+        pointers: BTreeMap::new(),
+        press: None,
+        follow: false,
         status: "connexion au serveur…".into(),
     };
     live.resize();
@@ -267,6 +285,21 @@ impl Live {
     }
 
     fn frame(&mut self) {
+        // Suivre l'humain choisi : la caméra se pose sur sa position interpolée.
+        if self.follow
+            && let Some(sel) = self.selected
+        {
+            let found = self.snapshot.as_ref().and_then(|s| s.agents.iter().find(|a| a.id == sel)).map(|a| (a.x, a.y));
+            if let Some((x, y)) = found {
+                let (wx, wy) = self.world_of(sel, x, y);
+                if (wx - self.cx).abs() * self.scale > 0.5 || (wy - self.cy).abs() * self.scale > 0.5 {
+                    self.cx = wx;
+                    self.cy = wy;
+                    self.framed = true;
+                    self.terrain_valid = false;
+                }
+            }
+        }
         self.update_subscription();
         if let (Some(wg), false) = (&self.worldgen, self.terrain_valid) {
             self.terrain = render::render_to_buffer(
@@ -401,6 +434,15 @@ impl Live {
             ctx.set_fill_style_str(activity_color(ag.activity));
             ctx.fill_rect(sx - sz / 2.0, sy - sz / 2.0, sz, sz);
         }
+        // L'humain choisi : un carré d'accent autour de lui.
+        if let Some(sel) = self.selected
+            && let Some(ag) = snap.agents.iter().find(|a| a.id == sel)
+        {
+            let (sx, sy) = place(self.prev_agents.get(&ag.id), ag.x, ag.y);
+            ctx.set_stroke_style_str("#e7a94b");
+            ctx.set_line_width(2.0);
+            ctx.stroke_rect(sx - 9.0, sy - 9.0, 18.0, 18.0);
+        }
     }
 
     fn update_readout(&self) {
@@ -437,8 +479,13 @@ impl Live {
     }
 
     fn on_wheel(&mut self, delta_y: f64, mx: f64, my: f64) {
+        self.zoom_at((-delta_y * 0.0015).exp(), mx, my);
+    }
+
+    /// Zoome d'un facteur en gardant fixe le point du monde sous (mx, my).
+    fn zoom_at(&mut self, factor: f64, mx: f64, my: f64) {
         let (wx, wy) = render::tile_at(mx, my, self.cx, self.cy, self.scale, self.width, self.height);
-        self.scale = (self.scale * (-delta_y * 0.0015).exp()).clamp(MIN_SCALE, MAX_SCALE);
+        self.scale = (self.scale * factor).clamp(MIN_SCALE, MAX_SCALE);
         self.cx = wx - (mx - self.width as f64 / 2.0) / self.scale;
         self.cy = wy - (my - self.height as f64 / 2.0) / self.scale;
         self.terrain_valid = false;
@@ -452,6 +499,144 @@ impl Live {
             self.terrain_valid = false;
         }
     }
+
+    // ── Pointeurs : souris, doigt, stylet ──────────────────────────────
+
+    fn pointer_down(&mut self, id: i32, x: f64, y: f64) {
+        self.pointers.insert(id, (x, y));
+        self.follow = false;
+        if self.pointers.len() == 1 {
+            self.drag = Some((x, y));
+            self.press = Some((x, y));
+        } else {
+            // Un second doigt : ce n'est plus un clic, et le glissé s'arrête.
+            self.drag = None;
+            self.press = None;
+        }
+    }
+
+    fn pointer_move(&mut self, id: i32, x: f64, y: f64) {
+        let Some(&old) = self.pointers.get(&id) else { return };
+        if self.pointers.len() == 2 {
+            // Pincer : le rapport des écarts entre les deux doigts, centré sur
+            // leur milieu.
+            let other = self.pointers.iter().find(|(k, _)| **k != id).map(|(_, v)| *v).unwrap_or(old);
+            let before = (old.0 - other.0).hypot(old.1 - other.1);
+            let after = (x - other.0).hypot(y - other.1);
+            if before > 1.0 && after > 1.0 {
+                self.zoom_at(after / before, (x + other.0) / 2.0, (y + other.1) / 2.0);
+            }
+        } else {
+            self.on_move(x, y);
+        }
+        self.pointers.insert(id, (x, y));
+    }
+
+    fn pointer_up(&mut self, id: i32, x: f64, y: f64) {
+        self.pointers.remove(&id);
+        if let Some((px, py)) = self.press.take()
+            && (x - px).hypot(y - py) < 6.0
+        {
+            self.pick(x, y);
+        }
+        self.drag = if self.pointers.len() == 1 { self.pointers.values().next().copied() } else { None };
+    }
+
+    /// Le clic : l'humain le plus proche sous le pointeur, ou personne.
+    fn pick(&mut self, x: f64, y: f64) {
+        let Some(snap) = &self.snapshot else { return };
+        let mut best: Option<(f64, u64)> = None;
+        for ag in &snap.agents {
+            let (sx, sy) = self.screen_of(ag.id, ag.x, ag.y);
+            let d = (sx - x).hypot(sy - y);
+            if d <= PICK_RADIUS_PX && best.is_none_or(|(bd, _)| d < bd) {
+                best = Some((d, ag.id));
+            }
+        }
+        self.selected = best.map(|(_, id)| id);
+        announce_selection(self.selected);
+    }
+
+    /// Position d'un humain dans le monde, interpolée comme au dessin.
+    fn world_of(&self, id: u64, x: f64, y: f64) -> (f64, f64) {
+        let a = ((now_ms() - self.received_ms) / FRAME_MS).clamp(0.0, 1.0);
+        let (px, py) = self.prev_agents.get(&id).copied().unwrap_or((x, y));
+        (px + (x - px) * a, py + (y - py) * a)
+    }
+
+    /// Position à l'écran d'un humain, interpolée comme au dessin.
+    fn screen_of(&self, id: u64, x: f64, y: f64) -> (f64, f64) {
+        let (wx, wy) = self.world_of(id, x, y);
+        ((wx - self.cx) * self.scale + self.width as f64 / 2.0, (wy - self.cy) * self.scale + self.height as f64 / 2.0)
+    }
+}
+
+/// Rayon de clic autour d'un humain, en pixels d'écran.
+const PICK_RADIUS_PX: f64 = 16.0;
+
+/// Prévient la page qu'un humain est choisi (ou plus personne) : un événement
+/// `cairn-humain` sur la fenêtre, dont `detail` porte l'identifiant ou `null`.
+fn announce_selection(id: Option<u64>) {
+    let init = web_sys::CustomEventInit::new();
+    init.set_detail(&id.map_or(JsValue::NULL, |v| JsValue::from_f64(v as f64)));
+    if let Ok(ev) = web_sys::CustomEvent::new_with_event_init_dict("cairn-humain", &init) {
+        let _ = window().dispatch_event(&ev);
+    }
+}
+
+/// Choisir un humain depuis la page (lien direct `#humain-<id>`).
+#[wasm_bindgen]
+pub fn choisir_humain(id: f64) {
+    with_live(|l| l.selected = (id >= 0.0).then_some(id as u64));
+}
+
+/// Suivre (ou non) l'humain choisi : la caméra se cale sur lui à chaque image.
+#[wasm_bindgen]
+pub fn suivre_humain(on: bool) {
+    with_live(|l| {
+        // À la cadence du serveur, un humain qui marche fait plusieurs
+        // kilomètres entre deux instantanés : sous FOLLOW_MIN_KM de large,
+        // il sortirait de la fenêtre reçue avant d'y être dessiné.
+        if on && !l.follow {
+            let max_scale = l.width as f64 / cairn_core::scale::km_to_tiles(FOLLOW_MIN_KM);
+            if l.scale > max_scale {
+                l.scale = max_scale;
+                l.terrain_valid = false;
+            }
+        }
+        l.follow = on;
+    });
+}
+
+/// Largeur minimale de la vue quand on suit un humain, en kilomètres.
+const FOLLOW_MIN_KM: f64 = 12.0;
+
+/// Rattraper l'humain suivi quand il est hors de la fenêtre reçue : le serveur
+/// n'envoie que ce que la caméra regarde, donc un humain loin de l'écran n'est
+/// pas dans l'instantané ; la page passe sa position, lue par `/api/humain`.
+#[wasm_bindgen]
+pub fn rattraper(x: f64, y: f64) {
+    with_live(|l| {
+        let visible = l.selected.is_some_and(|sel| l.snapshot.as_ref().is_some_and(|s| s.agents.iter().any(|a| a.id == sel)));
+        if l.follow && !visible {
+            l.cx = x;
+            l.cy = y;
+            l.framed = true;
+            l.terrain_valid = false;
+        }
+    });
+}
+
+/// Centrer la carte sur un point du monde, en tuiles (la page le fait pour
+/// suivre l'humain choisi).
+#[wasm_bindgen]
+pub fn centrer(x: f64, y: f64) {
+    with_live(|l| {
+        l.cx = x;
+        l.cy = y;
+        l.framed = true;
+        l.terrain_valid = false;
+    });
 }
 
 fn schedule_frame() {
@@ -465,21 +650,34 @@ fn schedule_frame() {
 fn install_handlers() -> Result<(), JsValue> {
     let canvas = document().get_element_by_id("view").ok_or("canvas #view introuvable")?;
     let win = window();
-    let down = Closure::<dyn FnMut(web_sys::MouseEvent)>::new(|e: web_sys::MouseEvent| {
-        with_live(|l| l.drag = Some((e.client_x() as f64, e.client_y() as f64)));
+    // Pointeurs : souris, doigts et stylet par le même chemin. Le canvas
+    // capture le pointeur posé pour en recevoir la suite même hors de lui.
+    let target = canvas.clone();
+    let down = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(move |e: web_sys::PointerEvent| {
+        let _ = target.set_pointer_capture(e.pointer_id());
+        with_live(|l| l.pointer_down(e.pointer_id(), e.client_x() as f64, e.client_y() as f64));
     });
-    canvas.add_event_listener_with_callback("mousedown", down.as_ref().unchecked_ref())?;
+    canvas.add_event_listener_with_callback("pointerdown", down.as_ref().unchecked_ref())?;
     down.forget();
-    let mv = Closure::<dyn FnMut(web_sys::MouseEvent)>::new(|e: web_sys::MouseEvent| {
-        with_live(|l| l.on_move(e.client_x() as f64, e.client_y() as f64));
+    let mv = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(|e: web_sys::PointerEvent| {
+        with_live(|l| l.pointer_move(e.pointer_id(), e.client_x() as f64, e.client_y() as f64));
     });
-    win.add_event_listener_with_callback("mousemove", mv.as_ref().unchecked_ref())?;
+    canvas.add_event_listener_with_callback("pointermove", mv.as_ref().unchecked_ref())?;
     mv.forget();
-    let up = Closure::<dyn FnMut(web_sys::MouseEvent)>::new(|_e: web_sys::MouseEvent| {
-        with_live(|l| l.drag = None);
+    let up = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(|e: web_sys::PointerEvent| {
+        with_live(|l| l.pointer_up(e.pointer_id(), e.client_x() as f64, e.client_y() as f64));
     });
-    win.add_event_listener_with_callback("mouseup", up.as_ref().unchecked_ref())?;
+    canvas.add_event_listener_with_callback("pointerup", up.as_ref().unchecked_ref())?;
     up.forget();
+    let cancel = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(|e: web_sys::PointerEvent| {
+        with_live(|l| {
+            l.pointers.remove(&e.pointer_id());
+            l.press = None;
+            l.drag = None;
+        });
+    });
+    canvas.add_event_listener_with_callback("pointercancel", cancel.as_ref().unchecked_ref())?;
+    cancel.forget();
     let wheel = Closure::<dyn FnMut(web_sys::WheelEvent)>::new(|e: web_sys::WheelEvent| {
         e.prevent_default();
         with_live(|l| l.on_wheel(e.delta_y(), e.client_x() as f64, e.client_y() as f64));

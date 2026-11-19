@@ -44,6 +44,8 @@ pub struct Shared {
     pub status: Mutex<String>,
     /// L'arbre des techniques et son histoire dans ce monde (`/api/techniques`).
     pub techs: Mutex<String>,
+    /// La fin de la Chronique, rédigée (`/api/chronique`).
+    pub chronicle: Mutex<String>,
     /// Les inspections d'humains demandées par les connexions (`/api/humain`),
     /// servies par le fil de simulation entre deux pas.
     pub inspect: inspect::Requests,
@@ -67,6 +69,7 @@ fn main() {
         client_dir,
         status: Mutex::new("{}".into()),
         techs: Mutex::new("{\"techniques\":[]}".into()),
+        chronicle: Mutex::new("{\"lignes\":[]}".into()),
         inspect: inspect::Requests::default(),
         benches: status::Benches::new(),
     });
@@ -147,9 +150,10 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
         }
         shared.inspect.serve(&mut sim);
         if now >= next_status {
-            let (json, techs) = status.build(&sim);
+            let (json, techs, chron) = status.build(&sim);
             *shared.status.lock().expect("état") = json;
             *shared.techs.lock().expect("techniques") = techs;
+            *shared.chronicle.lock().expect("chronique") = chron;
             next_status = now + status_period;
         }
         if now >= report_at {

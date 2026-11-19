@@ -22,6 +22,7 @@ pub async fn serve(shared: Arc<Shared>, port: u16) {
         .route("/api/bancs", get(api_benches))
         .route("/api/techniques", get(api_techs))
         .route("/api/humain", get(api_human))
+        .route("/api/chronique", get(api_chronicle))
         .fallback(get(static_file))
         .with_state(shared);
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.expect("port occupé");
@@ -59,6 +60,12 @@ async fn api_human(State(shared): State<Arc<Shared>>, uri: Uri) -> Response {
         Ok(body) => json(body),
         Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
     }
+}
+
+/// Les derniers faits de la Chronique, rédigés, du plus récent au plus ancien.
+async fn api_chronicle(State(shared): State<Arc<Shared>>) -> Response {
+    let body = shared.chronicle.lock().expect("chronique").clone();
+    json(body)
 }
 
 fn json(body: String) -> Response {

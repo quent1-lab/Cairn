@@ -1,0 +1,21 @@
+/* Jetons du style (docs/domaines/STYLE.md) : le seul endroit du code qui en
+   porte les valeurs. Lu par le site (style.css) et par la vue du monde. */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "Pixelify Sans"; font-weight: 400 700; font-display: swap;
+  src: url("/fonts/pixelify-sans-latin.woff2") format("woff2"); }
+
+:root {
+  --fond: #12151c; --surface: #1b202b; --surface-2: #232a37; --texte: #e6e9ee; --texte-doux: #949eb0;
+  --bordure: #2c3442; --accent: #e7a94b; --accent-texte: #1d1406; --lichen: #8dbf6a; --eau: #5a9bd8;
+  --encours: #d9a441; --fini: #6cc28e; --ombre-etat: #b48ad6;
+  --titre: "Pixelify Sans", Inter, system-ui, sans-serif;
+  --corps: Inter, system-ui, sans-serif;
+  color-scheme: dark;
+}
+/* Coins crénelés : marches de 2 px. */
+.cren { clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px,
+  calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px),
+  calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%,
+  4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+

@@ -16,8 +16,8 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ▶ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties (mécanique faite ; 8 modèles décrits : décision, corps, invention, faune, liens et clans, actes, savoir, foi ; restent terrain, climat, végétation, naissance, Chronique)
 - ✔ **DOC-3** comment un humain choisit (intérieur du modèle, humain réel en direct)
 - ✔ **DOC-4** arbre des techniques et contexte des découvertes (contexte limité à ce que la Chronique dit : qui, clan, date ; le lieu et la pression du moment restent à exposer)
-- ○ **OBS-1** vue d'observation épurée, liens profonds, gestes tactiles, mise en page étroite
-- ○ **OBS-2** inspection et Chronique en direct (l'inspection existe en HTTP, `/api/humain`)
+- ✔ **OBS-1** vue d'observation épurée, liens profonds, gestes tactiles, mise en page étroite (tactile non essayé sur un vrai écran tactile)
+- ▶ **OBS-2** inspection et Chronique en direct (faites en HTTP dans OBS-1 ; restent les traits, savoirs, lignée, et les gestes divins = JEU)
 - ○ **JEU** jouable : Foi et gestes divins sur le fil
 - ○ **ISO-0** prototype isométrique local, banc de rendu
 - ○ **ISO-1…4** décor procédural, sprites, paliers de zoom, lumière

@@ -13,3 +13,4 @@
 - 2026-11-18 (nuit) : DOC-4 — arbre des techniques tiré de la simulation (/api/techniques), état dans le monde en cours ; vérifié en navigateur sans tête.
 - 2026-11-18 (nuit) : DOC-3 — /api/humain et un humain réel dans la fiche de la décision ; vérifié en navigateur sans tête.
 - 2026-11-19 (nuit) : DOC-2 — intérieurs de la faune, des liens et clans, des actes, du savoir et de la foi ; flèches courbées quand la droite heurte un nœud ; deux liens de premier niveau ajoutés (faune → liens et clans, foi → décision).
+- 2026-11-19 (nuit) : OBS-1 — vue d'observateur épurée, fiche de l'humain choisi, Chronique, tactile, liens directs ; vérifié en navigateur sans tête (bureau, téléphone).

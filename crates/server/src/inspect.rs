@@ -115,7 +115,7 @@ fn inspect(sim: &mut Sim, wanted: Option<u64>) -> String {
     let next = adults.iter().copied().find(|&a| a > id.0).or(adults.first().copied());
 
     let mut o = String::with_capacity(1024);
-    let _ = write!(o, "{{\"trouve\":true,\"id\":{},\"suivant\":", id.0);
+    let _ = write!(o, "{{\"trouve\":true,\"id\":{},\"x\":{:.1},\"y\":{:.1},\"suivant\":", id.0, pos.0, pos.1);
     match next {
         Some(n) => {
             let _ = write!(o, "{n}");

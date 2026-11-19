@@ -46,4 +46,7 @@ features = [
     "WebSocket",
     "MessageEvent",
     "BinaryType",
+    "PointerEvent",
+    "CustomEvent",
+    "CustomEventInit",
 ]
