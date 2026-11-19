@@ -460,3 +460,25 @@ de seconde main (articles bloqués) :
 - Exercice dans l'air froid, sans chiffres : marche 60 min à 4 °C en short et T-shirt (8 hommes) ; vélo 30 min à ~6 °C
   en short (8 hommes) ; Weller et al. 1997 (habillés, +5 °C humide et venteux, 6 h).
 - **Manque** : les textes complets (Young 1986 ; un essai d'exercice nu ou en short dans l'air froid avec la rectale).
+
+## Repos assis en short au frais (Oksa, Rintamäki & Rissanen 1997, lu en entier, `out/pdf/oksa1997.pdf`)
+Eur J Appl Physiol 75:484-490. 8 hommes, 26 ans, 72 ± 6 kg, 175 cm, 15 ± 3 % de graisse ; **assis immobiles 60 min** en
+short et chaussures de jogging, chambre climatique à 27, 20, 15 et 10 °C (air calme, non précisé). Fin d'exposition (moy.,
+ET) : **rectale (10 cm) 37,0 (0,1) aux quatre températures** ; peau moyenne (8 points) 32,6 / 28,1 / 27,5 / 25,8 °C ;
+mollet 31,6 / 28,9 / 27,1 / 24,0 ; tibia 31,8 / 28,8 / 26,5 / 24,1 ; muscle gastrocnémien à 3 cm (n = 6) 32,9 / 32,0 /
+31,0 / 29,5 °C.
+
+## Effort nu dans l'air de 5 à 36 °C (Nielsen 1938, lu en entier, `out/pdf/nielsen1938.pdf`)
+Skand Arch Physiol 79:193-230. 3 hommes nus (chaussures de toile seules) : P. J. 68 kg 1,83 m ; E. Z. 72 kg 1,70 m ;
+M. N. 80 kg 1,88 m. Vélo ergométrique, **900 kgm/min (147 W mécaniques), 60 min** ; O₂ 1,89 L/min (M. N., stable de
+7,7 à 28,8 °C : ~630 W métaboliques). Air brassé par une hélice au plafond (vitesse non donnée) ; certains essais sous un
+ventilateur « fort » (25 m³/min à 2,5 m). Rectale à 20-25 cm.
+- **La rectale à 60 min ne dépend pas de l'air** : E. Z. de 37,0 au repos à **38,0 °C** pour 5, 7 et 23 °C (courbes
+  superposées, Abb. 12) ; moyennes à 60 min : M. N. 38,31 (repos 37,39), E. Z. 38,01 (36,99), P. J. 37,94 (36,74),
+  écart moyen à la moyenne 0,11 °C pour M. N. sur 5-36 °C.
+- Peau du haut du corps à 60 min (M. N., ventilateur) : 22,8 °C à 9,3 °C d'air ; 24,9 à 15 ; 27,6 à 19,6 ; 32,0 à 29.
+- À 5 °C sans ventilateur, convection + rayonnement ~270 kcal/h (Abb. 18) ; la marge de régulation n'est pas atteinte
+  (évaporation encore 175-270 g/h).
+- Limite basse franchie une fois : 8 °C, **deux ventilateurs très forts**, rectale 37,8 au lieu de 38,3 °C à 60 min.
+- Plus l'effort est faible, plus la limite basse d'air est haute ; au repos nu, la régulation physique (vasomotrice)
+  s'épuise sous 28-29 °C (Hardy & DuBois 1937, cité).

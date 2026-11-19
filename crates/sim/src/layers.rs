@@ -229,6 +229,13 @@ fn capacities(body: Frame) -> [f64; NODES] {
     cap
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Diagnostic (tests seulement) : le travail et le frisson des membres ne
+    /// font plus monter leur débit de sang (la chaleur reste déposée au noyau du membre).
+    static NO_LIMB_WORK_FLOW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// L'état thermique d'un corps à couches : températures des nœuds et consignes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layers {
@@ -411,7 +418,13 @@ impl Layers {
                     }
                     _ => {
                         q[x.core] += extra;
-                        bf_core[i] += extra / 1.163;
+                        #[cfg(test)]
+                        let flow_off = NO_LIMB_WORK_FLOW.with(|f| f.get());
+                        #[cfg(not(test))]
+                        let flow_off = false;
+                        if !flow_off {
+                            bf_core[i] += extra / 1.163;
+                        }
                     }
                 }
             }
@@ -838,6 +851,64 @@ mod tests {
                 assert!((net - stored).abs() <= tol, "{label}, heure {h} : flux {net:.1} kJ, stock {stored:.1} kJ");
             }
         }
+    }
+
+    /// FRD-v : Oksa 1997 (assis immobile 60 min, 27-10 °C) et Nielsen 1938 (vélo nu
+    /// 630 W dont 147 W mécaniques, 60 min, 5-23 °C), corps nu, départ neutre.
+    /// `cargo test --release -p cairn-sim --lib layers::tests::oksa_nielsen -- --ignored --nocapture`
+    #[test]
+    #[ignore = "validation (affiche les chiffres)"]
+    fn oksa_nielsen() {
+        let body = Frame { mass_kg: 72.0, area_m2: crate::thermal::body_area_m2(72.0) };
+        let basal = 0.8 * MET_W_M2 * body.area_m2;
+        for cap in ENDS {
+            for air in [27.0, 20.0, 15.0, 10.0] {
+                let mut b = Layers::neutral(body, basal);
+                let r0 = b.rectal();
+                let e = Exposure { activity_w_m2: MET_W_M2, ..rest(air) };
+                b.minutes(&e, body, basal, cap, 30);
+                let r30 = b.rectal();
+                b.minutes(&e, body, basal, cap, 30);
+                println!(
+                    "Oksa plafond {cap} · {air} °C · rectale {r0:.2} → {r30:.2} → {:.2} (Δ {:+.2}) · peau moy. {:.1} · peau jambe {:.1} · noyau jambe {:.1}",
+                    b.rectal(), b.rectal() - r0, b.mean_skin(), b.skin(12), b.core(12)
+                );
+            }
+            for air in [23.0, 7.0, 5.0] {
+                let mut b = Layers::neutral(body, basal);
+                let r0 = b.rectal();
+                let e = Exposure { activity_w_m2: (630.0 - 147.0) / body.area_m2, wind_ms: 0.3, ..rest(air) };
+                let mut line = String::new();
+                for k in 1..=6 {
+                    b.minutes(&e, body, basal, cap, 10);
+                    line += &format!(" {}′ {:.2}", k * 10, b.rectal());
+                }
+                println!(
+                    "Nielsen plafond {cap} · {air} °C · rectale {r0:.2} →{line} (Δ {:+.2}) · tête {:.2} · peau moy. {:.1} · thorax peau {:.1}",
+                    b.rectal() - r0, b.core(0), b.mean_skin(), b.skin(2)
+                );
+            }
+        }
+    }
+
+    /// Diagnostic FRD-v : l'écart de Nielsen (5 contre 23 °C) vient-il du débit de sang que
+    /// le travail ajoute au noyau des membres ? Un facteur : ce débit retiré.
+    #[test]
+    #[ignore = "diagnostic"]
+    fn nielsen_sans_debit_du_travail_aux_membres() {
+        let body = Frame { mass_kg: 72.0, area_m2: crate::thermal::body_area_m2(72.0) };
+        let basal = 0.8 * MET_W_M2 * body.area_m2;
+        for off in [false, true] {
+            NO_LIMB_WORK_FLOW.with(|f| f.set(off));
+            for air in [23.0, 5.0] {
+                let mut b = Layers::neutral(body, basal);
+                let r0 = b.rectal();
+                let e = Exposure { activity_w_m2: (630.0 - 147.0) / body.area_m2, wind_ms: 0.3, ..rest(air) };
+                b.minutes(&e, body, basal, 1.5, 60);
+                println!("débit retiré {off} · {air} °C · rectale Δ {:+.2} · tête {:.2} · noyau jambe {:.1} · peau moy. {:.1}", b.rectal() - r0, b.core(0), b.core(12), b.mean_skin());
+            }
+        }
+        NO_LIMB_WORK_FLOW.with(|f| f.set(false));
     }
 }
 

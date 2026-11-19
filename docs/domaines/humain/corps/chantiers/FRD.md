@@ -1337,3 +1337,39 @@ présumée ; JOS-3 a été validé habillé.
 **Validation bloquée** : le sourceur n'a trouvé aucun chiffre lisible (articles bloqués) ni pour le test au froid nu au
 repos (Young 1986, 5 °C) ni pour l'exercice nu dans l'air froid (`../SOURCES.md`). Sans référence, le diagnostic ne
 peut dire si le paradoxe est un défaut ou une réalité (l'exercice supprime l'isolation des muscles : vrai dans l'eau).
+
+### FRD-v — validation contre Oksa 1997 et Nielsen 1938 : prédictions (2026-11-19, écrites avant le test)
+Sources lues en entier (`../SOURCES.md`). Protocoles rejoués en fonction pure (`layers::tests::oksa_nielsen`), corps nu
+(short et chaussures ignorés), départ à l'équilibre neutre du modèle, pas d'une minute, plafond du frisson aux deux bouts.
+- **V1 — Oksa** : 72 kg, assis immobile (1,0 met, 58 W/m² : **choix**, ASHRAE), air calme 0,1 m/s, 60 min à 27, 20, 15,
+  10 °C. Réel : rectale **inchangée** (37,0 ± 0,1) ; peau moyenne 32,6 / 28,1 / 27,5 / 25,8 ; muscle du mollet à 3 cm
+  29,5 °C à 10 °C. **Prédiction** (d'après SOM-1 : assis à +5 °C, −0,9 °C en 1 h) : le modèle fait baisser la rectale de
+  **0,3 à 0,9 °C à 10 °C** et de 0,1 à 0,4 à 15 °C ; la peau moyenne tombe dans ±2 °C du réel.
+- **V2 — Nielsen** : 72 kg, vélo, 630 W métaboliques dont 147 W mécaniques (chaleur 483 W, travail aux jambes), air
+  0,3 m/s (**choix** : hélice au plafond), 60 min à 5, 7, 23 °C. Réel : rectale à 60 min la même aux trois airs (+1,0 °C ;
+  écart < 0,15 °C). **Prédiction** : le modèle la place **plus bas à 5 °C qu'à 23 °C, de 0,5 à 1,5 °C**.
+- **Seuil** (écrit avant) : le modèle tient si, à 10 °C, la rectale d'Oksa varie de moins de 0,2 °C, et si l'écart de
+  Nielsen entre 5 et 23 °C est sous 0,3 °C, aux deux plafonds. Sinon le défaut est établi contre deux sources
+  indépendantes, et l'on cherche son mécanisme (débit du travail et du frisson dans les membres, vasoconstriction, frisson),
+  un facteur à la fois, sans régler une constante sur ces chiffres (ils valident).
+
+### FRD-v — mesuré (`layers::tests::oksa_nielsen` et `nielsen_sans_debit_du_travail_aux_membres`, 2026-11-19)
+72 kg, nu, départ neutre (rectale du modèle 37,59 °C ; réel au repos ~37,0), air intérieur (rayonnement à l'air).
+- **V1 Oksa — prédiction réfutée, le modèle tient** : rectale −0,21 / −0,18 / −0,18 / −0,23 °C à 27 / 20 / 15 / 10 °C ;
+  la dérive est la même à 27 °C (neutre) qu'à 10 °C : l'effet de l'air est de −0,02 °C (réel 0,0). La dérive commune
+  (−0,2 °C) vient de l'état de départ (neutralité calculée à 29 °C). Peau moyenne 34,1 / 30,9 / 28,9 / 27,1 °C : **plus
+  chaude que le réel de 1,3 à 2,8 °C** (32,6 / 28,1 / 27,5 / 25,8). Noyau de la jambe 34,4 °C à 10 °C (muscle à 3 cm :
+  29,5 ; nœuds non comparables). Le frisson ne se déclenche pas : les deux plafonds donnent le même résultat.
+- **V2 Nielsen — prédiction tenue, seuil franchi** : rectale à 60 min +1,01 °C à 23 °C (réel +1,0 : tenu), **+0,57 à
+  7 °C et +0,40 à 5 °C** (réel +1,0) ; écart 5/23 °C **0,61 °C** (seuil 0,3). Le modèle sous-estime la montée centrale
+  de l'effort dans l'air froid.
+- **Suspect du débit de travail aux membres réfuté** : sans ce débit, l'écart reste 0,42 °C (et le noyau des jambes
+  monte à 41-44 °C). Autre explication, celle de Nielsen lui-même : pendant l'effort, la température centrale est
+  **régulée** à un niveau fixé par l'intensité, quel que soit l'air ; JOS-3 régule autour des consignes de repos et n'a
+  pas ce mécanisme. Non tranché.
+- **Ce que cela dit de SOM-1** : à l'intérieur, le modèle ne fait pas chuter le noyau d'un humain assis (Oksa) et ne le
+  fait pas chuter à l'effort (Nielsen : il monte moins). Les chutes de SOM-1 (marche à +5 °C : −1,9 °C/h) ajoutent ce que
+  ces validations ne couvrent pas : le ciel nocturne, le vent relatif de la marche (1,1 m/s), une intensité faible
+  (~2,4 met ; Nielsen : plus l'effort est faible, plus la limite basse d'air est haute) et une coque déjà refroidie. Le
+  biais mesuré (≤ 0,6 °C/h à l'effort au froid) pousse dans le sens « se lever coûte » : toute conclusion de SOM-1 devra
+  tenir avec cette marge.
