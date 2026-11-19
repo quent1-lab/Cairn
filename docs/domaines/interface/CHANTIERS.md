@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. Tenu par la session web.
 
-Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO
+Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON
 
 - ✔ **IHM-0** audit et découpage de l'interface — [chantiers/IHM.md](chantiers/IHM.md)
 Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque chantier
@@ -23,6 +23,7 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ▶ **ISO-1…4** décor procédural (premier passage fait), sprites, paliers de zoom (ISO-3 fait : isométrique jusqu'à 8 km, cuisson en points de ~4 px, couvert d'arbres au loin ; à essayer par l'utilisateur), lumière
 - ▶ **MINI** mini-carte (MINI-1 fait, à essayer par l'utilisateur) au zoom (demande de l'utilisateur, 2026-11-19) : le monde global et la zone regardée ; s'adapte au zoom ; on déplace la vue en faisant glisser le cadre de la zone sur la mini-carte. Revue d'entrée faite, en attente de réponses — [chantiers/MINI.md](chantiers/MINI.md)
 - ✔ **ECH** échelle : le monde n'a aucune structure entre 2 m et ~10 km (mesuré) ; quatre corrections de dessin intégrées ; P7 demandée à la sim — [chantiers/ECH.md](chantiers/ECH.md)
+- ✔ **FON** biomes fondus et cohérents entre zooms : grille d'humidité commune, eau selon la profondeur, frontières en bande — [chantiers/FON.md](chantiers/FON.md)
 - ○ **LOUPE** suivre un humain à 1:1
 - ✔ **DOC-6** documentation en une page qui tient dans l'écran (seuls les textes défilent), arbre des techniques de gauche à droite à liens droits, texte d'explication retiré du dessus des graphes
 - ○ **SUI** suivi des chantiers sur le site : en cours, avant, après, suites logiques
