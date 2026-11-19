@@ -471,8 +471,9 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
 - Dans la vue : sol noirci sous l'incendie, végétation retirée au cœur (dessin), flammes
   triées avec le reste, fumée qui monte à ~35 m et dérive. Pluie : voile sombre et
   gouttes obliques animées sur l'ellipse de la cellule (vitesse réelle ~7 m/s, au moins
-  150 px/s). Sécheresse : un voile ocre seulement (rien ne tombe ; à revoir avec
-  l'utilisateur).
+  150 px/s). Sécheresse : un voile ocre seulement (rien ne tombe). **Décision de l'utilisateur
+  (2026-11-19, nuit) : on reste ainsi tant que la météo de la simulation n'est pas plus
+  développée.**
 - Essai sans attendre le monde : `?iso=1&essai_meteo=1` (incendie et pluie) ou `=2`
   (incendie et sécheresse), mode local, **dessin seulement** (rien n'entre dans la
   simulation). Vérifié en capture à 8 et 32 px.
