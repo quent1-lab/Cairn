@@ -1,0 +1,91 @@
+# SOM — le sommeil suit le jour
+
+Ouvert le 2026-11-19, nuit (décision de nuit, l'utilisateur ayant laissé la main ; à relire). Né de FRD : les passages
+sous 32 °C de la rectale ont lieu à la marche avant l'aube, parce que les humains du modèle sont éveillés et actifs en
+pleine nuit d'hiver (FRD.md, « L'emploi du temps d'hiver », « Les causes des réveils », « SOM-0 — mesuré »).
+**Porte B** : le phénomène est réel et sourcé (Yetish 2015 : endormissement 2,5-4,4 h après le coucher du soleil,
+réveil ~1 h avant le lever, longs réveils rares, siestes rares ; `../SOURCES.md`, « Horaire du sommeil ») ; son absence
+se lit dans le code (la fatigue seule règle le sommeil) et se mesure (à 3 h l'hiver, 35-40 % dorment ; 21-25 % marchent).
+
+## SOM-0 — un dormeur ne délibère pas (fait, branche `som`, `7401356`)
+Voir FRD.md. Le sommeil ne s'interrompt plus (réveils sans cause 76-84 % → 0 %, sommeil 3-4 h → 6-7 h) ; mais il glisse
+vers 18-02 h, et la scène froide 42 s'effondre (60 → 29). Pas sur `main` seul.
+
+## SOM-a — un rythme circadien entraîné par la lumière : proposition (avant pré-mortem)
+**Mécanisme** (modèle à deux processus, Borbély ; Daan, Beersma & Borbély 1984) :
+- **S** = la fatigue existante (inchangée : +1/16 par heure éveillée × endurance, −1/8 par heure de sommeil). Un
+  changement, une chose : la forme exponentielle de Borbély (τ 18,2 h et 4,2 h) n'est pas reprise ici.
+- **C** = une oscillation de 24 h, **entraînée par la lumière du lieu** : son creux (pression d'éveil minimale) est
+  calé sur le milieu de la nuit locale (le soleil, `Climate::sun_elevation_deg`), si bien que la nuit longue de l'hiver
+  allonge la fenêtre de sommeil. Amplitude a = 0,10 (Daan 1984), forme sinusoïdale. **Choix à sourcer** : le décalage
+  de phase entre le milieu de la nuit et le creux de C (Wright et al. 2013, camping à la lumière naturelle : début de la
+  mélatonine vers le coucher du soleil, fin vers le réveil).
+- **Seuils** : on s'endort quand S dépasse H⁺ − a·C, on s'éveille quand S passe sous H⁻ − a·C (H⁻ = 0,17, H⁺ entre
+  0,35 et 0,85 selon Daan 1984 : les deux bouts). Ce qui remplace : dans le cerveau, le facteur `night_factor` posé
+  (0,55 → 1,15) ; dans l'exécution, la fin du sommeil à `fatigue ≤ 0,02`.
+- Ce qui ne change pas : les urgences qui réveillent (soif, froid) ; le choix du lieu de sommeil (sur place ou au camp).
+
+**Prédictions** (à écrire chiffrées après le pré-mortem) : la part endormie à 3 h l'hiver, l'heure médiane
+d'endormissement par rapport au coucher du soleil (validation : 2,5-4,4 h, pas réglage), la durée l'hiver contre l'été
+(validation : +53 à +56 min), et les voisins (`acceptation`, `nourriture`).
+
+## Débat (2026-11-19, nuit, pré-mortem de SOM-a) — réponses
+1. *L'effondrement de froid 42 n'est pas prouvé dû à la phase : une cellule sur huit, violence et maladie, soif qui ne
+   réveille plus qu'à 0,95 (4 morts de soif nouvelles).* **Retenu, fait d'abord** : 42 rejouée à d'autres jours de départ
+   sur `main` et `som` ; soif au réveil à mesurer.
+2. *Il n'y a pas de phase qui s'installe : la période libre dépend de l'endurance ; `night_factor` entraîne déjà, au
+   crépuscule ; le défaut est un sommeil plus court que la nuit d'hiver et commencé au crépuscule.* **Retenu** : heure
+   d'endormissement par rapport au coucher du soleil, par endurance, à mesurer.
+3. *Plus petit : ne toucher que la fin du sommeil (SOM-a1), l'endormissement ensuite (SOM-a2).* **Retenu.**
+4. *Les seuils de Borbély n'ont de sens que pour son S exponentiel ; avec la fatigue linéaire, un humain peu endurant
+   dormirait l'après-midi.* **Retenu** : fonction pure à un agent avant tout banc ; si nécessaire, la forme exponentielle
+   d'abord, en un changement séparé.
+5. *Caler C sur le milieu de la nuit est un horaire écrit ; nuits polaires indéfinies.* **Retenu** : un oscillateur à
+   période propre (~24,2 h) entraîné par la lumière reçue (courbe de réponse de phase), à sourcer.
+6. *Yetish ne vaut que pour 2-20° de latitude.* **Retenu** : afficher la latitude des scènes ; valider la seule scène
+   tempérée par Yetish ; chercher le sommeil sans électricité aux hautes latitudes.
+**Décision de nuit** : l'ordre du contradicteur (tirages et soif, fonction pure, SOM-a1, SOM-a2).
+
+## Tirages de froid 42 (Pi, 2026-11-19, 3 h 26-4 h ; `out/som0t/`)
+`acceptation` 1 an, seed 42, départs j120 et j150 : `main` froid 60 → 61 et 60 → 63 ; **`som` 60 → 38 et 60 → 31**
+(faim 15 et 8, soif 5 et 1, froid 6 et 0, violence 1 et 22 morts ; `main` : faim 3 et 4, violence 5 et 0). **Ce n'est
+pas un tirage** : sous SOM-0, froid 42 perd la moitié de sa population à chaque départ ; la faim domine, la violence
+varie. Tempéré 42 : 54 et 51 contre 51 et 51.
+
+## SOM-a, étape 2 — l'horloge et la pression en fonction pure : conception et prédictions (écrites avant le code)
+Décision de nuit, après le pré-mortem (points 4 et 5) : `crates/sim/src/circadian.rs`, rien de branché.
+- **S** de Borbély, exponentielle (Daan 1984, via Skeldon 2014) : à l'éveil S → 1 avec τ 18,2 h, en sommeil S → 0 avec
+  τ 4,2 h. Remplacera la fatigue linéaire **dans une étape séparée** ; ici, seule la fonction pure l'utilise.
+- **Horloge réduite à sa phase** ψ (heures depuis le minimum de température centrale) : période propre **24,18 h**
+  (Czeisler 1999) ; la lumière **reçue les yeux ouverts** la décale selon une courbe de réponse sinusoïdale à pivot sur
+  le minimum (Khalsa 2003 : avant → retard, après → avance), d'amplitude tirée de Khalsa (5,02 h crête à creux pour
+  6,7 h à ~10 000 lx, soit 0,43 h par heure de pleine lumière au sommet de la courbe). **Choix de forme** : sinus ; la
+  lumière du jour (`daylight`, 0 à 1) prise comme pleine lumière vive. Aucune phase n'est posée : elle sort de
+  l'équilibre entre la dérive (24,18 h) et la lumière.
+- **Seuils** (Daan 1984) : endormissement quand S ≥ H0⁺ + a·C(ψ), réveil quand S ≤ H0⁻ + a·C(ψ) ; H0⁻ = 0,17,
+  H0⁺ ∈ {0,35 ; 0,60 ; 0,85} (les bouts), a = 0,10 ; C = −cos(2πψ/24) (le plus bas au minimum de température).
+**Prédictions** (un humain, 60 jours, on lit les 10 derniers), aux latitudes 20°, 45°, 60°, solstices d'hiver et d'été :
+- P1. **Entraînement** : à toutes ces latitudes et saisons, l'heure d'endormissement varie de moins de 1 h d'un jour à
+  l'autre en fin de série (pas de dérive libre).
+- P2. À 20° (le régime de Yetish), H0⁺ = 0,60 : endormissement **2 à 5 h** après le coucher du soleil ; réveil entre
+  **2 h avant et 1,5 h après** le lever ; sommeil de **6 à 9 h**. Validation, pas réglage : si hors fourchette, on lit
+  la forme, on ne touche pas aux constantes.
+- P3. L'hiver allonge le sommeil par rapport à l'été, à 45° comme à 20° (sens seulement ; Yetish +53 à +56 min à basse
+  latitude).
+- P4. À 70°, l'hiver (nuit polaire) : l'horloge dérive (période ~24,2 h, pas de lumière) ; c'est attendu, pas un défaut.
+
+## SOM-a, étape 2 — mesuré (`circadian::tests::horaires` et `minimum`, fonction pure, 2026-11-19 vers 4 h 30)
+Un humain, 70 jours, les 10 derniers ; heures entières.
+- **P1 tenue** sauf l'été à 70° (soleil de minuit, attendu) : l'endormissement varie de 0 à 2 h en fin de série.
+- **P2 réfutée en partie** (20°, H0⁺ 0,60) : endormissement **+2 h** après le coucher du soleil l'hiver, **+0 h** l'été
+  (prédit 2 à 5) ; réveil **4 h avant le lever** l'hiver, 2 h l'été (prédit −2 à +1,5) ; sommeil 8,0-8,5 h (tenu).
+  H0⁺ 0,35 : réveil l'après-midi, sommeil 10-10,5 h ; H0⁺ 0,85 : sommeil 5 h. Le bout haut et le bout bas encadrent
+  mal : la durée suit surtout S, l'horloge (amplitude 0,10) décale peu.
+- **P3 réfutée** : à H0⁺ 0,60, l'hiver ne rallonge presque pas le sommeil (8,5 contre 8,0-8,5 h).
+- **Cause lue** (`minimum`) : l'horloge place le **minimum de température vers 0-1 h** (3 h l'été à 60°). Avec une courbe
+  de réponse **sinusoïdale**, toute la lumière du jour agit, le midi tombe au pivot avance/retard et le minimum se cale
+  vers minuit ; le réel le place vers la fin de la nuit (Wright 2013 : milieu de la mélatonine au milieu de la nuit
+  solaire, fin juste après le lever). La forme de la courbe de réponse est un **choix non sourcé**, et c'est lui qui
+  décide : la courbe réelle a une longue zone morte au milieu du jour (Khalsa 2003, forme non lue).
+**Suite** : la forme réelle de la courbe de réponse (Khalsa 2003, figure ; ou les constantes de Kronauer-Forger, que la
+session n'a pas pu lire) avant toute autre étape. Rien n'est branché ; `main` est intact ; la branche `som` porte SOM-0.

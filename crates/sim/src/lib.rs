@@ -54,6 +54,7 @@ pub mod structures;
 pub mod tech;
 pub mod thermal;
 pub mod layers;
+pub mod circadian;
 pub mod weather;
 pub mod tile;
 pub mod world;

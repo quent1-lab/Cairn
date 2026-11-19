@@ -368,3 +368,23 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
   main) : constante de descente en sommeil 4,2 h, de montée à l'éveil 18,2 h ; seuils bas 0,17, haut 0,35-0,85 ;
   amplitude circadienne 0,10, période 24 h, sinus. EEG humain : montée 14,1-26,4 h, descente 1,2-2,9 h (étude non
   identifiée).
+
+## Horloge circadienne et lumière (sous-agent `sourceur` et lecture directe, 2026-11-19, nuit)
+- **Période propre** : 24,18 h, identique jeunes et âgés (Czeisler et al. 1999, Science 284:2177 ; 11 jeunes, 13 âgés ;
+  désynchronisation forcée, jour de 28 h, < 15 lux ; résumé NASA NTRS https://ntrs.nasa.gov/citations/20040141918) ;
+  ± 0,04 h (erreur-type), ± 0,13 h (écart-type, de seconde main).
+- **Réponse de phase à la lumière** (Khalsa et al. 2003, J Physiol ; 21 sujets ; 6,7 h à ~10 000 lx ; résumé NASA NTRS
+  https://ntrs.nasa.gov/citations/20040087720) : amplitude crête à creux **5,02 h** ; pivot au minimum de la température
+  centrale : lumière centrée **avant** → retard, **après** → avance.
+- **Oscillateur de Kronauer-Forger** (Forger, Jewett & Kronauer 1999) : forme lue (van der Pol modifié, processus P et
+  L, modulation de sensibilité ; Fleshner et al., PDF par.nsf.gov 10182696, lu) ; **constantes non lues** (tableau
+  absent du PDF).
+- **Lumière naturelle** (Wright et al. 2013, Curr Biol 23:1554 ; 8 sujets, camping d'été) : marqueurs de phase ~2 h plus
+  tôt ; **lu en entier** (PDF) : sous la lumière naturelle, la mélatonine **commence près du coucher du soleil**, son **milieu
+  tombe au milieu de la nuit solaire**, elle **finit juste après le lever** ; heures de coucher et de lever avancées de
+  ~1,2 h ; sous l'éclairage électrique, début de la mélatonine ~2 h avant le coucher (vers 0 h 30), fin après le
+  réveil (vers 8 h). Lumière : intérieur ~200 lux, lever ou coucher du soleil ~10 000 lux. Stothard et al. 2017 (hiver, 5
+  sujets) : début de la mélatonine ~2,6 h plus tôt ; nuit biologique plus longue l'hiver.
+- **Hautes latitudes sans électricité** : non trouvé (Tromsø, Kiruna, Alert : villes éclairées).
+- **Nouveau-né** : pas de rythme net les premières semaines ; rythme du cortisol vers 8 semaines (6-18) ; sommeil de
+  nuit consolidé vers 15 semaines (revue PMC9109407, de seconde main).
