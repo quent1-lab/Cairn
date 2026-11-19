@@ -69,6 +69,11 @@
     f.append(ub);
     f.append(html("span", "eti", "Ce qu'il pourrait faire, et ses chances"));
     const um = html("ul", "motifs");
+    // Une même tâche peut venir deux fois avec deux cibles (dormir sur place, ou
+    // au campement) : on les distingue par la distance.
+    const vues = {};
+    h.motifs.forEach((m) => { vues[m.tache] = (vues[m.tache] ?? 0) + 1; });
+    for (const m of h.motifs) if (vues[m.tache] > 1) m.tache += m.km < 0.05 ? " (sur place)" : ` (à ${m.km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km)`;
     h.motifs.forEach((m, i) => {
       const li = ligne(m.tache, m.chance, `${Math.round(m.chance * 100)} %`, i === 0 ? "premier" : "");
       li.title = `note ${m.note.toFixed(3)} · cible à ${m.km.toFixed(2)} km`;

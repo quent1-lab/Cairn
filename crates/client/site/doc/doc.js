@@ -103,7 +103,17 @@ function dessiner(noeuds, liens, cadre) {
     l.chemin = svgEl("path", { d: `M${x1},${y1} Q${mx},${my} ${x2},${y2}`, "marker-end": "url(#f-base)" }, g);
     // Étiquette au milieu de la courbe ; entre voisins d'une même rangée (ou
     // colonne), sortie de l'intervalle pour ne pas couvrir les nœuds.
-    let lx = (x1 + 2 * mx + x2) / 4, ly = (y1 + 2 * my + y2) / 4, ancre = "middle";
+    // Le long de la courbe, le premier point qui ne tombe pas sur un nœud.
+    const surCourbe = (t) => {
+      const u = 1 - t;
+      return [u * u * x1 + 2 * u * t * mx + t * t * x2, u * u * y1 + 2 * u * t * my + t * t * y2];
+    };
+    const libre = ([px, py]) => !noeuds.some((o) => Math.abs(px - o.x) < W / 2 + 40 && Math.abs(py - o.y) < H / 2 + 10);
+    let [lx, ly] = surCourbe(0.5), ancre = "middle";
+    for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75]) {
+      const pt = surCourbe(t);
+      if (libre(pt)) { [lx, ly] = pt; break; }
+    }
     if (off === 0 && Math.abs(b.y - a.y) < 30) ly += b.x > a.x ? -(H / 2 + 12) : H / 2 + 14;
     else if (off === 0 && Math.abs(b.x - a.x) < 30) { lx += b.y > a.y ? 10 : -10; ancre = b.y > a.y ? "start" : "end"; }
     l.etiquette = svgEl("text", { class: "etiquette", x: lx, y: ly, "text-anchor": ancre }, gt);
@@ -315,7 +325,12 @@ async function vivant(id) {
   zone.append(ul);
   zone.append(html("p", "sous", `S'il délibérait maintenant, voici ses ${h.motifs.length} tâches les plus probables (sur ${h.motifs_total}) et sa chance de tirer chacune :`));
   const mo = html("ul", "motifs");
-  h.motifs.forEach((m, i) => {
+  // Une même tâche peut venir deux fois avec deux cibles (dormir sur place, ou
+    // au campement) : on les distingue par la distance.
+    const vues = {};
+    h.motifs.forEach((m) => { vues[m.tache] = (vues[m.tache] ?? 0) + 1; });
+    for (const m of h.motifs) if (vues[m.tache] > 1) m.tache += m.km < 0.05 ? " (sur place)" : ` (à ${m.km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km)`;
+    h.motifs.forEach((m, i) => {
     const li = html("li", i === 0 ? "premier" : "");
     li.append(html("span", null, m.tache), barre(m.chance), html("span", "chiffre", `${Math.round(m.chance * 100)} %`));
     li.title = `note ${m.note.toFixed(3)} · cible à ${m.km.toFixed(2)} km`;

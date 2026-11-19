@@ -17,7 +17,148 @@
         "chunk::springs_for"
       ],
       "x": 120,
-      "y": 90
+      "y": 90,
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "relief",
+            "nom": "Le relief",
+            "x": 420,
+            "y": 110,
+            "resume": "Une altitude tirée d'un bruit fractal, posée sous un masque de continents : des terres et des mers à l'échelle de centaines de kilomètres, des collines à l'échelle de la marche.",
+            "fonctions": []
+          },
+          {
+            "id": "chaleur",
+            "nom": "Le climat moyen",
+            "x": 700,
+            "y": 110,
+            "resume": "La température moyenne d'un lieu baisse avec la latitude et l'altitude. Le vent dominant dépend de la latitude, comme les grands vents de la Terre.",
+            "fonctions": []
+          },
+          {
+            "id": "humidite",
+            "nom": "L'humidité",
+            "x": 980,
+            "y": 110,
+            "resume": "L'humidité arrive de la mer portée par le vent dominant, et se perd en franchissant les reliefs : derrière une montagne, l'ombre pluviométrique fait des terres sèches.",
+            "fonctions": []
+          },
+          {
+            "id": "biome",
+            "nom": "Le biome",
+            "x": 700,
+            "y": 330,
+            "resume": "Température et humidité donnent le biome, selon le diagramme de Whittaker : toundra, taïga, forêt tempérée, prairie, steppe, savane, désert, forêt tropicale.",
+            "fonctions": []
+          },
+          {
+            "id": "sous-sol",
+            "nom": "La roche et ses gisements",
+            "x": 420,
+            "y": 330,
+            "resume": "Chaque lieu a sa roche et parfois un gisement : silex, argile, obsidienne, cuivre, étain, or, fer. Le cuivre et l'étain ne se trouvent jamais au même endroit.",
+            "fonctions": []
+          },
+          {
+            "id": "sources",
+            "nom": "Les sources",
+            "x": 980,
+            "y": 330,
+            "resume": "L'eau douce vient de sources ponctuelles, d'autant plus nombreuses que le pays est humide : en pays très humide, à peine une source pour une quinzaine de carrés de 128 m de côté.",
+            "fonctions": [
+              "chunk::springs_for"
+            ]
+          },
+          {
+            "id": "memoire",
+            "nom": "Ce qui change",
+            "x": 700,
+            "y": 550,
+            "resume": "Le monde se découpe en carrés de 64 tuiles, calculés quand on en a besoin et oubliés quand on n'y va plus. Seul ce qui a changé sur une tuile (une biomasse broutée, un chemin) est gardé ; le reste se recalcule à l'identique.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "climat",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "vegetation",
+            "x": 1240,
+            "y": 330
+          },
+          {
+            "id": "perception",
+            "x": 1240,
+            "y": 550
+          },
+          {
+            "id": "actes",
+            "x": 130,
+            "y": 330
+          }
+        ],
+        "liens": [
+          {
+            "de": "relief",
+            "vers": "chaleur",
+            "quoi": "altitude"
+          },
+          {
+            "de": "chaleur",
+            "vers": "humidite",
+            "quoi": "vent dominant"
+          },
+          {
+            "de": "relief",
+            "vers": "humidite",
+            "quoi": "montagnes"
+          },
+          {
+            "de": "chaleur",
+            "vers": "biome",
+            "quoi": "température"
+          },
+          {
+            "de": "humidite",
+            "vers": "biome",
+            "quoi": "humidité"
+          },
+          {
+            "de": "humidite",
+            "vers": "sources",
+            "quoi": "pays humide"
+          },
+          {
+            "de": "chaleur",
+            "vers": "@climat",
+            "quoi": "moyenne du lieu"
+          },
+          {
+            "de": "biome",
+            "vers": "@vegetation",
+            "quoi": "capacité, production"
+          },
+          {
+            "de": "sources",
+            "vers": "@perception",
+            "quoi": "source vue"
+          },
+          {
+            "de": "sous-sol",
+            "vers": "@perception",
+            "quoi": "matière sous les pieds"
+          },
+          {
+            "de": "relief",
+            "vers": "@actes",
+            "quoi": "l'eau qui arrête"
+          }
+        ]
+      }
     },
     {
       "id": "climat",
@@ -38,7 +179,180 @@
         "fire::daily"
       ],
       "x": 120,
-      "y": 350
+      "y": 350,
+      "constantes": [
+        {
+          "code": "climate::SEASONAL_AMPLITUDE_C",
+          "valeur": "18.0",
+          "sens": "écart des saisons autour de la moyenne, en °C"
+        },
+        {
+          "code": "climate::ANOMALY_SCALE",
+          "valeur": "0.0",
+          "sens": "anomalie du jour éteinte (0) pour l'instant"
+        },
+        {
+          "code": "weather::WEATHER_CHANCE_PER_DAY",
+          "valeur": "0.06",
+          "sens": "chance par jour d'une averse ou d'une sécheresse"
+        },
+        {
+          "code": "fire::FIRE_IGNITION_CHANCE_PER_DAY",
+          "valeur": "0.1",
+          "sens": "chance par jour qu'un feu prenne près des humains"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "saisons",
+            "nom": "Saisons et journées",
+            "x": 420,
+            "y": 110,
+            "resume": "La température du moment ajoute à la moyenne du lieu la saison (18 °C d'écart, hémisphères opposés) et le cycle du jour, plus ample en air sec.",
+            "fonctions": [
+              "climate::instant"
+            ]
+          },
+          {
+            "id": "lumiere",
+            "nom": "La lumière",
+            "x": 700,
+            "y": 110,
+            "resume": "La hauteur du soleil suit la latitude, la date et l'heure. Sous 6° sous l'horizon, il fait nuit : on n'y voit plus qu'à 2 % de la vue de jour. La lune n'existe pas encore.",
+            "fonctions": [
+              "climate::sight"
+            ]
+          },
+          {
+            "id": "anomalie",
+            "nom": "L'anomalie du jour",
+            "x": 980,
+            "y": 110,
+            "resume": "Des jours plus chauds ou plus froids que la normale, qui durent quelques jours, réglés sur des relevés réels. Écrite, mais éteinte pour l'instant : sans vêtements, les humains n'y survivaient pas.",
+            "fonctions": [],
+            "etat": "gare"
+          },
+          {
+            "id": "meteo",
+            "nom": "Averses et sécheresses",
+            "x": 420,
+            "y": 330,
+            "resume": "Quelques jours par an (6 %), une averse ou une sécheresse naît près des humains pour cinq jours ; elle change de 40 % ce que la végétation peut porter.",
+            "fonctions": [
+              "weather::daily"
+            ]
+          },
+          {
+            "id": "vent",
+            "nom": "Le vent du jour",
+            "x": 700,
+            "y": 330,
+            "resume": "Le vent dominant tourne d'un jour à l'autre, avec une mémoire de trois jours, et tombe certains jours. Il porte les odeurs : c'est lui qui dit à un troupeau d'où vient le danger.",
+            "fonctions": []
+          },
+          {
+            "id": "feux",
+            "nom": "Les feux",
+            "x": 980,
+            "y": 330,
+            "resume": "Un jour sur dix, un feu peut prendre près des humains sur une végétation dense, sèche et assez chaude. Il brûle un disque de 80 m au plus pendant quatre jours, et ceux qui le voient ont vu le feu.",
+            "fonctions": [
+              "fire::daily"
+            ]
+          }
+        ],
+        "externes": [
+          {
+            "id": "terrain",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "foi",
+            "x": 130,
+            "y": 400
+          },
+          {
+            "id": "vegetation",
+            "x": 420,
+            "y": 550
+          },
+          {
+            "id": "corps",
+            "x": 700,
+            "y": 550
+          },
+          {
+            "id": "faune",
+            "x": 980,
+            "y": 550
+          },
+          {
+            "id": "decision",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "chronique",
+            "x": 1240,
+            "y": 400
+          }
+        ],
+        "liens": [
+          {
+            "de": "@terrain",
+            "vers": "saisons",
+            "quoi": "moyenne du lieu"
+          },
+          {
+            "de": "@foi",
+            "vers": "meteo",
+            "quoi": "pluie, sécheresse"
+          },
+          {
+            "de": "@foi",
+            "vers": "feux",
+            "quoi": "foudre"
+          },
+          {
+            "de": "saisons",
+            "vers": "@corps",
+            "quoi": "température ressentie"
+          },
+          {
+            "de": "saisons",
+            "vers": "@vegetation",
+            "quoi": "chaleur du jour"
+          },
+          {
+            "de": "lumiere",
+            "vers": "@decision",
+            "quoi": "ce qu'on voit"
+          },
+          {
+            "de": "meteo",
+            "vers": "@vegetation",
+            "quoi": "±40 % de capacité"
+          },
+          {
+            "de": "vent",
+            "vers": "@faune",
+            "quoi": "d'où vient l'odeur"
+          },
+          {
+            "de": "feux",
+            "vers": "@chronique",
+            "quoi": "feu vu"
+          },
+          {
+            "de": "anomalie",
+            "vers": "saisons",
+            "quoi": "plus tard",
+            "ombre": true
+          }
+        ]
+      }
     },
     {
       "id": "vegetation",
@@ -54,7 +368,126 @@
         "ecology::daily_regrowth"
       ],
       "x": 400,
-      "y": 90
+      "y": 90,
+      "constantes": [
+        {
+          "code": "ecology::GROWTH_RATE_PER_DAY",
+          "valeur": "0.08",
+          "sens": "vitesse de repousse d'une tuile, par jour"
+        },
+        {
+          "code": "climate::GROWTH_THRESHOLD_C",
+          "valeur": "5.0",
+          "sens": "en dessous, rien ne pousse"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "pousse",
+            "nom": "La pousse du jour",
+            "x": 420,
+            "y": 110,
+            "resume": "Ce qui pousse un jour donné suit la lumière et la chaleur : rien sous 5 °C, la pleine pousse entre 10 et 20 °C, de nouveau rien à 40 °C. Sur l'année, la production retombe sur celle du biome.",
+            "fonctions": []
+          },
+          {
+            "id": "comestible",
+            "nom": "Ce qui se mange",
+            "x": 700,
+            "y": 110,
+            "resume": "Par maille de 2 km, une petite part de la production (0,3 à 1 %) est comestible pour un humain. Elle naît les jours de pousse et se perd en deux mois si personne ne la cueille.",
+            "fonctions": []
+          },
+          {
+            "id": "fourrage",
+            "nom": "Le fourrage",
+            "x": 980,
+            "y": 110,
+            "resume": "Pour les herbivores, la même maille porte un stock de fourrage sur pied, qui croît les jours de pousse et se perd lentement (τ de 300 jours).",
+            "fonctions": []
+          },
+          {
+            "id": "tuiles",
+            "nom": "La biomasse des tuiles",
+            "x": 700,
+            "y": 330,
+            "resume": "Chaque tuile a une biomasse ; une tuile foulée ou broutée repousse la nuit vers la capacité de son biome. Seules les tuiles touchées sont suivies : les autres restent ce que le terrain dit.",
+            "fonctions": [
+              "ecology::daily_regrowth"
+            ]
+          }
+        ],
+        "externes": [
+          {
+            "id": "terrain",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "climat",
+            "x": 130,
+            "y": 330
+          },
+          {
+            "id": "actes",
+            "x": 420,
+            "y": 550
+          },
+          {
+            "id": "faune",
+            "x": 1240,
+            "y": 110
+          },
+          {
+            "id": "decision",
+            "x": 1240,
+            "y": 330
+          }
+        ],
+        "liens": [
+          {
+            "de": "@terrain",
+            "vers": "pousse",
+            "quoi": "biome"
+          },
+          {
+            "de": "@climat",
+            "vers": "pousse",
+            "quoi": "lumière, chaleur, météo"
+          },
+          {
+            "de": "pousse",
+            "vers": "comestible",
+            "quoi": "production du jour"
+          },
+          {
+            "de": "comestible",
+            "vers": "fourrage",
+            "quoi": "même maille"
+          },
+          {
+            "de": "fourrage",
+            "vers": "@faune",
+            "quoi": "fourrage"
+          },
+          {
+            "de": "@actes",
+            "vers": "comestible",
+            "quoi": "cueillette"
+          },
+          {
+            "de": "@actes",
+            "vers": "tuiles",
+            "quoi": "tuiles foulées"
+          },
+          {
+            "de": "comestible",
+            "vers": "@decision",
+            "quoi": "où cueillir"
+          }
+        ]
+      }
     },
     {
       "id": "faune",
@@ -1044,7 +1477,144 @@
         "demography::nurse_infants"
       ],
       "x": 960,
-      "y": 610
+      "y": 610,
+      "constantes": [
+        {
+          "code": "demography::CONCEPTION_DAILY_P",
+          "valeur": "0.012",
+          "sens": "chance de concevoir par jour, quand tout le permet"
+        },
+        {
+          "code": "demography::GESTATION_DAYS",
+          "valeur": "270",
+          "sens": "jours de grossesse"
+        },
+        {
+          "code": "demography::NURSING_AGE_YEARS",
+          "valeur": "3.0",
+          "sens": "années d'allaitement"
+        },
+        {
+          "code": "demography::ADULT_AGE_YEARS",
+          "valeur": "14.0",
+          "sens": "âge adulte"
+        }
+      ],
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "concevoir",
+            "nom": "Concevoir",
+            "x": 420,
+            "y": 110,
+            "resume": "Une femme de 15 à 45 ans, en état, qui n'allaite pas, conçoit à 1,2 % par jour si un homme est à moins de 400 m.",
+            "fonctions": [
+              "demography::daily"
+            ]
+          },
+          {
+            "id": "porter",
+            "nom": "Porter l'enfant",
+            "x": 700,
+            "y": 110,
+            "resume": "Neuf mois de grossesse, qui coûtent à la mère jusqu'à 475 kcal par jour au dernier trimestre.",
+            "fonctions": []
+          },
+          {
+            "id": "allaiter",
+            "nom": "Allaiter",
+            "x": 980,
+            "y": 110,
+            "resume": "Le lait suit les réserves de la mère, pas sa santé : une mère malade allaite. À six mois commence le sevrage ; à trois ans l'enfant ne boit plus que 20 % de son besoin au sein, puis il décide seul.",
+            "fonctions": [
+              "demography::nurse_infants"
+            ]
+          },
+          {
+            "id": "heriter",
+            "nom": "Hériter",
+            "x": 420,
+            "y": 330,
+            "resume": "L'enfant reçoit la moyenne des traits de ses parents, avec un peu de hasard (écart-type 0,06). Les traits fixent jusqu'où ses compétences pourront monter.",
+            "fonctions": []
+          },
+          {
+            "id": "apprendre",
+            "nom": "Apprendre",
+            "x": 700,
+            "y": 330,
+            "resume": "Cueillette, chasse, parole, combat : chaque compétence monte par la pratique, vers le plafond que fixent les traits.",
+            "fonctions": []
+          },
+          {
+            "id": "vieillir",
+            "nom": "Vieillir",
+            "x": 980,
+            "y": 330,
+            "resume": "On est adulte à 14 ans. Avec l'âge, le risque de mourir monte selon une loi de Gompertz, comme dans les populations réelles.",
+            "fonctions": []
+          }
+        ],
+        "externes": [
+          {
+            "id": "corps",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "actes",
+            "x": 130,
+            "y": 400
+          },
+          {
+            "id": "societe",
+            "x": 1240,
+            "y": 220
+          }
+        ],
+        "liens": [
+          {
+            "de": "@corps",
+            "vers": "concevoir",
+            "quoi": "en état"
+          },
+          {
+            "de": "@corps",
+            "vers": "allaiter",
+            "quoi": "réserves de la mère"
+          },
+          {
+            "de": "concevoir",
+            "vers": "porter",
+            "quoi": "grossesse"
+          },
+          {
+            "de": "porter",
+            "vers": "allaiter",
+            "quoi": "naissance"
+          },
+          {
+            "de": "porter",
+            "vers": "heriter",
+            "quoi": "traits des parents"
+          },
+          {
+            "de": "heriter",
+            "vers": "apprendre",
+            "quoi": "plafonds"
+          },
+          {
+            "de": "@actes",
+            "vers": "apprendre",
+            "quoi": "pratique"
+          },
+          {
+            "de": "allaiter",
+            "vers": "@societe",
+            "quoi": "un enfant, une parenté"
+          }
+        ]
+      }
     },
     {
       "id": "societe",
@@ -1615,7 +2185,94 @@
         "chronicle::tell"
       ],
       "x": 1230,
-      "y": 610
+      "y": 610,
+      "interieur": {
+        "noeuds": [
+          {
+            "id": "faits",
+            "nom": "Ce qui fait date",
+            "x": 420,
+            "y": 220,
+            "resume": "Une liste de faits datés et situés : un clan qui naît, se scinde, fusionne ou disparaît, un chef qui tombe, une razzia et son bilan, une découverte, un savoir perdu, un feu vu, un troupeau apprivoisé, une expédition, un geste divin.",
+            "fonctions": []
+          },
+          {
+            "id": "noms",
+            "nom": "Les noms",
+            "x": 700,
+            "y": 110,
+            "resume": "Les noms des personnes et des peuples sont tirés de la graine du monde : le même monde donne toujours les mêmes noms.",
+            "fonctions": [
+              "names::agent_name",
+              "names::clan_name"
+            ]
+          },
+          {
+            "id": "recit",
+            "nom": "Le récit",
+            "x": 980,
+            "y": 220,
+            "resume": "Chaque fait se raconte en une phrase, avec sa date de jeu et ses noms. C'est ce texte que lit la page du monde.",
+            "fonctions": [
+              "chronicle::tell"
+            ]
+          }
+        ],
+        "externes": [
+          {
+            "id": "societe",
+            "x": 130,
+            "y": 110
+          },
+          {
+            "id": "invention",
+            "x": 130,
+            "y": 250
+          },
+          {
+            "id": "foi",
+            "x": 130,
+            "y": 400
+          },
+          {
+            "id": "faune",
+            "x": 130,
+            "y": 550
+          }
+        ],
+        "liens": [
+          {
+            "de": "@societe",
+            "vers": "faits",
+            "quoi": "clans, chefs, razzias"
+          },
+          {
+            "de": "@invention",
+            "vers": "faits",
+            "quoi": "découvertes, oublis"
+          },
+          {
+            "de": "@foi",
+            "vers": "faits",
+            "quoi": "gestes divins"
+          },
+          {
+            "de": "@faune",
+            "vers": "faits",
+            "quoi": "troupeau apprivoisé"
+          },
+          {
+            "de": "faits",
+            "vers": "recit",
+            "quoi": "un fait"
+          },
+          {
+            "de": "noms",
+            "vers": "recit",
+            "quoi": "qui, quel peuple"
+          }
+        ]
+      }
     }
   ],
   "liens": [
