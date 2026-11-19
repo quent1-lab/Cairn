@@ -18,6 +18,7 @@
 
 mod live;
 pub mod decor;
+pub mod humid;
 pub mod iso;
 mod iso_view;
 pub mod mini;
@@ -245,6 +246,8 @@ struct App {
     // — Cache du terrain —
     terrain: Vec<u8>,
     terrain_valid: bool,
+    /// L'humidité commune à toutes les vues (FON).
+    humid: humid::HumidityGrid,
     /// La vue isométrique (`?iso=1`, ISO-0) : active sous 8 km de large.
     iso: Option<iso_view::IsoView>,
 }
@@ -305,6 +308,7 @@ impl App {
             render_alpha: 1.0,
             terrain: Vec::new(),
             terrain_valid: false,
+            humid: humid::HumidityGrid::new(),
             iso: query_param_present("iso").then(|| iso_view::IsoView::new(query_param_present("banc"))),
         };
         if app.iso.is_some() {
@@ -532,6 +536,7 @@ impl App {
         if !self.terrain_valid {
             self.terrain = render::render_to_buffer(
                 self.sim.world.worldgen(),
+                &mut self.humid,
                 self.camera.cx,
                 self.camera.cy,
                 self.camera.scale,

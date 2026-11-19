@@ -108,7 +108,7 @@ fn main() {
         }
         None => (home.0 as f64, home.1 as f64, scale),
     };
-    let mut buf = render::render_to_buffer(sim.world.worldgen(), cx, cy, scale, Layer::Biome, W, H);
+    let mut buf = render::render_to_buffer(sim.world.worldgen(), &mut cairn_client::humid::HumidityGrid::new(), cx, cy, scale, Layer::Biome, W, H);
 
     // — Entités par-dessus, même projection que le client. —
     let project = |wx: f64, wy: f64| ((wx - cx) * scale + W as f64 / 2.0, (wy - cy) * scale + H as f64 / 2.0);

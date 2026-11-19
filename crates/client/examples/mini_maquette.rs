@@ -37,7 +37,7 @@ fn main() {
     // Carte de dessus plus large que nécessaire (la variante B la tourne).
     let big = SIDE * 2;
     let scale = big as f64 / (extent * 2.4);
-    let top = render_to_buffer(&wg, cx, cy, scale, Layer::Biome, big, big);
+    let top = render_to_buffer(&wg, &mut cairn_client::humid::HumidityGrid::new(), cx, cy, scale, Layer::Biome, big, big);
     let at = |x: f64, y: f64| -> [u8; 3] {
         let px = ((x - cx) * scale + big as f64 / 2.0) as i64;
         let py = ((y - cy) * scale + big as f64 / 2.0) as i64;

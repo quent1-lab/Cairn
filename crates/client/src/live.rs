@@ -55,6 +55,8 @@ struct Live {
     worldgen: Option<WorldGen>,
     terrain: Vec<u8>,
     terrain_valid: bool,
+    /// L'humidité commune à toutes les vues (FON).
+    humid: crate::humid::HumidityGrid,
     snapshot: Option<WorldSnapshot>,
     /// Positions de l'instantané précédent, par identifiant : le point de
     /// départ de l'interpolation.
@@ -150,6 +152,7 @@ pub fn start() -> Result<(), JsValue> {
         worldgen: None,
         terrain: Vec::new(),
         terrain_valid: false,
+        humid: crate::humid::HumidityGrid::new(),
         snapshot: None,
         prev_agents: BTreeMap::new(),
         prev_fauna: BTreeMap::new(),
@@ -304,6 +307,7 @@ impl Live {
         if let (Some(wg), false) = (&self.worldgen, self.terrain_valid) {
             self.terrain = render::render_to_buffer(
                 wg,
+                &mut self.humid,
                 self.cx,
                 self.cy,
                 self.scale,

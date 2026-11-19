@@ -99,7 +99,7 @@ pub const DECOR_SPRITE_MIN_TW: f64 = 8.0;
 
 /// Cuit le bloc (bx, by) : tuiles `[bx·n, (bx+1)·n) × [by·n, (by+1)·n)`, un
 /// point de cuisson pour `step` × `step` tuiles.
-pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
+pub fn bake_block(wg: &WorldGen, grid: &mut crate::humid::HumidityGrid, iso: Iso, bx: i64, by: i64) -> Block {
     let n = iso.block_tiles();
     let st = iso.step();
     let (x0, y0) = (bx * n, by * n);
@@ -125,20 +125,6 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
     let zmax = zmax.ceil();
     // Marge au-dessus pour le décor cuit (un conifère de 12 m dépasse du sol).
     let margin = if cook_decor { (14.0 * px_per_m_up(iso.tw)).ceil() + 2.0 } else { 0.0 };
-
-    // Humidité aux quatre coins du bloc, interpolée : elle est lisse et chère.
-    let hum = [
-        wg.humidity(x0, y0),
-        wg.humidity(x0 + n, y0),
-        wg.humidity(x0, y0 + n),
-        wg.humidity(x0 + n, y0 + n),
-    ];
-    let humidity_at = |i: f64, j: f64| {
-        let (u, v) = (i / n as f64, j / n as f64);
-        let top = hum[0] + (hum[1] - hum[0]) * u;
-        let bot = hum[2] + (hum[3] - hum[2]) * u;
-        top + (bot - top) * v
-    };
 
     // Image : largeur 2n·hw ; hauteur 2n·hh plus l'étendue du relief et la marge.
     let (hw, hh) = (iso.hw(), iso.hh());
@@ -178,8 +164,10 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
             } else {
                 let em = e_mid.max(1e-4);
                 let t = wg.mean_temperature(wx, wy, em);
-                let half = st as f64 / 2.0;
-                let biome = Biome::classify(em, t, humidity_at(ti as f64 + half, tj as f64 + half));
+                // L'humidité de la grille commune, au pas de la simulation :
+                // le même biome à tous les zooms, celui de la simulation (FON).
+                let hum = grid.at(wg, crate::humid::SIM_STEP, wx + st / 2, wy + st / 2);
+                let biome = Biome::classify(em, t, hum);
                 if all_land && st == 1 {
                     if let Some(d) = crate::decor::decor_at(wx, wy, biome, e_mid) {
                         decor.push(d);
@@ -344,8 +332,8 @@ mod tests {
     fn un_bloc_se_cuit_a_l_identique() {
         let wg = WorldGen::new(WorldSeed(42));
         let iso = Iso { tw: 16.0, exag: 1.0 };
-        let a = bake_block(&wg, iso, 47_000, 65_000);
-        let b = bake_block(&wg, iso, 47_000, 65_000);
+        let a = bake_block(&wg, &mut crate::humid::HumidityGrid::new(), iso, 47_000, 65_000);
+        let b = bake_block(&wg, &mut crate::humid::HumidityGrid::new(), iso, 47_000, 65_000);
         assert_eq!((a.w, a.h, a.ox, a.oy), (b.w, b.h, b.ox, b.oy));
         assert!(a.rgba == b.rgba);
     }
@@ -358,7 +346,7 @@ mod tests {
             let iso = Iso { tw: 16.0, exag };
             let n = iso.block_tiles();
             let (bx, by) = (47_000, 65_000);
-            let blk = bake_block(&wg, iso, bx, by);
+            let blk = bake_block(&wg, &mut crate::humid::HumidityGrid::new(), iso, bx, by);
             for j in 0..n {
                 for i in 0..n {
                     let (x, y) = ((bx * n + i) as f64 + 0.5, (by * n + j) as f64 + 0.5);
@@ -381,7 +369,7 @@ mod tests {
             for exag in [1.0, 4.0] {
                 let iso = Iso { tw, exag };
                 for (bx, by) in [(47_000, 65_000), (47_001, 65_000), (46_870, 65_610), (2_000, 3_000)] {
-                    let blk = bake_block(&wg, iso, bx, by);
+                    let blk = bake_block(&wg, &mut crate::humid::HumidityGrid::new(), iso, bx, by);
                     assert_eq!((blk.ox.fract(), blk.oy.fract()), (0.0, 0.0), "bloc ({bx}, {by}), tuile {tw}, exag {exag} : origine ({}, {})", blk.ox, blk.oy);
                 }
             }
@@ -400,7 +388,7 @@ mod tests {
             assert!((n / st) <= 128, "tuile {tw} : {} points par côté", n / st);
             assert!(st as f64 * tw >= 4.0 - 1e-9 || st == 1, "tuile {tw} : point de {} px", st as f64 * tw);
             let (bx, by) = (749_860 / n, 1_049_860 / n);
-            let blk = bake_block(&wg, iso, bx, by);
+            let blk = bake_block(&wg, &mut crate::humid::HumidityGrid::new(), iso, bx, by);
             assert_eq!((blk.ox.fract(), blk.oy.fract()), (0.0, 0.0), "tuile {tw}");
             // Le centre de chaque point de cuisson est peint.
             for j in (0..n).step_by(st as usize) {

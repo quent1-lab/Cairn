@@ -20,6 +20,7 @@ fn main() {
     let (w, h) = (arg(5, 1440.0) as usize, arg(6, 900.0) as usize);
 
     let wg = WorldGen::new(WorldSeed(seed));
+    let mut grid = cairn_client::humid::HumidityGrid::new();
     let n = iso.block_tiles();
     // La caméra regarde le sol au centre.
     let zc = iso.z(wg.elevation(cx as i64, cy as i64));
@@ -60,7 +61,7 @@ fn main() {
             continue;
         }
         let t = Instant::now();
-        let blk = bake_block(&wg, iso, bx, by);
+        let blk = bake_block(&wg, &mut grid, iso, bx, by);
         ms += t.elapsed().as_secs_f64() * 1e3;
         cuits += 1;
         octets += blk.rgba.len();

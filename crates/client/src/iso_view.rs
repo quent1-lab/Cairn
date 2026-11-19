@@ -313,7 +313,7 @@ impl App {
             let Some(key) = view.queue.pop_front() else { break };
             view.queued.remove(&key);
             let tb = now_ms();
-            let blk = bake_block(wg, Iso { tw: 2f64.powi(key.2), exag: key.3 as f64 }, key.0, key.1);
+            let blk = bake_block(wg, &mut self.humid, Iso { tw: 2f64.powi(key.2), exag: key.3 as f64 }, key.0, key.1);
             let Ok(canvas) = document().create_element("canvas").and_then(|e| e.dyn_into::<HtmlCanvasElement>().map_err(Into::into)) else { break };
             canvas.set_width(blk.w as u32);
             canvas.set_height(blk.h as u32);
@@ -475,7 +475,7 @@ impl App {
         }
         if let Some(p) = m.pending.as_mut() {
             let start = now_ms();
-            p.paint(wg, || now_ms() - start < MINI_BUDGET_MS);
+            p.paint(wg, &mut self.humid, || now_ms() - start < MINI_BUDGET_MS);
             if p.done() {
                 if let Ok(img) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&p.rgba), SIDE as u32, SIDE as u32) {
                     let _ = m.bctx.put_image_data(&img, 0.0, 0.0);

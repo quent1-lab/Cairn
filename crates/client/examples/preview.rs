@@ -37,7 +37,7 @@ fn main() {
     let scale = W as f64 / km_to_tiles(km_per_screen);
     let (cx, cy) = (km_to_tiles(1500.0), km_to_tiles(2100.0));
 
-    let buf = render_to_buffer(&wg, cx, cy, scale, layer, W, H);
+    let buf = render_to_buffer(&wg, &mut cairn_client::humid::HumidityGrid::new(), cx, cy, scale, layer, W, H);
 
     let img = image::RgbaImage::from_raw(W as u32, H as u32, buf).expect("buffer");
     std::fs::create_dir_all("out").expect("dossier out/");

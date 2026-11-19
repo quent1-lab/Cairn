@@ -6,20 +6,17 @@
 
 use cairn_worldgen::{Biome, WorldGen};
 
+use crate::humid::HumidityGrid;
 use crate::palette::{self, Layer, Sample};
 
 /// Budget d'échantillons du worldgen par rendu : borne le coût au dézoom.
 const MAX_SAMPLES: f64 = 120_000.0;
 
-/// Espacement de la macro-grille d'humidité, en cellules de la grille de
-/// rendu. L'humidité est un champ advecté lisse (pénétration ~256 km) et de
-/// loin le calcul le plus cher — une remontée au vent, soit des dizaines
-/// d'évaluations d'altitude par point. On ne l'évalue donc qu'un point sur
-/// `HUMIDITY_LATTICE` dans chaque direction, puis on l'interpole
-/// bilinéairement. Tout le reste (altitude, température, gisements) reste
-/// calculé par cellule : les côtes et le relief gardent leur netteté, seul le
-/// champ déjà lisse est sous-échantillonné.
-const HUMIDITY_LATTICE: usize = 8;
+/// Nœuds d'humidité au plus par écran. L'humidité est un champ advecté lisse
+/// (pénétration ~256 km) et de loin le calcul le plus cher ; on la lit dans
+/// la grille commune (`humid.rs`), fixe dans le monde, en cache. Tout le reste
+/// (altitude, température, gisements) reste calculé par nœud de rendu.
+const HUMIDITY_NODES: f64 = 2_500.0;
 
 /// Coordonnée de tuile (f64) sous un pixel, pour une caméra donnée.
 pub fn tile_at(px: f64, py: f64, cx: f64, cy: f64, scale: f64, w: usize, h: usize) -> (f64, f64) {
@@ -57,29 +54,13 @@ fn sample(wg: &WorldGen, x: i64, y: i64, humidity: f64) -> Sample {
 /// étire ensuite au plus proche voisin — rendu pixel-art, sans lissage.
 pub fn render_to_buffer(
     wg: &WorldGen,
+    grid: &mut HumidityGrid,
     cx: f64,
     cy: f64,
     scale: f64,
     layer: Layer,
     w: usize,
     h: usize,
-) -> Vec<u8> {
-    render_with_humidity_lattice(wg, cx, cy, scale, layer, w, h, HUMIDITY_LATTICE)
-}
-
-/// Comme [`render_to_buffer`], avec la maille d'humidité choisie (en nœuds
-/// de rendu). La mini-carte (MINI) la prend bien plus lâche : l'humidité de la
-/// simulation est complète, donc chère, et varie à l'échelle de 4 km.
-#[allow(clippy::too_many_arguments)]
-pub fn render_with_humidity_lattice(
-    wg: &WorldGen,
-    cx: f64,
-    cy: f64,
-    scale: f64,
-    layer: Layer,
-    w: usize,
-    h: usize,
-    humidity_lattice: usize,
 ) -> Vec<u8> {
     // Pas d'échantillonnage en tuiles = plus petite puissance de deux tenant le
     // budget. `world_w·world_h / pas²` est le nombre de nœuds à l'écran ; on
@@ -103,35 +84,10 @@ pub fn render_with_humidity_lattice(
     let nx = (node_x[w - 1] - kx_min + 1) as usize;
     let ny = (node_y[h - 1] - ky_min + 1) as usize;
 
-    // Humidité sur un maillage encore ×HUMIDITY_LATTICE plus grossier (elle est
-    // lisse et coûteuse) : ses nœuds sont les nœuds principaux d'indice
-    // multiple de HUMIDITY_LATTICE — donc eux aussi figés dans le monde. On
-    // ancre sa base sur un tel multiple pour couvrir tout l'écran.
-    let hl = humidity_lattice.max(1) as i64;
-    let hbx = kx_min.div_euclid(hl) * hl;
-    let hby = ky_min.div_euclid(hl) * hl;
-    let hnx = ((node_x[w - 1] - hbx) / hl + 2) as usize;
-    let hny = ((node_y[h - 1] - hby) / hl + 2) as usize;
-    let mut hum = vec![0f32; hnx * hny];
-    for j in 0..hny {
-        for i in 0..hnx {
-            let wx = (hbx + i as i64 * hl) * step;
-            let wy = (hby + j as i64 * hl) * step;
-            hum[j * hnx + i] = wg.humidity(wx, wy) as f32;
-        }
-    }
-    // Humidité bilinéaire au nœud principal (kx, ky).
-    let humidity_at = |kx: i64, ky: i64| -> f64 {
-        let fx = (kx - hbx) as f64 / hl as f64;
-        let fy = (ky - hby) as f64 / hl as f64;
-        let i0 = (fx as usize).min(hnx - 2);
-        let j0 = (fy as usize).min(hny - 2);
-        let (tx, ty) = (fx - i0 as f64, fy - j0 as f64);
-        let at = |i: usize, j: usize| hum[j * hnx + i] as f64;
-        let top = at(i0, j0) + (at(i0 + 1, j0) - at(i0, j0)) * tx;
-        let bot = at(i0, j0 + 1) + (at(i0 + 1, j0 + 1) - at(i0, j0 + 1)) * tx;
-        top + (bot - top) * ty
-    };
+    // Humidité : la grille commune (FON), au pas de la simulation tant que
+    // l'écran en compte au plus `HUMIDITY_NODES` nœuds, plus lâche au loin.
+    let hstep = crate::humid::step_for(world_w, world_h, HUMIDITY_NODES);
+    let mut humidity_at = |kx: i64, ky: i64| grid.at(wg, hstep, kx * step, ky * step);
 
     // Cache : une couleur par nœud monde. C'est ici que vit le budget.
     let mut cache = vec![[0u8; 4]; nx * ny];
@@ -173,8 +129,8 @@ mod tests {
         // entier de caméra est un simple glissement des pixels.
         let scale = 1.0;
         let shift = 10; // tuiles
-        let a = render_to_buffer(&wg, 1000.0, 1000.0, scale, layer, w, h);
-        let b = render_to_buffer(&wg, 1000.0 + shift as f64, 1000.0, scale, layer, w, h);
+        let a = render_to_buffer(&wg, &mut HumidityGrid::new(), 1000.0, 1000.0, scale, layer, w, h);
+        let b = render_to_buffer(&wg, &mut HumidityGrid::new(), 1000.0 + shift as f64, 1000.0, scale, layer, w, h);
         // La tuile sous le pixel (px+shift) de A est celle sous le pixel px de B.
         for py in 0..h {
             for px in 0..(w - shift) {
@@ -205,8 +161,8 @@ mod tests {
         let (cx, cy) = (1000.0, 1000.0);
         let center = ((h / 2) * w + w / 2) * 4;
         // 0,30 et 0,40 px/tuile tombent dans le même palier (step = 2 ici).
-        let a = render_to_buffer(&wg, cx, cy, 0.30, Layer::Geology, w, h);
-        let b = render_to_buffer(&wg, cx, cy, 0.40, Layer::Geology, w, h);
+        let a = render_to_buffer(&wg, &mut HumidityGrid::new(), cx, cy, 0.30, Layer::Geology, w, h);
+        let b = render_to_buffer(&wg, &mut HumidityGrid::new(), cx, cy, 0.40, Layer::Geology, w, h);
         assert_eq!(
             a[center..center + 4],
             b[center..center + 4],
