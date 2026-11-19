@@ -205,3 +205,24 @@ assez au global » ; l'essayer jusqu'à 4 ou 8 km ; le décor n'apparaît qu'à 
   8 et 16 px au-dessus de 45 images/s sur la machine de référence ; sinon, WebGL2.
 - « Pire 5 % » bas partout (4 à 29 images/s) : des à-coups, sans doute la cuisson (8 ms
   par image) et la mini-carte (4 ms) qui s'ajoutent au rendu ; non mesuré séparément.
+
+### Banc après décor cuit jusqu'à 16 px (machine de référence, 2026-11-19, cache vidé entre paliers)
+| tuile | relief | remplir l'écran (s) | images/s | pire 5 % | ms/bloc | blocs | Mo |
+|---|---|---|---|---|---|---|---|
+| 0,5 px | ×1 | 2,1 | 62 | 24 | 7,0 | 170 | 24 |
+| 1 px | ×1 | 2,4 | 62 | 31 | 6,0 | 169 | 25 |
+| 2 px | ×1 | 3,0 | 59 | 9 | 6,0 | 168 | 26 |
+| 4 px | ×1 | 2,0 | 62 | 31 | 6,0 | 167 | 28 |
+| 8 px | ×1 | 1,6 | 62 | 27 | 2,0 | 167 | 33 |
+| 16 px | ×1 | 1,3 | 62 | 9 | 1,0 | 167 | 43 |
+| 32 px | ×1 | 0,5 | 62 | 7 | 1,0 | 66 | 36 |
+| 8 px | ×4 | 1,0 | 62 | 6 | 2,0 | 167 | 34 |
+| 16 px | ×4 | 0,7 | 62 | 8 | 1,0 | 167 | 45 |
+- **Prédiction tenue** (8 et 16 px au-dessus de 45 images/s) : 62 partout, soit la
+  cadence de l'écran (plafond de synchronisation) ; 8 px passe de 10 à 62.
+- Remplissage de l'écran : 0,5 à 3,0 s à tous les paliers ; mémoire 24 à 45 Mo pour un écran.
+- **Décision canvas / WebGL2 (ISO-0) : on reste en canvas 2D** — tous les paliers sont à
+  la cadence de l'écran sur la machine de référence. WebGL2 ne se rouvre que si une
+  fonction future (lumière, sprites animés nombreux) fait repasser sous 30 images/s.
+- Reste : les à-coups (« pire 5 % » de 6 à 31 images/s), surtout aux paliers proches ;
+  la cuisson (8 ms par image) et la mini-carte (4 ms) en sont les suspects, non mesurés.
