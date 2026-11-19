@@ -68,6 +68,10 @@ pub struct IsoView {
     last_ts: Option<f64>,
     bake_ms: VecDeque<f64>,
     bench: Option<Bench>,
+    /// Canevas où les blocs sont assemblés au pixel près, à la taille du
+    /// palier, avant d'être mis à l'échelle de l'écran d'un seul coup : deux
+    /// blocs ne peuvent plus être arrondis chacun de son côté (jointures).
+    compose: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
 }
 
 /// Le banc : une suite de vues (tuile, exagération), chacune mesurée 4 s une
@@ -91,6 +95,7 @@ impl IsoView {
             frame_ms: VecDeque::new(),
             last_ts: None,
             bake_ms: VecDeque::new(),
+            compose: None,
             bench: bench.then(|| Bench {
                 steps: vec![(4.0, 1.0), (8.0, 1.0), (16.0, 1.0), (32.0, 1.0), (8.0, 4.0), (16.0, 4.0)],
                 i: 0,
@@ -206,20 +211,42 @@ impl App {
         }
         keys.sort_by_key(|&(bx, by, _, _)| (bx + by, bx));
 
-        // Dessin des blocs cuits ; les autres vont à la file.
+        // Dessin des blocs cuits ; les autres vont à la file. Les blocs sont
+        // posés à leur origine entière dans le canevas d'assemblage (palier
+        // natif), puis l'assemblage est mis à l'échelle de l'écran en un seul
+        // tracé.
         let frame = view.frame;
+        let (cw, ch) = ((w / k).ceil() as u32 + 2, (h / k).ceil() as u32 + 2);
+        if view.compose.as_ref().is_none_or(|(c, _)| c.width() != cw || c.height() != ch) {
+            view.compose = document()
+                .create_element("canvas")
+                .ok()
+                .and_then(|e| e.dyn_into::<HtmlCanvasElement>().ok())
+                .and_then(|c| {
+                    c.set_width(cw);
+                    c.set_height(ch);
+                    let x = c.get_context("2d").ok()??.dyn_into::<CanvasRenderingContext2d>().ok()?;
+                    Some((c, x))
+                });
+        }
+        // Origine entière de l'assemblage, en pixels projetés du palier.
+        let (ax, ay) = ((gx - cw as f64 / 2.0).floor(), (gy - ch as f64 / 2.0).floor());
+        if let Some((_, cctx)) = view.compose.as_ref() {
+            cctx.clear_rect(0.0, 0.0, cw as f64, ch as f64);
+        }
         for key in &keys {
             if let Some(c) = view.cache.get_mut(key) {
                 c.used = frame;
-                // Les deux bords arrondis, pas la position et la taille à
-                // part : deux blocs voisins se touchent alors au pixel près.
-                let (sx, sy) = to_screen(c.ox, c.oy);
-                let (x0, y0) = (sx.round(), sy.round());
-                let (x1, y1) = ((sx + c.canvas.width() as f64 * k).round(), (sy + c.canvas.height() as f64 * k).round());
-                let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(&c.canvas, x0, y0, x1 - x0, y1 - y0);
+                if let Some((_, cctx)) = view.compose.as_ref() {
+                    let _ = cctx.draw_image_with_html_canvas_element(&c.canvas, c.ox - ax, c.oy - ay);
+                }
             } else if view.queued.insert(*key) {
                 view.queue.push_back(*key);
             }
+        }
+        if let Some((canvas, _)) = view.compose.as_ref() {
+            let (sx, sy) = to_screen(ax, ay);
+            let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(canvas, sx.round(), sy.round(), (cw as f64 * k).round(), (ch as f64 * k).round());
         }
         // On jette de la file ce qui n'est plus à l'écran (palier changé).
         let wanted: BTreeSet<Key> = keys.iter().copied().collect();
