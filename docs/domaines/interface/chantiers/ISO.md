@@ -360,3 +360,14 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   serait porté ; le dormeur est toujours couché de gauche à droite à l'écran, quelle
   que soit sa direction ; le coût de 30 bêtes par troupeau n'est pas mesuré dans le
   navigateur (le banc `?banc=1` le couvre).
+
+### Retour de l'utilisateur et suites (2026-11-19)
+- Sprites jugés suffisants « pour l'instant », bien qu'homme et femme se distinguent mal.
+- Poses manger, boire, cultiver jugées illisibles : refaites (accroupi une main au sol
+  et l'autre à la bouche ; à genoux penché vers l'eau ; penché les mains au sol).
+- Nourrisson (moins d'un an, mère vivante) : **porté sur le dos de sa mère**, pas dessiné
+  à part (décision de l'utilisateur).
+- « Le banc n'a pas marché » chez l'utilisateur : ici, dans un Chromium sans fenêtre
+  (`~/outils`, voir COMMANDES), il va au bout sur la terre ferme (commit dd5bbf4, 8 images/s
+  sur cette machine lente, sim 140 à 660 ms dans le pire 5 %). Cause chez l'utilisateur
+  à préciser. Défaut vu : sous 20 images mesurées, la ligne d'à-coups est omise.
