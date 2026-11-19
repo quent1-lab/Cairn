@@ -1260,7 +1260,7 @@
     {
       "id": "corps",
       "nom": "Le corps",
-      "resume": "La faim suit la dépense réelle du corps : sa masse selon l'âge et le sexe, son métabolisme, l'effort de la tâche, le froid, la fièvre, la grossesse. La graisse fait réserve. La soif monte en un jour, la fatigue en seize heures d'éveil. Les maladies viennent de l'eau bue, des malades proches ou d'une plaie, et ne sont jamais mortelles par décret : c'est l'immunité, la faim et le froid qui décident. À santé nulle, on meurt, avec une cause. Un bilan de chaleur plus fin, corps en couches, tourne à l'essai.",
+      "resume": "La faim suit la dépense réelle du corps : sa masse selon l'âge et le sexe, son métabolisme, l'effort de la tâche, le froid, la fièvre, la grossesse. La graisse fait réserve. La soif monte en un jour, la fatigue en seize heures d'éveil. Les maladies viennent de l'eau bue, des malades proches ou d'une plaie, et ne sont jamais mortelles par décret : c'est l'immunité, la faim et le froid qui décident. À santé nulle, on meurt, avec une cause. Un bilan de chaleur plus fin, corps en couches, tourne à l'essai, en observation seule ; une horloge du sommeil (pression de sommeil et rythme circadien) est écrite, pas encore branchée.",
       "cadence": "chaque heure",
       "etat": "branche",
       "fichiers": [
@@ -1268,7 +1268,9 @@
         "crates/sim/src/energy.rs",
         "crates/sim/src/disease.rs",
         "crates/sim/src/thermal.rs",
-        "crates/sim/src/layers.rs"
+        "crates/sim/src/layers.rs",
+        "crates/sim/src/heat_shadow.rs",
+        "crates/sim/src/circadian.rs"
       ],
       "fonctions": [
         "disease::daily"
