@@ -163,6 +163,100 @@ pub fn outdoor_lux(elevation_deg: f64) -> f64 {
     }
 }
 
+/// Le modèle veille-sommeil couplé à l'horloge de Skeldon et al. 2023 (PLoS Comput
+/// Biol ; code ouvert du laboratoire de Forger, `SOURCES.md`), pris tel quel :
+/// l'horloge de Kronauer (x, xc, n), la pression de sommeil H, et le drive
+/// circadien de l'éveil C, polynôme de x et xc ajusté sur des données réelles.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Skeldon {
+    pub x: f64,
+    pub xc: f64,
+    pub n: f64,
+    pub h: f64,
+    pub asleep: bool,
+}
+
+mod sk {
+    pub const MU: f64 = 17.78;
+    pub const CHI: f64 = 45.0;
+    pub const H0: f64 = 13.0;
+    pub const DELTA: f64 = 1.0;
+    pub const CA: f64 = 1.72;
+    pub const TAUC: f64 = 24.2;
+    pub const F: f64 = 0.99669;
+    pub const G: f64 = 19.9;
+    pub const P: f64 = 0.6;
+    pub const K: f64 = 0.55;
+    pub const B: f64 = 0.4;
+    pub const GAMMA: f64 = 0.23;
+    pub const ALPHA0: f64 = 0.16;
+    pub const BETA: f64 = 0.013;
+    pub const I0: f64 = 9500.0;
+    pub const C20: f64 = 0.7896;
+    pub const A21: f64 = -0.3912;
+    pub const A22: f64 = 0.7583;
+    pub const B21: f64 = -0.4442;
+    pub const B22: f64 = 0.0250;
+    pub const B23: f64 = -0.9647;
+}
+
+impl Default for Skeldon {
+    /// L'état à minuit d'un horaire 16 h de jour, 8 h de nuit, éveillé (code du laboratoire).
+    fn default() -> Self {
+        Self { x: 0.23995682, xc: -1.1547196, n: 0.50529415, h: 12.83846474, asleep: false }
+    }
+}
+
+impl Skeldon {
+    fn derive(&self, s: [f64; 4], lux: f64) -> [f64; 4] {
+        let [x, xc, n, h] = s;
+        let awake = if self.asleep { 0.0 } else { 1.0 };
+        let light = awake * lux.max(0.0);
+        let alpha = sk::ALPHA0 * (light / sk::I0).powf(sk::P);
+        let b = sk::G * (1.0 - n) * alpha * (1.0 - sk::B * x) * (1.0 - sk::B * xc);
+        let kappa = 24.0 / std::f64::consts::TAU;
+        [
+            (xc + b) / kappa,
+            (sk::GAMMA * (xc - 4.0 / 3.0 * xc.powi(3)) - x * ((24.0 / (sk::F * sk::TAUC)).powi(2) + sk::K * b)) / kappa,
+            60.0 * (alpha * (1.0 - n) - sk::BETA * n),
+            (-h + awake * sk::MU) / sk::CHI,
+        ]
+    }
+
+    /// Le drive circadien de l'éveil.
+    pub fn c(&self) -> f64 {
+        let (x, xc) = (self.x, self.xc);
+        sk::C20 + sk::A21 * xc + sk::A22 * x + sk::B21 * xc * xc + sk::B22 * xc * x + sk::B23 * x * x
+    }
+
+    /// Une heure sous `lux` (reçus seulement éveillé) : Runge-Kutta 4, pas de 3 min ;
+    /// l'état veille-sommeil bascule aux seuils, vérifiés à chaque pas.
+    pub fn hour(&mut self, lux: f64) {
+        let dt = 0.05;
+        for _ in 0..20 {
+            let s = [self.x, self.xc, self.n, self.h];
+            let k1 = self.derive(s, lux);
+            let at = |k: [f64; 4], f: f64| [s[0] + f * k[0], s[1] + f * k[1], s[2] + f * k[2], s[3] + f * k[3]];
+            let k2 = self.derive(at(k1, dt / 2.0), lux);
+            let k3 = self.derive(at(k2, dt / 2.0), lux);
+            let k4 = self.derive(at(k3, dt), lux);
+            let c = self.c();
+            if self.asleep {
+                if self.h <= sk::H0 - 0.5 * sk::DELTA + sk::CA * c {
+                    self.asleep = false;
+                }
+            } else if self.h >= sk::H0 + 0.5 * sk::DELTA + sk::CA * c {
+                self.asleep = true;
+            }
+            let mut n = s;
+            for i in 0..4 {
+                n[i] += dt / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+            }
+            [self.x, self.xc, self.n, self.h] = n;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -312,6 +406,57 @@ mod tests {
                         ((wake - sunrise + 12.0).rem_euclid(24.0)) - 12.0
                     );
                 }
+            }
+        }
+    }
+
+    /// Étape 2c, le modèle couplé de Skeldon (lecture) :
+    /// `cargo test --release -p cairn-sim --lib circadian::tests::horaires_skeldon -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn horaires_skeldon() {
+        for lat in [0.0, 20.0, 45.0, 60.0] {
+            for (season, day) in [("hiver", 340u64), ("été", 160u64)] {
+                let mut m = Skeldon::default();
+                let (mut onset, mut wake) = (f64::NAN, f64::NAN);
+                let mut slept = 0.0;
+                let mut x_min = (f64::MAX, 0u64);
+                let mut last = Vec::new();
+                for t in (day - 60) * 24..(day + 10) * 24 {
+                    let before = m.asleep;
+                    m.hour(outdoor_lux(sun_elevation_deg(lat, SimTime { tick: t })));
+                    let h = t % 24;
+                    if m.x < x_min.0 {
+                        x_min = (m.x, h);
+                    }
+                    if m.asleep && !before {
+                        onset = h as f64;
+                    }
+                    if !m.asleep && before {
+                        wake = h as f64;
+                    }
+                    slept += f64::from(u8::from(m.asleep));
+                    if h == 23 {
+                        if t / 24 >= day {
+                            last.push((onset, wake, slept, x_min.1));
+                        }
+                        slept = 0.0;
+                        x_min = (f64::MAX, 0);
+                    }
+                }
+                let d = (day + 9) * 24;
+                let hours: Vec<f32> = (0..24).map(|k| daylight(sun_elevation_deg(lat, SimTime { tick: d + k }))).collect();
+                let sunrise = hours.iter().position(|&l| l >= 0.5).map_or(f64::NAN, |k| k as f64);
+                let sunset = hours.iter().rposition(|&l| l >= 0.5).map_or(f64::NAN, |k| k as f64 + 1.0);
+                let (onset, wake, _, cbt) = last[last.len() - 1];
+                let slept = last.iter().map(|x| x.2).sum::<f64>() / last.len() as f64;
+                let dlmo = (cbt as f64 - CBT_TO_DLMO_H).rem_euclid(24.0);
+                println!(
+                    "{lat}° {season} · soleil {sunset}-{sunrise} h · minimum de température {cbt} h, mélatonine {dlmo} h ({:+.0} / coucher) · endormi {onset} h ({:+.0}), réveil {wake} h ({:+.0} / lever) · sommeil {slept:.1} h",
+                    ((dlmo - sunset + 12.0).rem_euclid(24.0)) - 12.0,
+                    (onset - sunset).rem_euclid(24.0),
+                    ((wake - sunrise + 12.0).rem_euclid(24.0)) - 12.0
+                );
             }
         }
     }

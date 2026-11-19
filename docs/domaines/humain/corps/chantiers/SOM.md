@@ -126,3 +126,24 @@ choix gardé : l'éclairement extérieur de l'étape 2b (pas de lumière la nuit
 - P3c. L'hiver allonge le sommeil d'au moins 30 min à 20° et 45° (Yetish : +53 à +56 min).
 - P5c. Début de la mélatonine à ±2 h du coucher du soleil, été comme hiver (Wright).
 - Ce qui réfuterait : réveil plus de 3 h avant le lever l'hiver à 20°, comme aux étapes 2 et 2b.
+**Mesuré** (`circadian::tests::horaires_skeldon`, fonction pure, heures entières) :
+
+| latitude, saison | soleil | endormi (après le coucher) | réveil (par rapport au lever) | sommeil | mélatonine / coucher |
+|---|---|---|---|---|---|
+| 0°, hiver = été | 18-6 h | 21 h (+3) | 4 h (−2) | 7,0 h | −1 |
+| 20° hiver | 17-7 h | 20 h (+3) | 4 h (−3) | 8,0 h | −1 |
+| 20° été | 19-5 h | 21 h (+2) | 4 h (−1) | 7,0 h | −2 |
+| 45° hiver | 16-8 h | 20 h (+4) | 3 h (−5) | 7,0 h | 0 |
+| 45° été | 20-4 h | 22 h (+2) | 5 h (+1) | 7,0 h | −2 |
+| 60° hiver | 15-9 h | 20 h (+5) | 3 h (−6) | 7,0 h | +1 |
+| 60° été | 21-3 h | 23 h (+2) | 7 h (+4) | 7,4 h | −2 |
+
+- **P2c** : endormissement **tenu** (+3 h à 20° l'hiver ; Yetish +3,3) ; réveil **réfuté de 1 h** (−3 h, prédit au plus −2) ;
+  sommeil **tenu** (8,0 h). À l'équateur, +3 et −2 h, 7 h : le régime de Yetish (+3,3 ; ~−1 ; 5,7-7,1 h).
+- **P3c** : **tenue à 20°** (+1,0 h l'hiver ; Yetish +53 à +56 min), **réfutée à 45°** (7,0 h été comme hiver).
+- **P5c tenue** : début de la mélatonine de −2 à +1 h du coucher du soleil partout (Wright).
+- Ce que les hautes latitudes montrent : l'hiver, réveil 5-6 h avant le lever (nuit de 15-16 h, sommeil de 7 h) ; aucune
+  donnée sans électricité pour juger (`../SOURCES.md`, non trouvé). Sans lumière le soir (ni feu ni lune dans le modèle),
+  l'horloge reste avancée ; le feu la retarderait.
+**Décision de nuit (matin)** : le modèle de Skeldon est retenu pour le sommeil ; l'étape suivante est son branchement dans
+la simulation, après pré-mortem.
