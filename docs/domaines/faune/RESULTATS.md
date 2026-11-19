@@ -164,3 +164,13 @@ Grande scène boîte (1 024 km²), sans humains, départ j135, Pi ; `main` à `3
   change rien et la proie voit toujours la première (décision : tel quel, 2026-11-07).
 - **VEN-3b** (`4fb201c`) : le chasseur humain borné par le couvert ; viande chassée en forêt
   1,3 → 0,23-0,25 kg/pers/j (réel boréal 0,40) ; milieu ouvert 2,0-2,4 kg (réel 0,7, chantier VIA).
+
+## Gibier né dans l'eau (2026-11-19, question de l'utilisateur sur une capture du serveur)
+Mesuré (`fauna::gibier_dans_l_eau::compte`, `scenario::reference` seed 42 tempéré — la scène du serveur —, 60 jours) :
+**1 171 groupes nés sur l'eau** (élévation ≤ 0), aucun entré en marchant ; 176 encore dans l'eau au jour 60 (`try_move`
+refuse l'eau : ils n'en sortent plus). Seed 7 tempéré et 42 froid : 0 (pas de côte à portée). Cause : **la scission
+d'un troupeau** posait la fille à 201 m dans une direction tirée, sans regarder la terre (`73cd763` : on tourne de 45° en
+45°, sinon auprès de la mère) ; après correction, 0. Corrigé aussi, sans effet mesuré ici : le réveil d'une maille
+gardait le dernier tirage même dans l'eau (`d5bd8df`). **Voisins non corrigés** (même défaut par construction, non
+observés) : `Sim::spawn_heads` (groupes posés à 50 m autour du site) et la dispersion des loups (16-40 km, sans regarder
+la terre). Effet sur les effectifs : des filles mouraient en mer (biomasse nulle) ; non mesuré sur les bancs.
