@@ -27,6 +27,7 @@ use cairn_core::{SimTime, TICKS_PER_DAY, TICKS_PER_YEAR};
 use cairn_sim::tech::TechEventKind;
 use cairn_sim::social::ClanMembership;
 use cairn_sim::structures::StructureKind;
+use cairn_sim::circadian::{Skeldon, outdoor_lux};
 use cairn_sim::layers::Layers;
 use cairn_sim::thermal::{Exposure, Frame, Surroundings, body_area_m2, clear_sky_emissivity_swinbank, clear_sky_solar_w_m2, sky_temp_c};
 use cairn_sim::{Activity, AgentId, Behavior, Physiology, Position, Wound, energy, scenario, structures, weather};
@@ -102,8 +103,9 @@ fn main() {
     let fire = sim.tech_tree.id_of("fire_mastery").expect("le feu est dans l'arbre");
     let home_tile = sim.world.tile(home.0, home.1);
     println!(
-        "# FRD-0 {scene} {seed} · départ j{start_day} · {years} an(s) · anomalie ×{anomaly} · feu donné {grant_fire} · {placed} humains · T foyer {:.1} °C",
-        home_tile.temperature
+        "# FRD-0 {scene} {seed} · départ j{start_day} · {years} an(s) · anomalie ×{anomaly} · feu donné {grant_fire} · {placed} humains · T foyer {:.1} °C · latitude {:.1}°",
+        home_tile.temperature,
+        sim.climate.latitude_deg(home.1)
     );
 
     let mut days = std::fs::File::create(format!("{prefix}.jours.csv")).expect("jours");
@@ -132,6 +134,11 @@ fn main() {
     let mut wakes: BTreeMap<(u8, u64, &'static str, u64), u64> = BTreeMap::new();
     let mut night_tasks: BTreeMap<(u8, String, String), u64> = BTreeMap::new();
     let mut asleep_since: BTreeMap<u64, u64> = BTreeMap::new();
+    // SOM, Skeldon en ombre : l'horloge et la pression de chaque adulte, sous la lumière
+    // extérieure de sa position, avec ses propres bascules (vigilance prédite) ; on les
+    // confronte à l'activité de la simulation, après 30 jours de calage.
+    let mut sk: BTreeMap<u64, Skeldon> = BTreeMap::new();
+    let mut sk_sched: BTreeMap<(u8, u64, bool, bool), u64> = BTreeMap::new();
     let total = years * 360;
     for day in 1..=total {
         let (mut adult_h, mut gate_h, mut numb_h, mut shelter_h) = (0u64, 0u64, 0u64, 0u64);
@@ -159,12 +166,20 @@ fn main() {
             {
                 let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
                 let hour = tick % TICKS_PER_DAY;
-                for (_, (id, behavior, demo, phys)) in sim.agents.query::<(&AgentId, &Behavior, &cairn_sim::Demographics, &Physiology)>().iter() {
+                for (_, (id, behavior, demo, phys, pos)) in sim.agents.query::<(&AgentId, &Behavior, &cairn_sim::Demographics, &Physiology, &Position)>().iter() {
                     if !demo.is_adult(tick) {
                         continue;
                     }
                     *schedule.entry((quarter, hour, format!("{:?}", behavior.activity))).or_insert(0) += 1;
                     let sleeping = behavior.activity == Activity::Sleeping;
+                    if tick / TICKS_PER_DAY >= start_day {
+                        let m = sk.entry(id.0).or_default();
+                        let elevation = sim.climate.sun_elevation_deg(pos.tile().1, SimTime { tick });
+                        m.hour(outdoor_lux(elevation));
+                        if (tick / TICKS_PER_DAY).saturating_sub(start_day) >= 30 {
+                            *sk_sched.entry((quarter, hour, m.asleep, sleeping)).or_insert(0) += 1;
+                        }
+                    }
                     match (sleeping, asleep_since.get(&id.0).copied()) {
                         (true, None) => {
                             asleep_since.insert(id.0, tick);
@@ -361,6 +376,11 @@ fn main() {
     writeln!(sched, "trimestre,heure,activite,heures").unwrap();
     for ((q, h, a), n) in &schedule {
         writeln!(sched, "{q},{h},{a},{n}").unwrap();
+    }
+    let mut skf = std::fs::File::create(format!("{prefix}.skeldon.csv")).expect("skeldon");
+    writeln!(skf, "trimestre,heure,skeldon_dort,sim_dort,heures").unwrap();
+    for ((q, h, a, b), n) in &sk_sched {
+        writeln!(skf, "{q},{h},{},{},{n}", u8::from(*a), u8::from(*b)).unwrap();
     }
     let mut wf = std::fs::File::create(format!("{prefix}.reveils.csv")).expect("reveils");
     writeln!(wf, "trimestre,heure,cause,duree_sommeil,n").unwrap();
