@@ -1,5 +1,5 @@
 //! La vue isométrique dans le navigateur (ISO-0), en mode local (`?iso=1`) :
-//! sous 2 km de large, la carte passe en isométrique. Le terrain est cuit par
+//! sous 8 km de large, la carte passe en isométrique. Le terrain est cuit par
 //! blocs (`iso::bake_block`) quelques-uns par image, gardés en cache dans des
 //! canevas ; les humains et la faune sont redessinés à chaque image.
 //!
@@ -20,8 +20,9 @@ use crate::iso::{Iso, bake_block};
 use crate::mini::{MiniMap, SIDE, inside};
 use crate::{App, document, set_html, set_text};
 
-/// Largeur de vue sous laquelle on passe en isométrique (décision 2026-11-19).
-pub const SWITCH_TILES: f64 = 1000.0; // 2 km
+/// Largeur de vue sous laquelle on passe en isométrique (décisions de
+/// l'utilisateur, 2026-11-19).
+pub const SWITCH_TILES: f64 = 4000.0; // 8 km (ISO-3 ; 2 km avant)
 /// Budget de cuisson par image, en millisecondes.
 const BAKE_BUDGET_MS: f64 = 8.0;
 /// Mémoire de blocs gardée au plus, en mégaoctets.
@@ -38,7 +39,7 @@ struct Cached {
 
 /// Clé d'un bloc : sa place, la taille de tuile (en puissance de deux) et
 /// l'exagération (×1 ou ×4).
-type Key = (i64, i64, u32, u32);
+type Key = (i64, i64, i32, u32);
 
 /// Un sprite prêt à dessiner : son canevas et son pied.
 struct SpriteCanvas {
@@ -54,13 +55,13 @@ enum Item<'a> {
     Human { x: f64, y: f64, adult: bool },
 }
 
-/// En deçà de cette taille de tuile, le décor n'est pas dessiné (trop petit
-/// pour se lire, et trop nombreux).
-const DECOR_MIN_TW: f64 = 8.0;
+/// En deçà de cette taille de tuile, le décor n'est plus dessiné sprite par
+/// sprite : il est cuit dans les blocs (trop nombreux pour chaque image).
+const DECOR_MIN_TW: f64 = crate::iso::DECOR_SPRITE_MIN_TW;
 
 pub struct IsoView {
     pub exag: f64,
-    sprites: BTreeMap<(DecorKind, u8, u32), SpriteCanvas>,
+    sprites: BTreeMap<(DecorKind, u8, i32), SpriteCanvas>,
     cache: BTreeMap<Key, Cached>,
     queued: BTreeSet<Key>,
     queue: VecDeque<Key>,
@@ -142,7 +143,7 @@ impl IsoView {
                 visible: false,
             }),
             bench: bench.then(|| Bench {
-                steps: vec![(4.0, 1.0), (8.0, 1.0), (16.0, 1.0), (32.0, 1.0), (8.0, 4.0), (16.0, 4.0)],
+                steps: vec![(0.5, 1.0), (1.0, 1.0), (2.0, 1.0), (4.0, 1.0), (8.0, 1.0), (16.0, 1.0), (32.0, 1.0), (8.0, 4.0), (16.0, 4.0)],
                 i: 0,
                 started_at: None,
                 rows: Vec::new(),
@@ -182,7 +183,7 @@ fn percentile(v: &VecDeque<f64>, p: f64) -> f64 {
 /// Taille de tuile (palier en puissance de deux) pour une échelle de la vue de
 /// dessus : à surface égale, une tuile isométrique fait √2 fois l'échelle.
 pub fn tile_px(scale: f64) -> f64 {
-    let raw = (scale * std::f64::consts::SQRT_2).clamp(2.0, 64.0);
+    let raw = (scale * std::f64::consts::SQRT_2).clamp(0.25, 64.0);
     2f64.powf(raw.log2().round())
 }
 
@@ -239,7 +240,7 @@ impl App {
         };
         let (bx0, bx1) = span(|c| c.0);
         let (by0, by1) = span(|c| c.1);
-        let lvl = tw.log2() as u32;
+        let lvl = tw.log2().round() as i32;
         let ex = view.exag as u32;
         let mut keys: Vec<Key> = Vec::new();
         for bx in bx0..=bx1 {
@@ -306,7 +307,7 @@ impl App {
             let Some(key) = view.queue.pop_front() else { break };
             view.queued.remove(&key);
             let tb = now_ms();
-            let blk = bake_block(wg, Iso { tw: 2f64.powi(key.2 as i32), exag: key.3 as f64 }, key.0, key.1);
+            let blk = bake_block(wg, Iso { tw: 2f64.powi(key.2), exag: key.3 as f64 }, key.0, key.1);
             let Ok(canvas) = document().create_element("canvas").and_then(|e| e.dyn_into::<HtmlCanvasElement>().map_err(Into::into)) else { break };
             canvas.set_width(blk.w as u32);
             canvas.set_height(blk.h as u32);
@@ -358,7 +359,7 @@ impl App {
             items.push((x + y, Item::Human { x, y, adult: demo.is_adult(tick) }));
         }
         items.sort_by(|p, q| p.0.total_cmp(&q.0));
-        let lvl_now = tw.log2() as u32;
+        let lvl_now = tw.log2().round() as i32;
         for (_, item) in &items {
             match item {
                 Item::Decor(d) => {
@@ -380,7 +381,8 @@ impl App {
                     if sx < -20.0 || sx > w + 20.0 || sy < -20.0 || sy > h + 20.0 {
                         continue;
                     }
-                    let (bw, bh) = ((unit * 0.5).max(2.0), (unit * 0.3).max(1.0));
+                    // Au loin, un marqueur de 2 px au moins (ISO-3).
+                    let (bw, bh) = ((unit * 0.5).max(2.0), (unit * 0.3).max(2.0));
                     ctx.set_fill_style_str(color);
                     ctx.fill_rect(sx - bw / 2.0, sy - bh, bw, bh);
                 }
@@ -391,7 +393,8 @@ impl App {
                     }
                     // Un humain de 1,7 m : à l'échelle de la tuile de 2 m.
                     let tall = if *adult { 1.7 } else { 1.1 };
-                    let (pw, ph) = ((0.55 * crate::iso::px_per_m_across(unit)).max(1.0), (tall * crate::iso::px_per_m_up(unit)).max(3.0));
+                    // Au loin, un marqueur de 2 × 3 px au moins (ISO-3).
+                    let (pw, ph) = ((0.55 * crate::iso::px_per_m_across(unit)).max(2.0), (tall * crate::iso::px_per_m_up(unit)).max(3.0));
                     ctx.set_fill_style_str("#e0b48c");
                     ctx.fill_rect(sx - pw / 2.0, sy - ph, pw, (ph * 0.25).max(1.0));
                     ctx.set_fill_style_str("#b5562f");

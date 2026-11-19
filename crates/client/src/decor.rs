@@ -111,6 +111,28 @@ pub fn decor_at(x: i64, y: i64, biome: Biome, elevation: f64) -> Option<Decor> {
     None
 }
 
+/// Au loin (ISO-3), la fraction du sol sous les houppiers autour de (x, y),
+/// entre 0 et 1 : la probabilité d'un arbre par tuile (la même table que
+/// `decor_at`, bosquets compris) fois la surface d'un houppier en tuiles. Sert
+/// à cuire des taches quand un point de cuisson couvre plusieurs tuiles, sans
+/// tirer le décor tuile par tuile.
+pub fn canopy_cover(x: f64, y: f64, biome: Biome) -> f64 {
+    let k = f64::from(baseline_biomass(biome)) / 255.0;
+    // Surface d'un houppier, en tuiles de 4 m² : feuillu 7 m, conifère 4,5 m,
+    // tropical 8 m de diamètre.
+    let (p, crown) = match biome {
+        Biome::TemperateForest => (0.20, 9.6),
+        Biome::Taiga => (0.22, 4.0),
+        Biome::TropicalForest => (0.20, 12.6),
+        Biome::Grassland => (0.012, 9.6),
+        Biome::Savanna => (0.02, 12.6),
+        _ => return 0.0,
+    };
+    let g = 0.65 * smooth_noise(x, y, 25.0, 0x6B05) + 0.35 * smooth_noise(x, y, 8.0, 0x6B06);
+    let grove = ((g - 0.3) / 0.4).clamp(0.0, 1.0) * 2.0;
+    (p * k.max(0.05) * grove * crown).clamp(0.0, 1.0)
+}
+
 /// Une image de sprite et son point d'ancrage (le pied, posé sur le sol).
 pub struct Sprite {
     pub rgba: Vec<u8>,

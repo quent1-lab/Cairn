@@ -131,3 +131,50 @@ assez au global » ; l'essayer jusqu'à 4 ou 8 km ; le décor n'apparaît qu'à 
 - Seuil de décision : si un écran à 8 km dépasse 5 s en natif, la bascule reste à 4 km.
 - Réfuterait : un coût dominé par autre chose que le nombre de points (l'humidité aux
   coins des blocs, le nombre de blocs).
+
+### Décisions de l'utilisateur (2026-11-19)
+- Bascule à **8 km** (sous réserve de la mesure : au-delà de 5 s natif par écran, 4 km).
+- Arbres au loin : **taches cuites** dans le sol.
+- Humains et troupeaux au loin : **marqueurs de 2 px** au moins.
+
+### Première mesure (natif, `iso_preview`, seed 42, point du peuple, 1 920 × 1 080, forêt)
+| tuile | bloc | points/côté | ms/bloc | blocs | écran |
+|---|---|---|---|---|---|
+| 0,5 px (8 km) | 512 | 128 | 94,7 | 325 | **30,8 s** |
+| 1 px (4 km) | 256 | 128 | 47,3 | 342 | 16,2 s |
+| 2 px | 128 | 128 | 44,6 | 342 | 15,2 s |
+| 4 px | 64 | 64 | 12,2 | 351 | 4,3 s |
+| 8 px | 32 | 32 | 4,8 | 334 | 1,6 s |
+| 16 px | 16 | 16 | 2,9 | 334 | 1,0 s |
+(« blocs » : ceux que l'aperçu cuit, marge comprise ; un vrai écran en demande moins.)
+
+- **Prédiction réfutée** (2-3 s à 8 km) : 30,8 s. Deux causes lues dans les chiffres :
+  1. ~2,7 µs par point de cuisson quel que soit le palier ; un point de 2 px de large
+     n'a que ~1 px² de surface, d'où ~2 M points par écran ;
+  2. à 0,5 px, le décor est tiré **tuile par tuile** (262 000 par bloc) : 95 ms par bloc
+     contre 45 à 2 px, à nombre de points égal.
+- Correction prévue, une chose à la fois : (a) un point de ~4 px de large (pas 4/tw) ;
+  (b) quand un point couvre plusieurs tuiles, le décor se tire **par point** sous forme de
+  couvert (fraction du sol sous les houppiers, bosquets compris), en taches de la taille
+  du point ; les arbres un par un restent à partir de 4 px de tuile.
+- Prédiction après (a) et (b) : 8 km ≈ 3 à 4 s dans l'aperçu (qui cuit trop de blocs),
+  ~1,5 s pour un vrai écran ; seuil inchangé (5 s).
+
+### Mesure après correction (même régime)
+| tuile | (a) point de 4 px | (a) + (b) couvert par point |
+|---|---|---|
+| 0,5 px (8 km) | 22,6 s | **3,8 s** |
+| 1 px (4 km) | 8,7 s | 4,2 s |
+| 2 px | 5,2 s | 3,9 s |
+| 4 px | 4,3 s | 4,4 s (inchangé : arbres un par un) |
+- Prédiction tenue (3 à 4 s dans l'aperçu, sous le seuil de 5 s) : **bascule à 8 km
+  gardée**. Un vrai écran cuit environ deux tiers de ces blocs, progressivement, les plus
+  proches du centre d'abord ; en WASM, compter 1,5 à 2 fois le natif (non mesuré).
+- Rendu : à 8 km, forêt en taches avec trouées et bosquets lisibles, lacs nets ; à 4 px,
+  arbres un par un. Teintes du couvert prises sur celles des sprites (clair et moyen)
+  pour éviter un saut de couleur au changement de palier.
+- Non vérifié : la cuisson dans le navigateur (images par seconde pendant la cuisson,
+  temps pour remplir l'écran) ; le banc `?banc=1` couvre maintenant 0,5 à 32 px.
+- Ce que j'ai pu manquer : le couvert au loin suit la capacité du biome, comme les arbres
+  de près ; quand la biomasse réelle arrivera (P2), les deux devront la lire ensemble. Le
+  décor de 4 px coûte autant qu'avant (4,4 s) : c'est maintenant le palier le plus cher.

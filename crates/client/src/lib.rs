@@ -245,7 +245,7 @@ struct App {
     // — Cache du terrain —
     terrain: Vec<u8>,
     terrain_valid: bool,
-    /// La vue isométrique (`?iso=1`, ISO-0) : active sous 2 km de large.
+    /// La vue isométrique (`?iso=1`, ISO-0) : active sous 8 km de large.
     iso: Option<iso_view::IsoView>,
 }
 
@@ -527,7 +527,7 @@ impl App {
         }
         if self.iso.is_some() {
             self.show_mini(false);
-            set_text("iso-mesures", "vue de dessus (au-delà de 2 km de large) : zoomer pour passer en isométrique");
+            set_text("iso-mesures", "vue de dessus (au-delà de 8 km de large) : zoomer pour passer en isométrique");
         }
         if !self.terrain_valid {
             self.terrain = render::render_to_buffer(

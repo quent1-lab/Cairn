@@ -47,11 +47,19 @@ impl Iso {
     pub fn project(self, x: f64, y: f64, z: f64) -> (f64, f64) {
         ((x - y) * self.hw(), (x + y) * self.hh() - z)
     }
-    /// Côté d'un bloc, en tuiles : assez de tuiles pour que le bloc fasse au
-    /// moins ~256 px de large, au plus 128 tuiles.
+    /// Côté d'un bloc, en tuiles : assez de tuiles pour que le bloc fasse
+    /// ~256 px de large (au moins 16 tuiles, au plus 1 024 au loin).
     pub fn block_tiles(self) -> i64 {
-        let n = (256.0 / self.tw).max(16.0).min(128.0);
+        let n = (256.0 / self.tw).clamp(16.0, 1024.0);
         1i64 << (n.log2().round() as u32)
+    }
+    /// Tuiles par point de cuisson, de côté (ISO-3) : au loin, un point par
+    /// tuile ferait moins d'un pixel et des millions de points par écran ; on
+    /// en prend un pour s × s tuiles, de sorte qu'il fasse ~4 px de large
+    /// (~4 px² : un point de 2 px n'en couvre qu'un, mesuré).
+    pub fn step(self) -> i64 {
+        let s = (4.0 / self.tw).max(1.0);
+        1i64 << (s.log2().round() as u32)
     }
 }
 
@@ -85,20 +93,27 @@ pub struct Block {
 /// Matrice de Bayer 4×4 : la trame ordonnée, fixe dans le monde.
 const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-/// Cuit le bloc (bx, by) : tuiles `[bx·n, (bx+1)·n) × [by·n, (by+1)·n)`.
+/// En deçà de cette taille de tuile, le décor est cuit dans le bloc (taches
+/// de quelques pixels) au lieu d'être dessiné sprite par sprite à chaque image.
+pub const DECOR_SPRITE_MIN_TW: f64 = 8.0;
+
+/// Cuit le bloc (bx, by) : tuiles `[bx·n, (bx+1)·n) × [by·n, (by+1)·n)`, un
+/// point de cuisson pour `step` × `step` tuiles.
 pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
     let n = iso.block_tiles();
+    let st = iso.step();
     let (x0, y0) = (bx * n, by * n);
-    let nu = n as usize;
+    let m = (n / st) as usize; // points de cuisson par côté
+    let cook_decor = iso.tw < DECOR_SPRITE_MIN_TW;
 
-    // Hauteurs aux coins (n+1)² : c'est elles qui lissent les pentes.
-    let mut elev = vec![0f64; (nu + 1) * (nu + 1)];
-    for j in 0..=nu {
-        for i in 0..=nu {
-            elev[j * (nu + 1) + i] = wg.elevation(x0 + i as i64, y0 + j as i64);
+    // Hauteurs aux coins (m+1)² : c'est elles qui lissent les pentes.
+    let mut elev = vec![0f64; (m + 1) * (m + 1)];
+    for j in 0..=m {
+        for i in 0..=m {
+            elev[j * (m + 1) + i] = wg.elevation(x0 + i as i64 * st, y0 + j as i64 * st);
         }
     }
-    let zc = |i: usize, j: usize| iso.z(elev[j * (nu + 1) + i]);
+    let zc = |i: usize, j: usize| iso.z(elev[j * (m + 1) + i]);
     let (mut zmin, mut zmax) = (f64::INFINITY, f64::NEG_INFINITY);
     for e in &elev {
         let z = iso.z(*e);
@@ -108,6 +123,8 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
     // Le haut du bloc tombe sur un pixel entier : sinon chaque bloc est
     // dessiné décalé d'une fraction différente et les jointures se voient.
     let zmax = zmax.ceil();
+    // Marge au-dessus pour le décor cuit (un conifère de 12 m dépasse du sol).
+    let margin = if cook_decor { (14.0 * px_per_m_up(iso.tw)).ceil() + 2.0 } else { 0.0 };
 
     // Humidité aux quatre coins du bloc, interpolée : elle est lisse et chère.
     let hum = [
@@ -123,35 +140,37 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
         top + (bot - top) * v
     };
 
-    // Image : largeur 2n·hw ; hauteur 2n·hh plus l'étendue du relief.
+    // Image : largeur 2n·hw ; hauteur 2n·hh plus l'étendue du relief et la marge.
     let (hw, hh) = (iso.hw(), iso.hh());
     let w = (2.0 * n as f64 * hw).ceil() as usize + 2;
-    let h = (2.0 * n as f64 * hh + (zmax - zmin)).ceil() as usize + 2;
+    let h = (2.0 * n as f64 * hh + (zmax - zmin) + margin).ceil() as usize + 2;
     let mut rgba = vec![0u8; w * h * 4];
     let mut decor = Vec::new();
-    // Coin haut du bloc (tuile x0, y0) au milieu du bord haut de l'image.
-    let px = |i: f64, j: f64, z: f64| ((i - j) * hw + n as f64 * hw + 1.0, (i + j) * hh + (zmax - z) + 1.0);
+    // Coin haut du bloc (tuile x0, y0) au milieu du bord haut de l'image ;
+    // (i, j) en tuiles depuis ce coin.
+    let px = |i: f64, j: f64, z: f64| ((i - j) * hw + n as f64 * hw + 1.0, (i + j) * hh + (zmax - z) + margin + 1.0);
 
     // Lumière venue du haut-gauche de l'écran, dans le repère du monde (x vers
     // le bas-droite, y vers le bas-gauche, z vers le haut).
     let light = normalize([-0.45, -0.65, 1.0]);
     let flat = light[2];
-    let unit_m = TILE_M; // un pas de tuile, en mètres
+    let unit_m = TILE_M * st as f64; // un pas de cuisson, en mètres
     let zm = |e: f64| e.max(0.0) * ELEVATION_M * iso.exag; // hauteur en mètres exagérés
 
-    // Peintre : les tuiles du fond d'abord (i + j croissant).
-    for s in 0..(2 * nu - 1) {
-        for i in s.saturating_sub(nu - 1)..=s.min(nu - 1) {
+    // Peintre : les points du fond d'abord (i + j croissant).
+    for s in 0..(2 * m - 1) {
+        for i in s.saturating_sub(m - 1)..=s.min(m - 1) {
             let j = s - i;
             let (e_a, e_b, e_c, e_d) = (
-                elev[j * (nu + 1) + i],
-                elev[j * (nu + 1) + i + 1],
-                elev[(j + 1) * (nu + 1) + i + 1],
-                elev[(j + 1) * (nu + 1) + i],
+                elev[j * (m + 1) + i],
+                elev[j * (m + 1) + i + 1],
+                elev[(j + 1) * (m + 1) + i + 1],
+                elev[(j + 1) * (m + 1) + i],
             );
             let e_mid = (e_a + e_b + e_c + e_d) / 4.0;
-            let (wx, wy) = (x0 + i as i64, y0 + j as i64);
-            // La couleur de terre de la tuile (biome) et son décor.
+            let (ti, tj) = (i as i64 * st, j as i64 * st); // en tuiles depuis le coin
+            let (wx, wy) = (x0 + ti, y0 + tj);
+            // La couleur de terre (biome) et le décor des tuiles du point.
             let all_land = e_a.min(e_b).min(e_c).min(e_d) > 0.0;
             let all_water = e_a.max(e_b).max(e_c).max(e_d) <= 0.0;
             let land = if all_water {
@@ -159,23 +178,43 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
             } else {
                 let em = e_mid.max(1e-4);
                 let t = wg.mean_temperature(wx, wy, em);
-                let biome = Biome::classify(em, t, humidity_at(i as f64 + 0.5, j as f64 + 0.5));
-                if all_land && let Some(d) = crate::decor::decor_at(wx, wy, biome, e_mid) {
-                    decor.push(d);
+                let half = st as f64 / 2.0;
+                let biome = Biome::classify(em, t, humidity_at(ti as f64 + half, tj as f64 + half));
+                if all_land && st == 1 {
+                    if let Some(d) = crate::decor::decor_at(wx, wy, biome, e_mid) {
+                        decor.push(d);
+                    }
                 }
-                palette::biome_color(biome)
+                let c = palette::biome_color(biome);
+                // Au loin, un point couvre plusieurs tuiles : le décor y est
+                // une tache de houppiers, tirée par point selon le couvert.
+                if all_land && st > 1 {
+                    let half = st as f64 / 2.0;
+                    let cover = crate::decor::canopy_cover((wx as f64) + half, (wy as f64) + half, biome);
+                    let hsh = (wx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (wy as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+                    let r = ((hsh >> 24) & 0xFFFF) as f64 / 65535.0;
+                    if r < cover {
+                        // Houppier : sombre ou clair selon le tirage.
+                        if (hsh >> 44) & 1 == 0 { [84, 136, 62] } else { [62, 112, 52] }
+                    } else {
+                        c
+                    }
+                } else {
+                    c
+                }
             };
             // Le sol varie par taches de quelques dizaines de mètres, pas par
             // tuile : une grille de 2 m donnait une fausse échelle (ECH).
             let (fx, fy) = (wx as f64, wy as f64);
             let jitter_land = 0.93 + 0.14 * (0.7 * crate::decor::smooth_noise(fx, fy, 12.0, 0x501) + 0.3 * crate::decor::smooth_noise(fx, fy, 4.0, 0x502));
-            // Les deux triangles de la tuile, coupés le long de sa diagonale
+            // Les deux triangles du point, coupés le long de sa diagonale
             // verticale à l'écran (A en haut, C en bas). L'eau et la rive se
-            // décident par triangle : le trait de côte suit la demi-tuile.
-            let a = px(i as f64, j as f64, zc(i, j));
-            let b = px(i as f64 + 1.0, j as f64, zc(i + 1, j));
-            let c = px(i as f64 + 1.0, j as f64 + 1.0, zc(i + 1, j + 1));
-            let d = px(i as f64, j as f64 + 1.0, zc(i, j + 1));
+            // décident par triangle : le trait de côte suit le demi-point.
+            let (fi, fj, fs) = (ti as f64, tj as f64, st as f64);
+            let a = px(fi, fj, zc(i, j));
+            let b = px(fi + fs, fj, zc(i + 1, j));
+            let c = px(fi + fs, fj + fs, zc(i + 1, j + 1));
+            let d = px(fi, fj + fs, zc(i, j + 1));
             for (p, q, r, ep, eq, er, side) in [(a, b, c, e_a, e_b, e_c, 0), (a, c, d, e_a, e_c, e_d, 1)] {
                 let e_tri = (ep + eq + er) / 3.0;
                 let water = e_tri <= 0.0;
@@ -211,11 +250,38 @@ pub fn bake_block(wg: &WorldGen, iso: Iso, bx: i64, by: i64) -> Block {
             }
         }
     }
+
+    // Au loin, le décor est cuit : des taches de quelques pixels, du fond vers
+    // l'avant, posées sur le sol de leur tuile (ISO-3).
+    if cook_decor {
+        decor.sort_by(|p, q| (p.x + p.y).total_cmp(&(q.x + q.y)));
+        let mut sprites: std::collections::BTreeMap<(crate::decor::DecorKind, u8), crate::decor::Sprite> = std::collections::BTreeMap::new();
+        for d in &decor {
+            let sp = sprites.entry((d.kind, d.variant)).or_insert_with(|| crate::decor::sprite(d.kind, d.variant, iso.tw));
+            let (gx, gy) = px(d.x - x0 as f64, d.y - y0 as f64, iso.z(d.elevation));
+            let (ox, oy) = ((gx - sp.ax).round() as i64, (gy - sp.ay).round() as i64);
+            for yy in 0..sp.h {
+                for xx in 0..sp.w {
+                    let s4 = (yy * sp.w + xx) * 4;
+                    if sp.rgba[s4 + 3] == 0 {
+                        continue;
+                    }
+                    let (tx, ty) = (ox + xx as i64, oy + yy as i64);
+                    if tx < 0 || ty < 0 || tx >= w as i64 || ty >= h as i64 {
+                        continue;
+                    }
+                    let o = (ty as usize * w + tx as usize) * 4;
+                    rgba[o..o + 4].copy_from_slice(&sp.rgba[s4..s4 + 4]);
+                }
+            }
+        }
+        decor.clear();
+    }
+
     let (ox, oy) = iso.project(x0 as f64, y0 as f64, zmax);
-    Block { decor, rgba, w, h, ox: ox - n as f64 * hw - 1.0, oy: oy - 1.0 }
+    Block { decor, rgba, w, h, ox: ox - n as f64 * hw - 1.0, oy: oy - margin - 1.0 }
 }
 
-/// Remplit un triangle (centres de pixels), avec la trame de Bayer.
 fn fill_triangle(buf: &mut [u8], w: usize, h: usize, a: (f64, f64), b: (f64, f64), c: (f64, f64), col: [f64; 3]) {
     let min_x = a.0.min(b.0).min(c.0).floor().max(0.0) as usize;
     let max_x = (a.0.max(b.0).max(c.0).ceil() as usize).min(w.saturating_sub(1));
@@ -317,6 +383,33 @@ mod tests {
                 for (bx, by) in [(47_000, 65_000), (47_001, 65_000), (46_870, 65_610), (2_000, 3_000)] {
                     let blk = bake_block(&wg, iso, bx, by);
                     assert_eq!((blk.ox.fract(), blk.oy.fract()), (0.0, 0.0), "bloc ({bx}, {by}), tuile {tw}, exag {exag} : origine ({}, {})", blk.ox, blk.oy);
+                }
+            }
+        }
+    }
+
+    /// Au loin (ISO-3), un point de cuisson couvre plusieurs tuiles : le bloc
+    /// reste couvert sans trou, et le nombre de points par bloc reste borné
+    /// (c'est ce qui borne le coût d'un écran).
+    #[test]
+    fn au_loin_un_bloc_reste_couvert_et_borne() {
+        let wg = WorldGen::new(WorldSeed(42));
+        for tw in [0.25, 0.5, 1.0, 2.0, 4.0] {
+            let iso = Iso { tw, exag: 1.0 };
+            let (n, st) = (iso.block_tiles(), iso.step());
+            assert!((n / st) <= 128, "tuile {tw} : {} points par côté", n / st);
+            assert!(st as f64 * tw >= 4.0 - 1e-9 || st == 1, "tuile {tw} : point de {} px", st as f64 * tw);
+            let (bx, by) = (749_860 / n, 1_049_860 / n);
+            let blk = bake_block(&wg, iso, bx, by);
+            assert_eq!((blk.ox.fract(), blk.oy.fract()), (0.0, 0.0), "tuile {tw}");
+            // Le centre de chaque point de cuisson est peint.
+            for j in (0..n).step_by(st as usize) {
+                for i in (0..n).step_by(st as usize) {
+                    let (x, y) = ((bx * n + i) as f64 + st as f64 / 2.0, (by * n + j) as f64 + st as f64 / 2.0);
+                    let e = wg.elevation(x.floor() as i64, y.floor() as i64);
+                    let (gx, gy) = iso.project(x, y, iso.z(e));
+                    let (px, py) = ((gx - blk.ox) as usize, (gy - blk.oy) as usize);
+                    assert_eq!(blk.rgba[(py * blk.w + px) * 4 + 3], 255, "trou en ({i}, {j}), tuile {tw}");
                 }
             }
         }
