@@ -153,6 +153,6 @@ Ce qui est demandé à la session sim :
    serveur de déploiement), par phase de `Sim::step` : où partent les 131 ms.
 2. Ce qui, dans ce profil, peut descendre vers **50 ms** sans changer un seul
    comportement simulé (déterminisme bit à bit, règle 4) ; ce qui ne le peut pas.
-3. Ensuite seulement, le WASM : le même tick y coûte ~1,5 à 2 fois le natif sur la
-   machine de référence (ordre de grandeur, à confirmer) ; il compte pour la bulle
-   temporelle (LOUPE) et le mode local, qui n'est plus qu'un outil.
+3. Ensuite seulement, le WASM (rapport au natif non mesuré : les deux chiffres
+   ci-dessus viennent de deux machines) ; il compte pour la bulle temporelle (LOUPE)
+   et le mode local, qui n'est plus qu'un outil.
