@@ -128,6 +128,10 @@ fn main() {
     // Activité des adultes par heure du jour et par trimestre (emploi du temps).
     let mut schedule: BTreeMap<(u8, u64, String), u64> = BTreeMap::new();
     let no_shadow = std::env::var("FROID_SANS_OMBRE").is_ok();
+    // Réveils : (trimestre, heure, cause, durée du sommeil) ; marches nocturnes : (trimestre, activité, tâche).
+    let mut wakes: BTreeMap<(u8, u64, &'static str, u64), u64> = BTreeMap::new();
+    let mut night_tasks: BTreeMap<(u8, String, String), u64> = BTreeMap::new();
+    let mut asleep_since: BTreeMap<u64, u64> = BTreeMap::new();
     let total = years * 360;
     for day in 1..=total {
         let (mut adult_h, mut gate_h, mut numb_h, mut shelter_h) = (0u64, 0u64, 0u64, 0u64);
@@ -155,9 +159,35 @@ fn main() {
             {
                 let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
                 let hour = tick % TICKS_PER_DAY;
-                for (_, (behavior, demo)) in sim.agents.query::<(&Behavior, &cairn_sim::Demographics)>().iter() {
-                    if demo.is_adult(tick) {
-                        *schedule.entry((quarter, hour, format!("{:?}", behavior.activity))).or_insert(0) += 1;
+                for (_, (id, behavior, demo, phys)) in sim.agents.query::<(&AgentId, &Behavior, &cairn_sim::Demographics, &Physiology)>().iter() {
+                    if !demo.is_adult(tick) {
+                        continue;
+                    }
+                    *schedule.entry((quarter, hour, format!("{:?}", behavior.activity))).or_insert(0) += 1;
+                    let sleeping = behavior.activity == Activity::Sleeping;
+                    match (sleeping, asleep_since.get(&id.0).copied()) {
+                        (true, None) => {
+                            asleep_since.insert(id.0, tick);
+                        }
+                        (false, Some(t0)) => {
+                            asleep_since.remove(&id.0);
+                            // La fin du sommeil (`sim.rs`, `TaskKind::Sleep`) : fatigue ≤ 0,02, soif > 0,95, froid > 0,95.
+                            let cause = if phys.thirst > 0.95 {
+                                "soif"
+                            } else if phys.cold > 0.95 {
+                                "froid"
+                            } else if phys.fatigue <= 0.1 {
+                                "fatigue"
+                            } else {
+                                "autre"
+                            };
+                            *wakes.entry((quarter, hour, cause, tick - t0)).or_insert(0) += 1;
+                        }
+                        _ => {}
+                    }
+                    if !sleeping && hour <= 6 {
+                        let task = behavior.task.map_or("aucune".to_string(), |t| format!("{:?}", t.kind));
+                        *night_tasks.entry((quarter, format!("{:?}", behavior.activity), task)).or_insert(0) += 1;
                     }
                 }
             }
@@ -331,6 +361,16 @@ fn main() {
     writeln!(sched, "trimestre,heure,activite,heures").unwrap();
     for ((q, h, a), n) in &schedule {
         writeln!(sched, "{q},{h},{a},{n}").unwrap();
+    }
+    let mut wf = std::fs::File::create(format!("{prefix}.reveils.csv")).expect("reveils");
+    writeln!(wf, "trimestre,heure,cause,duree_sommeil,n").unwrap();
+    for ((q, h, c, d), n) in &wakes {
+        writeln!(wf, "{q},{h},{c},{d},{n}").unwrap();
+    }
+    let mut nf = std::fs::File::create(format!("{prefix}.nuit.csv")).expect("nuit");
+    writeln!(nf, "trimestre,activite,tache,heures").unwrap();
+    for ((q, a, t), n) in &night_tasks {
+        writeln!(nf, "{q},{a},{t},{n}").unwrap();
     }
     let mut techs = std::fs::File::create(format!("{prefix}.techs.csv")).expect("techs");
     writeln!(techs, "jour,evenement,tech").unwrap();
