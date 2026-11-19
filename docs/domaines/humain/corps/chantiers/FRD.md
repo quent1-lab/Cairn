@@ -1285,3 +1285,25 @@ froid n'ont de prise qu'une fois les nuits passées au camp.
 6. *Rien n'est prédit de ce que SOM casserait (soif sans `sight`, faim d'hiver, liens, chasse).* **Retenu** : prédictions
    sur `acceptation` et `nourriture` avant tout code.
 **Décision de nuit** : l'ordre du contradicteur (2, puis 1, puis selon les résultats : sensation, SOM-a ou le feu).
+
+## Les causes des réveils — mesuré (`froid`, Pi, 2026-11-19, 2 h 01-2 h 20 ; `out/frdr/`)
+Hiver (trimestres 0 et 3), 4 seeds : **76 % (tempéré) et 84 % (froid) des réveils n'ont ni la fatigue, ni la soif, ni
+le froid pour cause** ; sommeil médian **3 h** (tempéré) et **4 h** (froid) ; réveils étalés sur toute la nuit (4-7 %
+par heure). Le froid de l'ancienne jauge ne réveille personne (0 %). Éveillés de 0 à 6 h : boire 23 %, manger 18 %,
+inactif 12 %, cueillir 9 %, rentrer au camp 7 % (froid : s'abriter 21 %, sur l'ancienne jauge). **Cause** : toutes les
+4 h, le cerveau redélibère (`DELIBERATION_PERIOD`), **même pendant le sommeil** ; le score du sommeil (fatigue^2,5 × nuit)
+est alors bas (fatigue à demi récupérée) et boire, manger, rentrer l'emportent. Le code contredit son propre commentaire
+(« On dort jusqu'à récupération — sauf urgence qui réveille »). Le point 3 du pré-mortem (l'ancienne jauge) est écarté
+pour le sommeil ; il tient pour l'abri du froid (21 % de la nuit en scène froide).
+
+## SOM-0 — un dormeur ne délibère pas (branche `som`, décision de nuit)
+Défaut classé **bug** (écart entre le code et son intention écrite), correction d'un mécanisme : le sommeil finit à la
+récupération ou sur une urgence (soif > 0,95, froid > 0,95), jamais au tour de délibération. Test rouge écrit d'abord
+(`un_dormeur_ne_se_leve_pas_au_tour_de_deliberation` : levé et marchant dès la 1re heure), vert après. **Prédictions**
+(régime de `out/frdr/` ; écrites avant le banc) :
+- S1. Réveils d'hiver « autre » **sous 10 %** ; sommeil médian **6 à 9 h**.
+- S2. À 3 h l'hiver, **au moins 70 %** dorment (contre 33-45 %).
+- S3. Marche entre 2 et 5 h l'hiver **sous 10 %** (contre 21-28 %).
+- S4. Le jour (10-16 h), le sommeil reste sous 20 % (le modèle n'a pas de rythme circadien : le sommeil peut glisser).
+- S5. Voisins (`acceptation` 1 an, 4 seeds × 2 scènes, `main` contre `som`, même machine) : population à 1 an à ±15 %
+  de `main` dans au moins 6 cellules sur 8 ; pas de hausse des morts de soif ou de faim de plus de moitié.
