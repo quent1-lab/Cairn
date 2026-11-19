@@ -1250,3 +1250,22 @@ Milieu doux, adultes suivis ≥ 200 jours. Part passée sous 32 °C (air médian
   **emploi du temps d'hiver inversé** : sommeil 22 h-minuit, éveil et marche dans le noir de 1 h à 6 h, sommeil de 7 h à
   midi au soleil. Hypothèse : l'ancienne jauge `cold` réveille la nuit (`sim`, réveil par le froid) et le sommeil revient
   quand il fait chaud. À mesurer sur toute la population avant de conclure (décision de nuit).
+
+## L'emploi du temps d'hiver — mesuré (`froid` sans ombres, Pi, 2026-11-19, 1 h 38-1 h 57 ; `out/frdh/`)
+Adultes, 4 seeds × 2 scènes, 1 an, part qui dort selon l'heure (trimestres T0 et T3 = les plus froids) :
+- tempéré T0 : 41-45 % de 0 h à 6 h, **9-15 % de 10 h à 16 h**, pic 61-62 % à 20-21 h ; froid T0 : 32-40 % de 1 h à 7 h,
+  pic 61 % à 20 h. Même forme l'été (pic 63 % à 22-23 h, 30-36 % à 5-6 h).
+- Entre 2 h et 5 h (hiver, tempéré) : dort 41 %, **marche 22 %, mange 17 %, boit 13 %**, inactif 7 % ; froid : marche 21 %,
+  s'abrite 16 %, mange 11 %, boit 9 %.
+**Lecture** : le sommeil du modèle n'est réglé que par la fatigue (+1/16 par heure éveillée, −1/8 par heure de sommeil :
+8 h de sommeil après 16 h d'éveil) ; la nuit ne fait que multiplier l'envie de dormir par ~2 (`night_factor` 0,55 → 1,15).
+Rien n'accroche le sommeil à la nuit, et l'éveillé nocturne n'a pas d'option « rester au camp » : il marche, mange et
+boit dans le noir, et c'est là qu'il refroidit. Le réel (`../SOURCES.md`, « Sommeil ») : endormissement 3,3 h après le
+coucher du soleil, 5,7-7,1 h de sommeil et ~2,4 h d'éveil **au lit** (Yetish 2015, Samson 2017). Ce défaut est en amont
+du froid : tant qu'il existe, aucune conduite de sommeil ne peut agir (abri et serrés n'y font rien, mesuré).
+
+**Proposition (décision de nuit, à contester)** : un chantier **SOM — le sommeil suit le jour**, porte B (mécanisme
+absent) : (1) le modèle à deux processus de Borbély (pression de sommeil S, rythme circadien C entraîné par la lumière),
+paramètres à sourcer en fourchette ; (2) l'éveillé de nuit **se repose au camp** (une option « se reposer » dont la
+valeur suit l'obscurité, comme les autres suivent `sight`), sans horaire écrit. FRD attend SOM : les conduites contre le
+froid n'ont de prise qu'une fois les nuits passées au camp.
