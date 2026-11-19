@@ -463,6 +463,10 @@ impl App {
         let start = *self.start_ts.get_or_insert(ts);
         self.elapsed_ms = ts - start;
 
+        if let Some(v) = self.iso.as_mut() {
+            v.frame_begin(ts);
+        }
+        let t_sim = iso_view::now_ms();
         if self.playing {
             self.tick_acc += dt_s * self.speed;
             let mut stepped = 0;
@@ -478,6 +482,12 @@ impl App {
                 self.has_prev = true;
                 self.sample_population();
             }
+            if let Some(v) = self.iso.as_mut() {
+                v.cur.ticks = stepped;
+            }
+        }
+        if let Some(v) = self.iso.as_mut() {
+            v.cur.sim = iso_view::now_ms() - t_sim;
         }
         // Curseur d'interpolation : où en est-on entre le dernier tick et le
         // prochain. À l'arrêt (ou sans référence), on colle à l'état courant.
@@ -521,12 +531,16 @@ impl App {
     fn render(&mut self) {
         if self.iso_active() {
             self.render_iso();
+            let t_panels = iso_view::now_ms();
             self.update_readout();
             self.update_population_stats();
             self.update_clan_panel();
             self.update_chronicle_panel();
             self.update_agent_panel();
             self.draw_population_chart();
+            if let Some(v) = self.iso.as_mut() {
+                v.cur.panels = iso_view::now_ms() - t_panels;
+            }
             return;
         }
         if self.iso.is_some() {

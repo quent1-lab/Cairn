@@ -226,3 +226,41 @@ assez au global » ; l'essayer jusqu'à 4 ou 8 km ; le décor n'apparaît qu'à 
   fonction future (lumière, sprites animés nombreux) fait repasser sous 30 images/s.
 - Reste : les à-coups (« pire 5 % » de 6 à 31 images/s), surtout aux paliers proches ;
   la cuisson (8 ms par image) et la mini-carte (4 ms) en sont les suspects, non mesurés.
+
+## À-coups (« pire 5 % »), 2026-11-19
+
+Revue d'entrée : l'utilisateur demande de mesurer la part de la cuisson, de la mini-carte
+et du rendu **avant** toute correction.
+
+### Lecture du code (avant mesure)
+- Pendant les 4 s mesurées par le banc, la file de cuisson est **vide** (la mesure ne
+  commence qu'une fois l'écran rempli) et la mini-carte est déjà peinte : dans ce régime,
+  ni la cuisson ni la mini-carte ne travaillent. Elles ne peuvent pas expliquer le pire
+  5 % du banc ; elles comptent seulement pendant un déplacement.
+- Ce qui tourne à chaque image : la simulation (`App::frame` : à la vitesse ×6 par défaut,
+  6 ticks par seconde, donc **un tick toutes les ~10 images** à 62 images/s), le rendu
+  iso (assemblage des blocs, décor, entités), la mini-carte (dessin du cadre), puis les
+  panneaux réécrits en HTML **à chaque image** (lecture, population, clans, Chronique,
+  humain, courbe).
+- Une image sur dix porte un tick : c'est plus que 5 %, donc le pire 5 % peut être
+  entièrement fait des images à tick.
+
+### Prédictions (écrites avant la mesure)
+- Régime statique (banc actuel) : **au moins 70 % des images du pire 5 % portent un tick**,
+  et la simulation y fait **plus de la moitié** du temps ; cuisson et mini-carte ~0.
+- Régime en déplacement (nouveau : la vue glisse d'un écran en 4 s) : la cuisson (≤ 8 ms)
+  et la peinture de la mini-carte (≤ 4 ms) s'ajoutent ; le pire 5 % baisse encore, et
+  ce sont les images où tick et cuisson tombent ensemble.
+- Réfuterait : un pire 5 % sans tick, ou dominé par le temps hors de notre code (le
+  navigateur : mise en page des panneaux, ramasse-miettes, composition).
+- Seuil de décision : si la simulation fait plus de la moitié du pire 5 %, le remède est
+  côté ordonnancement des ticks (à discuter avec l'utilisateur : étaler, ou sortir la
+  simulation du fil de l'affichage) ; si le hors-code domine, regarder les panneaux
+  réécrits à chaque image.
+
+### Instrumentation
+Chaque image est découpée en phases, chronométrées dans le code : simulation (et nombre
+de ticks), sol (assemblage des blocs), cuisson, entités (décor, bêtes, humains),
+mini-carte, panneaux. L'intervalle entre deux appels de `requestAnimationFrame` donne la
+durée de l'image ; ce qui n'est pas dans une phase est « hors code ». Deuxième compteur :
+le pire 5 % déjà affiché (horloge prise au début du rendu), qui doit concorder.

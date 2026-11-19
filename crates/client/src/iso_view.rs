@@ -76,6 +76,30 @@ pub struct IsoView {
     compose: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
     /// La mini-carte (MINI), si la page en a une.
     mini: Option<MiniView>,
+    /// Phases de l'image en cours (à-coups) et images passées : intervalle
+    /// entre deux `requestAnimationFrame`, et les phases de l'image qui l'a
+    /// ouvert.
+    pub(crate) cur: Phases,
+    perf: VecDeque<(f64, Phases)>,
+    raf_last: Option<f64>,
+}
+
+/// Temps passé dans chaque phase d'une image, en millisecondes.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Phases {
+    pub sim: f64,
+    pub ticks: u32,
+    pub ground: f64,
+    pub bake: f64,
+    pub items: f64,
+    pub mini: f64,
+    pub panels: f64,
+}
+
+impl Phases {
+    fn sum(&self) -> f64 {
+        self.sim + self.ground + self.bake + self.items + self.mini + self.panels
+    }
 }
 
 /// La mini-carte à l'écran : son canevas (`#mini`, 2 × `mini::SIDE` px), la
@@ -121,6 +145,10 @@ struct Bench {
     step_t0: Option<f64>,
     fill_s: f64,
     rows: Vec<String>,
+    /// Début de la mesure en déplacement (la vue glisse d'un écran en 4 s).
+    pan_started: Option<f64>,
+    /// Tableau des à-coups : une ligne par palier et par régime.
+    jolts: Vec<String>,
 }
 
 impl IsoView {
@@ -136,6 +164,9 @@ impl IsoView {
             last_ts: None,
             bake_ms: VecDeque::new(),
             compose: None,
+            cur: Phases::default(),
+            perf: VecDeque::new(),
+            raf_last: None,
             mini: canvas_2d(Some("mini"), 2 * SIDE as u32, 2 * SIDE as u32).zip(canvas_2d(None, SIDE as u32, SIDE as u32)).map(|((canvas, ctx), (base, bctx))| MiniView {
                 canvas,
                 ctx,
@@ -153,12 +184,31 @@ impl IsoView {
                 step_t0: None,
                 fill_s: 0.0,
                 rows: Vec::new(),
+                pan_started: None,
+                jolts: Vec::new(),
             }),
         }
     }
 
+    /// Début d'une image (`requestAnimationFrame`) : clôt la précédente.
+    pub(crate) fn frame_begin(&mut self, ts: f64) {
+        if let Some(last) = self.raf_last {
+            self.perf.push_back((ts - last, self.cur));
+            if self.perf.len() > 600 {
+                self.perf.pop_front();
+            }
+        }
+        self.cur = Phases::default();
+        self.raf_last = Some(ts);
+    }
+
     pub fn toggle_exag(&mut self) {
         self.exag = if self.exag > 1.0 { 1.0 } else { 4.0 };
+    }
+
+    /// Dernier intervalle entre deux images, en millisecondes.
+    fn raf_dt(&self) -> f64 {
+        self.perf.back().map_or(16.7, |p| p.0.min(100.0))
     }
 
     fn mem_mb(&self) -> f64 {
@@ -173,7 +223,7 @@ impl IsoView {
     }
 }
 
-fn now_ms() -> f64 {
+pub(crate) fn now_ms() -> f64 {
     web_sys::window().and_then(|w| w.performance()).map(|p| p.now()).unwrap_or(0.0)
 }
 
@@ -225,6 +275,7 @@ impl App {
         let (gx, gy) = iso.project(cx, cy, zc);
         let to_screen = |x: f64, y: f64| ((x - gx) * k + w / 2.0, (y - gy) * k + h / 2.0);
 
+        let t_ground = now_ms();
         let ctx = &self.ctx;
         ctx.set_image_smoothing_enabled(false);
         ctx.set_fill_style_str("#12151c");
@@ -309,6 +360,7 @@ impl App {
         let center = ((cx / n as f64).floor() as i64, (cy / n as f64).floor() as i64);
         view.queue.make_contiguous().sort_by_key(|&(bx, by, _, _)| (bx - center.0).abs() + (by - center.1).abs());
         let start = now_ms();
+        view.cur.ground = start - t_ground;
         while now_ms() - start < BAKE_BUDGET_MS {
             let Some(key) = view.queue.pop_front() else { break };
             view.queued.remove(&key);
@@ -330,6 +382,8 @@ impl App {
             view.cache.insert(key, Cached { canvas, decor: blk.decor, ox: blk.ox, oy: blk.oy, bytes: blk.rgba.len(), used: frame });
         }
         view.evict();
+        let t_items = now_ms();
+        view.cur.bake = t_items - start;
 
         // Par-dessus le sol : décor, bêtes et humains, triés par profondeur
         // (x + y) et posés sur le sol de leur tuile. Faune : quelques bêtes
@@ -409,10 +463,13 @@ impl App {
             }
         }
 
+        let t_mini = now_ms();
         self.draw_mini();
+        let Some(view) = self.iso.as_mut() else { return };
+        view.cur.items = t_mini - t_items;
+        view.cur.mini = now_ms() - t_mini;
 
         // Mesures.
-        let Some(view) = self.iso.as_ref() else { return };
         if view.frame % 15 == 0 {
             let med = percentile(&view.frame_ms, 0.5);
             let p95 = percentile(&view.frame_ms, 0.95);
@@ -560,6 +617,7 @@ impl App {
             b.started_at = None;
             b.step_t0 = Some(now);
             view.frame_ms.clear();
+            b.pan_started = None;
             // Cache vidé : le temps de remplissage mesure une vraie cuisson.
             view.cache.clear();
             view.queue.clear();
@@ -568,7 +626,7 @@ impl App {
             return;
         }
         let _ = width;
-        if !view.queue.is_empty() {
+        if !view.queue.is_empty() && b.pan_started.is_none() {
             if view.frame % 30 == 0 {
                 show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), cuisson — {} blocs en attente", b.i + 1, b.steps.len(), view.queue.len()));
             }
@@ -579,9 +637,10 @@ impl App {
                 b.started_at = Some(now);
                 b.fill_s = b.step_t0.map_or(0.0, |t| (now - t) / 1000.0);
                 view.frame_ms.clear();
+                view.perf.clear();
                 show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), mesure des images (4 s)…", b.i + 1, b.steps.len()));
             }
-            Some(t) if now - t > 4000.0 => {
+            Some(t) if now - t > 4000.0 && b.pan_started.is_none() => {
                 let mem = view.cache.values().map(|c| c.bytes).sum::<usize>() as f64 / 1e6;
                 let med = percentile(&view.frame_ms, 0.5);
                 let p95 = percentile(&view.frame_ms, 0.95);
@@ -594,13 +653,70 @@ impl App {
                     view.cache.len(),
                     mem
                 ));
-                b.i += 1;
-                let done = b.i >= b.steps.len();
-                show(b, if done { "Banc terminé. Une capture de ce tableau suffit." } else { "Banc en cours…" });
+                b.jolts.push(jolt_row(&view.perf, tw, exag, "fixe"));
+                // Puis la vue glisse d'un écran en 4 s : cuisson et
+                // mini-carte travaillent.
+                b.pan_started = Some(now);
+                view.perf.clear();
+                show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), mesure en déplacement (4 s)…", b.i + 1, b.steps.len()));
             }
-            _ => {}
+            Some(_) => {
+                let Some(p0) = b.pan_started else { return };
+                if now - p0 > 4000.0 {
+                    b.jolts.push(jolt_row(&view.perf, tw, exag, "glisse"));
+                    b.pan_started = None;
+                    b.started_at = None;
+                    b.step_t0 = None;
+                    b.i += 1;
+                    let done = b.i >= b.steps.len();
+                    let jh = "<tr><th>palier</th><th>régime</th><th>images</th><th>images/s</th><th>pire 5 %</th><th>tick (toutes)</th><th>tick (pire 5 %)</th><th>pire 5 % : ms</th><th>sim</th><th>sol</th><th>cuisson</th><th>entités</th><th>mini</th><th>panneaux</th><th>hors code</th><th>moy. sim / travail</th></tr>";
+                    let state = if done { "Banc terminé. Une capture de ces tableaux suffit." } else { "Banc en cours…" };
+                    set_html("iso-banc", &format!("<table>{header}{}</table><p>À-coups (ms, moyennes du pire 5 %) :</p><table>{jh}{}</table><p>{state}</p>", b.rows.join(""), b.jolts.join("")));
+                    return;
+                }
+                // Glissement : un écran (en tuiles au sol) en 4 s.
+                let tiles = width / self.camera.scale;
+                let pan_dt = view.raf_dt();
+                self.camera.cx += tiles / 4000.0 * pan_dt;
+                self.invalidate_terrain();
+            }
         }
     }
+}
+
+/// Ligne du tableau des à-coups : le pire 5 % des images (par intervalle
+/// entre deux `requestAnimationFrame`), ses phases moyennes, et la part
+/// des images qui portent un tick.
+fn jolt_row(perf: &VecDeque<(f64, Phases)>, tw: f64, exag: f64, regime: &str) -> String {
+    let n = perf.len();
+    if n < 20 {
+        return String::new();
+    }
+    let mut v: Vec<&(f64, Phases)> = perf.iter().collect();
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let med = v[n / 2].0;
+    let worst = &v[n - n.div_ceil(20)..];
+    let m = worst.len() as f64;
+    let avg = |f: fn(&Phases) -> f64| worst.iter().map(|w| f(&w.1)).sum::<f64>() / m;
+    let dur = worst.iter().map(|w| w.0).sum::<f64>() / m;
+    let tick_all = perf.iter().filter(|p| p.1.ticks > 0).count() as f64 / n as f64 * 100.0;
+    let tick_worst = worst.iter().filter(|p| p.1.ticks > 0).count() as f64 / m * 100.0;
+    let rest = worst.iter().map(|w| w.0 - w.1.sum()).sum::<f64>() / m;
+    // Moyennes sur toutes les images, pour comparer.
+    let all_avg = |f: fn(&Phases) -> f64| perf.iter().map(|p| f(&p.1)).sum::<f64>() / n as f64;
+    format!(
+        "<tr><td>{tw} px ×{exag}</td><td>{regime}</td><td>{n}</td><td>{:.0}</td><td>{:.0}</td><td>{tick_all:.0} %</td><td>{tick_worst:.0} %</td><td>{dur:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{rest:.1}</td><td>{:.1} / {:.1}</td></tr>",
+        1000.0 / med.max(0.1),
+        1000.0 / v[n - n.div_ceil(20)].0.max(0.1),
+        avg(|p| p.sim),
+        avg(|p| p.ground),
+        avg(|p| p.bake),
+        avg(|p| p.items),
+        avg(|p| p.mini),
+        avg(|p| p.panels),
+        all_avg(|p| p.sim),
+        all_avg(|p| p.sum()),
+    )
 }
 
 /// Le sprite d'un élément de décor, peint dans un canevas une fois pour toutes
