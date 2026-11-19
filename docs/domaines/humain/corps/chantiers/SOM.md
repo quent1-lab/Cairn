@@ -103,3 +103,15 @@ la nuit 0 (les feux, < 5 lux selon Yetish, viendront avec le feu). Les yeux ferm
   à 20° et 45°, été comme hiver ; le début de la mélatonine (minimum − 7 h) à **±2 h du coucher du soleil** (Wright 2013).
 - P2 (reprise). À 20°, H0⁺ 0,60 : réveil entre 2 h avant et 1,5 h après le lever ; endormissement 2 à 5 h après le coucher.
 - P3 (reprise). L'hiver allonge le sommeil d'au moins 30 min à 20° et 45°.
+**Mesuré** (`circadian::tests::horaires_forger`, fonction pure) : l'horloge de Forger place le **minimum de température
+vers 22 h-0 h** et le **début de la mélatonine au coucher du soleil l'hiver** (−1 à +1 h, à 20°, 45° et 60°), **2 à 4 h
+avant** l'été. **P5 réfutée** pour le minimum (milieu de la nuit, pas la seconde moitié), **tenue l'hiver** pour la
+mélatonine (Wright : début près du coucher). **P2 réfutée** : à H0⁺ 0,60, endormissement +1 à +2 h après le coucher
+(prédit 2 à 5), réveil **4 à 7 h avant le lever** l'hiver (prédit −2 à +1,5), sommeil 8,9-9,0 h ; les bouts 0,35 et 0,85
+sont pires (réveil l'après-midi, ou 5 h de sommeil). **P3 réfutée** : l'hiver ne rallonge pas le sommeil (9,0 h partout).
+**Lecture** : l'horloge n'est plus en cause, c'est le **couplage du sommeil** qui l'est. La pression S de Daan atteint le
+seuil d'endormissement au crépuscule ; l'humain, endormi, ne reçoit plus la lumière du soir qui retarderait son horloge ;
+et la descente rapide de S (τ 4,2 h) fixe le réveil ~9 h plus tard, quelle que soit la nuit. Dans le réel, on reste éveillé
+~3 h après le coucher du soleil (Yetish), près du feu, à moins de 5 lux. Deux pistes, chacune un choix à sourcer : (a) la
+correspondance entre la phase de l'oscillateur et le C de Daan (ici C = x, sans décalage ; Daan ajuste C sur l'horaire
+d'un sujet entraîné, pas sur l'oscillateur) ; (b) l'éveil du soir, que porte la vie au camp et le feu, absents du modèle.

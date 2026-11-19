@@ -79,6 +79,90 @@ impl Pressure {
     }
 }
 
+/// L'oscillateur de Kronauer-Forger (Forger, Jewett & Kronauer 1999, constantes
+/// du code ouvert du laboratoire, `SOURCES.md`) : x suit la température centrale
+/// (son minimum marque le minimum de température), xc lui est complémentaire, n
+/// est la part des photorécepteurs utilisés.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Forger {
+    pub x: f64,
+    pub xc: f64,
+    pub n: f64,
+}
+
+/// Constantes de Forger 1999.
+const F_TAUX: f64 = 24.2;
+const F_MU: f64 = 0.23;
+const F_G: f64 = 33.75;
+const F_ALPHA0: f64 = 0.05;
+const F_BETA: f64 = 0.0075;
+const F_P: f64 = 0.5;
+const F_I0: f64 = 9500.0;
+const F_K: f64 = 0.55;
+/// Du minimum de température au début de la mélatonine (h).
+pub const CBT_TO_DLMO_H: f64 = 7.0;
+
+impl Default for Forger {
+    /// L'état à minuit d'un horaire 16 h de jour, 8 h de nuit (code du laboratoire).
+    fn default() -> Self {
+        Self { x: -0.0843259, xc: -1.09607546, n: 0.45584306 }
+    }
+}
+
+impl Forger {
+    fn derive(s: [f64; 3], lux: f64) -> [f64; 3] {
+        let [x, xc, n] = s;
+        let alpha = F_ALPHA0 * (lux.max(0.0) / F_I0).powf(F_P);
+        let b = F_G * (1.0 - n) * alpha * (1.0 - 0.4 * x) * (1.0 - 0.4 * xc);
+        let mu_term = F_MU * (xc - 4.0 / 3.0 * xc.powi(3));
+        let taux_term = (24.0 / (0.99669 * F_TAUX)).powi(2) + F_K * b;
+        [
+            std::f64::consts::PI / 12.0 * (xc + b),
+            std::f64::consts::PI / 12.0 * (mu_term - x * taux_term),
+            60.0 * (alpha * (1.0 - n) - F_BETA * n),
+        ]
+    }
+
+    /// Une heure sous `lux` (Runge-Kutta d'ordre 4, pas de 3 min).
+    pub fn hour(&mut self, lux: f64) {
+        let h = 0.05;
+        let mut s = [self.x, self.xc, self.n];
+        for _ in 0..20 {
+            let k1 = Self::derive(s, lux);
+            let at = |k: [f64; 3], f: f64| [s[0] + f * k[0], s[1] + f * k[1], s[2] + f * k[2]];
+            let k2 = Self::derive(at(k1, h / 2.0), lux);
+            let k3 = Self::derive(at(k2, h / 2.0), lux);
+            let k4 = Self::derive(at(k3, h), lux);
+            for i in 0..3 {
+                s[i] += h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+            }
+        }
+        [self.x, self.xc, self.n] = s;
+    }
+
+    /// Le processus C pour les seuils de Borbély : x, borné à ±1.
+    pub fn c(&self) -> f64 {
+        self.x.clamp(-1.0, 1.0)
+    }
+}
+
+/// Éclairement extérieur (lux) selon la hauteur du soleil, par ciel clair : **choix**
+/// borné par la physique (SOM.md, étape 2b). Le jour : le direct de `thermal`
+/// (1353·0,7^(AM^0,678) W/m²) projeté à l'horizontale, + 20 % de diffus, × 110 lm/W,
+/// et au moins ~400 lux tant que le soleil est levé ; le crépuscule : de ~400 lux au
+/// coucher à ~3 lux à −6°, en exponentielle ; la nuit, 0.
+pub fn outdoor_lux(elevation_deg: f64) -> f64 {
+    if elevation_deg > 0.0 {
+        let sin_h = elevation_deg.to_radians().sin();
+        let direct = 1353.0 * 0.7f64.powf((1.0 / sin_h).powf(0.678));
+        (direct * sin_h * 1.2 * 110.0).max(400.0)
+    } else if elevation_deg > -6.0 {
+        400.0 * (3.0f64 / 400.0).powf(-elevation_deg / 6.0)
+    } else {
+        0.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,6 +252,64 @@ mod tests {
                     let vs_sunrise = ((wake - sunrise + 12.0).rem_euclid(24.0)) - 12.0;
                     println!(
                         "H⁺ {h_high} · {lat}° {season} · coucher du soleil {sunset} h, lever {sunrise} h · endormi {onset} h ({after_sunset:+.0} h après le coucher), réveil {wake} h ({vs_sunrise:+.0} h / lever) · sommeil {slept:.1} h · écart d'endormissement sur 10 j {spread:.0} h"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Étape 2b, l'horloge de Forger (lecture) :
+    /// `cargo test --release -p cairn-sim --lib circadian::tests::horaires_forger -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn horaires_forger() {
+        for h_high in [0.35, 0.60, 0.85] {
+            for lat in [20.0, 45.0, 60.0] {
+                for (season, day) in [("hiver", 340u64), ("été", 160u64)] {
+                    let mut clock = Forger::default();
+                    let mut p = Pressure { s: 0.3 };
+                    let mut asleep = false;
+                    let (mut onset, mut wake) = (f64::NAN, f64::NAN);
+                    let mut slept = 0.0;
+                    let mut x_min = (f64::MAX, 0u64);
+                    let mut last = Vec::new();
+                    for t in (day - 60) * 24..(day + 10) * 24 {
+                        let elev = sun_elevation_deg(lat, SimTime { tick: t });
+                        clock.hour(if asleep { 0.0 } else { outdoor_lux(elev) });
+                        p.hour(asleep);
+                        let h = t % 24;
+                        if clock.x < x_min.0 {
+                            x_min = (clock.x, h);
+                        }
+                        let c = clock.c();
+                        if asleep && p.s <= H_LOW + CIRCADIAN_AMPLITUDE * c {
+                            asleep = false;
+                            wake = h as f64;
+                        } else if !asleep && p.s >= h_high + CIRCADIAN_AMPLITUDE * c {
+                            asleep = true;
+                            onset = h as f64;
+                        }
+                        slept += f64::from(u8::from(asleep));
+                        if h == 23 {
+                            if t / 24 >= day {
+                                last.push((onset, wake, slept, x_min.1));
+                            }
+                            slept = 0.0;
+                            x_min = (f64::MAX, 0);
+                        }
+                    }
+                    let d = (day + 9) * 24;
+                    let hours: Vec<f32> = (0..24).map(|k| daylight(sun_elevation_deg(lat, SimTime { tick: d + k }))).collect();
+                    let sunrise = hours.iter().position(|&l| l >= 0.5).map_or(f64::NAN, |k| k as f64);
+                    let sunset = hours.iter().rposition(|&l| l >= 0.5).map_or(f64::NAN, |k| k as f64 + 1.0);
+                    let (onset, wake, _, cbt) = last[last.len() - 1];
+                    let slept = last.iter().map(|x| x.2).sum::<f64>() / last.len() as f64;
+                    let dlmo = (cbt as f64 - CBT_TO_DLMO_H).rem_euclid(24.0);
+                    println!(
+                        "H⁺ {h_high} · {lat}° {season} · soleil {sunset}-{sunrise} h · minimum de température {cbt} h, mélatonine {dlmo} h ({:+.0} / coucher) · endormi {onset} h ({:+.0}), réveil {wake} h ({:+.0} / lever) · sommeil {slept:.1} h",
+                        ((dlmo - sunset + 12.0).rem_euclid(24.0)) - 12.0,
+                        (onset - sunset).rem_euclid(24.0),
+                        ((wake - sunrise + 12.0).rem_euclid(24.0)) - 12.0
                     );
                 }
             }
