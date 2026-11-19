@@ -10,7 +10,6 @@
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
-pub const HERBE: u8 = 1;
 pub const PROJ: u8 = 2;
 pub const SOL: u8 = 4;
 pub const BOSQUETS: u8 = 8;

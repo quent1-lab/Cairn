@@ -151,24 +151,21 @@ impl Canvas {
 
 /// Le sprite d'une sorte, d'une variante, pour une tuile de `tw` pixels. Les
 /// tailles sont réelles à la louche : un feuillu de ~10 m, un conifère de ~12 m,
-/// une touffe d'herbe d'une trentaine de centimètres (un mètre vaut `tw/4` px
-/// en hauteur).
+/// une touffe d'herbe d'une trentaine de centimètres.
 pub fn sprite(kind: DecorKind, variant: u8, tw: f64) -> Sprite {
     let (mw, mh) = (crate::ech::px_per_m_across(tw), crate::ech::px_per_m_up(tw)); // pixels par mètre
     let v = 0.85 + 0.15 * f64::from(variant);
     let seed = (kind as u64) << 8 | u64::from(variant);
-    let real = crate::ech::on(crate::ech::HERBE);
-    // Largeur et hauteur en mètres.
+    // Largeur et hauteur en mètres. Herbe, buisson et rocher à leur taille
+    // réelle (ECH) : dessinés trois fois trop gros, ils servaient d'étalon à
+    // l'œil et faisaient paraître tout le reste géant.
     let (w, h) = match kind {
         DecorKind::Broadleaf => (7.0, 10.0),
         DecorKind::Conifer => (4.5, 12.0),
         DecorKind::Tropical => (8.0, 9.0),
-        DecorKind::Bush if real => (1.2, 1.0),
-        DecorKind::Bush => (2.2, 1.6),
-        DecorKind::Grass | DecorKind::DryGrass if real => (0.4, 0.3),
-        DecorKind::Grass | DecorKind::DryGrass => (1.2, 0.6),
-        DecorKind::Rock if real => (0.6, 0.4),
-        DecorKind::Rock => (1.6, 1.0),
+        DecorKind::Bush => (1.2, 1.0),
+        DecorKind::Grass | DecorKind::DryGrass => (0.4, 0.3),
+        DecorKind::Rock => (0.6, 0.4),
     };
     let (w, h) = (w * mw * v, h * mh * v);
     let (w, h) = (w.ceil().max(2.0) as usize + 2, h.ceil().max(2.0) as usize + 2);
