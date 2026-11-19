@@ -403,3 +403,16 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
   + β23 x²**, c20 0,7896, α21 −0,3912, α22 0,7583, β21 −0,4442, β22 0,0250, β23 −0,9647. Horloge (Kronauer, constantes
   propres au modèle) : τc 24,2 h, f 0,99669, G 19,9, p 0,6, k 0,55, b 0,4, γ 0,23, α0 0,16, β 0,013, I0 9 500 lux,
   κ = 24/2π ; la lumière n'entre que les yeux ouverts ; DLMO = minimum de température − 7 h.
+
+## Éveil nocturne, eau en dormant, sommeil de l'enfant (sous-agent `sourceur`, 2026-11-19, matin)
+- **Samson et al. 2017** (Am J Phys Anthropol ; Hadza, 33 adultes, 20 nuits ; PMC5524507, lu par extraction) : éveil après
+  endormissement **2,4 h** en moyenne ; début de la période de sommeil **22 h 13**, fin **6 h 55** (moyennes individuelles) ;
+  médiane de 8 personnes éveillées à tout instant ; tous endormis ensemble 18 min en 20 nuits. Couché ou non pendant
+  l'éveil : **non dit**.
+- Yetish 2015 : « les longues périodes d'éveil nocturne étaient rares » ; efficacité 81-86 %. Activités nocturnes hors du
+  camp : **non trouvé**.
+- Wehr 1992-1993 (nuits de 14 h d'obscurité) : deux épisodes de sommeil séparés par 1 à 3 h d'éveil calme ; 10,6 h de
+  sommeil contre 7,6 h en nuit de 8 h (seconde main).
+- Perte d'eau en dormant, soif qui réveille : **non trouvé** (sites grand public seulement, contradictoires).
+- Enfant : Galland et al. 2012 (revue, 34 études, surtout hors chasseurs-cueilleurs) : 1-2 ans 11,9 h (9,9-13,8) ;
+  enfant 9,2 h (7,6-10,8) ; Iglowstein 2003 (Zurich) : 14,2 h à 6 mois, 8,1 h à 16 ans. Sans électricité : non trouvé.
