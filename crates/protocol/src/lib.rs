@@ -31,7 +31,8 @@ use serde::{Deserialize, Serialize};
 /// Version du protocole. Le serveur refuse un client qui n'a pas la sienne :
 /// les deux binaires sont compilés depuis ce crate, mais rien ne garantit
 /// qu'un onglet ouvert depuis trois jours ait rechargé le wasm.
-pub const PROTOCOL_VERSION: u16 = 1;
+/// 2 : P8 (`FaunaDot::fleeing`, `AgentDot::mother`), 2026-11-19.
+pub const PROTOCOL_VERSION: u16 = 2;
 
 /// Ce que le serveur dit une fois pour toutes, à la connexion : de quel monde
 /// il s'agit. Avec ça, le client peut peindre le terrain entier sans qu'un
