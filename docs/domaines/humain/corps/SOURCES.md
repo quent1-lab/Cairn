@@ -351,3 +351,20 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
   89 ± 31 contre 21 ± 6 min.
 - La rectale répond plus lentement que l'œsophagienne (Gagnon et al. 2010, PMC2938313 ; retard non chiffré).
 - Sujets refroidis **à l'air** puis mis à marcher : non trouvé.
+
+## Horaire du sommeil, modèle à deux processus (sous-agent `sourceur`, 2026-11-19, nuit)
+- **Yetish et al. 2015** (Curr Biol 25:2862 ; Hadza 10, San 27, Tsimane 45 ; actigraphie ; lu en entier,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC4720388) : endormissement **3,3 h** après le coucher du soleil (2,5-4,4 selon
+  le groupe) ; réveil **~1 h avant le lever** (Hadza, Tsimane ; San l'été 1 h après) ; San : endormissement 22 h 39 l'été,
+  21 h 16 l'hiver ; sommeil 5,7-7,1 h sur une période de 6,9-8,5 h, efficacité 81-86 % ; l'hiver +53 à +56 min ;
+  réveils nocturnes prolongés « rares » ; siestes rares (San hiver : 0 sur 210 jours ; été 3-22 % des jours, ~32 min) ;
+  petits feux, < 5 lux la nuit.
+- **Samson et al. 2017** (Proc R Soc B ; Hadza, 20 jours ; résumé de seconde main) : tous endormis en même temps 18 min
+  en 20 jours ; médiane de 8 éveillés la nuit (taille du groupe non lue) ; au moins un éveillé ou en sommeil léger dans
+  99,8 % des époques. Part endormie par heure : **non trouvée** (données Dryad doi:10.5061/dryad.jd651, non ouvertes).
+- Ce que font les éveillés la nuit : soirées autour de petits feux (discuter, chanter) ; sorties nocturnes du camp :
+  **non trouvé**.
+- **Borbély** (Daan, Beersma & Borbély 1984, via Skeldon et al. 2014, https://ar5iv.arxiv.org/html/1311.1734, de seconde
+  main) : constante de descente en sommeil 4,2 h, de montée à l'éveil 18,2 h ; seuils bas 0,17, haut 0,35-0,85 ;
+  amplitude circadienne 0,10, période 24 h, sinus. EEG humain : montée 14,1-26,4 h, descente 1,2-2,9 h (étude non
+  identifiée).
