@@ -11,3 +11,4 @@
 - 2026-11-18 (nuit) : DOC-1 fait — graphe des 13 modèles et de leurs flux, fiche, liste, test anti-dérive ; vérifié en navigateur sans tête (bureau, téléphone).
 - 2026-11-18 (nuit) : DOC-2 — entrer dans un modèle ; intérieurs de la décision, du corps et de l'invention, constantes vérifiées par le test.
 - 2026-11-18 (nuit) : DOC-4 — arbre des techniques tiré de la simulation (/api/techniques), état dans le monde en cours ; vérifié en navigateur sans tête.
+- 2026-11-18 (nuit) : DOC-3 — /api/humain et un humain réel dans la fiche de la décision ; vérifié en navigateur sans tête.

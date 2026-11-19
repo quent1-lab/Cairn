@@ -237,8 +237,71 @@ function entrer(id) {
   const f = $("fiche");
   f.replaceChildren(html("h2", null, m.nom));
   f.append(html("p", null, "Les étapes du modèle sont dans le cadre ; les modèles voisins, en pointillés dehors, disent d'où vient ce qu'il lit et où part ce qu'il produit. Cliquer une étape pour la lire."));
+  if (id === "decision") f.append(blocVivant());
   f.append(...blocCode(m.fichiers, [], m.constantes));
   f.append(bouton("Revenir à tous les modèles", () => vueModeles(id), "bouton cren"));
+  if (id === "decision") vivant(null);
+}
+
+// ── Un humain du monde en cours, en direct (/api/humain) ────────────────
+
+let vivantId = null, vivantMinuterie = null;
+
+function blocVivant() {
+  const d = html("section", "vivant cren");
+  d.id = "vivant";
+  d.append(html("p", "vide", "Lecture d'un humain du monde en cours…"));
+  return d;
+}
+
+const BESOINS = [["faim", "Faim"], ["soif", "Soif"], ["fatigue", "Fatigue"], ["froid", "Froid"], ["sante", "Santé"]];
+
+function barre(frac, cls) {
+  const b = html("span", `barre ${cls ?? ""}`);
+  const i = html("i");
+  i.style.width = `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%`;
+  b.append(i);
+  return b;
+}
+
+async function vivant(id) {
+  clearTimeout(vivantMinuterie);
+  const zone = $("vivant");
+  if (!zone) return;
+  let h;
+  try {
+    h = await (await fetch(`/api/humain${id !== null ? `?id=${id}` : ""}`, { cache: "no-store" })).json();
+  } catch {
+    zone.replaceChildren(html("p", "vide", "Le serveur ne répond pas : cet exemple vivant n'est visible que quand un monde tourne."));
+    return;
+  }
+  if (!$("vivant")) return;
+  if (!h.trouve) { vivant(null); return; }
+  vivantId = h.id;
+  const t = html("div", "vivant-tete");
+  t.append(html("h3", null, "Un humain en ce moment"));
+  const autre = bouton("Un autre humain", () => vivant(h.suivant));
+  t.append(autre);
+  zone.replaceChildren(t);
+  const qui = `${h.nom}, ${h.femme ? "une femme" : "un homme"} de ${h.age} ans${h.clan ? `, des ${h.clan}` : ", sans clan"}`;
+  zone.append(html("p", null, h.tache ? `${qui}. ${h.femme ? "Elle" : "Il"} est en train de ${h.tache}.` : `${qui}.`));
+  const ul = html("ul", "besoins");
+  for (const [k, nom] of BESOINS) {
+    const li = html("li");
+    li.append(html("span", null, nom), barre(h.besoins[k], k === "sante" ? "sante" : ""), html("span", "chiffre", h.besoins[k].toFixed(2)));
+    ul.append(li);
+  }
+  zone.append(ul);
+  zone.append(html("p", "sous", `S'il délibérait maintenant, voici ses ${h.motifs.length} tâches les plus probables (sur ${h.motifs_total}) et sa chance de tirer chacune :`));
+  const mo = html("ul", "motifs");
+  h.motifs.forEach((m, i) => {
+    const li = html("li", i === 0 ? "premier" : "");
+    li.append(html("span", null, m.tache), barre(m.chance), html("span", "chiffre", `${Math.round(m.chance * 100)} %`));
+    li.title = `note ${m.note.toFixed(3)} · cible à ${m.km.toFixed(2)} km`;
+    mo.append(li);
+  });
+  zone.append(mo);
+  vivantMinuterie = setTimeout(() => vivant(vivantId), 5000);
 }
 
 function choisirEtape(eid) {

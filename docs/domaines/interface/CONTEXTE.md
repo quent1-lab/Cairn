@@ -38,6 +38,11 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   en cours (découvertes et oublis lus dans la Chronique, clans qui la portent) ; libellés
   français par `match` exhaustifs (une variante ajoutée côté sim casse la compilation).
   La page dessine l'arbre de haut en bas, état coloré (portée, perdue, jamais trouvée).
+- `crates/server/src/inspect.rs` (DOC-3, 2026-11-18) : `/api/humain?id=` — identité,
+  besoins et pile de motivations (`Sim::inspect_agent`, sans effet de bord annoncé), par
+  une file de demandes servie par le fil de simulation entre deux pas ; libellés des tâches
+  par `match` exhaustif. Passe par HTTP, **sans toucher au protocole partagé**. La fiche
+  de « Comment un humain choisit » affiche un humain réel, rafraîchi toutes les 5 s.
 - `crates/server` : **un monde par processus** (scène de référence, seed, tempéré/froid),
   fil de simulation à 20 ticks/s visés, axum `/ws` + fichiers du client ; aucun point
   d'état HTTP, aucune persistance.
@@ -114,3 +119,9 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   relire : disposition fixe en grille plutôt qu'un placement automatique (lisible, sans
   dépendance) ; source = un fichier de modèles **avec un test anti-dérive** plutôt qu'une
   lecture de `CODE.md` (trop libre pour en tirer un graphe) ; textes au style de rédaction.
+- 2026-11-18 (nuit, en autonomie) : l'inspection passe par une route HTTP du serveur
+  (territoire web) plutôt que par la variante `ClientMsg` demandée à la sim (P3) : la
+  documentation n'a pas besoin du WebSocket. La variante reste utile à la vue de jeu (OBS-2).
+  Observation (non jugée, à transmettre) : au début du monde, les notes des tâches sont
+  petites devant τ = 0,12 (dormir 0,11, boire 0,025…), et le tirage est presque égal entre
+  elles ; le choix ne devient net que quand un besoin presse.

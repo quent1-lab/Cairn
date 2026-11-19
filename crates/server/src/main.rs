@@ -15,6 +15,7 @@
 //! (`CAIRN_BANCS=<hôte ssh>` : relire l'état des bancs longs de cette machine.)
 
 mod hub;
+mod inspect;
 mod scene;
 mod status;
 mod techs;
@@ -43,6 +44,9 @@ pub struct Shared {
     pub status: Mutex<String>,
     /// L'arbre des techniques et son histoire dans ce monde (`/api/techniques`).
     pub techs: Mutex<String>,
+    /// Les inspections d'humains demandées par les connexions (`/api/humain`),
+    /// servies par le fil de simulation entre deux pas.
+    pub inspect: inspect::Requests,
     /// L'état des bancs longs (`/api/bancs`), relu sur la machine de bancs si
     /// `CAIRN_BANCS` nomme son hôte ssh ; sinon « indisponible ».
     pub benches: status::Benches,
@@ -63,6 +67,7 @@ fn main() {
         client_dir,
         status: Mutex::new("{}".into()),
         techs: Mutex::new("{\"techniques\":[]}".into()),
+        inspect: inspect::Requests::default(),
         benches: status::Benches::new(),
     });
 
@@ -140,6 +145,7 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
                 next_step = now;
             }
         }
+        shared.inspect.serve(&mut sim);
         if now >= next_status {
             let (json, techs) = status.build(&sim);
             *shared.status.lock().expect("état") = json;

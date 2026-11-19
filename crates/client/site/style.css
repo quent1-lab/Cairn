@@ -158,3 +158,15 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
 .tech .noeud text { font-size: 18px; }
 .tech .noeud .age { font-size: 14px; }
 .tech svg { max-height: 640px; }
+
+/* Un humain en direct, dans la fiche de la décision */
+.vivant { background: var(--surface-2); padding: 12px; display: grid; gap: 10px; }
+.vivant-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.vivant h3 { color: var(--lichen); }
+.vivant .besoins li, .vivant .motifs li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 44px; align-items: center; gap: 8px; }
+.vivant .chiffre { font-variant-numeric: tabular-nums; text-align: right; color: var(--texte-doux); }
+.barre { display: block; height: 6px; background: var(--bordure); }
+.barre i { display: block; height: 100%; background: var(--encours); }
+.barre.sante i { background: var(--fini); }
+.vivant .motifs li.premier span:first-child { color: var(--texte); font-weight: 600; }
+.vivant .motifs li span:first-child { color: var(--texte-doux); }

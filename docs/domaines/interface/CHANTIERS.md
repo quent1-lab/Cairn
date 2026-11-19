@@ -14,10 +14,10 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **ACC** `/api/status`, accueil d'un monde, bancs de la Pi (vignette du monde reportée à ISO)
 - ✔ **DOC-1** graphe des modèles et de leurs flux
 - ▶ **DOC-2** ouvrir un modèle : sous-modèles, entrées, sorties (mécanique faite ; décision, corps, invention décrits ; 10 modèles restent)
-- ○ **DOC-3** comment un humain choisit
+- ✔ **DOC-3** comment un humain choisit (intérieur du modèle, humain réel en direct)
 - ✔ **DOC-4** arbre des techniques et contexte des découvertes (contexte limité à ce que la Chronique dit : qui, clan, date ; le lieu et la pression du moment restent à exposer)
 - ○ **OBS-1** vue d'observation épurée, liens profonds, gestes tactiles, mise en page étroite
-- ○ **OBS-2** inspection et Chronique en direct
+- ○ **OBS-2** inspection et Chronique en direct (l'inspection existe en HTTP, `/api/humain`)
 - ○ **JEU** jouable : Foi et gestes divins sur le fil
 - ○ **ISO-0** prototype isométrique local, banc de rendu
 - ○ **ISO-1…4** décor procédural, sprites, paliers de zoom, lumière
