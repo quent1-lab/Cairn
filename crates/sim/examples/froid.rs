@@ -155,6 +155,7 @@ fn main() {
     let mut wakes: BTreeMap<(u8, u64, &'static str, u64), u64> = BTreeMap::new();
     let mut night_tasks: BTreeMap<(u8, String, String), u64> = BTreeMap::new();
     let mut asleep_since: BTreeMap<u64, u64> = BTreeMap::new();
+    let mut onsets: BTreeMap<(u8, u64, i64), u64> = BTreeMap::new();
     // SOM, Skeldon en ombre : l'horloge et la pression de chaque adulte, sous la lumière
     // extérieure de sa position, avec ses propres bascules (vigilance prédite) ; on les
     // confronte à l'activité de la simulation, après 30 jours de calage.
@@ -234,11 +235,18 @@ fn main() {
                     match (sleeping, asleep_since.get(&id.0).copied()) {
                         (true, None) => {
                             asleep_since.insert(id.0, tick);
+                            // SOM-2 : la somnolence à l'endormissement (dixièmes ; adultes à horloge).
+                            if phys.circadian {
+                                let b = (phys.clock.sleepiness() * 10.0).floor() as i64;
+                                *onsets.entry((quarter, hour, b)).or_insert(0) += 1;
+                            }
                         }
                         (false, Some(t0)) => {
                             asleep_since.remove(&id.0);
                             // La fin du sommeil (`sim.rs`, `TaskKind::Sleep`) : fatigue ≤ 0,02, soif > 0,95, froid > 0,95.
-                            let cause = if phys.thirst > 0.95 {
+                            let cause = if phys.circadian && phys.clock.sleepiness() <= 0.0 {
+                                "horloge"
+                            } else if phys.thirst > 0.95 {
                                 "soif"
                             } else if phys.cold > 0.95 {
                                 "froid"
@@ -437,6 +445,11 @@ fn main() {
     writeln!(wf, "trimestre,heure,cause,duree_sommeil,n").unwrap();
     for ((q, h, c, d), n) in &wakes {
         writeln!(wf, "{q},{h},{c},{d},{n}").unwrap();
+    }
+    let mut of = std::fs::File::create(format!("{prefix}.endormissement.csv")).expect("endormissement");
+    writeln!(of, "trimestre,heure,somnolence_dixiemes,n").unwrap();
+    for ((q, h, b), n) in &onsets {
+        writeln!(of, "{q},{h},{b},{n}").unwrap();
     }
     let mut nf = std::fs::File::create(format!("{prefix}.nuit.csv")).expect("nuit");
     writeln!(nf, "trimestre,activite,tache,heures").unwrap();
