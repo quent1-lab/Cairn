@@ -435,3 +435,29 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   valider avant intégration.
 - Demande sur le coût d'un tick : **le serveur d'abord** (cible 50 ms natif, 20 ticks/s),
   le WASM en second.
+
+### Réalisation (2026-11-19, nuit, commits 6f6cf48, 35d42bc)
+- `iso_view.rs` dessine une **scène neutre** (`Scene` : figures avec position avant /
+  après, constructions, humain choisi) et une caméra (`Cam`) ; le mode local la remplit
+  depuis sa simulation, `live.rs` depuis l'instantané. Mini-carte, glisser, pincer,
+  molette et clic en coordonnées isométriques dans les deux modes ; touche R.
+- **Mode serveur** : isométrique par défaut sous 8 km ; `?iso=0` pour la vue de dessus
+  seule ; `?mesures=1` montre la ligne de mesures (cachée aux visiteurs). La fenêtre
+  demandée au serveur couvre la boîte du losange au sol.
+- **Interpolation par tick** (`TickClock`, testée : rouge avec l'ancienne règle) : le
+  trajet d'un tick au suivant dure l'intervalle mesuré entre deux changements de tick.
+- **Constructions** (`buildings.rs`, planche `out/isos_batiments.png`, servie sous
+  `/maquettes/`) : hutte 4 m × 2,2 m, hutte du chef 6 m × 3 m à la bande du clan,
+  grenier sur pilotis 3 m, palissade de 8 m, autel en cairn de 1,3 m ; abandonnées :
+  grisées et trouées. Choix de dessin, non simulés : dimensions, et un écart de
+  quelques tuiles par type (un clan bâtit tout au même endroit). **Planche à valider
+  par l'utilisateur** ; elle est déjà branchée (retouche facile).
+- Vérifié dans le Chromium sans fenêtre (`~/outils`) contre le serveur de test (8090) :
+  sol, décor, figures, mini-carte en mode serveur ; mode local inchangé à l'œil. Cette
+  machine : 11 à 18 images/s en mode serveur (ce ne sont pas les chiffres de la machine
+  de référence).
+- Ce que j'ai pu manquer : de près, un marcheur traverse la vue en une à deux secondes à
+  1 tick/s (4 km par tick) et en une image à 20 : on ne voit bien que ceux qui
+  s'arrêtent (LOUPE) ; « Suivre » repasse en vue de dessus (12 km imposés) ; feux et
+  météo ne sont pas dessinés en isométrique ; un humain qui entre dans la fenêtre
+  apparaît sans trajet ; le clic ne choisit que parmi les figures de la dernière image.
