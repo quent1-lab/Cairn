@@ -1,0 +1,465 @@
+//! SOM-1 — la thermique en ombre (**observation seule** : rien ne la lit).
+//!
+//! Chaque humain porte un corps à couches ([`Layers`]) avancé d'une heure sur ce
+//! qu'il vit : air, activité, marche, posture (couché s'il dort), ciel, soleil, sol,
+//! abri (hutte ou `Sheltering`). Exposition des ombres à couches de FRD
+//! (`docs/domaines/humain/corps/chantiers/FRD.md`, « Ombres à couches ») : air calme,
+//! forêt à ciel ouvert, milieu doux (nébulosité 0,51, 1 sous la pluie ; sol sec).
+//!
+//! La nuit (soleil sous l'horizon), pour chaque adulte, le corps est copié et avancé
+//! selon deux options — **rester couché** (repos couché, métabolisme du sommeil, à
+//! l'abri s'il y est) et **se lever et marcher** (4 km/h, hors abri) — sur une heure,
+//! et, à la troisième heure de nuit, jusqu'au lever du soleil. C'est le coût que le
+//! cerveau pourra lire (SOM, étape 3) ; ici, on le mesure seulement.
+//!
+//! Ombre **secourue** (réglage) : à chaque coucher du soleil, le corps repart de
+//! l'équilibre neutre, pour que les coûts de la nuit ne soient pas lus sur un corps
+//! déjà hypotherme (pré-mortem de SOM-1, point 1).
+
+use std::collections::BTreeMap;
+
+use crate::agent::Activity;
+use crate::energy;
+use crate::layers::Layers;
+use crate::thermal::{
+    Exposure, Frame, Surroundings, body_area_m2, clear_sky_emissivity_swinbank, clear_sky_solar_w_m2, sky_temp_c,
+};
+
+/// Nébulosité du milieu doux (FRD, ombres à couches).
+const CLOUD: f64 = 0.51;
+/// Effusivité du sol sec (J m⁻² K⁻¹ s⁻½).
+const EFFUSIVITY: f64 = 600.0;
+/// Vitesse de marche (m/s).
+const WALK_MS: f64 = 4.0 / 3.6;
+/// Sous cette rectale, l'ombre est morte : on cesse de l'avancer.
+pub const SHADOW_DEATH_C: f64 = 24.0;
+/// Heure de nuit à laquelle on chiffre les options jusqu'à l'aube.
+const DAWN_PROBE_NIGHT_HOUR: u32 = 3;
+/// Borne de l'horizon « jusqu'à l'aube » (h) : au-delà, nuit polaire.
+const DAWN_MAX_H: u64 = 20;
+
+/// Réglage de l'ombre.
+#[derive(Debug, Clone, Copy)]
+pub struct ShadowConfig {
+    /// Plafond du frisson (multiples du métabolisme de repos) : bouts 0,8 et 1,5.
+    pub shiver_cap: f64,
+    /// Le corps repart de l'équilibre neutre à chaque coucher du soleil.
+    pub rescue_at_dusk: bool,
+}
+
+/// Ce que vit un humain pendant l'heure (lu par la physiologie).
+#[derive(Debug, Clone, Copy)]
+pub struct Lived {
+    pub air_c: f64,
+    /// Vent (m/s). La simulation n'a pas de vitesse de vent : 0,1 (air calme, choix).
+    pub wind_ms: f64,
+    pub rain: bool,
+    pub sun_elevation_deg: f64,
+    /// Sous un toit : hutte du clan ou `Sheltering`.
+    pub roofed: bool,
+    pub activity: Activity,
+    pub mass_kg: f64,
+    pub bmr_day: f64,
+    pub adult: bool,
+}
+
+/// L'issue d'une option, sur son horizon.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Outcome {
+    /// Variation du contenu de chaleur du corps (kJ ; négatif : perte).
+    pub heat_kj: f64,
+    /// Rectale minimale (pas de 10 min).
+    pub rectal_min: f64,
+    /// Rectale en fin d'horizon.
+    pub rectal_end: f64,
+    /// Production (kJ).
+    pub production_kj: f64,
+    /// Durée de l'horizon (h).
+    pub hours: u32,
+}
+
+/// Une heure de nuit d'un adulte : l'état de départ et les deux options.
+#[derive(Debug, Clone, Copy)]
+pub struct NightReading {
+    pub agent: u64,
+    pub tick: u64,
+    pub rectal0: f64,
+    pub air_c: f64,
+    /// Couché au départ (il dormait).
+    pub lying: bool,
+    pub roofed: bool,
+    pub lie: Outcome,
+    pub rise: Outcome,
+    /// Les mêmes options jusqu'au lever du soleil (à la troisième heure de nuit).
+    pub dawn: Option<(Outcome, Outcome)>,
+}
+
+/// L'heure d'un corps (pour les compteurs du banc).
+#[derive(Debug, Clone, Copy)]
+pub struct HourRecord {
+    pub agent: u64,
+    pub adult: bool,
+    pub rectal: f64,
+    /// Gain net intégré de l'heure (kJ), par le bilan des flux.
+    pub net_kj: f64,
+    /// Variation du contenu de chaleur (kJ), par les températures.
+    pub heat_kj: f64,
+}
+
+#[derive(Debug, Clone)]
+struct Body {
+    layers: Layers,
+    dead: bool,
+    created_tick: u64,
+    last_tick: u64,
+    prev_elevation: f64,
+    night_hours: u32,
+}
+
+/// L'ombre thermique de toute la population.
+#[derive(Debug, Clone)]
+pub struct HeatShadow {
+    pub config: ShadowConfig,
+    bodies: BTreeMap<u64, Body>,
+    neutral: BTreeMap<(u64, u64), Layers>,
+    /// Lectures de nuit de la dernière heure (le banc les vide).
+    pub readings: Vec<NightReading>,
+    /// Heures des corps de la dernière heure (le banc les vide).
+    pub hours: Vec<HourRecord>,
+}
+
+fn frame(lived: &Lived) -> (Frame, f64) {
+    let area = body_area_m2(lived.mass_kg);
+    (Frame { mass_kg: lived.mass_kg, area_m2: area }, lived.bmr_day * 1.163 / 24.0)
+}
+
+/// L'exposition d'une heure, telle que l'écrivent les ombres à couches de FRD.
+pub fn exposure(lived: &Lived, activity: Activity, roofed: bool) -> Exposure {
+    let (frame, _) = frame(lived);
+    let sleeping = activity == Activity::Sleeping;
+    let air = lived.air_c;
+    let cloud = if lived.rain { 1.0 } else { CLOUD };
+    let mut around = Surroundings {
+        sky_view: if sleeping { 0.6 } else { 0.5 },
+        sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), cloud),
+        contact: if sleeping { 0.175 } else { 0.0 },
+        ground_effusivity: EFFUSIVITY,
+        solar_w_m2: clear_sky_solar_w_m2(lived.sun_elevation_deg, 0.7, 0.2) * (1.0 - cloud),
+        ..Surroundings::air(air)
+    };
+    if roofed {
+        around = around.sheltered(air);
+        around.solar_w_m2 = 0.0;
+    }
+    // kcal/h → W : × 1,163.
+    let activity_w_m2 = f64::from(energy::activity_factor(activity)) * lived.bmr_day / 24.0 * 1.163 / frame.area_m2;
+    let walk_ms = if activity == Activity::Walking { WALK_MS } else { 0.0 };
+    Exposure { air_c: air, wind_ms: lived.wind_ms, walk_ms, activity_w_m2, extra_insulation: 0.0, radiant_w_m2: 0.0, around, shiver_scale: 1.0 }
+}
+
+/// Avance une copie du corps (public pour les essais en fonction pure) sur des heures successives (air de chaque heure donné),
+/// par pas de 10 min.
+pub fn project(start: &Layers, lived: &Lived, activity: Activity, roofed: bool, airs: &[(f64, f64)], cap: f64) -> Outcome {
+    let (frame, basal_w) = frame(lived);
+    let mut b = start.clone();
+    let h0 = b.heat_content_j(frame);
+    let mut out = Outcome { rectal_min: b.rectal(), ..Outcome::default() };
+    for &(air_c, elevation) in airs {
+        let l = Lived { air_c, sun_elevation_deg: elevation, ..*lived };
+        let e = exposure(&l, activity, roofed);
+        for _ in 0..6 {
+            let hb = b.minutes(&e, frame, basal_w, cap, 10);
+            out.production_kj += hb.production_w * 600.0 / 1000.0;
+            out.rectal_min = out.rectal_min.min(b.rectal());
+        }
+        out.hours += 1;
+    }
+    out.rectal_end = b.rectal();
+    out.heat_kj = (b.heat_content_j(frame) - h0) / 1000.0;
+    out
+}
+
+impl HeatShadow {
+    pub fn new(config: ShadowConfig) -> Self {
+        Self { config, bodies: BTreeMap::new(), neutral: BTreeMap::new(), readings: Vec::new(), hours: Vec::new() }
+    }
+
+    /// Le corps à l'équilibre neutre de cette masse et de ce métabolisme (mis en cache).
+    fn neutral_of(&mut self, frame: Frame, basal_w: f64) -> Layers {
+        self.neutral
+            .entry((frame.mass_kg.to_bits(), basal_w.to_bits()))
+            .or_insert_with(|| Layers::neutral(frame, basal_w))
+            .clone()
+    }
+
+    /// Le corps d'un humain, s'il en a un.
+    pub fn body(&self, agent: u64) -> Option<&Layers> {
+        self.bodies.get(&agent).map(|b| &b.layers)
+    }
+
+    /// Une heure vécue par un humain. `future` donne, pour `k` heures plus tard, l'air
+    /// au même endroit et l'élévation du soleil (pour l'horizon « jusqu'à l'aube »).
+    pub fn hour(&mut self, agent: u64, tick: u64, lived: Lived, future: impl Fn(u64) -> (f64, f64)) {
+        let (frame, basal_w) = frame(&lived);
+        let cap = self.config.shiver_cap;
+        if !self.bodies.contains_key(&agent) {
+            let layers = self.neutral_of(frame, basal_w);
+            self.bodies.insert(
+                agent,
+                Body { layers, dead: false, created_tick: tick, last_tick: tick, prev_elevation: lived.sun_elevation_deg, night_hours: 0 },
+            );
+        }
+        let night = lived.sun_elevation_deg < 0.0;
+        let dusk = {
+            let b = &self.bodies[&agent];
+            b.prev_elevation >= 0.0 && night
+        };
+        if dusk && self.config.rescue_at_dusk {
+            let layers = self.neutral_of(frame, basal_w);
+            let b = self.bodies.get_mut(&agent).expect("créé plus haut");
+            b.layers.t = layers.t;
+            b.layers.set_core = layers.set_core;
+            b.layers.set_skin = layers.set_skin;
+            b.dead = false;
+        }
+        let b = self.bodies.get_mut(&agent).expect("créé plus haut");
+        b.last_tick = tick;
+        b.prev_elevation = lived.sun_elevation_deg;
+        b.night_hours = if night { b.night_hours + 1 } else { 0 };
+        if b.dead {
+            return;
+        }
+        // Lecture de nuit, sur l'état du début de l'heure.
+        if night && lived.adult && tick >= b.created_tick + 24 {
+            let lying = lived.activity == Activity::Sleeping;
+            let one = [(lived.air_c, lived.sun_elevation_deg)];
+            let lie = project(&b.layers, &lived, Activity::Sleeping, lived.roofed, &one, cap);
+            let rise = project(&b.layers, &lived, Activity::Walking, false, &one, cap);
+            let dawn = (b.night_hours == DAWN_PROBE_NIGHT_HOUR).then(|| {
+                let mut airs = vec![(lived.air_c, lived.sun_elevation_deg)];
+                for k in 1..DAWN_MAX_H {
+                    let (air, elev) = future(k);
+                    if elev >= 0.0 {
+                        break;
+                    }
+                    airs.push((air, elev));
+                }
+                (
+                    project(&b.layers, &lived, Activity::Sleeping, lived.roofed, &airs, cap),
+                    project(&b.layers, &lived, Activity::Walking, false, &airs, cap),
+                )
+            });
+            self.readings.push(NightReading {
+                agent,
+                tick,
+                rectal0: b.layers.rectal(),
+                air_c: lived.air_c,
+                lying,
+                roofed: lived.roofed,
+                lie,
+                rise,
+                dawn,
+            });
+        }
+        // L'heure vécue.
+        let e = exposure(&lived, lived.activity, lived.roofed);
+        let h0 = b.layers.heat_content_j(frame);
+        let hb = b.layers.hour(&e, frame, basal_w, cap);
+        let rectal = b.layers.rectal();
+        b.dead = rectal < SHADOW_DEATH_C;
+        self.hours.push(HourRecord {
+            agent,
+            adult: lived.adult,
+            rectal,
+            net_kj: hb.net_w * 3.6,
+            heat_kj: (b.layers.heat_content_j(frame) - h0) / 1000.0,
+        });
+    }
+
+    /// Fin de l'heure : oublie les humains qui n'ont pas vécu cette heure (morts).
+    pub fn end_hour(&mut self, tick: u64) {
+        self.bodies.retain(|_, b| b.last_tick == tick);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{AgentId, Physiology, Position, scenario};
+    use cairn_core::TICKS_PER_DAY;
+
+    #[allow(clippy::type_complexity)]
+    fn state(sim: &crate::sim::Sim) -> (Vec<(u64, u64, u64, u32, u32, u32)>, Vec<(u64, u64)>, Vec<(u64, u64)>) {
+        let mut agents: Vec<_> = sim
+            .agents
+            .query::<(&AgentId, &Position, &Physiology)>()
+            .iter()
+            .map(|(_, (id, p, ph))| (id.0, p.x.to_bits(), p.y.to_bits(), ph.hunger.to_bits(), ph.health.to_bits(), ph.cold.to_bits()))
+            .collect();
+        agents.sort();
+        let deaths = sim.deaths.iter().map(|d| (d.tick, d.agent.0)).collect();
+        let births = sim.births.iter().map(|b| (b.tick, b.child.0)).collect();
+        (agents, deaths, births)
+    }
+
+    /// P0 (SOM-1) : l'ombre n'est qu'une observation. Même scène, avec et sans ombre :
+    /// mêmes humains au bit près, mêmes morts, mêmes naissances ; et l'ombre suit la
+    /// population (elle oublie les morts, elle prend les nouveau-nés).
+    /// `cargo test --release -p cairn-sim --lib heat_shadow::tests::l_ombre_ne_touche_a_rien -- --ignored`
+    #[test]
+    #[ignore = "30 jours de la scène froide (~1 min en release)"]
+    fn l_ombre_ne_touche_a_rien() {
+        let days = 30;
+        let run = |shadow: bool| {
+            let (mut sim, _, _) = scenario::reference(42, true, 135);
+            if shadow {
+                sim.heat_shadow = Some(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true }));
+            }
+            let mut readings = 0usize;
+            for _ in 0..days * TICKS_PER_DAY {
+                sim.step();
+                if let Some(s) = sim.heat_shadow.as_mut() {
+                    readings += s.readings.len();
+                    s.readings.clear();
+                    s.hours.clear();
+                }
+            }
+            (state(&sim), readings, sim)
+        };
+        let (a, _, _) = run(false);
+        let (b, readings, sim) = run(true);
+        assert_eq!(a, b, "l'ombre a changé la simulation");
+        println!("morts {} · naissances {} · lectures {readings}", a.1.len(), a.2.len());
+        assert!(readings > 0, "aucune lecture de nuit");
+        let shadow = sim.heat_shadow.as_ref().expect("ombre");
+        for (id, ..) in &b.0 {
+            assert!(shadow.body(*id).is_some(), "humain {id} sans corps d'ombre");
+        }
+        assert_eq!(shadow.bodies.len(), b.0.len(), "l'ombre garde des morts");
+    }
+
+    fn adult(air_c: f64, wind_ms: f64) -> Lived {
+        Lived {
+            air_c,
+            wind_ms,
+            rain: false,
+            sun_elevation_deg: -30.0,
+            roofed: false,
+            activity: Activity::Sleeping,
+            mass_kg: 70.0,
+            bmr_day: 1700.0,
+            adult: true,
+        }
+    }
+
+    /// P2 (SOM-1), en fonction pure : rester couché contre se lever et marcher, une heure,
+    /// depuis un corps couché à découvert depuis 4 h (départ chaud) ou refroidi jusqu'à
+    /// 35 °C de rectale (départ froid), selon l'air et le vent, plafond 1,5.
+    /// `cargo test --release -p cairn-sim --lib heat_shadow::tests::rester_couche_ou_se_lever -- --ignored --nocapture`
+    #[test]
+    #[ignore = "mesure (affiche le tableau de P2)"]
+    fn rester_couche_ou_se_lever() {
+        let cap = 1.5;
+        for wind in [0.1, 2.0, 5.0] {
+            for air in [15.0, 5.0, 0.0, -5.0, -15.0] {
+                let lived = adult(air, wind);
+                let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+                let basal = 1700.0 * 1.163 / 24.0;
+                let neutral = Layers::neutral(frame, basal);
+                // Départ chaud : 4 h couché à découvert dans cet air.
+                let mut warm = neutral.clone();
+                for _ in 0..4 {
+                    warm.hour(&exposure(&lived, Activity::Sleeping, false), frame, basal, cap);
+                }
+                // Départ froid : couché à −10 °C jusqu'à 35 °C de rectale.
+                let mut cold = neutral.clone();
+                let cool = adult(-10.0, 0.1);
+                let mut guard = 0;
+                while cold.rectal() > 35.0 && guard < 24 * 6 {
+                    cold.minutes(&exposure(&cool, Activity::Sleeping, false), frame, basal, cap, 10);
+                    guard += 1;
+                }
+                for (label, start) in [("chaud", &warm), ("froid", &cold)] {
+                    let one = [(air, -30.0)];
+                    let lie = project(start, &lived, Activity::Sleeping, false, &one, cap);
+                    let rise = project(start, &lived, Activity::Walking, false, &one, cap);
+                    println!(
+                        "vent {wind:>3} · air {air:>5} · {label} (rectale {:.2}) · couché {:>6.0} kJ, min {:.2}, fin {:.2} · marche {:>6.0} kJ, min {:.2}, fin {:.2} · écart {:>5.0} kJ · surcoût de production {:>4.0} kJ",
+                        start.rectal(),
+                        lie.heat_kj, lie.rectal_min, lie.rectal_end,
+                        rise.heat_kj, rise.rectal_min, rise.rectal_end,
+                        lie.heat_kj - rise.heat_kj,
+                        rise.production_kj - lie.production_kj
+                    );
+                }
+            }
+        }
+    }
+
+    /// Diagnostic : marcher nu une heure depuis un corps neutre, selon l'air (air calme).
+    /// Référence : à effort modéré, la rectale ne dépend pas de l'air entre ~5 et 30 °C
+    /// (Nielsen 1938, « zone prescriptive »).
+    #[test]
+    #[ignore = "diagnostic"]
+    fn marcher_nu_depuis_la_neutralite() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        for air in [30.0, 25.0, 20.0, 15.0, 10.0, 5.0] {
+            let lived = Lived { activity: Activity::Walking, ..adult(air, 0.1) };
+            let mut b = Layers::neutral(frame, basal);
+            let e = exposure(&lived, Activity::Walking, false);
+            let mut line = String::new();
+            for m in 0..6 {
+                b.minutes(&e, frame, basal, 1.5, 10);
+                line += &format!(" {}′ {:.2}", (m + 1) * 10, b.rectal());
+            }
+            let cores: Vec<String> = (0..crate::layers::SEG).map(|i| format!("{:.1}", b.core(i))).collect();
+            let skins: Vec<String> = (0..crate::layers::SEG).map(|i| format!("{:.1}", b.skin(i))).collect();
+            println!("air {air} : rectale{line}\n  noyaux {}\n  peaux  {}", cores.join(" "), skins.join(" "));
+        }
+    }
+
+    /// Contre-lecture de P2 : départ commun (neutralité + 1 h couché à l'air de l'essai),
+    /// trois options (couché, assis sur place, marche), horizons 1-8 h, trois corps ;
+    /// rectale (bassin), noyau de la tête, sang central : minimum et fin d'horizon.
+    /// `cargo test --release -p cairn-sim --lib heat_shadow::tests::couche_assis_marche -- --ignored --nocapture`
+    #[test]
+    #[ignore = "mesure"]
+    fn couche_assis_marche() {
+        let cap = 1.5;
+        for mass in [50.0, 70.0, 85.0] {
+            let bmr_day = 1700.0 * (mass / 70.0f64).powf(0.75);
+            for air in [15.0, 5.0, 0.0, -5.0, -15.0] {
+                let lived = Lived { mass_kg: mass, bmr_day, ..adult(air, 0.1) };
+                let frame = Frame { mass_kg: mass, area_m2: body_area_m2(mass) };
+                let basal = bmr_day * 1.163 / 24.0;
+                let mut start = Layers::neutral(frame, basal);
+                start.hour(&exposure(&lived, Activity::Sleeping, false), frame, basal, cap);
+                for (label, act) in [("couché", Activity::Sleeping), ("assis", Activity::Idle), ("marche", Activity::Walking)] {
+                    let e = exposure(&lived, act, false);
+                    let mut b = start.clone();
+                    let (mut r_min, mut h_min, mut c_min) = (b.rectal(), b.core(0), b.central_blood());
+                    let mut line = String::new();
+                    for step in 1..=48 {
+                        b.minutes(&e, frame, basal, cap, 10);
+                        r_min = r_min.min(b.rectal());
+                        h_min = h_min.min(b.core(0));
+                        c_min = c_min.min(b.central_blood());
+                        if [6, 12, 24, 48].contains(&step) {
+                            line += &format!(
+                                " | {}h bassin {:.2}/{:.2} tête {:.2}/{:.2} sang {:.2}",
+                                step / 6, r_min, b.rectal(), h_min, b.core(0), c_min
+                            );
+                        }
+                    }
+                    println!(
+                        "{mass} kg · air {air:>4} · départ bassin {:.2} tête {:.2} · {label:<6}{line}",
+                        start.rectal(),
+                        start.core(0)
+                    );
+                }
+            }
+        }
+    }
+}
+

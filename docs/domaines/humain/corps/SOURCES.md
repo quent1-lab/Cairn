@@ -437,3 +437,16 @@ de pente, 1 h, air quasi immobile. Production ~220 Cal/m²/h (≈ 256 W/m², ~4,
   cueilleurs : non trouvé.
 - **Hannay et al. 2019** (préimpression arXiv 1910.04844) : ni mélatonine ni sommeil ; pas d'allongement de la nuit
   biologique modélisé.
+
+## Chute de la température centrale à l'exercice dans l'air froid (sourceur, 2026-11-19, pour SOM-1)
+**Non trouvé** : aucune étude donnant la chute rectale ou œsophagienne quand un sujet refroidi au repos dans l'air (−10 à
++10 °C) se met à marcher dans ce même air ; ni la température musculaire de la cuisse après une telle exposition. Tout est
+de seconde main (articles bloqués) :
+- Giesbrecht & Bristow 1998 (Aviat Space Environ Med 69:1), immersion à 8 °C jusqu'à 35,3 °C œsophagiens, 6 sujets :
+  second afterdrop à l'exercice commencé après l'afterdrop du frisson **0,38 ± 0,3 °C** (eau, pas air).
+- Exposition à l'air froid sans exercice (auteur non identifié) : rectale au-dessus de l'initiale la 1re heure, puis −0,4 à
+  −0,5 °C aux 3e-4e heures. Extrait non identifié : variations rectales « négligeables » les 5 premières minutes d'exercice
+  au froid.
+- Castellani 1999 (J Appl Physiol 87:247), Rissanen & Rintamäki 1998 (Eur J Appl Physiol 78:560, 8 h à −10 °C, marche),
+  Oksa et al. 1997 (Eur J Appl Physiol 75:484, 60 min assis à 10 °C en short puis marche) : valeurs non extraites, à ouvrir.
+- Nielsen 1938 : élévation centrale à l'exercice indépendante de l'air, proportionnelle au métabolisme (3 sujets).

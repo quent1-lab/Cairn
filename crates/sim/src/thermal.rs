@@ -204,6 +204,12 @@ pub struct HourBalance {
     pub dry_loss_w_m2: f64,
     /// Perte moyenne par le contact au sol (W/m² de peau).
     pub contact_loss_w_m2: f64,
+    /// Production moyenne (métabolisme, travail, frisson et thermogenèse sans frisson), W.
+    /// Modèle à couches seulement (0 pour le Gagge).
+    pub production_w: f64,
+    /// Gain net moyen du corps (W) : production moins toutes les pertes vers le milieu
+    /// (peau, sol, évaporation, respiration). Modèle à couches seulement.
+    pub net_w: f64,
 }
 
 /// Pression de vapeur saturante (kPa) — forme de Gagge.

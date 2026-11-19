@@ -205,6 +205,30 @@ const fn parent(i: usize) -> Option<usize> {
     }
 }
 
+/// Capacités des nœuds (J/K) : tissus × masse relative, sang et vaisseaux × débit de base.
+fn capacities(body: Frame) -> [f64; NODES] {
+    let wr = body.mass_kg / STD_MASS;
+    let bfb_rate = 2.59 * 60.0 * body.area_m2 / 290.0;
+    let mut cap = [0.0; NODES];
+    cap[CB] = CAP_CENTRAL_BLOOD * bfb_rate * 3600.0;
+    for i in 0..SEG {
+        let x = IX[i];
+        cap[x.art] = CAP_ARTERY[i] * bfb_rate * 3600.0;
+        cap[x.vein] = CAP_VEIN[i] * bfb_rate * 3600.0;
+        if let Some(n) = x.sfv {
+            cap[n] = CAP_SFVEIN[i] * bfb_rate * 3600.0;
+        }
+        cap[x.core] = CAP_CORE[i] * wr * 3600.0;
+        cap[x.skin] = CAP_SKIN[i] * wr * 3600.0;
+        if let (Some(m), Some(f)) = (x.muscle, x.fat) {
+            let k = if i == HEAD { 0 } else { 1 };
+            cap[m] = CAP_MUSCLE[k] * wr * 3600.0;
+            cap[f] = CAP_FAT[k] * wr * 3600.0;
+        }
+    }
+    cap
+}
+
 /// L'état thermique d'un corps à couches : températures des nœuds et consignes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layers {
@@ -244,6 +268,10 @@ impl Layers {
         s
     }
 
+    /// Le sang central.
+    pub fn central_blood(&self) -> f64 {
+        self.t[CB]
+    }
     pub fn core(&self, i: usize) -> f64 {
         self.t[IX[i].core]
     }
@@ -254,6 +282,12 @@ impl Layers {
     pub fn rectal(&self) -> f64 {
         self.core(PELVIS)
     }
+    /// Contenu de chaleur du corps (J), compté depuis 0 °C : Σ capacité × température.
+    pub fn heat_content_j(&self, body: Frame) -> f64 {
+        let cap = capacities(body);
+        (0..NODES).map(|n| cap[n] * self.t[n]).sum()
+    }
+
     /// Peau moyenne, pondérée par les surfaces.
     pub fn mean_skin(&self) -> f64 {
         (0..SEG).map(|i| self.skin(i) * AREA[i]).sum::<f64>() / AREA.iter().sum::<f64>()
@@ -277,24 +311,7 @@ impl Layers {
         let area: [f64; SEG] = std::array::from_fn(|i| AREA[i] * bsar);
         let k_scale: [f64; SEG] = std::array::from_fn(|i| if i <= 1 { wr / bsar } else { bsar * bsar / wr });
         let bfb_rate = 2.59 * 60.0 * body.area_m2 / 290.0;
-        // Capacités (J/K) : tissus × wr, sang et vaisseaux × bfb_rate.
-        let mut cap = [0.0; NODES];
-        cap[CB] = CAP_CENTRAL_BLOOD * bfb_rate * 3600.0;
-        for i in 0..SEG {
-            let x = IX[i];
-            cap[x.art] = CAP_ARTERY[i] * bfb_rate * 3600.0;
-            cap[x.vein] = CAP_VEIN[i] * bfb_rate * 3600.0;
-            if let Some(n) = x.sfv {
-                cap[n] = CAP_SFVEIN[i] * bfb_rate * 3600.0;
-            }
-            cap[x.core] = CAP_CORE[i] * wr * 3600.0;
-            cap[x.skin] = CAP_SKIN[i] * wr * 3600.0;
-            if let (Some(m), Some(f)) = (x.muscle, x.fat) {
-                let k = if i == HEAD { 0 } else { 1 };
-                cap[m] = CAP_MUSCLE[k] * wr * 3600.0;
-                cap[f] = CAP_FAT[k] * wr * 3600.0;
-            }
-        }
+        let cap = capacities(body);
         // Conductions fixes (W/K).
         let mut cond: Vec<(usize, usize, f64)> = Vec::with_capacity(80);
         for i in 0..SEG {
@@ -398,6 +415,7 @@ impl Layers {
                     }
                 }
             }
+            let produced: f64 = q.iter().sum();
             // Respiration : au noyau du thorax.
             let total_w = e.activity_w_m2 * body.area_m2 + q_shiv.iter().sum::<f64>();
             let m_w_m2 = total_w / body.area_m2;
@@ -530,6 +548,11 @@ impl Layers {
             out.shiver_w_m2 += q_shiv.iter().sum::<f64>() / body.area_m2 / n;
             out.dry_loss_w_m2 += dry / body.area_m2 / n;
             out.contact_loss_w_m2 += soil / body.area_m2 / n;
+            // Sources nettes du pas (métabolisme, soleil, moins évaporation et respiration), moins la
+            // perte sèche et le sol à la température de fin de pas (schéma implicite).
+            let sources: f64 = q.iter().sum();
+            out.production_w += produced / n;
+            out.net_w += (sources - dry - soil) / n;
         }
         out
     }
@@ -787,4 +810,34 @@ mod tests {
             }
         }
     }
+
+    /// Second compteur (SOM-1, pré-mortem point 3) : le gain net intégré par les flux
+    /// (production moins pertes vers le milieu) égale la variation du contenu de chaleur
+    /// lue sur les températures, à 2 % près (ou 5 kJ), dans des milieux très différents.
+    #[test]
+    fn le_bilan_des_flux_ferme_sur_le_contenu_de_chaleur() {
+        let mut cases: Vec<(&str, Exposure)> = vec![("repos 29 °C", rest(29.0)), ("repos 0 °C", rest(0.0))];
+        let mut lying = rest(-5.0);
+        lying.around = Surroundings { sky_view: 0.6, contact: 0.175, ground_effusivity: 600.0, sky_c: -25.0, ..Surroundings::air(-5.0) };
+        cases.push(("couché −5 °C", lying));
+        let mut walk = rest(-10.0);
+        walk.walk_ms = 1.1;
+        walk.activity_w_m2 = 3.0 * BMR_W_M2;
+        cases.push(("marche −10 °C", walk));
+        let mut sun = rest(20.0);
+        sun.around.solar_w_m2 = 300.0;
+        cases.push(("soleil 20 °C", sun));
+        for (label, e) in cases {
+            let mut b = Layers::neutral(BODY, BASAL_W);
+            for h in 0..3 {
+                let h0 = b.heat_content_j(BODY);
+                let hb = b.hour(&e, BODY, BASAL_W, 1.5);
+                let stored = (b.heat_content_j(BODY) - h0) / 1000.0;
+                let net = hb.net_w * 3.6;
+                let tol = (0.02 * stored.abs()).max(5.0);
+                assert!((net - stored).abs() <= tol, "{label}, heure {h} : flux {net:.1} kJ, stock {stored:.1} kJ");
+            }
+        }
+    }
 }
+

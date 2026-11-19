@@ -209,3 +209,156 @@ modélisé**, faute de modèle publié : à écrire comme limite. Ordre :
    deux épisodes, ~75 % de sommeil) sans régler une constante.
 4. Mesure avant fusion : emploi du temps (`froid` avec `FROID_SANS_OMBRE`, Skeldon en ombre), `acceptation` 1 an 4 seeds ×
    2 scènes, faim de SOM-0 expliquée (heures de fourrage de jour).
+
+## SOM-1 — la thermique en ombre dans la simulation : conception et prédictions (2026-11-19, écrites avant le code)
+Étape 1 de la voie retenue. **Observation seule** : rien ne lit l'ombre ; la simulation doit rester identique au bit près.
+- **L'ombre** : un réglage de `Sim` (désactivé par défaut, activé par les bancs) donne à chaque humain un corps à couches
+  (`Layers`, créé à l'équilibre neutre de son corps), avancé d'une heure dans la physiologie (`sim.rs`, à côté de `drift`)
+  sur ce qu'il vit : air, activité, marche, posture (couché s'il dort), ciel, sol, soleil, abri (hutte ou `Sheltering`).
+  Exposition **identique à celle des ombres à couches** (`out/frdl/`, froid.rs à `9c6ffdb`) : air calme, forêt à ciel
+  ouvert, milieu **doux** (nébulosité 0,51, 1 sous la pluie ; sol sec), frisson gardé en dormant, plafond du frisson
+  aux deux bouts **{0,8 ; 1,5}** (réglage du banc).
+- **Le coût lisible** : chaque heure de nuit (soleil sous l'horizon), pour chaque humain, le corps est copié et avancé
+  d'une heure selon deux options : **rester couché** (repos couché, métabolisme du sommeil ×1,0, sol déjà chauffé s'il
+  est couché, à l'abri s'il y est) et **se lever et marcher** (4 km/h, debout, hors abri). Pour chacune : variation du
+  contenu de chaleur du corps (kJ, Σ capacité × ΔT), rectale minimale de l'heure (pas de 10 min, pour voir la chute à la
+  marche), production (kJ). Rien n'est encore lu par le cerveau ; c'est la grandeur qu'il lira à l'étape 3.
+- **Choix non sourcés** (repris de FRD) : air calme, milieu doux, forêt à ciel ouvert, l'éveillé couché brûle comme le
+  dormeur, horizon d'une heure, la marche comme option « se lever » (bout haut : manger, boire, cueillir sont entre deux).
+  La sensation n'est pas calculée : JOS-3 n'en donne pas, et sa source (ASHRAE, selon la peau) manque.
+
+**Prédictions** (régime : `main` + ombre, ANO × 0, j135, 1 an, 4 seeds × 2 scènes, Pi ; adultes ; nuits d'hiver = soleil
+sous l'horizon, trimestres 0 et 3 ; nuits d'été = trimestres 1 et 2)
+- **P0 — observation seule** (test, deux compteurs) : 30 jours d'une scène avec et sans ombre : même empreinte
+  (`fingerprint`), mêmes morts, mêmes naissances. Réfuté : l'ombre touche à l'état simulé ; on corrige avant tout.
+- **P1 — concordance avec le témoin** : au plafond 1,5, l'ombre de la simulation redonne `out/frdl/` « 1,5 doux » : 100 %
+  passés sous 32 °C, air médian au passage +3,6 / +4,2 / +4,8 / +3,4 (froid 42 / 7 / 1337 / 2024), +5,7 / +4,9 / +5,6 /
+  +5,8 (tempéré), à 0,1 °C près (même simulation, `main` n'a changé que des fonctions pures depuis `9c6ffdb`). Et, dans la
+  même run, la rectale de chaque humain est égale à celle d'un corps tenu à part par le banc (calcul indépendant).
+- **P2 — en fonction pure d'abord** (`layers::tests`, corps de 70 kg, plafond 1,5, couché depuis 4 h) : se lever et marcher
+  fait **perdre plus de chaleur** que rester couché : estimation à la main, couché à 0 °C ~ −75 W net (convection
+  ~3 W/m²K, sol, ciel ; production BMR + frisson), marche ~ −200 W (convection ~9 W/m²K ; 3 BMR) : écart de **200 à
+  700 kJ/h** à 0 °C, qui **croît quand l'air baisse** (+5 → −15 °C) et **tombe sous 100 kJ/h à +15 °C** ; rectale :
+  se lever la fait descendre de 0,2 à 1 °C de plus que rester couché quand elle part de 34-35 °C (chute à la marche,
+  Giesbrecht), de moins de 0,2 °C quand elle part de 37 °C.
+- **P3 — dans le monde** (ombre, deux plafonds) : écart de chaleur (se lever − rester couché) médian sur les heures-adultes
+  de nuit : hiver **200 à 700 kJ/h** (froid au-dessus de tempéré), été **moins de 150 kJ/h** ; plus grand au plafond 0,8
+  qu'à 1,5 (couché, le frisson plafonné compense moins). À côté, le surcoût alimentaire de la marche (2 × BMR sur 1 h,
+  ~250-300 kJ pour 70 kg) : même ordre de grandeur, dans toutes les saisons.
+- **Seuil de décision** (écrit avant) : si l'écart de chaleur dépasse 100 kJ/h sur au moins 75 % des heures-adultes de nuit
+  d'hiver, dans les deux scènes et aux deux plafonds, **et** si l'écart d'été est au plus la moitié de celui d'hiver, le
+  froid donne à rester couché une valeur qui dépend de la nuit : on passe à l'étape 2 (le corps du sommeil). Sinon (écart
+  faible, ou pareil été comme hiver), le froid seul ne fait pas les nuits longues d'un humain nu : question de vision à
+  l'utilisateur (autres coûts : rien à voir, risque ; ou les techniques d'abord).
+- **Ce qui réfuterait l'estimation de P2** : la marche perd moins que le repos couché (la production de la marche couvre la
+  convection) ; alors le coût de se lever dans le froid n'est pas thermique dans ce modèle, et P3 suit le même sort.
+
+## Débat (2026-11-19, pré-mortem de SOM-1) — réponses
+1. *Les ombres passent toutes sous 32 °C en une soirée : les coûts d'hiver seraient lus sur des corps hypothermes, et
+   l'écart été/hiver confondrait l'air et l'état de départ.* **Retenu** : l'ombre est **secourue** (choix, écrit avant) :
+   à chaque coucher du soleil, son corps repart de l'équilibre neutre ; chaque heure est classée par rectale de départ
+   (≥ 36,5 ; 35-36,5 ; < 35) et le seuil ne se juge que sur la première classe. L'ombre non secourue reste pour P1.
+2. *L'air calme est le bout favorable : dès ~1,1 m/s de vent, couché et marcheur ont la même convection.* **Retenu** :
+   P2 en fonction pure à 0,1, 2 et 5 m/s. La simulation n'a pas de vitesse de vent : l'ombre reste en air calme, et la
+   conclusion porte cette limite.
+3. *P1 ne tient pas à 0,1 °C : froid.rs lit l'activité après le pas, la physiologie pendant ; froid.rs de HEAD met tout
+   dormeur à l'abri ; un corps « à part » qui appelle `Layers::hour` n'est pas un compteur indépendant.* **Retenu** : P1
+   contre le binaire de `9c6ffdb` ; la phase de lecture est écrite (la physiologie lit l'activité de l'heure en cours) ; si
+   P1 diffère, on le chiffre et on l'explique par la phase. Second compteur : la fermeture du bilan (Σ production −
+   pertes contre Σ C·ΔT) sur toute la run.
+4. *Un composant hecs changerait l'archétype, l'ordre des requêtes, le RNG.* **Retenu** : `BTreeMap` dans `Sim` ; le test
+   P0 couvre une naissance et une mort.
+5. *Des kJ de corps ne sont pas ce que le cerveau doit lire (coque contre noyau), ni des kJ de nourriture.* **Retenu** :
+   trois grandeurs séparées, jamais sommées : ΔkJ, rectale minimale, rectale en fin d'heure. Le choix de la grandeur lue
+   se fera à l'étape 3, sur ces mesures.
+6. *L'horizon réel va jusqu'à l'aube ; la moitié des heures partent d'un humain debout.* **Retenu en partie** : classement
+   par posture de départ ; l'horizon « jusqu'au lever du soleil » une fois par nuit seulement (à la troisième heure de
+   nuit, instrument), à cause du coût.
+7. *Le seuil de 100 kJ/h est franchissable sans le froid (surcoût alimentaire de la marche).* **Retenu** : le seuil compare
+   l'écart thermique au surcoût alimentaire de la même heure, par saison.
+8. *Enfants (JOS-3 à la seule masse), nourrissons portés, transitoire des nouveau-nés, coût.* **Retenu** : seuls les
+   adultes sont lus ; les nouveau-nés exclus 24 h ; le coût est mesuré, et désactivé l'ombre ne coûte rien (test).
+
+**Seuil de décision révisé** (remplace celui de SOM-1) : sur les heures-adultes de nuit à rectale de départ ≥ 36,5 °C
+(ombre secourue), si l'écart de chaleur (se lever − rester couché) dépasse le surcoût alimentaire de la marche sur au moins
+75 % des heures d'hiver, dans les deux scènes et aux deux plafonds, **et** reste sous la moitié de ce surcoût sur au moins
+75 % des heures d'été, le froid change le classement des options selon la saison : étape 2. Sinon : question de vision.
+**P2 au vent** (prédiction avant le test) : à 2 m/s, l'écart à 0 °C tombe sous la moitié de celui de l'air calme ; à 5 m/s,
+sous 150 kJ/h (le couché perd alors autant par convection que le marcheur).
+
+## SOM-1 — P2 mesuré (fonction pure, `heat_shadow::tests::rester_couche_ou_se_lever`, 2026-11-19 ; non commité)
+Corps de 70 kg, BMR 1 700 kcal/j, plafond 1,5, une heure. Départ « chaud » : 4 h couché à découvert dans l'air de l'essai ;
+départ « froid » : couché à −10 °C jusqu'à 35 °C de rectale. Écart = chaleur perdue en marchant − chaleur perdue couché
+(positif : se lever coûte). Surcoût alimentaire de la marche : 593 kJ/h (2 × BMR).
+
+| air calme | +15 | +5 | 0 | −5 | −15 |
+|---|---|---|---|---|---|
+| écart, départ chaud (kJ) | −324 | +38 | +143 | +468 | +659 |
+| écart, départ froid (kJ) | −168 | +10 | +380 | +493 | +694 |
+| rectale fin d'heure, chaud : couché / marche | 37,25 / 36,09 | 37,15 / 33,85 | 36,36 / 32,42 | 34,72 / 29,53 | 31,15 / 24,80 |
+
+- **P2 (chaleur) tenue en forme, pas en ampleur** : l'écart croît quand l'air baisse et s'inverse à +15 °C (la marche
+  réchauffe) ; à 0 °C, départ chaud, 143 kJ (prédit 200-700). Il ne dépasse le surcoût alimentaire de la marche qu'à
+  −15 °C : **en kJ, le froid ne change le classement des options que dans le grand froid.**
+- **Au vent, P2 tenue** : à 2 et 5 m/s, l'écart tombe à −8 / +99 kJ (départ froid) ; le couché perd autant que le marcheur.
+- **La rectale dit tout autre chose** : se lever après 4 h couché à +5 °C fait tomber la rectale de **3,3 °C en une heure**
+  (37,16 → 33,85), de 1,2 °C à +15 °C. Depuis la neutralité, marcher nu une heure ne la bouge presque pas
+  (`marcher_nu_depuis_la_neutralite` : +0,5 à 30 °C, −0,1 à 15 °C, −0,6 à 5 °C, cohérent avec la « zone prescriptive »
+  de Nielsen 1938). La chute vient donc de la **coque refroidie en position couchée**, vidée dans le noyau à la marche.
+  Giesbrecht ne valide que ~1 °C (corps refroidi, puis marche à 22 °C) : **une chute de 3,3 °C en marchant dans l'air
+  froid est hors de toute validation**, et elle porte aussi les passages « à la marche de l'aube » de `out/frdl/`.
+- **Le second compteur tient** : `layers::tests::le_bilan_des_flux_ferme_sur_le_contenu_de_chaleur` (flux intégrés contre
+  contenu de chaleur, 2 % près, cinq milieux) ; il échoue si l'on retire le terme du sol (−409 contre −759 kJ).
+- Au vent, couché à découvert 4 h : rectale 32,4 °C à +5 °C (2 m/s) et 18,9 °C à −15 °C : refroidissement jusqu'à
+  4,6 °C/h dans l'air, plus vite qu'une immersion ; la simulation n'a pas de vent (0,1 m/s), mais ce bout n'est pas validé.
+
+## Débat (2026-11-19, contre-lecture de SOM-1 P2) — réponses
+1. *La seule colonne où l'écart dépasse le surcoût alimentaire (−15 °C) part d'un corps déjà sous 36,5 °C : air et état de
+   départ confondus.* **Retenu** : départ commun (neutralité + 1 h couché à l'air de l'essai), rectale de départ affichée.
+2. *kJ de corps contre kJ de nourriture : pas de monnaie commune ; ce qui compte est la variation saisonnière.* **Retenu** :
+   la conclusion « en kJ, le froid ne change le classement qu'au grand froid » est **retirée** ; le critère sera réécrit sur
+   une seule grandeur, avant la mesure suivante.
+3. *La rectale (noyau du bassin) reçoit en premier le sang froid des jambes : la chute de 3,3 °C peut être locale.*
+   **Retenu, fait d'abord** : noyau de la tête, sang central, thorax à chaque pas de 10 min.
+4. *Giesbrecht (réchauffement à 22 °C) ne couvre pas la marche dans l'air froid.* **Retenu** : au sourceur (repos à l'air
+   froid puis exercice, rectale et œsophagienne ; température musculaire de la jambe).
+5. *Une heure tombe sur le creux.* **Retenu** : horizons 1, 2, 4, 8 h.
+6. *La marche hors abri est le bout haut.* **Retenu** : option « éveillé assis sur place » (activité `Idle`, ni sol ni
+   marche).
+7. *Un seul corps.* **Retenu** : 50 et 85 kg aussi.
+8. *3 × BMR pour la marche, à sourcer.* Noté comme limite.
+
+**Prédiction (avant le test `couche_assis_marche`)** : départ chaud à +5 °C, marche 1 h : la rectale chute de ~3 °C, mais
+**le noyau de la tête et le sang central de moins de 1 °C** ; si c'est le cas, la chute est locale au bassin, la rectale
+n'est pas la grandeur vitale, et les passages de `out/frdl/` sont à recompter sur la tête. Réfuté si la tête chute de plus
+de 2 °C : la chute est générale et la question est la validation du modèle (point 4).
+
+## SOM-1 — tête contre bassin, trois options, huit heures (fonction pure, `couche_assis_marche`, 2026-11-19 ; non commité)
+Départ commun : neutralité puis 1 h couché à l'air de l'essai. Air calme, à découvert, plafond 1,5. Rectale (bassin) / noyau
+de la tête en fin d'horizon, 70 kg :
+
+| air | couché 1 h · 8 h | assis 1 h · 8 h | marche 1 h · 8 h |
+|---|---|---|---|
+| +15 | 37,29 / 37,12 · 37,25 / 37,07 | 37,02 / 36,84 · 37,06 / 36,87 | 37,10 / 36,94 · 37,28 / 37,04 |
+| +5 | 37,20 / 37,00 · 37,14 / 36,95 | 36,37 / 36,07 · 34,55 / 34,33 | 35,34 / 34,97 · 32,89 / 32,62 |
+| 0 | 37,15 / 36,93 · 35,33 / 35,10 | 35,78 / 35,38 · 31,54 / 31,28 | 34,44 / 33,93 · 23,20 / 22,68 |
+| −5 | 36,69 / 36,38 · 32,66 / 32,40 | 35,15 / 34,65 · 21,95 / 21,41 | 33,52 / 32,86 · 18,08 / 17,57 |
+
+- **Prédiction réfutée** : la tête et le sang central chutent **autant** que le bassin (à +5 °C, marche 1 h : bassin −1,9,
+  tête −2,1 °C). La chute n'est pas un artefact du nœud rectal ; elle est générale.
+- Ce n'est pas un « afterdrop » qui remonte : à +5 °C, marcher nu 8 h fait tomber la tête à 32,6 °C ; à 0 °C, à 22,7 °C.
+  **Dans ce modèle, toute activité dans l'air froid refroidit le noyau, et d'autant plus qu'elle est intense** : à +5 °C,
+  couché garde 37 °C huit heures, assis perd 2,7 °C, marcher 4,3 °C. Mêmes formes à 50 et 85 kg (le petit corps plus vite).
+- **Écart avec la réalité, à valider** : en air froid, l'exercice protège le noyau (Nielsen 1938 ; c'est dans l'eau que
+  l'exercice refroidit, la perfusion musculaire supprimant l'isolation des membres). Et le test au froid classique
+  (assis, 5 °C, 2 h, short) donne une rectale qui baisse de quelques dixièmes, frisson à 2-3 × le repos (de mémoire, à
+  sourcer) ; le modèle donne −1,3 °C. Deux suspects lus dans le code, non mesurés : (a) le débit du travail et du frisson
+  envoyé dans le noyau des membres (`bf_core += extra / 1,163`, membres sans nœud de muscle ni de graisse), qui vide la
+  chaleur centrale vers des membres froids ; (b) le plafond du frisson (1,5 × repos, « tenable ») sous le frisson aigu.
+- Aussi : la rectale neutre dépend de la masse (36,56 °C à 50 kg, 37,80 à 85), une consigne qui devrait être la même.
+- **Conséquence** : le coût de se lever que lirait le cerveau serait aujourd'hui dominé par ce comportement non validé du
+  modèle ; et les passages « à la marche de l'aube » de `out/frdl/` en dépendent aussi. **SOM-1 est suspendu** à une
+  validation du modèle à couches **nu, au repos et à la marche, dans l'air froid** (FRD).
+- **P0 tenue** (`heat_shadow::tests::l_ombre_ne_touche_a_rien`, froid 42, 30 jours) : même état au bit près avec et sans
+  ombre ; 13 920 lectures de nuit. **Limite** : ni mort ni naissance dans la fenêtre, l'oubli des morts n'est pas couvert.
+  Coût : les deux runs en 828 s ici (l'ombre et ses projections de nuit multiplient la physiologie par ~6).

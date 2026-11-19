@@ -331,6 +331,9 @@ pub struct Sim {
     /// jour par `pressure::measure`, juste après les clans et leurs relations.
     /// Le futur moteur d'insight la lira ; rien ne la consulte encore.
     pub clan_pressure: BTreeMap<ClanId, ClanPressure>,
+    /// SOM-1 : l'ombre thermique (corps à couches de chaque humain, coûts des options
+    /// de nuit), **observation seule** ; `None` par défaut, activée par les bancs.
+    pub heat_shadow: Option<crate::heat_shadow::HeatShadow>,
     /// Les structures bâties par les clans (Phase 4, incrément 9) — un
     /// registre clairsemé côté `Sim`, jamais un champ de `Tile` (voir
     /// `crate::structures`). Chaque clan en a au plus une par type.
@@ -562,6 +565,7 @@ impl Sim {
             clan_relations: ClanRelations::default(),
             violence: combat::ViolenceStats::default(),
             clan_pressure: BTreeMap::new(),
+            heat_shadow: None,
             structures: Vec::new(),
             clan_diagnostics: social::ClanDiagnostics::default(),
             tech_tree: TechTree::embedded(),
@@ -1453,6 +1457,28 @@ impl Sim {
                 kcal += energy::pregnancy_kcal_day(demography::GESTATION_DAYS as f64 - days_left) / 24.0;
             }
             phys.drift(felt, behavior.activity, traits.endurance, kcal);
+            if let Some(shadow) = self.heat_shadow.as_mut() {
+                let elevation = self.climate.sun_elevation_deg(y, time);
+                let roofed = behavior.activity == Activity::Sheltering
+                    || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
+                let lived = crate::heat_shadow::Lived {
+                    air_c: self.climate.instant(&tile, x, y, time),
+                    wind_ms: 0.1,
+                    rain: crate::weather::shift_at((pos.x, pos.y), &self.weather) > 0.0,
+                    sun_elevation_deg: elevation,
+                    roofed,
+                    activity: behavior.activity,
+                    mass_kg: f64::from(body.mass_kg),
+                    bmr_day: f64::from(body.bmr_day),
+                    adult: demo.is_adult(time.tick),
+                };
+                let climate = &self.climate;
+                let future = |k: u64| {
+                    let t = SimTime { tick: time.tick + k };
+                    (climate.instant(&tile, x, y, t), climate.sun_elevation_deg(y, t))
+                };
+                shadow.hour(id.0, time.tick, lived, future);
+            }
             // La plaie se referme lentement, quoi qu'il arrive (§3.1) — elle
             // handicape le temps de guérir, et peut s'infecter (plus bas).
             wound.0 = (wound.0 - WOUND_HEAL_PER_TICK).max(0.0);
@@ -1512,6 +1538,9 @@ impl Sim {
             self.deaths.push(DeathRecord { tick: time.tick, agent, cause, pos });
         }
 
+        if let Some(shadow) = self.heat_shadow.as_mut() {
+            shadow.end_hour(time.tick);
+        }
         self.end("3 physiologie", _ph);
         // 3 bis. Démographie quotidienne à minuit : naissances, conceptions,
         // sénescence. Puis entretien du graphe social et détection des
