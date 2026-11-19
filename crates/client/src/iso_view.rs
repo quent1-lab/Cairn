@@ -15,7 +15,11 @@ use cairn_sim::fauna::{FaunaId, Herd};
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
-use crate::decor::{Decor, DecorKind, sprite};
+use cairn_sim::fauna::{HerdState, Pack, Species};
+use cairn_sim::{Behavior, ClanMembership};
+
+use crate::decor::{Decor, DecorKind, Sprite, sprite};
+use crate::figures::{BeastPose, FIGURE_MIN_TW, Facing, HERD_DRAWN_MAX, Look, Pose, beast, beast_offset, human};
 use crate::iso::{Iso, bake_block};
 use crate::mini::{MiniMap, SIDE, inside};
 use crate::{App, document, set_html, set_text};
@@ -51,8 +55,41 @@ struct SpriteCanvas {
 /// Ce qu'on dessine par-dessus le sol, trié par profondeur.
 enum Item<'a> {
     Decor(&'a Decor),
-    Beast { x: f64, y: f64, color: &'static str },
-    Human { x: f64, y: f64, adult: bool },
+    Beast { x: f64, y: f64, species: Species, variant: u8, pose: BeastPose, frame: u8, right: bool },
+    Human { x: f64, y: f64, look: Look, pose: Pose, frame: u8, facing: Facing },
+}
+
+/// Clé d'un sprite de personnage (ISO-2), à la taille de tuile du moment.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum FigKey {
+    Human(Look, Pose, u8, Facing),
+    Beast(u8, u8, BeastPose, u8, bool),
+}
+
+/// Couleur d'un clan en RGB : la même teinte que son halo dans la vue de
+/// dessus (`clan_color_u64` : angle d'or, saturation 70 %, clarté 55 %).
+fn clan_rgb(id: u64) -> [u8; 3] {
+    let h = (id.wrapping_mul(137) % 360) as f64 / 60.0;
+    let (s, l) = (0.7, 0.55);
+    let c = (1.0 - (2.0 * l - 1.0f64).abs()) * s;
+    let x = c * (1.0 - (h % 2.0 - 1.0).abs());
+    let (r, g, b) = match h as u32 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let m = l - c / 2.0;
+    [((r + m) * 255.0) as u8, ((g + m) * 255.0) as u8, ((b + m) * 255.0) as u8]
+}
+
+/// Image d'animation d'une figure : cadence d'affichage (dessin, pas
+/// simulation), décalée par figure pour qu'un groupe ne marche pas au pas.
+fn anim_frame(now: f64, id: u64, frames: u8, period_ms: f64) -> u8 {
+    let phase = (id.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 54) as f64;
+    ((now / period_ms + phase) as u64 % u64::from(frames.max(1))) as u8
 }
 
 /// En deçà de cette taille de tuile, le décor n'est plus dessiné sprite par
@@ -80,6 +117,12 @@ pub struct IsoView {
     /// entre deux `requestAnimationFrame`, et les phases de l'image qui l'a
     /// ouvert.
     pub(crate) cur: Phases,
+    /// Sprites des personnages à la taille de tuile `fig_lvl` (vidés quand
+    /// elle change) et dernière orientation de chaque figure (quand elle ne
+    /// bouge pas, elle garde la sienne).
+    figures: BTreeMap<FigKey, SpriteCanvas>,
+    fig_lvl: i32,
+    facing: BTreeMap<u64, Facing>,
     perf: VecDeque<(f64, Phases)>,
     raf_last: Option<f64>,
 }
@@ -168,6 +211,9 @@ impl IsoView {
             bake_ms: VecDeque::new(),
             compose: None,
             cur: Phases::default(),
+            figures: BTreeMap::new(),
+            fig_lvl: i32::MIN,
+            facing: BTreeMap::new(),
             perf: VecDeque::new(),
             raf_last: None,
             mini: canvas_2d(Some("mini"), 2 * SIDE as u32, 2 * SIDE as u32).zip(canvas_2d(None, SIDE as u32, SIDE as u32)).map(|((canvas, ctx), (base, bctx))| MiniView {
@@ -408,22 +454,66 @@ impl App {
                 }
             }
         }
+        // Bêtes : une par tête simulée, plafonnée, placées par hachage autour
+        // du centre du troupeau (l'entité simulée reste le troupeau). Humains :
+        // sexe, âge, clan, activité et déplacement (ISO-2).
+        let now = t0;
+        let mut beasts: Vec<(u64, f64, f64, f64, f64, f32, Species, bool)> = Vec::new();
         for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
-            let (x, y) = place(self.prev_fauna.get(&id.0), pos.x, pos.y);
-            let beasts = (herd.population.ceil() as u64).clamp(1, 6);
-            for b in 0..beasts {
-                let hsh = id.0.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(b.wrapping_mul(0xC2B2_AE3D_27D4_EB4F));
-                let (dx, dy) = (((hsh >> 8) & 0xFF) as f64 / 255.0 * 6.0 - 3.0, ((hsh >> 16) & 0xFF) as f64 / 255.0 * 6.0 - 3.0);
-                items.push((x + dx + y + dy, Item::Beast { x: x + dx, y: y + dy, color: crate::species_color(herd.species) }));
+            let prev = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
+            beasts.push((id.0, prev.0, prev.1, pos.x, pos.y, herd.population, herd.species, herd.state == HerdState::Fleeing));
+        }
+        for (_, (id, pack, pos)) in self.sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
+            let prev = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
+            beasts.push((id.0, prev.0, prev.1, pos.x, pos.y, pack.population, pack.species, false));
+        }
+        for (fid, px, py, x1, y1, population, species, fleeing) in beasts {
+            let (x, y) = (px + (x1 - px) * a, py + (y1 - py) * a);
+            let (mx, my) = (x1 - px, y1 - py);
+            let moving = mx.abs() + my.abs() > 0.05;
+            let key = fid | 1 << 63;
+            if moving {
+                view.facing.insert(key, Facing::of_motion(mx, my));
+            }
+            let right = view.facing.get(&key).is_none_or(|f| f.right);
+            let n = (population.round() as u64).clamp(1, HERD_DRAWN_MAX);
+            for b in 0..n {
+                let (dx, dy, variant) = beast_offset(fid, b, n);
+                let bid = fid.wrapping_mul(31).wrapping_add(b);
+                let pose = if fleeing {
+                    BeastPose::Run
+                } else if moving {
+                    BeastPose::Walk
+                } else if variant == 1 {
+                    BeastPose::Graze
+                } else {
+                    BeastPose::Stand
+                };
+                let frame = anim_frame(now, bid, pose.frames(), if pose == BeastPose::Run { 90.0 } else { 160.0 });
+                items.push((x + dx + y + dy, Item::Beast { x: x + dx, y: y + dy, species, variant, pose, frame, right }));
             }
         }
         let tick = self.sim.time.tick;
-        for (_, (id, pos, demo)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics)>().iter() {
-            let (x, y) = place(self.prev_pos.get(&id.0), pos.x, pos.y);
-            items.push((x + y, Item::Human { x, y, adult: demo.is_adult(tick) }));
+        for (_, (id, pos, demo, beh, clan)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics, &Behavior, Option<&ClanMembership>)>().iter() {
+            let prev = self.prev_pos.get(&id.0).copied().unwrap_or((pos.x, pos.y));
+            let (x, y) = place(Some(&prev), pos.x, pos.y);
+            let (mx, my) = (pos.x - prev.0, pos.y - prev.1);
+            let moving = mx.abs() + my.abs() > 0.05;
+            if moving {
+                view.facing.insert(id.0, Facing::of_motion(mx, my));
+            }
+            let facing = view.facing.get(&id.0).copied().unwrap_or(Facing { right: true, front: true });
+            let look = Look::new(demo.sex == cairn_sim::Sex::Female, demo.age_years(tick), id.0, clan.and_then(|c| c.0).map(|c| clan_rgb(c.0)));
+            let pose = Pose::of(beh.activity, moving);
+            let frame = anim_frame(now, id.0, pose.frames(), if pose == Pose::Run { 90.0 } else { 150.0 });
+            items.push((x + y, Item::Human { x, y, look, pose, frame, facing }));
         }
         items.sort_by(|p, q| p.0.total_cmp(&q.0));
         let lvl_now = tw.log2().round() as i32;
+        if view.fig_lvl != lvl_now {
+            view.figures.clear();
+            view.fig_lvl = lvl_now;
+        }
         for (_, item) in &items {
             match item {
                 Item::Decor(d) => {
@@ -440,29 +530,41 @@ impl App {
                         (sp.canvas.height() as f64 * k).round(),
                     );
                 }
-                Item::Beast { x, y, color } => {
+                Item::Beast { x, y, species, variant, pose, frame, right } => {
                     let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
-                    if sx < -20.0 || sx > w + 20.0 || sy < -20.0 || sy > h + 20.0 {
+                    if sx < -60.0 || sx > w + 60.0 || sy < -20.0 || sy > h + 60.0 {
                         continue;
                     }
-                    // Au loin, un marqueur de 2 px au moins (ISO-3).
-                    let (bw, bh) = ((unit * 0.5).max(2.0), (unit * 0.3).max(2.0));
-                    ctx.set_fill_style_str(color);
-                    ctx.fill_rect(sx - bw / 2.0, sy - bh, bw, bh);
+                    if tw < FIGURE_MIN_TW {
+                        // Au loin, un marqueur de 2 px au moins (ISO-3).
+                        let (bw, bh) = ((unit * 0.5).max(2.0), (unit * 0.3).max(2.0));
+                        ctx.set_fill_style_str(crate::species_color(*species));
+                        ctx.fill_rect((sx - bw / 2.0).round(), (sy - bh).round(), bw, bh);
+                        continue;
+                    }
+                    let sp = view.figures.entry(FigKey::Beast(*species as u8, *variant, *pose, *frame, *right)).or_insert_with(|| to_canvas(&beast(*species, *variant, *pose, *frame, *right, tw)));
+                    draw_sprite(ctx, sp, sx, sy, k);
                 }
-                Item::Human { x, y, adult } => {
+                Item::Human { x, y, look, pose, frame, facing } => {
                     let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
-                    if sx < -20.0 || sx > w + 20.0 || sy < -40.0 || sy > h + 20.0 {
+                    if sx < -40.0 || sx > w + 40.0 || sy < -20.0 || sy > h + 60.0 {
                         continue;
                     }
-                    // Un humain de 1,7 m : à l'échelle de la tuile de 2 m.
-                    let tall = if *adult { 1.7 } else { 1.1 };
-                    // Au loin, un marqueur de 2 × 3 px au moins (ISO-3).
-                    let (pw, ph) = ((0.55 * crate::iso::px_per_m_across(unit)).max(2.0), (tall * crate::iso::px_per_m_up(unit)).max(3.0));
-                    ctx.set_fill_style_str("#e0b48c");
-                    ctx.fill_rect(sx - pw / 2.0, sy - ph, pw, (ph * 0.25).max(1.0));
-                    ctx.set_fill_style_str("#b5562f");
-                    ctx.fill_rect(sx - pw / 2.0, sy - ph * 0.75, pw, ph * 0.75);
+                    if tw < FIGURE_MIN_TW {
+                        // Au loin, un marqueur de 2 × 3 px au moins (ISO-3) :
+                        // tête couleur de peau, corps couleur du clan.
+                        let tall = look.height_m();
+                        let (pw, ph) = ((0.55 * crate::iso::px_per_m_across(unit)).max(2.0), (tall * crate::iso::px_per_m_up(unit)).max(3.0));
+                        let (x0, y0) = ((sx - pw / 2.0).round(), (sy - ph).round());
+                        ctx.set_fill_style_str("#e0b48c");
+                        ctx.fill_rect(x0, y0, pw, (ph * 0.34).max(1.0));
+                        let body = look.clan.map_or_else(|| "#b5562f".to_string(), |c| format!("rgb({},{},{})", c[0], c[1], c[2]));
+                        ctx.set_fill_style_str(&body);
+                        ctx.fill_rect(x0, y0 + (ph * 0.34).max(1.0), pw, ph - (ph * 0.34).max(1.0));
+                        continue;
+                    }
+                    let sp = view.figures.entry(FigKey::Human(*look, *pose, *frame, *facing)).or_insert_with(|| to_canvas(&human(look, *pose, *frame, *facing, tw)));
+                    draw_sprite(ctx, sp, sx, sy, k);
                 }
             }
         }
@@ -740,6 +842,31 @@ fn make_sprite(kind: DecorKind, variant: u8, tw: f64) -> SpriteCanvas {
         let _ = c2.put_image_data(&img, 0.0, 0.0);
     }
     SpriteCanvas { canvas, ax: sp.ax, ay: sp.ay }
+}
+
+/// Un sprite généré, mis dans un canevas une fois pour toutes.
+fn to_canvas(sp: &Sprite) -> SpriteCanvas {
+    let canvas: HtmlCanvasElement = document().create_element("canvas").expect("canvas").dyn_into().expect("canvas");
+    canvas.set_width(sp.w as u32);
+    canvas.set_height(sp.h as u32);
+    if let Ok(Some(c2)) = canvas.get_context("2d")
+        && let Ok(c2) = c2.dyn_into::<CanvasRenderingContext2d>()
+        && let Ok(img) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&sp.rgba), sp.w as u32, sp.h as u32)
+    {
+        let _ = c2.put_image_data(&img, 0.0, 0.0);
+    }
+    SpriteCanvas { canvas, ax: sp.ax, ay: sp.ay }
+}
+
+/// Pose un sprite par son pied en (sx, sy), à l'échelle `k` du palier.
+fn draw_sprite(ctx: &CanvasRenderingContext2d, sp: &SpriteCanvas, sx: f64, sy: f64, k: f64) {
+    let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
+        &sp.canvas,
+        (sx - sp.ax * k).round(),
+        (sy - sp.ay * k).round(),
+        (sp.canvas.width() as f64 * k).round(),
+        (sp.canvas.height() as f64 * k).round(),
+    );
 }
 
 fn to_screen_pt(p: (f64, f64), gx: f64, gy: f64, k: f64, w: f64, h: f64) -> (f64, f64) {

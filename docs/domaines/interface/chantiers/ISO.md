@@ -299,3 +299,64 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   des ticks, à décider avec l'utilisateur. Un tick ne se coupe pas ; la vue
   isométrique n'existe qu'en mode local, où la simulation tourne dans le fil de
   l'affichage. En mode serveur, le client ne simule pas.
+
+### Décision de l'utilisateur (2026-11-19, soir)
+- Le mode local n'est qu'un **outil** : tout viendra du serveur. Seul intérêt futur noté
+  par l'utilisateur : une **bulle temporelle**, le temps très ralenti pour suivre les
+  actions d'un humain pendant que le reste du serveur continue (à reprendre avec LOUPE).
+- Voies retenues : **(1) la vue isométrique en mode serveur** (le client ne simule plus,
+  les à-coups disparaissent par construction ; l'humidité locale / serveur est à régler
+  au passage) et **(3) une demande chiffrée à la session sim** sur le coût d'un tick en
+  WASM (100 à 160 ms). Le Web Worker en mode local est écarté.
+- Ordre : **ISO-2 d'abord**, puis (1) et (3).
+
+## ISO-2 — personnages (revue d'entrée, 2026-11-19)
+
+### Ce qu'on a pour dessiner (lu dans le code)
+- Le protocole serveur (`AgentDot`, `FaunaDot`) porte déjà : sexe, âge, **activité**
+  (repos, marche, mange, boit, dort, s'abrite, chasse, cultive, combat), clan ; pour la
+  faune : espèce (cerf, aurochs, gazelle, renne, loup, lion des cavernes), rôle
+  (troupeau / meute), effectif. La direction se déduit de deux positions successives.
+  Tout ce qu'ISO-2 dessine en local le sera donc aussi en mode serveur.
+- Aucun vêtement n'est simulé (FRD : les humains sont nus).
+- Échelle réelle (1 tuile = 2 m) : un adulte de 1,7 m fait 0,306 × tuile px de haut, soit
+  **33 px à 64 px de tuile, 17 à 32, 8 à 16, 4 à 8**, et moins d'un pixel au-delà ; les
+  arbres sont déjà à l'échelle réelle (ECH). En dessous, ISO-3 a décidé des marqueurs de
+  2 px au moins. Le plan IHM disait 16 × 24 px : c'est l'échelle réelle à ~46 px de tuile.
+- Aujourd'hui : un rectangle de deux couleurs par humain ; 1 à 6 rectangles par troupeau.
+
+### Décisions de l'utilisateur (2026-11-19)
+- **Échelle réelle** tant qu'un humain fait au moins ~8 px de haut ; en dessous, un
+  marqueur simple (2-4 px) lisible par sa couleur.
+- Le sprite montre **l'activité** (pose), **l'âge** (enfant, adulte, ancien), **le sexe**,
+  **la direction** (4 directions iso) et **le clan** (une touche de couleur).
+- **Corps sans vêtement**, stylisé (peau, cheveux) : on n'affiche que ce que la
+  simulation produit.
+- Faune : **une bête par tête simulée, plafonnée (~30)**, placées par hachage autour du
+  centre ; sprite par espèce à l'échelle réelle.
+- Maquette : planche de sprites générée par le code (PNG), validée avant intégration.
+
+### Réalisation (2026-11-19)
+- `figures.rs` : squelettes en mètres tramés en capsules, liseré sombre, ombre au sol.
+  Humains : 9 poses (repos, marche ×4, chasse ×4, manger, boire, cultiver ×2, s'abriter,
+  dormir, combattre ×2), 4 directions, taille selon l'âge (courbe à la louche), ancien
+  voûté aux cheveux gris, silhouette selon le sexe, bande de peinture à la couleur du
+  clan (la teinte de son halo en vue de dessus). Bêtes de profil : 6 espèces à leur
+  hauteur au garrot (cerf 1,2 m, aurochs 1,7, gazelle 0,8, renne 1,1, loup 0,8, lion des
+  cavernes 1,2), debout, broutant, en marche ×4, au galop ×4.
+- Vue : une bête par tête jusqu'à 30, rayon du troupeau ∝ √n ; **les meutes sont
+  maintenant dessinées** (elles manquaient en isométrique) ; orientation tirée du
+  déplacement, gardée à l'arrêt ; animation à la cadence de l'affichage, décalée par
+  figure ; sous 16 px de tuile, marqueurs (corps à la couleur du clan).
+- Tests : un adulte debout mesure sa taille réelle (±4 px à 64 px de tuile), toutes les
+  poses et espèces sont peintes, un aurochs dépasse 1,6 fois un loup.
+- Maquettes : `out/iso2_planche.png`, `out/iso_42_32_x1.png` (servies sous
+  `/maquettes/` par le serveur de test).
+- Choix de dessin, non simulés : tailles adultes 1,64 / 1,54 m (ordre de grandeur des
+  chasseurs-cueilleurs, non sourcé) ; bois sur un cerf sur trois (par hachage) ; une
+  bête sur trois broute à l'arrêt ; le galop lit `HerdState::Fleeing`, que le protocole
+  ne transmet pas encore (en mode serveur : à demander, ou déduire de la vitesse).
+- Ce que j'ai pu manquer : un nourrisson est dessiné **debout** (0,5 m) alors qu'il
+  serait porté ; le dormeur est toujours couché de gauche à droite à l'écran, quelle
+  que soit sa direction ; le coût de 30 bêtes par troupeau n'est pas mesuré dans le
+  navigateur (le banc `?banc=1` le couvre).

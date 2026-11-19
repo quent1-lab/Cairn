@@ -117,16 +117,58 @@ fn main() {
         }
     };
     let (sx0, sy0) = (w as f64 / 2.0, h as f64 / 2.0);
-    for (dx, tall) in [(0.0, 1.7), (iso.tw * 0.4, 1.1)] {
-        let pw = (0.55 * cairn_client::iso::px_per_m_across(iso.tw)).max(1.0);
-        let ph = (tall * cairn_client::iso::px_per_m_up(iso.tw)).max(3.0);
-        for yy in 0..ph.round() as i64 {
-            for xx in 0..pw.round() as i64 {
-                let c = if (yy as f64) < ph * 0.25 { [224, 180, 140] } else { [181, 86, 47] };
-                put((sx0 + dx - pw / 2.0) as i64 + xx, (sy0 - ph) as i64 + yy, c);
+    drop(put);
+    // Groupe témoin (ISO-2) : un campement et un troupeau de cerfs, avec les
+    // vrais sprites, posés sur le sol (sans tri avec le décor).
+    {
+        use cairn_client::figures::{BeastPose, Facing, Look, Pose, beast, beast_offset, human};
+        use cairn_sim::fauna::Species;
+        let mut figs: Vec<(f64, f64, cairn_client::decor::Sprite)> = Vec::new();
+        let f = |r: bool, fr: bool| Facing { right: r, front: fr };
+        let camp = [
+            (0.0, 0.0, Look::new(false, 30.0, 1, Some([214, 70, 60])), Pose::Idle, f(true, true)),
+            (1.5, 0.5, Look::new(true, 27.0, 2, Some([214, 70, 60])), Pose::Eat, f(false, true)),
+            (0.8, 1.6, Look::new(false, 6.0, 3, Some([214, 70, 60])), Pose::Walk, f(true, true)),
+            (-1.2, 1.0, Look::new(true, 63.0, 4, Some([214, 70, 60])), Pose::Shelter, f(true, true)),
+            (2.5, -1.0, Look::new(false, 40.0, 5, Some([214, 70, 60])), Pose::Sleep, f(true, true)),
+            (-2.0, -1.5, Look::new(false, 22.0, 6, None), Pose::Run, f(false, false)),
+        ];
+        for (dx, dy, look, pose, fa) in camp {
+            figs.push((cx + dx, cy + dy, human(&look, pose, 1, fa, iso.tw)));
+        }
+        for b in 0..12 {
+            let (ox, oy, v) = beast_offset(77, b, 12);
+            let pose = if v == 1 { BeastPose::Graze } else { BeastPose::Stand };
+            figs.push((cx + 9.0 + ox, cy - 4.0 + oy, beast(Species::Deer, v, pose, 0, b % 3 != 0, iso.tw)));
+        }
+        figs.push((cx - 6.0, cy + 6.0, beast(Species::Aurochs, 0, BeastPose::Walk, 1, true, iso.tw)));
+        figs.push((cx - 9.0, cy + 7.0, beast(Species::Wolf, 0, BeastPose::Run, 0, true, iso.tw)));
+        figs.sort_by(|a, b| (a.0 + a.1).total_cmp(&(b.0 + b.1)));
+        for (x, y, sp) in &figs {
+            let (gx2, gy2) = iso.project(*x, *y, iso.z(wg.elevation(*x as i64, *y as i64)));
+            let (dx, dy) = ((gx2 - left - sp.ax).round() as i64, (gy2 - top - sp.ay).round() as i64);
+            for yy in 0..sp.h {
+                for xx in 0..sp.w {
+                    let s4 = (yy * sp.w + xx) * 4;
+                    let al = f64::from(sp.rgba[s4 + 3]) / 255.0;
+                    let (tx, ty) = (dx + xx as i64, dy + yy as i64);
+                    if al == 0.0 || tx < 0 || ty < 0 || tx >= w as i64 || ty >= h as i64 {
+                        continue;
+                    }
+                    let d4 = (ty as usize * w + tx as usize) * 4;
+                    for c in 0..3 {
+                        img[d4 + c] = (f64::from(img[d4 + c]) * (1.0 - al) + f64::from(sp.rgba[s4 + c]) * al) as u8;
+                    }
+                }
             }
         }
     }
+    let mut put = |x: i64, y: i64, c: [u8; 3]| {
+        if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
+            let d = (y as usize * w + x as usize) * 4;
+            img[d..d + 4].copy_from_slice(&[c[0], c[1], c[2], 255]);
+        }
+    };
     // Barre : de (cx, cy) à (cx + 5, cy), soit 10 m, décalée d'une tuile vers l'avant.
     let (bx, by) = (iso.hw() * 1.0, iso.hh() * 1.0 + 4.0);
     let steps = (5.0 * iso.hw()).ceil() as i64;

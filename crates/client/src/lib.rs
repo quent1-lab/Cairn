@@ -18,6 +18,7 @@
 
 mod live;
 pub mod decor;
+pub mod figures;
 pub mod humid;
 pub mod iso;
 mod iso_view;
