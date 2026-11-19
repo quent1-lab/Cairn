@@ -442,3 +442,40 @@ comportement non validé du modèle à couches** ; il n'est pas lisible par le c
 **Conclusion de SOM-1** : l'ombre thermique est en place et vérifiée (P0, fermeture du bilan) ; le coût thermique de se
 lever qu'elle donne n'est pas établi. L'étape 2 de la voie retenue (l'état de Skeldon remplace la fatigue) n'en dépend
 pas ; l'étape 3 (options de nuit chiffrées) en dépend.
+
+## SOM-2 — l'état de Skeldon remplace la fatigue (décision de l'utilisateur, 2026-11-19, soir) : conception et prédictions
+**Inventaire des lecteurs de `fatigue`** (lu dans le code) : la fatigue ne monte qu'avec le temps éveillé
+(+1/16 h × (1,25 − 0,5 × endurance)) et ne descend qu'en dormant ; **aucune dépense physique ne la nourrit**. Tous ses
+lecteurs sont donc de la **somnolence** ; l'épuisement n'existe pas dans le modèle (à noter, pas à créer ici) :
+1. `brain.rs` : score du sommeil `fatigue^2,5 × night_factor` (night_factor 0,55 → 1,15 selon la lumière) ;
+2. `sim.rs`, fin du sommeil : `fatigue ≤ 0,02` (ou soif, froid > 0,95) ;
+3. `brain.rs`, confort d'explorer : `1 − max(faim, soif, fatigue, froid) > 0,5` ;
+4. `sim.rs`, détresse d'un envoyé : `fatigue > 0,8` ;
+5. `tech.rs`, porte de l'idée : `fatigue ≥ INSIGHT_MAX_FATIGUE`.
+**Mécanisme** : chaque humain porte l'état de Skeldon (horloge x, xc, n ; pression H) dans sa physiologie, avancé chaque
+heure sous la lumière extérieure de sa position (`outdoor_lux`, reçue éveillé), **avec l'activité de la simulation pour
+état veille-sommeil** (Skeldon ne bascule plus seul ; pré-mortem du branchement, point 2). La somnolence est la position
+de H dans la bande d'hystérésis de Skeldon : **s = (H − H_réveil(c)) / (H_endormissement(c) − H_réveil(c))**, 0 au seuil
+de réveil, 1 au seuil d'endormissement (H₀ ± Δ/2 + c_A·C). Elle remplace `fatigue` dans chaque lecteur, **un commit par
+lecteur**, sur la branche `som2` (partie de `main`) :
+- a. l'état de Skeldon dans la physiologie, **non lu** (même empreinte qu'avant : test) ;
+- b. lecteur 1 : score du sommeil `s^2,5` (courbe gardée ; **night_factor retiré** : C le contient) ;
+- c. lecteur 2 : fin du sommeil à s ≤ 0 (urgences gardées) ;
+- d. SOM-0 (un dormeur ne délibère pas), repris de la branche `som` ;
+- e. lecteurs 3-5 (s à la place de fatigue, mêmes seuils : **choix**, la somnolence n'a pas d'échelle sourcée).
+**Choix non sourcés** : la courbe `s^2,5` (reprise de l'ancien score), la lumière extérieure même sous un toit, l'état
+initial (celui du laboratoire à minuit, puis calage dans le monde), les **enfants** (pas de source sur leur sommeil :
+même modèle que l'adulte, à écrire comme limite), le trait d'**endurance** qui ne joue plus sur le sommeil (une pression
+héritée disparaît).
+**Prédictions** (banc `froid` sans ombre, `FROID_SANS_OMBRE`, `main` contre chaque étape, j135, 1 an, 4 seeds × 2 scènes,
+Pi ; part des adultes qui dorment selon l'heure, trimestres d'hiver ; mortalité et population par cause) :
+- après b : le sommeil commence plus tard et plus groupé (pic d'endormissement entre 20 h et 23 h, contre 18-21 h),
+  mais les réveils de la redélibération (76-84 % sans cause) restent : sommeil médian ≤ 4 h, comme `main` ;
+- après c : peu de changement seul (la redélibération réveille toujours avant s ≤ 0) ;
+- après d : sommeil consolidé ~20 h-3 h l'hiver, comme Skeldon en ombre (≥ 90 % des adultes endormis de 21 h à 2 h,
+  < 20 % de 5 h à 18 h) ; sommeil médian 6-8 h ; **réveil à 3-4 h l'hiver, éveillés dans le noir jusqu'à l'aube**
+  (l'étape 3 y répondra) ; la faim de SOM-0 (froid 42 : 60 → 29-38) **disparaît ou recule de moitié**, le sommeil ne
+  mordant plus sur le jour ;
+- après e : `acceptation` 1 an 4 seeds × 2 scènes dans ±10 % de `main` sur la population ; les rouges connus seuls.
+**Ce qui réfuterait** : après d, un sommeil qui glisse encore hors de la nuit (horloge non entraînée dans le monde), ou
+une faim qui reste à −40 % en froid 42 (la cause de la faim de SOM-0 n'est pas l'horaire).
