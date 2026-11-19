@@ -21,8 +21,8 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ○ **JEU** jouable : Foi et gestes divins sur le fil — **un seul dieu par monde** (décision 2026-11-19)
 - ▶ **ISO-0** prototype isométrique local, banc de rendu — [chantiers/ISO.md](chantiers/ISO.md) (fait ; reste la mesure sur la machine de référence)
 - ▶ **ISO-1…4** décor procédural (premier passage fait), sprites, paliers de zoom, lumière
-- ○ **MINI** mini-carte au zoom (demande de l'utilisateur, 2026-11-19) : le monde global et la zone regardée ; s'adapte au zoom ; on déplace la vue en faisant glisser le cadre de la zone sur la mini-carte. Revue d'entrée à faire.
-- ○ **ECH** échelle du rendu isométrique : « tout paraît gigantesque » (ISO.md, retour du 2026-11-19), à instruire avant d'aller plus loin dans ISO-2.
+- ▶ **MINI** mini-carte au zoom (demande de l'utilisateur, 2026-11-19) : le monde global et la zone regardée ; s'adapte au zoom ; on déplace la vue en faisant glisser le cadre de la zone sur la mini-carte. Revue d'entrée faite, en attente de réponses — [chantiers/MINI.md](chantiers/MINI.md)
+- ▶ **ECH** échelle : le monde n'a aucune structure entre 2 m et ~10 km (mesuré) ; variantes de dessin `?ech=` à choisir — [chantiers/ECH.md](chantiers/ECH.md)
 - ○ **LOUPE** suivre un humain à 1:1
 - ✔ **DOC-6** documentation en une page qui tient dans l'écran (seuls les textes défilent), arbre des techniques de gauche à droite à liens droits, texte d'explication retiré du dessus des graphes
 - ○ **SUI** suivi des chantiers sur le site : en cours, avant, après, suites logiques

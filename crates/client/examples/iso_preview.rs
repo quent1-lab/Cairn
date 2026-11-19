@@ -19,6 +19,8 @@ fn main() {
     let iso = Iso { tw: arg(3, 16.0), exag: arg(4, 1.0) };
     let (w, h) = (arg(5, 1440.0) as usize, arg(6, 900.0) as usize);
 
+    let ech: u8 = std::env::var("CAIRN_ECH").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    cairn_client::ech::set(ech);
     let wg = WorldGen::new(WorldSeed(seed));
     let n = iso.block_tiles();
     // La caméra regarde le sol au centre.
@@ -107,8 +109,36 @@ fn main() {
             }
         }
     }
+    // Groupe témoin au centre (ECH) : un adulte de 1,7 m, un enfant de 1,1 m,
+    // et une barre de 10 m posée au sol le long de x — l'étalon de l'œil.
+    let mut put = |x: i64, y: i64, c: [u8; 3]| {
+        if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
+            let d = (y as usize * w + x as usize) * 4;
+            img[d..d + 4].copy_from_slice(&[c[0], c[1], c[2], 255]);
+        }
+    };
+    let (sx0, sy0) = (w as f64 / 2.0, h as f64 / 2.0);
+    for (dx, tall) in [(0.0, 1.7), (iso.tw * 0.4, 1.1)] {
+        let pw = (0.55 * cairn_client::ech::px_per_m_across(iso.tw)).max(1.0);
+        let ph = (tall * cairn_client::ech::px_per_m_up(iso.tw)).max(3.0);
+        for yy in 0..ph.round() as i64 {
+            for xx in 0..pw.round() as i64 {
+                let c = if (yy as f64) < ph * 0.25 { [224, 180, 140] } else { [181, 86, 47] };
+                put((sx0 + dx - pw / 2.0) as i64 + xx, (sy0 - ph) as i64 + yy, c);
+            }
+        }
+    }
+    // Barre : de (cx, cy) à (cx + 5, cy), soit 10 m, décalée d'une tuile vers l'avant.
+    let (bx, by) = (iso.hw() * 1.0, iso.hh() * 1.0 + 4.0);
+    let steps = (5.0 * iso.hw()).ceil() as i64;
+    for i in 0..=steps {
+        let t = i as f64 / steps as f64;
+        let (x, y) = (sx0 + bx + t * 5.0 * iso.hw(), sy0 + by + t * 5.0 * iso.hh());
+        put(x as i64, y as i64, [240, 240, 240]);
+        put(x as i64, y as i64 + 1, [20, 20, 20]);
+    }
     std::fs::create_dir_all("out").ok();
-    let path = format!("out/iso_{seed}_{}_x{}.png", iso.tw, iso.exag);
+    let path = format!("out/iso_{seed}_{}_x{}_e{ech}.png", iso.tw, iso.exag);
     image::save_buffer(&path, &img, w as u32, h as u32, image::ColorType::Rgba8).expect("png");
     println!(
         "{path} · tuile {} px, blocs de {} tuiles · {cuits} blocs cuits en {ms:.0} ms ({:.2} ms/bloc) · {:.1} Mo de blocs · {} éléments de décor",

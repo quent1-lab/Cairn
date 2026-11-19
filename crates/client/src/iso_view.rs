@@ -318,8 +318,8 @@ impl App {
                         continue;
                     }
                     // Un humain de 1,7 m : à l'échelle de la tuile de 2 m.
-                    let tall = if *adult { 0.43 } else { 0.28 };
-                    let (pw, ph) = ((unit * 0.14).max(1.0), (unit * tall).max(3.0));
+                    let tall = if *adult { 1.7 } else { 1.1 };
+                    let (pw, ph) = ((0.55 * crate::ech::px_per_m_across(unit)).max(1.0), (tall * crate::ech::px_per_m_up(unit)).max(3.0));
                     ctx.set_fill_style_str("#e0b48c");
                     ctx.fill_rect(sx - pw / 2.0, sy - ph, pw, (ph * 0.25).max(1.0));
                     ctx.set_fill_style_str("#b5562f");

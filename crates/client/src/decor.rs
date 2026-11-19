@@ -67,7 +67,16 @@ pub fn decor_at(x: i64, y: i64, biome: Biome, elevation: f64) -> Option<Decor> {
     };
     let h = hash(x, y, 0xDEC0);
     let mut r = unit(h, 0);
+    // ECH, variante « bosquets » : les arbres se groupent et s'ouvrent en
+    // trouées selon un bruit de ~50 m, à densité moyenne ~inchangée.
+    let grove = if crate::ech::on(crate::ech::BOSQUETS) {
+        let g = 0.65 * crate::ech::smooth_noise(x as f64, y as f64, 25.0, 0x6B05) + 0.35 * crate::ech::smooth_noise(x as f64, y as f64, 8.0, 0x6B06);
+        ((g - 0.3) / 0.4).clamp(0.0, 1.0) * 2.0
+    } else {
+        1.0
+    };
     for &(kind, p) in table {
+        let p = if matches!(kind, DecorKind::Broadleaf | DecorKind::Conifer | DecorKind::Tropical) { p * grove } else { p };
         // La capacité module la densité ; en désert, la faible capacité fait
         // le travail (12/255 × 0,5 ≈ 2 % de rochers).
         let p = p * k.max(0.05);
@@ -145,17 +154,23 @@ impl Canvas {
 /// une touffe d'herbe d'une trentaine de centimètres (un mètre vaut `tw/4` px
 /// en hauteur).
 pub fn sprite(kind: DecorKind, variant: u8, tw: f64) -> Sprite {
-    let m = tw / 4.0; // pixels par mètre (hauteur)
+    let (mw, mh) = (crate::ech::px_per_m_across(tw), crate::ech::px_per_m_up(tw)); // pixels par mètre
     let v = 0.85 + 0.15 * f64::from(variant);
     let seed = (kind as u64) << 8 | u64::from(variant);
+    let real = crate::ech::on(crate::ech::HERBE);
+    // Largeur et hauteur en mètres.
     let (w, h) = match kind {
-        DecorKind::Broadleaf => (7.0 * m * v, 10.0 * m * v),
-        DecorKind::Conifer => (4.5 * m * v, 12.0 * m * v),
-        DecorKind::Tropical => (8.0 * m * v, 9.0 * m * v),
-        DecorKind::Bush => (2.2 * m * v, 1.6 * m * v),
-        DecorKind::Grass | DecorKind::DryGrass => (1.2 * m * v, 0.6 * m * v),
-        DecorKind::Rock => (1.6 * m * v, 1.0 * m * v),
+        DecorKind::Broadleaf => (7.0, 10.0),
+        DecorKind::Conifer => (4.5, 12.0),
+        DecorKind::Tropical => (8.0, 9.0),
+        DecorKind::Bush if real => (1.2, 1.0),
+        DecorKind::Bush => (2.2, 1.6),
+        DecorKind::Grass | DecorKind::DryGrass if real => (0.4, 0.3),
+        DecorKind::Grass | DecorKind::DryGrass => (1.2, 0.6),
+        DecorKind::Rock if real => (0.6, 0.4),
+        DecorKind::Rock => (1.6, 1.0),
     };
+    let (w, h) = (w * mw * v, h * mh * v);
     let (w, h) = (w.ceil().max(2.0) as usize + 2, h.ceil().max(2.0) as usize + 2);
     let mut c = Canvas::new(w, h);
     let (fw, fh) = (w as f64, h as f64);
