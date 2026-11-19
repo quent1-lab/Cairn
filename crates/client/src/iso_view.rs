@@ -116,6 +116,10 @@ struct Bench {
     steps: Vec<(f64, f64)>,
     i: usize,
     started_at: Option<f64>,
+    /// Début du palier en cours (avant cuisson) : mesure le temps de remplir
+    /// l'écran.
+    step_t0: Option<f64>,
+    fill_s: f64,
     rows: Vec<String>,
 }
 
@@ -146,6 +150,8 @@ impl IsoView {
                 steps: vec![(0.5, 1.0), (1.0, 1.0), (2.0, 1.0), (4.0, 1.0), (8.0, 1.0), (16.0, 1.0), (32.0, 1.0), (8.0, 4.0), (16.0, 4.0)],
                 i: 0,
                 started_at: None,
+                step_t0: None,
+                fill_s: 0.0,
                 rows: Vec::new(),
             }),
         }
@@ -544,28 +550,40 @@ impl App {
             return;
         }
         let (tw, exag) = b.steps[b.i];
+        let header = "<tr><th>tuile</th><th>relief</th><th>remplir l'écran (s)</th><th>images/s</th><th>pire 5 %</th><th>ms/bloc</th><th>blocs</th><th>Mo</th></tr>";
+        let show = |b: &Bench, state: &str| {
+            set_html("iso-banc", &format!("<table>{header}{}</table><p>{state}</p>", b.rows.join("")));
+        };
         if view.exag != exag || (self.camera.scale * std::f64::consts::SQRT_2 - tw).abs() > 1e-6 {
             view.exag = exag;
             self.camera.scale = tw / std::f64::consts::SQRT_2;
             b.started_at = None;
+            b.step_t0 = Some(now);
             view.frame_ms.clear();
+            show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), cuisson…", b.i + 1, b.steps.len()));
             return;
         }
         let _ = width;
         if !view.queue.is_empty() {
+            if view.frame % 30 == 0 {
+                show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), cuisson — {} blocs en attente", b.i + 1, b.steps.len(), view.queue.len()));
+            }
             return;
         }
         match b.started_at {
             None => {
                 b.started_at = Some(now);
+                b.fill_s = b.step_t0.map_or(0.0, |t| (now - t) / 1000.0);
                 view.frame_ms.clear();
+                show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), mesure des images (4 s)…", b.i + 1, b.steps.len()));
             }
             Some(t) if now - t > 4000.0 => {
                 let mem = view.cache.values().map(|c| c.bytes).sum::<usize>() as f64 / 1e6;
                 let med = percentile(&view.frame_ms, 0.5);
                 let p95 = percentile(&view.frame_ms, 0.95);
                 b.rows.push(format!(
-                    "<tr><td>{tw} px</td><td>×{exag}</td><td>{:.0}</td><td>{:.0}</td><td>{:.1}</td><td>{}</td><td>{:.0}</td></tr>",
+                    "<tr><td>{tw} px</td><td>×{exag}</td><td>{:.1}</td><td>{:.0}</td><td>{:.0}</td><td>{:.1}</td><td>{}</td><td>{:.0}</td></tr>",
+                    b.fill_s,
                     1000.0 / med.max(0.1),
                     1000.0 / p95.max(0.1),
                     percentile(&view.bake_ms, 0.5),
@@ -573,14 +591,8 @@ impl App {
                     mem
                 ));
                 b.i += 1;
-                set_html(
-                    "iso-banc",
-                    &format!(
-                        "<table><tr><th>tuile</th><th>relief</th><th>images/s</th><th>pire 5 %</th><th>ms/bloc</th><th>blocs</th><th>Mo</th></tr>{}</table>{}",
-                        b.rows.join(""),
-                        if b.i >= b.steps.len() { "<p>Banc terminé. Une capture de ce tableau suffit.</p>" } else { "<p>Banc en cours…</p>" }
-                    ),
-                );
+                let done = b.i >= b.steps.len();
+                show(b, if done { "Banc terminé. Une capture de ce tableau suffit." } else { "Banc en cours…" });
             }
             _ => {}
         }
