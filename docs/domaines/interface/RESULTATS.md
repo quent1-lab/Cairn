@@ -25,3 +25,12 @@ l'échelle de la centaine de mètres. Une seule seed : à vérifier sur d'autres
 | 32 px | 16 tuiles | 3,6-3,8 | 105 | 56-57 Mo |
 Un premier écran coûte donc de 0,4 à 1 s de cuisson en natif : il faudra cuire
 progressivement (quelques blocs par image) et resserrer la marge.
+
+**Près d'une montagne** (même mesure, `examples/sommet` pour trouver le point le plus haut) :
+| Lieu | Altitude | Sur 360 m | Sur 2 km | Rendu (tuile 4 px, vue ~700 m) |
+|---|---|---|---|---|
+| plus haut à moins de 300 km (900 360, 1 179 696), à 398 km du peuple | 699 m | 5,1 m | 19,9 m | prairie unie ; ×4 : larges ondulations à peine marquées |
+| plus haut à moins de 1 500 km (1 395 200, 1 291 956), à 1 379 km | 3 244 m | 10,6 m | 43,1 m | glacier blanc ; ×4 : larges ondulations |
+Les montagnes du worldgen sont des dômes de centaines de kilomètres : à moins de 2 km de
+large, même un sommet de 3 244 m est une pente douce. Le relief n'existe qu'aux grandes
+échelles (vue de dessus).

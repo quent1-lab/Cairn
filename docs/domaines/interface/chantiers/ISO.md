@@ -49,3 +49,9 @@ Rien d'autre (pas encore de décor riche, de sprites animés ni de lumière : IS
 - Cuisson : 2 à 4,7 ms par bloc en natif, 0,4 à 1 s pour un écran : cuisson progressive
   nécessaire.
 - Question ouverte à l'utilisateur : d'où viendra le relief visible (voir la réponse).
+
+### Décisions de l'utilisateur (2026-11-19, suite)
+- Machine de référence : **portable à GPU intégré, 1920×1080, Chrome ou Firefox récent**.
+- Relief : **pas de relief inventé** ; la richesse vient d'abord du décor (ISO-1) ; ensuite,
+  des collines à l'échelle de la centaine de mètres **dans le worldgen** (chantier de la
+  session sim, à lui demander).

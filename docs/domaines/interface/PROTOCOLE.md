@@ -78,3 +78,11 @@ simulation. Il lui faut donc les entrées exactes de ce qu'il recalcule.
 - Demande : un chemin d'inspection en lecture seule (`peek` des tuiles sans toucher au
   LRU, `edible_kcal_peek` qui existe déjà), et un test rouge d'abord : mêmes pas avec et
   sans inspections, même empreinte de l'état.
+
+## P6 — du relief à l'échelle de la centaine de mètres (2026-11-19, demande de l'utilisateur, après ISO-1)
+- Mesuré (seed 42, `RESULTATS.md` du domaine interface) : 2,6 m de dénivelé sur 360 m là où
+  vit le peuple ; 43 m sur 2 km au sommet le plus haut à 1 400 km (3 244 m). Les montagnes
+  sont des dômes de centaines de kilomètres : rien ne se voit dans une vue de 2 km.
+- Souhait de l'utilisateur : des collines et des vallons réels, **dans le worldgen** (la
+  simulation les connaîtrait), plutôt qu'un relief décoratif. Ça change le monde simulé
+  (marche, eau, températures) : chantier de la session sim, à porter par la porte de type B.
