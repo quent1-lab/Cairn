@@ -99,3 +99,35 @@ Rien d'autre (pas encore de décor riche, de sprites animés ni de lumière : IS
   Méthode : comparer à une photo ou à une échelle connue (un humain à côté d'un arbre, une
   hutte), une variable à la fois.
 - Mesure du banc sur sa machine : pas encore reçue.
+
+## ISO-3 — les paliers de zoom (revue d'entrée, 2026-11-19)
+
+Demande de l'utilisateur : la vue isométrique commence à 2 km de large et « ne montre pas
+assez au global » ; l'essayer jusqu'à 4 ou 8 km ; le décor n'apparaît qu'à 8 px de tuile.
+
+### Lecture du code
+- `tile_px` borne la tuile à 2 px au moins ; la cuisson prend **un point par tuile**.
+  À 8 km de large sur 1 920 px, une tuile fait ~0,7 px : ~9 millions de tuiles à l'écran.
+- Coût mesuré de la cuisson (natif, `iso_preview`, seed 42) : ~14 µs par tuile à 16 px
+  (décor compris), ~4,5 µs à 4 px. Extrapolé (à mesurer) : ~40 s natif pour un écran à
+  8 km au point par tuile.
+- Décor : dessiné sprite par sprite à chaque image, absent sous 8 px (230 000 éléments à
+  4 px sur un écran ; un arbre de 10 m y fait 1 à 2 px).
+
+### Proposition
+- **Paliers** : sous 2 px de tuile, un point de cuisson pour 2 × 2, 4 × 4… tuiles, de
+  sorte qu'un point fasse toujours ~2 à 4 px à l'écran ; le nombre de points par écran
+  reste alors à peu près constant (~0,5 million).
+- **Décor au loin** (sous 8 px) : cuit dans le sol du bloc — un arbre devient une tache de
+  houppier de 1 à 4 px, ombrée, à la place du sprite ; les bosquets et trouées restent
+  visibles comme des taches.
+- **Entités au loin** : humains et troupeaux en marqueurs de 2 px au moins (sinon
+  invisibles sous un pixel).
+- **Bascule** vers la vue de dessus au-delà de 8 km.
+
+### Prédictions (écrites avant la mesure)
+- Cuisson d'un écran entier, natif : ~2 à 3 s à 8 km avec les paliers (contre ~40 s
+  sans) ; progressive comme aujourd'hui, les blocs du centre d'abord.
+- Seuil de décision : si un écran à 8 km dépasse 5 s en natif, la bascule reste à 4 km.
+- Réfuterait : un coût dominé par autre chose que le nombre de points (l'humidité aux
+  coins des blocs, le nombre de blocs).
