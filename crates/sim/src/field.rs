@@ -93,6 +93,36 @@ pub fn zone_center(zone: (i64, i64)) -> (f64, f64) {
     ((zone.0 as f64 + 0.5) * RANGE_ZONE_TILES, (zone.1 as f64 + 0.5) * RANGE_ZONE_TILES)
 }
 
+/// Une place sur la terre ferme de la maille, tirée au hasard : seize tirages
+/// (les mêmes qu'avant ce correctif quand l'un d'eux tombe sur la terre) ; sinon
+/// (maille presque noyée), la première tuile de terre d'un balayage tous les
+/// 4 tuiles, parti d'un point tiré. `None` si la maille n'a pas de terre.
+/// Avant (2026-11-19), le dernier tirage était gardé même dans l'eau : du gibier
+/// naissait en mer et n'en sortait plus.
+pub fn land_spot(zone: (i64, i64), rng: &mut Pcg32, mut walkable: impl FnMut(i64, i64) -> bool) -> Option<(f64, f64)> {
+    let mut at;
+    for _ in 0..16 {
+        let p = (
+            zone.0 as f64 * RANGE_ZONE_TILES + rng.next_f64() * RANGE_ZONE_TILES,
+            zone.1 as f64 * RANGE_ZONE_TILES + rng.next_f64() * RANGE_ZONE_TILES,
+        );
+        at = p;
+        if walkable(p.0.floor() as i64, p.1.floor() as i64) {
+            return Some(p);
+        }
+    }
+    let _ = at;
+    const STEP: i64 = 4;
+    let side = (RANGE_ZONE_TILES as i64) / STEP;
+    let n = side * side;
+    let start = (rng.next_f64() * n as f64) as i64;
+    let (x0, y0) = ((zone.0 as f64 * RANGE_ZONE_TILES) as i64, (zone.1 as f64 * RANGE_ZONE_TILES) as i64);
+    (0..n).map(|k| (start + k) % n).find_map(|k| {
+        let (x, y) = (x0 + (k % side) * STEP, y0 + (k / side) * STEP);
+        walkable(x, y).then_some((x as f64 + 0.5, y as f64 + 0.5))
+    })
+}
+
 /// Les points d'échantillon d'une maille (tuiles).
 fn samples(zone: (i64, i64)) -> impl Iterator<Item = (usize, i64, i64)> {
     let step = RANGE_ZONE_TILES / SAMPLES as f64;
@@ -375,3 +405,31 @@ pub fn zones_near(humans: &[(f64, f64)], radius: f64) -> BTreeSet<(i64, i64)> {
 
 // Le réveil se fait en deçà du sommeil au rayon par défaut : pas de va-et-vient.
 const _: () = assert!(FAUNA_PERIMETER_TILES + RANGE_ZONE_TILES < FAUNA_ABANDON_TILES);
+
+#[cfg(test)]
+mod place_sur_la_terre {
+    use super::*;
+
+    /// Une maille presque toute d'eau (une bande de terre de 8 tuiles sur un bord) :
+    /// la place tirée est toujours sur la terre, jamais dans l'eau.
+    #[test]
+    fn une_maille_presque_noyee_place_le_gibier_sur_la_terre() {
+        let zone = (3, -2);
+        let x0 = (zone.0 as f64 * RANGE_ZONE_TILES) as i64;
+        let walkable = |x: i64, _y: i64| x < x0 + 8;
+        let mut wet = 0;
+        for k in 0..200u64 {
+            let mut rng = Pcg32::new(WorldSeed(42).derive(salt::FIELD), k);
+            if let Some(p) = land_spot(zone, &mut rng, walkable) {
+                if !walkable(p.0.floor() as i64, p.1.floor() as i64) {
+                    wet += 1;
+                }
+            }
+        }
+        assert_eq!(wet, 0, "{wet} places sur 200 dans l'eau");
+        // Une maille sans terre : aucune place.
+        let mut rng = Pcg32::new(WorldSeed(42).derive(salt::FIELD), 0);
+        assert_eq!(land_spot(zone, &mut rng, |_, _| false), None);
+    }
+}
+

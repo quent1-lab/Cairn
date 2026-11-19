@@ -815,18 +815,10 @@ impl Sim {
             for agg in &d.herds {
                 self.fauna_flows.woke += f64::from(agg.population);
                 for g in crate::field::split(agg) {
-                    // Une place sur la terre ferme de la maille, tirée au hasard.
-                    let mut at = zone_center(z);
-                    for _ in 0..16 {
-                        let p = (
-                            z.0 as f64 * fauna::RANGE_ZONE_TILES + rng.next_f64() * fauna::RANGE_ZONE_TILES,
-                            z.1 as f64 * fauna::RANGE_ZONE_TILES + rng.next_f64() * fauna::RANGE_ZONE_TILES,
-                        );
-                        at = p;
-                        if self.world.peek_tile(p.0.floor() as i64, p.1.floor() as i64).is_walkable() {
-                            break;
-                        }
-                    }
+                    // Une place sur la terre ferme de la maille (au centre si elle n'en a pas).
+                    let world = &mut self.world;
+                    let at = crate::field::land_spot(z, &mut rng, |x, y| world.peek_tile(x, y).is_walkable())
+                        .unwrap_or_else(|| zone_center(z));
                     self.spawn_herd_from(at.0, at.1, g);
                 }
             }
