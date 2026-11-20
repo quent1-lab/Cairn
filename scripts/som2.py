@@ -31,7 +31,7 @@ def med_weighted(pairs):
 
 for sc in ["tempere", "froid"]:
     print(f"\n## {sc}")
-    for v in ["main", "som0", "som2"]:
+    for v in (sys.argv[2].split(",") if len(sys.argv) > 2 else ["main", "som0", "som2"]):
         sleep_h = collections.Counter()
         all_h = collections.Counter()
         eat_h = collections.Counter()
