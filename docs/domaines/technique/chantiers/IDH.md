@@ -24,3 +24,14 @@ branche `som2`, où tous dorment à minuit, plus aucune idée ne naît (SOM-2 me
 - **Ce qui réfuterait** : un taux inchangé (la porte n'était pas l'instant) ou multiplié par plus de 5 (le taux horaire
   ouvre une voie que la passe de minuit fermait pour une autre raison) ; dans ce cas, on ne règle pas la constante, on
   revient vers l'utilisateur.
+
+## Mesuré (Pi, 2026-11-20, 8 h 34-9 h 05 ; `out/som2/idh_*`, témoin `out/som2/main_*` du même régime)
+Régime : `froid` sans ombre, j135, 1 an, 4 seeds × 2 scènes ; `main` `8502f15` contre IDH `9ccec99`.
+- **Idées** : froid 2 / 2 / 1 / 1 → **3 / 3 / 1 / 2** (9 contre 6 : prédit 8-20, bas de fourchette ; en hausse ou égal sur
+  les 4 seeds) ; tempéré 0 partout → 0 / 0 / 0 / 2 (prédit 0-2). Techniques : froid cuisson 3, feu 3, conservation 3 ;
+  tempéré conservation 2.
+- **Population** : tempéré identique ; froid 72 / 70 / 70 / 69 contre 77 / 70 / 70 / 69 : seed 42 −6,5 % (4 morts de
+  faim, 0 sur `main`), les trois autres identiques. Prédit ±5 % : réfuté sur une seed, non instruit (une découverte
+  plus tôt change le cours d'une seed ; à relire si la tendance revient).
+- L'heure de chaque découverte n'est pas encore relevée (le banc n'écrit que le jour).
+- Sur la branche `som2` (sommeil de Skeldon), IDH rend des idées : froid 2 / 0 / 1 / 1 (0 sans IDH), tempéré 1.
