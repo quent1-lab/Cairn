@@ -747,3 +747,12 @@ dépasse quand il ne forme qu'un clan. À mesurer (biomasse et rendement autour 
   totales 23 contre 18. Population médiane : 314 68 / 68, 777 66 / 61,5.
 - Sur l'ensemble des tirages appariés de la nuit (42 ×4, 314 ×4, 777 ×4, 7, 1337, 2024, 11, 99) : runs avec faim
   `main` 8 sur 19, som2 7 sur 19 ; morts de faim 75 contre 60.
+**Contre-lecture (2026-11-20, nuit)** : garder la fusion **sous réserve**, l'échec écrit tel quel. Lecture : l'échec
+tient en un run (som2 314 j135, 2 morts), déjà vu quand le seuil a été écrit ; sur les 6 tirages neufs, 2 contre 2 ;
+un seuil sans marge sur 3 paires discordantes n'avait pas de puissance (non écrit avant : c'est la faute du critère).
+Les totaux (60 contre 75 morts) ne sont pas une raison non plus (règle 8, après coup). Défaire donnerait un état jamais
+mesuré (IDH, P1, P8 sont venus après). **Suite décidée** : (A) le bruit du modèle contre lui-même — `main` + IDH aux
+départs j125, j150, j155, j160 sur 42, 314, 777, comparé aux départs déjà mesurés : fréquence des paires discordantes,
+écrite avant toute nouvelle série ; (B) puis une série neuve appariée main/som2 (nouveaux départs, 2 seeds froides
+jamais vues) avec un seuil sur les paires discordantes fixé d'après (A), proposé à l'utilisateur ; (C) le mécanisme :
+capacité d'hiver de l'aire du camp.
