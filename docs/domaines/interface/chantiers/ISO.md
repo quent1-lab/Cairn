@@ -489,3 +489,24 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
 - Client et serveur de test reconstruits ensemble ; serveur 8090 relancé (monde neuf).
 - Noté : `PROTOCOL_VERSION` est resté à 1 alors que le format a changé ; un onglet ancien
   face au nouveau serveur affiche « message illisible » au lieu du message de version.
+
+## ISO-4 — la lumière (revue d'entrée, 2026-11-20 ; choisie par l'utilisateur avant TEC)
+
+### Ce qui existe (lu dans le code)
+- La simulation calcule la hauteur du soleil : `climate::sun_elevation_deg(latitude, temps)`
+  (déclinaison saisonnière, heure solaire, latitude du monde à `y`) et la lumière pour
+  l'œil `climate::daylight` (0 sous −6°, 1 au-dessus de +6°), utilisée par la vue des
+  humains (`sight`, `NIGHT_SIGHT`). Fonctions pures : le client peut les appeler avec le
+  `WorldGen` qu'il a déjà (`Climate::new(latitude, seed)`), sans rien demander au fil. Le
+  tick est l'heure : entre deux ticks, la vue interpolerait la hauteur du soleil.
+- Pas de neige simulée (NEI à venir), pas de lune (« viendra plus tard » dans le code),
+  pas de feu de camp comme entité (le feu connu ne chauffe pas encore, FRD) ; les
+  incendies existent. La biomasse saisonnière n'est pas sur le fil (P2).
+- La vue est en plein jour à toute heure ; les humains dorment la nuit (activité
+  `Sleeping`).
+
+### Proposition de réalisation
+- Une passe de lumière sur l'image isométrique entière (multiplication d'une teinte :
+  jour neutre, aube et crépuscule orangés, nuit bleu sombre), réglée par la hauteur du
+  soleil au centre de la vue ; les flammes d'incendie éclairent autour d'elles la nuit.
+- Le coût attendu est d'un remplissage d'écran par image (< 1 ms) ; mesuré au banc.
