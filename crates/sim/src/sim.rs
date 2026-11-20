@@ -334,6 +334,10 @@ pub struct Sim {
     /// SOM-1 : l'ombre thermique (corps à couches de chaque humain, coûts des options
     /// de nuit), **observation seule** ; `None` par défaut, activée par les bancs.
     pub heat_shadow: Option<crate::heat_shadow::HeatShadow>,
+    /// SOM-2 : part de la lumière du ciel qui arrive à l'œil sous une canopée ou sous
+    /// un toit. Sous-bois fermé : 1 à 9 % (`docs/domaines/humain/corps/SOURCES.md`) ;
+    /// sous un abri : non sourcé, pris égal (**choix**). Les bancs en testent les deux bouts.
+    pub shade_light: f64,
     /// Les structures bâties par les clans (Phase 4, incrément 9) — un
     /// registre clairsemé côté `Sim`, jamais un champ de `Tile` (voir
     /// `crate::structures`). Chaque clan en a au plus une par type.
@@ -566,6 +570,7 @@ impl Sim {
             violence: combat::ViolenceStats::default(),
             clan_pressure: BTreeMap::new(),
             heat_shadow: None,
+            shade_light: 0.03,
             structures: Vec::new(),
             clan_diagnostics: social::ClanDiagnostics::default(),
             tech_tree: TechTree::embedded(),
@@ -1471,12 +1476,16 @@ impl Sim {
                 kcal += energy::pregnancy_kcal_day(demography::GESTATION_DAYS as f64 - days_left) / 24.0;
             }
             phys.drift(felt, behavior.activity, traits.endurance, kcal);
-            // SOM-2 : l'horloge avance sous la lumière du lieu, l'activité dit si l'on dort.
+            // SOM-2 : l'horloge avance sous la lumière reçue — celle du ciel, atténuée
+            // sous les arbres ou sous un toit — ; l'activité dit si l'on dort.
             phys.circadian = age >= 12.0;
-            phys.clock.hour_forced(
-                crate::circadian::outdoor_lux(self.climate.sun_elevation_deg(y, time)),
-                behavior.activity == Activity::Sleeping,
-            );
+            let shaded = matches!(
+                tile.biome,
+                cairn_worldgen::Biome::TemperateForest | cairn_worldgen::Biome::TropicalForest | cairn_worldgen::Biome::Taiga
+            ) || behavior.activity == Activity::Sheltering
+                || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
+            let sky = crate::circadian::outdoor_lux(self.climate.sun_elevation_deg(y, time));
+            phys.clock.hour_forced(if shaded { sky * self.shade_light } else { sky }, behavior.activity == Activity::Sleeping);
             if let Some(shadow) = self.heat_shadow.as_mut() {
                 let elevation = self.climate.sun_elevation_deg(y, time);
                 let roofed = behavior.activity == Activity::Sheltering
