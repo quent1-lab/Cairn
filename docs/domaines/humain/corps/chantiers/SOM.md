@@ -549,3 +549,34 @@ SOM-0 seul `a6126d5`, SOM-2 complet `24a3ecd` (branche `som2`). Part des adultes
 7. *Le dormeur ne se réveille que par soif ou froid > 0,95 ; ANO éteinte.* **Retenu** : banc ANO rallumée avant le
    branchement de la thermique.
 8. *Enfants sur la fatigue, peut-être éveillés seuls la nuit.* **Retenu** : part des enfants endormis selon l'heure.
+
+## Débat demandé par l'utilisateur (2026-11-20, nuit) : résultats de SOM-2, la piste de l'idée, l'horloge est-elle un script ?
+**Résultats.**
+- a. *La faim disparue n'est pas attribuée : b-e empilés, dont le confort d'explorer (lecteur 3).* **Retenu** : variante
+  SOM-0 + b + c sans d-e, et kcal par heure d'horloge, avant d'écrire la cause.
+- b. *Idées à 0 vrai par construction (somnolence bornée à 1 à minuit, porte à 0,7).* **Retenu** : un test rouge le
+  montrera, à la place d'un banc.
+- c. *Les « micro-sommeils » viennent du softmax (score nul tiré), pas d'une sieste.* **Retenu** : relevé à deux
+  températures du softmax, sans réglage.
+- d. *Le décalage d'horaire (~2 h) : délai de délibération ou horloge retardée, non séparés.* **Retenu** : relevé de
+  l'heure où s passe 0 dans le monde contre Skeldon libre.
+**La piste de l'idée.**
+- e. *`BASE_INSIGHT_PER_DAY` est déjà, d'après son commentaire (`tech.rs`), « le bouton de calibrage » réglé pour que le
+  feu touche un clan sur trois : la règle 10 est déjà enfreinte ; comparer le nouveau taux à celui de `main` serait
+  recalibrer contre une sortie calibrée.* **Retenu, à l'utilisateur.**
+- *Forme la moins arbitraire : un risque par heure éveillée « avec le temps de penser » (taux du jour / 24 : conversion
+  d'unité) ; le tirage par délibération lie la découverte à une cadence de calcul (4 h).* **Retenu** : la piste devient
+  le risque horaire, pas la délibération. Prédiction à écrire avant : hausse du taux sur `main` (porte ouverte plus
+  d'heures) ; idées réparties sur le jour. Le sommeil favorisant l'idée (Wagner 2004) est l'autre bout, à sourcer.
+**L'horloge est-elle un script ? Conclusion du contradicteur : en partie.**
+- *Physiologie, pas script* : l'oscillateur, la réponse à la lumière, la pression H (comme la capacité d'un estomac).
+- *Horaire déguisé* : (f) la seule entrée est le soleil ; feu, abri, couvert ne changent pas la lumière reçue, donc aucune
+  conduite ne peut déplacer le sommeil : l'heure du coucher est une fonction de la latitude et de la date ; (horloge)
+  identique pour tous, sans dispersion de la période propre ; (réveil) une porte sèche s ≤ 0.
+- (g) *Les seuils H₀, Δ, c_A : ajustés sur des heures de coucher observées (habitudes : un résultat) ou sur des protocoles
+  de laboratoire (physiologie) ?* **Retenu** : lire Skeldon 2023 pour chaque paramètre.
+- (h) *Les fondateurs partent de l'horaire de Skeldon libre (`settled`).* **Retenu** : test de recalage depuis un état
+  déphasé de 6 h.
+- **Pour que ce soit défendable** : la lumière réellement reçue (feu, abri, couvert) en entrée ; une dispersion de la
+  période propre (Czeisler 1999, à sourcer) ; le réveil spontané en risque (bruit, froid, lumière) plutôt qu'un seuil.
+  Test proposé, rouge aujourd'hui : un feu le soir retarde le sommeil (Wright 2013).
