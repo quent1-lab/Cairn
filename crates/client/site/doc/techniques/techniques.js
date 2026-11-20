@@ -27,6 +27,9 @@
   }
 
   let TECHS = [], PAR_ID = {}, choisie = null, minuterie = null;
+  // Le cadrage : l'arbre entier, et celui que le lecteur a choisi en zoomant
+  // ou en glissant (null : l'arbre entier). Gardé quand l'arbre se redessine.
+  let plein = [0, 0, 1, 1], vue = null;
   // La page hôte : la documentation (par défaut) ou la vue du monde (TEC),
   // qui a ses propres éléments et garde son adresse (#humain-…).
   const CONF = { svg: "svg-t", fiche: "fiche-t", hash: true };
@@ -78,7 +81,61 @@
     }
     const bas = Math.max(...TECHS.map((t) => t.y)) + H / 2 + 20;
     const droite = Math.max(...TECHS.map((t) => t.x)) + W / 2 + 20;
-    svg.setAttribute("viewBox", `0 0 ${droite} ${Math.max(bas, 200)}`);
+    plein = [0, 0, droite, Math.max(bas, 200)];
+    svg.setAttribute("viewBox", (vue ?? plein).join(" "));
+    cadrable(svg);
+  }
+
+  // Zoomer (molette, deux doigts) et glisser dans l'arbre ; double-clic :
+  // l'arbre entier. Sur téléphone, sans cela, les étiquettes sont illisibles.
+  function cadrable(svg) {
+    if (svg.dataset.cadrable) return;
+    svg.dataset.cadrable = "1";
+    const doigts = new Map();
+    let glisse = 0;
+    const versSvg = (cx, cy) => {
+      const m = svg.getScreenCTM();
+      return m ? new DOMPoint(cx, cy).matrixTransform(m.inverse()) : { x: 0, y: 0 };
+    };
+    const poser = () => svg.setAttribute("viewBox", vue.join(" "));
+    const zoomer = (f, cx, cy) => {
+      const v = (vue ?? plein).slice();
+      const p = versSvg(cx, cy);
+      // Entre l'arbre entier et huit fois plus près.
+      const nw = Math.min(plein[2], Math.max(plein[2] / 8, v[2] / f));
+      const g = v[2] / nw;
+      vue = [p.x - (p.x - v[0]) / g, p.y - (p.y - v[1]) / g, nw, v[3] / g];
+      poser();
+    };
+    svg.addEventListener("wheel", (e) => { e.preventDefault(); zoomer(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+    svg.addEventListener("pointerdown", (e) => { doigts.set(e.pointerId, [e.clientX, e.clientY]); glisse = 0; });
+    svg.addEventListener("pointermove", (e) => {
+      const avant = doigts.get(e.pointerId);
+      if (!avant) return;
+      if (doigts.size === 2) {
+        const [, autre] = [...doigts].find(([id]) => id !== e.pointerId);
+        const d0 = Math.hypot(avant[0] - autre[0], avant[1] - autre[1]);
+        const d1 = Math.hypot(e.clientX - autre[0], e.clientY - autre[1]);
+        if (d0 > 1 && d1 > 1) zoomer(d1 / d0, (e.clientX + autre[0]) / 2, (e.clientY + autre[1]) / 2);
+        glisse += 10;
+      } else {
+        const m = svg.getScreenCTM();
+        if (m) {
+          const v = (vue ?? plein).slice();
+          vue = [v[0] - (e.clientX - avant[0]) / m.a, v[1] - (e.clientY - avant[1]) / m.d, v[2], v[3]];
+          poser();
+        }
+        glisse += Math.abs(e.clientX - avant[0]) + Math.abs(e.clientY - avant[1]);
+      }
+      doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    });
+    const lever = (e) => doigts.delete(e.pointerId);
+    svg.addEventListener("pointerup", lever);
+    svg.addEventListener("pointercancel", lever);
+    svg.addEventListener("pointerleave", lever);
+    // Un glissé n'est pas un choix de technique.
+    svg.addEventListener("click", (e) => { if (glisse > 6) { e.stopPropagation(); e.preventDefault(); } }, true);
+    svg.addEventListener("dblclick", () => { vue = null; svg.setAttribute("viewBox", plein.join(" ")); });
   }
 
   function choisir(id) {

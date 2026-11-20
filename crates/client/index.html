@@ -298,6 +298,9 @@
     @media (max-width: 760px) { #mini { width: 140px; height: 140px; right: 12px; bottom: 76px; } }
     /* La fiche s'arrête au-dessus de la mini-carte (70 px du haut, 12 px d'écart). */
     @media (max-width: 760px) { #obs-fiche { max-height: calc(100vh - 298px); } }
+    /* Sur petit écran, la Chronique occupe le bas : la mini-carte lui cède la place. */
+    @media (max-width: 760px) { body:has(#obs-chron:not([hidden])) #mini { display: none !important; } }
+    #obs-tech .tech-graphe svg { touch-action: none; cursor: grab; }
     #iso-banc table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
     #iso-banc td, #iso-banc th { padding: 2px 10px; text-align: right; border-bottom: 1px solid var(--bordure); }
 

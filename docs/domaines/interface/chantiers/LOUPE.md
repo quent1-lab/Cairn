@@ -103,3 +103,10 @@ fiche suit l'heure regardée, pas le direct.
   empilés restaient opaques) sur une zone de 2,5 hauteurs d'humain de chaque côté (48 px
   au moins). Le dock donne l'heure (« An 2 · jour 1 · 11 h »), celle qu'on regarde en
   loupe. Vérifié en émulation Pixel 7 (Gava, forêt dense : visible, la zone autour aussi).
+- **Voile pour tous, Chronique, arbre des techniques** (retour de l'utilisateur,
+  2026-11-20). Le voile vaut pour chaque humain dessiné en personnage (pas au loin :
+  la forêt serait mitée). Sous 760 px, la Chronique ouverte cache la mini-carte.
+  L'arbre des techniques se zoome (molette, deux doigts, de l'arbre entier à ×8), se
+  glisse, et revient entier au double-clic ; un glissé ne choisit pas de technique.
+  Vérifié en émulation Pixel 7 (pincement : viewBox 1485 → 297 de large ; mini-carte
+  cachée sous la Chronique). Non vérifié en capture : le voile des autres humains.

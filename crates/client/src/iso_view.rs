@@ -630,18 +630,27 @@ impl IsoView {
             self.fig_lvl = lvl_now;
         }
         self.shown_humans.clear();
-        // L'humain choisi, sa silhouette à l'écran et sa profondeur : le décor
-        // dessiné devant lui s'éclaircit (LOUPE : sinon, en forêt dense, on ne
-        // voit qu'une forêt immobile).
-        let chosen = items.iter().find_map(|(depth, it)| match it {
-            Item::Human { id, x, y, look, .. } if scene.selected == Some(*id) => {
-                let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
-                let tall = (look.height_m() * crate::iso::px_per_m_up(unit)).max(3.0);
-                let r = (VEIL_REACH * tall).max(VEIL_MIN_PX);
-                Some(((sx - r, sy - tall - r, sx + r, sy + r / 2.0), *depth))
-            }
-            _ => None,
-        });
+        // Les humains à l'écran, la zone autour d'eux et leur profondeur : le
+        // décor dessiné devant eux s'éclaircit (sinon, en forêt dense, on ne
+        // voit qu'une forêt immobile). Seulement quand on les dessine en
+        // personnages : au loin, la forêt resterait mitée.
+        let veiled_zones: Vec<((f64, f64, f64, f64), f64)> = if tw < FIGURE_MIN_TW {
+            Vec::new()
+        } else {
+            items
+                .iter()
+                .filter_map(|(depth, it)| match it {
+                    Item::Human { x, y, look, .. } => {
+                        let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
+                        let tall = (look.height_m() * crate::iso::px_per_m_up(unit)).max(3.0);
+                        let r = (VEIL_REACH * tall).max(VEIL_MIN_PX);
+                        let zone = (sx - r, sy - tall - r, sx + r, sy + r / 2.0);
+                        (zone.2 > 0.0 && zone.0 < w && zone.3 > 0.0 && zone.1 < h).then_some((zone, *depth))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
         // Flammes dessinées (sprite, position) : la nuit, on les repose après
         // la passe de lumière, car elles éclairent au lieu d'être éclairées.
         let mut lit: Vec<(FigKey, f64, f64)> = Vec::new();
@@ -660,7 +669,7 @@ impl IsoView {
                     let sp = self.sprites.entry((d.kind, d.variant, lvl_now)).or_insert_with(|| make_sprite(d.kind, d.variant, tw));
                     let (x0, y0) = (sx - sp.ax * k, sy - sp.ay * k);
                     let rect = (x0, y0, x0 + sp.canvas.width() as f64 * k, y0 + sp.canvas.height() as f64 * k);
-                    let veiled = chosen.is_some_and(|(who, wd)| veils(rect, d.x + d.y, who, wd));
+                    let veiled = veiled_zones.iter().any(|&(who, wd)| veils(rect, d.x + d.y, who, wd));
                     if veiled {
                         ctx.set_global_alpha(VEIL_ALPHA);
                     }
@@ -1294,7 +1303,7 @@ const VEIL_ALPHA: f64 = 0.12;
 const VEIL_REACH: f64 = 2.5;
 const VEIL_MIN_PX: f64 = 48.0;
 
-/// Un décor voile-t-il l'humain choisi ? Il est devant lui (plus profond dans
+/// Un décor voile-t-il un humain ? Il est devant lui (plus profond dans
 /// l'ordre de dessin) et son image recouvre sa silhouette. Rectangles écran
 /// `(x0, y0, x1, y1)`.
 fn veils(decor: (f64, f64, f64, f64), depth: f64, who: (f64, f64, f64, f64), who_depth: f64) -> bool {
