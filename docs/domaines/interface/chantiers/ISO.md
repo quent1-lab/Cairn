@@ -536,3 +536,7 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
 - Ce que j'ai pu manquer : la lumière est celle du centre de la vue (8 km au plus : la
   latitude n'y change pas) ; pas de lune, pas d'ombres portées qui tourneraient avec le
   soleil ; la teinte s'applique aussi aux voiles de pluie et de sécheresse.
+
+## Validation de l'utilisateur (2026-11-20)
+- ISO-3 (paliers jusqu'à 8 km) et ISO-S (isométrique en mode serveur, constructions,
+  feu et météo) essayés sans retour : validés.

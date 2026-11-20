@@ -67,3 +67,6 @@ de la simulation.
   220 px (140 px sur téléphone, au-dessus du dock), coins crénelés.
 - Non vérifié : rendu et gestes dans un vrai navigateur (pas de navigateur sur la
   machine) ; gestes tactiles par événements « pointer », non essayés sur un écran tactile.
+
+## Validation (2026-11-20)
+- Essayée par l'utilisateur, sans retour : MINI-1 validée, chantier clos.
