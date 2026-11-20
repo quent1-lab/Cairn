@@ -1538,6 +1538,12 @@ impl Sim {
         // sénescence. Puis entretien du graphe social et détection des
         // clans (Phase 4) : le graphe doit voir la population du jour, pas
         // celle d'hier (un mort ne doit pas peser sur la cohésion).
+        // L'insight (Phase 5 ; IDH, horaire) : chaque adulte éveillé, au confort,
+        // dans un clan sous pression (mesurée chaque jour), peut découvrir une tech
+        // dont les prérequis sont réunis.
+        let _pa = phase();
+        tech::insight(self);
+        self.end("d insight", _pa);
         if time.tick.is_multiple_of(TICKS_PER_DAY) {
             let _pa = phase();
             demography::daily(self);
@@ -1552,12 +1558,6 @@ impl Sim {
             let _pa = phase();
             pressure::measure(self);
             self.end("d pression", _pa);
-            // L'insight (Phase 5) : chaque adulte oisif, au confort, dans un
-            // clan sous pression, peut découvrir une tech dont les prérequis
-            // sont réunis. Après la pression, qu'elle consomme.
-            let _pa = phase();
-            tech::insight(self);
-            self.end("d insight", _pa);
             // L'oubli (Phase 5) : constate quelles techs n'ont plus aucun
             // porteur vivant aujourd'hui (les morts du jour sont déjà passées,
             // étape 3) et les journalise — « l'humanité peut régresser ».

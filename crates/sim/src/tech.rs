@@ -538,7 +538,7 @@ pub(crate) fn insight(sim: &mut Sim) {
     // qu'on ne pourra plus retrouver le jour où on lira le journal.
     let mut told: Vec<((i64, i64), EventKind)> = Vec::new();
 
-    for (_, (id, pos, phys, traits, demo, membership, exposures, skills, mem, knowledge)) in sim
+    for (_, (id, pos, phys, traits, demo, membership, exposures, skills, mem, knowledge, behavior)) in sim
         .agents
         .query_mut::<(
             &AgentId,
@@ -551,9 +551,11 @@ pub(crate) fn insight(sim: &mut Sim) {
             &Skills,
             &Memory,
             &mut Knowledge,
+            &crate::agent::Behavior,
         )>()
     {
-        if !demo.is_adult(tick) {
+        // IDH : l'idée vient à un adulte éveillé ; un dormeur ne pense pas.
+        if !demo.is_adult(tick) || behavior.activity == crate::agent::Activity::Sleeping {
             continue;
         }
         // Face « temps de penser » : besoins couverts.
@@ -593,7 +595,8 @@ pub(crate) fn insight(sim: &mut Sim) {
                 continue;
             }
             let competence = tech.skill.map(|s| s.of(skills)).unwrap_or(NEUTRAL_COMPETENCE);
-            let p = BASE_INSIGHT_PER_DAY * traits.curiosity * competence * pf;
+            // IDH : un tirage par heure éveillée au confort (taux du jour / 24).
+            let p = BASE_INSIGHT_PER_DAY / 24.0 * traits.curiosity * competence * pf;
             if rng.next_f64() < f64::from(p) {
                 knowledge.insert(tech.id);
                 discoveries.push(TechEvent {
@@ -612,7 +615,7 @@ pub(crate) fn insight(sim: &mut Sim) {
                         clan: Some(clan_id),
                     },
                 ));
-                break; // une découverte par jour suffit — on redécouvrira demain
+                break; // une découverte par heure au plus
             }
         }
     }
@@ -820,8 +823,8 @@ mod tests {
     /// le tirage déterministe serait identique chaque jour). Renvoie si le feu
     /// a été découvert.
     fn run_days(sim: &mut Sim, fire: TechId, days: u64) -> bool {
-        for _ in 0..days {
-            sim.time.tick += TICKS_PER_DAY;
+        for _ in 0..days * TICKS_PER_DAY {
+            sim.time.tick += 1;
             insight(sim);
             if sim.agents.query::<&Knowledge>().iter().any(|(_, k)| k.has(fire)) {
                 return true;
@@ -864,6 +867,16 @@ mod tests {
         let (mut sim, _, fire) = scene(1.0, &[]);
         assert!(!run_days(&mut sim, fire, 8000), "sans exposition, le feu reste hors de portée");
         assert!(sim.tech_events.is_empty(), "aucune découverte journalisée");
+    }
+
+    /// IDH : un dormeur n'a pas d'idée, quelles que soient ses autres conditions.
+    #[test]
+    fn un_dormeur_n_a_pas_d_idee() {
+        let (mut sim, _, fire) = scene(1.0, &[Exposure::Flint, Exposure::Wood]);
+        for (_, b) in sim.agents.query_mut::<&mut crate::agent::Behavior>() {
+            b.activity = crate::agent::Activity::Sleeping;
+        }
+        assert!(!run_days(&mut sim, fire, 8000), "un dormeur a découvert le feu");
     }
 
     #[test]
