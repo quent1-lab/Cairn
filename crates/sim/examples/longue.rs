@@ -800,6 +800,16 @@ fn main() {
                 );
             }
         }
+        // P9 (session web) : profil par phase tous les `LONGUE_PROFIL_JOURS` jours, remis à zéro.
+        #[cfg(feature = "profile")]
+        if let Some(n) = std::env::var("LONGUE_PROFIL_JOURS").ok().and_then(|v| v.parse::<u64>().ok())
+            && n > 0
+            && day % n == 0
+        {
+            println!("PROFIL jours {}-{day} · pop {pop}", day.saturating_sub(n));
+            print!("{}", sim.prof.report());
+            sim.prof = Default::default();
+        }
         if pop == 0 {
             break "extinction de la population";
         }
