@@ -84,6 +84,38 @@ pub struct AgentDot {
     /// La mère d'un nourrisson de moins d'un an (le client le dessine porté par elle) ;
     /// `None` au-delà, ou sans mère connue.
     pub mother: Option<u64>,
+    /// P1 : la tuile que vise sa tâche (`None` : pas de tâche). Avec les étapes de
+    /// l'heure (`WorldSnapshot::routes`), le client rejoue la marche par
+    /// `cairn_sim::walk_hour`.
+    pub target: Option<(i64, i64)>,
+    /// La tâche poursuit une cible mobile (gibier, meute, cheptel, rival) : la marche
+    /// vise la bête du moment, pas `target` ; le client ne la rejoue pas.
+    pub chasing: bool,
+}
+
+/// P1 : les étapes A* qu'un humain suivra dans l'heure à venir (celles qui tiennent
+/// dans une heure de marche, plus la suivante). Absent : il va en ligne droite.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RouteDot {
+    pub id: u64,
+    pub steps: Vec<(i64, i64)>,
+}
+
+/// Les étapes d'un trajet qui tiennent dans une heure de marche depuis `pos`, plus la suivante.
+pub fn hour_steps(pos: (f64, f64), steps: &[(i64, i64)]) -> Vec<(i64, i64)> {
+    let mut out = Vec::new();
+    let mut at = pos;
+    let mut walked = 0.0;
+    for &s in steps {
+        out.push(s);
+        let c = (s.0 as f64 + 0.5, s.1 as f64 + 0.5);
+        walked += ((c.0 - at.0).powi(2) + (c.1 - at.1).powi(2)).sqrt();
+        at = c;
+        if walked > cairn_sim::agent::WALK_TILES_PER_TICK {
+            break;
+        }
+    }
+    out
 }
 
 /// Troupeau ou meute : l'entité de simulation est le **groupe**, pas la bête
@@ -196,6 +228,8 @@ pub struct WorldSnapshot {
     /// bien sur ce qu'il a demandé.
     pub region: Region,
     pub agents: Vec<AgentDot>,
+    /// P1 : les étapes de l'heure des humains de la fenêtre qui suivent un trajet A*.
+    pub routes: Vec<RouteDot>,
     pub fauna: Vec<FaunaDot>,
     pub structures: Vec<StructureDot>,
     pub weather: Vec<WeatherDot>,
@@ -221,6 +255,7 @@ impl WorldSnapshot {
 
         let tick = sim.time.tick;
         let mut agents = Vec::new();
+        let mut routes = Vec::new();
         let mut age_pyramid = vec![0u32; AGE_BUCKETS];
         let (mut females, mut males, mut children) = (0usize, 0usize, 0usize);
         let (mut sum_foraging, mut sum_hunting) = (0.0f32, 0.0f32);
@@ -263,7 +298,14 @@ impl WorldSnapshot {
                     activity: behavior.activity,
                     clan: membership.0.map(|c| c.0),
                     mother: if age_years < 1.0 { kin.and_then(|k| k.mother).map(|m| m.0) } else { None },
+                    target: behavior.task.map(|t| t.target),
+                    chasing: behavior.task.is_some_and(|t| cairn_sim::chases_moving_target(t.kind)),
                 });
+                if let (Some(task), Some((goal, steps))) = (behavior.task, sim.route_steps(*id))
+                    && goal == task.target
+                {
+                    routes.push(RouteDot { id: id.0, steps: hour_steps((pos.x, pos.y), steps) });
+                }
             }
         }
 
@@ -397,6 +439,7 @@ impl WorldSnapshot {
             },
             region,
             agents,
+            routes,
             fauna,
             structures,
             weather,
@@ -416,7 +459,7 @@ const ADULT_AGE_YEARS: f32 = 14.0;
 mod tests {
     use super::*;
     use cairn_core::WorldSeed;
-    use cairn_sim::AgentId;
+    use cairn_sim::{AgentId, Behavior};
 
     /// Une scène minuscule mais **réelle** : un vrai `Sim`, de vrais agents.
     fn scene() -> Sim {
@@ -491,6 +534,26 @@ mod tests {
         assert_eq!(get(baby), Some(mother.0), "le nourrisson de six mois connaît sa mère");
         assert_eq!(get(older), None, "l'enfant de deux ans n'est plus porté");
         assert_eq!(get(mother), None);
+    }
+
+    /// P1 : la cible de la tâche passe dans l'instantané ; les étapes d'un trajet sont
+    /// coupées à une heure de marche, plus la suivante.
+    #[test]
+    fn la_cible_et_les_etapes_de_l_heure_sont_envoyees() {
+        let mut sim = scene();
+        let a = sim.spawn_agent(0.0, 0.0);
+        for (_, (id, b)) in sim.agents.query_mut::<(&AgentId, &mut Behavior)>() {
+            if *id == a {
+                b.task = Some(cairn_sim::Task { kind: cairn_sim::TaskKind::Wander, target: (40, 0) });
+            }
+        }
+        let snap = WorldSnapshot::from_sim(&sim, Region::everything());
+        let dot = snap.agents.iter().find(|d| d.id == a.0).expect("humain");
+        assert_eq!(dot.target, Some((40, 0)));
+        assert!(!dot.chasing);
+        // Étapes tous les 1 000 tuiles : une heure (2 000 tuiles) en couvre deux, plus la suivante.
+        let steps: Vec<(i64, i64)> = (1..10).map(|k| (k * 1_000, 0)).collect();
+        assert_eq!(hour_steps((0.5, 0.5), &steps), vec![(1_000, 0), (2_000, 0), (3_000, 0)]);
     }
 
     /// P8 : l'état de fuite d'un troupeau passe dans l'instantané.
