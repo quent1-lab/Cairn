@@ -637,8 +637,8 @@ impl IsoView {
             Item::Human { id, x, y, look, .. } if scene.selected == Some(*id) => {
                 let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
                 let tall = (look.height_m() * crate::iso::px_per_m_up(unit)).max(3.0);
-                let half = (0.4 * crate::iso::px_per_m_across(unit)).max(2.0);
-                Some(((sx - half, sy - tall, sx + half, sy), *depth))
+                let r = (VEIL_REACH * tall).max(VEIL_MIN_PX);
+                Some(((sx - r, sy - tall - r, sx + r, sy + r / 2.0), *depth))
             }
             _ => None,
         });
@@ -1285,9 +1285,14 @@ fn to_screen_pt(p: (f64, f64), gx: f64, gy: f64, k: f64, w: f64, h: f64) -> (f64
     ((p.0 - gx) * k + w / 2.0, (p.1 - gy) * k + h / 2.0)
 }
 
-/// Opacité d'un décor qui cache l'humain choisi : assez pour qu'on voie
-/// l'arbre, assez peu pour qu'on voie l'humain dessous.
-const VEIL_ALPHA: f64 = 0.3;
+/// Opacité d'un décor qui cache l'humain choisi : en forêt dense, plusieurs
+/// houppiers s'empilent devant lui (0,3 ne suffisait pas, retour de
+/// l'utilisateur).
+const VEIL_ALPHA: f64 = 0.12;
+/// La zone éclaircie autour de l'humain choisi, en hauteurs d'humain de
+/// chaque côté (au moins `VEIL_MIN_PX`) : on voit aussi où il va.
+const VEIL_REACH: f64 = 2.5;
+const VEIL_MIN_PX: f64 = 48.0;
 
 /// Un décor voile-t-il l'humain choisi ? Il est devant lui (plus profond dans
 /// l'ordre de dessin) et son image recouvre sa silhouette. Rectangles écran

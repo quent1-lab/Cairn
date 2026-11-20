@@ -876,7 +876,7 @@ impl App {
     fn update_readout(&self) {
         let t = self.sim.time;
         // Le dock de temps : la date de jeu compacte.
-        set_html("dock-date", &format!("An <b>{}</b> · jour <b>{}</b>", t.year(), t.day_of_year()));
+        set_html("dock-date", &format!("An <b>{}</b> · jour <b>{}</b> · <b>{}</b> h", t.year(), t.day_of_year(), t.hour_of_day()));
         // La Foi : ce que les croyants ont produit et que les miracles dépensent.
         set_text("faith-value", &format!("{:.0}", self.sim.faith));
         // Readout de cadrage (panneau Carte).

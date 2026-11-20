@@ -98,3 +98,8 @@ fiche suit l'heure regardée, pas le direct.
   émulation Pixel 7 : 12 s de suivi, toujours en isométrique, anneau au centre. Vu au
   passage : une capture de nuit presque noire (nuit d'ISO-4 ou sol pas encore cuit
   derrière une caméra rapide : non tranché).
+- **Forêt dense, heure du jeu** (retour de l'utilisateur, 2026-11-20 : transparence
+  insuffisante, heure invisible sur téléphone). Voile à 0,12 (0,3 : les houppiers
+  empilés restaient opaques) sur une zone de 2,5 hauteurs d'humain de chaque côté (48 px
+  au moins). Le dock donne l'heure (« An 2 · jour 1 · 11 h »), celle qu'on regarde en
+  loupe. Vérifié en émulation Pixel 7 (Gava, forêt dense : visible, la zone autour aussi).

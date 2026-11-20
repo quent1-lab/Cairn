@@ -679,12 +679,12 @@ impl Live {
         let Some(snap) = &self.snapshot else { return };
         let s = &snap.status;
         let t = SimTime { tick: s.tick };
-        set_html("dock-date", &format!("An <b>{}</b> · jour <b>{}</b>", t.year(), t.day_of_year()));
-        // La date de la barre suit l'instantané (et donc la lumière de la
-        // vue) ; `/api/status`, relu toutes les 5 s, retardait de plusieurs
-        // heures de jeu.
-        // En loupe, la date est celle qu'on regarde, pas celle du direct.
+        // La date suit l'instantané (et donc la lumière de la vue) ;
+        // `/api/status`, relu toutes les 5 s, retardait de plusieurs heures de
+        // jeu. En loupe, c'est l'heure qu'on regarde, pas celle du direct :
+        // le dock (seule date visible sur téléphone) et la barre la montrent.
         let t = self.loupe.as_ref().map_or(t, |l| SimTime { tick: l.play.floor() as u64 });
+        set_html("dock-date", &format!("An <b>{}</b> · jour <b>{}</b> · <b>{}</b> h", t.year(), t.day_of_year(), t.hour_of_day()));
         set_text("obs-date", &format!("an {}, jour {}, {} h", t.year(), t.day_of_year(), t.hour_of_day()));
         set_text("faith-value", &format!("{:.0}", s.faith));
         set_text("sim-readout", &format!("{:.0} gibier · {:.0} prédateurs", s.herbivores, s.predators));
