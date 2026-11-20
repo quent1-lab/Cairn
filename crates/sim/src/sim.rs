@@ -607,7 +607,8 @@ impl Sim {
         self.next_agent_id += 1;
         let (demo, traits) = demography::founder(self.world.seed(), id.0, self.time.tick);
         // Un fondateur a vécu sous la lumière de son lieu : son horloge y est calée.
-        let clock = crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30);
+        let tau = crate::circadian::own_period(self.world.seed(), id.0, demo.sex == Sex::Female);
+        let clock = crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30, tau);
         let entity = self.agents.spawn((
             id,
             Position { x, y },
@@ -658,7 +659,9 @@ impl Sim {
             .and_then(|m| {
                 self.agents.query::<(&AgentId, &Physiology)>().iter().find(|(_, (i, _))| **i == m).map(|(_, (_, p))| p.clock)
             })
-            .unwrap_or_else(|| crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30));
+            .unwrap_or_else(|| crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30, 24.2));
+        // … mais sa période propre est la sienne.
+        let clock = crate::circadian::Skeldon { tau: crate::circadian::own_period(self.world.seed(), id.0, sex == Sex::Female), ..clock };
         let entity = self.agents.spawn((
             id,
             Position { x, y },
@@ -5265,7 +5268,7 @@ mod tests {
         let (mut sim, home) = scenario_au_foyer(5, 1, 0);
         sim.time.tick = 30 * TICKS_PER_DAY + 21; // la nuit, après un mois de calage
         // Un adulte dort selon son horloge (SOM-2) : calée sur ce lieu jusqu'à 21 h.
-        let clock = crate::circadian::Skeldon::settled(sim.climate.latitude_deg(home.1), sim.time.tick, 30);
+        let clock = crate::circadian::Skeldon::settled(sim.climate.latitude_deg(home.1), sim.time.tick, 30, 24.2);
         for (_, (phys, behavior, pos)) in sim.agents.query_mut::<(&mut Physiology, &mut Behavior, &Position)>() {
             phys.clock = clock;
             phys.fatigue = 0.6;

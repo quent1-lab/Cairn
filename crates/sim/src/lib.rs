@@ -154,4 +154,6 @@ pub(crate) mod salt {
     /// Le vent du jour : son écart au vent dominant, ses calmes (VEN-1).
     pub const WIND: u64 = 1024;
     pub const ANOMALY: u64 = 1025;
+    /// La période propre de l'horloge de chaque humain (SOM-2).
+    pub const CLOCK: u64 = 1026;
 }

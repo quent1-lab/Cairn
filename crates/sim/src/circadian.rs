@@ -175,6 +175,9 @@ pub struct Skeldon {
     pub n: f64,
     pub h: f64,
     pub asleep: bool,
+    /// Période propre de l'horloge (h) : 24,2 dans Skeldon ; propre à chaque humain
+    /// dans le monde (Duffy 2011 : 24,15 ± 0,2 h ; SOM-2).
+    pub tau: f64,
 }
 
 mod sk {
@@ -204,7 +207,7 @@ mod sk {
 impl Default for Skeldon {
     /// L'état à minuit d'un horaire 16 h de jour, 8 h de nuit, éveillé (code du laboratoire).
     fn default() -> Self {
-        Self { x: 0.23995682, xc: -1.1547196, n: 0.50529415, h: 12.83846474, asleep: false }
+        Self { x: 0.23995682, xc: -1.1547196, n: 0.50529415, h: 12.83846474, asleep: false, tau: sk::TAUC }
     }
 }
 
@@ -218,7 +221,7 @@ impl Skeldon {
         let kappa = 24.0 / std::f64::consts::TAU;
         [
             (xc + b) / kappa,
-            (sk::GAMMA * (xc - 4.0 / 3.0 * xc.powi(3)) - x * ((24.0 / (sk::F * sk::TAUC)).powi(2) + sk::K * b)) / kappa,
+            (sk::GAMMA * (xc - 4.0 / 3.0 * xc.powi(3)) - x * ((24.0 / (sk::F * self.tau)).powi(2) + sk::K * b)) / kappa,
             60.0 * (alpha * (1.0 - n) - sk::BETA * n),
             (-h + awake * sk::MU) / sk::CHI,
         ]
@@ -253,8 +256,8 @@ impl Skeldon {
     /// L'état d'un humain qui a vécu `days` jours sous la lumière naturelle de sa
     /// latitude jusqu'au tick `until`, en dormant quand Skeldon le dit (calage d'un
     /// fondateur ; SOM-2).
-    pub fn settled(lat_deg: f64, until: u64, days: u64) -> Self {
-        let mut m = Self::default();
+    pub fn settled(lat_deg: f64, until: u64, days: u64, tau: f64) -> Self {
+        let mut m = Self { tau, ..Self::default() };
         let start = until.saturating_sub(days * cairn_core::TICKS_PER_DAY);
         // L'état du laboratoire est celui de minuit : on part d'un minuit.
         let start = start - start % cairn_core::TICKS_PER_DAY;
@@ -290,6 +293,16 @@ impl Skeldon {
             [self.x, self.xc, self.n, self.h] = n;
         }
     }
+}
+
+/// La période propre de l'horloge d'un humain (h) : tirée de la seed et de son
+/// identifiant, selon le sexe (Duffy 2011 : femmes 24,09 ± 0,2 h, hommes 24,19 ± 0,2 h).
+pub fn own_period(seed: cairn_core::WorldSeed, id: u64, female: bool) -> f64 {
+    let mut rng = cairn_core::Pcg32::new(seed.derive(crate::salt::CLOCK), id);
+    let u1 = rng.next_f64().max(1e-12);
+    let u2 = rng.next_f64();
+    let z = (-2.0 * u1.ln()).sqrt() * (TAU * u2).cos();
+    (if female { 24.09 } else { 24.19 }) + 0.2 * z
 }
 
 /// Le modèle d'horloge à deux populations de Hannay, Booth & Forger 2019 (code
