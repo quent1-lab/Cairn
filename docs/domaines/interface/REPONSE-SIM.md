@@ -118,3 +118,22 @@ Lu sur `web` `a1c3bbc`. Ordre dans la file sim : à l'utilisateur (la session si
   `TrailTick`) : le client rejoue la dernière heure en différé, au bit près par `walk_hour` (sauf le cas d'un A*
   calculé dans l'heure, dont les étapes seront alors connues).
 - Protocole partagé : **en attente de l'accord de l'utilisateur** ; un commit par changement.
+
+# P9 — profil par phase, mesuré (2026-11-20, 22 h 57-23 h 07 ; `main` `db2b597` + `longue` profilé `c2…`, cette machine)
+Régime : `longue` (scène `scenario::reference`, celle du serveur) seed 42 tempéré, départ j135, 1 an, 40 → 50
+humains, `--features profile`, relevé tous les 30 jours ; machine calme (charge 0,03 au départ, serveur de test 8090
+seul à côté). **Sans** la diffusion du serveur (instantanés, sérialisation) : c'est le coût de `Sim::step` seul.
+| jours | ms/tick | 2 exécution | 4d troupeaux | 1 délibération | 5 écologie |
+|---|---|---|---|---|---|
+| 0-30 | **113** | 46 | 45 | 10 | — |
+| 30-60 | 82 | 45 | 23 | 7 | — |
+| 60-180 | 71-75 | 32-33 | 25-26 | 6-7 | — |
+| 150-210 | **50-51** | 17-20 | 18-20 | 5 | — |
+| 210-300 (hiver) | 80-85 | 40 | 23-25 | — | 6-9 |
+| 300-360 | 75-80 | 32-37 | 25-26 | 6-7 | — |
+- `Sim::step` tient **50 à 113 ms** par tick ; deux phases font 70-80 % : **l'exécution des tâches** (17-46 ms) et
+  **les troupeaux** (18-45 ms), dont la **satiété** (53 s sur 72 s de troupeaux de l'année) ; le démarrage (j0-30) est
+  le plus cher. L'écart avec les 93-355 ms du serveur est la diffusion (instantanés par client) et la charge : à mesurer
+  côté serveur, avec et sans observateur.
+- Prochain pas (côté sim, règle 3 : on ne touche qu'après ce profil) : détailler « exécution » et « satiété » (sous-phases),
+  puis ne baisser que ce qui ne change pas un bit (test d'empreinte).
