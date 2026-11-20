@@ -756,3 +756,10 @@ départs j125, j150, j155, j160 sur 42, 314, 777, comparé aux départs déjà m
 écrite avant toute nouvelle série ; (B) puis une série neuve appariée main/som2 (nouveaux départs, 2 seeds froides
 jamais vues) avec un seuil sur les paires discordantes fixé d'après (A), proposé à l'utilisateur ; (C) le mécanisme :
 capacité d'hiver de l'aire du camp.
+
+## Acceptation 3 ans, avant (`8887870`) et après la fusion (`db2b597`) — mesuré (Pi, 2026-11-20, nuit ; `out/som2n/acc3_*`)
+Population après 3 ans (départ 40 tempéré, 60 froid) : tempéré 58 / 53 / 56 / 62 → **52 / 56 / 57 / 58** ; froid 70 / 78
+/ 75 / 76 → **56** / 77 / 77 / 79 (seeds 42 / 7 / 1337 / 2024). Total 528 → 512 (−3 %). Découvertes 11 → 9 ; clans
+ayant le feu à la fin 6 sur 13 → 2 sur 9 (moins de clans : les scissions sont plus rares, à relever). Même sens que la
+série de fusion : froid 42 pire, le reste dans ±10 %. **Voisin à relever** : SOM-2 réduit le nombre de clans à 3 ans
+(13 → 9), ce qui peut porter la famine des clans trop gros (froid 42) et la diffusion du feu.
