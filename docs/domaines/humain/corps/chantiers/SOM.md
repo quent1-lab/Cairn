@@ -651,3 +651,27 @@ d'hiver par jour sont égales (±5 %) : la faim vient alors de la répartition (
   SOM-2 n'est pas seul en cause ; il pousse une seed déjà au bord.
 **Suite** : qui meurt (clan, distance au camp, part des kcal acquises par personne, partage) sur froid 42 ; un défaut de
 partage serait un voisin hors de SOM.
+
+## Débat (2026-11-20, soir, sur la faim de froid 42) — réponses
+1. *Le feu est le meilleur suspect : seuls les runs où le feu est connu avant ~j210 ont des morts de faim.* **Vérifié en
+   partie** : sur 56 runs froids, feu connu à j186-204 → 4, 4, 15, 15 morts de faim (et 1 à j197, ANO) ; feu à j242-305
+   ou jamais → 0 ; **mais SOM-0 froid 42 a 15 morts de faim sans feu**. Et `fire_mastery` **n'a aucun effet de
+   comportement dans le code** (lu : seuls préservation, agriculture et cuivre sont lus hors de `tech.rs`). Le feu est un
+   **corrélat**, pas une cause ; cause commune candidate : la pression de froid du clan, qui ouvre l'idée du feu et
+   pousse à s'abriter (ancienne jauge `cold`). **Retenu** : heures d'abri et de cueillette par adulte dans la fenêtre de
+   mortalité.
+2. *Moyenne de kcal sur une série en blocs (prises rares) : règle 8.* **Retenu** : médiane, cueillette et chasse séparées,
+   par adulte, sur la fenêtre de mortalité (j222-255 : som2 cueille 28-54 k/j contre 37-98 k pour `main`). La phrase
+   « som2 acquiert plus » est **retirée**.
+3. *`Yields.kcal` est l'acquis brut ; entre l'acquis et la bouche : pourriture du stock, pillage, expéditions, mort du
+   porteur.* **Retenu** : bilan fermé par la feature `food-stats` (deux compteurs), pertes ajoutées.
+4. *Un seul clan de 60 : aire de cueillette épuisée.* **Lu** : som2 froid 42 passe à 1 clan dès j150 ; mais froid 7 et
+   1337 vivent aussi à 1 clan sans faim. Non décisif ; biomasse autour du camp à relever.
+5. *Morts de 19-39 ans : dépense (marche, froid, grossesse, allaitement) plutôt que partage.* **Retenu** : une fiche par
+   mort et par témoin vivant (sexe, grossesse, clan, distance au camp, kcal acquises et reçues, réserves au j200, abri).
+6. *Le tableau mêle `main` (`8502f15`, sans IDH, 0 mort de faim) et `main` + IDH (4 morts, pop 54 à j270, 72 à j360 par
+   les naissances).* **Retenu** : variantes et périmètres écrits à chaque tableau.
+7. *Bloquer la fusion sur une seed qui bascule au tirage juge le hasard.* **Retenu, critère proposé à l'utilisateur** :
+   froid 42 sur 4 tirages (départs j130, j135, j140, j145) et 4 seeds froides de plus, `main` + IDH contre som2 ; fusion
+   si la fréquence des morts de faim de som2 n'est pas plus haute que celle de `main` et si l'écart de population ne va
+   pas contre som2 sur au moins 4 seeds ; si la cause est la pression de froid (point 1), c'est FRD, pas SOM.
