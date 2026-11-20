@@ -33,7 +33,8 @@ use serde::{Deserialize, Serialize};
 /// qu'un onglet ouvert depuis trois jours ait rechargé le wasm.
 /// 2 : P8 (`FaunaDot::fleeing`, `AgentDot::mother`), 2026-11-19.
 /// 3 : P1 (`AgentDot::target`, `chasing`, `WorldSnapshot::routes`), 2026-11-20.
-pub const PROTOCOL_VERSION: u16 = 3;
+/// 4 : P1 (`ClientMsg::Follow`, `Unfollow`, `ServerMsg::Trail`), 2026-11-20.
+pub const PROTOCOL_VERSION: u16 = 4;
 
 /// Ce que le serveur dit une fois pour toutes, à la connexion : de quel monde
 /// il s'agit. Avec ça, le client peut peindre le terrain entier sans qu'un
@@ -66,6 +67,8 @@ pub enum ServerMsg {
     MiracleResult(Result<cairn_sim::Outcome, DivineFailure>),
     /// Le serveur refuse la connexion (version incompatible, surcharge).
     Refused(String),
+    /// P1 (LOUPE) : les derniers ticks de l'humain suivi.
+    Trail { id: u64, ticks: Vec<TrailTick> },
 }
 
 /// Du client vers le serveur.
@@ -80,6 +83,23 @@ pub enum ClientMsg {
     Invoke(cairn_sim::Intervention),
     /// Rends-moi la Chronique depuis ce tick (reconnexion après absence).
     ChronicleSince { tick: u64 },
+    /// P1 (LOUPE) : suis cet humain à chaque tick (l'instantané n'arrive qu'un tick sur
+    /// plusieurs).
+    Follow { id: u64 },
+    /// Cesse de suivre.
+    Unfollow,
+}
+
+/// P1 (LOUPE) : un tick de l'humain suivi — sa position en début d'heure, sa tâche, sa
+/// cible et les étapes de l'heure (vides : ligne droite).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrailTick {
+    pub tick: u64,
+    pub x: f64,
+    pub y: f64,
+    pub task: Option<cairn_sim::TaskKind>,
+    pub target: Option<(i64, i64)>,
+    pub steps: Vec<(i64, i64)>,
 }
 
 /// L'échec d'une intervention, transportable. `cairn_sim::DivineError` n'est
