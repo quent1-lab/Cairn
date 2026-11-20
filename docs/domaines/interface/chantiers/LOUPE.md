@@ -48,3 +48,9 @@ P1 livrée par la sim (`walk_hour`, `AgentDot::target`/`chasing`, `routes` ; `Fo
   sur la marche rejouée, zoom au plus près ; date de la barre = date regardée.
 - **Page** : bouton « Loupe » sur la fiche ; bandeau : retard (« il y a 2 h 10 »),
   vitesses, nature de l'heure affichée (rejouée ou trait droit), compte des heures.
+- **Vérifié dans le navigateur** (2026-11-20, serveur seed 42 tempéré, 1 tick/s, commit a0dcb30) :
+  aucune erreur console ; à « 1 h en 1 min », le retard croît d'environ 1 h par seconde
+  réelle (le direct avance 60 fois plus vite) ; en 2 min, 38 heures rejouées, 85
+  dessinées, 0 écart. **Défaut vu** : un humain en forêt dense (Gava, id 3) est
+  invisible sous les houppiers, la loupe montre alors une forêt immobile. La fiche
+  de droite reste en direct pendant que la vue est en différé.
