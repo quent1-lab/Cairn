@@ -733,3 +733,7 @@ Pas de retour en arrière demandé (population et morts de faim totales penchent
    expéditions par `acceptation` 3 ans.
 7. *Un seul hiver.* **Retenu** : `acceptation` 3 ans, 4 seeds × 2 scènes, `main` avant (`8887870`) et après la fusion.
 8. *Trois famines à exactement 15 morts.* **Retenu** : composition des clans au premier mort, à lire.
+**Point 8 lu** (`out/som2n`, `nm_42_j130`, `nm_42_j140`, `ns_42_j135`) : les 15 morts de faim sont **toutes du même et
+seul clan** (clan 0, 53-57 membres au premier mort), hommes 8-11, femmes 4-7, en 17-20 jours (j220-261). La famine
+s'arrête quand le clan revient à ~40 : piste, une capacité d'hiver de l'aire du camp (~40 personnes) que froid 42
+dépasse quand il ne forme qu'un clan. À mesurer (biomasse et rendement autour du camp) dans le chantier du voisin.
