@@ -206,3 +206,17 @@ monde démarre au tick 3 240 (jour 135, an 0).
   l'automne de l'an 0 ; cause non instruite). Les 131 ms d'hier sont dans cette bande ;
   mon hypothèse « régime de démarrage » est **réfutée**. Machine partagée : une part de la
   bosse peut venir d'une autre charge (non mesurée) ; le profil par phase le dira.
+
+## P1 avancée (2026-11-20, décision de l'utilisateur, pour LOUPE)
+L'utilisateur demande P1 **maintenant**, sans attendre le jalon FRD. Contenu inchangé
+(`REPONSE-SIM.md`, P1) : `walk_hour(&WorldGen, pos, route_or_target) -> pos` exportée,
+refactor sans changement de comportement (test de déterminisme bit à bit) ; dans
+`AgentDot`, la cible et les étapes de l'heure à venir (ou le drapeau « ligne droite »).
+Contrôle de concordance à une tolérance d'un échantillon de marche, écarts comptés.
+
+Ajout, pour le différé ralenti de LOUPE (`chantiers/LOUPE.md`) : l'observateur ne reçoit
+qu'un tick sur quatre. Il faut pour **un humain suivi** chaque tick. Proposition :
+`ClientMsg::Follow { id }` / `ClientMsg::Unfollow`, et `ServerMsg::Trail { id, ticks }`
+où chaque entrée porte tick, position de début d'heure, tâche, cible et étapes. Côté
+protocole seulement (partagé) ; l'anneau des derniers ticks et l'envoi sont faits côté
+web dans `crates/server`. Un commit par changement, comme P8.
