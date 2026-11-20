@@ -80,3 +80,9 @@ fiche suit l'heure regardée, pas le direct.
 - **Fiche et bandeau d'accord** : la fiche ne répète plus le retard (« À l'heure regardée
   par la loupe. ») et se recharge dès que l'heure regardée change ; elle s'arrête
   au-dessus de la mini-carte et défile (vérifié au navigateur, 1280 × 800).
+- **Téléphone** (retour de l'utilisateur, 2026-11-20 : barre trop présente, impossible de
+  toucher un humain). Le toucher marchait, mais un humain au loin fait 1-2 px et le rayon
+  de choix était celui de la souris (16 px, 6 px de glissé toléré) : au doigt, 32 px et
+  12 px. Barre sur une ligne sous 640 px (date dans le dock, Outils masqué) ; la fiche
+  ouverte cache la mini-carte. Vérifié en émulation Pixel 7 : un balayage de touchers
+  tous les 40 px trouve un humain, fiche ouverte, aucune erreur.

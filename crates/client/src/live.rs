@@ -755,20 +755,23 @@ impl Live {
         self.pointers.insert(id, (x, y));
     }
 
-    fn pointer_up(&mut self, id: i32, x: f64, y: f64) {
+    /// `finger` : un doigt ou un stylet, moins précis qu'une souris — il bouge
+    /// un peu en touchant, et un humain au loin fait un ou deux pixels.
+    fn pointer_up(&mut self, id: i32, x: f64, y: f64, finger: bool) {
         self.pointers.remove(&id);
+        let (still, radius) = if finger { (TAP_SLOP_FINGER_PX, PICK_RADIUS_FINGER_PX) } else { (6.0, PICK_RADIUS_PX) };
         if let Some((px, py)) = self.press.take()
-            && (x - px).hypot(y - py) < 6.0
+            && (x - px).hypot(y - py) < still
         {
-            self.pick(x, y);
+            self.pick(x, y, radius);
         }
         self.drag = if self.pointers.len() == 1 { self.pointers.values().next().copied() } else { None };
     }
 
     /// Le clic : l'humain le plus proche sous le pointeur, ou personne.
-    fn pick(&mut self, x: f64, y: f64) {
+    fn pick(&mut self, x: f64, y: f64, radius: f64) {
         if self.iso_active() {
-            self.selected = self.iso.as_ref().and_then(|v| v.pick(x, y, PICK_RADIUS_PX));
+            self.selected = self.iso.as_ref().and_then(|v| v.pick(x, y, radius));
             announce_selection(self.selected);
             return;
         }
@@ -777,7 +780,7 @@ impl Live {
         for ag in &snap.agents {
             let (sx, sy) = self.screen_of(ag.id, ag.x, ag.y);
             let d = (sx - x).hypot(sy - y);
-            if d <= PICK_RADIUS_PX && best.is_none_or(|(bd, _)| d < bd) {
+            if d <= radius && best.is_none_or(|(bd, _)| d < bd) {
                 best = Some((d, ag.id));
             }
         }
@@ -801,6 +804,10 @@ impl Live {
 
 /// Rayon de clic autour d'un humain, en pixels d'écran.
 const PICK_RADIUS_PX: f64 = 16.0;
+/// Au doigt : la moitié de la cible tactile usuelle (~ 48 px de côté)
+/// au-delà du rayon souris, et le doigt peut glisser de 12 px en touchant.
+const PICK_RADIUS_FINGER_PX: f64 = 32.0;
+const TAP_SLOP_FINGER_PX: f64 = 12.0;
 
 /// Prévient la page qu'un humain est choisi (ou plus personne) : un événement
 /// `cairn-humain` sur la fenêtre, dont `detail` porte l'identifiant ou `null`.
@@ -959,7 +966,8 @@ fn install_handlers() -> Result<(), JsValue> {
     canvas.add_event_listener_with_callback("pointermove", mv.as_ref().unchecked_ref())?;
     mv.forget();
     let up = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(|e: web_sys::PointerEvent| {
-        with_live(|l| l.pointer_up(e.pointer_id(), e.client_x() as f64, e.client_y() as f64));
+        let finger = e.pointer_type() != "mouse";
+        with_live(|l| l.pointer_up(e.pointer_id(), e.client_x() as f64, e.client_y() as f64, finger));
     });
     canvas.add_event_listener_with_callback("pointerup", up.as_ref().unchecked_ref())?;
     up.forget();

@@ -381,6 +381,16 @@
     @media (max-width: 760px) { #obs-tech .tech-corps { flex-direction: column; } #obs-tech .tech-fiche { width: auto; max-height: 35vh; } }
     #obs-chron p:first-of-type { color: var(--texte); }
     @media (max-width: 640px) {
+      /* Téléphone : la barre tient sur une ligne ; la date est dans le dock du bas,
+         les outils (couches, légende) restent sur grand écran. */
+      #obs-barre { top: 8px; left: 8px; right: 8px; gap: 6px; padding: 5px 8px; flex-wrap: nowrap; }
+      #obs-barre a { font-size: 15px; }
+      #obs-monde { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+      #obs-barre .vide-flex, #obs-date, #obs-outils-btn { display: none; }
+      #obs-barre .obs-bouton { font-size: 12px; padding: 5px 8px; }
+      #obs-loupe { top: 52px; left: 8px; }
+      /* La fiche ouverte prend la place de la mini-carte. */
+      body:has(#obs-fiche:not([hidden])) #mini { display: none !important; }
       #obs-fiche { top: auto; bottom: 76px; right: 12px; max-height: 50vh; }
       #obs-chron { bottom: 76px; }
       body.observateur .dock { transform: translateX(-50%) scale(.9); }
