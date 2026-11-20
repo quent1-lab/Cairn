@@ -477,6 +477,11 @@ pub fn human_dim(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64, d:
         }
         Some(if u > 0.5 { SKIN[0] } else { SKIN[1] })
     });
+    // La chevelure avant le nourrisson, qu'elle ne doit pas cacher.
+    if long_hair && !lying {
+        let nape = limb(head, -35.0 - lean, hr * 0.9); // derrière la tête, vers le bas
+        r.capsule(sh(nape), sh(limb(nape, -lean * 0.5, hr * (1.1 + 0.9 * d))), hr * (0.35 + 0.15 * d), hair);
+    }
     // Le nourrisson porté sur le dos, la tête dépassant de l'épaule (couché :
     // contre la mère).
     if look.carrying {
@@ -484,10 +489,6 @@ pub fn human_dim(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64, d:
         r.ellipse(sh(at), 0.10 * k, 0.15 * k, |u, _| Some(if u < -0.3 { SKIN[2] } else { SKIN[1] }));
         let hd = (at.0 + 0.02 * k, at.1 + 0.19 * k);
         r.ellipse(sh(hd), 0.065 * k, 0.065 * k, |u, v| Some(if v > 0.1 || u < -0.2 { HAIR[0] } else { SKIN[0] }));
-    }
-    if long_hair && !lying {
-        let nape = limb(head, 180.0 - lean + 180.0 + 35.0, hr * 0.9);
-        r.capsule(sh(nape), sh(limb(nape, -lean * 0.5, hr * (1.1 + 0.9 * d))), hr * (0.35 + 0.15 * d), hair);
     }
     draw_leg(&mut r, &legs[0], SKIN[1], leg_dx);
     draw_arm(&mut r, &arms[0], shade(SKIN[0], 0.96), arm_dx);
