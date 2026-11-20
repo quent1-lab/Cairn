@@ -96,6 +96,10 @@ fn main() {
     let prefix = args.next().unwrap_or_else(|| format!("out/frd/{scene}_{seed}"));
 
     let (mut sim, home, placed) = scenario::reference(seed, cold, start_day);
+    // SOM-2 : part de lumière sous les arbres et sous un toit (FROID_OMBRE_LUMIERE, défaut 0,03).
+    if let Some(v) = std::env::var("FROID_OMBRE_LUMIERE").ok().and_then(|v| v.parse().ok()) {
+        sim.shade_light = v;
+    }
     sim.climate = sim.climate.with_anomaly_scale(anomaly);
     if grant_fire {
         scenario::grant_techs(&mut sim, &["fire_mastery"]);
