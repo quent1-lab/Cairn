@@ -155,6 +155,13 @@ fn main() {
     let mut wakes: BTreeMap<(u8, u64, &'static str, u64), u64> = BTreeMap::new();
     let mut night_tasks: BTreeMap<(u8, String, String), u64> = BTreeMap::new();
     let mut asleep_since: BTreeMap<u64, u64> = BTreeMap::new();
+    // Faim de froid 42 : kcal acquises (cueillette, chasse…) par heure d'horloge et par trimestre,
+    // tous âges ; et, par jour, kcal acquises, réserves et faim moyennes des adultes.
+    let mut kcal_h: BTreeMap<(u8, u64), f64> = BTreeMap::new();
+    let mut last_kcal: BTreeMap<u64, f64> = BTreeMap::new();
+    let mut food = std::fs::File::create(format!("{prefix}.vivres.csv")).expect("vivres");
+    writeln!(food, "jour,kcal_acquises,reserves_moy,faim_moy,stock_clans").unwrap();
+    let mut day_kcal = 0.0f64;
     // SOM, Skeldon en ombre : l'horloge et la pression de chaque adulte, sous la lumière
     // extérieure de sa position, avec ses propres bascules (vigilance prédite) ; on les
     // confronte à l'activité de la simulation, après 30 jours de calage.
@@ -184,6 +191,16 @@ fn main() {
                 born.insert(b.child.0, b.tick as i64);
             }
             seen_births = sim.births.len();
+            {
+                let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
+                for (_, (id, y)) in sim.agents.query::<(&AgentId, &cairn_sim::yields::Yields)>().iter() {
+                    let total: f64 = y.kcal.iter().sum();
+                    let prev = last_kcal.insert(id.0, total).unwrap_or(total);
+                    let gain = (total - prev).max(0.0);
+                    *kcal_h.entry((quarter, tick % TICKS_PER_DAY)).or_insert(0.0) += gain;
+                    day_kcal += gain;
+                }
+            }
             if let Some(shadow) = sim.heat_shadow.as_mut() {
                 let d = (tick / TICKS_PER_DAY).saturating_sub(start_day);
                 for h in shadow.hours.drain(..) {
@@ -393,6 +410,20 @@ fn main() {
             }
         }
         let pop = sim.agents.query::<&AgentId>().iter().count();
+        {
+            let tick = sim.time.tick;
+            let (mut n, mut res, mut hun) = (0f64, 0f64, 0f64);
+            for (_, (phys, demo)) in sim.agents.query::<(&Physiology, &cairn_sim::Demographics)>().iter() {
+                if demo.is_adult(tick) {
+                    n += 1.0;
+                    res += f64::from(phys.reserves_kcal);
+                    hun += f64::from(phys.hunger);
+                }
+            }
+            let stock: f32 = sim.clans.iter().map(|c| c.stock).sum();
+            writeln!(food, "{day},{day_kcal:.0},{:.0},{:.3},{stock:.0}", res / n.max(1.0), hun / n.max(1.0)).unwrap();
+            day_kcal = 0.0;
+        }
         let clans: Vec<f32> = sim.clan_pressure.values().map(|p| p.cold).collect();
         let pressure = if clans.is_empty() { f32::NAN } else { clans.iter().sum::<f32>() / clans.len() as f32 };
         writeln!(
@@ -437,6 +468,11 @@ fn main() {
     writeln!(wf, "trimestre,heure,cause,duree_sommeil,n").unwrap();
     for ((q, h, c, d), n) in &wakes {
         writeln!(wf, "{q},{h},{c},{d},{n}").unwrap();
+    }
+    let mut khf = std::fs::File::create(format!("{prefix}.kcal_heure.csv")).expect("kcal_heure");
+    writeln!(khf, "trimestre,heure,kcal").unwrap();
+    for ((q, h), k) in &kcal_h {
+        writeln!(khf, "{q},{h},{k:.0}").unwrap();
     }
     let mut nf = std::fs::File::create(format!("{prefix}.nuit.csv")).expect("nuit");
     writeln!(nf, "trimestre,activite,tache,heures").unwrap();
