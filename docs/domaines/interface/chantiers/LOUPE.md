@@ -86,3 +86,8 @@ fiche suit l'heure regardée, pas le direct.
   12 px. Barre sur une ligne sous 640 px (date dans le dock, Outils masqué) ; la fiche
   ouverte cache la mini-carte. Vérifié en émulation Pixel 7 : un balayage de touchers
   tous les 40 px trouve un humain, fiche ouverte, aucune erreur.
+- **Téléphone, vue d'abord** (demande de l'utilisateur, 2026-11-20 : « réduire le nombre
+  d'informations pour que le jeu s'affiche »). Sous 640 px : bandeau de la loupe sur deux
+  lignes (retard ; 10 s, 1 min, 10 min, Direct), sans l'explication de l'heure ; fiche
+  réduite au nom, à la phrase et aux boutons, besoins et motifs derrière « Détails ».
+  Vérifié en émulation Pixel 7 : la vue occupe le milieu de l'écran, l'humain se voit.

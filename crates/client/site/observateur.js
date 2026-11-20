@@ -17,6 +17,8 @@
   // Le tick de la fiche affichée sous la loupe : elle se recharge dès que
   // l'heure regardée change, sans attendre sa minuterie.
   let ficheTick = null;
+  // Téléphone : besoins et motifs de la fiche montrés ou repliés.
+  let detailsOuverts = false;
 
   // ── La barre du monde ────────────────────────────────────────────────
   async function barre() {
@@ -68,7 +70,7 @@
     f.append(tete);
     const passe = quand !== "" && h.tick <= regard.tick;
     f.append(html("p", "doux", `${h.femme ? "Femme" : "Homme"}, ${h.age} ans${h.clan ? `, des ${h.clan}` : ", sans clan"}${h.tache ? `. ${h.femme ? "Elle" : "Il"} ${passe ? "était" : "est"} en train de ${h.tache}.` : "."}`));
-    if (quand !== "") f.append(html("p", "doux", passe ? "À l'heure regardée par la loupe." : "En direct : rien de gardé pour l'heure regardée."));
+    if (quand !== "") f.append(html("p", "doux quand", passe ? "À l'heure regardée par la loupe." : "En direct : rien de gardé pour l'heure regardée."));
     ficheTick = passe ? regard.tick : null;
     const suivreBtn = html("button", "obs-bouton cren", "Suivre");
     suivreBtn.type = "button";
@@ -82,13 +84,21 @@
     const boutons = html("div");
     boutons.style.display = "flex";
     boutons.style.gap = "6px";
-    boutons.append(suivreBtn, loupeBtn);
+    // Sur téléphone, besoins et motifs se replient : la vue d'abord.
+    const detailsBtn = html("button", "obs-bouton cren tel-seul", detailsOuverts ? "Moins" : "Détails");
+    detailsBtn.type = "button";
+    detailsBtn.setAttribute("aria-expanded", String(detailsOuverts));
+    detailsBtn.addEventListener("click", () => { detailsOuverts = !detailsOuverts; fiche(); });
+    boutons.append(suivreBtn, loupeBtn, detailsBtn);
     f.append(boutons);
-    f.append(html("span", "eti", "Besoins"));
+    f.classList.toggle("details-ouverts", detailsOuverts);
+    const det = html("div", "details");
+    f.append(det);
+    det.append(html("span", "eti", "Besoins"));
     const ub = html("ul");
     for (const [k, nom] of BESOINS) ub.append(ligne(nom, h.besoins[k], h.besoins[k].toFixed(2)));
-    f.append(ub);
-    f.append(html("span", "eti", "Ce qu'il pourrait faire, et ses chances"));
+    det.append(ub);
+    det.append(html("span", "eti", "Ce qu'il pourrait faire, et ses chances"));
     const um = html("ul", "motifs");
     // Une même tâche peut venir deux fois avec deux cibles (dormir sur place, ou
     // au campement) : on les distingue par la distance.
@@ -100,12 +110,12 @@
       li.title = `note ${m.note.toFixed(3)} · cible à ${m.km.toFixed(2)} km`;
       um.append(li);
     });
-    f.append(um);
+    det.append(um);
     const doc = html("p", "doux");
     const a = html("a", null, "Comment un humain choisit");
     a.href = "/doc/#dans-decision";
     doc.append("Lire ", a, ".");
-    f.append(doc);
+    det.append(doc);
     if (suivre) { window.cairn?.suivre_humain(true); window.cairn?.rattraper(h.x, h.y); }
     minuterie = setTimeout(fiche, 2000);
   }
