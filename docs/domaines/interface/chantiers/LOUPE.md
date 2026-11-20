@@ -23,3 +23,28 @@
   d'heure, tâche, cible, étapes de route. Le serveur (`crates/server`, territoire web)
   peut tenir l'anneau des derniers ticks de cet humain ; le message d'abonnement et sa
   réponse sont dans `crates/protocol` (partagé) : demandés avec P1.
+
+## LOUPE-1 — réalisée (2026-11-20)
+P1 livrée par la sim (`walk_hour`, `AgentDot::target`/`chasing`, `routes` ; `Follow`,
+`Unfollow`, `Trail` repris de la branche `p1-trail`, version 4 du protocole).
+- **Serveur** (`hub.rs`) : `Hub::follow`, `Hub::record` après chaque pas (rien si
+  personne ne suit), anneau de `TRAIL_KEEP` = 32 ticks par observateur, envoyé entier à
+  chaque publication sur une seconde boîte `watch` ; `web.rs` relaie `Follow`/`Unfollow`.
+  Test `le_suiveur_recoit_chaque_tick_de_son_humain` (scène des bancs, 33 pas) : ticks
+  consécutifs, anneau borné, et chaque heure de même plan rejouée par `walk_hour`
+  retombe **au bit près** sur le tick suivant (au moins une marche réelle exigée : la
+  première version passait sans rien vérifier, l'humain seul sur carte vide ne bougeait
+  pas). ~4 min en debug.
+- **Client** (`loupe.rs`, sans DOM) : fil et instantanés gardés **240 ticks** (dix
+  jours) ; chaque heure jugée : **rejouée** (marche de la sim, chemin départ → étapes →
+  but coupé au point d'arrivée, parcouru à 4 km/h puis arrêt), **dessinée** (poursuite,
+  sans cible, tâche ou cible changée : trait droit au fil de l'heure), **écart**
+  (rejeu à plus de 8 tuiles du tick suivant : compté, trait droit). Vitesses : 1 h en
+  10 s, 1 min, 10 min, ou direct (le dernier tick complet). Le monde autour se rejoue
+  entre les deux instantanés gardés qui encadrent le tick affiché ; l'abonnement se
+  centre sur la position **en direct** de l'humain (les instantanés gardés couvrent là
+  où on le rejouera). Quatre tests (rejeu, écart et dessin, ralenti et direct, oubli).
+- **Vue** (`live.rs`, `iso_view.rs`) : `Figure::at` (position imposée) ; caméra calée
+  sur la marche rejouée, zoom au plus près ; date de la barre = date regardée.
+- **Page** : bouton « Loupe » sur la fiche ; bandeau : retard (« il y a 2 h 10 »),
+  vitesses, nature de l'heure affichée (rejouée ou trait droit), compte des heures.

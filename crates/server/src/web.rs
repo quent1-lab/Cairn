@@ -13,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use cairn_protocol::{ClientMsg, Hello, PROTOCOL_VERSION, ServerMsg};
 
-use crate::Shared;
+use crate::{Shared, hub};
 
 pub async fn serve(shared: Arc<Shared>, port: u16) {
     let app = Router::new()
@@ -96,12 +96,14 @@ async fn observe(mut socket: WebSocket, shared: Arc<Shared>) {
         return;
     }
 
-    let (id, mut frames) = shared.hub.join();
+    let (id, hub::Boxes { mut frames, mut trail }) = shared.hub.join();
     loop {
         tokio::select! {
             incoming = socket.recv() => match incoming {
                 Some(Ok(Message::Binary(b))) => match cairn_protocol::decode::<ClientMsg>(&b) {
                     Ok(ClientMsg::Subscribe { region }) => shared.hub.subscribe(id, region),
+                    Ok(ClientMsg::Follow { id: who }) => shared.hub.follow(id, Some(who)),
+                    Ok(ClientMsg::Unfollow) => shared.hub.follow(id, None),
                     // Les gestes divins et la Chronique passent par le fil aux
                     // incréments suivants (SRV-1 ne fait qu'observer).
                     Ok(_) => {}
@@ -110,6 +112,17 @@ async fn observe(mut socket: WebSocket, shared: Arc<Shared>) {
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
                 Some(Ok(_)) => {}
             },
+            changed = trail.changed() => {
+                if changed.is_err() {
+                    break;
+                }
+                let frame = trail.borrow_and_update().clone();
+                if let Some(frame) = frame {
+                    if socket.send(Message::Binary(frame.to_vec().into())).await.is_err() {
+                        break;
+                    }
+                }
+            }
             changed = frames.changed() => {
                 if changed.is_err() {
                     break;

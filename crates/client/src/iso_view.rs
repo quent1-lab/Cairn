@@ -354,6 +354,9 @@ pub(crate) struct Figure {
     pub id: u64,
     pub from: (f64, f64),
     pub to: (f64, f64),
+    /// Position imposée (LOUPE : la marche rejouée) ; `from` → `to` ne
+    /// donne alors que la direction.
+    pub at: Option<(f64, f64)>,
     pub who: Who,
 }
 
@@ -579,7 +582,7 @@ impl IsoView {
         for f in &scene.figures {
             let (px, py) = f.from;
             let (x1, y1) = f.to;
-            let (x, y) = (px + (x1 - px) * a, py + (y1 - py) * a);
+            let (x, y) = f.at.unwrap_or((px + (x1 - px) * a, py + (y1 - py) * a));
             let (mx, my) = (x1 - px, y1 - py);
             let moving = mx.abs() + my.abs() > 0.05;
             match f.who {
@@ -974,11 +977,11 @@ impl App {
         s.sun_deg = Some(sun_at(self.sim.world.worldgen(), self.camera.cy, self.sim.time.tick.saturating_sub(1), self.render_alpha));
         for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
             let from = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), who: Who::Herd { species: herd.species, population: herd.population, fleeing: herd.state == HerdState::Fleeing } });
+            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), at: None, who: Who::Herd { species: herd.species, population: herd.population, fleeing: herd.state == HerdState::Fleeing } });
         }
         for (_, (id, pack, pos)) in self.sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
             let from = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), who: Who::Herd { species: pack.species, population: pack.population, fleeing: false } });
+            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), at: None, who: Who::Herd { species: pack.species, population: pack.population, fleeing: false } });
         }
         let tick = self.sim.time.tick;
         // Un nourrisson (moins d'un an) est porté par sa mère : on ne le
@@ -1003,6 +1006,7 @@ impl App {
                 id: id.0,
                 from,
                 to: (pos.x, pos.y),
+                at: None,
                 who: Who::Human {
                     female: demo.sex == cairn_sim::Sex::Female,
                     age: demo.age_years(tick),

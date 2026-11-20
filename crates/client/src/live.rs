@@ -82,6 +82,10 @@ struct Live {
     /// va d'un tick au suivant, pas d'un instantané au suivant (à 1 tick/s,
     /// cinq instantanés de suite portent les mêmes positions).
     clock: TickClock,
+    /// LOUPE : l'humain suivi en différé ralenti, et l'instant de la dernière
+    /// image (pour avancer le différé).
+    loupe: Option<crate::loupe::Loupe>,
+    last_frame_ms: f64,
 }
 
 /// L'horloge d'interpolation du mode serveur : le serveur publie 5 instantanés
@@ -205,6 +209,8 @@ pub fn start() -> Result<(), JsValue> {
         status: "connexion au serveur…".into(),
         iso: (!crate::query_param_u64("iso").is_some_and(|v| v == 0)).then(|| crate::iso_view::IsoView::new(false)),
         clock: TickClock::new(),
+        loupe: None,
+        last_frame_ms: 0.0,
     };
     if live.iso.is_some()
         && let Some(body) = document().body()
@@ -260,6 +266,9 @@ impl Live {
     }
 
     fn scene(&self) -> crate::iso_view::Scene {
+        if let Some(sc) = self.loupe_scene() {
+            return sc;
+        }
         let mut sc = match &self.snapshot {
             Some(snap) => scene_of(snap, &self.prev_agents, &self.prev_fauna),
             None => crate::iso_view::Scene::default(),
@@ -270,6 +279,47 @@ impl Live {
             sc.sun_deg = Some(crate::lumiere::sun_at(wg, self.cy, snap.status.tick.saturating_sub(1), sc.alpha));
         }
         sc
+    }
+
+    /// LOUPE : la scène au tick affiché, tirée des instantanés gardés ;
+    /// l'humain suivi, lui, est à sa marche rejouée.
+    fn loupe_scene(&self) -> Option<crate::iso_view::Scene> {
+        let l = self.loupe.as_ref()?;
+        let (s0, s1, a) = l.snapshots()?;
+        let prev_a: BTreeMap<u64, (f64, f64)> = s0.agents.iter().map(|g| (g.id, (g.x, g.y))).collect();
+        let prev_f: BTreeMap<u64, (f64, f64)> = s0.fauna.iter().map(|f| (f.id, (f.x, f.y))).collect();
+        let mut sc = scene_of(s1, &prev_a, &prev_f);
+        sc.alpha = a;
+        sc.selected = Some(l.id);
+        if let Some((pos, dir)) = l.position() {
+            let to = (pos.0 + dir.0, pos.1 + dir.1);
+            match sc.figures.iter_mut().find(|f| f.id == l.id) {
+                Some(f) => {
+                    f.from = pos;
+                    f.to = to;
+                    f.at = Some(pos);
+                }
+                None => {
+                    // Hors des instantanés gardés (il vient d'y entrer) : son
+                    // allure depuis le dernier instantané qui le porte.
+                    let g = s1.agents.iter().chain(s0.agents.iter()).find(|g| g.id == l.id).or_else(|| self.snapshot.as_ref().and_then(|s| s.agents.iter().find(|g| g.id == l.id)));
+                    if let Some(g) = g {
+                        sc.figures.push(crate::iso_view::Figure {
+                            id: l.id,
+                            from: pos,
+                            to,
+                            at: Some(pos),
+                            who: crate::iso_view::Who::Human { female: g.sex == cairn_sim::Sex::Female, age: f64::from(g.age_years), clan: g.clan, activity: g.activity, carrying: false },
+                        });
+                    }
+                }
+            }
+        }
+        if let Some(wg) = &self.worldgen {
+            let h = l.play.floor();
+            sc.sun_deg = Some(crate::lumiere::sun_at(wg, self.cy, h as u64, l.play - h));
+        }
+        Some(sc)
     }
 
     fn on_message(&mut self, bytes: &[u8]) {
@@ -317,7 +367,17 @@ impl Live {
                 if !self.framed {
                     self.frame_on(&snap);
                 }
+                if let Some(l) = self.loupe.as_mut() {
+                    l.on_snapshot((*snap).clone());
+                }
                 self.snapshot = Some(*snap);
+            }
+            ServerMsg::Trail { id, ticks } => {
+                if let (Some(l), Some(wg)) = (self.loupe.as_mut(), &self.worldgen)
+                    && l.id == id
+                {
+                    l.on_trail(wg, ticks);
+                }
             }
             ServerMsg::Refused(why) => self.status = format!("refusé : {why}"),
             ServerMsg::Chronicle(_) | ServerMsg::MiracleResult(_) => {}
@@ -365,11 +425,14 @@ impl Live {
         } else {
             (self.width as f64 / 2.0 / self.scale, self.height as f64 / 2.0 / self.scale)
         };
+        // LOUPE : on regarde le passé, mais les instantanés gardés doivent
+        // couvrir là où l'humain suivi est **maintenant** (on le rejouera là).
+        let (cx, cy) = self.loupe.as_ref().and_then(|l| l.live_position()).unwrap_or((self.cx, self.cy));
         let seen = Region {
-            min_x: (self.cx - half_w) as i64,
-            min_y: (self.cy - half_h) as i64,
-            max_x: (self.cx + half_w) as i64,
-            max_y: (self.cy + half_h) as i64,
+            min_x: (cx - half_w) as i64,
+            min_y: (cy - half_h) as i64,
+            max_x: (cx + half_w) as i64,
+            max_y: (cy + half_h) as i64,
         };
         let inside = self.subscribed.is_some_and(|r| {
             r != Region::everything()
@@ -386,13 +449,29 @@ impl Live {
         }
         let m = 1.0 + REGION_MARGIN;
         self.send_subscribe(Region::around(
-            (self.cx, self.cy),
+            (cx, cy),
             (half_w * m).ceil() as i64,
             (half_h * m).ceil() as i64,
         ));
     }
 
     fn frame(&mut self) {
+        let now = now_ms();
+        let dt = if self.last_frame_ms > 0.0 { (now - self.last_frame_ms).min(250.0) } else { 0.0 };
+        self.last_frame_ms = now;
+        if self.loupe.is_some() {
+            let a = self.alpha();
+            let l = self.loupe.as_mut().expect("loupe");
+            l.advance(dt, a);
+            if let Some(((x, y), _)) = l.position()
+                && ((x - self.cx).abs() * self.scale > 0.5 || (y - self.cy).abs() * self.scale > 0.5)
+            {
+                self.cx = x;
+                self.cy = y;
+                self.framed = true;
+                self.terrain_valid = false;
+            }
+        }
         // Suivre l'humain choisi : la caméra se pose sur sa position interpolée.
         if self.follow
             && let Some(sel) = self.selected
@@ -592,6 +671,8 @@ impl Live {
         // La date de la barre suit l'instantané (et donc la lumière de la
         // vue) ; `/api/status`, relu toutes les 5 s, retardait de plusieurs
         // heures de jeu.
+        // En loupe, la date est celle qu'on regarde, pas celle du direct.
+        let t = self.loupe.as_ref().map_or(t, |l| SimTime { tick: l.play.floor() as u64 });
         set_text("obs-date", &format!("an {}, jour {}, {} h", t.year(), t.day_of_year(), t.hour_of_day()));
         set_text("faith-value", &format!("{:.0}", s.faith));
         set_text("sim-readout", &format!("{:.0} gibier · {:.0} prédateurs", s.herbivores, s.predators));
@@ -746,6 +827,66 @@ pub fn suivre_humain(on: bool) {
         }
         l.follow = on;
     });
+}
+
+/// LOUPE : suivre un humain de près en différé ralenti (`id` < 0 : quitter).
+/// Le serveur envoie alors son fil, un tick par pas ; la vue se cale sur sa
+/// marche rejouée, au zoom le plus proche.
+#[wasm_bindgen]
+pub fn loupe(id: f64) {
+    with_live(|l| {
+        let msg = if id >= 0.0 { ClientMsg::Follow { id: id as u64 } } else { ClientMsg::Unfollow };
+        if l.socket.ready_state() == WebSocket::OPEN
+            && let Ok(bytes) = cairn_protocol::encode(&msg)
+        {
+            let _ = l.socket.send_with_u8_array(&bytes);
+        }
+        if id >= 0.0 {
+            let tick = l.snapshot.as_ref().map_or(0, |s| s.status.tick);
+            l.loupe = Some(crate::loupe::Loupe::new(id as u64, tick));
+            l.selected = Some(id as u64);
+            l.follow = false;
+            l.scale = MAX_SCALE;
+        } else {
+            l.loupe = None;
+        }
+        // L'abonnement se recentre (sur l'humain en direct, ou sur la vue).
+        l.subscribed = None;
+        l.terrain_valid = false;
+    });
+}
+
+/// LOUPE : la vitesse du différé, rang dans `loupe::RATES` (< 0 : le direct).
+#[wasm_bindgen]
+pub fn loupe_vitesse(rank: i32) {
+    with_live(|l| {
+        if let Some(lp) = l.loupe.as_mut() {
+            lp.rate = usize::try_from(rank).ok().and_then(|r| crate::loupe::RATES.get(r)).map(|r| r.0);
+        }
+    });
+}
+
+/// LOUPE : l'état pour le bandeau de la page, en JSON (`null` sans loupe).
+#[wasm_bindgen]
+pub fn loupe_etat() -> String {
+    let mut out = "null".to_string();
+    with_live(|l| {
+        let Some(lp) = &l.loupe else { return };
+        let (rep, drawn, differ) = lp.counts();
+        let rank = lp.rate.and_then(|r| crate::loupe::RATES.iter().position(|x| x.0 == r)).map_or(-1, |i| i as i64);
+        let hour = match lp.current_hour() {
+            Some(crate::loupe::Hour::Replayed) => "\"rejouee\"",
+            Some(_) => "\"dessin\"",
+            None => "null",
+        };
+        out = format!(
+            "{{\"id\":{},\"retard_h\":{:.2},\"vitesse\":{rank},\"rejouees\":{rep},\"dessinees\":{drawn},\"ecarts\":{differ},\"heure\":{hour},\"pret\":{}}}",
+            lp.id,
+            lp.delay(),
+            lp.position().is_some()
+        );
+    });
+    out
 }
 
 /// Largeur minimale de la vue quand on suit un humain, en kilomètres.
@@ -908,7 +1049,7 @@ fn scene_of(snap: &WorldSnapshot, prev_agents: &BTreeMap<u64, (f64, f64)>, prev_
     let mut sc = Scene { alpha: 1.0, ..Scene::default() };
     for f in &snap.fauna {
         let from = prev_fauna.get(&f.id).copied().unwrap_or((f.x, f.y));
-        sc.figures.push(Figure { id: f.id | HERD_BIT, from, to: (f.x, f.y), who: Who::Herd { species: f.species, population: f.population, fleeing: f.fleeing } });
+        sc.figures.push(Figure { id: f.id | HERD_BIT, from, to: (f.x, f.y), at: None, who: Who::Herd { species: f.species, population: f.population, fleeing: f.fleeing } });
     }
     let present: std::collections::BTreeSet<u64> = snap.agents.iter().map(|g| g.id).collect();
     let mothers: std::collections::BTreeSet<u64> = snap.agents.iter().filter_map(|g| g.mother).filter(|m| present.contains(m)).collect();
@@ -921,6 +1062,7 @@ fn scene_of(snap: &WorldSnapshot, prev_agents: &BTreeMap<u64, (f64, f64)>, prev_
             id: g.id,
             from,
             to: (g.x, g.y),
+            at: None,
             who: Who::Human { female: g.sex == cairn_sim::Sex::Female, age: f64::from(g.age_years), clan: g.clan, activity: g.activity, carrying: mothers.contains(&g.id) },
         });
     }
@@ -948,7 +1090,7 @@ mod tests {
         use cairn_protocol::{AgentDot, FaunaDot};
         use crate::iso_view::Who;
         let mut snap = WorldSnapshot::from_sim(&cairn_sim::Sim::new(WorldSeed(42), 64), Region::everything());
-        let dot = |id, age: f32, mother| AgentDot { id, x: 0.0, y: 0.0, sex: cairn_sim::Sex::Female, age_years: age, activity: cairn_sim::Activity::Idle, clan: None, mother };
+        let dot = |id, age: f32, mother| AgentDot { id, x: 0.0, y: 0.0, sex: cairn_sim::Sex::Female, age_years: age, activity: cairn_sim::Activity::Idle, clan: None, mother, target: None, chasing: false };
         snap.agents = vec![dot(1, 25.0, None), dot(2, 0.5, Some(1)), dot(3, 0.4, Some(99))];
         snap.fauna = vec![FaunaDot { id: 7, x: 0.0, y: 0.0, role: FaunaRole::Herd, species: cairn_sim::fauna::Species::Deer, population: 12.0, fleeing: true }];
         let sc = scene_of(&snap, &BTreeMap::new(), &BTreeMap::new());

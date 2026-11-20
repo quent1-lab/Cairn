@@ -7,14 +7,21 @@
 //! extrait l'instantané de chaque fenêtre et le dépose dans la boîte de
 //! l'abonné.
 //!
+//! LOUPE (P1) : un observateur peut aussi **suivre** un humain. Après chaque
+//! pas, le fil de simulation note où il en est (position, tâche, cible, étapes
+//! de l'heure) dans un anneau propre à l'observateur ; chaque publication lui
+//! envoie l'anneau entier (`ServerMsg::Trail`), le client fusionne par tick.
+//!
 //! La boîte ne garde que le **dernier** instantané (`watch`) : un client lent
 //! ne fait pas grossir une file, il saute des images. Un observateur veut voir
 //! le monde tel qu'il est, pas rattraper son retard.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use cairn_protocol::{Region, ServerMsg, WorldSnapshot};
+use cairn_protocol::snapshot::hour_steps;
+use cairn_protocol::{Region, ServerMsg, TrailTick, WorldSnapshot};
+use cairn_sim::{AgentId, Behavior, Position};
 use cairn_sim::Sim;
 use tokio::sync::watch;
 
@@ -27,6 +34,21 @@ struct Subscriber {
     /// pas d'instantané pour une fenêtre inconnue.
     region: Option<Region>,
     tx: watch::Sender<Option<Frame>>,
+    /// L'humain suivi (LOUPE) et ses derniers ticks.
+    follow: Option<u64>,
+    trail: VecDeque<TrailTick>,
+    trail_tx: watch::Sender<Option<Frame>>,
+}
+
+/// Ticks gardés par humain suivi : l'anneau part entier à chaque publication,
+/// il couvre largement l'écart entre deux publications (5 Hz) même à 20 ticks/s.
+pub const TRAIL_KEEP: usize = 32;
+
+/// Les deux boîtes d'un observateur : les instantanés, et le fil de l'humain
+/// suivi.
+pub struct Boxes {
+    pub frames: watch::Receiver<Option<Frame>>,
+    pub trail: watch::Receiver<Option<Frame>>,
 }
 
 /// Ce que mesure une publication — de quoi juger, plus tard, si un delta
@@ -47,15 +69,63 @@ pub struct Hub {
 
 impl Hub {
     /// Inscrit un observateur ; il reçoit sa boîte et son numéro.
-    pub fn join(&self) -> (u64, watch::Receiver<Option<Frame>>) {
+    pub fn join(&self) -> (u64, Boxes) {
         let (tx, rx) = watch::channel(None);
+        let (trail_tx, trail_rx) = watch::channel(None);
         let id = {
             let mut next = self.next_id.lock().unwrap();
             *next += 1;
             *next
         };
-        self.subs.lock().unwrap().insert(id, Subscriber { region: None, tx });
-        (id, rx)
+        self.subs.lock().unwrap().insert(id, Subscriber { region: None, tx, follow: None, trail: VecDeque::new(), trail_tx });
+        (id, Boxes { frames: rx, trail: trail_rx })
+    }
+
+    /// Suivre un humain (`None` : cesser). L'anneau repart de zéro.
+    pub fn follow(&self, id: u64, who: Option<u64>) {
+        if let Some(s) = self.subs.lock().unwrap().get_mut(&id) {
+            s.follow = who;
+            s.trail.clear();
+        }
+    }
+
+    /// Appelé par le fil de simulation après chaque pas : note le tick de
+    /// chaque humain suivi. Rien à faire (aucun parcours) si personne ne suit.
+    pub fn record(&self, sim: &Sim) {
+        let mut subs = self.subs.lock().unwrap();
+        let wanted: std::collections::BTreeSet<u64> = subs.values().filter_map(|s| s.follow).collect();
+        if wanted.is_empty() {
+            return;
+        }
+        let tick = sim.time.tick;
+        let mut found: BTreeMap<u64, TrailTick> = BTreeMap::new();
+        for (_, (id, pos, behavior)) in sim.agents.query::<(&AgentId, &Position, &Behavior)>().iter() {
+            if !wanted.contains(&id.0) {
+                continue;
+            }
+            let steps = match (behavior.task, sim.route_steps(*id)) {
+                (Some(task), Some((goal, steps))) if goal == task.target => hour_steps((pos.x, pos.y), steps),
+                _ => Vec::new(),
+            };
+            found.insert(id.0, TrailTick {
+                tick,
+                x: pos.x,
+                y: pos.y,
+                task: behavior.task.map(|t| t.kind),
+                target: behavior.task.map(|t| t.target),
+                steps,
+            });
+        }
+        for s in subs.values_mut() {
+            let Some(t) = s.follow.and_then(|w| found.get(&w)) else { continue };
+            if s.trail.back().is_some_and(|b| b.tick == tick) {
+                s.trail.pop_back();
+            }
+            s.trail.push_back(t.clone());
+            while s.trail.len() > TRAIL_KEEP {
+                s.trail.pop_front();
+            }
+        }
     }
 
     pub fn subscribe(&self, id: u64, region: Region) {
@@ -83,6 +153,16 @@ impl Hub {
             // Un envoi n'échoue que si la connexion est déjà tombée ; elle se
             // désinscrira d'elle-même.
             let _ = s.tx.send(Some(Arc::new(bytes)));
+        }
+        for s in subs.values() {
+            let Some(who) = s.follow else { continue };
+            if s.trail.is_empty() {
+                continue;
+            }
+            let msg = ServerMsg::Trail { id: who, ticks: s.trail.iter().cloned().collect() };
+            let bytes = cairn_protocol::encode(&msg).expect("un fil s'encode toujours");
+            out.bytes += bytes.len();
+            let _ = s.trail_tx.send(Some(Arc::new(bytes)));
         }
         out
     }
@@ -113,9 +193,9 @@ mod tests {
         sim.spawn_agent(10_001.0, 0.0);
 
         let hub = Hub::default();
-        let (a, mut rx_a) = hub.join();
-        let (b, mut rx_b) = hub.join();
-        let (_c, rx_c) = hub.join();
+        let (a, Boxes { frames: mut rx_a, .. }) = hub.join();
+        let (b, Boxes { frames: mut rx_b, .. }) = hub.join();
+        let (_c, Boxes { frames: rx_c, .. }) = hub.join();
         hub.subscribe(a, Region::around((0.0, 0.0), 100, 100));
         hub.subscribe(b, Region::around((10_000.0, 0.0), 100, 100));
 
@@ -140,5 +220,50 @@ mod tests {
         hub.subscribe(a, Region::everything());
         hub.leave(a);
         assert_eq!(hub.publish(&sim).subscribers, 0);
+    }
+
+    /// LOUPE : celui qui suit un humain reçoit ses ticks, un par pas, dans
+    /// l'ordre, et la marche rejouée de chaque heure tombe sur le tick suivant
+    /// (P1 : `walk_hour`, au bit près sur la même machine).
+    #[test]
+    fn le_suiveur_recoit_chaque_tick_de_son_humain() {
+        // La scène des bancs (P1 y a vérifié 303 marches) : un humain seul sur
+        // une carte vide ne bouge pas.
+        let (mut sim, _, _) = cairn_sim::scenario::reference(42, false, 135);
+        let who = sim.agents.query::<&AgentId>().iter().map(|(_, id)| *id).min_by_key(|id| id.0).expect("un humain");
+        let hub = Hub::default();
+        let (a, mut boxes) = hub.join();
+        let (_b, mut other) = hub.join();
+        hub.follow(a, Some(who.0));
+        // Un tick de plus que l'anneau : il doit avoir oublié le premier.
+        // (Scène des bancs : ~4 min en debug, à lancer en --release.)
+        for _ in 0..=TRAIL_KEEP {
+            sim.step();
+            hub.record(&sim);
+        }
+        hub.publish(&sim);
+        assert!(other.trail.borrow_and_update().is_none(), "qui ne suit pas ne reçoit rien");
+        let frame = boxes.trail.borrow_and_update().clone().expect("fil envoyé");
+        let ServerMsg::Trail { id, ticks } = cairn_protocol::decode::<ServerMsg>(&frame).expect("décodage") else {
+            panic!("attendu un fil");
+        };
+        assert_eq!(id, who.0);
+        assert_eq!(ticks.len(), TRAIL_KEEP, "l'anneau garde les derniers ticks");
+        assert!(ticks.windows(2).all(|w| w[1].tick == w[0].tick + 1));
+        let mut replayed = 0;
+        for w in ticks.windows(2) {
+            if let (Some(target), Some(kind)) = (w[0].target, w[0].task)
+                && !cairn_sim::chases_moving_target(kind)
+                && w[1].task == w[0].task
+                && w[1].target == w[0].target
+            {
+                let end = cairn_sim::walk_hour(sim.world.worldgen(), (w[0].x, w[0].y), target, &w[0].steps);
+                assert_eq!(end, (w[1].x, w[1].y), "tick {}", w[0].tick);
+                if end != (w[0].x, w[0].y) {
+                    replayed += 1;
+                }
+            }
+        }
+        assert!(replayed >= 1, "aucune marche rejouée : le test ne vérifie rien");
     }
 }

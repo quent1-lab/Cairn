@@ -13,7 +13,7 @@
   };
   const nf = new Intl.NumberFormat("fr-FR");
 
-  let choisi = null, suivre = false, minuterie = null;
+  let choisi = null, suivre = false, minuterie = null, loupe = null;
 
   // ── La barre du monde ────────────────────────────────────────────────
   async function barre() {
@@ -62,7 +62,16 @@
     suivreBtn.type = "button";
     suivreBtn.setAttribute("aria-pressed", String(suivre));
     suivreBtn.addEventListener("click", () => { suivre = !suivre; window.cairn?.suivre_humain(suivre); fiche(); });
-    f.append(suivreBtn);
+    const loupeBtn = html("button", "obs-bouton cren", "Loupe");
+    loupeBtn.type = "button";
+    loupeBtn.title = "Le suivre de près, au ralenti (le direct continue sans vous)";
+    loupeBtn.setAttribute("aria-pressed", String(loupe === choisi));
+    loupeBtn.addEventListener("click", () => ouvrirLoupe(loupe === choisi ? null : choisi));
+    const boutons = html("div");
+    boutons.style.display = "flex";
+    boutons.style.gap = "6px";
+    boutons.append(suivreBtn, loupeBtn);
+    f.append(boutons);
     f.append(html("span", "eti", "Besoins"));
     const ub = html("ul");
     for (const [k, nom] of BESOINS) ub.append(ligne(nom, h.besoins[k], h.besoins[k].toFixed(2)));
@@ -90,12 +99,45 @@
   }
 
   function choisir(id) {
+    if (id === null && loupe !== null) ouvrirLoupe(null);
     choisi = id;
     if (id === null) suivre = false;
     window.cairn?.suivre_humain(suivre);
     window.cairn?.choisir_humain(id ?? -1);
     history.replaceState(null, "", id === null ? location.pathname + location.search : `#humain-${id}`);
     fiche();
+  }
+
+  // ── La loupe (LOUPE) : suivre un humain de près, en différé ralenti ──
+  function ouvrirLoupe(id) {
+    loupe = id;
+    if (id !== null) { suivre = false; window.cairn?.suivre_humain(false); }
+    window.cairn?.loupe(id ?? -1);
+    $("obs-loupe").hidden = id === null;
+    bandeauLoupe();
+    fiche();
+  }
+
+  function heures(h) {
+    if (h < 1 / 60) return "en direct";
+    const t = Math.round(h * 60);
+    const hh = Math.floor(t / 60), mm = t % 60;
+    if (hh >= 24) return `il y a ${Math.floor(hh / 24)} j ${hh % 24} h`;
+    return hh ? `il y a ${hh} h ${String(mm).padStart(2, "0")}` : `il y a ${mm} min`;
+  }
+
+  function bandeauLoupe() {
+    if (loupe === null) return;
+    let e = null;
+    try { e = JSON.parse(window.cairn?.loupe_etat() ?? "null"); } catch { /* rien */ }
+    if (!e) return;
+    $("obs-loupe-retard").textContent = e.pret ? heures(e.retard_h) : "en attente du fil…";
+    for (const b of $("obs-loupe-vitesses").children) b.setAttribute("aria-pressed", String(Number(b.dataset.rang) === e.vitesse));
+    const jugees = e.rejouees + e.dessinees + e.ecarts;
+    const ici = e.heure === "rejouee" ? "Cette heure : la marche rejouée par le calcul de la simulation."
+      : e.heure === "dessin" ? "Cette heure : un trait droit (tâche changée ou poursuite), pas la marche réelle."
+      : "";
+    $("obs-loupe-marche").textContent = `${ici}${ici ? " " : ""}${jugees ? `Heures vues : ${e.rejouees} rejouées, ${e.dessinees} dessinées${e.ecarts ? `, ${e.ecarts} en écart` : ""}.` : ""}`;
   }
 
   // ── La Chronique ─────────────────────────────────────────────────────
@@ -165,6 +207,9 @@
       chronique();
     });
     setInterval(chronique, 10000);
+    setInterval(bandeauLoupe, 250);
+    $("obs-loupe-fermer").addEventListener("click", () => ouvrirLoupe(null));
+    for (const b of $("obs-loupe-vitesses").children) b.addEventListener("click", () => { window.cairn?.loupe_vitesse(Number(b.dataset.rang)); bandeauLoupe(); });
     window.Techniques?.configurer({ svg: "obs-tech-svg", fiche: "obs-tech-fiche", hash: false });
     $("obs-tech-btn").addEventListener("click", () => techniques($("obs-tech").hidden));
     $("obs-tech-fermer").addEventListener("click", () => techniques(false));
