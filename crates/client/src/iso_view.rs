@@ -23,6 +23,7 @@ use crate::buildings::{Building, building, spread};
 use crate::decor::{Decor, DecorKind, Sprite, sprite};
 use crate::figures::{BeastPose, FIGURE_MIN_TW, Facing, HERD_DRAWN_MAX, Look, Pose, beast, beast_offset, human};
 use crate::humid::HumidityGrid;
+use crate::lumiere::{glow, sun_at, tint};
 use crate::meteo::{FLAME_FRAMES, flame, flame_points, smoke};
 use crate::iso::{Iso, bake_block};
 use crate::mini::{MiniMap, SIDE, inside};
@@ -387,6 +388,9 @@ pub(crate) struct Scene {
     pub alpha: f64,
     /// L'humain choisi : entouré au sol.
     pub selected: Option<u64>,
+    /// Hauteur du soleil au centre de la vue (degrés), ISO-4 ; `None` :
+    /// plein jour.
+    pub sun_deg: Option<f64>,
 }
 
 /// Marque d'identifiant des troupeaux et meutes (pas de collision avec les
@@ -623,6 +627,9 @@ impl IsoView {
             self.fig_lvl = lvl_now;
         }
         self.shown_humans.clear();
+        // Flammes dessinées (sprite, position) : la nuit, on les repose après
+        // la passe de lumière, car elles éclairent au lieu d'être éclairées.
+        let mut lit: Vec<(FigKey, f64, f64)> = Vec::new();
         for (_, item) in &items {
             match item {
                 Item::Decor(d) => {
@@ -660,6 +667,7 @@ impl IsoView {
                     }
                     let sp = self.figures.entry(FigKey::Flame(*variant, *frame)).or_insert_with(|| to_canvas(&flame(*variant, *frame, tw)));
                     draw_sprite(ctx, sp, sx, sy, k);
+                    lit.push((FigKey::Flame(*variant, *frame), sx, sy));
                 }
                 Item::Beast { x, y, species, variant, pose, frame, right } => {
                     let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
@@ -775,6 +783,43 @@ impl IsoView {
                     let _ = ctx.ellipse(e.0, e.1, e.2, e.3, 0.0, 0.0, std::f64::consts::TAU);
                     ctx.fill();
                 }
+            }
+        }
+
+        // La lumière (ISO-4) : une teinte multipliée sur toute l'image, puis
+        // la lueur des incendies la nuit.
+        if let Some(sun) = scene.sun_deg {
+            let c = tint(sun);
+            if c != [255, 255, 255] {
+                let _ = ctx.set_global_composite_operation("multiply");
+                ctx.set_fill_style_str(&format!("rgb({},{},{})", c[0], c[1], c[2]));
+                ctx.fill_rect(0.0, 0.0, w, h);
+                let _ = ctx.set_global_composite_operation("source-over");
+            }
+            let g = glow(sun);
+            if g > 0.0 {
+                let _ = ctx.set_global_composite_operation("lighter");
+                for c in scene.cells.iter().filter(|c| c.kind.is_none()) {
+                    let e = ellipse(c);
+                    // Halo en anneaux concentriques (2:1, comme le sol), fins
+                    // et légers : ils s'additionnent vers le centre.
+                    for i in 0..14 {
+                        let f = 1.6 - 0.1 * f64::from(i);
+                        ctx.set_fill_style_str(&format!("rgba(255,140,50,{:.3})", 0.035 * g));
+                        ctx.begin_path();
+                        let _ = ctx.ellipse(e.0, e.1, e.2.max(8.0) * f, e.3.max(4.0) * f, 0.0, 0.0, std::f64::consts::TAU);
+                        ctx.fill();
+                    }
+                }
+                let _ = ctx.set_global_composite_operation("source-over");
+                // Les flammes gardent leur éclat.
+                ctx.set_global_alpha(g);
+                for (key, sx, sy) in &lit {
+                    if let Some(sp) = self.figures.get(key) {
+                        draw_sprite(ctx, sp, *sx, *sy, k);
+                    }
+                }
+                ctx.set_global_alpha(1.0);
             }
         }
 
@@ -925,6 +970,8 @@ impl App {
     /// La scène du mode local, lue dans la simulation de l'onglet.
     fn local_scene(&self) -> Scene {
         let mut s = Scene { alpha: self.render_alpha, selected: self.selected, ..Scene::default() };
+        // L'image montre le trajet du tick précédent au tick courant.
+        s.sun_deg = Some(sun_at(self.sim.world.worldgen(), self.camera.cy, self.sim.time.tick.saturating_sub(1), self.render_alpha));
         for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
             let from = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
             s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), who: Who::Herd { species: herd.species, population: herd.population, fleeing: herd.state == HerdState::Fleeing } });

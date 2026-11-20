@@ -266,6 +266,9 @@ impl Live {
         };
         sc.alpha = self.alpha();
         sc.selected = self.selected;
+        if let (Some(snap), Some(wg)) = (&self.snapshot, &self.worldgen) {
+            sc.sun_deg = Some(crate::lumiere::sun_at(wg, self.cy, snap.status.tick.saturating_sub(1), sc.alpha));
+        }
         sc
     }
 
@@ -586,6 +589,10 @@ impl Live {
         let s = &snap.status;
         let t = SimTime { tick: s.tick };
         set_html("dock-date", &format!("An <b>{}</b> · jour <b>{}</b>", t.year(), t.day_of_year()));
+        // La date de la barre suit l'instantané (et donc la lumière de la
+        // vue) ; `/api/status`, relu toutes les 5 s, retardait de plusieurs
+        // heures de jeu.
+        set_text("obs-date", &format!("an {}, jour {}, {} h", t.year(), t.day_of_year(), t.hour_of_day()));
         set_text("faith-value", &format!("{:.0}", s.faith));
         set_text("sim-readout", &format!("{:.0} gibier · {:.0} prédateurs", s.herbivores, s.predators));
         set_html(

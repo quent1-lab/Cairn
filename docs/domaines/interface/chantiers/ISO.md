@@ -510,3 +510,29 @@ mini-carte ≤ 1 ms, panneaux ≤ 1 ms.)
   jour neutre, aube et crépuscule orangés, nuit bleu sombre), réglée par la hauteur du
   soleil au centre de la vue ; les flammes d'incendie éclairent autour d'elles la nuit.
 - Le coût attendu est d'un remplissage d'écran par image (< 1 ms) ; mesuré au banc.
+
+### Décisions de l'utilisateur (2026-11-20)
+- Nuit **sombre mais lisible** (~un quart de la luminosité du jour) ; saisons : **seulement
+  la lumière** (feuillage et neige attendent la simulation : P2, NEI) ; mini-carte
+  **toujours claire**.
+
+### Réalisation (2026-11-20)
+- `lumiere.rs` : la hauteur du soleil vient de la simulation (`climate::sun_elevation_deg`
+  à la latitude de la caméra, `Climate::new(latitude du worldgen)`), interpolée entre deux
+  heures ; une teinte multipliée sur l'image (plein jour neutre, doré, orangé rasant, rose
+  au coucher, bleu nuit à 27 % de luminance). Tests : neutre à midi, nuit entre 20 et
+  35 %, luminance croissante avec le soleil, nuit à minuit et jour à midi au point du
+  peuple, durée de nuit différente entre deux saisons.
+- La nuit, les incendies répandent une lueur orangée et leurs flammes gardent leur éclat
+  (reposées après la teinte).
+- La date de la barre du mode serveur suit l'instantané : relue de `/api/status` toutes
+  les 5 s, elle retardait de 5 heures de jeu à 1 tick/s (100 à 20) et ne concordait pas
+  avec la lumière (vu en capture : « 13 h » affiché sur une vue de nuit ; la vue était
+  juste, la sonde le confirme : jour 45 à 47,2° de latitude, soleil à 26° à 13 h et sous
+  −6° de 17 h à 6 h).
+- Vérifié en captures au fil d'une journée du serveur de test (1 tick/s) et la nuit avec
+  `?essai_meteo=2`. Coût de la passe non isolé au banc (un remplissage d'écran, et 14
+  ellipses par incendie la nuit) ; « rendu » du même ordre qu'avant sur cette machine.
+- Ce que j'ai pu manquer : la lumière est celle du centre de la vue (8 km au plus : la
+  latitude n'y change pas) ; pas de lune, pas d'ombres portées qui tourneraient avec le
+  soleil ; la teinte s'applique aussi aux voiles de pluie et de sécheresse.

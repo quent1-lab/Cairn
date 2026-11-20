@@ -21,7 +21,7 @@
       const s = await (await fetch("/api/status", { cache: "no-store" })).json();
       if (s.tick === undefined) return;
       $("obs-monde").textContent = `Monde ${s.seed} · ${nf.format(s.population)} humains · ${s.clans.length} clan${s.clans.length > 1 ? "s" : ""}`;
-      $("obs-date").textContent = `an ${s.an}, jour ${s.jour}, ${s.heure} h`;
+      // La date (obs-date) est tenue par la vue, à chaque instantané.
     } catch { /* la barre garde son dernier état */ }
   }
 
