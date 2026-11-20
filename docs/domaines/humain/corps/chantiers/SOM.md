@@ -608,3 +608,4 @@ Régime : `froid` sans ombre, j135, 1 an, 4 seeds × 2 scènes ; témoin som2 + 
   isole g (léger : 1-6 points). L'étalement peut venir surtout de la dispersion des périodes (f).
 - Population : tempéré 54 / 47 / 49 / 44 (1 %) et 53 / 47 / 52 / 52 (9 %) contre 53 / 48 / 47 / 48 ; froid 76 / 72 /
   71 / 72 et 77 / 73 / 66 / 73 contre 78 / 68 / 68 / 73. Idées en froid : 5 et 7 (témoin 4).
+**Décision de l'utilisateur (2026-11-20)** : μ et c_A gardés pour l'instant, notés comme limite (`../CONTEXTE.md`).
