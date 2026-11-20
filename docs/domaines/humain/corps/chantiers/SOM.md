@@ -710,3 +710,26 @@ morts de faim, jour de découverte du feu :
   faudrait des taux par jour vécu). Voisin à ouvrir (hors SOM) : la faim des femmes enceintes loin du camp en hiver.
 - **Seed 99** : éteinte dans les deux variantes, surtout de froid avant j226 : FRD.
 **Décision (critère écrit avant, tenu) : som2 est fusionné dans `main`.**
+
+## Débat (2026-11-20, nuit, contre-lecture de la fusion) — réponses
+Pas de retour en arrière demandé (population et morts de faim totales penchent vers som2 : 57 sur `main` contre 37).
+1. *Le critère (1) ne tient qu'à la pondération par run ; à la seed (comme le (2)), som2 a faim sur 4 seeds sur 8 contre
+   3.* **Retenu** : (1) est tenu **par run seulement**, écrit ici ; série complémentaire : 314 et 777 à 4 tirages (j130,
+   j135, j140, j145) dans les deux variantes ; seuil écrit avant : som2 n'a pas de morts de faim dans plus de tirages
+   que `main`, sur l'ensemble 314 + 777.
+2. *Réserves au j200 saturées (réserve pleine pour tous) : pas une information ; c'est une famine du clan entier.*
+   **Retenu** : la phrase « réserves égales aux vivants » est retirée.
+3. *« Femmes enceintes loin du camp » ne tient pas : toutes les femmes mortes de faim étaient enceintes mais la majorité
+   des morts sont des hommes ; vivants relevés au printemps, morts en hiver.* **Retenu** : le voisin est
+   **l'effondrement des vivres du clan en hiver**, pas la grossesse ; coupe des vivants aux dates des morts à faire.
+4. *« Hors SOM » prématuré.* **Vérifié** (`alim.csv`, j220-255, heures de cueillette par jour, `main` / som2) : froid 42
+   46 / 78, 69 / 64, 96 / 66, 165 / 182 ; 314 **187 / 70** ; 777 52 / 77 ; 7 35 / 48. Aucun sens commun ; seule 314
+   (faim sous som2 seulement) montre som2 cueillant bien moins. Non tranché ; la série 314 tirages en dira plus.
+5. *L'endormissement ~2 h trop tard donne ~2 h d'activité de plus le soir d'hiver.* **Prédiction écrite pour le
+   correctif de l'horloge** : avancer l'endormissement de 2 h peut faire revenir la faim d'hiver de froid 42 ; elle sera
+   un seuil de ce correctif.
+6. *Exploration, expéditions, coût par tick promis avant la fusion, non relevés.* **Retenu** : coût par tick dans le
+   profil P9 (en cours, la machine de déploiement est chargée par la session web : à refaire au calme) ; exploration et
+   expéditions par `acceptation` 3 ans.
+7. *Un seul hiver.* **Retenu** : `acceptation` 3 ans, 4 seeds × 2 scènes, `main` avant (`8887870`) et après la fusion.
+8. *Trois famines à exactement 15 morts.* **Retenu** : composition des clans au premier mort, à lire.
