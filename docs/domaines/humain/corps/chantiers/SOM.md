@@ -763,3 +763,16 @@ Population après 3 ans (départ 40 tempéré, 60 froid) : tempéré 58 / 53 / 5
 ayant le feu à la fin 6 sur 13 → 2 sur 9 (moins de clans : les scissions sont plus rares, à relever). Même sens que la
 série de fusion : froid 42 pire, le reste dans ±10 %. **Voisin à relever** : SOM-2 réduit le nombre de clans à 3 ans
 (13 → 9), ce qui peut porter la famine des clans trop gros (froid 42) et la diffusion du feu.
+
+## (A) Le bruit du modèle contre lui-même — mesuré (Pi, 2026-11-20/21, nuit ; `out/som2n/nm_*_j1{25,50,55,60}`)
+`main` + IDH (`ed437b1`), scène froide, 1 an, 8 départs (j125 à j160) ; morts de faim par départ :
+- 42 : 0 / 15 / 4 / 15 / 3 / 5 / 24 / 1 (faim 7 sur 8) ; som2 (j130-145) : 3 / 15 / 0 / 0 (2 sur 4) ;
+- 314 : 0 ×7, puis **1 à j160** (faim 1 sur 8) ; som2 : 0 / 2 / 0 / 0 (1 sur 4) ;
+- 777 : 8 / 1 / 11 / 0 / 6 / 3 / 6 / 12 (faim 7 sur 8) ; som2 : 0 / 4 / 4 / 13 (3 sur 4).
+- **Plancher de bruit** : deux départs de `main` sur la même seed diffèrent sur « faim ou pas » dans **25 %** des paires
+  (21 sur 84). Fréquence de la faim : `main` 15 sur 24 (62 %), som2 6 sur 12 (50 %).
+- **Lecture** : l'échec d'un tirage (4/8 contre 3/8) est dans le bruit ; 314 a faim aussi sur `main`. **La fusion
+  tient**, réserve levée sur ce point. Le voisin réel est la famine d'hiver des clans trop gros, présente sur `main`.
+- **Seuil proposé pour une série B, s'il en faut une** (à valider par l'utilisateur) : 20 paires `main`/som2 neuves ;
+  test de signe sur les paires discordantes (attendues ~10) ; défaire si les paires « faim sous som2 seul » dépassent
+  « faim sous `main` seul » d'au moins 6 (p ≈ 0,05).
