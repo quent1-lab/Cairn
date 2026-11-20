@@ -737,3 +737,13 @@ Pas de retour en arrière demandé (population et morts de faim totales penchent
 seul clan** (clan 0, 53-57 membres au premier mort), hommes 8-11, femmes 4-7, en 17-20 jours (j220-261). La famine
 s'arrête quand le clan revient à ~40 : piste, une capacité d'hiver de l'aire du camp (~40 personnes) que froid 42
 dépasse quand il ne forme qu'un clan. À mesurer (biomasse et rendement autour du camp) dans le chantier du voisin.
+
+## Série complémentaire 314 et 777 à 4 tirages — mesuré (Pi, 2026-11-20, 19 h 52-21 h 50 ; `out/som2n/`)
+| | 314 (j130 / j135 / j140 / j145) | 777 (j130 / j135 / j140 / j145) |
+|---|---|---|
+| `main` + IDH : pop ; morts de faim | 70 / 66 / 71 / 62 ; 0 / 0 / 0 / 0 | 61 / 55 / 65 / 62 ; 1 / 11 / 0 / 6 |
+| som2 : pop ; morts de faim | 71 / 61 / 65 / 73 ; 0 / 2 / 0 / 0 | 71 / 68 / 64 / 55 ; 0 / 4 / 4 / 13 |
+- **Seuil écrit avant : échoué d'un tirage** : tirages avec morts de faim, som2 4 sur 8, `main` 3 sur 8 ; morts de faim
+  totales 23 contre 18. Population médiane : 314 68 / 68, 777 66 / 61,5.
+- Sur l'ensemble des tirages appariés de la nuit (42 ×4, 314 ×4, 777 ×4, 7, 1337, 2024, 11, 99) : runs avec faim
+  `main` 8 sur 19, som2 7 sur 19 ; morts de faim 75 contre 60.
