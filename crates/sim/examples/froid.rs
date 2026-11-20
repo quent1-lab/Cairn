@@ -480,7 +480,10 @@ fn main() {
             }
             let stock: f32 = sim.clans.iter().map(|c| c.stock).sum();
             writeln!(food, "{day},{day_kcal:.0},{:.0},{:.3},{stock:.0}", res / n.max(1.0), hun / n.max(1.0)).unwrap();
+            #[cfg(feature = "food-stats")]
             let (fed, ev) = cairn_sim::food_stats::take();
+            #[cfg(not(feature = "food-stats"))]
+            let (fed, ev) = ([0.0f64; 9], [0u64; 6]);
             writeln!(
                 alim,
                 "{day},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{},{},{}",
