@@ -119,7 +119,7 @@ Lu sur `web` `a1c3bbc`. Ordre dans la file sim : à l'utilisateur (la session si
   calculé dans l'heure, dont les étapes seront alors connues).
 - Protocole partagé : **en attente de l'accord de l'utilisateur** ; un commit par changement.
 
-# P9 — profil par phase, mesuré (2026-11-20, 22 h 57-23 h 07 ; `main` `db2b597` + `longue` profilé `c2…`, cette machine)
+# P9 — profil par phase, mesuré (2026-11-20, 22 h 57-23 h 07 ; `main` `db2b597` + `longue` profilé `8725eb4`, cette machine)
 Régime : `longue` (scène `scenario::reference`, celle du serveur) seed 42 tempéré, départ j135, 1 an, 40 → 50
 humains, `--features profile`, relevé tous les 30 jours ; machine calme (charge 0,03 au départ, serveur de test 8090
 seul à côté). **Sans** la diffusion du serveur (instantanés, sérialisation) : c'est le coût de `Sim::step` seul.
