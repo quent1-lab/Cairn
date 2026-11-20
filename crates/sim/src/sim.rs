@@ -981,6 +981,12 @@ impl Sim {
     /// humains, clans) puis délègue à `brain::inspect`, **sans aucun effet de
     /// bord** sur la simulation. `None` si l'agent n'existe pas, ou s'il est
     /// nourrisson (il ne délibère pas : il est porté).
+    /// P1 : le trajet A* en cours d'un humain — son but et les étapes qui restent
+    /// (à partir de la prochaine). `None` : il va en ligne droite (ou ne va nulle part).
+    pub fn route_steps(&self, id: AgentId) -> Option<((i64, i64), &[(i64, i64)])> {
+        self.routes.get(&id.0).map(|r| (r.goal, &r.waypoints[r.cursor.min(r.waypoints.len())..]))
+    }
+
     pub fn inspect_agent(&mut self, id: AgentId) -> Option<Vec<brain::Motivation>> {
         let time = self.time;
         let herds = self.herd_views();
@@ -2330,7 +2336,7 @@ fn advance(
     // 1. Un trajet en cours vers cette même cible ? On le suit.
     if let Some(route) = routes.get_mut(&id.0) {
         if route.goal == target {
-            let outcome = follow_route(world, route, pos, target);
+            let outcome = follow_route(world.worldgen(), route, pos, target);
             if outcome != Move::Stuck {
                 return outcome;
             }
@@ -2341,7 +2347,7 @@ fn advance(
     }
 
     // 2. Ligne droite.
-    match walk_line(world, pos, target) {
+    match walk_line(world.worldgen(), pos, target) {
         Move::Stuck => {}
         moved => return moved,
     }
@@ -2356,7 +2362,7 @@ fn advance(
     match pathfind::astar(pos.tile(), target, is_land, pathfind::NODE_BUDGET) {
         Some(waypoints) if !waypoints.is_empty() => {
             let mut route = Route { goal: target, waypoints, cursor: 0 };
-            let outcome = follow_route(world, &mut route, pos, target);
+            let outcome = follow_route(world.worldgen(), &mut route, pos, target);
             routes.insert(id.0, route);
             outcome
         }
@@ -2364,26 +2370,56 @@ fn advance(
     }
 }
 
+/// Une tâche qui poursuit une cible **mobile** : la marche de l'heure vise la bête ou
+/// le rival du moment, pas `task.target` (P1 : le client ne la rejoue pas).
+pub fn chases_moving_target(kind: TaskKind) -> bool {
+    matches!(kind, TaskKind::Hunt | TaskKind::HuntPredator | TaskKind::Herd | TaskKind::Raid)
+}
+
+/// P1 (protocole de la session web) : la marche d'une heure, en fonction pure du
+/// monde de base. `steps` : les étapes restantes du trajet A* (vide : ligne
+/// droite). Rejoue exactement le pas de la simulation quand aucun contournement
+/// n'est calculé pendant l'heure (un trajet nouveau, lui, n'est connu qu'après).
+pub fn walk_hour(worldgen: &cairn_worldgen::WorldGen, pos: (f64, f64), target: (i64, i64), steps: &[(i64, i64)]) -> (f64, f64) {
+    let mut p = Position { x: pos.0, y: pos.1 };
+    if steps.is_empty() {
+        walk_line(worldgen, &mut p, target);
+    } else {
+        let mut cursor = 0;
+        follow_steps(worldgen, steps, &mut cursor, &mut p, target);
+    }
+    (p.x, p.y)
+}
+
 /// Suit un trajet A* : consomme les étapes déjà atteintes, marche vers la
 /// prochaine (ou vers le but exact une fois le trajet épuisé) — et **enchaîne
 /// les étapes dans la même heure** tant qu'il reste de la marche. Un trajet
 /// s'arrêtait à chaque étape (32 à 45 m) en jetant le reste de l'heure :
 /// contourner l'eau se faisait à ~45 m/h au lieu de 4 km/h.
-fn follow_route(world: &mut World, route: &mut Route, pos: &mut Position, target: (i64, i64)) -> Move {
+fn follow_route(world: &cairn_worldgen::WorldGen, route: &mut Route, pos: &mut Position, target: (i64, i64)) -> Move {
+    follow_steps(world, &route.waypoints, &mut route.cursor, pos, target)
+}
+
+/// [`follow_route`] sur des étapes données (P1 : aussi rejoué hors de la simulation).
+fn follow_steps(
+    world: &cairn_worldgen::WorldGen,
+    waypoints: &[(i64, i64)],
+    cursor: &mut usize,
+    pos: &mut Position,
+    target: (i64, i64),
+) -> Move {
     let mut budget = WALK_TILES_PER_TICK;
     let mut moved = false;
     loop {
-        while route.cursor < route.waypoints.len()
-            && pos.distance_tiles(route.waypoints[route.cursor]) <= ARRIVAL_TILES
-        {
-            route.cursor += 1;
+        while *cursor < waypoints.len() && pos.distance_tiles(waypoints[*cursor]) <= ARRIVAL_TILES {
+            *cursor += 1;
         }
-        let heading_to_goal = route.cursor >= route.waypoints.len();
-        let step_target = if heading_to_goal { target } else { route.waypoints[route.cursor] };
+        let heading_to_goal = *cursor >= waypoints.len();
+        let step_target = if heading_to_goal { target } else { waypoints[*cursor] };
         match walk_budgeted(world, pos, step_target, &mut budget) {
             Move::Arrived if heading_to_goal => return Move::Arrived,
             Move::Arrived => {
-                route.cursor += 1; // étape atteinte : on enchaîne sur la suivante
+                *cursor += 1; // étape atteinte : on enchaîne sur la suivante
                 moved = true;
                 if budget <= 0.0 {
                     return Move::Moved;
@@ -2403,14 +2439,14 @@ fn follow_route(world: &mut World, route: &mut Route, pos: &mut Position, target
 /// exactement le critère du drapeau WATER à la génération) : matérialiser un
 /// chunk entier pour chaque point de passage écraserait le LRU — un agent
 /// en errance traverse des dizaines de chunks par heure.
-fn walk_line(world: &mut World, pos: &mut Position, target: (i64, i64)) -> Move {
+fn walk_line(world: &cairn_worldgen::WorldGen, pos: &mut Position, target: (i64, i64)) -> Move {
     let mut budget = WALK_TILES_PER_TICK;
     walk_budgeted(world, pos, target, &mut budget)
 }
 
 /// [`walk_line`] sur ce qui reste de marche dans l'heure (`budget`, en
 /// tuiles, décompté) : c'est ce qui laisse un trajet enchaîner ses étapes.
-fn walk_budgeted(world: &mut World, pos: &mut Position, target: (i64, i64), budget: &mut f64) -> Move {
+fn walk_budgeted(world: &cairn_worldgen::WorldGen, pos: &mut Position, target: (i64, i64), budget: &mut f64) -> Move {
     let mut moved = false;
     while *budget > 0.0 {
         let dx = target.0 as f64 + 0.5 - pos.x;
@@ -2421,7 +2457,7 @@ fn walk_budgeted(world: &mut World, pos: &mut Position, target: (i64, i64), budg
         }
         let step = WALK_SAMPLE_TILES.min(dist).min(*budget);
         let next = (pos.x + dx / dist * step, pos.y + dy / dist * step);
-        if world.worldgen().elevation(next.0.floor() as i64, next.1.floor() as i64) <= 0.0 {
+        if world.elevation(next.0.floor() as i64, next.1.floor() as i64) <= 0.0 {
             return if moved { Move::Moved } else { Move::Stuck };
         }
         pos.x = next.0;
@@ -2463,6 +2499,54 @@ mod tests {
             .collect();
         all.sort();
         all
+    }
+
+    /// P1 : `walk_hour`, rejouée hors de la simulation, redonne au bit près la
+    /// position d'un humain qui marche vers la même cible avant et après l'heure, sans
+    /// trajet nouveau (la scène des bancs, 20 jours).
+    #[test]
+    fn la_marche_d_une_heure_se_rejoue_au_bit_pres() {
+        let (mut sim, _, _) = crate::scenario::reference(42, false, 135);
+        let (mut same, mut differ, mut skipped) = (0u32, 0u32, 0u32);
+        for _ in 0..20 * TICKS_PER_DAY {
+            // Les tâches qui poursuivent une cible mobile (gibier, meute, cheptel, rival) ne
+            // marchent pas vers `task.target` : hors champ.
+            let fixed = |k: TaskKind| !crate::sim::chases_moving_target(k);
+            let before: BTreeMap<u64, ((f64, f64), Option<(i64, i64)>, Option<((i64, i64), Vec<(i64, i64)>)>)> = sim
+                .agents
+                .query::<(&AgentId, &Position, &Behavior)>()
+                .iter()
+                .map(|(_, (id, p, b))| {
+                    let route = sim.route_steps(*id).map(|(g, w)| (g, w.to_vec()));
+                    (id.0, ((p.x, p.y), b.task.filter(|t| fixed(t.kind)).map(|t| t.target), route))
+                })
+                .collect();
+            sim.step();
+            for (_, (id, p, b)) in sim.agents.query::<(&AgentId, &Position, &Behavior)>().iter() {
+                let Some(&(pos0, Some(target), ref route0)) = before.get(&id.0) else { continue };
+                let route1 = sim.route_steps(*id).map(|(g, _)| g);
+                let same_plan = b.task.map(|t| t.target) == Some(target)
+                    && b.activity == Activity::Walking
+                    && match route0 {
+                        Some((g, _)) => *g == target && route1 == Some(target),
+                        None => route1.is_none(),
+                    };
+                if !same_plan {
+                    skipped += 1;
+                    continue;
+                }
+                let steps = route0.as_ref().map_or(&[][..], |(_, w)| &w[..]);
+                let replay = walk_hour(sim.world.worldgen(), pos0, target, steps);
+                if replay.0.to_bits() == p.x.to_bits() && replay.1.to_bits() == p.y.to_bits() {
+                    same += 1;
+                } else {
+                    differ += 1;
+                }
+            }
+        }
+        println!("marches rejouées : {same} au bit près, {differ} différentes, {skipped} hors champ");
+        assert!(same >= 50, "trop peu de marches comparées ({same})");
+        assert_eq!(differ, 0, "{differ} marches rejouées diffèrent");
     }
 
     /// Cherche la terre ferme la plus proche de l'origine (qui peut être en
