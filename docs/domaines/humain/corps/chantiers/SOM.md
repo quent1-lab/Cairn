@@ -637,3 +637,17 @@ autres réglages n'ont aucune mort de faim. Froid 42 est à 55,4° (pas la plus 
 ombre 3 % et 1 %) : sur `main`, **plus de 15 %** des kcal d'hiver acquises entre 22 h et 6 h ; sur som2, moins de 3 %,
 et les kcal par jour d'hiver plus basses que sur `main` de **10 à 30 %** dans les quatre seeds. **Réfuté si** les kcal
 d'hiver par jour sont égales (±5 %) : la faim vient alors de la répartition (qui mange) ou du stock, pas de l'acquisition.
+**Mesuré** (Pi, 2026-11-20, 17 h 27-18 h 30 ; `out/som2/viv_*`) — **hypothèse réfutée** :
+| | part des kcal d'hiver de 22 h à 6 h | kcal/jour d'hiver | réserves moyennes min. | morts de faim | pop |
+|---|---|---|---|---|---|
+| main + IDH, froid 42 / 7 / 1337 / 2024 | 0,8 / 0,6 / 0,9 / 0,7 % | 180 / 251 / 192 / 242 k | 14 / 31 / 21 / 26 k | 4 / 0 / 0 / 0 | 72 / 70 / 70 / 69 |
+| som2 ombre 3 % | 0,4 / 0,3 / 0,6 / 0,3 % | 215 / 281 / 211 / 238 k | **4,7** / 36 / 37 / 28 k | **15** / 0 / 0 / 0 | 53 / 71 / 75 / 69 |
+| som2 ombre 1 % | 0,4 / 0,3 / 0,6 / 0,6 % | 217 / 296 / 192 / 169 k | 36 / 38 / 33 / 38 k | 0 / 0 / 0 / 0 | 76 / 72 / 71 / 72 |
+- La cueillette nocturne de `main` ne rapporte presque rien (< 1 % des kcal d'hiver) : ce n'est pas elle que SOM-2 retire.
+- Sur froid 42, som2 **acquiert plus** que `main` (215 k contre 180 k par jour d'hiver) et meurt de faim quand même :
+  **la faim vient de la répartition** (qui mange ce qui est acquis), pas de l'acquisition. Les réserves moyennes
+  tombent à 4,7 k (les autres : 28-38 k).
+- **Froid 42 est fragile aussi sur `main` + IDH** : 4 morts de faim, réserves au plus bas des quatre seeds (14 k).
+  SOM-2 n'est pas seul en cause ; il pousse une seed déjà au bord.
+**Suite** : qui meurt (clan, distance au camp, part des kcal acquises par personne, partage) sur froid 42 ; un défaut de
+partage serait un voisin hors de SOM.
