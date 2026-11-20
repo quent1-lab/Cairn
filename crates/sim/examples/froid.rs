@@ -164,6 +164,16 @@ fn main() {
     // Faim de froid 42 : kcal acquises (cueillette, chasse…) par heure d'horloge et par trimestre,
     // tous âges ; et, par jour, kcal acquises, réserves et faim moyennes des adultes.
     let mut kcal_h: BTreeMap<(u8, u64), f64> = BTreeMap::new();
+    // Fiches (faim de froid 42) : par humain, l'état de l'heure, les heures d'abri cumulées et
+    // les réserves au jour 200 du banc ; écrites à la mort, et pour les vivants à la fin.
+    type Fiche = (String, bool, Option<u64>, f64, [f64; 2], [f64; 2], f32, f32, u64);
+    let mut fiches: BTreeMap<u64, Fiche> = BTreeMap::new();
+    let mut abri: BTreeMap<u64, u32> = BTreeMap::new();
+    let mut res200: BTreeMap<u64, f32> = BTreeMap::new();
+    let mut ff = std::fs::File::create(format!("{prefix}.fiches.csv")).expect("fiches");
+    writeln!(ff, "id,etat,jour,cause,sexe,enceinte,clan,dist_camp,kcal_cueillette,kcal_chasse,h_cueillette,h_chasse,reserves,reserves_j200,abri_h,age").unwrap();
+    let mut alim = std::fs::File::create(format!("{prefix}.alim.csv")).expect("alim");
+    writeln!(alim, "jour,cueillette,chasse_mangee,chasse_portee,chasse_perdue,stock,cheptel,lait,part_recue,portee_mangee,h_cueillette,h_cueillette_manquee,prises").unwrap();
     let mut last_kcal: BTreeMap<u64, f64> = BTreeMap::new();
     let mut food = std::fs::File::create(format!("{prefix}.vivres.csv")).expect("vivres");
     writeln!(food, "jour,kcal_acquises,reserves_moy,faim_moy,stock_clans").unwrap();
@@ -182,6 +192,15 @@ fn main() {
             let tick = sim.time.tick;
             air_min = air_min.min(sim.climate.instant(&home_tile, home.0, home.1, SimTime { tick }));
             for d in &sim.deaths[seen_deaths..] {
+                if let Some(f) = fiches.remove(&d.agent.0) {
+                    writeln!(
+                        ff,
+                        "{},mort,{day},{:?},{},{},{},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{},{}",
+                        d.agent.0, d.cause, f.0, u8::from(f.1), f.2.map_or(-1, |c| c as i64), f.3, f.4[0], f.4[1], f.5[0], f.5[1], f.6,
+                        res200.get(&d.agent.0).copied().unwrap_or(f32::NAN), abri.get(&d.agent.0).copied().unwrap_or(0), f.8
+                    )
+                    .unwrap();
+                }
                 let age = born.get(&d.agent.0).map_or(f64::NAN, |&b| (d.tick as i64 - b) as f64 / TICKS_PER_YEAR as f64);
                 if let Some((c, h, t, s, w, a, worn)) = prev.get(&d.agent.0) {
                     writeln!(
@@ -197,6 +216,28 @@ fn main() {
                 born.insert(b.child.0, b.tick as i64);
             }
             seen_births = sim.births.len();
+            {
+                let homes: BTreeMap<u64, (f64, f64)> = sim.clans.iter().map(|c| (c.id.0, c.home)).collect();
+                let bench_day = (tick / TICKS_PER_DAY).saturating_sub(start_day);
+                for (_, (id, y, pos, phys, demo, m, b)) in sim
+                    .agents
+                    .query::<(&AgentId, &cairn_sim::yields::Yields, &Position, &Physiology, &cairn_sim::Demographics, &ClanMembership, &Behavior)>()
+                    .iter()
+                {
+                    let clan = m.0.map(|c| c.0);
+                    let dist = clan.and_then(|c| homes.get(&c)).map_or(f64::NAN, |h| ((pos.x - h.0).powi(2) + (pos.y - h.1).powi(2)).sqrt() * 2.0);
+                    fiches.insert(
+                        id.0,
+                        (format!("{:?}", demo.sex), demo.pregnancy.is_some(), clan, dist, y.kcal, y.hours, phys.reserves_kcal, phys.hunger, (demo.age_years(tick)) as u64),
+                    );
+                    if b.activity == Activity::Sheltering {
+                        *abri.entry(id.0).or_insert(0) += 1;
+                    }
+                    if bench_day == 200 && tick % TICKS_PER_DAY == 0 {
+                        res200.insert(id.0, phys.reserves_kcal);
+                    }
+                }
+            }
             {
                 let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
                 for (_, (id, y)) in sim.agents.query::<(&AgentId, &cairn_sim::yields::Yields)>().iter() {
@@ -439,6 +480,13 @@ fn main() {
             }
             let stock: f32 = sim.clans.iter().map(|c| c.stock).sum();
             writeln!(food, "{day},{day_kcal:.0},{:.0},{:.3},{stock:.0}", res / n.max(1.0), hun / n.max(1.0)).unwrap();
+            let (fed, ev) = cairn_sim::food_stats::take();
+            writeln!(
+                alim,
+                "{day},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{},{},{}",
+                fed[0], fed[1], fed[2], fed[3], fed[4], fed[5], fed[6], fed[7], fed[8], ev[1], ev[2], ev[3]
+            )
+            .unwrap();
             day_kcal = 0.0;
         }
         let clans: Vec<f32> = sim.clan_pressure.values().map(|p| p.cold).collect();
@@ -485,6 +533,15 @@ fn main() {
     writeln!(wf, "trimestre,heure,cause,duree_sommeil,n").unwrap();
     for ((q, h, c, d), n) in &wakes {
         writeln!(wf, "{q},{h},{c},{d},{n}").unwrap();
+    }
+    for (id, f) in &fiches {
+        writeln!(
+            ff,
+            "{id},vivant,,,{},{},{},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{},{}",
+            f.0, u8::from(f.1), f.2.map_or(-1, |c| c as i64), f.3, f.4[0], f.4[1], f.5[0], f.5[1], f.6,
+            res200.get(id).copied().unwrap_or(f32::NAN), abri.get(id).copied().unwrap_or(0), f.8
+        )
+        .unwrap();
     }
     let mut khf = std::fs::File::create(format!("{prefix}.kcal_heure.csv")).expect("kcal_heure");
     writeln!(khf, "trimestre,heure,kcal").unwrap();
