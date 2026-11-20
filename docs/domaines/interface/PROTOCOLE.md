@@ -233,3 +233,17 @@ l'humain fera au pas T+1. La Loupe dessine alors chaque heure en trait droit (au
 mais plus de marche réelle). Demande : que le fil porte **ce que l'humain a fait pendant
 l'heure** (tâche, cible et étapes prises au moment de la décision, dans le pas), ou un
 champ équivalent dans `Sim` lu après le pas. Le test est laissé rouge en attendant.
+
+## P9 — côté serveur, avec et sans observateur (2026-11-20, soir ; mesuré)
+Serveur de test (seed 42 tempéré, jour 135, 1 tick/s, VM de dev partagée, après rebase
+sur SOM-2), relevés toutes les 30 s, commit de `web` qui ajoute « suivi » et « reste » au
+rapport. Prédit avant : publication < 1 ms, suivi 1 à 10 ms, reste < 5 ms ; au-delà de
+10 ms de suivi, en baisser la cadence.
+- **Sans observateur** (6 relevés, le premier écarté : démarrage à 250 ms) : pas 114 à
+  148 ms ; reste 0,1 à 0,4 ms.
+- **Un observateur, Loupe ouverte** (7 relevés) : pas 123 à 152 ms ; **suivi 0,6 à
+  1,5 ms** par tick (fil + fiche gardée) ; reste ≤ 1,5 ms ; **publication 0,6 à 0,9 ms**
+  par envoi (5 par seconde), ~950 o par image.
+Conclusion : la diffusion, la Loupe et le reste du fil pèsent ~1 % du pas ; l'écart avec
+le banc de la sim (50-113 ms) vient de la machine (VM partagée sous `nice`), pas des
+observateurs. Prédictions tenues. Non couvert : plusieurs observateurs, la VM au calme.

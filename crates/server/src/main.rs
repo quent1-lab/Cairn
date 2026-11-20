@@ -121,6 +121,9 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
     let mut report_at = Instant::now() + Duration::from_secs(REPORT_EVERY_S);
     let (mut steps, mut step_time, mut pub_time) = (0u64, Duration::ZERO, Duration::ZERO);
     let (mut frames, mut bytes) = (0usize, 0usize);
+    // Hors du pas : le suivi (LOUPE : fil et fiches gardées) et le reste du
+    // fil (état, inspections, techniques, Chronique), pour P9.
+    let (mut follow_time, mut other_time) = (Duration::ZERO, Duration::ZERO);
 
     loop {
         let now = Instant::now();
@@ -139,9 +142,13 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
             let t = Instant::now();
             sim.step();
             step_time += t.elapsed();
+            let t = Instant::now();
             status.observe(&sim);
+            other_time += t.elapsed();
+            let t = Instant::now();
             shared.hub.record(&sim);
             shared.inspect.record(&mut sim, &shared.hub.followed());
+            follow_time += t.elapsed();
             steps += 1;
             shared.tick.store(sim.time.tick, Ordering::Relaxed);
             next_step += step_period;
@@ -150,6 +157,7 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
                 next_step = now;
             }
         }
+        let t = Instant::now();
         shared.inspect.serve(&mut sim);
         if now >= next_status {
             let (json, techs, chron) = status.build(&mut sim);
@@ -158,13 +166,16 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
             *shared.chronicle.lock().expect("chronique") = chron;
             next_status = now + status_period;
         }
+        other_time += t.elapsed();
         if now >= report_at {
             let span = REPORT_EVERY_S as f64;
             eprintln!(
-                "tick {} · {:.1} ticks/s (visé {tps}) · pas {:.1} ms · publication {:.1} ms · {} images, {:.0} o/image · {} humains",
+                "tick {} · {:.1} ticks/s (visé {tps}) · pas {:.1} ms · suivi {:.1} ms · reste {:.1} ms · publication {:.1} ms · {} images, {:.0} o/image · {} humains",
                 sim.time.tick,
                 steps as f64 / span,
                 step_time.as_secs_f64() * 1e3 / steps.max(1) as f64,
+                follow_time.as_secs_f64() * 1e3 / steps.max(1) as f64,
+                other_time.as_secs_f64() * 1e3 / steps.max(1) as f64,
                 pub_time.as_secs_f64() * 1e3 / (span * PUBLISH_HZ),
                 frames,
                 bytes as f64 / frames.max(1) as f64,
@@ -172,6 +183,7 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
             );
             report_at += Duration::from_secs(REPORT_EVERY_S);
             (steps, step_time, pub_time, frames, bytes) = (0, Duration::ZERO, Duration::ZERO, 0, 0);
+            (follow_time, other_time) = (Duration::ZERO, Duration::ZERO);
         }
         let wake = next_step.min(next_publish);
         let now = Instant::now();
