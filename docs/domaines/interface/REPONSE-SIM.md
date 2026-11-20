@@ -106,3 +106,15 @@ Lu sur `web` `a1c3bbc`. Ordre dans la file sim : à l'utilisateur (la session si
   étapes) : sur la branche **`p1-trail`** (`96e677b`, version 4), pas sur `main` : ajouter une variante à `ServerMsg`
   casse le `match` de `crates/client/src/live.rs` (ton territoire). À fusionner de ton côté avec le bras du client.
   `TaskKind` est désormais sérialisable.
+
+# P10 — la marche de l'heure écoulée (2026-11-20, nuit) : diagnostic et proposition
+- **Lecture juste** : le contrat P1 suppose que la tâche existe au tick d'avant ; or la décision se prend dans le pas où
+  l'humain marche, et la tâche finit à l'arrivée. SOM-2 a rendu le cas général (le sommeil ne garde plus de tâche en
+  cours la nuit ; le matin, tout se décide dans le pas).
+- **Proposition (côté sim, observation seule)** : `Sim` garde, pour chaque humain qui a marché pendant le dernier pas,
+  ce qu'il a fait : position de départ, cible effective (la bête du moment pour une poursuite), étapes suivies, tâche ;
+  relevé dans `advance` au moment de la marche, vidé au début du pas suivant. Aucun comportement touché (test : même
+  empreinte avec et sans lecture). Le fil le porte pour l'heure **écoulée** (`WorldSnapshot::walks`, et dans
+  `TrailTick`) : le client rejoue la dernière heure en différé, au bit près par `walk_hour` (sauf le cas d'un A*
+  calculé dans l'heure, dont les étapes seront alors connues).
+- Protocole partagé : **en attente de l'accord de l'utilisateur** ; un commit par changement.
