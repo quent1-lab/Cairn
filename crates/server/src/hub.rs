@@ -233,13 +233,21 @@ mod tests {
     #[test]
     fn le_suiveur_recoit_chaque_tick_de_son_humain() {
         // La scène des bancs (P1 y a vérifié 303 marches) : un humain seul sur
-        // une carte vide ne bouge pas.
+        // une carte vide ne bouge pas. Huit suivis, un par observateur : depuis
+        // SOM-2, un seul humain peut ne faire aucune marche rejouable en 33 h
+        // (nuit, poursuite), et le test ne vérifierait rien.
         let (mut sim, _, _) = cairn_sim::scenario::reference(42, false, 135);
-        let who = sim.agents.query::<&AgentId>().iter().map(|(_, id)| *id).min_by_key(|id| id.0).expect("un humain");
+        let mut ids: Vec<u64> = sim.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).collect();
+        ids.sort_unstable();
+        ids.truncate(8);
         let hub = Hub::default();
-        let (a, mut boxes) = hub.join();
+        let mut followers = Vec::new();
+        for &who in &ids {
+            let (a, boxes) = hub.join();
+            hub.follow(a, Some(who));
+            followers.push((who, boxes));
+        }
         let (_b, mut other) = hub.join();
-        hub.follow(a, Some(who.0));
         // Un tick de plus que l'anneau : il doit avoir oublié le premier.
         // (Scène des bancs : ~4 min en debug, à lancer en --release.)
         for _ in 0..=TRAIL_KEEP {
@@ -248,24 +256,26 @@ mod tests {
         }
         hub.publish(&sim);
         assert!(other.trail.borrow_and_update().is_none(), "qui ne suit pas ne reçoit rien");
-        let frame = boxes.trail.borrow_and_update().clone().expect("fil envoyé");
-        let ServerMsg::Trail { id, ticks } = cairn_protocol::decode::<ServerMsg>(&frame).expect("décodage") else {
-            panic!("attendu un fil");
-        };
-        assert_eq!(id, who.0);
-        assert_eq!(ticks.len(), TRAIL_KEEP, "l'anneau garde les derniers ticks");
-        assert!(ticks.windows(2).all(|w| w[1].tick == w[0].tick + 1));
         let mut replayed = 0;
-        for w in ticks.windows(2) {
-            if let (Some(target), Some(kind)) = (w[0].target, w[0].task)
-                && !cairn_sim::chases_moving_target(kind)
-                && w[1].task == w[0].task
-                && w[1].target == w[0].target
-            {
-                let end = cairn_sim::walk_hour(sim.world.worldgen(), (w[0].x, w[0].y), target, &w[0].steps);
-                assert_eq!(end, (w[1].x, w[1].y), "tick {}", w[0].tick);
-                if end != (w[0].x, w[0].y) {
-                    replayed += 1;
+        for (who, boxes) in &mut followers {
+            let frame = boxes.trail.borrow_and_update().clone().expect("fil envoyé");
+            let ServerMsg::Trail { id, ticks } = cairn_protocol::decode::<ServerMsg>(&frame).expect("décodage") else {
+                panic!("attendu un fil");
+            };
+            assert_eq!(id, *who);
+            assert_eq!(ticks.len(), TRAIL_KEEP, "l'anneau garde les derniers ticks");
+            assert!(ticks.windows(2).all(|w| w[1].tick == w[0].tick + 1));
+            for w in ticks.windows(2) {
+                if let (Some(target), Some(kind)) = (w[0].target, w[0].task)
+                    && !cairn_sim::chases_moving_target(kind)
+                    && w[1].task == w[0].task
+                    && w[1].target == w[0].target
+                {
+                    let end = cairn_sim::walk_hour(sim.world.worldgen(), (w[0].x, w[0].y), target, &w[0].steps);
+                    assert_eq!(end, (w[1].x, w[1].y), "humain {who}, tick {}", w[0].tick);
+                    if end != (w[0].x, w[0].y) {
+                        replayed += 1;
+                    }
                 }
             }
         }

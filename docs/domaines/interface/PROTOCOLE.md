@@ -220,3 +220,16 @@ qu'un tick sur quatre. Il faut pour **un humain suivi** chaque tick. Proposition
 où chaque entrée porte tick, position de début d'heure, tâche, cible et étapes. Côté
 protocole seulement (partagé) ; l'anneau des derniers ticks et l'envoi sont faits côté
 web dans `crates/server`. Un commit par changement, comme P8.
+
+## P10 — la Loupe ne rejoue plus aucune marche depuis SOM-2 (2026-11-20, soir ; mesuré)
+Mesure (`hub::tests::le_suiveur_recoit_chaque_tick_de_son_humain`, scène des bancs
+seed 42, jour 135, 8 humains suivis 33 h, après le rebase sur SOM-2) : 248 heures, 59 avec
+déplacement ; **53 de ces 59 commencent sans tâche** au tick d'avant (la décision se prend
+dans le pas où il marche, et la tâche est finie à l'arrivée), les 6 autres changent de
+tâche : **0 heure rejouable** (avant SOM-2, le même test en trouvait ; au navigateur, ~30 %
+des heures étaient rejouées). Le contrat P1 (« au tick T, la tâche, la cible et les étapes
+de l'heure à venir ») ne tient plus : ce que le fil note à la fin du pas T n'est pas ce que
+l'humain fera au pas T+1. La Loupe dessine alors chaque heure en trait droit (aucune erreur,
+mais plus de marche réelle). Demande : que le fil porte **ce que l'humain a fait pendant
+l'heure** (tâche, cible et étapes prises au moment de la décision, dans le pas), ou un
+champ équivalent dans `Sim` lu après le pas. Le test est laissé rouge en attendant.
