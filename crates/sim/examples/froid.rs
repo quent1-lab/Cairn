@@ -160,6 +160,7 @@ fn main() {
     let mut night_tasks: BTreeMap<(u8, String, String), u64> = BTreeMap::new();
     let mut asleep_since: BTreeMap<u64, u64> = BTreeMap::new();
     let mut onsets: BTreeMap<(u8, u64, i64), u64> = BTreeMap::new();
+    let mut kids: BTreeMap<(u8, u64, bool), u64> = BTreeMap::new();
     // SOM, Skeldon en ombre : l'horloge et la pression de chaque adulte, sous la lumière
     // extérieure de sa position, avec ses propres bascules (vigilance prédite) ; on les
     // confronte à l'activité de la simulation, après 30 jours de calage.
@@ -224,6 +225,10 @@ fn main() {
                 let hour = tick % TICKS_PER_DAY;
                 for (_, (id, behavior, demo, phys, pos)) in sim.agents.query::<(&AgentId, &Behavior, &cairn_sim::Demographics, &Physiology, &Position)>().iter() {
                     if !demo.is_adult(tick) {
+                        // SOM-2 : le sommeil des enfants (moins de 12 ans), par heure.
+                        if demo.age_years(tick) < 12.0 {
+                            *kids.entry((quarter, hour, behavior.activity == Activity::Sleeping)).or_insert(0) += 1;
+                        }
                         continue;
                     }
                     *schedule.entry((quarter, hour, format!("{:?}", behavior.activity))).or_insert(0) += 1;
@@ -449,6 +454,11 @@ fn main() {
     writeln!(wf, "trimestre,heure,cause,duree_sommeil,n").unwrap();
     for ((q, h, c, d), n) in &wakes {
         writeln!(wf, "{q},{h},{c},{d},{n}").unwrap();
+    }
+    let mut kf = std::fs::File::create(format!("{prefix}.enfants.csv")).expect("enfants");
+    writeln!(kf, "trimestre,heure,dort,heures").unwrap();
+    for ((q, h, a), n) in &kids {
+        writeln!(kf, "{q},{h},{},{n}", u8::from(*a)).unwrap();
     }
     let mut of = std::fs::File::create(format!("{prefix}.endormissement.csv")).expect("endormissement");
     writeln!(of, "trimestre,heure,somnolence_dixiemes,n").unwrap();
