@@ -580,3 +580,7 @@ SOM-0 seul `a6126d5`, SOM-2 complet `24a3ecd` (branche `som2`). Part des adultes
 - **Pour que ce soit défendable** : la lumière réellement reçue (feu, abri, couvert) en entrée ; une dispersion de la
   période propre (Czeisler 1999, à sourcer) ; le réveil spontané en risque (bruit, froid, lumière) plutôt qu'un seuil.
   Test proposé, rouge aujourd'hui : un feu le soir retarde le sommeil (Wright 2013).
+**Point (g) vérifié** (`../SOURCES.md`, « Lumière reçue et horloge ») : C, χ, Δ, H₀ viennent du laboratoire ou du modèle
+neuronal ; **μ (montée de la pression) et c_A (amplitude circadienne) ont été choisis pour reproduire le milieu de
+sommeil (3 h 16) de sujets de ~65 ans vivant sous lumière électrique** : deux constantes réglées sur une habitude
+moderne. Question de vision posée à l'utilisateur.
