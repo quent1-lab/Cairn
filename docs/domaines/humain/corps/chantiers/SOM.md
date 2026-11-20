@@ -609,3 +609,20 @@ Régime : `froid` sans ombre, j135, 1 an, 4 seeds × 2 scènes ; témoin som2 + 
 - Population : tempéré 54 / 47 / 49 / 44 (1 %) et 53 / 47 / 52 / 52 (9 %) contre 53 / 48 / 47 / 48 ; froid 76 / 72 /
   71 / 72 et 77 / 73 / 66 / 73 contre 78 / 68 / 68 / 73. Idées en froid : 5 et 7 (témoin 4).
 **Décision de l'utilisateur (2026-11-20)** : μ et c_A gardés pour l'instant, notés comme limite (`../CONTEXTE.md`).
+
+## Vérifications avant fusion (`4977e4a` contre `main` `8887870`, Pi, 2026-11-20, 13 h 04-15 h 30 ; `out/som2/fin*`, `main_ano*`, `acc_*`)
+- **Enfants** (moins de 12 ans, sur la fatigue) : ils dorment avec les adultes, 92-99 % de 0 h à 5 h l'hiver, 1-3 % le
+  jour. Pas d'enfants éveillés seuls la nuit.
+- **f contre g** : part endormie à 21 h l'hiver (tempéré) : témoin 8 %, périodes propres sans ombre 15 %, avec ombre
+  (3 %) 17 % ; à 7 h : 7 / 10 / 12 %. **L'étalement vient surtout des périodes propres** ; l'ombre ajoute peu.
+- **Acceptation 1 an** (population départ → fin) : tempéré 50 / 47 / 49 / 52 (main 52 / 48 / 47 / 49) ; froid **53** /
+  71 / 75 / 69 (main 72 / 70 / 70 / 69). Le banc `froid` de la même variante : froid 42 à 53, **15 morts de faim**.
+  **La faim de SOM-0 revient sur froid 42** : pas avec l'ombre à 1 % (76) ou 9 % (77), ni sans ombre (67, mais 25 morts
+  violentes), ni sur som2 + IDH (78). Une seed, un tirage sur quatre réglages d'ombre : le critère « ±10 % de main »
+  échoue sur froid 42, et la fragilité de cette seed sous les variantes du sommeil n'est pas expliquée (règle 7 : une
+  seed ; mais c'est la même seed que SOM-0).
+- **ANO rallumée** (anomalie du jour × 1) : froid **éteint** sur 3 seeds sur 4 (main : 4 sur 4), 193 morts de froid
+  (main : 201) ; tempéré 50 / 44 / 49 / 50 (main 53 / 42 / 46 / 50). Le froid nu tue toujours la scène froide, avec ou
+  sans SOM-2 : c'est FRD, pas SOM.
+**Conclusion** : fusion **pas encore** : la faim de froid 42 doit être expliquée (kcal par heure d'horloge, heures de
+cueillette, ce qui meurt et quand) avant.
