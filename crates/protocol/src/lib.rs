@@ -32,7 +32,8 @@ use serde::{Deserialize, Serialize};
 /// les deux binaires sont compilés depuis ce crate, mais rien ne garantit
 /// qu'un onglet ouvert depuis trois jours ait rechargé le wasm.
 /// 2 : P8 (`FaunaDot::fleeing`, `AgentDot::mother`), 2026-11-19.
-pub const PROTOCOL_VERSION: u16 = 2;
+/// 3 : P1 (`AgentDot::target`, `chasing`, `WorldSnapshot::routes`), 2026-11-20.
+pub const PROTOCOL_VERSION: u16 = 3;
 
 /// Ce que le serveur dit une fois pour toutes, à la connexion : de quel monde
 /// il s'agit. Avec ça, le client peut peindre le terrain entier sans qu'un
