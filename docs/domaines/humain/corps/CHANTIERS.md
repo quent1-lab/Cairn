@@ -12,3 +12,4 @@ Codes de ce domaine : ENE, MOR, EAU, FRD
 | MOR-4 | ✔ sevrage (2026-10-16) : niveau du témoin à 5 ans ; la soif des petits vient des orphelins et des mères affamées | chantiers/MOR.md |
 | EAU | ✔ chantier de l'eau | chantiers/EAU.md |
 | FRD | ○ le froid humain (ouvert au registre le 2026-11-16 depuis ANO) : l'accumulation de froid dès 0 °C ressenti, sans vêtement, réglée sous un climat sans extrêmes, tue la scène froide en un an sous l'anomalie réelle (ressenti minimal −22 à −30 °C) ; à reprendre d'après la thermorégulation et l'ethnographie réelles (vêtement, feu, abri) ; ANO se rallume après | chantiers/FRD.md |
+- **Dette (2026-11-20)** : μ et c_A de Skeldon réglés sur des horaires observés (voir `CONTEXTE.md`, limite gardée).
