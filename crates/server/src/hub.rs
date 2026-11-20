@@ -89,6 +89,11 @@ impl Hub {
         }
     }
 
+    /// Les humains que suit au moins un observateur.
+    pub fn followed(&self) -> std::collections::BTreeSet<u64> {
+        self.subs.lock().unwrap().values().filter_map(|s| s.follow).collect()
+    }
+
     /// Appelé par le fil de simulation après chaque pas : note le tick de
     /// chaque humain suivi. Rien à faire (aucun parcours) si personne ne suit.
     pub fn record(&self, sim: &Sim) {

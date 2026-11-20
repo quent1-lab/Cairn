@@ -54,3 +54,20 @@ P1 livrée par la sim (`walk_hour`, `AgentDot::target`/`chasing`, `routes` ; `Fo
   dessinées, 0 écart. **Défaut vu** : un humain en forêt dense (Gava, id 3) est
   invisible sous les houppiers, la loupe montre alors une forêt immobile. La fiche
   de droite reste en direct pendant que la vue est en différé.
+
+## LOUPE-2 — l'humain sous les arbres, la fiche à l'heure regardée (2026-11-20)
+Décisions de l'utilisateur : les houppiers s'éclaircissent autour de l'humain suivi ; la
+fiche suit l'heure regardée, pas le direct.
+- **Houppiers** (`iso_view.rs`, `veils`) : un décor dessiné après l'humain choisi
+  (plus profond) dont l'image recouvre sa silhouette passe à l'opacité 0,3 ; vaut pour
+  tout humain choisi, loupe ou non. Test rouge d'abord (devant, derrière, à côté,
+  jointif). Vérifié dans le navigateur : Gava (id 3) en forêt dense se voit, anneau
+  compris.
+- **Fiche** (`inspect.rs`) : le serveur garde la fiche de chaque humain suivi à chaque
+  tick, `HISTORY_TICKS` = 240 (autant que le fil du client) ; `/api/humain?id=…&tick=…`
+  sert la dernière gardée à ce tick, sinon le direct ; la fiche porte son `tick`. La
+  page dit « était en train de » et « À l'heure regardée, il y a … », ou « En direct :
+  rien de gardé ». Test : la fiche passée se sert à son tick, avant le suivi on a le
+  direct, l'arrêt du suivi l'oublie, et **suivre ne change pas le monde** (positions,
+  faim, fatigue au bit près contre une simulation non suivie, 4 pas, scène des bancs).
+  Coût : une inspection par tick et par humain suivi, sur le fil de simulation (non mesuré).

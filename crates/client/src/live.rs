@@ -880,8 +880,9 @@ pub fn loupe_etat() -> String {
             None => "null",
         };
         out = format!(
-            "{{\"id\":{},\"retard_h\":{:.2},\"vitesse\":{rank},\"rejouees\":{rep},\"dessinees\":{drawn},\"ecarts\":{differ},\"heure\":{hour},\"pret\":{}}}",
+            "{{\"id\":{},\"tick\":{},\"retard_h\":{:.2},\"vitesse\":{rank},\"rejouees\":{rep},\"dessinees\":{drawn},\"ecarts\":{differ},\"heure\":{hour},\"pret\":{}}}",
             lp.id,
+            lp.play.floor() as u64,
             lp.delay(),
             lp.position().is_some()
         );

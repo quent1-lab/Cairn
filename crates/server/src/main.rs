@@ -141,6 +141,7 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
             step_time += t.elapsed();
             status.observe(&sim);
             shared.hub.record(&sim);
+            shared.inspect.record(&mut sim, &shared.hub.followed());
             steps += 1;
             shared.tick.store(sim.time.tick, Ordering::Relaxed);
             next_step += step_period;

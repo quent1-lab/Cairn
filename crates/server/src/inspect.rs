@@ -6,6 +6,7 @@
 //! de simulation : on dépose la demande dans une file avec un canal de réponse,
 //! et la boucle du monde la sert entre deux pas.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::sync::Mutex;
 
@@ -26,16 +27,32 @@ const MOTIFS: usize = 8;
 /// attendre le monde (chaque inspection se paie sur le fil de simulation).
 const MAX_PENDING: usize = 8;
 
+/// Fiches gardées par humain suivi (LOUPE), en ticks : autant que le client
+/// garde de fil (`cairn_client::loupe::KEEP_TICKS`, dix jours).
+pub const HISTORY_TICKS: u64 = 240;
+
 /// Les demandes en attente : un identifiant (ou aucun : « un adulte au
 /// hasard du monde ») et où répondre.
 #[derive(Default)]
 pub struct Requests {
     queue: Mutex<Vec<(Option<u64>, oneshot::Sender<String>)>>,
+    /// LOUPE : la fiche de chaque humain suivi, tick par tick, pour la montrer
+    /// à l'heure que regarde l'observateur.
+    history: Mutex<BTreeMap<u64, BTreeMap<u64, String>>>,
 }
 
 impl Requests {
-    /// Dépose une demande ; `None` si la file est pleine.
-    pub fn ask(&self, id: Option<u64>) -> Option<oneshot::Receiver<String>> {
+    /// Dépose une demande ; `None` si la file est pleine. Avec `tick`, la
+    /// fiche gardée à ce tick (ou au dernier gardé avant lui) si l'humain est
+    /// suivi ; sinon, celle du direct (son champ `tick` le dit).
+    pub fn ask(&self, id: Option<u64>, tick: Option<u64>) -> Option<oneshot::Receiver<String>> {
+        if let (Some(id), Some(tick)) = (id, tick)
+            && let Some(body) = self.history.lock().expect("fiches").get(&id).and_then(|h| h.range(..=tick).next_back()).map(|(_, b)| b.clone())
+        {
+            let (tx, rx) = oneshot::channel();
+            let _ = tx.send(body);
+            return Some(rx);
+        }
         let mut q = self.queue.lock().expect("inspection");
         if q.len() >= MAX_PENDING {
             return None;
@@ -50,6 +67,22 @@ impl Requests {
         let pending = std::mem::take(&mut *self.queue.lock().expect("inspection"));
         for (id, tx) in pending {
             let _ = tx.send(inspect(sim, id));
+        }
+    }
+
+    /// Après chaque pas (fil de simulation) : garde la fiche des humains
+    /// suivis, oublie ceux qu'on ne suit plus. `inspect` ne change rien au
+    /// monde : suivre ne doit pas changer la simulation.
+    pub fn record(&self, sim: &mut Sim, followed: &BTreeSet<u64>) {
+        let mut history = self.history.lock().expect("fiches");
+        history.retain(|id, _| followed.contains(id));
+        let tick = sim.time.tick;
+        for &id in followed {
+            let body = inspect(sim, Some(id));
+            let h = history.entry(id).or_default();
+            h.insert(tick, body);
+            let keep_from = tick.saturating_sub(HISTORY_TICKS);
+            h.retain(|&t, _| t >= keep_from);
         }
     }
 }
@@ -123,7 +156,7 @@ fn inspect(sim: &mut Sim, wanted: Option<u64>) -> String {
     let next = adults.iter().copied().find(|&a| a > id.0).or(adults.first().copied());
 
     let mut o = String::with_capacity(1024);
-    let _ = write!(o, "{{\"trouve\":true,\"id\":{},\"x\":", id.0);
+    let _ = write!(o, "{{\"trouve\":true,\"tick\":{tick},\"id\":{},\"x\":", id.0);
     json_num(&mut o, pos.0, 1);
     o.push_str(",\"y\":");
     json_num(&mut o, pos.1, 1);
@@ -177,4 +210,54 @@ fn inspect(sim: &mut Sim, wanted: Option<u64>) -> String {
     }
     let _ = write!(o, "],\"motifs_total\":{}}}", motifs.len());
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tick_of(body: &str) -> u64 {
+        let rest = body.split("\"tick\":").nth(1).expect("champ tick");
+        rest.split(',').next().unwrap().parse().unwrap()
+    }
+
+    /// LOUPE : la fiche d'un humain suivi se garde tick par tick et se sert à
+    /// l'heure demandée ; la garder ne change rien au monde.
+    #[test]
+    fn la_fiche_du_suivi_se_sert_a_l_heure_regardee_sans_toucher_au_monde() {
+        let (mut seen, _, _) = cairn_sim::scenario::reference(42, false, 135);
+        let (mut alone, _, _) = cairn_sim::scenario::reference(42, false, 135);
+        let who = seen.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).min().expect("un humain");
+        let req = Requests::default();
+        let followed = BTreeSet::from([who]);
+        let mut ticks = Vec::new();
+        for _ in 0..4 {
+            seen.step();
+            req.record(&mut seen, &followed);
+            ticks.push(seen.time.tick);
+            alone.step();
+        }
+        let state = |sim: &Sim| -> Vec<(u64, u64, u64, u32, u32)> {
+            let mut v: Vec<_> = sim
+                .agents
+                .query::<(&AgentId, &Position, &Physiology)>()
+                .iter()
+                .map(|(_, (id, p, ph))| (id.0, p.x.to_bits(), p.y.to_bits(), ph.hunger.to_bits(), ph.fatigue.to_bits()))
+                .collect();
+            v.sort_unstable();
+            v
+        };
+        assert_eq!(state(&seen), state(&alone), "suivre a changé le monde");
+        // Une heure passée : sa fiche, pas celle du direct.
+        let body = req.ask(Some(who), Some(ticks[1])).expect("réponse").try_recv().expect("servie sans attendre");
+        assert_eq!(tick_of(&body), ticks[1]);
+        // Avant la première fiche gardée : rien de gardé, la demande part au direct.
+        let mut rx = req.ask(Some(who), Some(ticks[0] - 1)).expect("file");
+        assert!(rx.try_recv().is_err(), "rien n'est gardé avant le suivi");
+        req.serve(&mut seen);
+        assert_eq!(tick_of(&rx.try_recv().expect("direct")), ticks[3]);
+        // On ne suit plus : la fiche s'oublie.
+        req.record(&mut seen, &BTreeSet::new());
+        assert!(req.history.lock().unwrap().is_empty());
+    }
 }

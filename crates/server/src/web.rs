@@ -50,7 +50,8 @@ async fn api_techs(State(shared): State<Arc<Shared>>) -> Response {
 }
 
 /// Un humain inspecté : `?id=<identifiant>`, ou sans rien pour le premier
-/// adulte du monde. Le fil de simulation répond entre deux pas.
+/// adulte du monde. Le fil de simulation répond entre deux pas. Avec
+/// `&tick=<n>`, la fiche gardée à ce tick pour un humain suivi (LOUPE).
 async fn api_human(State(shared): State<Arc<Shared>>, uri: Uri) -> Response {
     // `?id=<entier>` ; absent : le premier adulte ; illisible : erreur.
     let id = match uri.query().and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("id="))) {
@@ -60,7 +61,15 @@ async fn api_human(State(shared): State<Arc<Shared>>, uri: Uri) -> Response {
             Err(_) => return StatusCode::BAD_REQUEST.into_response(),
         },
     };
-    let Some(answer) = shared.inspect.ask(id) else {
+    // `&tick=<entier>` (LOUPE) : la fiche à l'heure regardée.
+    let tick = match uri.query().and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("tick="))) {
+        None => None,
+        Some(v) => match v.parse::<u64>() {
+            Ok(n) => Some(n),
+            Err(_) => return StatusCode::BAD_REQUEST.into_response(),
+        },
+    };
+    let Some(answer) = shared.inspect.ask(id, tick) else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     match answer.await {

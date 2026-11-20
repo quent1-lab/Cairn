@@ -630,6 +630,18 @@ impl IsoView {
             self.fig_lvl = lvl_now;
         }
         self.shown_humans.clear();
+        // L'humain choisi, sa silhouette à l'écran et sa profondeur : le décor
+        // dessiné devant lui s'éclaircit (LOUPE : sinon, en forêt dense, on ne
+        // voit qu'une forêt immobile).
+        let chosen = items.iter().find_map(|(depth, it)| match it {
+            Item::Human { id, x, y, look, .. } if scene.selected == Some(*id) => {
+                let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
+                let tall = (look.height_m() * crate::iso::px_per_m_up(unit)).max(3.0);
+                let half = (0.4 * crate::iso::px_per_m_across(unit)).max(2.0);
+                Some(((sx - half, sy - tall, sx + half, sy), *depth))
+            }
+            _ => None,
+        });
         // Flammes dessinées (sprite, position) : la nuit, on les repose après
         // la passe de lumière, car elles éclairent au lieu d'être éclairées.
         let mut lit: Vec<(FigKey, f64, f64)> = Vec::new();
@@ -646,7 +658,16 @@ impl IsoView {
                         continue;
                     }
                     let sp = self.sprites.entry((d.kind, d.variant, lvl_now)).or_insert_with(|| make_sprite(d.kind, d.variant, tw));
+                    let (x0, y0) = (sx - sp.ax * k, sy - sp.ay * k);
+                    let rect = (x0, y0, x0 + sp.canvas.width() as f64 * k, y0 + sp.canvas.height() as f64 * k);
+                    let veiled = chosen.is_some_and(|(who, wd)| veils(rect, d.x + d.y, who, wd));
+                    if veiled {
+                        ctx.set_global_alpha(VEIL_ALPHA);
+                    }
                     draw_sprite(ctx, sp, sx, sy, k);
+                    if veiled {
+                        ctx.set_global_alpha(1.0);
+                    }
                 }
                 Item::Building { x, y, kind, abandoned, clan } => {
                     let (sx, sy) = to_screen_pt(iso.project(*x, *y, ground(*x, *y)), gx, gy, k, w, h);
@@ -1262,4 +1283,31 @@ fn draw_sprite(ctx: &CanvasRenderingContext2d, sp: &SpriteCanvas, sx: f64, sy: f
 
 fn to_screen_pt(p: (f64, f64), gx: f64, gy: f64, k: f64, w: f64, h: f64) -> (f64, f64) {
     ((p.0 - gx) * k + w / 2.0, (p.1 - gy) * k + h / 2.0)
+}
+
+/// Opacité d'un décor qui cache l'humain choisi : assez pour qu'on voie
+/// l'arbre, assez peu pour qu'on voie l'humain dessous.
+const VEIL_ALPHA: f64 = 0.3;
+
+/// Un décor voile-t-il l'humain choisi ? Il est devant lui (plus profond dans
+/// l'ordre de dessin) et son image recouvre sa silhouette. Rectangles écran
+/// `(x0, y0, x1, y1)`.
+fn veils(decor: (f64, f64, f64, f64), depth: f64, who: (f64, f64, f64, f64), who_depth: f64) -> bool {
+    depth > who_depth && decor.0 < who.2 && who.0 < decor.2 && decor.1 < who.3 && who.1 < decor.3
+}
+
+#[cfg(test)]
+mod tests {
+    use super::veils;
+
+    #[test]
+    fn un_arbre_devant_l_humain_choisi_le_voile_pas_celui_de_derriere() {
+        let who = (100.0, 80.0, 106.0, 100.0);
+        // Houppier au-dessus de lui, pied plus bas à l'écran : devant.
+        assert!(veils((70.0, 40.0, 130.0, 110.0), 12.0, who, 10.0), "devant et par-dessus");
+        assert!(!veils((70.0, 40.0, 130.0, 110.0), 8.0, who, 10.0), "derrière : dessiné avant lui");
+        assert!(!veils((200.0, 40.0, 260.0, 110.0), 12.0, who, 10.0), "devant mais à côté");
+        // Un bord commun ne voile pas.
+        assert!(!veils((106.0, 40.0, 160.0, 110.0), 12.0, who, 10.0), "jointif");
+    }
 }

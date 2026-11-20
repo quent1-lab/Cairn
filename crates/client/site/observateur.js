@@ -42,7 +42,13 @@
     const f = $("obs-fiche");
     if (choisi === null) { f.hidden = true; return; }
     let h;
-    try { h = await (await fetch(`/api/humain?id=${choisi}`, { cache: "no-store" })).json(); } catch { return; }
+    // Sous la loupe, la fiche suit l'heure regardée, pas le direct.
+    let regard = null;
+    if (loupe === choisi) {
+      try { regard = JSON.parse(window.cairn?.loupe_etat() ?? "null"); } catch { /* rien */ }
+    }
+    const quand = regard?.pret ? `&tick=${regard.tick}` : "";
+    try { h = await (await fetch(`/api/humain?id=${choisi}${quand}`, { cache: "no-store" })).json(); } catch { return; }
     if (choisi === null) return;
     f.hidden = false;
     f.replaceChildren();
@@ -57,7 +63,9 @@
     fermer.addEventListener("click", () => choisir(null));
     tete.append(fermer);
     f.append(tete);
-    f.append(html("p", "doux", `${h.femme ? "Femme" : "Homme"}, ${h.age} ans${h.clan ? `, des ${h.clan}` : ", sans clan"}${h.tache ? `. ${h.femme ? "Elle" : "Il"} est en train de ${h.tache}.` : "."}`));
+    const passe = quand !== "" && h.tick <= regard.tick;
+    f.append(html("p", "doux", `${h.femme ? "Femme" : "Homme"}, ${h.age} ans${h.clan ? `, des ${h.clan}` : ", sans clan"}${h.tache ? `. ${h.femme ? "Elle" : "Il"} ${passe ? "était" : "est"} en train de ${h.tache}.` : "."}`));
+    if (quand !== "") f.append(html("p", "doux", passe ? `À l'heure regardée, ${heures(regard.retard_h)}.` : "En direct : rien de gardé pour l'heure regardée."));
     const suivreBtn = html("button", "obs-bouton cren", "Suivre");
     suivreBtn.type = "button";
     suivreBtn.setAttribute("aria-pressed", String(suivre));
