@@ -110,6 +110,44 @@
     } catch { /* on réessaie au prochain tour */ }
   }
 
+  // ── L'arbre des techniques (TEC) et le bandeau des découvertes ───────
+  function techniques(ouvrir) {
+    const t = $("obs-tech");
+    t.hidden = !ouvrir;
+    document.body.classList.toggle("tech-ouvert", ouvrir);
+    basculer($("obs-tech-btn"), ouvrir);
+    if (!window.Techniques) return;
+    if (ouvrir) window.Techniques.montrer();
+    else window.Techniques.cacher();
+  }
+
+  // Les découvertes déjà vues (clé : technique et tick) ; la première lecture
+  // ne fait que les noter, sans bandeau.
+  let connues = null, bandeauMinuterie = null;
+  async function decouvertes() {
+    try {
+      const d = await (await fetch("/api/techniques", { cache: "no-store" })).json();
+      const toutes = [];
+      for (const t of d.techniques ?? []) for (const x of t.decouvertes) toutes.push({ t, x, cle: `${t.id}@${x.tick}` });
+      if (connues === null) { connues = new Set(toutes.map((e) => e.cle)); return; }
+      const neuves = toutes.filter((e) => !connues.has(e.cle));
+      for (const e of neuves) connues.add(e.cle);
+      if (!neuves.length) return;
+      const { t, x } = neuves.at(-1);
+      const b = $("obs-decouverte");
+      b.textContent = `${x.clan ? `Les ${x.clan}` : "Un humain"} découvre${x.clan ? "nt" : ""} ${t.recit ?? t.nom.toLowerCase()} (${x.qui}, ${x.quand}). Voir →`;
+      b.onclick = () => {
+        b.hidden = true;
+        window.cairn?.centrer(x.lieu[0] + 0.5, x.lieu[1] + 0.5);
+        choisir(x.id_humain);
+      };
+      b.hidden = false;
+      clearTimeout(bandeauMinuterie);
+      bandeauMinuterie = setTimeout(() => { b.hidden = true; }, 30000);
+      if (!$("obs-tech").hidden) window.Techniques?.recharger();
+    } catch { /* on réessaie au prochain tour */ }
+  }
+
   function basculer(btn, actif) {
     btn.setAttribute("aria-pressed", String(actif));
   }
@@ -127,6 +165,11 @@
       chronique();
     });
     setInterval(chronique, 10000);
+    window.Techniques?.configurer({ svg: "obs-tech-svg", fiche: "obs-tech-fiche", hash: false });
+    $("obs-tech-btn").addEventListener("click", () => techniques($("obs-tech").hidden));
+    $("obs-tech-fermer").addEventListener("click", () => techniques(false));
+    decouvertes();
+    setInterval(decouvertes, 5000);
     const outils = () => {
       const on = document.body.classList.toggle("outils");
       basculer($("obs-outils-btn"), on);
@@ -134,7 +177,8 @@
     $("obs-outils-btn").addEventListener("click", outils);
     window.addEventListener("keydown", (e) => {
       if ((e.key === "d" || e.key === "D") && !e.target.closest?.("input, textarea")) outils();
-      if (e.key === "Escape") choisir(null);
+      if ((e.key === "t" || e.key === "T") && !e.target.closest?.("input, textarea")) techniques($("obs-tech").hidden);
+      if (e.key === "Escape") { if (!$("obs-tech").hidden) techniques(false); else choisir(null); }
     });
     const m = location.hash.match(/^#humain-(\d+)$/);
     if (m) { suivre = true; choisir(Number(m[1])); }

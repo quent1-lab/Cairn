@@ -27,9 +27,16 @@
   }
 
   let TECHS = [], PAR_ID = {}, choisie = null, minuterie = null;
+  // La page hôte : la documentation (par défaut) ou la vue du monde (TEC),
+  // qui a ses propres éléments et garde son adresse (#humain-…).
+  const CONF = { svg: "svg-t", fiche: "fiche-t", hash: true };
+
+  // Un clan réunit-il tout pour l'inventer (adultes prêts, pression non nulle) ?
+  const aPortee = (t) => (t.a_portee ?? []).some((c) => c.prets > 0 && c.pression > 0);
 
   function etat(t) {
     if (t.portee_par.length) return "porte";
+    if (aPortee(t)) return "a-portee";
     if (t.decouvertes.length) return "perdu";
     return "jamais";
   }
@@ -46,7 +53,7 @@
   }
 
   function dessiner() {
-    const svg = $("svg-t");
+    const svg = $(CONF.svg);
     svg.replaceChildren();
     const defs = svgEl("defs", {}, svg);
     const m = svgEl("marker", { id: "f-t", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs);
@@ -79,8 +86,8 @@
     if (!t) return;
     choisie = id;
     dessiner();
-    if (location.hash !== `#technique-${id}`) history.replaceState(null, "", `#technique-${id}`);
-    const f = $("fiche-t");
+    if (CONF.hash && location.hash !== `#technique-${id}`) history.replaceState(null, "", `#technique-${id}`);
+    const f = $(CONF.fiche);
     f.replaceChildren(html("h2", null, t.nom));
     if (t.age) f.append(html("span", "sous", t.age));
 
@@ -108,6 +115,24 @@
     if (t.portee_par.length) ul.append(html("li", null, `Portée aujourd'hui par les ${t.portee_par.join(", les ")}.`));
     f.append(ul);
 
+    // À portée : ce que chaque clan qui ne la porte pas réunit aujourd'hui.
+    if (t.a_portee?.length) {
+      f.append(html("h3", null, "À portée ?"));
+      const ap = html("ul");
+      for (const c of t.a_portee) {
+        let txt;
+        if (c.prets > 0 && c.pression > 0) {
+          txt = `Les ${c.clan} : ${c.prets} adulte${c.prets > 1 ? "s" : ""} sur ${c.adultes} réuni${c.prets > 1 ? "ssent" : "t"} tout, et une raison les pousse. Elle peut venir n'importe quel jour.`;
+        } else if (c.manque.length) {
+          txt = `Les ${c.clan} : il leur manque ${c.manque.join(" ; ")}.`;
+        } else {
+          txt = `Les ${c.clan} : chaque condition est remplie par l'un ou l'autre, mais aucun adulte ne les réunit toutes.`;
+        }
+        ap.append(html("li", null, txt));
+      }
+      f.append(ap);
+    }
+
     const suite = TECHS.filter((x) => x.prealables.includes(id));
     if (suite.length) {
       f.append(html("h3", null, "Ce qu'elle ouvre"));
@@ -125,7 +150,7 @@
   }
 
   function accueilFiche() {
-    const f = $("fiche-t");
+    const f = $(CONF.fiche);
     f.replaceChildren(html("p", "vide",
       "Aucune technique ne se débloque. Chacune attend qu'un membre d'un clan, qui a vu ce qu'il faut et vit une pression qu'elle soulage, en ait l'idée ; elle passe ensuite de voisin en voisin, et se perd avec son dernier porteur. Choisir une technique pour lire ce qu'il faut pour l'avoir, et ce que le monde en cours en a fait."));
     const a = html("a", null, "Le modèle de l'invention");
@@ -143,12 +168,17 @@
       if (choisie && PAR_ID[choisie]) choisir(choisie);
       else dessiner();
     } catch {
-      $("fiche-t").replaceChildren(html("p", "vide", "Le serveur ne répond pas : l'arbre se lit dans la simulation en cours. Nouvel essai dans quelques secondes."));
+      $(CONF.fiche).replaceChildren(html("p", "vide", "Le serveur ne répond pas : l'arbre se lit dans la simulation en cours. Nouvel essai dans quelques secondes."));
     }
   }
 
   // Ce que doc.js appelle quand on ouvre ou quitte la vue des techniques.
   window.Techniques = {
+    // Changer d'hôte : { svg, fiche, hash }.
+    configurer(o) { Object.assign(CONF, o); },
+    // Les données les plus récentes (la vue du monde y lit les découvertes).
+    donnees() { return TECHS; },
+    recharger: () => charger(),
     async montrer(id) {
       if (!TECHS.length) await charger();
       if (id && PAR_ID[id]) choisir(id);

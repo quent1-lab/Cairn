@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 use cairn_protocol::ClanSummary;
 use cairn_sim::Sim;
 use cairn_sim::chronicle::EventKind;
-use cairn_sim::exposure::Exposure;
+use cairn_sim::exposure::{Exposure, Exposures};
 use cairn_sim::names;
 use cairn_sim::tech::{EnvCond, TechPressure, TechSkill};
 use cairn_core::{DAYS_PER_YEAR, TICKS_PER_DAY};
@@ -75,8 +75,60 @@ fn date(tick: u64) -> String {
     format!("an {}, jour {}", jour / DAYS_PER_YEAR, jour % DAYS_PER_YEAR)
 }
 
+/// Ce qu'un adulte d'un clan réunit aujourd'hui pour inventer (TEC, « à
+/// portée ») : ses savoirs, ce qu'il a vu, et l'accès à l'eau douce et à la
+/// forêt là où il se tient.
+struct Pret {
+    clan: u64,
+    knowledge: Vec<cairn_sim::tech::TechId>,
+    exposures: Exposures,
+    water: bool,
+    forest: bool,
+}
+
+/// Rayon d'accès à l'eau douce, comme `tech::ENV_ACCESS_TILES` (2 km).
+const ACCESS_TILES: f64 = cairn_core::scale::km_to_tiles(2.0);
+
+/// Les adultes de chaque clan et ce qu'ils réunissent. L'accès se juge sur
+/// le sol de la maille de 128 m (`World::ground`, sans effet sur la
+/// trajectoire) et sur les sources connues : la simulation, elle, lit la
+/// tuile exacte au moment de l'idée ; c'est donc une approximation d'affichage.
+fn prets(sim: &mut Sim) -> Vec<Pret> {
+    use cairn_sim::{AgentId, ClanMembership, Demographics, Knowledge, Memory, Position};
+    let tick = sim.time.tick;
+    let mut raw = Vec::new();
+    for (_, (_, pos, demo, m, e, mem, k)) in sim
+        .agents
+        .query::<(&AgentId, &Position, &Demographics, &ClanMembership, &Exposures, &Memory, &Knowledge)>()
+        .iter()
+    {
+        let Some(clan) = m.0 else { continue };
+        if !demo.is_adult(tick) {
+            continue;
+        }
+        let spring = mem.nearest_known_spring((pos.x, pos.y)).is_some_and(|s| {
+            (s.0 as f64 + 0.5 - pos.x).hypot(s.1 as f64 + 0.5 - pos.y) <= ACCESS_TILES
+        });
+        raw.push((clan.0, k.iter().collect::<Vec<_>>(), *e, (pos.x, pos.y), spring));
+    }
+    raw.into_iter()
+        .map(|(clan, knowledge, exposures, (x, y), spring)| {
+            let g = sim.world.ground(x.floor() as i64, y.floor() as i64);
+            Pret {
+                clan,
+                knowledge,
+                exposures,
+                water: spring || g.has_fresh_water(),
+                forest: EnvCond::Forest.met(&g),
+            }
+        })
+        .collect()
+}
+
 /// Compose le JSON de l'arbre et de son histoire dans ce monde.
-pub fn build(sim: &Sim, clans: &[ClanSummary]) -> String {
+pub fn build(sim: &mut Sim, clans: &[ClanSummary]) -> String {
+    let prets = prets(sim);
+    let sim = &*sim;
     let seed = sim.world.seed();
     let mut o = String::with_capacity(4096);
     o.push_str("{\"techniques\":[");
@@ -88,6 +140,8 @@ pub fn build(sim: &Sim, clans: &[ClanSummary]) -> String {
         json_str(&mut o, &t.name);
         o.push_str(",\"nom\":");
         json_str(&mut o, &t.label);
+        o.push_str(",\"recit\":");
+        json_str(&mut o, &sim.tech_tree.narrated(t.id));
         o.push_str(",\"age\":");
         match t.age {
             Some(a) => json_str(&mut o, a.label()),
@@ -129,6 +183,7 @@ pub fn build(sim: &Sim, clans: &[ClanSummary]) -> String {
                         Some(c) => json_str(&mut o, &names::clan_name(seed, c)),
                         None => o.push_str("null"),
                     }
+                    let _ = write!(o, ",\"tick\":{},\"id_humain\":{},\"lieu\":[{},{}]", e.tick, agent.0, e.pos.0, e.pos.1);
                     o.push('}');
                 }
                 EventKind::TechForgotten { tech } if tech == t.id => oublis.push(date(e.tick)),
@@ -139,8 +194,124 @@ pub fn build(sim: &Sim, clans: &[ClanSummary]) -> String {
         liste(&mut o, oublis.into_iter());
         o.push_str(",\"portee_par\":");
         liste(&mut o, clans.iter().filter(|c| c.corpus.contains(&t.id)).map(|c| c.name.clone()));
+
+        // À portée : pour chaque clan qui ne la porte pas, combien d'adultes
+        // réunissent savoirs, matières et accès, la pression qui pousse, et ce
+        // qui manque (au moins un membre, pour chaque condition).
+        o.push_str(",\"a_portee\":[");
+        let mut first = true;
+        for c in clans.iter().filter(|c| !c.corpus.contains(&t.id)) {
+            let membres: Vec<&Pret> = prets.iter().filter(|p| p.clan == c.id).collect();
+            if membres.is_empty() {
+                continue;
+            }
+            let sait = |p: &Pret, id| p.knowledge.contains(&id);
+            let acces_ok = |p: &Pret, e: EnvCond| match e {
+                EnvCond::FreshWater => p.water,
+                EnvCond::Forest => p.forest,
+            };
+            let ouvert = |p: &Pret| {
+                t.prereq_techs.iter().all(|&id| sait(p, id))
+                    && t.prereq_exposure.iter().all(|&e| p.exposures.has(e))
+                    && (t.prereq_exposure_any.is_empty() || t.prereq_exposure_any.iter().any(|&e| p.exposures.has(e)))
+                    && t.prereq_environment.iter().all(|&e| acces_ok(p, e))
+            };
+            let prets_n = membres.iter().filter(|p| ouvert(p)).count();
+            let pf = sim
+                .clan_pressure
+                .get(&cairn_sim::ClanId(c.id))
+                .map_or(0.0, |cp| t.pressure.iter().map(|p| p.of(cp)).fold(0.0_f32, f32::max));
+            let mut manque = Vec::new();
+            for &id in &t.prereq_techs {
+                if !membres.iter().any(|p| sait(p, id)) {
+                    manque.push(format!("connaître {}", sim.tech_tree.narrated(id)));
+                }
+            }
+            for &e in &t.prereq_exposure {
+                if !membres.iter().any(|p| p.exposures.has(e)) {
+                    manque.push(format!("avoir vu {}", matiere(e)));
+                }
+            }
+            if !t.prereq_exposure_any.is_empty() && !membres.iter().any(|p| t.prereq_exposure_any.iter().any(|&e| p.exposures.has(e))) {
+                manque.push(format!("avoir vu {}", t.prereq_exposure_any.iter().map(|e| matiere(*e)).collect::<Vec<_>>().join(" ou ")));
+            }
+            for &e in &t.prereq_environment {
+                if !membres.iter().any(|p| acces_ok(p, e)) {
+                    manque.push(acces(e).to_string());
+                }
+            }
+            if pf <= 0.0 {
+                manque.push(format!("une raison d'y penser ({})", t.pressure.iter().map(|p| pression(*p)).collect::<Vec<_>>().join(" ou ")));
+            }
+            if !first {
+                o.push(',');
+            }
+            first = false;
+            o.push_str("{\"clan\":");
+            json_str(&mut o, &c.name);
+            let _ = write!(o, ",\"adultes\":{},\"prets\":{},\"pression\":{:.2},\"manque\":", membres.len(), prets_n, pf);
+            liste(&mut o, manque.into_iter());
+            o.push('}');
+        }
+        o.push(']');
         let _ = write!(o, "}}");
     }
     o.push_str("]}");
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cairn_core::WorldSeed;
+    use cairn_protocol::{Region, WorldSnapshot};
+    use cairn_sim::{Clan, ClanId, ClanMembership, ClanPressure};
+
+    /// Un clan dont un adulte a vu le bois et le silex, sous le froid : le feu
+    /// est « à portée » (un adulte prêt, pression non nulle, rien ne manque).
+    /// Sans le bois, il manque « avoir vu bois ».
+    fn scene(expo: &[Exposure]) -> String {
+        let mut sim = Sim::new(WorldSeed(1), 64);
+        let a = sim.spawn_agent(0.0, 0.0);
+        for (_, (exp, m)) in sim.agents.query_mut::<(&mut Exposures, &mut ClanMembership)>() {
+            for &e in expo {
+                exp.expose(e);
+            }
+            m.0 = Some(ClanId(1));
+        }
+        sim.clans.push(Clan {
+            id: ClanId(1),
+            founded_tick: 0,
+            members: [a].into_iter().collect(),
+            home: (0.0, 0.0),
+            stock: 0.0,
+            chief: a,
+            desired: None,
+            rivalry: 0.0,
+            camp: Default::default(),
+        });
+        sim.clan_pressure.insert(ClanId(1), ClanPressure { cold: 0.5, ..Default::default() });
+        let snap = WorldSnapshot::from_sim(&sim, Region { min_x: 1, min_y: 1, max_x: 0, max_y: 0 });
+        build(&mut sim, &snap.clans)
+    }
+
+    fn feu(json: &str) -> &str {
+        let i = json.find("\"id\":\"fire_mastery\"").expect("feu");
+        let j = json[i..].find("\"a_portee\":").expect("a_portee") + i;
+        &json[j..j + json[j..].find(']').unwrap() + 1]
+    }
+
+    #[test]
+    fn le_feu_est_a_portee_quand_tout_est_reuni() {
+        let j = scene(&[Exposure::Wood, Exposure::Flint]);
+        let f = feu(&j);
+        assert!(f.contains("\"prets\":1") && f.contains("\"manque\":[]"), "{f}");
+    }
+
+    #[test]
+    fn il_manque_ce_qu_on_n_a_pas_vu() {
+        let j = scene(&[Exposure::Flint]);
+        let f = feu(&j);
+        assert!(f.contains("\"prets\":0") && f.contains("avoir vu bois"), "{f}");
+    }
 }

@@ -150,7 +150,7 @@ fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
         }
         shared.inspect.serve(&mut sim);
         if now >= next_status {
-            let (json, techs, chron) = status.build(&sim);
+            let (json, techs, chron) = status.build(&mut sim);
             *shared.status.lock().expect("état") = json;
             *shared.techs.lock().expect("techniques") = techs;
             *shared.chronicle.lock().expect("chronique") = chron;

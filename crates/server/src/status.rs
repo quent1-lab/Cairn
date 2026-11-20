@@ -93,7 +93,7 @@ impl StatusBuilder {
 
     /// Compose le JSON de l'état.
     /// L'état, l'arbre des techniques et la fin de la Chronique, en JSON.
-    pub fn build(&mut self, sim: &Sim) -> (String, String, String) {
+    pub fn build(&mut self, sim: &mut Sim) -> (String, String, String) {
         let now = Instant::now();
         let span = now.duration_since(self.rate_mark.0).as_secs_f64();
         if span >= RATE_WINDOW_S || self.rate == 0.0 && span > 0.5 {

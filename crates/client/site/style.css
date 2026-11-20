@@ -136,6 +136,7 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
 .pastille.jamais { color: var(--bordure); }
 .noeud.porte .boite { stroke: var(--fini); stroke-width: 2.5; }
 .noeud.perdu .boite { stroke: var(--texte-doux); stroke-dasharray: 5 4; }
+.noeud.a-portee .boite { stroke: var(--encours); stroke-width: 2.5; stroke-dasharray: 8 3; }
 .noeud .age { fill: var(--texte-doux); font: 500 12px var(--corps); }
 .tech .noeud text { font-size: 18px; }
 .tech .noeud .age { font-size: 14px; }

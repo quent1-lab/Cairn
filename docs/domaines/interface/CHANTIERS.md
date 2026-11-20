@@ -25,7 +25,7 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **ECH** échelle : le monde n'a aucune structure entre 2 m et ~10 km (mesuré) ; quatre corrections de dessin intégrées ; P7 demandée à la sim — [chantiers/ECH.md](chantiers/ECH.md)
 - ✔ **FON** biomes fondus et cohérents entre zooms : grille d'humidité commune, eau selon la profondeur, frontières en bande ; **FON-2** : le mode local prend l'humidité du serveur (stries mesurées, un seul monde par seed) — [chantiers/FON.md](chantiers/FON.md)
 - ○ **LOUPE** suivre un humain à 1:1 (et suivre en isométrique ; bulle temporelle, demande sim)
-- ○ **TEC** voir l'arbre technologique du monde observé, depuis la vue (demande de l'utilisateur, 2026-11-20 ; DOC-4 le montre dans la documentation, `/api/techniques` le sert)
+- ✔ **TEC** l'arbre technologique du monde observé, depuis la vue : découvertes, oublis, **ce qui est à portée de chaque clan**, bandeau des découvertes — [chantiers/TEC.md](chantiers/TEC.md)
 - ✔ **DOC-6** documentation en une page qui tient dans l'écran (seuls les textes défilent), arbre des techniques de gauche à droite à liens droits, texte d'explication retiré du dessus des graphes
 - ○ **SUI** suivi des chantiers sur le site : en cours, avant, après, suites logiques
 - ○ **DOC-5** bacs à sable

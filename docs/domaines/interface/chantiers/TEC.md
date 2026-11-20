@@ -24,3 +24,42 @@ technologique qui suit les découvertes de la simulation.
   moment). C'est lisible dans l'état de la simulation (savoirs et expositions des humains),
   le serveur pourrait le calculer en lecture seule ; aucun champ du protocole n'est
   nécessaire si cela passe par `/api/techniques`.
+
+### Décisions de l'utilisateur (2026-11-20)
+- Un **panneau dans la vue** (bouton « Techniques » à côté de « Chronique »), le même dessin
+  que la documentation ; le monde continue derrière.
+- L'arbre montre aussi **ce qui est à portée** : pour chaque clan, les préalables réunis
+  (savoirs, matières vues, accès, pression du moment), calculé par le serveur en lecture
+  seule.
+- Une découverte fait apparaître un **bandeau** cliquable qui mène à l'inventeur ; l'arbre
+  s'allume.
+
+## Réalisation (2026-11-20)
+- **Serveur** (`techs.rs`, `/api/techniques`) : par technique, `a_portee` pour chaque clan
+  qui ne la porte pas — adultes, adultes « prêts » (savoirs, matières vues, accès réunis
+  chez le même individu, comme le portail de `tech::insight`), pression du clan (la plus
+  forte des pressions listées), et ce qui manque à tout le clan ; `recit` (« la poterie ») ;
+  chaque découverte porte son tick, l'humain et le lieu (pour le bandeau). Lecture seule de
+  l'état ; l'accès à l'eau et à la forêt se juge sur le sol de la maille de 128 m
+  (`World::ground`, sans effet sur la trajectoire) et sur les sources connues, quand la
+  simulation lit la tuile exacte : **approximation d'affichage**. Tests : le feu est à
+  portée quand bois et silex sont vus sous le froid ; sans le bois, il manque « avoir vu
+  bois ».
+- **Vue** : bouton « Techniques » (touche T) ; panneau par-dessus la carte, même dessin que
+  la documentation (`techniques.js` rendu configurable : éléments hôtes, adresse), un
+  nouvel état **à portée d'un clan** (cadre ambre en tirets) ; fiche « À portée ? » par
+  clan. La documentation en profite (légende et fiche).
+- **Bandeau** : `/api/techniques` relu toutes les 5 s ; une découverte nouvelle affiche
+  « Les Atar découvrent la conservation des aliments (Ama, an 0, jour 210). Voir → »,
+  qui centre la carte sur le lieu et choisit l'inventeur ; il s'efface après 30 s.
+- Vérifié dans le Chromium sans fenêtre (serveur à 20 ticks/s, découverte simulée en
+  interceptant la réponse) : panneau, fiche, bandeau, aucune erreur ; page de
+  documentation intacte.
+
+## Ce que j'ai pu manquer
+- « À portée » ne dit pas la chance du jour (taux de base, curiosité, compétence : le taux
+  est une constante privée de la simulation) ; un clan « prêt » peut attendre des années.
+- L'accès est approché à la maille de 128 m ; un humain au bord d'une forêt peut être
+  compté dedans ou dehors à tort.
+- Une découverte survenue pendant qu'aucun onglet n'est ouvert n'a pas de bandeau : on la
+  lit dans l'arbre (et la Chronique).
