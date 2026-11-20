@@ -482,3 +482,21 @@ ventilateur « fort » (25 m³/min à 2,5 m). Rectale à 20-25 cm.
 - Limite basse franchie une fois : 8 °C, **deux ventilateurs très forts**, rectale 37,8 au lieu de 38,3 °C à 60 min.
 - Plus l'effort est faible, plus la limite basse d'air est haute ; au repos nu, la régulation physique (vasomotrice)
   s'épuise sous 28-29 °C (Hardy & DuBois 1937, cité).
+
+## Lumière reçue et horloge (sourceur, 2026-11-20, pour SOM-2 ; seconde main sauf Skeldon, lu en partie)
+- **Sous-bois** : forêt fermée non perturbée 1-2 % du plein soleil ; chênaie fermée (~95 %) 7-9 % (Rangelands) ; forêt
+  tropicale 2-5 % (Wikipédia) ; boréal 2 % (sol, peuplier) à 15 % (bouleau), conifères plus bas que les essences de
+  lumière (J Veg Sci 1998). Feuillus sans feuilles l'hiver : non trouvé.
+- **Intérieur d'un abri léger** : non trouvé.
+- **Feu de camp** : ~3 lux à 2 m (mesure citée par lindau-nobel.org) ; spectre et part mélanopique : non trouvés. Wright
+  et al. 2013 (Curr Biol 23:1554) : entre coucher du soleil et endormissement ~86 lux au camping contre ~21 en lumière
+  électrique (OCR douteux, ~8 possible) ; 3 074 ± 1 035 lux dans les 2 h après le réveil ; mélatonine ~2 h plus tôt
+  après une semaine ; 100 lux donnent la moitié du retard de phase maximal (~9 100 lux). Stothard 2017 : nuit
+  biologique plus longue l'hiver.
+- **Chasseurs-cueilleurs** : Yetish 2015 (Hadza, 10 sujets, 60 j) : pic de lumière vers 9 h, < 5 lux toute la nuit.
+- **Période propre** : Duffy 2011 (PNAS, 157 sujets 18-74 ans) : femmes 24,09 ± 0,2 h, hommes 24,19 ± 0,2 h ; ensemble
+  24,15 ± 0,2 h ; < 24 h chez 35 % des femmes et 14 % des hommes. Czeisler 1999 : 24,18 h.
+- **Skeldon 2023 (PLoS Comput Biol, lu en partie)** : le polynôme C est ajusté sur des **désynchronisations forcées**
+  (laboratoire) ; χ = 45 h pris des modèles neuronaux ; Δ et H₀ tirés d'une réduction du modèle neuronal (non ajustés) ;
+  **μ et c_A choisis pour placer le milieu du sommeil à 3 h 16, comme chez des sujets d'environ 65 ans dans la vie
+  courante** ; τ_c ajusté par participant sur le milieu de sommeil de leur journal (34 sujets de 65-83 ans).
