@@ -687,3 +687,26 @@ et de chasse, réserves au j200 et à la mort, heures d'abri), bilan d'alimentat
 - **Prédiction** : froid 42 a des morts de faim dans 1 à 3 tirages sur 4 **dans les deux variantes** ; les autres
   seeds, 0 ou presque ; les morts de faim sont des adultes à plus d'heures d'abri et moins d'heures de cueillette que
   les vivants du même run.
+
+## Série de fusion — mesuré (Pi, 2026-11-20, 18 h 40-21 h 20 ; `out/som2n/`)
+`main` + IDH + instrument (`ed437b1`) contre som2 (`1ed3453`), froid sans ombre, scène froide, 1 an. Population à 1 an,
+morts de faim, jour de découverte du feu :
+
+| seed (départ) | main : pop / faim / feu | som2 : pop / faim / feu |
+|---|---|---|
+| 42 (j130 / j135 / j140 / j145) | 41 / 72 / 52 / 67 ; faim 15 / 4 / 15 / 3 | 57 / 53 / 77 / 73 ; faim 3 / 15 / 0 / 0 |
+| 7 / 1337 / 2024 | 70 / 70 / 69 ; 0 | 71 / 75 / 69 ; 0 |
+| 11 / 314 / 777 | 63 / 66 / 55 ; faim 0 / 0 / 11 | 76 / 61 / 68 ; faim 0 / 2 / 4 |
+| 99 | **éteinte** (48 morts de froid, 9 de faim) | **éteinte** (39 de froid, 13 de faim) |
+
+- **Critère (1) tenu** : runs avec morts de faim, `main` 6 sur 11, som2 5 sur 11.
+- **Critère (2) tenu** : l'écart de population va contre som2 sur **une seule** seed (314 : −5) ; pour som2 sur 11, 1337,
+  42 (médiane des tirages 65 contre 59,5), 7, 777 ; égal sur 2024 et 99.
+- **Prédiction tenue** : froid 42 a faim dans les deux variantes (main 4 tirages sur 4, som2 2 sur 4) : **la fragilité de
+  froid 42 est dans `main`**, pas dans SOM-2. 
+- **Fiches** (morts de faim contre adultes vivants du même run) : 39-40 % des morts de faim sont des **femmes
+  enceintes** ; ils meurent à **1,6-1,8 km du camp** ; réserves au j200 égales aux vivants. La prédiction « plus
+  d'heures d'abri » n'est **pas jugeable** : les heures sont cumulées sur une vie plus courte (biais de durée ; il
+  faudrait des taux par jour vécu). Voisin à ouvrir (hors SOM) : la faim des femmes enceintes loin du camp en hiver.
+- **Seed 99** : éteinte dans les deux variantes, surtout de froid avant j226 : FRD.
+**Décision (critère écrit avant, tenu) : som2 est fusionné dans `main`.**
