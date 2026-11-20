@@ -330,13 +330,28 @@ const GREY: [u8; 3] = [176, 174, 168];
 /// Le sprite d'un humain pour une tuile de `tw` px. Le pied (ancrage) est
 /// sous les hanches, au sol.
 pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Sprite {
+    human_dim(look, pose, frame, facing, tw, DIMORPH, HEAD)
+}
+
+/// Grossissement de la tête (style, pas mesure : la taille totale reste la
+/// taille réelle ; à 64 px de tuile, une tête réelle fait 3 px).
+pub const HEAD: f64 = 1.0;
+
+/// Accentuation des différences d'homme à femme (SPR) : 0 = premier dessin
+/// d'ISO-2. Seul le corps les porte (la simulation n'a pas de vêtement) :
+/// épaules, hanches, poitrine, cheveux, barbe.
+pub const DIMORPH: f64 = 0.0;
+
+/// `human` à une accentuation donnée (planche de choix de SPR).
+#[doc(hidden)]
+pub fn human_dim(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64, d: f64, head_k: f64) -> Sprite {
     let (mw, mh) = (px_per_m_across(tw), px_per_m_up(tw));
     let t = look.height_m();
     let g = look.growth();
     let ang = angles(pose, frame);
     // Proportions (fractions de la taille) : l'enfant a la tête plus grosse
     // et les jambes plus courtes.
-    let head_r = t * (0.066 + 0.05 * (1.0 - g));
+    let head_r = t * (0.066 * head_k + 0.05 * (1.0 - g));
     let leg = t * (0.53 - 0.12 * (1.0 - g));
     let (thigh, shin) = (leg * 0.51, leg * 0.49);
     let torso = t - leg - 2.0 * head_r - t * 0.035;
@@ -406,7 +421,11 @@ pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Spr
     let far = 1usize;
     // Vue de trois quarts : les membres proches et lointains sont décalés de
     // part et d'autre du buste (sinon la figure de profil n'a pas d'épaisseur).
-    let (rs, rh) = if look.female { (0.13 * k, 0.15 * k) } else { (0.16 * k, 0.13 * k) };
+    let adult = g > 0.9;
+    // Le corps s'accentue jusqu'à 1 (au-delà, la figure devient un sac) ;
+    // cheveux et barbe continuent.
+    let da = if adult { d.min(1.0) } else { 0.0 };
+    let (rs, rh) = if look.female { ((0.13 - 0.01 * da) * k, (0.15 + 0.025 * da) * k) } else { ((0.16 + 0.03 * da) * k, (0.13 - 0.01 * da) * k) };
     let off = |p: (f64, f64), dx: f64| (p.0 + dx, p.1);
     let draw_leg = |r: &mut Raster, l: &[(f64, f64); 3], c: [u8; 3], dx: f64| {
         let s2 = |p| sh(off(p, dx));
@@ -428,7 +447,7 @@ pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Spr
     r.capsule(sh(mid), sh(shoulder), rs, SKIN[1]);
     if look.female && g > 0.9 {
         let chest = limb(shoulder, 180.0 - lean + 180.0, torso * 0.28);
-        r.capsule(sh(chest), sh(limb(chest, 90.0 - lean, 0.06 * k)), 0.05 * k, SKIN[1]);
+        r.capsule(sh(chest), sh(limb(chest, 90.0 - lean, (0.06 + 0.03 * da) * k)), (0.05 + 0.02 * da) * k, SKIN[1]);
     }
     // Peinture du clan : une bande en travers du buste.
     if let Some(c) = paint {
@@ -438,9 +457,10 @@ pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Spr
     }
     r.capsule(sh(shoulder), sh(neck), 0.045 * k, SKIN[1]);
     // Tête : visage de face, cheveux derrière et dessus ; de dos, cheveux.
-    let long_hair = look.female || look.hair == 2;
+    let long_hair = look.female || (look.hair == 2 && d == 0.0);
     let front = facing.front;
-    let beard = !look.female && g >= 1.0 && !look.elder || (!look.female && look.elder);
+    // (g ≥ 0,98 : la taille est arrondie à 4 cm, g vaut 0,999… pour un adulte.)
+    let beard = !look.female && (g >= 0.98 || look.elder);
     let hr = head_r;
     let big = hr * mw >= 2.5;
     r.ellipse(sh(head), hr, hr * 1.1, |u, v| {
@@ -449,7 +469,7 @@ pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Spr
         if !front || back || top {
             return Some(hair);
         }
-        if beard && big && v < -0.45 && u > -0.1 {
+        if beard && (big || d > 0.0) && v < -0.45 + 0.12 * d && u > -0.1 {
             return Some(if look.elder { GREY } else { hair });
         }
         if big && (0.25..0.6).contains(&u) && (0.0..0.3).contains(&v) {
@@ -467,7 +487,7 @@ pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Spr
     }
     if long_hair && !lying {
         let nape = limb(head, 180.0 - lean + 180.0 + 35.0, hr * 0.9);
-        r.capsule(sh(nape), sh(limb(nape, -lean * 0.5, hr * 1.1)), hr * 0.35, hair);
+        r.capsule(sh(nape), sh(limb(nape, -lean * 0.5, hr * (1.1 + 0.9 * d))), hr * (0.35 + 0.15 * d), hair);
     }
     draw_leg(&mut r, &legs[0], SKIN[1], leg_dx);
     draw_arm(&mut r, &arms[0], shade(SKIN[0], 0.96), arm_dx);
