@@ -91,3 +91,10 @@ fiche suit l'heure regardée, pas le direct.
   lignes (retard ; 10 s, 1 min, 10 min, Direct), sans l'explication de l'heure ; fiche
   réduite au nom, à la phrase et aux boutons, besoins et motifs derrière « Détails ».
   Vérifié en émulation Pixel 7 : la vue occupe le milieu de l'écran, l'humain se voit.
+- **Suivre en isométrique** (retour de l'utilisateur, 2026-11-20). « Suivre » dézoomait
+  à 12 km (hors isométrique) pour que l'humain, qui fait jusqu'à 4 km par tick, reste dans
+  la fenêtre reçue. Désormais le zoom ne bouge pas : quand on suit, la fenêtre demandée
+  porte au-delà de l'écran deux ticks de marche (`FOLLOW_REACH_TILES`). Vérifié en
+  émulation Pixel 7 : 12 s de suivi, toujours en isométrique, anneau au centre. Vu au
+  passage : une capture de nuit presque noire (nuit d'ISO-4 ou sol pas encore cuit
+  derrière une caméra rapide : non tranché).

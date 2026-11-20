@@ -432,6 +432,11 @@ impl Live {
         } else {
             (self.width as f64 / 2.0 / self.scale, self.height as f64 / 2.0 / self.scale)
         };
+        // Suivre : l'humain peut marcher d'un bout à l'autre de l'écran entre
+        // deux instantanés ; la fenêtre demandée porte au-delà de l'écran ce
+        // qu'il peut parcourir en un tick, quel que soit le zoom.
+        let reach = if self.follow { FOLLOW_REACH_TILES } else { 0.0 };
+        let (half_w, half_h) = (half_w + reach, half_h + reach);
         // LOUPE : on regarde le passé, mais les instantanés gardés doivent
         // couvrir là où l'humain suivi est **maintenant** (on le rejouera là).
         let (cx, cy) = self.loupe.as_ref().and_then(|l| l.live_position()).unwrap_or((self.cx, self.cy));
@@ -834,17 +839,10 @@ pub fn choisir_humain(id: f64) {
 #[wasm_bindgen]
 pub fn suivre_humain(on: bool) {
     with_live(|l| {
-        // À la cadence du serveur, un humain qui marche fait plusieurs
-        // kilomètres entre deux instantanés : sous FOLLOW_MIN_KM de large,
-        // il sortirait de la fenêtre reçue avant d'y être dessiné.
-        if on && !l.follow {
-            let max_scale = l.width as f64 / cairn_core::scale::km_to_tiles(FOLLOW_MIN_KM);
-            if l.scale > max_scale {
-                l.scale = max_scale;
-                l.terrain_valid = false;
-            }
-        }
+        // Le zoom ne change pas : la fenêtre demandée au serveur s'élargit
+        // (FOLLOW_REACH_TILES, `update_subscription`).
         l.follow = on;
+        l.subscribed = None;
     });
 }
 
@@ -909,8 +907,9 @@ pub fn loupe_etat() -> String {
     out
 }
 
-/// Largeur minimale de la vue quand on suit un humain, en kilomètres.
-const FOLLOW_MIN_KM: f64 = 12.0;
+/// Ce qu'un humain suivi peut parcourir en un tick, au-delà de l'écran : deux
+/// heures de marche, la course comprise.
+const FOLLOW_REACH_TILES: f64 = 2.0 * cairn_sim::agent::WALK_TILES_PER_TICK;
 
 /// Rattraper l'humain suivi quand il est hors de la fenêtre reçue : le serveur
 /// n'envoie que ce que la caméra regarde, donc un humain loin de l'écran n'est
