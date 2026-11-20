@@ -584,3 +584,16 @@ SOM-0 seul `a6126d5`, SOM-2 complet `24a3ecd` (branche `som2`). Part des adultes
 neuronal ; **μ (montée de la pression) et c_A (amplitude circadienne) ont été choisis pour reproduire le milieu de
 sommeil (3 h 16) de sujets de ~65 ans vivant sous lumière électrique** : deux constantes réglées sur une habitude
 moderne. Question de vision posée à l'utilisateur.
+
+## SOM-2f-g — période propre et lumière reçue (2026-11-20, décisions de l'utilisateur) : prédictions avant le banc
+- f : période propre par humain, tirée selon le sexe (Duffy 2011 : 24,09 / 24,19 ± 0,2 h) ; le nouveau-né garde la
+  phase de sa mère mais a sa période.
+- g : sous les arbres (biomes forestiers) ou sous un toit (abri, hutte), l'œil reçoit une part de la lumière du ciel :
+  sous-bois fermé 1-9 % (sourcé) ; sous un toit, non sourcé, pris égal. Le feu n'éclaire pas encore (aucun foyer allumé
+  dans le modèle ; ~3 lux à 2 m, sans effet attendu). Banc aux deux bouts : 1 % et 9 %.
+**Prédictions** (banc `froid` sans ombre, som2 + IDH + f-g, j135, 1 an, 4 seeds × 2 scènes, contre som2 + IDH) :
+- moins de lumière le jour pour qui vit en forêt : l'horloge, de période > 24 h, est moins avancée par le matin ;
+  **endormissement et réveil plus tardifs**, de 0 à 1 h à 9 %, de 0,5 à 2 h à 1 % ;
+- la dispersion des périodes élargit les heures d'endormissement entre individus (écart interquartile en hausse) ;
+- le sommeil reste consolidé : ≥ 80 % endormis à 2 h l'hiver aux deux bouts. **Réfuté si** sous 1 % la nuit se
+  fragmente (horloge non entraînée sous forêt dense : à confronter au réel, pas à corriger d'office).
