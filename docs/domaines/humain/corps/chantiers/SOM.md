@@ -626,3 +626,14 @@ Régime : `froid` sans ombre, j135, 1 an, 4 seeds × 2 scènes ; témoin som2 + 
   sans SOM-2 : c'est FRD, pas SOM.
 **Conclusion** : fusion **pas encore** : la faim de froid 42 doit être expliquée (kcal par heure d'horloge, heures de
 cueillette, ce qui meurt et quand) avant.
+
+## La faim de froid 42 sous SOM-2 : prédiction (2026-11-20, écrite avant le banc)
+Lu dans les sorties : les 15 morts de faim (som2, ombre 3 %) sont des adultes de 19 à 39 ans, morts entre les jours 242
+et 261 du banc (mi-hiver, j17-36 de l'an 1) ; la population tient 60 jusqu'au jour 210, puis tombe à 40. `main` et les
+autres réglages n'ont aucune mort de faim. Froid 42 est à 55,4° (pas la plus haute : 1337 à 61,7° tient).
+**Hypothèse** : sur `main`, une part des vivres d'hiver est acquise **la nuit** (13-17 % des adultes cueillent de 0 h à
+5 h) ; SOM-2 la supprime ; près d'un seuil, une seed bascule selon le tirage.
+**Prédictions** (banc `froid` sans ombre, j135, 1 an, froid 4 seeds ; `main` + instrument `3f23535`, som2 `eaf9748` à
+ombre 3 % et 1 %) : sur `main`, **plus de 15 %** des kcal d'hiver acquises entre 22 h et 6 h ; sur som2, moins de 3 %,
+et les kcal par jour d'hiver plus basses que sur `main` de **10 à 30 %** dans les quatre seeds. **Réfuté si** les kcal
+d'hiver par jour sont égales (±5 %) : la faim vient alors de la répartition (qui mange) ou du stock, pas de l'acquisition.
