@@ -335,12 +335,12 @@ pub fn human(look: &Look, pose: Pose, frame: u8, facing: Facing, tw: f64) -> Spr
 
 /// Grossissement de la tête (style, pas mesure : la taille totale reste la
 /// taille réelle ; à 64 px de tuile, une tête réelle fait 3 px).
-pub const HEAD: f64 = 1.0;
+pub const HEAD: f64 = 1.35;
 
 /// Accentuation des différences d'homme à femme (SPR) : 0 = premier dessin
 /// d'ISO-2. Seul le corps les porte (la simulation n'a pas de vêtement) :
 /// épaules, hanches, poitrine, cheveux, barbe.
-pub const DIMORPH: f64 = 0.0;
+pub const DIMORPH: f64 = 2.0;
 
 /// `human` à une accentuation donnée (planche de choix de SPR).
 #[doc(hidden)]
@@ -764,6 +764,38 @@ mod tests {
                 assert!(painted(&beast(sp, 0, pose, 1, true, 16.0)) > 4, "{sp:?} {pose:?}");
             }
         }
+    }
+
+    /// Pixels de chevelure (la couleur de cheveux de l'apparence) d'un sprite.
+    fn hair_px(s: &Sprite, look: &Look) -> usize {
+        let c = HAIR[look.hair as usize % 3];
+        s.rgba.chunks(4).filter(|p| p[3] == 255 && p[..3] == c).count()
+    }
+
+    #[test]
+    fn homme_et_femme_se_distinguent_a_64_px() {
+        // SPR : à 64 px de tuile, la femme porte une chevelure longue bien
+        // visible (au moins 12 px de plus que l'homme, même couleur), et
+        // l'homme adulte une barbe : des pixels de cheveux sous le milieu de
+        // la tête, de face.
+        let fr = Facing { right: true, front: true };
+        let (mut m, mut f) = (Look::new(false, 30.0, 1, None), Look::new(true, 28.0, 2, None));
+        m.hair = 0;
+        f.hair = 0;
+        let (sm, sf) = (human(&m, Pose::Idle, 0, fr, 64.0), human(&f, Pose::Idle, 0, fr, 64.0));
+        let (hm, hf) = (hair_px(&sm, &m), hair_px(&sf, &f));
+        assert!(hf >= hm + 12, "cheveux : femme {hf} px, homme {hm} px");
+        let gm = human_dim(&m, Pose::Idle, 0, fr, 64.0, DIMORPH, HEAD);
+        assert_eq!(hair_px(&gm, &m), hm);
+        // Barbe : de la couleur des cheveux dans la moitié avant de la tête.
+        let c = HAIR[0];
+        let rows: Vec<usize> = (0..sm.h).filter(|&y| (0..sm.w).any(|x| sm.rgba[(y * sm.w + x) * 4 + 3] == 255)).collect();
+        let top = rows[0];
+        let beard = (top + 3..top + 7)
+            .flat_map(|y| (sm.w / 2..sm.w).map(move |x| (x, y)))
+            .filter(|&(x, y)| sm.rgba[(y * sm.w + x) * 4..(y * sm.w + x) * 4 + 3] == c)
+            .count();
+        assert!(beard >= 2, "barbe : {beard} px");
     }
 
     #[test]
