@@ -675,3 +675,15 @@ partage serait un voisin hors de SOM.
    froid 42 sur 4 tirages (départs j130, j135, j140, j145) et 4 seeds froides de plus, `main` + IDH contre som2 ; fusion
    si la fréquence des morts de faim de som2 n'est pas plus haute que celle de `main` et si l'écart de population ne va
    pas contre som2 sur au moins 4 seeds ; si la cause est la pression de froid (point 1), c'est FRD, pas SOM.
+
+## Critère de fusion (accord de l'utilisateur, 2026-11-20, soir) et prédictions, écrits avant la série de nuit
+Série : `main` + IDH + instrument (`ed437b1`, branche `instr-main`) contre som2 (`1ed3453`), `froid` sans ombre, scène
+froide, 1 an : froid 42 aux départs j130, j135, j140, j145 ; seeds 7, 1337, 2024, 11, 99, 314, 777 à j135 (22 runs, Pi).
+Sorties ajoutées : fiches par mort et par vivant (sexe, grossesse, clan, distance au camp, kcal et heures de cueillette
+et de chasse, réserves au j200 et à la mort, heures d'abri), bilan d'alimentation par source (`food-stats`).
+- **Fusion** si (1) la fréquence des runs avec morts de faim de som2 n'est pas plus haute que celle de `main`, et (2)
+  l'écart de population à 1 an ne va pas contre som2 sur au moins 4 seeds (froid 42 compté une fois, médiane de ses
+  tirages). Si les fiches montrent que la faim suit la pression de froid (abri), elle relève de FRD et ne bloque pas.
+- **Prédiction** : froid 42 a des morts de faim dans 1 à 3 tirages sur 4 **dans les deux variantes** ; les autres
+  seeds, 0 ou presque ; les morts de faim sont des adultes à plus d'heures d'abri et moins d'heures de cueillette que
+  les vivants du même run.
