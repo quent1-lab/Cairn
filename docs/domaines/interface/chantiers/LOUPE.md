@@ -77,3 +77,6 @@ fiche suit l'heure regardée, pas le direct.
   tout le client figé (pas de fiche, caméra immobile). Reproduit au navigateur (clic
   balayé : panique, aucune fiche) ; corrigé : l'annonce part à la sortie de `with_live`.
   Après : fiche ouverte au clic, Loupe ouverte depuis la fiche, aucune erreur console.
+- **Fiche et bandeau d'accord** : la fiche ne répète plus le retard (« À l'heure regardée
+  par la loupe. ») et se recharge dès que l'heure regardée change ; elle s'arrête
+  au-dessus de la mini-carte et défile (vérifié au navigateur, 1280 × 800).

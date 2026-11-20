@@ -14,6 +14,9 @@
   const nf = new Intl.NumberFormat("fr-FR");
 
   let choisi = null, suivre = false, minuterie = null, loupe = null;
+  // Le tick de la fiche affichée sous la loupe : elle se recharge dès que
+  // l'heure regardée change, sans attendre sa minuterie.
+  let ficheTick = null;
 
   // ── La barre du monde ────────────────────────────────────────────────
   async function barre() {
@@ -65,7 +68,8 @@
     f.append(tete);
     const passe = quand !== "" && h.tick <= regard.tick;
     f.append(html("p", "doux", `${h.femme ? "Femme" : "Homme"}, ${h.age} ans${h.clan ? `, des ${h.clan}` : ", sans clan"}${h.tache ? `. ${h.femme ? "Elle" : "Il"} ${passe ? "était" : "est"} en train de ${h.tache}.` : "."}`));
-    if (quand !== "") f.append(html("p", "doux", passe ? `À l'heure regardée, ${heures(regard.retard_h)}.` : "En direct : rien de gardé pour l'heure regardée."));
+    if (quand !== "") f.append(html("p", "doux", passe ? "À l'heure regardée par la loupe." : "En direct : rien de gardé pour l'heure regardée."));
+    ficheTick = passe ? regard.tick : null;
     const suivreBtn = html("button", "obs-bouton cren", "Suivre");
     suivreBtn.type = "button";
     suivreBtn.setAttribute("aria-pressed", String(suivre));
@@ -139,6 +143,7 @@
     let e = null;
     try { e = JSON.parse(window.cairn?.loupe_etat() ?? "null"); } catch { /* rien */ }
     if (!e) return;
+    if (e.pret && loupe === choisi && ficheTick !== null && e.tick !== ficheTick) { ficheTick = e.tick; fiche(); }
     $("obs-loupe-retard").textContent = e.pret ? heures(e.retard_h) : "en attente du fil…";
     for (const b of $("obs-loupe-vitesses").children) b.setAttribute("aria-pressed", String(Number(b.dataset.rang) === e.vitesse));
     const jugees = e.rejouees + e.dessinees + e.ecarts;
