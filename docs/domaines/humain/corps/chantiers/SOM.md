@@ -597,3 +597,14 @@ moderne. Question de vision posée à l'utilisateur.
 - la dispersion des périodes élargit les heures d'endormissement entre individus (écart interquartile en hausse) ;
 - le sommeil reste consolidé : ≥ 80 % endormis à 2 h l'hiver aux deux bouts. **Réfuté si** sous 1 % la nuit se
   fragmente (horloge non entraînée sous forêt dense : à confronter au réel, pas à corriger d'office).
+
+## SOM-2f-g — mesuré (`50ce595`, Pi, 2026-11-20, 9 h 09-9 h 45 ; `out/som2/lum*`)
+Régime : `froid` sans ombre, j135, 1 an, 4 seeds × 2 scènes ; témoin som2 + IDH (`b7057bf`). Part endormie l'hiver :
+- tempéré, 2 h : 100 % (témoin) / 98 % (1 %) / 100 % (9 %) ; 21 h : 8 / 18 / 17 % ; 7 h : 7 / 16 / 11 % ;
+- froid, 2 h : 100 / 96 / 99 % ; 21 h : 10 / 21 / 20 % ; 7 h : 4 / 17 / 11 %. Sommeil médian 7-8 h partout.
+- **Prédiction « plus tard » réfutée** : le sommeil ne se décale pas, il **s'étale** des deux côtés (plus d'endormis à
+  21 h et plus encore à 7 h), davantage à 1 % qu'à 9 %. **Consolidation tenue** (≥ 92 % à 2 h aux deux bouts).
+- **Limite de la mesure** : f (périodes propres) et g (ombre) entrent ensemble contre le témoin ; seul l'écart 1 % / 9 %
+  isole g (léger : 1-6 points). L'étalement peut venir surtout de la dispersion des périodes (f).
+- Population : tempéré 54 / 47 / 49 / 44 (1 %) et 53 / 47 / 52 / 52 (9 %) contre 53 / 48 / 47 / 48 ; froid 76 / 72 /
+  71 / 72 et 77 / 73 / 66 / 73 contre 78 / 68 / 68 / 73. Idées en froid : 5 et 7 (témoin 4).
