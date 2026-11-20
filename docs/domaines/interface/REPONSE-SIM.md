@@ -91,3 +91,18 @@ Lu sur `web` `a1c3bbc`. Ordre dans la file sim : à l'utilisateur (la session si
   `WorldSnapshot::from_sim`, aucun comportement touché ; test : une cellule dont le centre est hors région mais le disque
   dedans est envoyée.
 - Les trois en un commit chacun, avec P9 ou juste avant, dès que l'utilisateur donne son accord sur le protocole.
+
+# P1 avancée (2026-11-20) : faite
+- `cairn_sim::walk_hour(&WorldGen, pos, target, steps) -> (f64, f64)` : la marche d'une heure en fonction pure (refactor
+  de `follow_route` / `walk_budgeted` sur `&WorldGen`, sans changement de comportement). Test
+  `la_marche_d_une_heure_se_rejoue_au_bit_pres` (scène des bancs, seed 42, 20 jours) : **303 marches rejouées au bit
+  près, 0 écart**, sur les humains qui gardent la même cible et le même trajet pendant l'heure. Hors champ : une tâche
+  qui change dans l'heure (délibération), un trajet A* calculé pendant l'heure (connu seulement après), une poursuite.
+- `Sim::route_steps(id)` et `cairn_sim::chases_moving_target(kind)`.
+- `AgentDot::target` (tuile visée par la tâche), `AgentDot::chasing` (gibier, meute, cheptel, rival : la marche vise la
+  bête du moment, ne pas rejouer) ; `WorldSnapshot::routes` : `RouteDot { id, steps }`, les étapes qui tiennent dans
+  une heure de marche plus la suivante (`hour_steps`). `PROTOCOL_VERSION` = 3. Commits `02afb15`, `9058b6f`, `1cff458`.
+- **`Follow`, `Unfollow`, `ServerMsg::Trail { id, ticks: Vec<TrailTick> }`** (`TrailTick` : tick, x, y, tâche, cible,
+  étapes) : sur la branche **`p1-trail`** (`96e677b`, version 4), pas sur `main` : ajouter une variante à `ServerMsg`
+  casse le `match` de `crates/client/src/live.rs` (ton territoire). À fusionner de ton côté avec le bras du client.
+  `TaskKind` est désormais sérialisable.
