@@ -71,3 +71,9 @@ fiche suit l'heure regardée, pas le direct.
   direct, l'arrêt du suivi l'oublie, et **suivre ne change pas le monde** (positions,
   faim, fatigue au bit près contre une simulation non suivie, 4 pas, scène des bancs).
   Coût : une inspection par tick et par humain suivi, sur le fil de simulation (non mesuré).
+- **Clic sur un humain : le client paniquait** (vu par l'utilisateur, 2026-11-20 ;
+  antérieur à LOUPE). Le clic annonçait le choix à la page pendant l'emprunt de `LIVE` ;
+  la page rappelait aussitôt la vue (`suivre_humain`) : « RefCell already borrowed », puis
+  tout le client figé (pas de fiche, caméra immobile). Reproduit au navigateur (clic
+  balayé : panique, aucune fiche) ; corrigé : l'annonce part à la sortie de `with_live`.
+  Après : fiche ouverte au clic, Loupe ouverte depuis la fiche, aucune erreur console.

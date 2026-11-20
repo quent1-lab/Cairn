@@ -39,6 +39,10 @@ const REGION_MARGIN: f64 = 0.25;
 
 thread_local! {
     static LIVE: RefCell<Option<Live>> = const { RefCell::new(None) };
+    /// Le choix à annoncer à la page, une fois `LIVE` rendu : la page rappelle
+    /// aussitôt la vue (`suivre_humain`…), ce qui paniquerait (« already
+    /// borrowed ») si l'événement partait pendant l'emprunt.
+    static ANNOUNCE: std::cell::Cell<Option<Option<u64>>> = const { std::cell::Cell::new(None) };
 }
 
 struct Live {
@@ -129,6 +133,9 @@ fn with_live(f: impl FnOnce(&mut Live)) {
             f(l);
         }
     });
+    if let Some(id) = ANNOUNCE.take() {
+        dispatch_selection(id);
+    }
 }
 
 fn now_ms() -> f64 {
@@ -797,7 +804,12 @@ const PICK_RADIUS_PX: f64 = 16.0;
 
 /// Prévient la page qu'un humain est choisi (ou plus personne) : un événement
 /// `cairn-humain` sur la fenêtre, dont `detail` porte l'identifiant ou `null`.
+/// Il part à la sortie de `with_live`, l'emprunt rendu.
 fn announce_selection(id: Option<u64>) {
+    ANNOUNCE.set(Some(id));
+}
+
+fn dispatch_selection(id: Option<u64>) {
     let init = web_sys::CustomEventInit::new();
     init.set_detail(&id.map_or(JsValue::NULL, |v| JsValue::from_f64(v as f64)));
     if let Ok(ev) = web_sys::CustomEvent::new_with_event_init_dict("cairn-humain", &init) {
