@@ -903,12 +903,13 @@ pub fn affichage_etat() -> String {
     with_live(|l| {
         let st = l.iso.as_ref().map(|v| v.stats).unwrap_or_default();
         out = format!(
-            "{{\"occupe_ms\":{:.1},\"dessins\":{},\"sautees\":{},\"visibles\":{},\"manquants\":{},\"iso\":{}}}",
+            "{{\"occupe_ms\":{:.1},\"dessins\":{},\"sautees\":{},\"visibles\":{},\"manquants\":{},\"cuisson_ms\":{:.2},\"iso\":{}}}",
             l.busy_ms,
             st.drawn,
             st.skipped,
             st.visible,
             st.missing,
+            l.iso.as_ref().map_or(0.0, |v| v.bake_median()),
             l.iso_active()
         );
     });

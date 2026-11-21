@@ -630,8 +630,19 @@ impl IsoView {
             cctx.clear_rect(0.0, 0.0, cw as f64, ch as f64);
         }
         self.stats.drawn += 1;
-        self.stats.visible = keys.len();
-        self.stats.missing = keys.iter().filter(|k| !self.cache.contains_key(k)).count();
+        // Blocs à l'écran (le losange plat du bloc touche l'écran ; la marge
+        // de la liste des clés n'est pas comptée).
+        let on_view = |&&(bx, by, _, _): &&Key| {
+            let pts = [(bx, by), (bx + 1, by), (bx, by + 1), (bx + 1, by + 1)].map(|(u, v)| {
+                let (x, y) = iso.project((u * n) as f64, (v * n) as f64, zc);
+                to_screen(x, y)
+            });
+            let (x0, x1) = (pts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min), pts.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max));
+            let (y0, y1) = (pts.iter().map(|p| p.1).fold(f64::INFINITY, f64::min), pts.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max));
+            x1 > 0.0 && x0 < w && y1 > 0.0 && y0 < h
+        };
+        self.stats.visible = keys.iter().filter(on_view).count();
+        self.stats.missing = keys.iter().filter(on_view).filter(|k| !self.cache.contains_key(k)).count();
         for key in &keys {
             if let Some(c) = self.cache.get_mut(key) {
                 c.used = frame;
@@ -975,6 +986,11 @@ impl IsoView {
     }
 
     /// Montre ou cache la mini-carte (elle n'existe qu'en isométrique).
+    /// Temps médian de cuisson d'un bloc (ms), sur les 200 derniers.
+    pub(crate) fn bake_median(&self) -> f64 {
+        percentile(&self.bake_ms, 0.5)
+    }
+
     /// L'image affichée n'est plus la dernière dessinée (canevas redimensionné,
     /// vue de dessus passée par-dessus) : la prochaine se dessine.
     pub(crate) fn invalidate(&mut self) {
