@@ -66,6 +66,38 @@ enum Item<'a> {
     Flame { x: f64, y: f64, variant: u8, frame: u8 },
 }
 
+/// Signature d'une image (AFF-1) : tout ce qui la change, au demi-pixel près.
+/// Deux images de même signature sont identiques ; le décor est celui des blocs
+/// cuits (les clés visibles et celles qui le sont déjà).
+#[allow(clippy::too_many_arguments)]
+fn signature(cam: &Cam, unit: f64, lvl: i32, ex: u32, keys: &[Key], cache: &BTreeMap<Key, Cached>, items: &[(f64, Item)], scene: &Scene) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let q = |v: f64| (v * unit * 2.0).round() as i64;
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (cam.w.to_bits(), cam.h.to_bits(), cam.scale.to_bits(), q(cam.cx), q(cam.cy), lvl, ex).hash(&mut h);
+    for key in keys {
+        (key, cache.contains_key(key)).hash(&mut h);
+    }
+    scene.selected.hash(&mut h);
+    scene.sun_deg.map(|s| (tint(s), (glow(s) * 255.0).round() as i64)).hash(&mut h);
+    for (_, it) in items {
+        match it {
+            Item::Decor(_) => {}
+            Item::Human { id, x, y, look, pose, frame, facing } => (0u8, id, q(*x), q(*y), look, pose, frame, facing).hash(&mut h),
+            Item::Beast { x, y, species, variant, pose, frame, right } => (1u8, q(*x), q(*y), *species as u8, variant, pose, frame, right).hash(&mut h),
+            Item::Building { x, y, kind, abandoned, clan } => (2u8, q(*x), q(*y), kind, abandoned, clan).hash(&mut h),
+            Item::Flame { x, y, variant, frame } => (3u8, q(*x), q(*y), variant, frame).hash(&mut h),
+        }
+    }
+    // La mini-carte : les humains au tick reçu.
+    for f in &scene.figures {
+        if matches!(f.who, Who::Human { .. }) {
+            (f.to.0.to_bits(), f.to.1.to_bits()).hash(&mut h);
+        }
+    }
+    h.finish()
+}
+
 /// Clé d'un sprite de personnage (ISO-2), à la taille de tuile du moment.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum FigKey {
@@ -139,6 +171,12 @@ pub struct IsoView {
     /// Compteurs du banc d'affichage (AFF) : images dessinées, blocs visibles
     /// et blocs encore à cuire dans la dernière image.
     pub(crate) stats: Stats,
+    /// Signature de la dernière image dessinée (AFF-1) : une image dont la
+    /// signature n'a pas changé n'est pas redessinée.
+    last_sig: Option<u64>,
+    /// Interrupteur du banc (AFF) : `false` redessine à chaque image, comme
+    /// avant AFF-1.
+    pub(crate) economy: bool,
     /// Sprites des personnages à la taille de tuile `fig_lvl` (vidés quand
     /// elle change) et dernière orientation de chaque figure (quand elle ne
     /// bouge pas, elle garde la sienne).
@@ -237,6 +275,8 @@ impl IsoView {
             compose: None,
             cur: Phases::default(),
             stats: Stats::default(),
+            last_sig: None,
+            economy: true,
             figures: BTreeMap::new(),
             fig_lvl: i32::MIN,
             facing: BTreeMap::new(),
@@ -414,18 +454,62 @@ pub(crate) struct Scene {
 pub(crate) const HERD_BIT: u64 = 1 << 63;
 
 impl IsoView {
+    /// Bêtes et humains de la scène, à leur position interpolée, avec leur
+    /// image d'animation.
+    fn figure_items(&mut self, scene: &Scene, a: f64, now: f64, items: &mut Vec<(f64, Item<'_>)>) {
+            // Bêtes : une par tête simulée, plafonnée, placées par hachage autour
+            // du centre du troupeau (l'entité simulée reste le troupeau). Humains :
+            // sexe, âge, clan, activité et déplacement (ISO-2).
+            for f in &scene.figures {
+                let (px, py) = f.from;
+                let (x1, y1) = f.to;
+                let (x, y) = f.at.unwrap_or((px + (x1 - px) * a, py + (y1 - py) * a));
+                let (mx, my) = (x1 - px, y1 - py);
+                let moving = mx.abs() + my.abs() > 0.05;
+                match f.who {
+                    Who::Herd { species, population, fleeing } => {
+                        if moving {
+                            self.facing.insert(f.id, Facing::of_motion(mx, my));
+                        }
+                        let right = self.facing.get(&f.id).is_none_or(|f| f.right);
+                        let fid = f.id & !HERD_BIT;
+                        let n = (population.round() as u64).clamp(1, HERD_DRAWN_MAX);
+                        for b in 0..n {
+                            let (dx, dy, variant) = beast_offset(fid, b, n);
+                            let bid = fid.wrapping_mul(31).wrapping_add(b);
+                            let pose = if fleeing {
+                                BeastPose::Run
+                            } else if moving {
+                                BeastPose::Walk
+                            } else if variant == 1 {
+                                BeastPose::Graze
+                            } else {
+                                BeastPose::Stand
+                            };
+                            let frame = anim_frame(now, bid, pose.frames(), if pose == BeastPose::Run { 90.0 } else { 160.0 });
+                            items.push((x + dx + y + dy, Item::Beast { x: x + dx, y: y + dy, species, variant, pose, frame, right }));
+                        }
+                    }
+                    Who::Human { female, age, clan, activity, carrying } => {
+                        if moving {
+                            self.facing.insert(f.id, Facing::of_motion(mx, my));
+                        }
+                        let facing = self.facing.get(&f.id).copied().unwrap_or(Facing { right: true, front: true });
+                        let mut look = Look::new(female, age, f.id, clan.map(clan_rgb));
+                        look.carrying = carrying;
+                        let pose = Pose::of(activity, moving);
+                        let frame = anim_frame(now, f.id, pose.frames(), if pose == Pose::Run { 90.0 } else { 150.0 });
+                        items.push((x + y, Item::Human { id: f.id, x, y, look, pose, frame, facing }));
+                    }
+                }
+            }
+    }
+
     /// Dessine une image en isométrique : terrain par blocs, puis décor,
     /// constructions et figures, puis la mini-carte.
     pub(crate) fn render(&mut self, ctx: &CanvasRenderingContext2d, wg: &WorldGen, humid: &mut HumidityGrid, cam: Cam, scene: &Scene) {
         let t0 = now_ms();
         self.frame += 1;
-        if let Some(last) = self.last_ts {
-            self.frame_ms.push_back(t0 - last);
-            if self.frame_ms.len() > 120 {
-                self.frame_ms.pop_front();
-            }
-        }
-        self.last_ts = Some(t0);
 
         let (w, h) = (cam.w, cam.h);
         let tw = tile_px(cam.scale);
@@ -474,6 +558,53 @@ impl IsoView {
             }
         }
         keys.sort_by_key(|&(bx, by, _, _)| (bx + by, bx));
+
+        // Constructions, flammes et figures d'abord : elles ne dépendent pas du
+        // sol cuit, et disent si l'image change (AFF-1).
+        let a = scene.alpha;
+        let ground = |x: f64, y: f64| iso.z(wg.elevation(x.floor() as i64, y.floor() as i64));
+        let unit = tw * k; // pixels d'une tuile de large à l'écran
+        let now = t0;
+        let mut items: Vec<(f64, Item)> = Vec::new();
+        for b in &scene.buildings {
+            let (dx, dy) = spread(b.kind);
+            let (x, y) = (b.x + dx, b.y + dy);
+            items.push((x + y, Item::Building { x, y, kind: b.kind, abandoned: b.abandoned, clan: b.clan }));
+        }
+        // Cellules : leur ellipse à l'écran (centre, demi-axes).
+        let r2 = std::f64::consts::SQRT_2;
+        let ellipse = |c: &Cell| {
+            let (sx, sy) = to_screen_pt(iso.project(c.x, c.y, ground(c.x, c.y)), gx, gy, k, w, h);
+            (sx, sy, c.radius * r2 * hw * k, c.radius * r2 * hh * k)
+        };
+        let on_screen = |(sx, sy, rx, ry): (f64, f64, f64, f64)| sx + rx > 0.0 && sx - rx < w && sy + ry > 0.0 && sy - ry < h;
+        for c in scene.cells.iter().filter(|c| c.kind.is_none()) {
+            if !on_screen(ellipse(c)) {
+                continue;
+            }
+            for (x, y, variant) in flame_points((c.x, c.y), c.radius) {
+                let frame = anim_frame(now, (x.to_bits() ^ y.to_bits()) >> 3, FLAME_FRAMES, 110.0);
+                items.push((x + y, Item::Flame { x, y, variant, frame }));
+            }
+        }
+        self.figure_items(scene, a, now, &mut items);
+        let sig = signature(&cam, unit, lvl, ex, &keys, &self.cache, &items, scene);
+        // Fumée et pluie bougent en continu ; la mini-carte se peint par
+        // morceaux ; le banc compte chaque image.
+        let animated = scene.cells.iter().any(|c| on_screen(ellipse(c)));
+        let mini_busy = self.mini.as_ref().is_some_and(|m| m.pending.is_some() || m.drag.is_some());
+        if self.economy && self.bench.is_none() && self.queue.is_empty() && !animated && !mini_busy && self.last_sig == Some(sig) {
+            self.stats.skipped += 1;
+            return;
+        }
+        self.last_sig = Some(sig);
+        if let Some(last) = self.last_ts {
+            self.frame_ms.push_back(t0 - last);
+            if self.frame_ms.len() > 120 {
+                self.frame_ms.pop_front();
+            }
+        }
+        self.last_ts = Some(t0);
 
         // Dessin des blocs cuits ; les autres vont à la file. Les blocs sont
         // posés à leur origine entière dans le canevas d'assemblage (palier
@@ -551,10 +682,6 @@ impl IsoView {
 
         // Par-dessus le sol : décor, constructions, bêtes et humains, triés
         // par profondeur (x + y) et posés sur le sol de leur tuile.
-        let a = scene.alpha;
-        let ground = |x: f64, y: f64| iso.z(wg.elevation(x.floor() as i64, y.floor() as i64));
-        let unit = tw * k; // pixels d'une tuile de large à l'écran
-        let mut items: Vec<(f64, Item)> = Vec::new();
         if tw >= DECOR_MIN_TW {
             for key in &keys {
                 if let Some(c) = self.cache.get(key) {
@@ -562,20 +689,7 @@ impl IsoView {
                 }
             }
         }
-        for b in &scene.buildings {
-            let (dx, dy) = spread(b.kind);
-            let (x, y) = (b.x + dx, b.y + dy);
-            items.push((x + y, Item::Building { x, y, kind: b.kind, abandoned: b.abandoned, clan: b.clan }));
-        }
-        let now = t0;
-        // Cellules : leur ellipse à l'écran (centre, demi-axes).
-        let r2 = std::f64::consts::SQRT_2;
-        let ellipse = |c: &Cell| {
-            let (sx, sy) = to_screen_pt(iso.project(c.x, c.y, ground(c.x, c.y)), gx, gy, k, w, h);
-            (sx, sy, c.radius * r2 * hw * k, c.radius * r2 * hh * k)
-        };
-        let on_screen = |(sx, sy, rx, ry): (f64, f64, f64, f64)| sx + rx > 0.0 && sx - rx < w && sy + ry > 0.0 && sy - ry < h;
-        // Incendies : sol noirci sous le disque, flammes sur le front.
+        // Incendies : sol noirci sous le disque (les flammes sont dans `items`).
         for c in scene.cells.iter().filter(|c| c.kind.is_none()) {
             let e = ellipse(c);
             if !on_screen(e) {
@@ -587,56 +701,6 @@ impl IsoView {
             let _ = ctx.ellipse(e.0, e.1, e.2, e.3, 0.0, 0.0, std::f64::consts::TAU);
             ctx.fill();
             ctx.set_global_alpha(1.0);
-            for (x, y, variant) in flame_points((c.x, c.y), c.radius) {
-                let frame = anim_frame(now, (x.to_bits() ^ y.to_bits()) >> 3, FLAME_FRAMES, 110.0);
-                items.push((x + y, Item::Flame { x, y, variant, frame }));
-            }
-        }
-        // Bêtes : une par tête simulée, plafonnée, placées par hachage autour
-        // du centre du troupeau (l'entité simulée reste le troupeau). Humains :
-        // sexe, âge, clan, activité et déplacement (ISO-2).
-        for f in &scene.figures {
-            let (px, py) = f.from;
-            let (x1, y1) = f.to;
-            let (x, y) = f.at.unwrap_or((px + (x1 - px) * a, py + (y1 - py) * a));
-            let (mx, my) = (x1 - px, y1 - py);
-            let moving = mx.abs() + my.abs() > 0.05;
-            match f.who {
-                Who::Herd { species, population, fleeing } => {
-                    if moving {
-                        self.facing.insert(f.id, Facing::of_motion(mx, my));
-                    }
-                    let right = self.facing.get(&f.id).is_none_or(|f| f.right);
-                    let fid = f.id & !HERD_BIT;
-                    let n = (population.round() as u64).clamp(1, HERD_DRAWN_MAX);
-                    for b in 0..n {
-                        let (dx, dy, variant) = beast_offset(fid, b, n);
-                        let bid = fid.wrapping_mul(31).wrapping_add(b);
-                        let pose = if fleeing {
-                            BeastPose::Run
-                        } else if moving {
-                            BeastPose::Walk
-                        } else if variant == 1 {
-                            BeastPose::Graze
-                        } else {
-                            BeastPose::Stand
-                        };
-                        let frame = anim_frame(now, bid, pose.frames(), if pose == BeastPose::Run { 90.0 } else { 160.0 });
-                        items.push((x + dx + y + dy, Item::Beast { x: x + dx, y: y + dy, species, variant, pose, frame, right }));
-                    }
-                }
-                Who::Human { female, age, clan, activity, carrying } => {
-                    if moving {
-                        self.facing.insert(f.id, Facing::of_motion(mx, my));
-                    }
-                    let facing = self.facing.get(&f.id).copied().unwrap_or(Facing { right: true, front: true });
-                    let mut look = Look::new(female, age, f.id, clan.map(clan_rgb));
-                    look.carrying = carrying;
-                    let pose = Pose::of(activity, moving);
-                    let frame = anim_frame(now, f.id, pose.frames(), if pose == Pose::Run { 90.0 } else { 150.0 });
-                    items.push((x + y, Item::Human { id: f.id, x, y, look, pose, frame, facing }));
-                }
-            }
         }
         items.sort_by(|p, q| p.0.total_cmp(&q.0));
         let fires: Vec<&Cell> = scene.cells.iter().filter(|c| c.kind.is_none()).collect();
@@ -911,7 +975,16 @@ impl IsoView {
     }
 
     /// Montre ou cache la mini-carte (elle n'existe qu'en isométrique).
+    /// L'image affichée n'est plus la dernière dessinée (canevas redimensionné,
+    /// vue de dessus passée par-dessus) : la prochaine se dessine.
+    pub(crate) fn invalidate(&mut self) {
+        self.last_sig = None;
+    }
+
     pub(crate) fn show_mini(&mut self, on: bool) {
+        if !on {
+            self.invalidate();
+        }
         let Some(m) = self.mini.as_mut() else { return };
         if m.visible != on {
             m.visible = on;
@@ -1329,6 +1402,31 @@ fn veils(decor: (f64, f64, f64, f64), depth: f64, who: (f64, f64, f64, f64), who
 #[cfg(test)]
 mod tests {
     use super::veils;
+    use super::{Cam, Item, Scene, signature};
+    use crate::figures::{Facing, Look, Pose};
+    use std::collections::BTreeMap;
+
+    /// AFF-1 : une image sautée doit être celle déjà affichée. Un humain qui
+    /// avance d'un pixel à l'écran, ou change d'image d'animation, redessine ;
+    /// un dixième de pixel non.
+    #[test]
+    fn la_signature_change_des_qu_un_pixel_change() {
+        let cam = Cam { cx: 100.0, cy: 100.0, scale: 32.0, w: 800.0, h: 600.0 };
+        let unit = 32.0; // pixels par tuile
+        let look = Look::new(false, 30.0, 7, None);
+        let facing = Facing { right: true, front: true };
+        let sig = |x: f64, frame: u8| {
+            let items = vec![(0.0, Item::Human { id: 7, x, y: 100.0, look, pose: Pose::Walk, frame, facing })];
+            signature(&cam, unit, 5, 1, &[], &BTreeMap::new(), &items, &Scene::default())
+        };
+        let base = sig(100.0, 0);
+        assert_eq!(base, sig(100.0 + 0.1 / unit, 0), "un dixième de pixel : même image");
+        assert_ne!(base, sig(100.0 + 1.0 / unit, 0), "un pixel : nouvelle image");
+        assert_ne!(base, sig(100.0, 1), "autre image d'animation : nouvelle image");
+        let moved = Cam { cx: 100.0 + 1.0 / unit, ..cam };
+        let items = vec![(0.0, Item::Human { id: 7, x: 100.0, y: 100.0, look, pose: Pose::Walk, frame: 0, facing })];
+        assert_ne!(base, signature(&moved, unit, 5, 1, &[], &BTreeMap::new(), &items, &Scene::default()), "caméra déplacée d'un pixel");
+    }
 
     #[test]
     fn un_arbre_devant_l_humain_choisi_le_voile_pas_celui_de_derriere() {

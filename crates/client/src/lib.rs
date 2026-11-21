@@ -423,6 +423,9 @@ impl App {
         self.canvas.set_width(self.width as u32);
         self.canvas.set_height(self.height as u32);
         self.terrain_valid = false;
+        if let Some(v) = self.iso.as_mut() {
+            v.invalidate();
+        }
     }
 
     fn tile_at(&self, px: f64, py: f64) -> (f64, f64) {

@@ -247,6 +247,9 @@ impl Live {
         self.canvas.set_width(self.width as u32);
         self.canvas.set_height(self.height as u32);
         self.terrain_valid = false;
+        if let Some(v) = self.iso.as_mut() {
+            v.invalidate();
+        }
     }
 
     /// Curseur d'interpolation : où en est-on entre le dernier tick reçu et
@@ -910,6 +913,17 @@ pub fn affichage_etat() -> String {
         );
     });
     out
+}
+
+/// AFF : ne dessiner que ce qui change (vrai, par défaut) ou chaque image
+/// (faux) ; pour le banc, qui compare les deux dans le même régime.
+#[wasm_bindgen]
+pub fn affichage_economie(on: bool) {
+    with_live(|l| {
+        if let Some(v) = l.iso.as_mut() {
+            v.economy = on;
+        }
+    });
 }
 
 /// LOUPE : l'état pour le bandeau de la page, en JSON (`null` sans loupe).
