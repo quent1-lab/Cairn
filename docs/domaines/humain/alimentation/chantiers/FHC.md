@@ -53,3 +53,25 @@ heures de cueillette ne montent pas quand la chasse ne rend plus (le choix des t
    rapporte pas au camp.* **Retenu** : à lire et tester en fonction pure, prédiction avant, après le nouveau relevé.
 6. *Maladie mêlée (6 des 20 premiers morts de 42 j135) ; faim par âge ; fin de famine = fin de l'hiver ? ; dénominateur
    avec enfants.* **Retenu** : à relever.
+
+## Étape 1 refaite — mesuré (`ece55c4`, `food-stats`, Pi, 2026-11-21, 5 h 07-6 h 35 ; `out/fhc2/`)
+Par membre du clan et par jour, sur les 30 jours avant le premier mort de faim (j200-230 sans famine) ; gains par
+différence de chaque agent avec la veille ; heures par activité.
+- **Acquis total (cueillette + chasse)** : runs avec famine **1 690-1 950** kcal (42 j130, j135, j160 ; 777 j135, j140,
+  j145), 2 190 (777 j150), 2 570 (777 j155) ; runs sans famine **2 400-3 670**. La frontière passe vers 2 200-2 500
+  kcal par membre et par jour (besoin d'hiver d'un adulte au froid, enfants compris dans le dénominateur).
+- **Ce qui fait la différence** : la chasse (famine : 250-1 390 kcal ; sans famine : 1 600-3 130), sauf deux runs sains
+  qui cueillent beaucoup (1337 : 2 580 kcal en 4,0 h ; 42 j145 : 2 070 en 2,4 h).
+- **Le temps** : l'hiver, un membre **s'abrite 7 à 10 h par jour** (famine : 8,2-9,7 h, médiane ~9,3 ; sans famine :
+  4,0-9,2 h, médiane ~7,4), dort 7,8 h, marche 3-4 h, boit ~1,8 h : il reste **1,1-1,9 h de cueillette et 0,3 h de
+  chasse sur place**. Le run sain qui cueille 4 h (1337) s'abrite 4 h.
+- Rien n'est perdu à la chasse (`chasse_perdue` 0) ; le stock du clan fournit 27-79 % de la faim retirée.
+**Lecture** : l'hiver, l'abri prend 7-10 h par jour et ne laisse que 2-3 h de subsistance ; la survie dépend alors de la
+chance à la chasse. L'abri est commandé par l'**ancienne jauge `cold`** (défaut connu de FRD : elle ne correspond à aucun
+corps, `../../corps/chantiers/FRD.md`). **La cause amont de FHC est donc dans FRD** : brancher le corps à couches
+(le froid réellement subi) à la place de l'ancienne jauge réglera le temps d'abri par un mécanisme ; corriger la faim
+avant serait corriger un résultat. FHC **attend FRD** ; à vérifier après le branchement : heures d'abri l'hiver et
+fréquence des famines (même régime).
+**Ce que j'ai pu manquer** : la corrélation abri-famine n'est pas nette (42 j155 s'abrite 9 h sans faim) ; la chasse peut
+échouer pour une autre raison (gibier de l'hiver, H1) que ce relevé ne voit pas ; la maladie mêlée aux morts n'est
+pas séparée.
