@@ -20,3 +20,19 @@ chasse de ses membres, heures de cueillette, stock. Banc : froid 42 et 777 aux 8
 **baissent de plus de moitié** sur ces 30 jours. Dans les runs sans famine : clans plus petits, ou camp déplacé.
 **Ce qui réfuterait** : un camp qui bouge et une cueillette qui ne baisse pas avant la famine (la cause serait ailleurs :
 dépense, chasse, stock).
+
+## Étape 1 — mesuré (`137cc18`, Pi, 2026-11-21, 4 h 14-5 h 40 ; `out/fhc/`)
+Scène froide, 1 an, `main` ; 42 et 777 aux 8 départs (j125-160), 7 et 1337 à j135. Runs avec morts de faim : 42 j130
+(3), j135 (15), j160 (9) ; 777 j135 (4), j140 (4), j145 (13), j150 (5), j155 (7) ; les 10 autres : 0.
+- **(a) réfutée** : la famine frappe des clans de 18, 28, 33, 38 et 54-58 membres ; des clans de 53-60 passent l'hiver
+  sans faim (1337, 42 j140 et j145, 777 j125, j130, j160, 7).
+- **(b) réfutée** : le camp a bougé de 1,7 à 11,2 km dans les 30 jours avant le premier mort (sauf 42 j130 : 0).
+- **(c) réfutée** : la cueillette rend **autant par heure** avant la famine (600-900 kcal/h, stable).
+- **Ce qui sépare les runs** (par membre et par jour, 30 jours avant le premier mort, ou j200-230 sans famine) : **la
+  chasse s'effondre** dans tous les runs avec famine (0 à 413 kcal par membre et par jour, contre 1 400-3 100 avant) ;
+  dans les runs sans famine, elle tient (1 400-3 100), **ou** la cueillette monte (1337 : 4,5 h et 2 590 kcal ; 42 j145 :
+  3,1 h et 2 140 kcal). Quand la chasse tombe, les heures de cueillette des runs affamés **ne montent pas** (0-2,5 h,
+  600-1 700 kcal).
+**Lecture** : la famine d'hiver est une **chasse qui échoue** sans que la cueillette prenne le relais. Deux questions
+pour l'étape 2 : (H1) pourquoi la chasse échoue (gibier épuisé ou parti autour du camp, en hiver) ; (H2) pourquoi les
+heures de cueillette ne montent pas quand la chasse ne rend plus (le choix des tâches lit-il ce que rend la chasse ?).
