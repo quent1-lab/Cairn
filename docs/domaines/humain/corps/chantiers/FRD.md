@@ -1818,3 +1818,50 @@ chiffre pas un humain nu qui marche dans l'air froid ou qui se lève d'une nuit 
 (13:211, Pitjandjara nus entre leurs feux, rectale et pied toutes les 30 min), Hammel et al. 1959 (14:605, Aborigènes et
 témoins blancs, nuit à 3 °C), Wyndham & Morrison 1958 (Kalahari). L'accès de l'utilisateur (Nielsen 1938 a été obtenu par
 l'École des Mines d'Alès) pourrait les ouvrir.
+
+## Décision de l'utilisateur (2026-11-22, nuit) : brancher le feu sur ce corps, en attendant les sources
+Le corps à couches est tenu pour **non validé mais pas contredit** ; les articles Scholander 1958, Hammel 1959, Wyndham
+1958 sont demandés à l'utilisateur. On branche le feu et les conduites qui vont avec.
+
+## FRD-FB — brancher le feu : plan (2026-11-22, avant pré-mortem)
+Un changement, une chose ; chaque étape mesurée seule (4 seeds × 2 scènes, 1 an, j135), sur une branche `fb` :
+- **FB-0 (ombre)** : ce que les conduites peuvent sauver, avant de les coder. Bras d'ombre (même run, comme FRD-feu-1) :
+  témoin ; feu 26 W/m² à qui est à portée, éveillé ou endormi (« 26e », déjà mesuré) ; **26e + une heure au feu au réveil**
+  (l'ombre reçoit le feu la première heure après le sommeil, où qu'elle soit : contrefactuel « se réchauffer avant de
+  partir ») ; **26e + tout le sommeil au feu** (contrefactuel « aller dormir au feu ») ; **les deux**. Grandeur : nuits
+  menant sous 32 °C et morts de l'ombre, hiver, adultes ; réveils au feu.
+- **FB-1 (le feu existe)** : un clan qui connaît le feu entretient un foyer au camp ; le bois se ramasse (tâche, coût en
+  temps, biomasse de la tuile), se stocke au clan, brûle la nuit ; le flux reçu naît du bois brûlé et du nombre de
+  chauffés (`campfire_w_m2`, ṁ partagé). Le corps reste en ombre ; seul le temps de ramassage change le monde.
+- **FB-2 (les conduites)** : le cerveau lit le corps à couches (sensation), dort au feu, s'y réchauffe avant de partir ;
+  l'ancienne jauge garde la santé.
+- **FB-3 (la santé par le noyau)** : la mort et l'incapacité viennent du noyau ; l'ancienne jauge disparaît.
+**Prédictions FB-0** (tempéré 42 / 7 / 1337 / 2024 ; « 26e » mesuré : 8,0 / 60,5 / 6,4 / 61,2 % des nuits sous 32 °C) :
+- une heure au feu au réveil : 7 et 2024 tombent à **30-45 %** (le réveil refroidi est la cause, `out/feu2/`) ; 42 et 1337
+  sous 4 % ;
+- tout le sommeil au feu : 7 et 2024 à **40-55 %** (un tiers du sommeil est loin du foyer) ;
+- les deux : **sous 25 %** en tempéré ; en froid, au-dessus de 80 % (26 W/m² ne couvrent que ~0 °C).
+- **Seuil** : si « les deux » laisse plus de 25 % des nuits d'hiver tempéré sous 32 °C pour 7 ou 2024, les conduites au
+  feu ne suffisent pas à un humain nu par 0 °C : **FB-3 ne se branche pas sans le vêtement (FRD-b)** ; FB-1 et FB-2
+  peuvent se faire, la santé reste l'ancienne.
+
+## Débat (2026-11-22, nuit, pré-mortem de FRD-FB) — réponses, et plan révisé
+1. *« Une heure au feu au réveil » garde l'activité vécue (la marche) sous le feu et retire l'heure qui fait passer.*
+   **Retenu** : l'heure au feu est **insérée** (repos assis au feu), puis l'heure vécue est rejouée telle quelle.
+2. *« Tout le sommeil au feu » téléporte des dormeurs à 500 m et plus.* **Retenu** : au début du sommeil, l'ombre marche
+   d'abord jusqu'au foyer (distance ÷ 4 km/h, dans l'air de la nuit) ; au-delà de 2 h de marche, elle dort sur place, sans feu.
+3. *FB-1 avant FB-2 crée une tâche sans motif (règle 10).* **Retenu** : FB-1 devient **une ombre du budget de bois**
+   (biomasse, temps, distance), sans toucher au monde ; ramasser ne deviendra réel qu'avec son motif (FB-2).
+4. *FB-2 relance le corps mort qui dirige un vivant ; trois choses d'un coup ; TSENS de 5 à 85 kg non fait.* **Retenu** :
+   FB-2 sera découpé (abri et fin de l'abri d'abord) ; part des heures à sensation saturée et TSENS selon la masse avant.
+5. *Les prédictions de FB-0 reposent sur une lecture suspendue (« le réveil refroidi est la cause ») ; 1 000-1 200
+   passages en buvant.* **Retenu** : chaque passage est classé par heures depuis le réveil ; les prédictions de FB-0
+   ci-dessus restent écrites, mais leur lecture attendra ce classement.
+6. *26 W/m² est un plafond (10-13 chauffés par foyer).* **Retenu** : les bras de conduite aussi à **8 W/m²** (le feu de
+   3,5 dormeurs partagé par 12).
+7. *Le secours au crépuscule efface le cumul.* **Retenu** : un bras « les deux » non secouru.
+8. *Bois, enfants, lecteurs de l'ancienne jauge, coût, FHC.* **Noté** pour FB-1 à FB-3 ; le coût se lit sur cette série.
+- *Rejouer la nuit de Scholander en fonction pure, prédictions avant.* **Retenu**, pour l'arrivée de l'article.
+**Bras de FB-0** (une run, appariés) : témoin ; 26e ; 26e + réveil ; 26e + sommeil au feu ; 26e + les deux ; 8e + les deux ;
+26e + les deux, non secouru. Prédictions : celles du plan (26 W/m²) ; à 8 W/m², les deux conduites réduisent les nuits sous
+32 °C de **moins de moitié** de ce qu'elles font à 26 ; non secouru : plus de nuits sous 32 °C qu'avec secours (cumul).

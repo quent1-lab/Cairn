@@ -59,7 +59,15 @@ pub struct ShadowFire {
     pub reach_tiles: f64,
     /// Le feu chauffe aussi qui est éveillé à portée, tant que le soleil est couché.
     pub awake: bool,
+    /// FB-0, contrefactuel : au réveil, une heure assise au feu est insérée avant l'heure vécue.
+    pub warm_after_wake: bool,
+    /// FB-0, contrefactuel : au début du sommeil, l'ombre marche jusqu'au foyer (au plus
+    /// `MAX_WALK_TO_FIRE_MIN`) puis dort au feu ; plus loin, elle dort sur place, sans feu.
+    pub sleep_at_fire: bool,
 }
+
+/// FB-0 : au-delà de cette marche, l'ombre ne rentre pas dormir au feu (min).
+const MAX_WALK_TO_FIRE_MIN: f64 = 120.0;
 
 /// Ce que vit un humain pendant l'heure (lu par la physiologie).
 #[derive(Debug, Clone, Copy)]
@@ -143,6 +151,9 @@ struct Body {
     prev_elevation: f64,
     night_hours: u32,
     since_dusk: u32,
+    /// Activité de l'heure d'avant, et si ce sommeil se passe au feu (FB-0).
+    prev_activity: Activity,
+    sleep_fire: bool,
 }
 
 /// L'ombre thermique de toute la population.
@@ -243,6 +254,8 @@ impl HeatShadow {
                     prev_elevation: lived.sun_elevation_deg,
                     night_hours: 0,
                     since_dusk: 0,
+                    prev_activity: lived.activity,
+                    sleep_fire: false,
                 },
             );
         }
@@ -308,6 +321,30 @@ impl HeatShadow {
             }
             _ => false,
         };
+        let mut at_fire = at_fire;
+        if let (Some(f), Some((_, d))) = (self.config.fire, lived.hearth) {
+            let sleeping = lived.activity == Activity::Sleeping;
+            let was_sleeping = b.prev_activity == Activity::Sleeping;
+            // Dormir au feu : au début du sommeil, marcher jusqu'au foyer s'il est à portée de marche.
+            if f.sleep_at_fire && sleeping && !was_sleeping {
+                let walk_min = d * cairn_core::scale::TILE_METERS / WALK_MS / 60.0;
+                b.sleep_fire = walk_min <= MAX_WALK_TO_FIRE_MIN;
+                if b.sleep_fire && d > f.reach_tiles {
+                    let walk = exposure(&Lived { activity: Activity::Walking, roofed: false, ..lived }, Activity::Walking, false);
+                    b.layers.minutes(&walk, frame, basal_w, cap, walk_min.ceil() as usize);
+                }
+            }
+            if f.sleep_at_fire && sleeping && b.sleep_fire {
+                at_fire = true;
+            }
+            // Se réchauffer au réveil : une heure assise au feu, insérée avant l'heure vécue.
+            if f.warm_after_wake && was_sleeping && !sleeping {
+                let mut warm = exposure(&Lived { activity: Activity::Idle, roofed: false, ..lived }, Activity::Idle, false);
+                warm.radiant_w_m2 = f.w_m2;
+                b.layers.hour(&warm, frame, basal_w, cap);
+            }
+        }
+        b.prev_activity = lived.activity;
         if at_fire {
             e.radiant_w_m2 = self.config.fire.map_or(0.0, |f| f.w_m2);
         }
@@ -374,7 +411,7 @@ mod tests {
             scenario::grant_techs(&mut sim, &["fire_mastery"]);
             if shadow {
                 sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: true, fire: None }));
-                let fire = Some(ShadowFire { w_m2: 26.0, reach_tiles: 250.0, awake: false });
+                let fire = Some(ShadowFire { w_m2: 26.0, reach_tiles: 250.0, awake: false, warm_after_wake: false, sleep_at_fire: false });
                 sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: false, fire }));
             }
             let mut readings = 0usize;

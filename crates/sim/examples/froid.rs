@@ -118,27 +118,36 @@ fn main() {
         }));
     }
     // FRD-feu-1 : bras d'ombre appariés dans la même run, FROID_FEU_BRAS="w:portée,…" (w en W/m²
-    // absorbés, 0 = témoin sans feu ; portée en tuiles autour du foyer ; suffixe « e » : le feu
-    // chauffe aussi qui est éveillé à portée la nuit). Plafond 1,5, secourue.
-    let arms: Vec<(f64, f64, bool)> = std::env::var("FROID_FEU_BRAS")
+    // absorbés, 0 = témoin sans feu ; portée en tuiles autour du foyer ; suffixes : « e » le feu
+    // chauffe aussi qui est éveillé à portée la nuit, « r » une heure au feu au réveil, « s » dormir
+    // au feu, « n » ombre non secourue). Plafond 1,5, secourue sauf « n ».
+    let arms: Vec<(f64, f64, String)> = std::env::var("FROID_FEU_BRAS")
         .ok()
         .map(|v| {
             v.split(',')
                 .filter_map(|a| {
                     let (w, r) = a.split_once(':')?;
-                    let awake = r.ends_with('e');
-                    Some((w.parse().ok()?, r.trim_end_matches('e').parse().ok()?, awake))
+                    let digits: String = r.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+                    let flags: String = r[digits.len()..].to_string();
+                    Some((w.parse().ok()?, digits.parse().ok()?, flags))
                 })
                 .collect()
         })
         .unwrap_or_default();
     assert!(arms.is_empty() || sim_shadow.is_none(), "FROID_FEU_BRAS et FROID_OMBRE_SIM s'excluent");
-    for &(w, reach, awake) in &arms {
+    for (w, reach, flags) in &arms {
+        let (w, reach) = (*w, *reach);
         sim.heat_shadows.push(cairn_sim::heat_shadow::HeatShadow::new(cairn_sim::heat_shadow::ShadowConfig {
             shiver_cap: 1.5,
-            rescue_at_dusk: true,
+            rescue_at_dusk: !flags.contains('n'),
             night_readings: false,
-            fire: (w > 0.0).then_some(cairn_sim::heat_shadow::ShadowFire { w_m2: w, reach_tiles: reach, awake }),
+            fire: (w > 0.0).then_some(cairn_sim::heat_shadow::ShadowFire {
+                w_m2: w,
+                reach_tiles: reach,
+                awake: flags.contains('e'),
+                warm_after_wake: flags.contains('r'),
+                sleep_at_fire: flags.contains('s'),
+            }),
         }));
     }
     let mut feu = Feu::default();
@@ -669,6 +678,8 @@ fn main() {
 /// Une nuit va d'un crépuscule (le secours de l'ombre) au suivant.
 #[derive(Default)]
 struct Feu {
+    /// Dernier réveil de chaque corps, par bras (tick).
+    woke: BTreeMap<(usize, u64), u64>,
     /// Dernière heure de chaque corps, par bras : (activité, rectale, peau, jambes, au feu).
     last: BTreeMap<(usize, u64), (Activity, f64, f64, f64, bool)>,
     /// (bras, humain, tick du crépuscule) → nuit.
@@ -687,8 +698,9 @@ struct Feu {
 struct Night {
     quarter: u8,
     adult: bool,
-    /// Premier passage sous 32 °C : (heure du jour, heures depuis le crépuscule, activité, au feu, tranche).
-    passage: Option<(u64, u32, Activity, bool, &'static str)>,
+    /// Premier passage sous 32 °C : (heure du jour, heures depuis le crépuscule, activité, au feu, tranche,
+    /// heures depuis le réveil).
+    passage: Option<(u64, u32, Activity, bool, &'static str, &'static str)>,
     /// Rectale au premier réveil de la nuit (corps vivant).
     wake_rectal: Option<f64>,
     died: bool,
@@ -738,8 +750,25 @@ impl Feu {
             let dusk = h.tick - u64::from(h.since_dusk);
             let n = self.nights.entry((arm, h.agent, dusk)).or_insert(Night { quarter: q, adult: h.adult, ..Night::default() });
             n.died |= h.died;
+            if let Some(&(prev, ..)) = self.last.get(&(arm, h.agent))
+                && prev == Activity::Sleeping
+                && !sleeping
+            {
+                self.woke.insert((arm, h.agent), h.tick);
+            }
             if h.rectal < 32.0 && n.passage.is_none() {
-                n.passage = Some((h.tick % TICKS_PER_DAY, h.since_dusk, h.activity, h.at_fire, bucket(h.hearth)));
+                let since_wake = if sleeping {
+                    "endormi"
+                } else {
+                    match self.woke.get(&(arm, h.agent)).map(|&t| h.tick - t) {
+                        None => "sans_reveil",
+                        Some(0) => "reveil_0h",
+                        Some(1..=2) => "reveil_1-2h",
+                        Some(3..=5) => "reveil_3-5h",
+                        Some(_) => "reveil_6h+",
+                    }
+                };
+                n.passage = Some((h.tick % TICKS_PER_DAY, h.since_dusk, h.activity, h.at_fire, bucket(h.hearth), since_wake));
             }
             if let Some(&(prev, r, sk, legs, fire)) = self.last.get(&(arm, h.agent))
                 && prev == Activity::Sleeping
@@ -759,10 +788,10 @@ impl Feu {
         }
     }
 
-    fn write(&mut self, path: &str, arms: &[(f64, f64, bool)]) {
+    fn write(&mut self, path: &str, arms: &[(f64, f64, String)]) {
         let mut f = std::fs::File::create(path).expect("feu");
         writeln!(f, "bras,w,portee,trimestre,adulte,mesure,valeur").unwrap();
-        let label = |a: usize| format!("{a},{},{}{}", arms[a].0, arms[a].1, if arms[a].2 { "e" } else { "" });
+        let label = |a: usize| format!("{a},{},{}{}", arms[a].0, arms[a].1, arms[a].2);
         for (&(a, q, adult, fire), v) in &mut self.wakes {
             let n = v.len();
             let mut r: Vec<f64> = v.iter().map(|x| x.0).collect();
@@ -782,7 +811,8 @@ impl Feu {
             let key = |k: &str| (a, n.quarter, n.adult, k.to_string());
             *sums.entry(key("nuits")).or_insert(0.0) += 1.0;
             *sums.entry(key("morts")).or_insert(0.0) += f64::from(u8::from(n.died));
-            if let Some((hod, since, act, at_fire, b)) = n.passage {
+            if let Some((hod, since, act, at_fire, b, since_wake)) = n.passage {
+                *sums.entry(key(&format!("passage_depuis_{since_wake}_{act:?}"))).or_insert(0.0) += 1.0;
                 *sums.entry(key("nuits_passage")).or_insert(0.0) += 1.0;
                 *sums.entry(key(&format!("passage_{act:?}_feu{}_{b}", u8::from(at_fire)))).or_insert(0.0) += 1.0;
                 *sums.entry(key(&format!("passage_heure_{hod:02}"))).or_insert(0.0) += 1.0;

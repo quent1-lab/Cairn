@@ -46,5 +46,13 @@ for path in sorted(glob.glob(os.path.join(d, "*.feu.csv"))):
             cum += hrs.get((a, h), 0)
             if not q and cum >= tot / 2: q.append(h)
         print(f"{arms[a]} : passage médian {q[0] if q else '-'} h après le crépuscule")
+    sw = defaultdict(float)
+    for (a, m), x in v.items():
+        if m.startswith("passage_depuis_") and not m.startswith("passage_depuis_crepuscule_"):
+            k = m[len("passage_depuis_"):].rsplit("_", 1)[0]
+            sw[(a, k)] += x
+    for a in sorted(arms):
+        tot = sum(x for (b, _), x in sw.items() if b == a) or 1
+        print(f"{arms[a]} : passages selon le réveil : " + ", ".join(f"{k} {100*x/tot:.0f} %" for (b, k), x in sorted(sw.items()) if b == a))
     print("passages par activité : " + "; ".join(f"{arms[a]} {act} {int(x)}" for (a, act), x in sorted(acts.items())))
     print()
