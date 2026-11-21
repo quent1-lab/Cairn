@@ -176,6 +176,8 @@ fn main() {
     writeln!(alim, "jour,cueillette,chasse_mangee,chasse_portee,chasse_perdue,stock,cheptel,lait,part_recue,portee_mangee,h_cueillette,h_cueillette_manquee,prises").unwrap();
     let mut last_kcal: BTreeMap<u64, f64> = BTreeMap::new();
     let mut food = std::fs::File::create(format!("{prefix}.vivres.csv")).expect("vivres");
+    let mut clanf = std::fs::File::create(format!("{prefix}.clans.csv")).expect("clans");
+    writeln!(clanf, "jour,clan,membres,camp_x,camp_y,kcal_cueillette,kcal_chasse,h_cueillette,h_chasse,stock").unwrap();
     writeln!(food, "jour,kcal_acquises,reserves_moy,faim_moy,stock_clans").unwrap();
     let mut day_kcal = 0.0f64;
     // SOM, Skeldon en ombre : l'horloge et la pression de chaque adulte, sous la lumière
@@ -480,6 +482,21 @@ fn main() {
             }
             let stock: f32 = sim.clans.iter().map(|c| c.stock).sum();
             writeln!(food, "{day},{day_kcal:.0},{:.0},{:.3},{stock:.0}", res / n.max(1.0), hun / n.max(1.0)).unwrap();
+            // FHC : par clan, membres, camp, kcal et heures de cueillette et de chasse cumulées, stock.
+            let mut per: BTreeMap<u64, ([f64; 2], [f64; 2])> = BTreeMap::new();
+            for (_, (y, m)) in sim.agents.query::<(&cairn_sim::yields::Yields, &ClanMembership)>().iter() {
+                if let Some(c) = m.0 {
+                    let e = per.entry(c.0).or_insert(([0.0; 2], [0.0; 2]));
+                    for k in 0..2 {
+                        e.0[k] += y.kcal[k];
+                        e.1[k] += y.hours[k];
+                    }
+                }
+            }
+            for c in &sim.clans {
+                let (k, h) = per.get(&c.id.0).copied().unwrap_or(([0.0; 2], [0.0; 2]));
+                writeln!(clanf, "{day},{},{},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}", c.id.0, c.members.len(), c.home.0, c.home.1, k[0], k[1], h[0], h[1], c.stock).unwrap();
+            }
             #[cfg(feature = "food-stats")]
             let (fed, ev) = cairn_sim::food_stats::take();
             #[cfg(not(feature = "food-stats"))]
