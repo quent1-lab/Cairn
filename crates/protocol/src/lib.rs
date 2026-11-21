@@ -34,7 +34,8 @@ use serde::{Deserialize, Serialize};
 /// 2 : P8 (`FaunaDot::fleeing`, `AgentDot::mother`), 2026-11-19.
 /// 3 : P1 (`AgentDot::target`, `chasing`, `WorldSnapshot::routes`), 2026-11-20.
 /// 4 : P1 (`ClientMsg::Follow`, `Unfollow`, `ServerMsg::Trail`), 2026-11-20.
-pub const PROTOCOL_VERSION: u16 = 4;
+/// 5 : P10 (`WorldSnapshot::walks`, la marche de l'heure écoulée), 2026-11-21.
+pub const PROTOCOL_VERSION: u16 = 5;
 
 /// Ce que le serveur dit une fois pour toutes, à la connexion : de quel monde
 /// il s'agit. Avec ça, le client peut peindre le terrain entier sans qu'un

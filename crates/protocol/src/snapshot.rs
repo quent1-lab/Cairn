@@ -101,6 +101,17 @@ pub struct RouteDot {
     pub steps: Vec<(i64, i64)>,
 }
 
+/// P10 : la marche d'un humain pendant le dernier pas (l'heure écoulée) : le client la
+/// rejoue au bit près par `cairn_sim::walk_hour(start, target, steps)`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WalkDot {
+    pub id: u64,
+    pub start: (f64, f64),
+    pub target: (i64, i64),
+    pub steps: Vec<(i64, i64)>,
+    pub task: Option<cairn_sim::TaskKind>,
+}
+
 /// Les étapes d'un trajet qui tiennent dans une heure de marche depuis `pos`, plus la suivante.
 pub fn hour_steps(pos: (f64, f64), steps: &[(i64, i64)]) -> Vec<(i64, i64)> {
     let mut out = Vec::new();
@@ -230,6 +241,8 @@ pub struct WorldSnapshot {
     pub agents: Vec<AgentDot>,
     /// P1 : les étapes de l'heure des humains de la fenêtre qui suivent un trajet A*.
     pub routes: Vec<RouteDot>,
+    /// P10 : les marches de l'heure écoulée des humains de la fenêtre.
+    pub walks: Vec<WalkDot>,
     pub fauna: Vec<FaunaDot>,
     pub structures: Vec<StructureDot>,
     pub weather: Vec<WeatherDot>,
@@ -309,6 +322,12 @@ impl WorldSnapshot {
             }
         }
 
+        let walks = sim
+            .last_walks
+            .iter()
+            .filter(|w| region.contains(w.start.0, w.start.1) || agents.iter().any(|a: &AgentDot| a.id == w.id))
+            .map(|w| WalkDot { id: w.id, start: w.start, target: w.target, steps: w.steps.clone(), task: w.kind })
+            .collect();
         let population = females + males;
         let inv = if population == 0 { 0.0 } else { 1.0 / population as f32 };
 
@@ -440,6 +459,7 @@ impl WorldSnapshot {
             region,
             agents,
             routes,
+            walks,
             fauna,
             structures,
             weather,
@@ -554,6 +574,20 @@ mod tests {
         // Étapes tous les 1 000 tuiles : une heure (2 000 tuiles) en couvre deux, plus la suivante.
         let steps: Vec<(i64, i64)> = (1..10).map(|k| (k * 1_000, 0)).collect();
         assert_eq!(hour_steps((0.5, 0.5), &steps), vec![(1_000, 0), (2_000, 0), (3_000, 0)]);
+    }
+
+    /// P10 : les marches du dernier pas passent dans l'instantané, filtrées par la fenêtre.
+    #[test]
+    fn les_marches_de_l_heure_ecoulee_sont_envoyees() {
+        let mut sim = scene();
+        sim.last_walks = vec![
+            cairn_sim::Walk { id: 7, start: (10.0, 10.0), target: (500, 10), steps: vec![(200, 40)], kind: Some(cairn_sim::TaskKind::Wander) },
+            cairn_sim::Walk { id: 8, start: (90_000.0, 0.0), target: (91_000, 0), steps: vec![], kind: None },
+        ];
+        let snap = WorldSnapshot::from_sim(&sim, Region::around((0.0, 0.0), 1_000, 1_000));
+        assert_eq!(snap.walks.len(), 1, "seule la marche partie dans la fenêtre");
+        let w = &snap.walks[0];
+        assert_eq!((w.id, w.start, w.target, w.steps.clone()), (7, (10.0, 10.0), (500, 10), vec![(200, 40)]));
     }
 
     /// P8 : l'état de fuite d'un troupeau passe dans l'instantané.
