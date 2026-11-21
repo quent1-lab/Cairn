@@ -36,3 +36,20 @@ Scène froide, 1 an, `main` ; 42 et 777 aux 8 départs (j125-160), 7 et 1337 à 
 **Lecture** : la famine d'hiver est une **chasse qui échoue** sans que la cueillette prenne le relais. Deux questions
 pour l'étape 2 : (H1) pourquoi la chasse échoue (gibier épuisé ou parti autour du camp, en hiver) ; (H2) pourquoi les
 heures de cueillette ne montent pas quand la chasse ne rend plus (le choix des tâches lit-il ce que rend la chasse ?).
+
+## Débat (2026-11-21, matin, contre-lecture de l'étape 1) — réponses
+1. *« La chasse s'effondre » est fabriqué par le relevé : cumuls à vie des membres présents ; un mort emporte son passé
+   (42 j135 : −0,7 à −2,2 M aux jours des morts) ; `vivres.csv` compte six prises entre j214 et j227 (~1 200 kcal par
+   membre et par jour).* **Retenu** : la lecture de l'étape 1 et le paragraphe « ce qui sépare les runs » sont
+   **retirés** ; (a), (b), (c) restent réfutées pour la taille et le camp, (c) est suspendue. Relevé refait par
+   différence de chaque agent avec la veille, attribuée à son clan du jour.
+2. *Le chasseur acquiert la bête, le clan ne la mange pas forcément ; `alim.csv` vide (food-stats non activée).*
+   **Retenu** : banc reconstruit avec `food-stats`.
+3. *Un troisième poste de temps (abri, sommeil, obscurité) ; morts en dormant, à l'abri ou en marchant.* **Retenu** :
+   heures par activité et par clan.
+4. *H1 ou H2 seulement après 1-2.* **Retenu.**
+5. *Pistes de code pour H2 (`brain.rs`) : la maille partagée dilue la cueillette d'un gros clan ; porte tout ou rien
+   `FORAGE_MIN_BIOMASS` ; urgence de chasse par l'écart du clan non pondérée par le rendement ; la cueillette ne se
+   rapporte pas au camp.* **Retenu** : à lire et tester en fonction pure, prédiction avant, après le nouveau relevé.
+6. *Maladie mêlée (6 des 20 premiers morts de 42 j135) ; faim par âge ; fin de famine = fin de l'hiver ? ; dénominateur
+   avec enfants.* **Retenu** : à relever.

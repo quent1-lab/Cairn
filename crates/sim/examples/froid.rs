@@ -177,7 +177,9 @@ fn main() {
     let mut last_kcal: BTreeMap<u64, f64> = BTreeMap::new();
     let mut food = std::fs::File::create(format!("{prefix}.vivres.csv")).expect("vivres");
     let mut clanf = std::fs::File::create(format!("{prefix}.clans.csv")).expect("clans");
-    writeln!(clanf, "jour,clan,membres,camp_x,camp_y,kcal_cueillette,kcal_chasse,h_cueillette,h_chasse,stock").unwrap();
+    writeln!(clanf, "jour,clan,membres,camp_x,camp_y,kcal_cueillette,kcal_chasse,h_cueillette,h_chasse,stock,h_dort,h_abri,h_oisif,h_boit,h_cueille,h_marche,h_chasse_act,h_cultive,h_combat").unwrap();
+    let mut clan_last: BTreeMap<u64, ([f64; 2], [f64; 2])> = BTreeMap::new();
+    let mut clan_acts: BTreeMap<u64, [u32; 9]> = BTreeMap::new();
     writeln!(food, "jour,kcal_acquises,reserves_moy,faim_moy,stock_clans").unwrap();
     let mut day_kcal = 0.0f64;
     // SOM, Skeldon en ombre : l'horloge et la pression de chaque adulte, sous la lumière
@@ -234,6 +236,20 @@ fn main() {
                     );
                     if b.activity == Activity::Sheltering {
                         *abri.entry(id.0).or_insert(0) += 1;
+                    }
+                    if let Some(c) = m.0 {
+                        let k = match b.activity {
+                            Activity::Sleeping => 0,
+                            Activity::Sheltering => 1,
+                            Activity::Idle => 2,
+                            Activity::Drinking => 3,
+                            Activity::Eating => 4,
+                            Activity::Walking => 5,
+                            Activity::Hunting => 6,
+                            Activity::Farming => 7,
+                            Activity::Fighting => 8,
+                        };
+                        clan_acts.entry(c.0).or_insert([0; 9])[k] += 1;
                     }
                     if bench_day == 200 && tick % TICKS_PER_DAY == 0 {
                         res200.insert(id.0, phys.reserves_kcal);
@@ -482,21 +498,28 @@ fn main() {
             }
             let stock: f32 = sim.clans.iter().map(|c| c.stock).sum();
             writeln!(food, "{day},{day_kcal:.0},{:.0},{:.3},{stock:.0}", res / n.max(1.0), hun / n.max(1.0)).unwrap();
-            // FHC : par clan, membres, camp, kcal et heures de cueillette et de chasse cumulées, stock.
+            // FHC : par clan et par jour, les gains de cueillette et de chasse (kcal, heures) de ses
+            // membres **du jour**, par différence de chaque agent avec la veille (un membre qui meurt ou
+            // part n'emporte pas son passé) ; et les heures par activité (`acts`, cumulées dans la journée).
             let mut per: BTreeMap<u64, ([f64; 2], [f64; 2])> = BTreeMap::new();
-            for (_, (y, m)) in sim.agents.query::<(&cairn_sim::yields::Yields, &ClanMembership)>().iter() {
+            for (_, (id, y, m)) in sim.agents.query::<(&AgentId, &cairn_sim::yields::Yields, &ClanMembership)>().iter() {
+                let now = (y.kcal, y.hours);
+                let before = clan_last.insert(id.0, now).unwrap_or(now);
                 if let Some(c) = m.0 {
                     let e = per.entry(c.0).or_insert(([0.0; 2], [0.0; 2]));
                     for k in 0..2 {
-                        e.0[k] += y.kcal[k];
-                        e.1[k] += y.hours[k];
+                        e.0[k] += (now.0[k] - before.0[k]).max(0.0);
+                        e.1[k] += (now.1[k] - before.1[k]).max(0.0);
                     }
                 }
             }
             for c in &sim.clans {
                 let (k, h) = per.get(&c.id.0).copied().unwrap_or(([0.0; 2], [0.0; 2]));
-                writeln!(clanf, "{day},{},{},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}", c.id.0, c.members.len(), c.home.0, c.home.1, k[0], k[1], h[0], h[1], c.stock).unwrap();
+                let a = clan_acts.get(&c.id.0).copied().unwrap_or([0; 9]);
+                let acts: Vec<String> = a.iter().map(|n| n.to_string()).collect();
+                writeln!(clanf, "{day},{},{},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{}", c.id.0, c.members.len(), c.home.0, c.home.1, k[0], k[1], h[0], h[1], c.stock, acts.join(",")).unwrap();
             }
+            clan_acts.clear();
             #[cfg(feature = "food-stats")]
             let (fed, ev) = cairn_sim::food_stats::take();
             #[cfg(not(feature = "food-stats"))]
