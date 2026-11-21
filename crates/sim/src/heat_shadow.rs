@@ -582,4 +582,42 @@ mod tests {
         }
         crate::layers::NO_LIMB_WORK_FLOW.with(|f| f.set(false));
     }
+    /// FRD-feu-0 : le bois (kg/h) qui garde un dormeur nu à 36,5 °C de rectale après 10 h,
+    /// selon l'air, la distance, un feu ou deux, aux deux bouts de PCI · χ · part projetée.
+    #[test]
+    #[ignore = "mesure"]
+    fn feu_bois_pour_tenir_la_nuit() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        let night = |air: f64, fire_w_m2: f64| {
+            let lived = adult(air, 0.1);
+            let mut e = exposure(&lived, Activity::Sleeping, false);
+            e.radiant_w_m2 = fire_w_m2;
+            let mut b = Layers::neutral(frame, basal);
+            for _ in 0..10 {
+                b.hour(&e, frame, basal, 1.5);
+            }
+            b.rectal()
+        };
+        for air in [0.0, 5.0] {
+            println!("air {air} · sans feu : rectale {:.2}", night(air, 0.0));
+            for (end, lhv, chi, fp) in [("bas", 13.0, 0.15, 0.2), ("haut", 16.0, 0.41, 0.3)] {
+                for fires in [1.0, 2.0] {
+                    for d in [0.5, 1.0, 1.5] {
+                        let flux = |kg: f64| fires * crate::thermal::campfire_w_m2(kg, lhv, chi, d, fp);
+                        let (mut lo, mut hi) = (0.0, 100.0);
+                        if night(air, flux(hi)) < 36.5 {
+                            println!("  bout {end} · {fires} feu(x) · {d} m : > 100 kg/h");
+                            continue;
+                        }
+                        for _ in 0..30 {
+                            let mid = 0.5 * (lo + hi);
+                            if night(air, flux(mid)) >= 36.5 { hi = mid } else { lo = mid }
+                        }
+                        println!("  bout {end} · {fires} feu(x) · {d} m : {hi:.2} kg/h ({:.1} W/m² absorbés)", flux(hi));
+                    }
+                }
+            }
+        }
+    }
 }

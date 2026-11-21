@@ -512,3 +512,23 @@ couché plusieurs heures dans un air de −5 à +15 °C, puis mis à marcher dan
 - Haskell 1981, Budd & Warhaft 1966 (nus, 10 °C, 2 h ; PMC1395888, texte en images), Keatinge 1961, Rissanen &
   Rintamäki 1998 (habillés), Young / Castellani (DTIC ADP012430, refusé) : rien sur le lever.
 - Pistes restantes : textes complets de Hammel 1959, Scholander 1958, Wyndham 1958 (courbes nocturnes, accès APS).
+
+## Feu de camp : puissance, rayonnement, bois (sourceur et lecture directe, 2026-11-21, pour FRD-feu)
+- **Pouvoir calorifique** du bois : sec 18-20 MJ/kg ; séché à l'air (20 % d'eau) 15,5 brut ; 12-20 % d'eau 13-16 net
+  (FAO, https://www.fao.org/4/T0269e/t0269e0c.htm et https://www.fao.org/4/j4504e/j4504e08.htm ; seconde main).
+- **Part rayonnée** des feux de végétation (laboratoire) : 0,29-0,34, moyenne 0,32 ; sapin de Douglas **0,41 à 7 %
+  d'eau, 0,15 à 85 %** (base sèche) (NIST TN 2314, https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2314.pdf ;
+  seconde main ; pas des feux de camp).
+- **Foyer ouvert, banc BSRIA pour HETAS/DEFRA** (rapport 101501/1, 2020, **lu** :
+  `out/pdf/dl/hetas.pdf`) : charge de **2 kg** brûlée en entier, foyer ouvert de 18 pouces ; bûches de hêtre séchées
+  au four (15,3 % d'eau, 15,0 MJ/kg net) : **2,11-3,70 kW utiles, rendement 20-35 %** ; bûches « saisonnées » 2,02-3,03
+  kW, 24-32 % ; bois à 30 % d'eau : 0,37-0,47 kW, 7 %. (Rendement d'un foyer ouvert ≈ la chaleur qui sort par
+  rayonnement, le reste part par le conduit.)
+- **Flux reçu à 0,5-3 m d'un feu de camp, température cutanée près d'un feu** : non trouvés. Feux de forêt seulement
+  (1-7,8 kW/m² à 5-15 m d'un lit de branches ; seconde main).
+- **Bois par nuit, temps de ramassage** (chasseurs-cueilleurs) : non trouvés ; Kraft et al. 2021 (supplément, lu en
+  partie) n'a qu'une colonne « ramassage inclus » sans chiffre. Annuel déjà connu : 3 500-8 000 MJ/personne/an.
+- **Pitjandjara** (Scholander 1958, résumé) : nus au sol entre leurs feux, air ~0 °C au petit matin ; **par nuit sans
+  vent, les feux suffisent à l'équilibre thermique** ; sans feu, en sac léger : pieds 12-15 °C. Distance et nombre de
+  feux, ravivages : non trouvés.
+- Durée d'une charge sans entretien : non trouvée (foyers expérimentaux d'~1 m entretenus ~2 h, Robledo 2025).

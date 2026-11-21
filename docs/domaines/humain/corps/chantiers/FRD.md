@@ -1485,3 +1485,53 @@ leur effet sur le corps.
   lit pas dans le même monde.* **Retenu.**
 - **Axe : le feu avant B1** (rayonnement dans `exposure`, `radiant_w_m2` à 0 aujourd'hui) : la seule réponse qui pèse sur
   le corps ; c'était déjà le seuil 1 du mode ombre (« FRD-feu avant tout branchement »), gelé. **Question à l'utilisateur.**
+
+## FRD-feu — le feu qui chauffe (décision de l'utilisateur, 2026-11-21 : le feu avant tout branchement)
+**Défaut** (porte B, mécanisme absent) : `fire_mastery` se découvre mais ne chauffe personne (FRD-0, Q3 mesuré) ; le
+terme `radiant_w_m2` du corps à couches vaut toujours 0. Réel sourcé (qualitatif) : les Pitjandjara nus tiennent des
+nuits à ~0 °C, sans vent, **entre leurs feux** (Scholander 1958). Entrées en fourchette (`../SOURCES.md`, « Feu de
+camp ») : pouvoir calorifique 13-16 MJ/kg (bois de feu, net), part rayonnée 0,15-0,41, foyer ouvert 2 kg de bûches →
+2-3,7 kW utiles (BSRIA). Statu quo : 0 W, hors de toute fourchette.
+**Physique** (choix de forme, écrits) : flamme ponctuelle ; puissance rayonnée P = ṁ · PCI · χ ; éclairement à d mètres
+E = P / (4π d²) ; absorbé, moyenné sur la surface du corps, α · f_p · E, avec α = 0,95 (peau, infrarouge) et f_p la part
+projetée du corps vers le feu (**choix non sourcé : 0,2-0,3**). Deux feux (un de chaque côté) : la somme. Le feu ne
+chauffe ni l'air ni le sol (bout prudent). **ṁ, le bois brûlé, n'est pas une constante** : il naîtra du bois ramassé
+(règle 10) ; ici, on le cherche.
+**FRD-feu-0 (fonction pure)** : dormeur nu de 70 kg, couché, ciel nocturne, air calme, 10 h à 0 °C et à +5 °C, plafond
+du frisson 1,5 ; on cherche le bois ṁ (kg/h) qui garde la rectale ≥ 36,5 °C en fin de nuit, à 0,5 / 1 / 1,5 m, un feu ou
+deux, aux deux bouts du produit PCI · χ · f_p (13 · 0,15 · 0,2 et 16 · 0,41 · 0,3).
+**Prédictions** (écrites avant ; calcul à la main : il manque ~100 W à un dormeur nu à 0 °C) :
+- à 1 m, un feu, bout haut : **1,5 à 3 kg/h par dormeur** ; bout bas : 8 à 25 kg/h ; ×4 à 0,5 m (÷4), ×2,25 à 1,5 m ;
+- à +5 °C, environ deux tiers du bois de 0 °C ;
+- **contre l'usage sourcé** (3 500-8 000 MJ/personne/an, soit 0,6-1,5 kg/personne/jour, cuisine comprise) : à 1 m, le
+  bois qu'il faudrait dépasse l'usage d'un facteur 10 à 50 ; seul le bout haut, à 0,5 m et entre deux feux, s'en approche
+  (facteur 1 à 3).
+- **Ce qui réfuterait** : un ṁ du bout haut à 1 m sous 1 kg/h (le feu suffit facilement : l'usage sourcé tient le
+  dormeur) ou un ṁ du bout haut à 0,5 m et deux feux au-dessus de 3 kg/h (aucun feu de camp ne tient un dormeur nu :
+  le corps du modèle perd trop, ou la flamme ponctuelle sous-estime le feu proche).
+- **Seuil de décision** : si le bout haut, à ≤ 1 m, entre deux feux, demande moins de 3 fois l'usage sourcé par nuit
+  d'hiver, le feu est un mécanisme suffisant et l'on passe au feu dans l'ombre (qui dort près d'un feu, qui ramasse le
+  bois) ; sinon, la forme du feu (flamme étendue, sol et air chauffés) est à reprendre avant, sans régler ṁ.
+
+### FRD-feu-0 — mesuré (`heat_shadow::tests::feu_bois_pour_tenir_la_nuit`, 2026-11-21, fonction pure)
+Dormeur nu de 70 kg, couché depuis la neutralité, ciel nocturne, air calme, plafond 1,5, 10 h. Sans feu : rectale en fin
+de nuit **35,14 °C à 0 °C**, **37,14 °C à +5 °C** (aucun feu nécessaire à +5 °C). À 0 °C, il suffit de **19 W/m²
+absorbés** (~35 W pour le corps) pour finir à 36,5 °C. Bois qu'il faut (kg/h, total des feux) :
+
+| à 0 °C | 0,5 m | 1 m | 1,5 m |
+|---|---|---|---|
+| bout bas, un feu · deux feux | 0,58 · 0,29 × 2 | 2,31 · 1,15 × 2 | 5,19 · 2,59 × 2 |
+| bout haut, un feu · deux feux | 0,11 · 0,06 × 2 | 0,46 · 0,23 × 2 | 1,03 · 0,51 × 2 |
+
+- **Prédiction réfutée, dans le sens « le feu suffit facilement »** : à 1 m, bout haut, 0,46 kg/h (prédit 1,5-3 ; seuil de
+  réfutation 1 kg/h) ; bout bas 2,3 (prédit 8-25). Mon calcul à la main supposait ~100 W manquants ; le modèle couché
+  n'en perd que ~35 de trop à 0 °C. Deux feux à 1 m brûlent au total autant qu'un seul : seule la distance compte.
+- **Contre l'usage sourcé** : une nuit de 10 h à 1 m = 4,6 kg (bout haut) à 23 kg (bas) par feu. Autour d'un feu à 1 m
+  tiennent ~3-4 dormeurs couchés le long du cercle (2π m pour 1,7 m de corps ; **géométrie, non sourcée**) : **1,2-1,5 kg
+  par dormeur et par nuit au bout haut** (usage sourcé : 0,6-1,5 kg/personne/jour, cuisine comprise), 6-8 kg au bout bas
+  (×4 à ×13). **Seuil franchi** : au bout haut, à 1 m, le feu tient un dormeur nu à 0 °C avec le bois que brûlent les
+  chasseurs-cueilleurs ; au bout bas, il faut 0,5 m. Le feu est un mécanisme suffisant : on passe au feu dans l'ombre.
+- **Ce que j'ai pu manquer** : le départ neutre (un dormeur qui se couche déjà refroidi demande plus) ; la flamme
+  ponctuelle à 0,5 m (flamme de taille comparable : hors domaine) ; le feu qui ne chauffe ni l'air ni le sol (bout
+  prudent) ; le dormeur ne tourne pas le dos au feu (la part projetée change toute la nuit) ; les passages sous 32 °C des
+  ombres se font à la marche de l'aube (FRD-t) : le feu agit en amont, sur la coque refroidie de la nuit.

@@ -182,6 +182,20 @@ pub fn clear_sky_solar_w_m2(elevation_deg: f64, absorptivity: f64, ground_albedo
     e * absorptivity / 0.95
 }
 
+/// Chaleur d'un feu de camp absorbée par la peau, moyennée sur toute la surface
+/// du corps (W/m², le terme `Exposure::radiant_w_m2`) (FRD-feu) : flamme
+/// ponctuelle de puissance rayonnée ṁ·PCI·χ, éclairement P/(4π d²) à
+/// `distance_m`, absorbé sur la part projetée du corps vers le feu
+/// (`projected`, 0,2-0,3 : SolarCal donne 0,725 × 0,35 ≈ 0,25 debout face à une
+/// source à l'horizon), absorptivité de la peau à l'infrarouge 0,95.
+/// `burn_kg_h` : bois brûlé ; `lhv_mj_kg` : pouvoir calorifique net (13-16) ;
+/// `radiant_fraction` : part rayonnée (0,15-0,41).
+pub fn campfire_w_m2(burn_kg_h: f64, lhv_mj_kg: f64, radiant_fraction: f64, distance_m: f64, projected: f64) -> f64 {
+    let power_w = burn_kg_h * lhv_mj_kg * 1.0e6 / 3600.0 * radiant_fraction;
+    let irradiance = power_w / (4.0 * std::f64::consts::PI * distance_m * distance_m);
+    0.95 * projected * irradiance
+}
+
 /// Surface corporelle (m²) selon la seule masse : Costeff (1966),
 /// (4·m + 7)/(90 + m), valable de 1,5 à 100 kg.
 pub fn body_area_m2(mass_kg: f64) -> f64 {
