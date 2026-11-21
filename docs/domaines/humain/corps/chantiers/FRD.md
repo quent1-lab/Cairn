@@ -1698,3 +1698,20 @@ chauffe aussi qui est éveillé à portée la nuit.
   15 fois le bois sourcé : sans vêtement, le feu seul n'y suffit pas.
 - **Ce que j'ai pu manquer** : la peau au réveil « au feu » mêle des dormeurs arrivés au feu tard ; le flux est le même
   pour 10-13 chauffés par foyer (plafond) ; le corps des enfants n'est pas lu ; une seule année, départ j135.
+
+## Décision de l'utilisateur (2026-11-21, nuit)
+1. **La marche d'abord** : corriger le corps à couches à l'effort dans l'air froid avant de brancher le feu.
+2. **Scène froide** : le vêtement (FRD-b, isolation sourcée, découvert sous la pression du froid) viendra avec le feu,
+   après la marche.
+
+## FRD-w — la marche dans l'air froid : porte et plan (2026-11-21, nuit)
+**Porte B** : (1) phénomène réel et sourcé : à l'effort, la rectale à 60 min ne dépend pas de l'air de 5 à 36 °C
+(Nielsen 1938) ; dans le modèle, la marche nue dans l'air froid refroidit le noyau sans arrêt (FRD-v : −0,6 °C à 5 °C
+contre 23 °C ; SOM-1 : 8 h de marche à +5 °C → 32,6 °C) ; (2) mécanisme absent, lu dans le code : les membres n'ont ni
+muscle ni graisse (noyau et peau seulement, comme JOS-3) ; le travail chauffe tout le noyau du membre et le sang l'emporte
+(`bf_core += extra / 1,163`) ; retiré, ce terme fait disparaître le transitoire mais casse Giesbrecht (FRD-t) ; (3) statu
+quo : hors de Nielsen de 0,6 °C/h au moins. **Correction proposée** : des membres à quatre couches (os, muscle, graisse,
+peau), constantes du modèle à 25 nœuds de Stolwijk (1971, NASA CR-1855), dont JOS-3 dérive ; le travail et le frisson
+déposés dans le muscle ; aucune constante réglée. **Validation aux deux bouts** : Nielsen (5, 7, 23 °C, écart à 60 min
+< 0,3 °C), Giesbrecht rejoué (chute 0,65-1,1 °C à l'exercice, plus qu'au frisson), Oksa (assis 1 h à 10 °C : rectale
+inchangée ; muscle du mollet à 3 cm 29,5 °C), Horvath 1946-1947 (habillés) qui tient déjà. Sources : au sourceur.
