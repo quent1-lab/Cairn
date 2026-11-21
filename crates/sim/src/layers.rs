@@ -233,7 +233,7 @@ fn capacities(body: Frame) -> [f64; NODES] {
 thread_local! {
     /// Diagnostic (tests seulement) : le travail et le frisson des membres ne
     /// font plus monter leur débit de sang (la chaleur reste déposée au noyau du membre).
-    static NO_LIMB_WORK_FLOW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static NO_LIMB_WORK_FLOW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// L'état thermique d'un corps à couches : températures des nœuds et consignes.
@@ -794,6 +794,20 @@ mod tests {
     #[test]
     #[ignore]
     fn afterdrop() {
+        afterdrop_with(false);
+    }
+
+    /// FRD-t : Giesbrecht rejoué sans le débit du travail et du frisson aux membres.
+    #[test]
+    #[ignore = "diagnostic"]
+    fn afterdrop_sans_debit_des_membres() {
+        NO_LIMB_WORK_FLOW.with(|f| f.set(true));
+        afterdrop_with(true);
+        NO_LIMB_WORK_FLOW.with(|f| f.set(false));
+    }
+
+    fn afterdrop_with(off: bool) {
+        println!("débit des membres retiré : {off}");
         for cap in ENDS {
             let mut cold = Layers::neutral(BODY, BASAL_W);
             let mut cooling = 0;

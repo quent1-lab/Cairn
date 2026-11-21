@@ -448,7 +448,7 @@ de seconde main (articles bloqués) :
   −0,5 °C aux 3e-4e heures. Extrait non identifié : variations rectales « négligeables » les 5 premières minutes d'exercice
   au froid.
 - Castellani 1999 (J Appl Physiol 87:247), Rissanen & Rintamäki 1998 (Eur J Appl Physiol 78:560, 8 h à −10 °C, marche),
-  Oksa et al. 1997 (Eur J Appl Physiol 75:484, 60 min assis à 10 °C en short puis marche) : valeurs non extraites, à ouvrir.
+  Oksa et al. 1997 (Eur J Appl Physiol 75:484, 60 min assis à 10 °C en short) : lu en entier depuis (section « Repos assis en short au frais ») ; **pas de marche**, des sauts seulement.
 - Nielsen 1938 : élévation centrale à l'exercice indépendante de l'air, proportionnelle au métabolisme (3 sujets).
 
 ## Test au froid nu et exercice nu dans l'air froid (sourceur, 2026-11-19, pour la validation FRD-v ; tout bloqué ou de seconde main)
@@ -500,3 +500,15 @@ ventilateur « fort » (25 m³/min à 2,5 m). Rectale à 20-25 cm.
   (laboratoire) ; χ = 45 h pris des modèles neuronaux ; Δ et H₀ tirés d'une réduction du modèle neuronal (non ajustés) ;
   **μ et c_A choisis pour placer le milieu du sommeil à 3 h 16, comme chez des sujets d'environ 65 ans dans la vie
   courante** ; τ_c ajusté par participant sur le milieu de sommeil de leur journal (34 sujets de 65-83 ans).
+
+## Chute centrale au lever après des heures couché au frais (sourceur, 2026-11-21, pour FRD-t ; tout de seconde main)
+**Non trouvé** : aucune rectale ni œsophagienne relevée dans l'heure qui suit le lever d'un humain nu ou peu vêtu resté
+couché plusieurs heures dans un air de −5 à +15 °C, puis mis à marcher dans ce même air.
+- Scholander et al. 1958 (J Appl Physiol 13:211), Pitjandjara nus ou en sac léger, nuit sans feu : pied 12-15 °C ;
+  rectale relevée toutes les 30 min, valeurs non obtenues ; pas de lever.
+- Hammel et al. 1959 (J Appl Physiol 14:605) et 1960 (Alacaluf) : « rectale inchangée pendant la nuit » (revue) ; pas de
+  chiffre ; texte non retrouvé.
+- Wyndham & Morrison 1958 (Kalahari, 10-12 °C) : centrale « plus basse que chez les Européens », non chiffrée.
+- Haskell 1981, Budd & Warhaft 1966 (nus, 10 °C, 2 h ; PMC1395888, texte en images), Keatinge 1961, Rissanen &
+  Rintamäki 1998 (habillés), Young / Castellani (DTIC ADP012430, refusé) : rien sur le lever.
+- Pistes restantes : textes complets de Hammel 1959, Scholander 1958, Wyndham 1958 (courbes nocturnes, accès APS).

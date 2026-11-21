@@ -1373,3 +1373,115 @@ Sources lues en entier (`../SOURCES.md`). Protocoles rejoués en fonction pure (
   (~2,4 met ; Nielsen : plus l'effort est faible, plus la limite basse d'air est haute) et une coque déjà refroidie. Le
   biais mesuré (≤ 0,6 °C/h à l'effort au froid) pousse dans le sens « se lever coûte » : toute conclusion de SOM-1 devra
   tenir avec cette marge.
+
+## FRD-t — le transitoire du lever : validation (2026-11-21)
+Né de SOM-1 (`SOM.md`, point 1 mesuré) : se lever et marcher après 3 h couché nu sous le ciel fait tomber la rectale à
+34,35 / 35,21 / 36,09 °C en une heure à 6 / 10 / 14 °C d'air ; c'est ce transitoire qui domine le coût de se lever.
+**Source directe : introuvable** (`../SOURCES.md`, « Chute centrale au lever » : ni Oksa 1997, sans marche, ni Nielsen
+1938, dormeurs habillés dans la salle, ni les études de dormeurs nus d'Australie et du Kalahari, non chiffrées).
+**Décomposition** (au lieu d'une source unique) : la chute se sépare en deux parts, chacune comparée à ce qui est validé.
+- **Part « afterdrop »** : même départ (couché 3 h à l'air de l'essai), marche 1 h à **22 °C** : chute jusqu'au minimum.
+  Validée en ampleur par Giesbrecht rejoué (`layers::tests::afterdrop`, 0,97-1,04 °C contre 0,65-1,1 mesurés) depuis
+  une coque bien plus froide (35,3 °C rectaux après refroidissement rapide).
+- **Part « air froid »** : rectale en fin d'heure de marche à 22 °C − la même à l'air de l'essai. Ce qui la borne : le
+  biais mesuré de Nielsen (le modèle trop froid d'au plus 0,6 °C à l'effort dans l'air froid, depuis la neutralité).
+**Prédictions** (test `heat_shadow::tests::transitoire_decompose`, 70 kg, ciel nocturne, plafond 1,5 ; écrites avant) :
+- afterdrop de **0,3 à 1,0 °C** à 6, 10 et 14 °C (coque moins froide que chez Giesbrecht : au plus sa chute) ;
+- part « air froid » de **1,0 à 2,0 °C** à 6 °C et de 0,5 à 1,5 à 10 °C : au-dessus du biais de Nielsen depuis la
+  neutralité (`marcher_nu_depuis_la_neutralite` : −0,1 à 15 °C, −0,6 à 5 °C), parce que la coque refroidie ne se
+  réchauffe pas en marchant dans l'air froid.
+- **Seuil** (écrit avant) : si l'afterdrop reste sous 1,1 °C **et** la part « air froid » sous 0,6 °C à 10 °C, le
+  transitoire est fait de pièces validées ou dans le biais connu : le coût de se lever est lisible, avec une marge de
+  0,6 °C. Si la part « air froid » dépasse 0,6 °C, c'est **la marche nue dans l'air froid d'une coque refroidie** qui
+  n'est pas validée : le cerveau ne doit pas lire la rectale projetée de la marche ; il lira le bilan de l'heure
+  (couché), moins exposé au défaut (pré-mortem, point 4 : non validé non plus).
+
+### FRD-t — mesuré (`heat_shadow::tests::transitoire_decompose`, 2026-11-21, fonction pure)
+70 kg, nu, couché 3 h sous le ciel nocturne, plafond 1,5, puis une heure :
+
+| air | rectale au lever | peau moyenne | marche à 22 °C : min (afterdrop) · fin | marche à l'air : fin (part « air froid ») | couché : fin |
+|---|---|---|---|---|---|
+| 6 °C | 37,18 | 22,7 | 35,61 (**1,57**) · 36,53 | 34,35 (**2,19**) | 37,17 |
+| 10 °C | 37,22 | 24,3 | 35,92 (**1,30**) · 36,80 | 35,21 (**1,59**) | 37,21 |
+| 14 °C | 37,26 | 26,0 | 36,19 (**1,07**) · 37,02 | 36,09 (**0,93**) | 37,25 |
+
+- **Afterdrop : prédiction réfutée** (prédit 0,3-1,0) : 1,07-1,57 °C, **plus que Giesbrecht** (0,65-1,1) et plus que le
+  modèle rejouant Giesbrecht (0,97-1,04), depuis une rectale de 37,2 °C et non 35,3. Lecture : couché 3 h, le noyau du
+  tronc reste chaud (vasoconstriction) pendant que les membres refroidissent lentement ; l'écart tronc-membres au lever
+  est plus grand qu'après le refroidissement rapide de Giesbrecht. Mécanisme plausible, ampleur hors de la validation
+  (départ chaud, refroidissement lent : non couvert).
+- **Part « air froid » : prédiction tenue** (1,59 à 10 °C, prédit 0,5-1,5 : un peu au-dessus ; 2,19 à 6 °C dans 1-2),
+  et **au-dessus du seuil de 0,6 °C** : la marche nue dans l'air froid d'une coque refroidie n'est pas validée.
+- **Seuil franchi, branche écrite avant** : le cerveau **ne lit pas la rectale projetée de la marche**. Couché, la
+  rectale ne bouge pas (37,17-37,25 en fin d'heure), comme Oksa assis 1 h ; la nuit nue couchée n'est pas validée.
+- **Conséquence pour les passages sous 32 °C** des ombres (`out/frdl/`, presque tous à la marche de l'aube) : ils
+  reposent sur ces deux parts non validées ; un humain nu n'y meurt peut-être pas aussi vite. Le branchement de la
+  santé par le noyau ne peut pas se faire sur la marche du modèle telle qu'elle est.
+- **Ce que j'ai pu manquer** : la jambe n'a pas de nœud de muscle (JOS-3 : noyau et peau seulement aux membres) ; le
+  muscle qui travaille se chauffe lui-même en minutes, ce que le modèle répartit dans tout le noyau de la jambe et
+  emporte par le sang. Autre explication de la part « air froid » : la consigne de repos de JOS-3 (Nielsen : à l'effort,
+  le noyau se régule à un niveau fixé par l'intensité), déjà relevée par FRD-v et non tranchée.
+
+## FRD-B — brancher le corps à couches à la place de `cold` : conception (2026-11-21, avant pré-mortem)
+**Ce que lit l'ancienne jauge** (`agent::drift`, ressenti = air + forêt 4 + abri 8 + hutte ; s'accumule sous 0 °C de
+ressenti, sature en 12 h à −20) et **qui la lit** : santé (dommage d'hypothermie à 1, soin bloqué au-dessus de 0,8) ;
+cerveau (s'abriter = 1,2 × `cold`, confort, exploration) ; `sim` (détresse d'expédition > 0,5, réveil > 0,95, fin de
+l'abri ≤ 0,05) ; maladie (poumons, défenses) ; pression de clan → idée (feu, vêtement) ; porte de l'idée ; huttes ;
+`energy::cold_factor` (kcal). **FHC** : l'hiver froid, l'abri prend 7-10 h par jour parce que le ressenti abrité
+(air + 12) reste sous 0 °C : la jauge ne redescend jamais, l'abri ne finit pas.
+**Contraintes établies** : (1) un humain nu passe sous 32 °C dans toutes les ombres, presque toujours à la marche de
+l'aube, sur deux parts non validées (FRD-t) : **la santé par le noyau ne peut pas se brancher en premier** ; (2) le
+cerveau ne peut pas lire la rectale projetée de la marche (FRD-t) ; (3) physiquement, l'abri d'une forêt ou d'un
+`Shelter` ne vaut que 0,4-0,8 °C d'air (conduites en ombre, `out/frdn/`), contre +8 à +12 °C dans l'ancienne jauge.
+**Étape B1 proposée — le cerveau lit le corps, la santé reste l'ancienne** (un changement, une chose) :
+- chaque humain porte son corps à couches (l'ombre devient l'état ; sans les projections de nuit) ;
+- une **sensation** sourcée, TSENS de Gagge (`../SOURCES.md`, « Sensation »), calculée sur la peau moyenne et la
+  rectale du corps à couches ; `chill = clamp(−TSENS / 4, 0, 1)` (**choix** : −4 « très froid » → 1) ;
+- `chill` remplace `cold` pour les seuls lecteurs du cerveau et de `sim` (abri, confort, exploration, expédition,
+  réveil, fin de l'abri) ; santé, maladie, pression, idée, huttes, kcal gardent l'ancienne jauge.
+**Prédictions B1** (régime : `main` + B1 contre `main`, ANO × 0, j135, 1 an, 4 seeds × 2 scènes, Pi, plafond 1,5) :
+- **Q1** heures d'abri par adulte et par jour, hiver froid : de 7-10 h à **plus encore** (10-14 h) : la sensation est
+  froide presque toute la nuit d'hiver (59-89 % des heures de sommeil sous TSENS −2, ombres complètes) et l'abri n'y
+  change presque rien, donc l'abri ne finit pas ; en tempéré, de ~0 à 3-8 h.
+- **Q2** famines d'hiver (FHC) : pas moins fréquentes ; morts de froid de l'ancienne jauge : moins (on ne lit plus
+  l'ancienne jauge pour fuir, mais l'abri de l'ancienne jauge vaut toujours +8).
+- **Q3** coût du pas : +20 à +60 % (60 pas de corps par humain et par heure ; P9, cible 50 ms).
+- **Réfutation** : si Q1 tombe (moins d'abri), la sensation finit l'abri par le jour (soleil, marche) et B1 améliore
+  FHC par un mécanisme ; si Q1 tient, **B1 seul aggrave FHC** : brancher la sensation sur une réponse (`Shelter`) dont
+  l'effet physique est presque nul revient à un script, et la réponse au froid doit d'abord valoir ce qu'elle épargne
+  (SOM-3, options chiffrées), ce qui demande un corps à la marche validé (FRD-t).
+**Question ouverte** (vision, à poser après le pré-mortem) : brancher la sensation sur les réponses existantes (B1), ou
+d'abord valider la marche (muscle aux membres ou régulation à l'effort, porte B) pour que les options se valent par
+leur effet sur le corps.
+
+## Débat (2026-11-21, pré-mortem de FRD-t et FRD-B) — réponses
+1. *B1 fait lire au cerveau la marche non validée par un autre chemin : l'état du corps passe sous 32 puis 24 °C
+   pendant que la santé (ancienne jauge) dit « sain » ; `chill` reste à 1.* **Retenu** : B1 ne peut pas se brancher sur
+   un corps qui meurt sans mourir ; à décider avant tout banc (voir la question à l'utilisateur).
+2. *La décomposition ne s'additionne pas (1,30 + 1,59 ≠ 2,01) : minimum contre fin d'heure.* **Retenu, refait au même
+   instant** (`transitoire_meme_instant_et_debit_des_membres`) : marche 1 h à l'air, depuis la neutralité −0,55 / −0,28 /
+   −0,15 °C, depuis « couché 3 h » −2,84 / −2,01 / −1,17 (6 / 10 / 14 °C) : **l'écart dû au départ couché est 2,29 /
+   1,73 / 1,02 °C**, au-dessus du biais de Nielsen (0,6) à 6 et 10 °C. La conclusion de FRD-t tient sous cette forme.
+3. *L'afterdrop n'est pas une pièce validée, c'est le défaut ; tester l'interrupteur du débit des membres depuis une
+   coque refroidie.* **Retenu, fait** : sans le débit que le travail et le frisson ajoutent au noyau des membres
+   (`bf_core += extra / 1,163`), le transitoire **disparaît entièrement** (afterdrop 0,00 ; écart dû au départ −0,02 à
+   −0,11 °C). **Mais Giesbrecht rejoué le réfute** (`layers::tests::afterdrop_sans_debit_des_membres`) : la chute en
+   exercice tombe à 0,07-0,22 °C (mesuré 0,65-1,1) et devient plus faible qu'au repos (0,13-0,38), à l'inverse du réel.
+   **Lecture** : tout le transitoire tient à **un seul terme**, nécessaire pour Giesbrecht (refroidissement rapide, 71-157
+   min) ; depuis un refroidissement lent (tronc chaud, membres froids), il donne 1,1-2,8 °C, sans aucune mesure pour
+   juger. Le défaut probable est la forme de ce terme aux membres (pas de nœud de muscle : la chaleur du travail chauffe
+   tout le membre froid et part dans le sang), pas sa présence. Non validable avec les sources disponibles.
+4. *« Couché est validé » va trop loin (Oksa : 1 h assis ; Horvath : habillés) ; peau du modèle trop chaude de 1,3-2,8 °C.*
+   **Retenu** : la phrase devient « couché, le modèle ne fait pas bouger la rectale, comme Oksa assis 1 h » ; la nuit nue
+   couchée n'est pas validée (dormeurs, bloqué). La sensation de B1 tournerait aussi avec la peau corrigée du biais d'Oksa.
+5. *TSENS transplanté sur JOS-3, dont la neutralité dépend de la masse (36,56 à 50 kg, 37,80 à 85) : petits corps froids.*
+   **Retenu** : TSENS à la neutralité de 5 à 85 kg avant B1 (doit rester près de 0).
+6. *Prédiction manquante : le sommeil (réveil à TSENS ≤ −3,8 ; risque de défaire SOM-2).* **Retenu** : prédiction et
+   emploi du temps (`out/frdh/`) dans la même run.
+7. *B1 change six lecteurs d'un coup, d'une jauge à mémoire à une sensation instantanée.* **Retenu** : le seul couple
+   « s'abriter / fin de l'abri » d'abord.
+8. *Q3 déduit.* **Retenu** : chronométrer l'ombre sans projections sur 30 jours.
+- **Script ?** *La gêne est réelle ; la réponse (`Shelter`, +8 °C sur l'ancienne jauge, 0,4-0,8 °C pour le corps) ne se
+  lit pas dans le même monde.* **Retenu.**
+- **Axe : le feu avant B1** (rayonnement dans `exposure`, `radiant_w_m2` à 0 aujourd'hui) : la seule réponse qui pèse sur
+  le corps ; c'était déjà le seuil 1 du mode ombre (« FRD-feu avant tout branchement »), gelé. **Question à l'utilisateur.**

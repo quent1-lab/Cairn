@@ -521,5 +521,65 @@ mod tests {
             }
         }
     }
-}
 
+    /// FRD-t : le transitoire du lever séparé en deux parts. Même départ (couché 3 h nu sous
+    /// le ciel à l'air de l'essai), puis une heure de marche soit à 22 °C (part « afterdrop »,
+    /// comparable à Giesbrecht), soit dans l'air de l'essai (le reste : part « air froid »).
+    #[test]
+    fn transitoire_decompose() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        for air in [6.0, 10.0, 14.0] {
+            let lived = adult(air, 0.1);
+            let mut lain = Layers::neutral(frame, basal);
+            for _ in 0..3 {
+                lain.hour(&exposure(&lived, Activity::Sleeping, false), frame, basal, 1.5);
+            }
+            let r0 = lain.rectal();
+            let warm = project(&lain, &lived, Activity::Walking, false, &[(22.0, -30.0)], 1.5);
+            let cold = project(&lain, &lived, Activity::Walking, false, &[(air, -30.0)], 1.5);
+            let lie = project(&lain, &lived, Activity::Sleeping, false, &[(air, -30.0)], 1.5);
+            println!(
+                "air {air} · rectale au lever {r0:.2} · peau moyenne {:.1} · marche 22 °C : min {:.2} (afterdrop {:.2}), fin {:.2} · marche {air} °C : fin {:.2} (part air froid {:.2}) · couché : fin {:.2}",
+                lain.mean_skin(),
+                warm.rectal_min,
+                r0 - warm.rectal_min,
+                warm.rectal_end,
+                cold.rectal_end,
+                warm.rectal_end - cold.rectal_end,
+                lie.rectal_end
+            );
+        }
+    }
+    /// FRD-t, pré-mortem points 2 et 3 : les mêmes courbes comparées au même instant
+    /// (départ neutre contre départ couché 3 h, marche dans l'air de l'essai), avec et sans
+    /// le débit de sang que le travail et le frisson ajoutent au noyau des membres.
+    #[test]
+    fn transitoire_meme_instant_et_debit_des_membres() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        for off in [false, true] {
+            crate::layers::NO_LIMB_WORK_FLOW.with(|f| f.set(off));
+            for air in [6.0, 10.0, 14.0] {
+                let lived = adult(air, 0.1);
+                let neutral = Layers::neutral(frame, basal);
+                let mut lain = neutral.clone();
+                for _ in 0..3 {
+                    lain.hour(&exposure(&lived, Activity::Sleeping, false), frame, basal, 1.5);
+                }
+                let here = [(air, -30.0)];
+                let from_n = project(&neutral, &lived, Activity::Walking, false, &here, 1.5);
+                let from_l = project(&lain, &lived, Activity::Walking, false, &here, 1.5);
+                let warm = project(&lain, &lived, Activity::Walking, false, &[(22.0, -30.0)], 1.5);
+                println!(
+                    "débit retiré {off} · air {air} · neutre {:.2} → fin {:.2} (Δ {:+.2}) · couché 3 h {:.2} → min {:.2}, fin {:.2} (Δ {:+.2}) · écart de départ à 1 h {:.2} · à 22 °C : min {:.2} (afterdrop {:.2}), fin {:.2}",
+                    neutral.rectal(), from_n.rectal_end, from_n.rectal_end - neutral.rectal(),
+                    lain.rectal(), from_l.rectal_min, from_l.rectal_end, from_l.rectal_end - lain.rectal(),
+                    (from_n.rectal_end - neutral.rectal()) - (from_l.rectal_end - lain.rectal()),
+                    warm.rectal_min, lain.rectal() - warm.rectal_min, warm.rectal_end
+                );
+            }
+        }
+        crate::layers::NO_LIMB_WORK_FLOW.with(|f| f.set(false));
+    }
+}
