@@ -1659,3 +1659,42 @@ feu et loin du feu, réveils des nuits qui passent contre celles qui ne passent 
 8-22 % pour 26 au seul sommeil) ; les nuits qui passent ont une rectale au réveil **plus basse d'au moins 0,5 °C** que
 celles qui ne passent pas ; réveils au feu : peau **+2 à +4 °C** sur le témoin. En froid, le bras 90 éveillé ramène les
 nuits sous 32 °C **sous 50 %** ; le bras 26 éveillé reste au-dessus de 90 %.
+
+### FRD-feu-1, série refaite — mesuré (`6dd4cd7`, Pi, 2026-11-21, 20 h 00-23 h 10, heure de Paris ; `out/feu2/`)
+Même régime ; hiver, adultes ; nuit = de crépuscule à crépuscule ; réveils des vivants (≥ 30 °C) ; « e » : le feu
+chauffe aussi qui est éveillé à portée la nuit.
+
+| tempéré 42 / 7 / 1337 / 2024 | témoin | 26:250 | 26:250e | 90:250e |
+|---|---|---|---|---|
+| nuits menant sous 32 °C (%) | 13,9 / 72,3 / 17,0 / 76,1 | 11,2 / 64,9 / 12,5 / 68,4 | 8,0 / 60,5 / 6,4 / 61,2 | 6,8 / 34,3 / 3,6 / 30,8 |
+| nuits où l'ombre meurt (< 24 °C) | 24 / 2 564 / 7 / 2 822 | 19 / 1 875 / 4 / 2 070 | 13 / 1 473 / 0 / 1 632 | 9 / 727 / 0 / 763 |
+| rectale au réveil au feu (T0) | (loin : 36,93 / 35,43 / 36,82 / 35,43) | 37,27 / 36,35 / 36,74 / 36,03 | 37,27 / 36,36 / 36,88 / 36,07 | 37,36 / 37,20 / 37,32 / 36,42 |
+| peau au réveil au feu (T0) | (loin : 23,2 / 20,0 / 22,7 / 20,4) | 25,0 / 22,3 / 24,0 / 22,4 | 25,0 / 22,4 / 24,1 / 22,4 | 28,7 / 26,1 / 27,8 / 26,1 |
+
+| froid 42 / 7 / 1337 / 2024 | témoin | 26:250e | 90:250e |
+|---|---|---|---|
+| nuits menant sous 32 °C (%) | 99,9 / 99,8 / 99,8 / 100 | 99,4 / 98,1 / 98,0 / 99,6 | 83,2 / 83,6 / 89,8 / 87,2 |
+| nuits où l'ombre meurt (% des nuits) | 93 / 88 / 93 / 95 | 88 / 83 / 89 / 90 | 64 / 62 / 77 / 69 |
+| rectale au réveil au feu (T0) | (loin : 32,9 / 33,5 / 33,7 / 33,1) | 34,1 / 34,2 / 34,6 / 34,1 | 36,4 / 36,3 / 36,0 / 35,9 |
+
+- **Le passage a lieu ~13 h après le crépuscule en tempéré** (à l'aube et après : marche, boire, manger) et **3-5 h après
+  en froid** (la soirée, avant ou au début du sommeil).
+- **Rectale au réveil, nuits qui passent contre nuits qui ne passent pas** : tempéré 35,9 contre 37,2 °C (42, 1337), 34,2-
+  34,7 contre 36,7-36,9 (7, 2024) : **prédiction tenue** (écart ≥ 0,5 °C ; mesuré 1,3-2,5). Le point 3 de la contre-lecture
+  se confirme : la nuit refroidit le corps, et c'est le réveil refroidi qui passe ensuite en marchant.
+- **Bras 26 éveillé, tempéré** : −42 % (42) et −62 % (1337) des nuits sous 32 °C, prédit 30-60 % : **tenue** ; −16 % (7)
+  et −20 % (2024) : **réfutée**, aux deux seeds à hiver froid (air minimal médian −1,8 et 0 °C).
+- **Peau au réveil au feu** (bras 26) : +1,3 à +2,4 °C sur le réveil loin du feu du témoin (prédit +2 à +4) : bas de la
+  fourchette ; bras 90 : +5 à +6.
+- **Froid : bras 90 éveillé** (le flux qui tient un dormeur à −10 °C en fonction pure) : 83-90 % des nuits passent encore
+  (prédit < 50 % : **réfutée**) ; bras 26 éveillé > 90 % (prédit : **tenue**). Le sommeil au feu n'est que de 59-80 % ; le
+  passage vient dans la soirée, éveillé ; l'ombre meurt encore 62-77 % des nuits.
+- **Lecture** : là où il brûle, le feu tient le corps qui dort (rectale au réveil au feu 36-37,4 °C en tempéré, 36 °C en
+  froid au bras 90). Ce qui fait passer sous 32 °C et mourir l'ombre, ce sont **les heures éveillées dans l'air froid**,
+  nu : marcher, boire, manger, à l'aube en tempéré, le soir en froid. C'est la partie du modèle qui n'est pas validée et
+  qui va contre Nielsen (FRD-v : à l'effort, le modèle est trop froid ; FRD-t : un seul terme, le débit du travail aux
+  membres). Et un tiers du sommeil se fait à plus de 500 m du foyer. **Le seuil écrit avant (G3 sous 30 % alors que G2
+  tient) mène à « la marche d'abord ».** En scène froide, un humain nu demande en plus ~90 W/m² de feu en continu, 6 à
+  15 fois le bois sourcé : sans vêtement, le feu seul n'y suffit pas.
+- **Ce que j'ai pu manquer** : la peau au réveil « au feu » mêle des dormeurs arrivés au feu tard ; le flux est le même
+  pour 10-13 chauffés par foyer (plafond) ; le corps des enfants n'est pas lu ; une seule année, départ j135.
