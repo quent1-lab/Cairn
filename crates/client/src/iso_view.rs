@@ -521,11 +521,6 @@ impl IsoView {
         let (gx, gy) = iso.project(cx, cy, zc);
         let to_screen = |x: f64, y: f64| ((x - gx) * k + w / 2.0, (y - gy) * k + h / 2.0);
 
-        let t_ground = now_ms();
-        ctx.set_image_smoothing_enabled(false);
-        ctx.set_fill_style_str("#12151c");
-        ctx.fill_rect(0.0, 0.0, w, h);
-
         // Blocs visibles : on inverse la projection aux coins de l'écran.
         let n = iso.block_tiles();
         let (hw, hh) = (iso.hw(), iso.hh());
@@ -605,6 +600,13 @@ impl IsoView {
             }
         }
         self.last_ts = Some(t0);
+
+        // On dessine : le fond d'abord (jamais avant la décision, une image
+        // sautée doit rester celle affichée).
+        let t_ground = now_ms();
+        ctx.set_image_smoothing_enabled(false);
+        ctx.set_fill_style_str("#12151c");
+        ctx.fill_rect(0.0, 0.0, w, h);
 
         // Dessin des blocs cuits ; les autres vont à la file. Les blocs sont
         // posés à leur origine entière dans le canevas d'assemblage (palier

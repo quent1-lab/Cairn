@@ -92,3 +92,9 @@ A/B alterné dans le même run (`affichage_economie`, fenêtres de 5 à 10 s) :
 - **Défaut de l'instrument** : « blocs manquants » compte aussi les blocs de la marge
   hors écran (la liste des clés déborde d'un bloc) ; il surestime les trous visibles.
   À corriger avant AFF-2.
+- **Défaut d'AFF-1 trouvé en relisant** (corrigé, commit suivant) : le fond était peint
+  avant la décision de sauter l'image ; une image sautée laissait l'écran vide. Vu au
+  navigateur (`vide.cjs`, centre de l'écran, ralenti immobile) : avant, une seule couleur
+  (le fond, luminance 22) ; après, 1 006 couleurs (luminance 86), images bien sautées.
+  Les mesures d'AFF-1 restent justes (le coût d'une image sautée), le rendu ne l'était pas.
+  Leçon : une économie d'affichage se vérifie sur l'image, pas seulement sur le compteur.
