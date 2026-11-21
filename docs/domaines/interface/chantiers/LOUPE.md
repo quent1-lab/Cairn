@@ -110,3 +110,14 @@ fiche suit l'heure regardée, pas le direct.
   glisse, et revient entier au double-clic ; un glissé ne choisit pas de technique.
   Vérifié en émulation Pixel 7 (pincement : viewBox 1485 → 297 de large ; mini-carte
   cachée sous la Chronique). Non vérifié en capture : le voile des autres humains.
+
+## LOUPE-3 — la marche de l'heure écoulée (P10, 2026-11-21)
+Branche `web` rebasée sur `p10` (sim : `Sim::last_walks`, protocole 5). Chaque tick du
+fil porte la marche faite **pendant l'heure qui y mène** (cible effective, la bête du
+moment pour une poursuite ; étapes A* suivies), relevée par `Hub::record` dans
+`last_walks` ; le client la rejoue depuis la position du tick d'avant. Une heure sans
+marche et sans déplacement est exacte (immobile) ; déplacé sans marche relevée : dessin.
+Tests rouges d'abord (deux du client, celui du hub), verts ensuite ; le test du hub
+exige désormais que **toutes** les marches des 8 humains suivis retombent au bit près.
+Navigateur (seed 42 tempéré, 1 tick/s, Gava, 195 s) : **202 heures rejouées, 0 dessinée,
+0 écart** (avant : 38 rejouées pour 85 dessinées ; après SOM-2 sans P10 : 0 marche).

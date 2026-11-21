@@ -7,9 +7,10 @@
 //! extrait l'instantané de chaque fenêtre et le dépose dans la boîte de
 //! l'abonné.
 //!
-//! LOUPE (P1) : un observateur peut aussi **suivre** un humain. Après chaque
-//! pas, le fil de simulation note où il en est (position, tâche, cible, étapes
-//! de l'heure) dans un anneau propre à l'observateur ; chaque publication lui
+//! LOUPE (P1, P10) : un observateur peut aussi **suivre** un humain. Après
+//! chaque pas, le fil de simulation note où il en est et la marche qu'il vient
+//! de faire (`Sim::last_walks` : cible effective, étapes) dans un anneau propre
+//! à l'observateur ; chaque publication lui
 //! envoie l'anneau entier (`ServerMsg::Trail`), le client fusionne par tick.
 //!
 //! La boîte ne garde que le **dernier** instantané (`watch`) : un client lent
@@ -19,7 +20,6 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use cairn_protocol::snapshot::hour_steps;
 use cairn_protocol::{Region, ServerMsg, TrailTick, WorldSnapshot};
 use cairn_sim::{AgentId, Behavior, Position};
 use cairn_sim::Sim;
@@ -103,22 +103,22 @@ impl Hub {
             return;
         }
         let tick = sim.time.tick;
+        // P10 : la marche de l'heure écoulée (départ, cible effective, étapes),
+        // relevée par la simulation pendant le pas.
+        let walks: BTreeMap<u64, &cairn_sim::Walk> = sim.last_walks.iter().filter(|w| wanted.contains(&w.id)).map(|w| (w.id, w)).collect();
         let mut found: BTreeMap<u64, TrailTick> = BTreeMap::new();
         for (_, (id, pos, behavior)) in sim.agents.query::<(&AgentId, &Position, &Behavior)>().iter() {
             if !wanted.contains(&id.0) {
                 continue;
             }
-            let steps = match (behavior.task, sim.route_steps(*id)) {
-                (Some(task), Some((goal, steps))) if goal == task.target => hour_steps((pos.x, pos.y), steps),
-                _ => Vec::new(),
-            };
+            let walk = walks.get(&id.0);
             found.insert(id.0, TrailTick {
                 tick,
                 x: pos.x,
                 y: pos.y,
-                task: behavior.task.map(|t| t.kind),
-                target: behavior.task.map(|t| t.target),
-                steps,
+                task: walk.map_or(behavior.task.map(|t| t.kind), |w| w.kind),
+                target: walk.map(|w| w.target),
+                steps: walk.map(|w| w.steps.clone()).unwrap_or_default(),
             });
         }
         for s in subs.values_mut() {
@@ -228,14 +228,13 @@ mod tests {
     }
 
     /// LOUPE : celui qui suit un humain reçoit ses ticks, un par pas, dans
-    /// l'ordre, et la marche rejouée de chaque heure tombe sur le tick suivant
-    /// (P1 : `walk_hour`, au bit près sur la même machine).
+    /// l'ordre, et la marche de chaque heure, rejouée depuis le tick d'avant,
+    /// tombe sur la position du tick (P10 : `walk_hour`, au bit près).
     #[test]
     fn le_suiveur_recoit_chaque_tick_de_son_humain() {
-        // La scène des bancs (P1 y a vérifié 303 marches) : un humain seul sur
-        // une carte vide ne bouge pas. Huit suivis, un par observateur : depuis
-        // SOM-2, un seul humain peut ne faire aucune marche rejouable en 33 h
-        // (nuit, poursuite), et le test ne vérifierait rien.
+        // La scène des bancs : un humain seul sur une carte vide ne bouge pas.
+        // Huit suivis, un par observateur : un seul peut dormir 33 h de suite
+        // ou presque, et le test ne vérifierait rien.
         let (mut sim, _, _) = cairn_sim::scenario::reference(42, false, 135);
         let mut ids: Vec<u64> = sim.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).collect();
         ids.sort_unstable();
@@ -265,17 +264,14 @@ mod tests {
             assert_eq!(id, *who);
             assert_eq!(ticks.len(), TRAIL_KEEP, "l'anneau garde les derniers ticks");
             assert!(ticks.windows(2).all(|w| w[1].tick == w[0].tick + 1));
+            // P10 : chaque tick porte la marche de l'heure écoulée ; partie de
+            // la position du tick d'avant, elle retombe au bit près sur la
+            // sienne — toutes, poursuites comprises.
             for w in ticks.windows(2) {
-                if let (Some(target), Some(kind)) = (w[0].target, w[0].task)
-                    && !cairn_sim::chases_moving_target(kind)
-                    && w[1].task == w[0].task
-                    && w[1].target == w[0].target
-                {
-                    let end = cairn_sim::walk_hour(sim.world.worldgen(), (w[0].x, w[0].y), target, &w[0].steps);
-                    assert_eq!(end, (w[1].x, w[1].y), "humain {who}, tick {}", w[0].tick);
-                    if end != (w[0].x, w[0].y) {
-                        replayed += 1;
-                    }
+                if let Some(target) = w[1].target {
+                    let end = cairn_sim::walk_hour(sim.world.worldgen(), (w[0].x, w[0].y), target, &w[1].steps);
+                    assert_eq!(end, (w[1].x, w[1].y), "humain {who}, tick {}", w[1].tick);
+                    replayed += 1;
                 }
             }
         }

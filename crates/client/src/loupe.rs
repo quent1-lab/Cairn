@@ -35,8 +35,8 @@ pub const RATES: [(f64, &str); 3] = [(1.0 / 10.0, "1 h en 10 s"), (1.0 / 60.0, "
 pub enum Hour {
     /// La marche rejouée retombe sur le tick suivant.
     Replayed,
-    /// Pas de rejeu possible (poursuite, pas de cible, tâche changée, écart) :
-    /// ligne droite d'un tick au suivant, c'est un dessin.
+    /// Déplacé sans marche relevée (porté) : ligne droite d'un tick au
+    /// suivant, c'est un dessin.
     Drawn,
     /// Rejeu tenté, écart au-delà de la tolérance.
     Differ,
@@ -158,18 +158,21 @@ impl Loupe {
 /// Le chemin d'une heure, de `a` (début) à `b` (tick suivant).
 pub fn hour_path(wg: &WorldGen, a: &TrailTick, b: &TrailTick) -> (Hour, Vec<(f64, f64)>) {
     let line = vec![(a.x, a.y), (b.x, b.y)];
-    let Some(target) = a.target else { return (Hour::Drawn, line) };
-    if a.task.is_some_and(cairn_sim::chases_moving_target) || b.task != a.task || b.target != a.target {
-        return (Hour::Drawn, line);
-    }
-    let end = cairn_sim::walk_hour(wg, (a.x, a.y), target, &a.steps);
+    // P10 : `b` porte la marche faite pendant l'heure a → b (cible effective,
+    // la bête du moment pour une poursuite), partie de la position de `a`.
+    let Some(target) = b.target else {
+        // Pas de marche : immobile (exact), ou déplacé sans marcher (porté) : dessin.
+        let still = (b.x - a.x).hypot(b.y - a.y) < 1e-9;
+        return (if still { Hour::Replayed } else { Hour::Drawn }, line);
+    };
+    let end = cairn_sim::walk_hour(wg, (a.x, a.y), target, &b.steps);
     if (end.0 - b.x).hypot(end.1 - b.y) > CONCORD_TILES {
         return (Hour::Differ, line);
     }
     // Le trajet : départ, étapes (centre des tuiles), but ; coupé là où la
     // marche s'est arrêtée.
     let mut pts = vec![(a.x, a.y)];
-    pts.extend(a.steps.iter().map(|s| (s.0 as f64 + 0.5, s.1 as f64 + 0.5)));
+    pts.extend(b.steps.iter().map(|s| (s.0 as f64 + 0.5, s.1 as f64 + 0.5)));
     pts.push((target.0 as f64 + 0.5, target.1 as f64 + 0.5));
     (Hour::Replayed, cut_at(&pts, end))
 }
@@ -248,7 +251,8 @@ mod tests {
         let target = (p.0 as i64 + 3_000, p.1 as i64);
         let end = cairn_sim::walk_hour(&wg, p, target, &[]);
         assert!(end.0 - p.0 > 1_000.0, "la marche avance ({end:?})");
-        let (a, b) = (tick(10, p.0, p.1, Some(target), vec![]), tick(11, end.0, end.1, Some(target), vec![]));
+        // P10 : le tick 11 porte la marche faite pendant l'heure 10 → 11.
+        let (a, b) = (tick(10, p.0, p.1, None, vec![]), tick(11, end.0, end.1, Some(target), vec![]));
         let (kind, path) = hour_path(&wg, &a, &b);
         assert_eq!(kind, Hour::Replayed);
         assert_eq!(*path.last().unwrap(), end);
@@ -270,11 +274,11 @@ mod tests {
         let p = land(&wg);
         let target = (p.0 as i64 + 3_000, p.1 as i64);
         // Le tick suivant n'est pas où la marche mène : écart.
-        let (a, b) = (tick(10, p.0, p.1, Some(target), vec![]), tick(11, p.0 + 100.0, p.1, Some(target), vec![]));
+        let (a, b) = (tick(10, p.0, p.1, None, vec![]), tick(11, p.0 + 100.0, p.1, Some(target), vec![]));
         assert_eq!(hour_path(&wg, &a, &b).0, Hour::Differ);
-        // Tâche changée dans l'heure : dessin, pas d'écart.
+        // Déplacé sans marche relevée (porté) : dessin, pas d'écart.
         let mut c = b.clone();
-        c.target = Some((0, 0));
+        c.target = None;
         assert_eq!(hour_path(&wg, &a, &c).0, Hour::Drawn);
         let mut l = Loupe::new(7, 10);
         l.on_trail(&wg, vec![a, b]);
