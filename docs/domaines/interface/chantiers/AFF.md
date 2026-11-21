@@ -98,3 +98,73 @@ A/B alterné dans le même run (`affichage_economie`, fenêtres de 5 à 10 s) :
   (le fond, luminance 22) ; après, 1 006 couleurs (luminance 86), images bien sautées.
   Les mesures d'AFF-1 restent justes (le coût d'une image sautée), le rendu ne l'était pas.
   Leçon : une économie d'affichage se vérifie sur l'image, pas seulement sur le compteur.
+
+## AFF-2 — cuire d'avance où la caméra va passer
+La loupe connaît le chemin des heures à venir (le fil est reçu avant d'être rejoué). On
+ajoute à la file de cuisson les blocs des vues centrées sur les positions des 3 prochaines
+secondes réelles (un centre tous les 8 tuiles), après les blocs visibles. Au direct, seule
+la fin de l'heure en cours est connue. Choix non sourcés : 3 s et 8 tuiles.
+
+### Prédictions (écrites avant la mesure ; A/B alterné, `affichage_anticipe`)
+Grandeur : part des blocs **à l'écran** manquants (instrument corrigé, `384c6b7`).
+- Rapide 1 h/10 s, de jour : baisse d'**au moins 30 %** (relatif) de la part moyenne
+  manquante. Réfuté sous 15 %.
+- Direct : baisse de moins de 15 % (le chemin connu ne couvre que la fin de l'heure, que la
+  caméra parcourt en moins d'une seconde).
+- Ralenti : inchangé (rien à anticiper).
+- Coût : ms occupées par seconde en hausse au régime rapide (on cuit plus), au plus +30 %.
+- Limite de la VM : 7-9 images/s, donc 8 ms × 8 = 64 ms de cuisson par seconde contre
+  ~480 sur la machine de référence ; les trous y sont bien plus nombreux que chez
+  l'utilisateur, l'A/B reste comparable.
+
+### Premier A/B alterné (fenêtres de 5-10 s, même run)
+| régime | anticipation | blocs manquants (moy. / pire) | temps avec trous | ms occupées/s |
+|---|---|---|---|---|
+| ralenti (9 h) | oui / non | 0 / 0 | 0 % | 398 / 394 |
+| rapide 1 h/10 s, 6-14 h | oui | **0,32** / 0,94 | 37 % | 286 |
+| | non | **0,05** / 0,89 | 9 % | 252 |
+| direct | oui | **0,21** / 1 | 44 % | 530 |
+| | non | **0,39** / 1 | 56 % | 505 |
+- Rapide : **prédiction réfutée, dans le mauvais sens** (pire avec). Direct : mieux que
+  prédit (−45 % au lieu de moins de 15 %).
+- Mais le protocole ne sépare pas l'effet du régime : les fenêtres « oui » et « non »
+  tombent sur des heures différentes (marche ou arrêt), et ce qui est cuit dans une
+  fenêtre profite à la suivante. Pistes de mécanisme, non vérifiées : le cache plafonné
+  à 160 Mo (~200 blocs à 32 px) déborde quand on cuit 3 s d'avance à 200 tuiles/s, et
+  les blocs d'avance passent devant les coins visibles (la file se trie par distance au
+  centre).
+- D'où un **banc contrôlé** (`affichage_trajet`) : la caméra glisse en ligne droite à
+  vitesse fixe, depuis le même point, cache vidé, anticipation coupée puis active dans
+  l'ordre A B B A.
+
+### Banc contrôlé (`banc_trajet.cjs` ; caméra en ligne droite vers l'est, 15 s par passage, ordre A B B A)
+| vitesse (tuiles/s) | anticipation | blocs à l'écran manquants (moy.) | passages | ms/bloc cuit (VM, WASM) |
+|---|---|---|---|---|
+| 33 | non / oui | 0,416 / 0,413 | 0,423-0,408 / 0,412-0,414 | 27,5 / 27,9 |
+| 100 | non / oui | 0,761 / 0,759 | | 28,9 / 28,0 |
+| 200 | non / oui | 0,860 / 0,865 | | 30,3 / 29,1 |
+- **AFF-2 réfutée : aucun effet** (écarts de 0,5 %, sous l'écart entre deux passages
+  identiques). Mécanisme : **un bloc coûte 28 ms sur la VM, pour un budget de 8 ms par
+  image** ; on cuit un seul bloc par image et il ne reste jamais de temps pour cuire
+  d'avance. Les écarts de l'A/B alterné étaient ceux du régime. **Anticipation retirée**
+  (on n'optimise qu'après mesure) ; le banc de trajet est gardé.
+- Ce que la VM ne dit pas : sur la machine de référence (1 ms/bloc à 32 px avant FON,
+  ISO.md), il reste du temps libre ; l'anticipation pourrait y servir. À ne rouvrir que si
+  une mesure sur cette machine montre des trous au régime rapide.
+
+## AFF-3 — le coût d'un bloc (lecture et mesure natives)
+`cout_cuisson` (natif, VM, seed 42, 40 blocs près de l'humain 3, tuile 32 px, blocs de 16
+tuiles) :
+| étape | µs/tuile | ms/bloc |
+|---|---|---|
+| élévation | 1,23 | 0,31 |
+| température moyenne | 0,35 | 0,09 |
+| humidité (grille) | 0,10 | 0,03 |
+| biome affiché | 0,16 | 0,04 |
+| décor | 0,36 | 0,09 |
+| bruit du sol ×2 | 0,22 | 0,06 |
+| **bake_block entier** | **18,1** | **4,62** |
+- Les calculs du monde : ~0,6 ms sur 4,6. Le reste est le **remplissage des triangles**
+  (`fill_triangle`) : à 32 px, chaque tuile fait deux triangles dont on teste toute la
+  boîte (~1 200 pixels, la moitié hors du triangle), avec trois fonctions de bord, deux
+  divisions et la couleur tramée recalculée **à chaque pixel**.

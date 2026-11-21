@@ -89,6 +89,9 @@ struct Live {
     /// LOUPE : l'humain suivi en différé ralenti, et l'instant de la dernière
     /// image (pour avancer le différé).
     loupe: Option<crate::loupe::Loupe>,
+    /// Banc d'affichage (AFF) : la caméra glisse en ligne droite, départ
+    /// (tuiles), vitesse (tuiles par seconde), heure de départ (ms).
+    pan: Option<((f64, f64), (f64, f64), f64)>,
     /// Temps passé dans `frame`, cumulé (banc d'affichage, AFF).
     busy_ms: f64,
     last_frame_ms: f64,
@@ -219,6 +222,7 @@ pub fn start() -> Result<(), JsValue> {
         iso: (!crate::query_param_u64("iso").is_some_and(|v| v == 0)).then(|| crate::iso_view::IsoView::new(false)),
         clock: TickClock::new(),
         loupe: None,
+        pan: None,
         busy_ms: 0.0,
         last_frame_ms: 0.0,
     };
@@ -516,6 +520,10 @@ impl Live {
         if self.iso_active()
             && let Some(wg) = &self.worldgen
         {
+            if let Some(((x0, y0), (vx, vy), t0)) = self.pan {
+                let t = (now - t0) / 1000.0;
+                (self.cx, self.cy) = (x0 + vx * t, y0 + vy * t);
+            }
             let (scene, cam) = (self.scene(), self.cam());
             if let Some(v) = self.iso.as_mut() {
                 v.render(&self.ctx, wg, &mut self.humid, cam, &scene);
@@ -913,6 +921,29 @@ pub fn affichage_etat() -> String {
             l.iso_active()
         );
     });
+    out
+}
+
+/// AFF, banc : la caméra glisse de (`x`, `y`) tuiles à (`vx`, `vy`) tuiles
+/// par seconde ; `vx` et `vy` nuls arrêtent. Le cache isométrique est vidé.
+#[wasm_bindgen]
+pub fn affichage_trajet(x: f64, y: f64, vx: f64, vy: f64) {
+    with_live(|l| {
+        l.pan = (vx != 0.0 || vy != 0.0).then(|| ((x, y), (vx, vy), now_ms()));
+        l.loupe = None;
+        l.follow = false;
+        l.scale = MAX_SCALE;
+        if let Some(v) = l.iso.as_mut() {
+            v.clear_cache();
+        }
+    });
+}
+
+/// AFF : la position de la caméra, pour le banc.
+#[wasm_bindgen]
+pub fn affichage_camera() -> Vec<f64> {
+    let mut out = Vec::new();
+    with_live(|l| out = vec![l.cx, l.cy]);
     out
 }
 

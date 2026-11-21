@@ -657,8 +657,8 @@
   <script src="/doc/techniques/techniques.js"></script>
   <script src="/observateur.js"></script>
   <script type="module">
-    import init, { centrer, choisir_humain, suivre_humain, rattraper, loupe, loupe_vitesse, loupe_etat, affichage_etat, affichage_economie } from './cairn.js';
-    window.cairn = { centrer, choisir_humain, suivre_humain, rattraper, loupe, loupe_vitesse, loupe_etat, affichage_etat, affichage_economie };
+    import init, { centrer, choisir_humain, suivre_humain, rattraper, loupe, loupe_vitesse, loupe_etat, affichage_etat, affichage_economie, affichage_trajet, affichage_camera } from './cairn.js';
+    window.cairn = { centrer, choisir_humain, suivre_humain, rattraper, loupe, loupe_vitesse, loupe_etat, affichage_etat, affichage_economie, affichage_trajet, affichage_camera };
     init().then(() => window.dispatchEvent(new Event('cairn-pret'))).catch((e) => {
       const el = document.getElementById('readout');
       if (el) el.textContent = 'Erreur de chargement : ' + e;

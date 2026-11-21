@@ -66,6 +66,44 @@ enum Item<'a> {
     Flame { x: f64, y: f64, variant: u8, frame: u8 },
 }
 
+/// Les blocs d'une vue centrée en (`cx`, `cy`) tuiles : on inverse la
+/// projection aux coins de l'écran, avec un bloc de marge.
+#[allow(clippy::too_many_arguments)]
+fn view_keys(iso: Iso, wg: &WorldGen, cx: f64, cy: f64, w: f64, h: f64, k: f64, ex: u32) -> Vec<Key> {
+    let zc = iso.z(wg.elevation(cx as i64, cy as i64));
+    let (gx, gy) = iso.project(cx, cy, zc);
+    let n = iso.block_tiles();
+    let (hw, hh) = (iso.hw(), iso.hh());
+    let lvl = iso.tw.log2().round() as i32;
+    let inv = |sx: f64, sy: f64| {
+        let (u, v) = ((sx - w / 2.0) / k + gx, (sy - h / 2.0) / k + gy + zc);
+        let (u, v) = (u / hw, v / hh);
+        ((u + v) / 2.0, (v - u) / 2.0)
+    };
+    let corners = [inv(0.0, 0.0), inv(w, 0.0), inv(0.0, h), inv(w, h)];
+    let span = |f: fn(&(f64, f64)) -> f64| {
+        let lo = corners.iter().map(f).fold(f64::INFINITY, f64::min);
+        let hi = corners.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
+        ((lo / n as f64).floor() as i64 - 1, (hi / n as f64).ceil() as i64 + 1)
+    };
+    let (bx0, bx1) = span(|c| c.0);
+    let (by0, by1) = span(|c| c.1);
+    let mut keys = Vec::new();
+    for bx in bx0..=bx1 {
+        for by in by0..=by1 {
+            // Rejet grossier : le losange plat du bloc hors de l'écran.
+            let (ox, oy) = iso.project((bx * n) as f64, (by * n) as f64, zc);
+            let (sx, sy) = ((ox - gx) * k + w / 2.0, (oy - gy) * k + h / 2.0);
+            let bw = 2.0 * n as f64 * hw * k;
+            if sx + bw / 2.0 < -bw || sx - bw / 2.0 > w + bw || sy > h + bw || sy + bw < -bw {
+                continue;
+            }
+            keys.push((bx, by, lvl, ex));
+        }
+    }
+    keys
+}
+
 /// Signature d'une image (AFF-1) : tout ce qui la change, au demi-pixel près.
 /// Deux images de même signature sont identiques ; le décor est celui des blocs
 /// cuits (les clés visibles et celles qui le sont déjà).
@@ -524,34 +562,9 @@ impl IsoView {
         // Blocs visibles : on inverse la projection aux coins de l'écran.
         let n = iso.block_tiles();
         let (hw, hh) = (iso.hw(), iso.hh());
-        let inv = |sx: f64, sy: f64| {
-            let (u, v) = ((sx - w / 2.0) / k + gx, (sy - h / 2.0) / k + gy + zc);
-            let (u, v) = (u / hw, v / hh);
-            ((u + v) / 2.0, (v - u) / 2.0)
-        };
-        let corners = [inv(0.0, 0.0), inv(w, 0.0), inv(0.0, h), inv(w, h)];
-        let span = |f: fn(&(f64, f64)) -> f64| {
-            let lo = corners.iter().map(f).fold(f64::INFINITY, f64::min);
-            let hi = corners.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
-            ((lo / n as f64).floor() as i64 - 1, (hi / n as f64).ceil() as i64 + 1)
-        };
-        let (bx0, bx1) = span(|c| c.0);
-        let (by0, by1) = span(|c| c.1);
         let lvl = tw.log2().round() as i32;
         let ex = self.exag as u32;
-        let mut keys: Vec<Key> = Vec::new();
-        for bx in bx0..=bx1 {
-            for by in by0..=by1 {
-                // Rejet grossier : le losange plat du bloc hors de l'écran.
-                let (ox, oy) = iso.project((bx * n) as f64, (by * n) as f64, zc);
-                let (sx, sy) = to_screen(ox, oy);
-                let bw = 2.0 * n as f64 * hw * k;
-                if sx + bw / 2.0 < -bw || sx - bw / 2.0 > w + bw || sy > h + bw || sy + bw < -bw {
-                    continue;
-                }
-                keys.push((bx, by, lvl, ex));
-            }
-        }
+        let mut keys = view_keys(iso, wg, cx, cy, w, h, k, ex);
         keys.sort_by_key(|&(bx, by, _, _)| (bx + by, bx));
 
         // Constructions, flammes et figures d'abord : elles ne dépendent pas du
@@ -988,6 +1001,14 @@ impl IsoView {
     }
 
     /// Montre ou cache la mini-carte (elle n'existe qu'en isométrique).
+    /// Vide le cache de blocs et la file (banc AFF).
+    pub(crate) fn clear_cache(&mut self) {
+        self.cache.clear();
+        self.queue.clear();
+        self.queued.clear();
+        self.last_sig = None;
+    }
+
     /// Temps médian de cuisson d'un bloc (ms), sur les 200 derniers.
     pub(crate) fn bake_median(&self) -> f64 {
         percentile(&self.bake_ms, 0.5)
