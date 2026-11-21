@@ -160,7 +160,10 @@
     const ici = e.heure === "rejouee" ? "Cette heure : la marche rejouée par le calcul de la simulation."
       : e.heure === "dessin" ? "Cette heure : un trait droit (tâche changée ou poursuite), pas la marche réelle."
       : "";
-    $("obs-loupe-marche").textContent = `${ici}${ici ? " " : ""}${jugees ? `Heures vues : ${e.rejouees} rejouées, ${e.dessinees} dessinées${e.ecarts ? `, ${e.ecarts} en écart` : ""}.` : ""}`;
+    // Au-delà de dix jours de retard, la loupe ne garde rien : au bout de ce
+    // qu'elle a gardé, elle saute vers le dernier envoi reçu, et le dit.
+    const saut = e.sauts ? ` La loupe ne garde que dix jours : ${e.sauts > 1 ? `${e.sauts} sauts, le dernier` : "un saut"} de ${heures(e.dernier_saut_h).replace("il y a ", "")}.` : "";
+    $("obs-loupe-marche").textContent = `${ici}${ici ? " " : ""}${jugees ? `Heures vues : ${e.rejouees} rejouées, ${e.dessinees} dessinées${e.ecarts ? `, ${e.ecarts} en écart` : ""}.` : ""}${saut}`;
   }
 
   // ── La Chronique ─────────────────────────────────────────────────────

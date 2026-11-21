@@ -24,7 +24,11 @@ use cairn_worldgen::WorldGen;
 /// d'un pas près d'une côte (REPONSE-SIM, P1).
 pub const CONCORD_TILES: f64 = 8.0;
 
-/// Ticks gardés (instantanés et fil) : dix jours simulés.
+/// Ticks gardés (instantanés et fil) : dix jours simulés, **à partir de
+/// l'heure affichée**. La fenêtre suit ce qu'on regarde, pas le direct : ce
+/// qui arrive au-delà n'est pas gardé, et le ralenti va au bout de ce qu'il a
+/// sans être tiré en avant ; au bout, un seul saut vers ce qui a été reçu
+/// ensuite (choix de l'utilisateur, 2026-11-21).
 pub const KEEP_TICKS: u64 = 240;
 
 /// Vitesses proposées, en ticks (heures simulées) par seconde réelle.
@@ -45,6 +49,11 @@ pub enum Hour {
 pub struct Loupe {
     pub id: u64,
     trail: BTreeMap<u64, TrailTick>,
+    /// Le dernier tick reçu (gardé ou non) et la position de l'humain.
+    received: Option<(u64, (f64, f64))>,
+    /// Le dernier envoi reçu, gardé ou non : on y atterrit au bout du ralenti.
+    head_trail: Vec<TrailTick>,
+    head_snap: Option<WorldSnapshot>,
     snaps: BTreeMap<u64, WorldSnapshot>,
     /// Chemin de chaque heure déjà jugée (rejouée : la marche ; sinon deux points).
     paths: BTreeMap<u64, (Hour, Vec<(f64, f64)>)>,
@@ -52,16 +61,19 @@ pub struct Loupe {
     pub play: f64,
     /// Ticks simulés par seconde réelle ; `None` : le direct.
     pub rate: Option<f64>,
+    /// Sauts par-dessus ce qui n'a pas été gardé, et la taille du dernier (ticks).
+    pub jumps: u32,
+    pub last_jump: u64,
 }
 
 impl Loupe {
     pub fn new(id: u64, tick: u64) -> Self {
-        Self { id, trail: BTreeMap::new(), snaps: BTreeMap::new(), paths: BTreeMap::new(), play: tick as f64, rate: Some(RATES[1].0) }
+        Self { id, trail: BTreeMap::new(), received: None, head_trail: Vec::new(), head_snap: None, snaps: BTreeMap::new(), paths: BTreeMap::new(), play: tick as f64, rate: Some(RATES[1].0), jumps: 0, last_jump: 0 }
     }
 
     /// Le dernier tick reçu de l'humain suivi.
     pub fn live_tick(&self) -> Option<u64> {
-        self.trail.keys().next_back().copied()
+        self.received.map(|r| r.0)
     }
 
     /// Retard sur le direct, en ticks (heures simulées).
@@ -72,14 +84,31 @@ impl Loupe {
     /// Où est l'humain suivi en direct (le serveur s'abonne autour : les
     /// instantanés gardés couvrent là où il sera quand on le rejouera).
     pub fn live_position(&self) -> Option<(f64, f64)> {
-        self.trail.values().next_back().map(|t| (t.x, t.y))
+        self.received.map(|r| r.1)
+    }
+
+    /// Le premier tick qu'on garde, et le dernier.
+    fn window(&self) -> (u64, u64) {
+        let from = self.play.max(0.0).floor() as u64;
+        (from, from + KEEP_TICKS)
     }
 
     pub fn on_trail(&mut self, wg: &WorldGen, ticks: Vec<TrailTick>) {
-        for t in ticks {
-            self.trail.insert(t.tick, t);
+        let (_, until) = self.window();
+        for t in &ticks {
+            if self.received.is_none_or(|r| t.tick >= r.0) {
+                self.received = Some((t.tick, (t.x, t.y)));
+            }
+            if t.tick <= until {
+                self.trail.insert(t.tick, t.clone());
+            }
         }
-        // Juger chaque heure dont on a les deux bouts.
+        self.head_trail = ticks;
+        self.judge(wg);
+    }
+
+    /// Juge chaque heure dont on a les deux bouts.
+    fn judge(&mut self, wg: &WorldGen) {
         let keys: Vec<u64> = self.trail.keys().copied().collect();
         for w in keys.windows(2) {
             if w[1] == w[0] + 1 && !self.paths.contains_key(&w[0]) {
@@ -91,30 +120,59 @@ impl Loupe {
     }
 
     pub fn on_snapshot(&mut self, snap: WorldSnapshot) {
-        self.snaps.insert(snap.status.tick, snap);
+        if snap.status.tick <= self.window().1 {
+            self.snaps.insert(snap.status.tick, snap.clone());
+        }
+        self.head_snap = Some(snap);
         self.forget();
     }
 
+    /// Oublie ce qui est derrière l'heure affichée, en gardant le dernier
+    /// tick et le dernier instantané qui la précèdent (on se pose dessus).
     fn forget(&mut self) {
-        let Some(last) = self.live_tick().max(self.snaps.keys().next_back().copied()) else { return };
-        let keep_from = last.saturating_sub(KEEP_TICKS);
-        self.trail.retain(|&t, _| t >= keep_from);
-        self.snaps.retain(|&t, _| t >= keep_from);
-        self.paths.retain(|&t, _| t >= keep_from);
+        let (from, _) = self.window();
+        let keep = |keys: Option<u64>| keys.unwrap_or(from).min(from);
+        let t0 = keep(self.trail.range(..=from).next_back().map(|(&k, _)| k));
+        let s0 = keep(self.snaps.range(..=from).next_back().map(|(&k, _)| k));
+        self.trail.retain(|&t, _| t >= t0);
+        self.paths.retain(|&t, _| t >= t0);
+        self.snaps.retain(|&t, _| t >= s0);
     }
 
     /// Avance le différé de `dt_ms` millisecondes réelles. Au direct, on suit
     /// le dernier tick reçu (dont la marche ne se rejoue qu'au tick suivant).
-    pub fn advance(&mut self, dt_ms: f64, live_alpha: f64) {
+    pub fn advance(&mut self, wg: &WorldGen, dt_ms: f64, live_alpha: f64) {
         let Some(live) = self.live_tick() else { return };
-        let oldest = self.trail.keys().next().copied().unwrap_or(live) as f64;
         // Le dernier tick complet : on ne rejoue une heure qu'une fois son bout reçu.
-        let end = live.saturating_sub(1) as f64 + live_alpha.clamp(0.0, 0.999);
+        let end = |last: u64| last.saturating_sub(1) as f64 + live_alpha.clamp(0.0, 0.999);
         match self.rate {
             Some(r) => self.play += dt_ms / 1000.0 * r,
-            None => self.play = end,
+            None => {
+                // Le direct : on lâche ce qu'on gardait pour le ralenti.
+                self.play = end(live);
+                self.forget();
+            }
         }
-        self.play = self.play.clamp(oldest, end.max(oldest));
+        let last = self.trail.keys().next_back().copied().unwrap_or(live);
+        let oldest = self.trail.keys().next().copied().unwrap_or(last) as f64;
+        self.play = self.play.clamp(oldest, end(last).max(oldest));
+        // Au bout de ce qu'on a gardé, alors que le direct est plus loin :
+        // un saut vers le dernier envoi reçu.
+        if self.rate.is_some() && live > last && self.play >= end(last) {
+            let h = self.play.floor() as u64;
+            let to = self.head_snap.as_ref().map_or(live, |s| s.status.tick).clamp(last, live);
+            self.play = to as f64;
+            if let Some(snap) = self.head_snap.clone() {
+                self.snaps.insert(snap.status.tick, snap);
+            }
+            for t in self.head_trail.clone() {
+                self.trail.insert(t.tick, t);
+            }
+            self.judge(wg);
+            self.jumps += 1;
+            self.last_jump = to - h;
+        }
+        self.forget();
     }
 
     /// Les heures jugées : rejouées, dessinées, en écart.
@@ -294,22 +352,55 @@ mod tests {
         l.on_trail(&wg, (100..=110).map(|t| tick(t, 0.5, 0.5, None, vec![])).collect());
         l.play = 100.0;
         l.rate = Some(RATES[1].0); // 1 h par minute
-        l.advance(30_000.0, 0.0);
+        l.advance(&wg, 30_000.0, 0.0);
         assert!((l.play - 100.5).abs() < 1e-9);
         assert!((l.delay() - 9.5).abs() < 1e-9);
         l.rate = None;
-        l.advance(16.0, 0.25);
+        l.advance(&wg, 16.0, 0.25);
         assert!((l.play - 109.25).abs() < 1e-9, "direct : le dernier tick complet ({})", l.play);
     }
 
     #[test]
-    fn on_ne_garde_que_dix_jours() {
+    fn on_ne_garde_que_dix_jours_apres_ce_qu_on_regarde() {
         let wg = WorldGen::new(WorldSeed(42));
         let mut l = Loupe::new(7, 0);
         l.on_trail(&wg, (0..=300).map(|t| tick(t, 0.5, 0.5, None, vec![])).collect());
-        assert_eq!(l.trail.len() as u64, KEEP_TICKS + 1);
-        l.play = 0.0;
-        l.advance(0.0, 0.0);
-        assert_eq!(l.play, (300 - KEEP_TICKS) as f64, "le différé ne recule pas sous ce qu'on garde");
+        assert_eq!(l.trail.len() as u64, KEEP_TICKS + 1, "de l'heure affichée à dix jours plus loin");
+        assert_eq!(l.live_tick(), Some(300), "le direct reste connu");
+        l.advance(&wg, 0.0, 0.0);
+        assert_eq!(l.play, 0.0, "l'heure affichée ne bouge pas");
+    }
+
+    /// Le défaut vu par l'utilisateur (2026-11-21) : arrivé à dix jours de
+    /// retard, chaque tick reçu tirait le différé d'une heure entière.
+    #[test]
+    fn a_dix_jours_de_retard_le_ralenti_continue_sans_saut() {
+        let wg = WorldGen::new(WorldSeed(42));
+        let mut l = Loupe::new(7, 0);
+        l.on_trail(&wg, (0..=KEEP_TICKS).map(|t| tick(t, 0.5, 0.5, None, vec![])).collect());
+        l.rate = Some(RATES[1].0); // 1 h par minute
+        for t in KEEP_TICKS + 1..=KEEP_TICKS + 30 {
+            l.on_trail(&wg, vec![tick(t, 0.5, 0.5, None, vec![])]);
+            l.advance(&wg, 1000.0, 0.0); // le serveur à 1 tick par seconde
+        }
+        assert!((l.play - 0.5).abs() < 1e-9, "30 s à 1 h/min : une demi-heure, pas {}", l.play);
+        assert_eq!(l.jumps, 0);
+    }
+
+    #[test]
+    fn au_bout_de_ce_qu_on_a_garde_un_seul_saut_annonce() {
+        let wg = WorldGen::new(WorldSeed(42));
+        let mut l = Loupe::new(7, 0);
+        l.on_trail(&wg, (0..=KEEP_TICKS).map(|t| tick(t, 0.5, 0.5, None, vec![])).collect());
+        l.rate = Some(1.0); // une heure par seconde : on rejoue ce qu'on a gardé
+        let mut t = KEEP_TICKS;
+        for _ in 0..KEEP_TICKS + 20 {
+            t += 5; // le direct court devant ; ce qui dépasse la fenêtre est perdu
+            l.on_trail(&wg, (t - 4..=t).map(|k| tick(k, 0.5, 0.5, None, vec![])).collect());
+            l.advance(&wg, 1000.0, 0.0);
+        }
+        assert_eq!(l.jumps, 1, "un seul saut");
+        assert!(l.last_jump > 0);
+        assert!(l.play > KEEP_TICKS as f64);
     }
 }

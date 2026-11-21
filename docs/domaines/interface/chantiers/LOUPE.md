@@ -121,3 +121,27 @@ Tests rouges d'abord (deux du client, celui du hub), verts ensuite ; le test du 
 exige désormais que **toutes** les marches des 8 humains suivis retombent au bit près.
 Navigateur (seed 42 tempéré, 1 tick/s, Gava, 195 s) : **202 heures rejouées, 0 dessinée,
 0 écart** (avant : 38 rejouées pour 85 dessinées ; après SOM-2 sans P10 : 0 marche).
+
+## LOUPE-4 — au bout des dix jours (2026-11-21)
+Retour de l'utilisateur : réglée à dix jours de retard, la loupe « ne fonctionne plus » et
+le temps saute à chaque mise à jour. Cause, dans le code : la fenêtre gardée (240 ticks)
+suivait le **direct** ; arrivé au bout, chaque tick reçu effaçait le plus ancien et
+`advance` recalait le différé dessus, à l'heure pile. Le différé avançait au pas du
+serveur (1 h/s en test), par sauts, sans fraction d'heure : plus de marche, plus de ralenti.
+Garder plus ne fait que repousser (mémoire du navigateur).
+
+**Décision de l'utilisateur** : la fenêtre suit **ce qu'on regarde**. On garde les dix
+jours qui suivent l'heure affichée ; ce qui arrive au-delà n'est pas gardé (le dernier
+envoi, fil et instantané, reste en tête). Au bout de ce qu'on a gardé, **un seul saut**
+vers ce dernier envoi, compté et annoncé dans le bandeau (« La loupe ne garde que dix
+jours : un saut de … »). Au direct, on lâche ce qui est derrière.
+
+Test rouge d'abord (`a_dix_jours_de_retard_le_ralenti_continue_sans_saut` : 30 s à
+1 h/min au bout de la fenêtre donnaient 30 h au lieu d'une demi-heure), puis vert ; un
+second fixe le saut unique au bout (`au_bout_de_ce_qu_on_a_garde_un_seul_saut_annonce`).
+Ce qui peut manquer : au bout, l'instantané d'atterrissage est le dernier reçu ; à
+20 ticks/s (un instantané tous les ~4 ticks), la première heure après le saut peut
+s'afficher sur un instantané figé jusqu'au suivant. Navigateur (seed 42 tempéré, serveur à 1 tick/s,
+Gava, « 1 h en 10 min », 400 s) : le retard passe 240 h puis 394 h, l'heure affichée
+reste sur le même tick (avant : tirée d'une heure par seconde dès 240 h), la scène reste
+dessinée. Le saut lui-même n'est vu que par les tests (4 h réelles à 1 h/min).

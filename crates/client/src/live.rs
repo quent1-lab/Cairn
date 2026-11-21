@@ -474,7 +474,9 @@ impl Live {
         if self.loupe.is_some() {
             let a = self.alpha();
             let l = self.loupe.as_mut().expect("loupe");
-            l.advance(dt, a);
+            if let Some(wg) = &self.worldgen {
+                l.advance(wg, dt, a);
+            }
             if let Some(((x, y), _)) = l.position()
                 && ((x - self.cx).abs() * self.scale > 0.5 || (y - self.cy).abs() * self.scale > 0.5)
             {
@@ -897,11 +899,13 @@ pub fn loupe_etat() -> String {
             None => "null",
         };
         out = format!(
-            "{{\"id\":{},\"tick\":{},\"retard_h\":{:.2},\"vitesse\":{rank},\"rejouees\":{rep},\"dessinees\":{drawn},\"ecarts\":{differ},\"heure\":{hour},\"pret\":{}}}",
+            "{{\"id\":{},\"tick\":{},\"retard_h\":{:.2},\"vitesse\":{rank},\"rejouees\":{rep},\"dessinees\":{drawn},\"ecarts\":{differ},\"heure\":{hour},\"pret\":{},\"sauts\":{},\"dernier_saut_h\":{}}}",
             lp.id,
             lp.play.floor() as u64,
             lp.delay(),
-            lp.position().is_some()
+            lp.position().is_some(),
+            lp.jumps,
+            lp.last_jump
         );
     });
     out
