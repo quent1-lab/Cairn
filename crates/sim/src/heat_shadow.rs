@@ -57,6 +57,8 @@ pub struct ShadowConfig {
 pub struct ShadowFire {
     pub w_m2: f64,
     pub reach_tiles: f64,
+    /// Le feu chauffe aussi qui est éveillé à portée, tant que le soleil est couché.
+    pub awake: bool,
 }
 
 /// Ce que vit un humain pendant l'heure (lu par la physiologie).
@@ -123,6 +125,9 @@ pub struct HourRecord {
     /// Chauffé par le feu cette heure-ci ; le foyer et sa distance (copie de `Lived`).
     pub at_fire: bool,
     pub hearth: Option<(u64, f64)>,
+    /// Heures depuis le dernier crépuscule (le secours), et mort de l'ombre à cette heure.
+    pub since_dusk: u32,
+    pub died: bool,
     /// Gain net intégré de l'heure (kJ), par le bilan des flux.
     pub net_kj: f64,
     /// Variation du contenu de chaleur (kJ), par les températures.
@@ -137,6 +142,7 @@ struct Body {
     last_tick: u64,
     prev_elevation: f64,
     night_hours: u32,
+    since_dusk: u32,
 }
 
 /// L'ombre thermique de toute la population.
@@ -229,7 +235,15 @@ impl HeatShadow {
             let layers = self.neutral_of(frame, basal_w);
             self.bodies.insert(
                 agent,
-                Body { layers, dead: false, created_tick: tick, last_tick: tick, prev_elevation: lived.sun_elevation_deg, night_hours: 0 },
+                Body {
+                    layers,
+                    dead: false,
+                    created_tick: tick,
+                    last_tick: tick,
+                    prev_elevation: lived.sun_elevation_deg,
+                    night_hours: 0,
+                    since_dusk: 0,
+                },
             );
         }
         let night = lived.sun_elevation_deg < 0.0;
@@ -249,6 +263,7 @@ impl HeatShadow {
         b.last_tick = tick;
         b.prev_elevation = lived.sun_elevation_deg;
         b.night_hours = if night { b.night_hours + 1 } else { 0 };
+        b.since_dusk = if dusk { 0 } else { b.since_dusk + 1 };
         if b.dead {
             return;
         }
@@ -288,7 +303,8 @@ impl HeatShadow {
         let mut e = exposure(&lived, lived.activity, lived.roofed);
         let at_fire = match (self.config.fire, lived.hearth) {
             (Some(f), Some((_, d))) => {
-                matches!(lived.activity, Activity::Sleeping | Activity::Sheltering) && d <= f.reach_tiles
+                d <= f.reach_tiles
+                    && (matches!(lived.activity, Activity::Sleeping | Activity::Sheltering) || (f.awake && night))
             }
             _ => false,
         };
@@ -298,6 +314,7 @@ impl HeatShadow {
         let h0 = b.layers.heat_content_j(frame);
         let hb = b.layers.hour(&e, frame, basal_w, cap);
         let rectal = b.layers.rectal();
+        let died = !b.dead && rectal < SHADOW_DEATH_C;
         b.dead = rectal < SHADOW_DEATH_C;
         self.hours.push(HourRecord {
             agent,
@@ -310,6 +327,8 @@ impl HeatShadow {
             legs_core: [11, 12, 14, 15].iter().map(|&i| b.layers.core(i)).sum::<f64>() / 4.0,
             at_fire,
             hearth: lived.hearth,
+            since_dusk: b.since_dusk,
+            died,
             net_kj: hb.net_w * 3.6,
             heat_kj: (b.layers.heat_content_j(frame) - h0) / 1000.0,
         });
@@ -355,7 +374,7 @@ mod tests {
             scenario::grant_techs(&mut sim, &["fire_mastery"]);
             if shadow {
                 sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: true, fire: None }));
-                let fire = Some(ShadowFire { w_m2: 26.0, reach_tiles: 250.0 });
+                let fire = Some(ShadowFire { w_m2: 26.0, reach_tiles: 250.0, awake: false });
                 sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: false, fire }));
             }
             let mut readings = 0usize;
@@ -658,6 +677,34 @@ mod tests {
                         println!("  bout {end} · {fires} feu(x) · {d} m : {hi:.2} kg/h ({:.1} W/m² absorbés)", flux(hi));
                     }
                 }
+            }
+        }
+    }
+    /// FRD-feu-1, contre-lecture point 6 : le flux absorbé (W/m²) qui garde un dormeur nu à
+    /// 36,5 °C de rectale après 10 h et 14 h, de 0 à −15 °C.
+    #[test]
+    #[ignore = "mesure"]
+    fn feu_flux_pour_tenir_la_nuit_froide() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        for hours in [10, 14] {
+            for air in [0.0, -5.0, -10.0, -15.0] {
+                let night = |w: f64| {
+                    let mut e = exposure(&adult(air, 0.1), Activity::Sleeping, false);
+                    e.radiant_w_m2 = w;
+                    let mut b = Layers::neutral(frame, basal);
+                    for _ in 0..hours {
+                        b.hour(&e, frame, basal, 1.5);
+                    }
+                    b.rectal()
+                };
+                let (mut lo, mut hi) = (0.0, 400.0);
+                for _ in 0..25 {
+                    let mid = 0.5 * (lo + hi);
+                    if night(mid) >= 36.5 { hi = mid } else { lo = mid }
+                }
+                let kg = hi / crate::thermal::campfire_w_m2(1.0, 16.0, 0.41, 1.0, 0.3);
+                println!("{hours} h · air {air} · sans feu {:.2} · flux {hi:.1} W/m² · bois au bout haut à 1 m {kg:.2} kg/h", night(0.0));
             }
         }
     }
