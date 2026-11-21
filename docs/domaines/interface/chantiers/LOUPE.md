@@ -145,3 +145,19 @@ s'afficher sur un instantané figé jusqu'au suivant. Navigateur (seed 42 tempé
 Gava, « 1 h en 10 min », 400 s) : le retard passe 240 h puis 394 h, l'heure affichée
 reste sur le même tick (avant : tirée d'une heure par seconde dès 240 h), la scène reste
 dessinée. Le saut lui-même n'est vu que par les tests (4 h réelles à 1 h/min).
+
+### LOUPE-4, suite (2026-11-21, retour de l'utilisateur)
+- **Fiche à l'heure regardée** : le serveur gardait ses fiches sur les dix derniers jours
+  du direct ; au-delà de dix jours de retard, la fiche disait « En direct : rien de gardé ».
+  Même correctif que le fil : la fenêtre suit la dernière heure demandée (`inspect::keep`),
+  et la fiche servie est celle du tick même (après un saut, celle d'avant serait fausse).
+  Test rouge d'abord (`les_fiches_gardees_suivent_l_heure_regardee` : gardé à partir de
+  159 au lieu de 10), vert ensuite. Prend effet au redémarrage du serveur.
+- **Police du retard** en Inter 600 : dans la police pixel, le 9 se lit comme un S
+  (`STYLE.md`, exception).
+- **Cadence du serveur** dans la barre (« · 1 h/s ») : mesurée entre deux relevés de
+  `/api/status`, pas annoncée.
+- **GPU à 80-100 % en loupe** (PC de l'utilisateur) : lu dans le code, la vue
+  isométrique redessine toute la scène à chaque image (60 ou 120 par seconde), que
+  quelque chose ait bougé ou non ; ce n'est pas propre à la loupe, mais au ralenti
+  presque rien ne bouge. Non mesuré ; correctif proposé, en attente de l'utilisateur.

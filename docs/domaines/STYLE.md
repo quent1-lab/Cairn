@@ -37,6 +37,8 @@ Règle : deux couleurs à distinguer diffèrent aussi en clarté. Les couleurs d
 ## Typographie
 - Titres, marque, chiffres mis en avant : **Pixelify Sans** 600 (Google Fonts, à vendoriser
   dans le client), repli Inter puis police système.
+  Exception : une durée à lire au chiffre près (le retard de la loupe) est en Inter 600 ;
+  dans la police pixel, le 9 se lit comme un S (utilisateur, 2026-11-21).
 - Texte courant et interface : **Inter** 400/500/600, repli `system-ui`.
 - Tailles : texte 15 px, petit 13 px, légende 12 px ; h3 22 px, h4 16 px, marque 20 px ;
   chiffres en avant 19 px. Chiffres alignés (`tabular-nums`).

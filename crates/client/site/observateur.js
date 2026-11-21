@@ -21,11 +21,19 @@
   let detailsOuverts = false;
 
   // ── La barre du monde ────────────────────────────────────────────────
+  let dernierEtat = null;
   async function barre() {
     try {
       const s = await (await fetch("/api/status", { cache: "no-store" })).json();
       if (s.tick === undefined) return;
-      $("obs-monde").textContent = `Monde ${s.seed} · ${nf.format(s.population)} humains · ${s.clans.length} clan${s.clans.length > 1 ? "s" : ""}`;
+      // La cadence du serveur, mesurée entre deux relevés (heures simulées
+      // par seconde réelle), pas annoncée.
+      const t = performance.now();
+      const cadence = dernierEtat && s.tick > dernierEtat.tick ? (s.tick - dernierEtat.tick) / ((t - dernierEtat.t) / 1000) : null;
+      dernierEtat = { tick: s.tick, t };
+      const tps = cadence === null ? "" : ` · ${cadence.toLocaleString("fr-FR", { maximumFractionDigits: cadence < 10 ? 1 : 0 })} h/s`;
+      $("obs-monde").textContent = `Monde ${s.seed} · ${nf.format(s.population)} humains · ${s.clans.length} clan${s.clans.length > 1 ? "s" : ""}${tps}`;
+      $("obs-monde").title = cadence === null ? "" : "Heures simulées par seconde réelle, mesurées sur le serveur";
       // La date (obs-date) est tenue par la vue, à chaque instantané.
     } catch { /* la barre garde son dernier état */ }
   }

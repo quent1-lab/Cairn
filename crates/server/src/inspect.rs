@@ -39,15 +39,22 @@ pub struct Requests {
     /// LOUPE : la fiche de chaque humain suivi, tick par tick, pour la montrer
     /// à l'heure que regarde l'observateur.
     history: Mutex<BTreeMap<u64, BTreeMap<u64, String>>>,
+    /// La dernière heure demandée pour chaque humain suivi (LOUPE-4).
+    watched: Mutex<BTreeMap<u64, u64>>,
 }
 
 impl Requests {
     /// Dépose une demande ; `None` si la file est pleine. Avec `tick`, la
-    /// fiche gardée à ce tick (ou au dernier gardé avant lui) si l'humain est
+    /// fiche gardée à ce tick même si l'humain est
     /// suivi ; sinon, celle du direct (son champ `tick` le dit).
     pub fn ask(&self, id: Option<u64>, tick: Option<u64>) -> Option<oneshot::Receiver<String>> {
+        if let (Some(id), Some(tick)) = (id, tick) {
+            self.watched.lock().expect("heures").insert(id, tick);
+        }
+        // Une fiche gardée au tick même : après un saut de la loupe, la
+        // dernière gardée avant serait celle d'avant le saut.
         if let (Some(id), Some(tick)) = (id, tick)
-            && let Some(body) = self.history.lock().expect("fiches").get(&id).and_then(|h| h.range(..=tick).next_back()).map(|(_, b)| b.clone())
+            && let Some(body) = self.history.lock().expect("fiches").get(&id).and_then(|h| h.get(&tick)).cloned()
         {
             let (tx, rx) = oneshot::channel();
             let _ = tx.send(body);
@@ -76,15 +83,29 @@ impl Requests {
     pub fn record(&self, sim: &mut Sim, followed: &BTreeSet<u64>) {
         let mut history = self.history.lock().expect("fiches");
         history.retain(|id, _| followed.contains(id));
+        let mut watched = self.watched.lock().expect("heures");
+        watched.retain(|id, _| followed.contains(id));
         let tick = sim.time.tick;
         for &id in followed {
             let body = inspect(sim, Some(id));
-            let h = history.entry(id).or_default();
-            h.insert(tick, body);
-            let keep_from = tick.saturating_sub(HISTORY_TICKS);
-            h.retain(|&t, _| t >= keep_from);
+            keep(history.entry(id).or_default(), tick, body, watched.get(&id).copied());
         }
     }
+}
+
+/// Garde la fiche de `tick` dans l'historique d'un humain suivi.
+/// Comme le fil du client (LOUPE-4), la fenêtre suit l'heure regardée
+/// (`watched`, la dernière demandée) : on garde les dix jours qui la suivent,
+/// rien au-delà. Sans heure demandée, les dix derniers jours.
+fn keep(h: &mut BTreeMap<u64, String>, tick: u64, body: String, watched: Option<u64>) {
+    let (from, until) = match watched {
+        Some(w) => (w, w + HISTORY_TICKS),
+        None => (tick.saturating_sub(HISTORY_TICKS), tick),
+    };
+    if tick <= until {
+        h.insert(tick, body);
+    }
+    h.retain(|&t, _| t >= from);
 }
 
 fn structure(k: StructureKind) -> &'static str {
@@ -219,6 +240,18 @@ mod tests {
     fn tick_of(body: &str) -> u64 {
         let rest = body.split("\"tick\":").nth(1).expect("champ tick");
         rest.split(',').next().unwrap().parse().unwrap()
+    }
+
+    /// LOUPE-4 : au-delà de dix jours de retard, les fiches gardées sont les
+    /// dix jours qui suivent l'heure regardée, comme le fil du client.
+    #[test]
+    fn les_fiches_gardees_suivent_l_heure_regardee() {
+        let mut h = BTreeMap::new();
+        for t in 0..400 {
+            keep(&mut h, t, String::new(), Some(10));
+        }
+        assert_eq!(h.keys().next(), Some(&10), "l'heure regardée est gardée");
+        assert_eq!(h.keys().next_back(), Some(&(10 + HISTORY_TICKS)), "rien au-delà de dix jours");
     }
 
     /// LOUPE : la fiche d'un humain suivi se garde tick par tick et se sert à
