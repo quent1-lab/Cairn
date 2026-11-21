@@ -708,4 +708,43 @@ mod tests {
             }
         }
     }
+    /// FRD-w : le bilan d'énergie du transitoire. Couché 3 h nu sous le ciel à 10 °C, puis
+    /// marche : froid stocké dans les noyaux des membres au lever, et ce que le tronc
+    /// (noyaux de la tête, du cou, du thorax, du dos, du bassin) perd pendant qu'ils se
+    /// réchauffent.
+    #[test]
+    #[ignore = "mesure"]
+    fn transitoire_bilan_d_energie() {
+        let frame = Frame { mass_kg: 70.0, area_m2: body_area_m2(70.0) };
+        let basal = 1700.0 * 1.163 / 24.0;
+        const LIMBS: [usize; 12] = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+        const TRUNK: [usize; 5] = [0, 1, 2, 3, 4];
+        for air in [6.0, 10.0, 14.0] {
+            let lived = adult(air, 0.1);
+            let neutral = Layers::neutral(frame, basal);
+            let mut b = neutral.clone();
+            for _ in 0..3 {
+                b.hour(&exposure(&lived, Activity::Sleeping, false), frame, basal, 1.5);
+            }
+            let limb_def = (neutral.cores_heat_j(frame, &LIMBS) - b.cores_heat_j(frame, &LIMBS)) / 1000.0;
+            let trunk_def = (neutral.cores_heat_j(frame, &TRUNK) - b.cores_heat_j(frame, &TRUNK)) / 1000.0;
+            let (l0, t0, r0) = (b.cores_heat_j(frame, &LIMBS), b.cores_heat_j(frame, &TRUNK), b.rectal());
+            println!(
+                "air {air} · au lever : déficit des noyaux des membres {limb_def:.0} kJ, du tronc {trunk_def:.0} kJ · cuisse {:.1} jambe {:.1} bras {:.1} °C",
+                b.core(11), b.core(12), b.core(6)
+            );
+            let e = exposure(&lived, Activity::Walking, false);
+            for m in [10, 10, 10, 30] {
+                b.minutes(&e, frame, basal, 1.5, m);
+                println!(
+                    "   marche : membres {:+.0} kJ, tronc {:+.0} kJ, rectale {:+.2} · cuisse {:.1} jambe {:.1}",
+                    (b.cores_heat_j(frame, &LIMBS) - l0) / 1000.0,
+                    (b.cores_heat_j(frame, &TRUNK) - t0) / 1000.0,
+                    b.rectal() - r0,
+                    b.core(11),
+                    b.core(12)
+                );
+            }
+        }
+    }
 }

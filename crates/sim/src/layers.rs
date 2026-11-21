@@ -234,6 +234,10 @@ thread_local! {
     /// Diagnostic (tests seulement) : le travail et le frisson des membres ne
     /// font plus monter leur débit de sang (la chaleur reste déposée au noyau du membre).
     pub(crate) static NO_LIMB_WORK_FLOW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Diagnostic (tests seulement, FRD-w) : la consigne centrale monte de k °C par W de
+    /// production d'activité au-dessus du métabolisme de base (Nielsen 1938).
+    pub(crate) static NO_ACTIVITY_HC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static EFFORT_SETPOINT_K: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
 }
 
 /// L'état thermique d'un corps à couches : températures des nœuds et consignes.
@@ -295,6 +299,12 @@ impl Layers {
         (0..NODES).map(|n| cap[n] * self.t[n]).sum()
     }
 
+    /// Chaleur (J, depuis 0 °C) des noyaux des segments `segs` (diagnostic FRD-w).
+    pub fn cores_heat_j(&self, body: Frame, segs: &[usize]) -> f64 {
+        let cap = capacities(body);
+        segs.iter().map(|&i| cap[IX[i].core] * self.t[IX[i].core]).sum()
+    }
+
     /// Peau moyenne, pondérée par les surfaces.
     pub fn mean_skin(&self) -> f64 {
         (0..SEG).map(|i| self.skin(i) * AREA[i]).sum::<f64>() / AREA.iter().sum::<f64>()
@@ -344,7 +354,11 @@ impl Layers {
         let v = e.wind_ms.max(e.walk_ms).max(0.1);
         let met = e.activity_w_m2 / MET_W_M2;
         let mut h_c = 3.0f64.max(8.600001 * v.powf(0.53));
-        if met > 0.85 {
+        #[cfg(test)]
+        let activity_hc = !NO_ACTIVITY_HC.with(|f| f.get());
+        #[cfg(not(test))]
+        let activity_hc = true;
+        if met > 0.85 && activity_hc {
             h_c = h_c.max(5.66 * (met - 0.85).powf(0.39));
         }
         let p_air = 0.5 * p_sat_kpa(e.air_c);
@@ -362,7 +376,12 @@ impl Layers {
         let mut flow: Vec<(usize, usize, f64)> = Vec::with_capacity(160);
         for _ in 0..steps {
             // — Régulation (JOS-3), sur l'état du début du pas —
-            let err_cr: [f64; SEG] = std::array::from_fn(|i| if passive { 0.0 } else { self.core(i) - self.set_core[i] });
+            #[cfg(test)]
+            let effort_shift = EFFORT_SETPOINT_K.with(|k| k.get()) * work_w;
+            #[cfg(not(test))]
+            let effort_shift = 0.0;
+            let err_cr: [f64; SEG] =
+                std::array::from_fn(|i| if passive { 0.0 } else { self.core(i) - self.set_core[i] - effort_shift });
             let err_sk: [f64; SEG] = std::array::from_fn(|i| if passive { 0.0 } else { self.skin(i) - self.set_skin[i] });
             let (mut wrms, mut clds) = (0.0, 0.0);
             for i in 0..SEG {
@@ -905,8 +924,81 @@ mod tests {
         }
     }
 
-    /// Diagnostic FRD-v : l'écart de Nielsen (5 contre 23 °C) vient-il du débit de sang que
-    /// le travail ajoute au noyau des membres ? Un facteur : ce débit retiré.
+    /// FRD-w : la perte sèche (convection + rayonnement) à l'effort de Nielsen, contre les
+    /// ~270 kcal/h (314 W) qu'il mesure à 5 °C sans courant d'air ajouté (Abb. 18), selon
+    /// la vitesse d'air (non donnée : hélice au plafond).
+    #[test]
+    #[ignore = "diagnostic"]
+    fn nielsen_perte_seche_selon_l_air() {
+        let body = Frame { mass_kg: 72.0, area_m2: crate::thermal::body_area_m2(72.0) };
+        let basal = 0.8 * MET_W_M2 * body.area_m2;
+        for wind in [0.1, 0.2, 0.3] {
+            let mut rise = Vec::new();
+            for air in [23.0, 5.0] {
+                let mut b = Layers::neutral(body, basal);
+                let r0 = b.rectal();
+                let e = Exposure { activity_w_m2: (630.0 - 147.0) / body.area_m2, wind_ms: wind, ..rest(air) };
+                b.minutes(&e, body, basal, 1.5, 30);
+                let hb = b.minutes(&e, body, basal, 1.5, 30);
+                rise.push(b.rectal() - r0);
+                println!(
+                    "air {wind} m/s · {air} °C · rectale Δ {:+.2} · perte sèche 2e demi-heure {:.0} W · frisson {:.0} W/m² · peau {:.1}",
+                    b.rectal() - r0, hb.dry_loss_w_m2 * body.area_m2, hb.shiver_w_m2, b.mean_skin()
+                );
+            }
+            println!("air {wind} m/s · écart 23 − 5 °C : {:.2}", rise[0] - rise[1]);
+        }
+    }
+
+    /// FRD-w : Nielsen rejoué sans le terme de convection d'activité de Gagge (les sujets
+    /// pédalent sur place), à 0,1 et 0,3 m/s.
+    #[test]
+    #[ignore = "diagnostic"]
+    fn nielsen_sans_convection_d_activite() {
+        NO_ACTIVITY_HC.with(|f| f.set(true));
+        let body = Frame { mass_kg: 72.0, area_m2: crate::thermal::body_area_m2(72.0) };
+        let basal = 0.8 * MET_W_M2 * body.area_m2;
+        for wind in [0.1, 0.3] {
+            let mut rise = Vec::new();
+            for air in [23.0, 7.0, 5.0] {
+                let mut b = Layers::neutral(body, basal);
+                let r0 = b.rectal();
+                let e = Exposure { activity_w_m2: (630.0 - 147.0) / body.area_m2, wind_ms: wind, ..rest(air) };
+                b.minutes(&e, body, basal, 1.5, 30);
+                let hb = b.minutes(&e, body, basal, 1.5, 30);
+                rise.push(b.rectal() - r0);
+                println!("air {wind} m/s · {air} °C · rectale Δ {:+.2} · perte sèche {:.0} W · peau {:.1}", b.rectal() - r0, hb.dry_loss_w_m2 * body.area_m2, b.mean_skin());
+            }
+            println!("air {wind} m/s · écart 23 − 5 °C : {:.2}", rise[0] - rise[2]);
+        }
+        NO_ACTIVITY_HC.with(|f| f.set(false));
+    }
+
+    /// FRD-w : l'écart de Nielsen (5 contre 23 °C) se ferme-t-il si la consigne centrale
+    /// monte avec l'effort (pente de Nielsen, Abb. 5, aux deux bouts) ?
+    #[test]
+    #[ignore = "diagnostic"]
+    fn nielsen_consigne_selon_l_effort() {
+        let body = Frame { mass_kg: 72.0, area_m2: crate::thermal::body_area_m2(72.0) };
+        let basal = 0.8 * MET_W_M2 * body.area_m2;
+        for k in [0.0, 0.0018, 0.0030] {
+            EFFORT_SETPOINT_K.with(|c| c.set(k));
+            let mut rise = Vec::new();
+            for air in [23.0, 7.0, 5.0] {
+                let mut b = Layers::neutral(body, basal);
+                let r0 = b.rectal();
+                let e = Exposure { activity_w_m2: (630.0 - 147.0) / body.area_m2, wind_ms: 0.3, ..rest(air) };
+                b.minutes(&e, body, basal, 1.5, 60);
+                rise.push(b.rectal() - r0);
+                println!("k {k} · {air} °C · rectale Δ {:+.2} · tête {:.2} · peau moy. {:.1}", b.rectal() - r0, b.core(0), b.mean_skin());
+            }
+            println!("k {k} · écart 23 − 5 °C : {:.2}", rise[0] - rise[2]);
+        }
+        EFFORT_SETPOINT_K.with(|c| c.set(0.0));
+    }
+
+    /// FRD-v : le défaut de Nielsen vient-il du débit de sang que le travail
+    /// ajoute au noyau des membres ? Un facteur : ce débit retiré.
     #[test]
     #[ignore = "diagnostic"]
     fn nielsen_sans_debit_du_travail_aux_membres() {

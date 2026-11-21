@@ -1715,3 +1715,106 @@ peau), constantes du modèle à 25 nœuds de Stolwijk (1971, NASA CR-1855), dont
 déposés dans le muscle ; aucune constante réglée. **Validation aux deux bouts** : Nielsen (5, 7, 23 °C, écart à 60 min
 < 0,3 °C), Giesbrecht rejoué (chute 0,65-1,1 °C à l'exercice, plus qu'au frisson), Oksa (assis 1 h à 10 °C : rectale
 inchangée ; muscle du mollet à 3 cm 29,5 °C), Horvath 1946-1947 (habillés) qui tient déjà. Sources : au sourceur.
+**Ce que Nielsen valide, et pas plus** (relu, `out/pdf/nielsen1938.pdf`, p. 222-224) : la régulation à l'effort tient
+la rectale « indépendante de l'air » à **900 kgm/min (~630 W)** jusqu'à 5 °C sans courant d'air ; à 8 °C sous deux
+ventilateurs très forts, la limite est franchie (37,8 au lieu de 38,3 °C). « Cette limite basse est atteinte à un air
+d'autant plus **haut** que l'effort est **faible** » ; au repos nu, elle est à 28-29 °C (Hardy & DuBois 1937). Pour la
+marche à 4 km/h (~2,5-3 met, ~300 W), **aucun chiffre** : que le marcheur nu se refroidisse à 0-5 °C n'est donc pas faux
+en soi. Ce qui est établi contre le modèle : à 630 W, 0,4-0,6 °C de trop à 5-7 °C (FRD-v), et la forme du transitoire
+après un refroidissement lent (FRD-t), sans référence.
+
+### FRD-w — Stolwijk 1971 lu, et le bilan d'énergie du transitoire (2026-11-21, nuit)
+**Stolwijk 1971** (NASA CR-1855, scan lu page par page, `out/pdf/stolwijk1971.pdf` ; `../SOURCES.md`) : six segments à
+quatre couches ; jambes : noyau (os, tissu conjonctif) 6,94 kg, **muscle 10,19 kg**, graisse 2,38, peau 1,20 ; travail
+de vélo réparti 0,60 aux jambes, 0,30 au tronc, 0,08 aux bras (WORKM) ; frisson selon la masse musculaire (CHILM) ;
+**débit du muscle : BF = BFB + (Q − QB), 1 litre de sang par kcal de chaleur produite** (justifié : le muscle qui
+travaille est à ~1 °C au-dessus du sang artériel). C'est **la même loi** que le terme de JOS-3 mis en cause par FRD-t
+(1 L/h par 1,163 W). Des membres à quatre couches ne changeraient donc pas la loi, seulement la masse que le sang
+réchauffe (le muscle sans l'os).
+**Bilan d'énergie** (`heat_shadow::tests::transitoire_bilan_d_energie`, 70 kg, couché 3 h nu sous le ciel, puis marche) :
+
+| air | déficit au lever : noyaux des membres · du tronc | cuisse · jambe au lever | 10 min de marche : membres · tronc · rectale | 60 min |
+|---|---|---|---|---|
+| 6 °C | 663 · 38 kJ | 28,7 · 25,0 °C | +265 · −164 kJ · −1,10 | +370 · −261 · −2,84 |
+| 10 °C | 589 · 35 kJ | 29,6 · 26,2 °C | +246 · −139 kJ · −0,95 | +379 · −178 · −2,01 |
+| 14 °C | 509 · 31 kJ | 30,5 · 27,5 °C | +224 · −113 kJ · −0,80 | +384 · −95 · −1,17 |
+
+- Couché, le corps garde le tronc (35 kJ de déficit) et laisse refroidir les membres (~600 kJ). En marchant, les membres
+  reprennent ~250 kJ en 10 min, dont ~60 kJ de leur propre travail (~100 W aux jambes) : **le reste vient du tronc**, et
+  la rectale tombe d'environ 1 °C. C'est de la physique de stockage, pas un artefact de nœud.
+- **Les membres du modèle ne sont pas trop froids** : 1 h assis à 10 °C en short, le mollet réel est à **29,5 °C** à 3 cm
+  (Oksa) ; le modèle y met le noyau de la jambe à 34,4 °C (FRD-v) ; après 3 h couché à 10 °C, 26,2 °C. Si les membres
+  réels refroidissent au moins autant, le froid stocké est au moins aussi grand.
+- **Le débit du modèle n'est pas trop fort** : 1 L/kcal donne ~30 L/h à une cuisse qui marche ; le débit réel d'une jambe
+  en marche est plutôt de l'ordre de 1 L/min (de mémoire, à sourcer) : le réel réchaufferait les membres **plus vite**,
+  au prix d'une chute du tronc au moins aussi rapide.
+- **Lecture** : le transitoire du lever est l'ordre de grandeur attendu d'un corps nu dont les membres ont refroidi de
+  6 à 10 °C ; il n'est pas validé, mais rien de ce qu'on sait ne le dit faux. Et pour la marche prolongée à faible
+  intensité dans l'air froid, Nielsen dit que la limite basse monte quand l'effort baisse (aucun chiffre). **La prémisse
+  de FRD-w (« la marche du modèle est fausse ») ne tient plus** ; des membres à quatre couches ne sont pas justifiés par
+  un écart mesuré. Ce qui reste établi contre le modèle : 0,4-0,6 °C de trop à 630 W à 5-7 °C (FRD-v).
+- **Conséquence** : ce que FRD-feu-1 montre serait alors le réel d'un humain nu : la nuit refroidit les membres, la
+  marche du matin le paie. Les humains réels font autre chose : ils se réchauffent au feu avant de partir, et ils
+  s'habillent. Ce sont des conduites et des techniques, pas une correction du corps.
+
+## Débat (2026-11-21, nuit, contre-lecture du bilan d'énergie) — réponses
+1. *Le bilan n'est pas fermé (noyaux seulement ; 41 kJ sans origine) ; la rectale reçoit d'abord le retour veineux des
+   jambes.* **Retenu pour le bilan** (à fermer sur les 85 nœuds) ; **déjà mesuré pour la sonde** : la tête et le sang
+   central chutent autant que le bassin (SOM-1, « tête contre bassin »).
+2. *Le défaut établi (Nielsen) et le transitoire ne sont pas indépendants : une consigne centrale fixée par l'effort
+   jouerait aussi sur la marche.* **Retenu : c'est le nouveau FRD-w.**
+3. *« L'ordre de grandeur attendu » est une rationalisation après coup ; le seuil écrit avant disait « non validé ».*
+   **Retenu** : la lecture « la prémisse de FRD-w ne tient plus » et la « conséquence » qui suit sont **retirées**. Le
+   transitoire reste **non validé**, au-dessus de la validation (Giesbrecht).
+4. *La généralisation à FRD-feu-1 ne couvre pas tous ses régimes (froid : passage le soir ; 7 et 2024 : la nuit couchée
+   refroidit ; SOM-1 : dérive continue).* **Retenu** : passages de `out/feu2/` à classer selon le temps depuis le sommeil.
+5. *Mollet d'Oksa contre noyau de la jambe : comparaison que FRD-v jugeait impossible.* **Retenu** : l'argument est retiré.
+6. *« ~1 L/min » de mémoire.* **Retenu** : retiré.
+7. *Frisson pendant la marche ?* **Vérifié** : `layers.rs` ne coupe pas le frisson à l'effort.
+8. *La règle 11.B.3 joue contre « des conduites, pas une correction du corps ».* **Retenu.**
+
+## FRD-w recentré — la consigne centrale fixée par l'effort (2026-11-21, nuit)
+**Défaut établi** (FRD-v) : à 630 W, la rectale du modèle à 60 min est plus basse à 5-7 °C qu'à 23 °C de 0,44-0,61 °C,
+contre < 0,15 °C chez Nielsen. **Mécanisme réel et sourcé** (Nielsen 1938) : à l'effort, la température centrale est
+**régulée** à un niveau fixé par l'intensité (rectale à 60 min linéaire en O₂, Abb. 5), indépendant de l'air ; JOS-3
+régule autour des consignes de repos. **Correction** : la consigne centrale monte avec la production d'activité, pente
+lue dans Nielsen (Abb. 5), aucune constante réglée sur l'écart. **Validation** : Nielsen 5/7/23 °C (écart < 0,3 °C) ;
+Oksa (repos : inchangé par construction) ; Giesbrecht (chute à l'exercice 0,65-1,1 °C) ; puis le transitoire relu.
+**Pente lue** (Nielsen 1938, Abb. 5, p. 200, figure lue à l'œil : 3 sujets, rectale à 60 min contre O₂) : de ~37,0 °C
+vers 0,7 L/min à 38,0-38,7 vers 2 L/min et 39,0-39,4 vers 2,7 : **0,6 à 1,0 °C par L/min d'O₂** (1 L/min ≈ 335 W), soit
+**k = 0,0018 à 0,0030 °C par W** de production au-dessus du repos (lecture de figure : fourchette, deux bouts).
+**Essai en fonction pure** (`layers::tests::nielsen_consigne_selon_l_effort`) : consigne centrale de chaque segment +
+k × (production d'activité − métabolisme de base), protocole de FRD-v (630 W, 147 W mécaniques, 0,3 m/s, 60 min).
+**Prédictions** (avant le test) : à 23 °C, le modèle tenait déjà (+1,01, réel +1,0) parce que la sueur, commandée par
+l'erreur, équilibre ; avec la consigne déplacée (+0,9 à +1,6 °C), la sueur démarre plus tard : **+1,3 à +1,8 °C à 23 °C
+(dépassement)** ; à 5 °C, la vasoconstriction et le frisson plus forts portent la montée à +0,7 à +1,1. Écart 5/23 °C :
+**pas meilleur que 0,3** (il change de signe ou reste grand). **Réfuté** si l'écart tombe sous 0,3 aux deux bouts de k
+avec 23 °C entre +0,85 et +1,15 : la consigne d'effort est alors le mécanisme manquant.
+**Consigne d'effort mesurée** (`layers::tests::nielsen_consigne_selon_l_effort`) — **prédiction tenue** : k = 0,0018 /
+0,0030 °C/W relève toutes les rectales (23 °C : +1,53 / +1,88, réel +1,0 : dépassement) et laisse l'écart 23 − 5 °C à
+0,58 / 0,55 (sans : 0,62). **Ce n'est pas le mécanisme manquant.**
+**Perte sèche contre Nielsen** (`nielsen_perte_seche_selon_l_air`) : à 5 °C, seconde demi-heure, le modèle perd **413 W**
+par convection et rayonnement, **contre ~314 W mesurés** (270 kcal/h, Abb. 18 ; Nielsen note que ce chiffre est un peu
+sous-estimé) : **30 % de trop** ; la vitesse d'air (0,1 à 0,3 m/s) n'y change rien. Cause lue dans le code
+(`layers.rs` l. 353-357) : h_c = max(3 ; 8,6·v^0,53 ; **5,66·(met − 0,85)^0,39**) ; à 630 W (5,8 met) le terme d'activité
+de Gagge donne 10,6 W/m²K alors que les sujets pédalent **sur place**. ISO 7933 (`../SOURCES.md`, couche d'air selon la
+marche), pour un corps immobile à 0,3 m/s : Ia = 0,097 m²K/W, soit ~330 W à 5 °C.
+**Prédiction** (avant le test `nielsen_sans_convection_d_activite`, terme d'activité retiré, rejeu de Nielsen seul) :
+perte sèche à 5 °C **300-350 W** ; écart 23 − 5 °C **sous 0,3 °C** ; 23 °C entre +0,9 et +1,15. Si oui, le « défaut de
+Nielsen » de FRD-v était **un artefact du rejeu** (formule de convection d'une marche appliquée à un vélo), et rien ne
+reste établi contre le corps à l'effort. Réfuté si l'écart reste au-dessus de 0,3.
+**Mesuré** (`layers::tests::nielsen_sans_convection_d_activite`) : sans le terme d'activité, perte sèche à 5 °C **300 W
+(0,1 m/s) / 335 W (0,3 m/s)**, comme Nielsen (~314) : **tenu** ; mais rectale à 60 min +1,18 / +1,22 à 5 °C et +0,83 /
++0,77 à 23 °C (réel +1,0 partout) : écart 23 − 5 °C **−0,35 / −0,45**, le signe s'inverse : **réfuté** (prédit < 0,3).
+Peau moyenne à 5 °C 27-29 °C (Nielsen, haut du corps à 9,3 °C sous ventilateur : 22,8).
+**Lecture** : selon la formule de convection, le modèle place la rectale de Nielsen à 5 °C 0,6 °C **trop bas** (avec le
+terme d'activité) ou 0,4 °C **trop haut** (sans) ; le réel est entre les deux. **Le « défaut de Nielsen » de FRD-v est
+dans l'incertitude du rejeu** (coefficient de convection d'un cycliste immobile sous une hélice, non mesuré) : il n'est
+plus établi contre le corps. Il ne reste **aucun écart établi** du corps à couches à l'effort ; le transitoire du lever et
+la marche prolongée nue dans l'air froid restent **non validés** (aucune source chiffrée). Par la règle 11 (porte B, condition 1 :
+« son absence ou sa forme fausse se lit dans le code ou se mesure »), FRD-w n'a plus d'objet tant qu'une source ne
+chiffre pas un humain nu qui marche dans l'air froid ou qui se lève d'une nuit froide.
+**Sources qui trancheraient** (articles payants, J Appl Physiol, introuvables par le sourceur) : Scholander et al. 1958
+(13:211, Pitjandjara nus entre leurs feux, rectale et pied toutes les 30 min), Hammel et al. 1959 (14:605, Aborigènes et
+témoins blancs, nuit à 3 °C), Wyndham & Morrison 1958 (Kalahari). L'accès de l'utilisateur (Nielsen 1938 a été obtenu par
+l'École des Mines d'Alès) pourrait les ouvrir.
