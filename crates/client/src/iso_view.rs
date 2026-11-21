@@ -106,6 +106,15 @@ fn anim_frame(now: f64, id: u64, frames: u8, period_ms: f64) -> u8 {
 /// sprite : il est cuit dans les blocs (trop nombreux pour chaque image).
 const DECOR_MIN_TW: f64 = crate::iso::DECOR_SPRITE_MIN_TW;
 
+/// Compteurs du banc d'affichage (AFF).
+#[derive(Default, Clone, Copy)]
+pub(crate) struct Stats {
+    pub drawn: u64,
+    pub skipped: u64,
+    pub visible: usize,
+    pub missing: usize,
+}
+
 pub struct IsoView {
     pub exag: f64,
     sprites: BTreeMap<(DecorKind, u8, i32), SpriteCanvas>,
@@ -127,6 +136,9 @@ pub struct IsoView {
     /// entre deux `requestAnimationFrame`, et les phases de l'image qui l'a
     /// ouvert.
     pub(crate) cur: Phases,
+    /// Compteurs du banc d'affichage (AFF) : images dessinées, blocs visibles
+    /// et blocs encore à cuire dans la dernière image.
+    pub(crate) stats: Stats,
     /// Sprites des personnages à la taille de tuile `fig_lvl` (vidés quand
     /// elle change) et dernière orientation de chaque figure (quand elle ne
     /// bouge pas, elle garde la sienne).
@@ -224,6 +236,7 @@ impl IsoView {
             bake_ms: VecDeque::new(),
             compose: None,
             cur: Phases::default(),
+            stats: Stats::default(),
             figures: BTreeMap::new(),
             fig_lvl: i32::MIN,
             facing: BTreeMap::new(),
@@ -485,6 +498,9 @@ impl IsoView {
         if let Some((_, cctx)) = self.compose.as_ref() {
             cctx.clear_rect(0.0, 0.0, cw as f64, ch as f64);
         }
+        self.stats.drawn += 1;
+        self.stats.visible = keys.len();
+        self.stats.missing = keys.iter().filter(|k| !self.cache.contains_key(k)).count();
         for key in &keys {
             if let Some(c) = self.cache.get_mut(key) {
                 c.used = frame;

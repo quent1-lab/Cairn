@@ -89,6 +89,8 @@ struct Live {
     /// LOUPE : l'humain suivi en différé ralenti, et l'instant de la dernière
     /// image (pour avancer le différé).
     loupe: Option<crate::loupe::Loupe>,
+    /// Temps passé dans `frame`, cumulé (banc d'affichage, AFF).
+    busy_ms: f64,
     last_frame_ms: f64,
 }
 
@@ -217,6 +219,7 @@ pub fn start() -> Result<(), JsValue> {
         iso: (!crate::query_param_u64("iso").is_some_and(|v| v == 0)).then(|| crate::iso_view::IsoView::new(false)),
         clock: TickClock::new(),
         loupe: None,
+        busy_ms: 0.0,
         last_frame_ms: 0.0,
     };
     if live.iso.is_some()
@@ -469,6 +472,11 @@ impl Live {
 
     fn frame(&mut self) {
         let now = now_ms();
+        self.frame_inner(now);
+        self.busy_ms += now_ms() - now;
+    }
+
+    fn frame_inner(&mut self, now: f64) {
         let dt = if self.last_frame_ms > 0.0 { (now - self.last_frame_ms).min(250.0) } else { 0.0 };
         self.last_frame_ms = now;
         if self.loupe.is_some() {
@@ -883,6 +891,25 @@ pub fn loupe_vitesse(rank: i32) {
             lp.rate = usize::try_from(rank).ok().and_then(|r| crate::loupe::RATES.get(r)).map(|r| r.0);
         }
     });
+}
+
+/// AFF : compteurs de l'affichage, en JSON, pour le banc navigateur.
+#[wasm_bindgen]
+pub fn affichage_etat() -> String {
+    let mut out = "null".to_string();
+    with_live(|l| {
+        let st = l.iso.as_ref().map(|v| v.stats).unwrap_or_default();
+        out = format!(
+            "{{\"occupe_ms\":{:.1},\"dessins\":{},\"sautees\":{},\"visibles\":{},\"manquants\":{},\"iso\":{}}}",
+            l.busy_ms,
+            st.drawn,
+            st.skipped,
+            st.visible,
+            st.missing,
+            l.iso_active()
+        );
+    });
+    out
 }
 
 /// LOUPE : l'état pour le bandeau de la page, en JSON (`null` sans loupe).
