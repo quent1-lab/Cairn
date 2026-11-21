@@ -137,3 +137,14 @@ seul à côté). **Sans** la diffusion du serveur (instantanés, sérialisation)
   côté serveur, avec et sans observateur.
 - Prochain pas (côté sim, règle 3 : on ne touche qu'après ce profil) : détailler « exécution » et « satiété » (sous-phases),
   puis ne baisser que ce qui ne change pas un bit (test d'empreinte).
+
+# P10 — faite (accord de l'utilisateur, 2026-11-21) : branche `p10`
+- `Sim::last_walks: Vec<Walk>` : pour chaque humain qui a bougé en marchant pendant le dernier pas, `start`, `target`
+  (cible effective, la bête du moment pour une poursuite), `steps` (étapes A* suivies depuis le départ ; vides : ligne
+  droite ; un trajet calculé dans le pas y figure en entier), `kind` (tâche). Relevé dans `advance`, observation seule.
+  Test `les_marches_du_pas_se_rejouent_au_bit_pres` : **5 656 marches rejouées au bit près, 0 écart** (scène des bancs,
+  20 jours).
+- `WorldSnapshot::walks: Vec<WalkDot { id, start, target, steps, task }>` (marche partie dans la fenêtre ou humain de la
+  fenêtre) ; `PROTOCOL_VERSION` = 5. Pour `TrailTick`, remplir depuis `sim.last_walks` côté serveur.
+- Branche **`p10`** = `main` + Follow/Trail (le commit de `p1-trail`, que tu as déjà) + P10 : à fusionner de ton côté
+  (le `match` du client couvre déjà `Trail` chez toi).
