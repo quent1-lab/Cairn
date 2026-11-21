@@ -79,7 +79,7 @@ pub use fire::Fire;
 pub use fauna::{FaunaId, Herd, HerdState, Pack, PackView, Species};
 pub use memory::Memory;
 pub use pressure::ClanPressure;
-pub use sim::{BirthRecord, DeathRecord, Sim, chases_moving_target, walk_hour};
+pub use sim::{BirthRecord, DeathRecord, Sim, Walk, chases_moving_target, walk_hour};
 pub use skills::Skills;
 pub use social::{Clan, ClanDiagnostics, ClanEvent, ClanEventKind, ClanId, ClanMembership, ClanRelations, SocialGraph};
 pub use structures::{Structure, StructureKind};

@@ -311,6 +311,8 @@ pub struct Sim {
     pub shelter_ticks: u64,
     /// Trajets d'évitement d'eau en cours, par identifiant d'agent.
     pub(crate) routes: BTreeMap<u64, Route>,
+    /// P10 : les marches du dernier pas (observation seule ; protocole de la session web).
+    pub last_walks: Vec<Walk>,
     /// Le graphe d'affinités entre agents (Phase 4, voir `social`).
     pub social: SocialGraph,
     /// La souillure des points d'eau par ceux qui y boivent (voir `disease`).
@@ -562,6 +564,7 @@ impl Sim {
             path_denied: 0,
             shelter_ticks: 0,
             routes: BTreeMap::new(),
+            last_walks: Vec::new(),
             social: SocialGraph::default(),
             water_soil: disease::WaterSoil::default(),
             clans: Vec::new(),
@@ -1227,7 +1230,7 @@ impl Sim {
         // dépôts (chasse) et retraits (`EatFromStock`) s'y accumulent au fil
         // des agents, reportée sur `self.clans` une fois la boucle finie.
         let mut kills: Vec<Kill> = Vec::new();
-        let mut path_budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+        let mut path_budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
         let mut clan_stock: BTreeMap<ClanId, f32> =
             self.clans.iter().map(|c| (c.id, c.stock)).collect();
         // Copie de travail des structures : `Build` y pousse la structure
@@ -1349,6 +1352,7 @@ impl Sim {
         // Puis les parts de viande offertes autour des prises.
         resolve_shares(self, &shares);
         self.hunted_head += kills.iter().map(|k| k.head).sum::<f32>();
+        self.last_walks = std::mem::take(&mut path_budget.walks);
         self.path_calls += u64::from(PATH_REQUESTS_PER_TICK - path_budget.left);
         self.path_denied += u64::from(path_budget.denied);
         structures.sort_by_key(|s| (s.clan.0, s.kind));
@@ -1937,6 +1941,7 @@ fn execute(
             return None;
         }
     };
+    path_budget.kind = Some(task.kind); // P10 : la tâche de la marche relevée
 
     // La chasse est le seul cas où la cible **bouge** : on ne vise pas une
     // tuile mais une bête. On ré-évalue donc le troupeau à chaque tick, et
@@ -2351,6 +2356,30 @@ fn closest_tame_herd(pos: &Position, herds: &[HerdView]) -> Option<HerdView> {
 pub(crate) struct PathBudget {
     left: u32,
     denied: u32,
+    /// P10 : les marches de ce pas (observation seule).
+    walks: Vec<Walk>,
+    /// La tâche de l'humain en cours d'exécution (pour le relevé de la marche).
+    kind: Option<TaskKind>,
+}
+
+impl PathBudget {
+    fn new(left: u32) -> Self {
+        Self { left, denied: 0, walks: Vec::new(), kind: None }
+    }
+}
+
+/// P10 : ce qu'un humain a marché pendant le dernier pas — position de départ, cible
+/// effective (la bête du moment pour une poursuite), étapes A* suivies (vides : ligne
+/// droite), tâche. Observation seule : `walk_hour(départ, cible, étapes)` redonne la
+/// position d'arrivée, sauf si un A* a été lancé pendant ce pas après une ligne droite
+/// bloquée (ses étapes sont alors celles du trajet nouveau, suivies depuis le départ).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Walk {
+    pub id: u64,
+    pub start: (f64, f64),
+    pub target: (i64, i64),
+    pub steps: Vec<(i64, i64)>,
+    pub kind: Option<TaskKind>,
 }
 
 /// Fait avancer l'agent vers `target` pour ce tick, en gérant l'évitement de
@@ -2360,6 +2389,27 @@ pub(crate) struct PathBudget {
 /// Le cas courant — terrain ouvert — ne touche jamais l'A* : on ne paie le
 /// pathfinding que là où la géographie l'exige.
 fn advance(
+    world: &mut World,
+    routes: &mut BTreeMap<u64, Route>,
+    path_budget: &mut PathBudget,
+    id: AgentId,
+    pos: &mut Position,
+    target: (i64, i64),
+) -> Move {
+    // P10 : relever la marche (départ, cible, étapes suivies), sans rien changer.
+    let start = (pos.x, pos.y);
+    let followed = routes.get(&id.0).filter(|r| r.goal == target).map(|r| r.waypoints[r.cursor.min(r.waypoints.len())..].to_vec());
+    let outcome = advance_inner(world, routes, path_budget, id, pos, target);
+    if (pos.x, pos.y) != start {
+        let steps = followed
+            .or_else(|| routes.get(&id.0).filter(|r| r.goal == target).map(|r| r.waypoints.clone()))
+            .unwrap_or_default();
+        path_budget.walks.push(Walk { id: id.0, start, target, steps, kind: path_budget.kind });
+    }
+    outcome
+}
+
+fn advance_inner(
     world: &mut World,
     routes: &mut BTreeMap<u64, Route>,
     path_budget: &mut PathBudget,
@@ -2583,6 +2633,32 @@ mod tests {
         assert_eq!(differ, 0, "{differ} marches rejouées diffèrent");
     }
 
+    /// P10 : chaque marche relevée pendant un pas (`Sim::last_walks`) se rejoue au bit
+    /// près par `walk_hour`, et les humains qui ont bougé en marchant sont tous relevés
+    /// (la scène des bancs, 20 jours).
+    #[test]
+    fn les_marches_du_pas_se_rejouent_au_bit_pres() {
+        let (mut sim, _, _) = crate::scenario::reference(42, false, 135);
+        let (mut same, mut differ) = (0u32, 0u32);
+        for _ in 0..20 * TICKS_PER_DAY {
+            sim.step();
+            let at: BTreeMap<u64, (f64, f64)> =
+                sim.agents.query::<(&AgentId, &Position)>().iter().map(|(_, (id, p))| (id.0, (p.x, p.y))).collect();
+            for w in &sim.last_walks {
+                let Some(&end) = at.get(&w.id) else { continue };
+                let r = walk_hour(sim.world.worldgen(), w.start, w.target, &w.steps);
+                if r.0.to_bits() == end.0.to_bits() && r.1.to_bits() == end.1.to_bits() {
+                    same += 1;
+                } else {
+                    differ += 1;
+                }
+            }
+        }
+        println!("marches du pas rejouées : {same} au bit près, {differ} différentes");
+        assert!(same > 1_000, "trop peu de marches ({same})");
+        assert_eq!(differ, 0);
+    }
+
     /// Cherche la terre ferme la plus proche de l'origine (qui peut être en
     /// mer !) — sondée via le worldgen, sans générer de chunks pour rien.
     fn find_land(sim: &Sim) -> (i64, i64) {
@@ -2737,7 +2813,7 @@ mod tests {
             for h in 0..4 {
                 let mut behavior = Behavior { task: Some(Task { kind: TaskKind::Forage, target }), ..Behavior::default() };
                 execute(
-                    &mut sim.world, &mut BTreeMap::new(), &mut PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 },
+                    &mut sim.world, &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
                     AgentId(0), &mut pos, &mut phys, &mut behavior, &[], &[], &[], 1.0, &traits,
                     &mut Skills::default(), clan, &mut BTreeMap::new(), &mut carrying,
                     &mut Prestige::default(), &mut Vec::new(), &mut Vec::new(), &mut Vec::new(),
@@ -3553,7 +3629,7 @@ mod tests {
         // vitesse le long d'un trajet) : on vérifie qu'il a existé.
         let mut routed = false;
         for _ in 0..8 {
-            let mut budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+            let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
             advance(&mut sim.world, &mut routes, &mut budget, id, &mut pos, target);
             routed |= routes.contains_key(&id.0);
         }
@@ -4623,7 +4699,7 @@ mod tests {
         let traits = Traits::default();
         let mut skills = Skills::default();
         let mut routes: BTreeMap<u64, Route> = BTreeMap::new();
-        let mut budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+        let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
         let clan_id = social::ClanId(3);
         let mut clan_stock: BTreeMap<social::ClanId, f32> = BTreeMap::new();
         let mut carrying = Carrying::default();
@@ -4724,7 +4800,7 @@ mod tests {
             let tick = tick_de_prise(&sim, AgentId(9_999), Skills::default().hunting);
             let mut shares = Vec::new();
             execute(
-                &mut sim.world, &mut BTreeMap::new(), &mut PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 },
+                &mut sim.world, &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
                 AgentId(9_999), &mut pos, &mut phys, &mut behavior, &[herd], &[], &[], 1.0,
                 &traits, &mut Skills::default(), None, &mut BTreeMap::new(),
                 &mut Carrying::default(), &mut Prestige::default(), &mut Vec::new(),
@@ -4927,7 +5003,7 @@ mod tests {
         let mut run = |task: Option<Task>, phys: &mut Physiology, carrying: &mut Carrying, pos: &mut Position| {
             let mut behavior = Behavior { task, ..Behavior::default() };
             execute(
-                &mut sim.world, &mut BTreeMap::new(), &mut PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 },
+                &mut sim.world, &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
                 AgentId(0), pos, phys, &mut behavior, &[herd], &[], &[], 1.0, &traits,
                 &mut Skills::default(), None, &mut BTreeMap::new(), carrying,
                 &mut Prestige::default(), &mut Vec::new(), &mut Vec::new(), &mut Vec::new(),
@@ -5172,7 +5248,7 @@ mod tests {
         let (a, b) = across_water(&sim);
         let mut pos = Position { x: a.0 as f64 + 0.5, y: a.1 as f64 + 0.5 };
         let mut routes = BTreeMap::new();
-        let mut empty = PathBudget { left: 0, denied: 0 };
+        let mut empty = PathBudget::new(0);
         // On marche d'abord jusqu'à la rive ; c'est là que l'A* serait demandé.
         for _ in 0..10 {
             let m = advance(&mut sim.world, &mut routes, &mut empty, AgentId(1), &mut pos, b);
@@ -5191,7 +5267,7 @@ mod tests {
         let (a, b) = across_water(&sim);
         let mut pos = Position { x: a.0 as f64 + 0.5, y: a.1 as f64 + 0.5 };
         let mut routes = BTreeMap::new();
-        let mut budget = PathBudget { left: 8, denied: 0 };
+        let mut budget = PathBudget::new(8);
         let mut walked = 0.0;
         for _ in 0..3 {
             let before = (pos.x, pos.y);
@@ -5427,7 +5503,7 @@ mod tests {
         let traits = Traits::default();
         let mut skills = Skills::default();
         let mut routes: BTreeMap<u64, Route> = BTreeMap::new();
-        let mut budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+        let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
         let clan_id = social::ClanId(9);
         let mut clan_stock: BTreeMap<social::ClanId, f32> = BTreeMap::new();
         let porte_avant = 0.4;
@@ -5523,7 +5599,7 @@ mod tests {
         let traits = Traits::default();
         let mut skills = Skills::default();
         let mut routes: BTreeMap<u64, Route> = BTreeMap::new();
-        let mut budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+        let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
         let clan_id = social::ClanId(7);
         let stock_avant = 0.5; // moins que la faim : le retrait doit être partiel
         let mut clan_stock: BTreeMap<social::ClanId, f32> = BTreeMap::from([(clan_id, stock_avant)]);
@@ -5589,7 +5665,7 @@ mod tests {
         let traits = Traits::default();
         let mut skills = Skills::default();
         let mut routes: BTreeMap<u64, Route> = BTreeMap::new();
-        let mut budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+        let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
         let clan_id = social::ClanId(4);
         let stock_avant = StructureKind::Hut.cost() + 5.0; // de quoi payer, et un reste
         let mut clan_stock: BTreeMap<social::ClanId, f32> = BTreeMap::from([(clan_id, stock_avant)]);
@@ -5694,7 +5770,7 @@ mod tests {
         let traits = Traits::default();
         let mut skills = Skills::default();
         let mut routes: BTreeMap<u64, Route> = BTreeMap::new();
-        let mut budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+        let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
         let mut clan_stock: BTreeMap<social::ClanId, f32> = BTreeMap::new();
         let mut carrying = Carrying::default();
         let mut prestige = Prestige::default();
@@ -5841,7 +5917,7 @@ mod tests {
         let traits = Traits::default();
         let mut skills = Skills::default();
         let mut routes: BTreeMap<u64, Route> = BTreeMap::new();
-        let mut budget = PathBudget { left: PATH_REQUESTS_PER_TICK, denied: 0 };
+        let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
         let clan_id = social::ClanId(2);
         let mut clan_stock: BTreeMap<social::ClanId, f32> = BTreeMap::new();
         let mut carrying = Carrying::default();
