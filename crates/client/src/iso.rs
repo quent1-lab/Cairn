@@ -308,21 +308,60 @@ fn fill_triangle(buf: &mut [u8], w: usize, h: usize, a: (f64, f64), b: (f64, f64
     let (l0, l1, l2) = (len(b, c), len(c, a), len(a, b));
     let (min_x, min_y) = (min_x.saturating_sub(1), min_y.saturating_sub(1));
     let (max_x, max_y) = ((max_x + 1).min(w.saturating_sub(1)), (max_y + 1).min(h.saturating_sub(1)));
+    // Les seize couleurs de la trame, une fois par triangle (AFF-3).
+    let mut shades = [[0u8; 4]; 16];
+    for (k, s) in shades.iter_mut().enumerate() {
+        let t = (f64::from(BAYER[k]) / 16.0 - 0.5) * 8.0;
+        *s = [(col[0] + t).clamp(0.0, 255.0) as u8, (col[1] + t).clamp(0.0, 255.0) as u8, (col[2] + t).clamp(0.0, 255.0) as u8, 255];
+    }
+    let edges = [(b, c, l0), (c, a, l1), (a, b, l2)];
     for y in min_y..=max_y {
-        for x in min_x..=max_x {
-            let p = (x as f64 + 0.5, y as f64 + 0.5);
+        let py = y as f64 + 0.5;
+        // Plage de la ligne où chaque bord peut laisser passer un pixel :
+        // la distance au bord est affine en x ; bornes élargies d'un pixel,
+        // le test exact ci-dessous tranche (même image qu'avant, au bit près).
+        // À l'intérieur, à plus d'un pixel de chaque seuil, le test passe
+        // sûrement : on remplit sans le refaire.
+        let (mut lo, mut hi) = (min_x as f64, max_x as f64);
+        let (mut in_lo, mut in_hi) = (f64::NEG_INFINITY, f64::INFINITY);
+        for &(p, q, l) in &edges {
+            // d(x) = sign · edge(p, q, (x + 0,5, py)) / l = c0 + s · (x + 0,5)
+            let s = -sign * (q.1 - p.1) / l;
+            let c0 = sign * ((q.0 - p.0) * (py - p.1) + (q.1 - p.1) * p.0) / l;
+            if s > 1e-12 {
+                let x = (-0.5 - c0) / s - 0.5;
+                lo = lo.max(x - 1.0);
+                in_lo = in_lo.max(x + 1.0);
+            } else if s < -1e-12 {
+                let x = (-0.5 - c0) / s - 0.5;
+                hi = hi.min(x + 1.0);
+                in_hi = in_hi.min(x - 1.0);
+            } else if c0 < -0.5 + 1e-6 {
+                // Bord horizontal tout près : pas d'intérieur sûr sur cette ligne.
+                in_lo = f64::INFINITY;
+            }
+        }
+        if !(lo <= hi) {
+            continue;
+        }
+        let (x0, x1) = (lo.floor().max(min_x as f64) as usize, hi.ceil().min(max_x as f64) as usize);
+        let row = &shades[(y & 3) * 4..(y & 3) * 4 + 4];
+        for x in x0..=x1 {
+            let xf = x as f64;
+            if xf >= in_lo && xf <= in_hi {
+                let o = (y * w + x) * 4;
+                buf[o..o + 4].copy_from_slice(&row[x & 3]);
+                continue;
+            }
+            let p = (xf + 0.5, py);
             let d0 = sign * edge(b, c, p) / l0;
             let d1 = sign * edge(c, a, p) / l1;
             let d2 = sign * edge(a, b, p) / l2;
             if d0 < -0.5 || d1 < -0.5 || d2 < -0.5 {
                 continue;
             }
-            let t = (f64::from(BAYER[(y & 3) * 4 + (x & 3)]) / 16.0 - 0.5) * 8.0;
             let o = (y * w + x) * 4;
-            buf[o] = (col[0] + t).clamp(0.0, 255.0) as u8;
-            buf[o + 1] = (col[1] + t).clamp(0.0, 255.0) as u8;
-            buf[o + 2] = (col[2] + t).clamp(0.0, 255.0) as u8;
-            buf[o + 3] = 255;
+            buf[o..o + 4].copy_from_slice(&row[x & 3]);
         }
     }
 }
@@ -346,6 +385,69 @@ fn normalize(v: [f64; 3]) -> [f64; 3] {
 
 #[cfg(test)]
 mod tests {
+    use super::{fill_triangle, BAYER, edge};
+
+    /// AFF-3 : la version d'avant, gardée pour la comparaison au bit près.
+    fn fill_triangle_ref(buf: &mut [u8], w: usize, h: usize, a: (f64, f64), b: (f64, f64), c: (f64, f64), col: [f64; 3]) {
+        let min_x = a.0.min(b.0).min(c.0).floor().max(0.0) as usize;
+        let max_x = (a.0.max(b.0).max(c.0).ceil() as usize).min(w.saturating_sub(1));
+        let min_y = a.1.min(b.1).min(c.1).floor().max(0.0) as usize;
+        let max_y = (a.1.max(b.1).max(c.1).ceil() as usize).min(h.saturating_sub(1));
+        let area = edge(a, b, c);
+        if area.abs() < 1e-9 {
+            return;
+        }
+        // Distances signées aux trois bords, en pixels : on remplit jusqu'à un
+        // demi-pixel au-delà, pour qu'aucun joint ne reste vide entre deux
+        // triangles ou deux blocs (le peintre recouvre ensuite ce qui déborde).
+        let sign = area.signum();
+        let len = |p: (f64, f64), q: (f64, f64)| ((q.0 - p.0).hypot(q.1 - p.1)).max(1e-9);
+        let (l0, l1, l2) = (len(b, c), len(c, a), len(a, b));
+        let (min_x, min_y) = (min_x.saturating_sub(1), min_y.saturating_sub(1));
+        let (max_x, max_y) = ((max_x + 1).min(w.saturating_sub(1)), (max_y + 1).min(h.saturating_sub(1)));
+        for y in min_y..=max_y {
+            for x in min_x..=max_x {
+                let p = (x as f64 + 0.5, y as f64 + 0.5);
+                let d0 = sign * edge(b, c, p) / l0;
+                let d1 = sign * edge(c, a, p) / l1;
+                let d2 = sign * edge(a, b, p) / l2;
+                if d0 < -0.5 || d1 < -0.5 || d2 < -0.5 {
+                    continue;
+                }
+                let t = (f64::from(BAYER[(y & 3) * 4 + (x & 3)]) / 16.0 - 0.5) * 8.0;
+                let o = (y * w + x) * 4;
+                buf[o] = (col[0] + t).clamp(0.0, 255.0) as u8;
+                buf[o + 1] = (col[1] + t).clamp(0.0, 255.0) as u8;
+                buf[o + 2] = (col[2] + t).clamp(0.0, 255.0) as u8;
+                buf[o + 3] = 255;
+            }
+        }
+    }
+
+    /// AFF-3 : le remplissage plus rapide dessine exactement les mêmes pixels,
+    /// de la même couleur, que l'ancien.
+    #[test]
+    fn le_remplissage_rapide_est_identique_au_bit_pres() {
+        let (w, h) = (96usize, 80usize);
+        let mut seed = 0x2545_F491_4F6C_DD1Du64;
+        let mut rnd = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for case in 0..4000 {
+            // Des triangles de tuile (32 × 16, 4 × 2) et quelconques, débordant parfois.
+            let scale = [36.0, 4.0, 120.0][case % 3];
+            let mut pt = || (rnd() * scale - scale * 0.2 + 10.0, rnd() * scale * 0.6 - scale * 0.1 + 8.0);
+            let (a, b, c) = (pt(), pt(), pt());
+            let col = [rnd() * 270.0, rnd() * 260.0, rnd() * 255.0];
+            let (mut x, mut y) = (vec![7u8; w * h * 4], vec![7u8; w * h * 4]);
+            fill_triangle_ref(&mut x, w, h, a, b, c, col);
+            fill_triangle(&mut y, w, h, a, b, c, col);
+            assert!(x == y, "triangle {case} : {a:?} {b:?} {c:?}");
+        }
+    }
     use super::*;
     use cairn_core::WorldSeed;
 

@@ -168,3 +168,50 @@ tuiles) :
   (`fill_triangle`) : à 32 px, chaque tuile fait deux triangles dont on teste toute la
   boîte (~1 200 pixels, la moitié hors du triangle), avec trois fonctions de bord, deux
   divisions et la couleur tramée recalculée **à chaque pixel**.
+
+### Prédictions AFF-3 (écrites avant)
+Changement : `fill_triangle` ne parcourt, par ligne, que la plage où le triangle peut
+tomber (bornes analytiques élargies d'un pixel), en gardant le test exact par pixel ; les
+16 couleurs tramées se calculent une fois par triangle. Image **identique au bit près**
+(test contre l'ancienne fonction sur des triangles tirés au hasard).
+- `bake_block` natif à 32 px : 4,6 → **1,8 à 2,8 ms/bloc**. Réfuté au-dessus de 3,5.
+- À 16 px : 2,2 → au plus 1,6 ms/bloc.
+- Navigateur (banc de trajet, VM) : ms par bloc en baisse dans le même rapport ; blocs
+  manquants en baisse à 33 tuiles/s.
+
+### Mesures AFF-3
+Natif, VM chargée (charge 3 sur 2 vCPU) : versions alternées, 5 runs chacune, minimum
+(médiane des runs entre parenthèses) :
+| tuile | avant (`b3cd4c2`) | après | gain |
+|---|---|---|---|
+| 32 px | 4,25 (4,58) ms/bloc | **2,38** (2,47) | ×1,8 |
+| 16 px | 2,22 (2,26) | 1,99 (2,43) | ×1,1 |
+- 32 px : **prédiction tenue** (1,8 à 2,8). 16 px : **réfutée** (≤ 1,6 prédit) : à 16 px
+  une tuile fait 16 × 8 px, le remplissage n'y est plus l'essentiel ; le reste (élévation
+  aux coins, biome, bruit du sol, image du bloc) n'a pas été découpé.
+- Image identique au bit près : test `le_remplissage_rapide_est_identique_au_bit_pres`
+  (4 000 triangles contre l'ancienne fonction ; il échoue si l'on resserre la plage de
+  0,3 px ou l'intérieur sûr de 1,3 px) et l'ancien `un_bloc_se_cuit_a_l_identique`.
+- Navigateur (banc de trajet, VM) : **27,5 → 15,9 ms par bloc** à 33 tuiles/s (×1,7) ;
+  blocs manquants inchangés (0,44 contre 0,42). Mécanisme : la VM dessine ~10 images/s et
+  un bloc dépasse encore le budget de 8 ms, donc un bloc par image dans les deux cas ;
+  le gain ne se voit qu'où plusieurs blocs tiennent dans le budget (machine rapide).
+- Une mesure par un premier run séparé (8,9 ms à 32 px) était faussée par la charge de la
+  machine : sur cette VM partagée, une mesure de temps se fait en alternance, au minimum.
+
+## Où en est AFF (2026-11-21)
+- Fait : AFF-1 (ne redessiner que si l'image change ; ÷ 9 à l'arrêt), son défaut corrigé
+  (écran vide), AFF-3 (cuisson ×1,8 à 32 px, au bit près). Retiré : AFF-2 (anticipation,
+  sans effet).
+- **La VM ne peut pas juger les trous** : elle plafonne à ~10 images/s parce qu'à 32 px
+  (zoom de la loupe) le décor est dessiné sprite par sprite à chaque image (~50 ms).
+  Il faut la mesure de la machine de référence : `/monde/?live=1&mesures=1`, loupe
+  ouverte, lire « images/s », « cuisson … ms/bloc » et « en attente ».
+- Pistes suivantes, non mesurées : cuire aussi le décor à 32 px et ne dessiner en sprites
+  que les arbres voilés autour des humains (moins de travail par image) ; au direct, le
+  rejeu parcourt jusqu'à 4 km par seconde réelle : aucune cuisson ne suit à 32 px, il
+  faudrait un palier plus grossier pendant le mouvement (perte de netteté passagère,
+  décision de l'utilisateur).
+- Ce que j'ai pu manquer : la mémoire du cache (160 Mo) n'a pas été regardée pendant les
+  trajets ; la fumée et la pluie forcent toujours le redessin ; AFF-1 n'est vérifié à
+  l'image qu'au centre de l'écran, pas sur la mini-carte.

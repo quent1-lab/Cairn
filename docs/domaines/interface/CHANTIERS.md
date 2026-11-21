@@ -26,7 +26,7 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **FON** biomes fondus et cohérents entre zooms : grille d'humidité commune, eau selon la profondeur, frontières en bande ; **FON-2** : le mode local prend l'humidité du serveur (stries mesurées, un seul monde par seed) — [chantiers/FON.md](chantiers/FON.md)
 - ✔ **SPR** homme et femme distincts sur les sprites : chevelure, barbe, tête ×1,35 (rangée 4 choisie par l'utilisateur, 2026-11-20) — [chantiers/SPR.md](chantiers/SPR.md)
 - ○ **LOUPE** suivre un humain à 1:1 (et suivre en isométrique ; bulle temporelle, demande sim)
-- ▶ **AFF** consommer le moins possible sans perte de fonction ni de qualité : ne dessiner que ce qui change ; tenir l'isométrique remplie quand l'humain suivi va vite — [chantiers/AFF.md](chantiers/AFF.md)
+- ▶ **AFF** consommer le moins possible sans perte de fonction ni de qualité : **AFF-1** ne redessiner que si l'image change (÷ 9 à l'arrêt), **AFF-3** cuisson ×1,8 à 32 px ; anticipation essayée et retirée ; trous en déplacement rapide : mesure de la machine de référence attendue — [chantiers/AFF.md](chantiers/AFF.md)
 - ✔ **TEC** l'arbre technologique du monde observé, depuis la vue : découvertes, oublis, **ce qui est à portée de chaque clan**, bandeau des découvertes — [chantiers/TEC.md](chantiers/TEC.md)
 - ✔ **DOC-6** documentation en une page qui tient dans l'écran (seuls les textes défilent), arbre des techniques de gauche à droite à liens droits, texte d'explication retiré du dessus des graphes
 - ○ **SUI** suivi des chantiers sur le site : en cours, avant, après, suites logiques
