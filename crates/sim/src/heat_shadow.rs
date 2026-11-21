@@ -47,6 +47,16 @@ pub struct ShadowConfig {
     pub rescue_at_dusk: bool,
     /// Chiffrer les options de nuit (le plus coûteux).
     pub night_readings: bool,
+    /// FRD-feu-1 : le feu du foyer chauffe qui dort ou s'abrite à portée.
+    pub fire: Option<ShadowFire>,
+}
+
+/// Le feu d'une ombre (FRD-feu-1) : flux absorbé (W/m², moyenné sur la peau,
+/// `thermal::campfire_w_m2`) et portée autour du foyer du clan (tuiles).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShadowFire {
+    pub w_m2: f64,
+    pub reach_tiles: f64,
 }
 
 /// Ce que vit un humain pendant l'heure (lu par la physiologie).
@@ -63,6 +73,8 @@ pub struct Lived {
     pub mass_kg: f64,
     pub bmr_day: f64,
     pub adult: bool,
+    /// Le foyer de son clan s'il connaît le feu : (clan, distance en tuiles).
+    pub hearth: Option<(u64, f64)>,
 }
 
 /// L'issue d'une option, sur son horizon.
@@ -105,6 +117,12 @@ pub struct HourRecord {
     pub air_c: f64,
     pub activity: Activity,
     pub rectal: f64,
+    /// Peau moyenne et noyau moyen des cuisses et des jambes en fin d'heure (FRD-feu-1).
+    pub mean_skin: f64,
+    pub legs_core: f64,
+    /// Chauffé par le feu cette heure-ci ; le foyer et sa distance (copie de `Lived`).
+    pub at_fire: bool,
+    pub hearth: Option<(u64, f64)>,
     /// Gain net intégré de l'heure (kJ), par le bilan des flux.
     pub net_kj: f64,
     /// Variation du contenu de chaleur (kJ), par les températures.
@@ -266,8 +284,17 @@ impl HeatShadow {
                 dawn,
             });
         }
-        // L'heure vécue.
-        let e = exposure(&lived, lived.activity, lived.roofed);
+        // L'heure vécue ; le feu du foyer chauffe qui dort ou s'abrite à portée (FRD-feu-1).
+        let mut e = exposure(&lived, lived.activity, lived.roofed);
+        let at_fire = match (self.config.fire, lived.hearth) {
+            (Some(f), Some((_, d))) => {
+                matches!(lived.activity, Activity::Sleeping | Activity::Sheltering) && d <= f.reach_tiles
+            }
+            _ => false,
+        };
+        if at_fire {
+            e.radiant_w_m2 = self.config.fire.map_or(0.0, |f| f.w_m2);
+        }
         let h0 = b.layers.heat_content_j(frame);
         let hb = b.layers.hour(&e, frame, basal_w, cap);
         let rectal = b.layers.rectal();
@@ -279,6 +306,10 @@ impl HeatShadow {
             air_c: lived.air_c,
             activity: lived.activity,
             rectal,
+            mean_skin: b.layers.mean_skin(),
+            legs_core: [11, 12, 14, 15].iter().map(|&i| b.layers.core(i)).sum::<f64>() / 4.0,
+            at_fire,
+            hearth: lived.hearth,
             net_kj: hb.net_w * 3.6,
             heat_kj: (b.layers.heat_content_j(frame) - h0) / 1000.0,
         });
@@ -320,26 +351,35 @@ mod tests {
         let days = 30;
         let run = |shadow: bool| {
             let (mut sim, _, _) = scenario::reference(42, true, 135);
+            // FRD-feu-1 : le feu donné aux deux runs, pour que le bras avec feu soit exercé.
+            scenario::grant_techs(&mut sim, &["fire_mastery"]);
             if shadow {
-                sim.heat_shadow = Some(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: true }));
+                sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: true, fire: None }));
+                let fire = Some(ShadowFire { w_m2: 26.0, reach_tiles: 250.0 });
+                sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: false, fire }));
             }
             let mut readings = 0usize;
+            let mut heated = 0usize;
             for _ in 0..days * TICKS_PER_DAY {
                 sim.step();
-                if let Some(s) = sim.heat_shadow.as_mut() {
+                for s in sim.heat_shadows.iter_mut() {
+                    heated += s.hours.iter().filter(|h| h.at_fire).count();
                     readings += s.readings.len();
                     s.readings.clear();
                     s.hours.clear();
                 }
             }
-            (state(&sim), readings, sim)
+            (state(&sim), readings + 1_000_000 * heated, sim)
         };
         let (a, _, _) = run(false);
-        let (b, readings, sim) = run(true);
+        let (b, counts, sim) = run(true);
+        let (readings, heated) = (counts % 1_000_000, counts / 1_000_000);
+        println!("heures chauffées par le feu {heated}");
+        assert!(heated > 0, "le bras avec feu n'a chauffé personne");
         assert_eq!(a, b, "l'ombre a changé la simulation");
         println!("morts {} · naissances {} · lectures {readings}", a.1.len(), a.2.len());
         assert!(readings > 0, "aucune lecture de nuit");
-        let shadow = sim.heat_shadow.as_ref().expect("ombre");
+        let shadow = sim.heat_shadows.first().expect("ombre");
         for (id, ..) in &b.0 {
             assert!(shadow.body(*id).is_some(), "humain {id} sans corps d'ombre");
         }
@@ -357,6 +397,7 @@ mod tests {
             mass_kg: 70.0,
             bmr_day: 1700.0,
             adult: true,
+            hearth: None,
         }
     }
 

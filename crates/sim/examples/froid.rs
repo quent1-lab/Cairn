@@ -110,12 +110,29 @@ fn main() {
         (p.len() == 3).then(|| (p[0].parse().unwrap_or(1.5), p[1] == "1", p[2] == "1"))
     });
     if let Some((cap, rescue, readings)) = sim_shadow {
-        sim.heat_shadow = Some(cairn_sim::heat_shadow::HeatShadow::new(cairn_sim::heat_shadow::ShadowConfig {
+        sim.heat_shadows.push(cairn_sim::heat_shadow::HeatShadow::new(cairn_sim::heat_shadow::ShadowConfig {
             shiver_cap: cap,
             rescue_at_dusk: rescue,
             night_readings: readings,
+            fire: None,
         }));
     }
+    // FRD-feu-1 : bras d'ombre appariés dans la même run, FROID_FEU_BRAS="w:portée,…" (w en W/m²
+    // absorbés, 0 = témoin sans feu ; portée en tuiles autour du foyer). Plafond 1,5, secourue.
+    let arms: Vec<(f64, f64)> = std::env::var("FROID_FEU_BRAS")
+        .ok()
+        .map(|v| v.split(',').filter_map(|a| a.split_once(':').and_then(|(w, r)| Some((w.parse().ok()?, r.parse().ok()?)))).collect())
+        .unwrap_or_default();
+    assert!(arms.is_empty() || sim_shadow.is_none(), "FROID_FEU_BRAS et FROID_OMBRE_SIM s'excluent");
+    for &(w, reach) in &arms {
+        sim.heat_shadows.push(cairn_sim::heat_shadow::HeatShadow::new(cairn_sim::heat_shadow::ShadowConfig {
+            shiver_cap: 1.5,
+            rescue_at_dusk: true,
+            night_readings: false,
+            fire: (w > 0.0).then_some(cairn_sim::heat_shadow::ShadowFire { w_m2: w, reach_tiles: reach }),
+        }));
+    }
+    let mut feu = Feu::default();
     // Ombre de la simulation : par humain, (heures suivies, adulte, premier passage sous 32 °C :
     // jour, heure, air, activité) ; fermeture du bilan (Σ |net − stock|, Σ |stock|).
     let mut sim_bodies: BTreeMap<u64, (u32, bool, Option<(u64, u64, f64, Activity)>)> = BTreeMap::new();
@@ -266,7 +283,13 @@ fn main() {
                     day_kcal += gain;
                 }
             }
-            if let Some(shadow) = sim.heat_shadow.as_mut() {
+            if !arms.is_empty() {
+                for (a, shadow) in sim.heat_shadows.iter_mut().enumerate() {
+                    let hours: Vec<_> = shadow.hours.drain(..).collect();
+                    feu.hour(a, &hours);
+                }
+            }
+            if let Some(shadow) = sim.heat_shadows.first_mut().filter(|_| sim_shadow.is_some()) {
                 let d = (tick / TICKS_PER_DAY).saturating_sub(start_day);
                 for h in shadow.hours.drain(..) {
                     let e = sim_bodies.entry(h.agent).or_insert((0, h.adult, None));
@@ -617,6 +640,9 @@ fn main() {
         }
         println!("# ombre de la simulation : fermeture du bilan {:.3} % ({closure_err:.0} kJ sur {closure_abs:.0})", 100.0 * closure_err / closure_abs.max(1.0));
     }
+    if !arms.is_empty() {
+        feu.write(&format!("{prefix}.feu.csv"), &arms);
+    }
     let mut techs = std::fs::File::create(format!("{prefix}.techs.csv")).expect("techs");
     writeln!(techs, "jour,evenement,tech").unwrap();
     for e in &sim.tech_events {
@@ -628,4 +654,131 @@ fn main() {
         writeln!(techs, "{},{kind},{}", e.tick.saturating_sub(start) / TICKS_PER_DAY, sim.tech_tree.get(e.tech).name).unwrap();
     }
     println!("# fini : pop {}", sim.agents.query::<&AgentId>().iter().count());
+}
+
+/// FRD-feu-1 : les relevés des bras d'ombre (adultes et enfants à part ; hiver = trimestres 0 et 3).
+#[derive(Default)]
+struct Feu {
+    /// Dernière heure de chaque corps, par bras : (activité, rectale, peau, jambes).
+    last: BTreeMap<(usize, u64), (Activity, f64, f64, f64)>,
+    /// Nuits (midi à midi) : (bras, humain, nuit) → (trimestre, adulte, premier passage sous 32 °C :
+    /// activité, au feu, tranche de distance au foyer).
+    nights: BTreeMap<(usize, u64, u64), (u8, bool, Option<(Activity, bool, &'static str)>)>,
+    /// Réveils : (bras, trimestre, adulte) → (rectale, peau moyenne, jambes) de la dernière heure de sommeil.
+    wakes: BTreeMap<(usize, u8, bool), Vec<(f64, f64, f64)>>,
+    /// (bras, trimestre, adulte) → heures : sommeil, sommeil au feu, abri, abri au feu.
+    hours: BTreeMap<(usize, u8, bool), [u64; 4]>,
+    /// Sommeil des adultes selon la distance au foyer (bras 0) : (trimestre, tranche) → heures.
+    dist: BTreeMap<(u8, &'static str), u64>,
+    /// (bras, trimestre) → (Σ chauffés par foyer-heure, foyers-heures chauffés).
+    per_fire: BTreeMap<(usize, u8), (u64, u64)>,
+}
+
+fn bucket(hearth: Option<(u64, f64)>) -> &'static str {
+    match hearth {
+        None => "sans_foyer",
+        Some((_, d)) if d < 10.0 => "0-10",
+        Some((_, d)) if d < 30.0 => "10-30",
+        Some((_, d)) if d < 60.0 => "30-60",
+        Some((_, d)) if d < 120.0 => "60-120",
+        Some((_, d)) if d < 250.0 => "120-250",
+        _ => "250+",
+    }
+}
+
+fn median(v: &mut [f64]) -> f64 {
+    if v.is_empty() {
+        return f64::NAN;
+    }
+    v.sort_by(|a, b| a.total_cmp(b));
+    v[v.len() / 2]
+}
+
+impl Feu {
+    fn hour(&mut self, arm: usize, hours: &[cairn_sim::heat_shadow::HourRecord]) {
+        let mut fires: BTreeMap<u64, u64> = BTreeMap::new();
+        let mut q_now = 0u8;
+        for h in hours {
+            let q = ((h.tick / TICKS_PER_DAY) % 360 / 90) as u8;
+            q_now = q;
+            let sleeping = h.activity == Activity::Sleeping;
+            let sheltering = h.activity == Activity::Sheltering;
+            let e = self.hours.entry((arm, q, h.adult)).or_insert([0; 4]);
+            e[0] += u64::from(sleeping);
+            e[1] += u64::from(sleeping && h.at_fire);
+            e[2] += u64::from(sheltering);
+            e[3] += u64::from(sheltering && h.at_fire);
+            if arm == 0 && h.adult && sleeping {
+                *self.dist.entry((q, bucket(h.hearth))).or_insert(0) += 1;
+            }
+            if h.at_fire && let Some((clan, _)) = h.hearth {
+                *fires.entry(clan).or_insert(0) += 1;
+            }
+            let night = (h.tick + TICKS_PER_DAY / 2) / TICKS_PER_DAY;
+            let n = self.nights.entry((arm, h.agent, night)).or_insert((q, h.adult, None));
+            if h.rectal < 32.0 && n.2.is_none() {
+                n.2 = Some((h.activity, h.at_fire, bucket(h.hearth)));
+            }
+            if let Some(&(prev, r, sk, legs)) = self.last.get(&(arm, h.agent))
+                && prev == Activity::Sleeping
+                && !sleeping
+            {
+                self.wakes.entry((arm, q, h.adult)).or_default().push((r, sk, legs));
+            }
+            self.last.insert((arm, h.agent), (h.activity, h.rectal, h.mean_skin, h.legs_core));
+        }
+        let pf = self.per_fire.entry((arm, q_now)).or_insert((0, 0));
+        for n in fires.values() {
+            pf.0 += n;
+            pf.1 += 1;
+        }
+    }
+
+    fn write(&mut self, path: &str, arms: &[(f64, f64)]) {
+        let mut f = std::fs::File::create(path).expect("feu");
+        writeln!(f, "bras,w,portee,trimestre,adulte,mesure,valeur").unwrap();
+        let label = |a: usize| format!("{a},{},{}", arms[a].0, arms[a].1);
+        for (&(a, q, adult), v) in &mut self.wakes {
+            let n = v.len();
+            let mut r: Vec<f64> = v.iter().map(|x| x.0).collect();
+            let mut sk: Vec<f64> = v.iter().map(|x| x.1).collect();
+            let mut lg: Vec<f64> = v.iter().map(|x| x.2).collect();
+            let l = label(a);
+            let ad = u8::from(adult);
+            writeln!(f, "{l},{q},{ad},reveils,{n}").unwrap();
+            writeln!(f, "{l},{q},{ad},rectale_reveil_med,{:.2}", median(&mut r)).unwrap();
+            writeln!(f, "{l},{q},{ad},peau_reveil_med,{:.2}", median(&mut sk)).unwrap();
+            writeln!(f, "{l},{q},{ad},jambes_reveil_med,{:.2}", median(&mut lg)).unwrap();
+        }
+        let mut nights: BTreeMap<(usize, u8, bool), (u64, u64)> = BTreeMap::new();
+        let mut pass_by: BTreeMap<(usize, u8, bool, String), u64> = BTreeMap::new();
+        for (&(a, _, _), &(q, adult, p)) in &self.nights {
+            let e = nights.entry((a, q, adult)).or_insert((0, 0));
+            e.0 += 1;
+            if let Some((act, at_fire, b)) = p {
+                e.1 += 1;
+                *pass_by.entry((a, q, adult, format!("passage_{act:?}_feu{}_{b}", u8::from(at_fire)))).or_insert(0) += 1;
+            }
+        }
+        for ((a, q, adult), (n, p)) in nights {
+            writeln!(f, "{},{q},{},nuits,{n}", label(a), u8::from(adult)).unwrap();
+            writeln!(f, "{},{q},{},nuits_passage,{p}", label(a), u8::from(adult)).unwrap();
+        }
+        for ((a, q, adult, k), n) in pass_by {
+            writeln!(f, "{},{q},{},{k},{n}", label(a), u8::from(adult)).unwrap();
+        }
+        for (&(a, q, adult), h) in &self.hours {
+            let l = label(a);
+            let ad = u8::from(adult);
+            for (k, v) in ["h_sommeil", "h_sommeil_feu", "h_abri", "h_abri_feu"].iter().zip(h) {
+                writeln!(f, "{l},{q},{ad},{k},{v}").unwrap();
+            }
+        }
+        for (&(q, b), n) in &self.dist {
+            writeln!(f, "{},{q},1,sommeil_dist_{b},{n}", label(0)).unwrap();
+        }
+        for (&(a, q), &(s, n)) in &self.per_fire {
+            writeln!(f, "{},{q},,chauffes_par_foyer_heure,{:.2}", label(a), s as f64 / n.max(1) as f64).unwrap();
+        }
+    }
 }

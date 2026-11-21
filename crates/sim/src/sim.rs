@@ -335,7 +335,7 @@ pub struct Sim {
     pub clan_pressure: BTreeMap<ClanId, ClanPressure>,
     /// SOM-1 : l'ombre thermique (corps à couches de chaque humain, coûts des options
     /// de nuit), **observation seule** ; `None` par défaut, activée par les bancs.
-    pub heat_shadow: Option<crate::heat_shadow::HeatShadow>,
+    pub heat_shadows: Vec<crate::heat_shadow::HeatShadow>,
     /// SOM-2 : part de la lumière du ciel qui arrive à l'œil sous une canopée ou sous
     /// un toit. Sous-bois fermé : 1 à 9 % (`docs/domaines/humain/corps/SOURCES.md`) ;
     /// sous un abri : non sourcé, pris égal (**choix**). Les bancs en testent les deux bouts.
@@ -572,7 +572,7 @@ impl Sim {
             clan_relations: ClanRelations::default(),
             violence: combat::ViolenceStats::default(),
             clan_pressure: BTreeMap::new(),
-            heat_shadow: None,
+            heat_shadows: Vec::new(),
             shade_light: 0.03,
             structures: Vec::new(),
             clan_diagnostics: social::ClanDiagnostics::default(),
@@ -1429,6 +1429,22 @@ impl Sim {
                     energy::body_mass_kg(demo.age_years(time.tick), demo.sex);
             }
         }
+        // Ombres thermiques (observation seule) : le foyer du clan de qui connaît le feu (FRD-feu-1).
+        let hearths: BTreeMap<u64, (u64, (f64, f64))> = if self.heat_shadows.is_empty() {
+            BTreeMap::new()
+        } else {
+            let homes: BTreeMap<ClanId, (f64, f64)> = self.clans.iter().map(|c| (c.id, c.home)).collect();
+            let fire = self.tech_tree.id_of("fire_mastery");
+            self.agents
+                .query::<(&AgentId, &ClanMembership, &Knowledge)>()
+                .iter()
+                .filter_map(|(_, (id, m, k))| {
+                    let clan = m.0?;
+                    let home = *homes.get(&clan)?;
+                    (fire.is_some_and(|f| k.has(f))).then_some((id.0, (clan.0, home)))
+                })
+                .collect()
+        };
         let mut dead = Vec::new();
         let mut sheltered = 0u64;
         for (entity, (id, pos, phys, traits, demo, behavior, membership, exposures, wound, illness, carrying)) in
@@ -1490,7 +1506,7 @@ impl Sim {
                 || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
             let sky = crate::circadian::outdoor_lux(self.climate.sun_elevation_deg(y, time));
             phys.clock.hour_forced(if shaded { sky * self.shade_light } else { sky }, behavior.activity == Activity::Sleeping);
-            if let Some(shadow) = self.heat_shadow.as_mut() {
+            if !self.heat_shadows.is_empty() {
                 let elevation = self.climate.sun_elevation_deg(y, time);
                 let roofed = behavior.activity == Activity::Sheltering
                     || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
@@ -1504,13 +1520,16 @@ impl Sim {
                     mass_kg: f64::from(body.mass_kg),
                     bmr_day: f64::from(body.bmr_day),
                     adult: demo.is_adult(time.tick),
+                    hearth: hearths.get(&id.0).map(|&(clan, home)| (clan, pos.distance_tiles((home.0.floor() as i64, home.1.floor() as i64)))),
                 };
                 let climate = &self.climate;
                 let future = |k: u64| {
                     let t = SimTime { tick: time.tick + k };
                     (climate.instant(&tile, x, y, t), climate.sun_elevation_deg(y, t))
                 };
-                shadow.hour(id.0, time.tick, lived, future);
+                for shadow in self.heat_shadows.iter_mut() {
+                    shadow.hour(id.0, time.tick, lived, &future);
+                }
             }
             // La plaie se referme lentement, quoi qu'il arrive (§3.1) — elle
             // handicape le temps de guérir, et peut s'infecter (plus bas).
@@ -1571,7 +1590,7 @@ impl Sim {
             self.deaths.push(DeathRecord { tick: time.tick, agent, cause, pos });
         }
 
-        if let Some(shadow) = self.heat_shadow.as_mut() {
+        for shadow in self.heat_shadows.iter_mut() {
             shadow.end_hour(time.tick);
         }
         self.end("3 physiologie", _ph);

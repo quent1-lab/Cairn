@@ -1535,3 +1535,57 @@ absorbés** (~35 W pour le corps) pour finir à 36,5 °C. Bois qu'il faut (kg/h,
   ponctuelle à 0,5 m (flamme de taille comparable : hors domaine) ; le feu qui ne chauffe ni l'air ni le sol (bout
   prudent) ; le dormeur ne tourne pas le dos au feu (la part projetée change toute la nuit) ; les passages sous 32 °C des
   ombres se font à la marche de l'aube (FRD-t) : le feu agit en amont, sur la coque refroidie de la nuit.
+
+## FRD-feu-1 — le feu dans l'ombre : conception et prédictions (2026-11-21, écrites avant le code)
+**Observation seule** (comme SOM-1) : rien ne lit l'ombre ; la simulation reste identique au bit près.
+- **Qui a un feu** (réglage du banc, `ShadowConfig::fire`) : un humain **qui dort**, qui **connaît le feu**, à moins de
+  `reach` tuiles du foyer de son clan, reçoit `campfire_w_m2` à 1 m. Le banc donne le feu à tous (`grant_techs`, la
+  variante « avec le feu » de FRD-0). Deux portées : **60 tuiles** (120 m : le cercle des rencontres du soir, D10) et
+  **250** (tout le camp : plafond). Le feu ne brûle que pour qui dort (bout prudent : ni veillée ni aube près du feu).
+- **Bois** : ṁ = 0,5 kg/h par feu (l'usage sourcé à 3,5 dormeurs par feu, FRD-feu-0 ; **entrée tirée de l'usage, pour
+  l'ombre seulement** : au branchement, il naîtra du bois ramassé). Aux deux bouts de PCI · χ · part projetée.
+- **Relevés** : premier passage sous 32 °C (part des adultes, air médian, activité), heures-dormeur au feu, part des
+  heures de sommeil à moins de 60 tuiles du foyer, bois implicite par adulte et par nuit (heures au feu × ṁ / 3,5).
+- Régime : `main` + instrument, ANO × 0, j135, 1 an, 4 seeds × 2 scènes, plafond 1,5, ombre **non secourue**, milieu doux.
+  Témoin : la même ombre sans feu (SOM-1 « non secourue » : 100 % passent, air médian +3,4 à +5,8 °C).
+**Prédictions** :
+- **F1** (portée 250, bout haut : 26 W/m² à 1 m pour 0,5 kg/h) : en tempéré, les passages tombent **sous 30 %** des
+  adultes, et ceux qui restent ont lieu éveillé (marche, ailleurs qu'au feu) ; en froid, **50-90 %** passent encore (nuits
+  à −5/−15 °C : 26 W/m² ne couvrent que ~0 °C).
+- **F2** (bout bas : 5 W/m²) : presque aucun effet ; passages ≥ 90 % partout.
+- **F3** (portée 60 contre 250) : la part des heures de sommeil à moins de 120 m du foyer est **sous 50 %** (on dort
+  « sur place », brain.rs) ; F1 à portée 60 se rapproche du témoin.
+- **F4** : le bois implicite au bout haut, portée 250, reste ≤ 1,5 kg par adulte et par nuit (par construction de ṁ).
+- **Seuil** (écrit avant) : si F1 tient (tempéré < 30 %) et F3 aussi, le feu sauve le dormeur à condition de dormir
+  près de lui : l'étape suivante est le branchement du feu (dormir au feu, ramasser le bois) ; si même la portée 250 au
+  bout haut laisse ≥ 50 % des adultes du tempéré passer, le feu de nuit ne suffit pas contre la marche de l'aube
+  (FRD-t), et c'est la marche qu'il faut reprendre d'abord.
+
+## Débat (2026-11-21, pré-mortem de FRD-feu-1) — réponses, et plan révisé
+1. *Le premier passage sur un an est un cliquet : une nuit loin du feu suffit.* **Retenu** : ombre **secourue** au
+   crépuscule ; grandeur : **part des nuits-adulte** qui mènent sous 32 °C, ventilée par activité et distance au foyer.
+2. *Le banc lirait surtout le terme non validé de la marche.* **Retenu** : relevés qui n'en dépendent pas — rectale en
+   fin de sommeil, peau moyenne et noyau moyen des jambes **au réveil** ; la part de nuits n'est qu'un second regard.
+3. *« Le feu ne brûle que pour qui dort » favorise la branche « reprendre la marche ».* **Noté** : variante « une heure
+   au feu après le réveil » seulement si les points 1-2 ne tranchent pas.
+4. *L'abri est exclu du feu (7-10 h d'abri l'hiver froid).* **Retenu** : le feu chauffe qui dort **ou s'abrite** à portée
+   du foyer ; heures et passages en `Sheltering` relevés.
+5. *ṁ = 0,5 kg/h tiré du haut de l'usage : calibration déguisée ; F4 vrai par construction.* **Retenu** : la variable de
+   banc est le **flux absorbé**, trois niveaux écrits avant autour du besoin de FRD-feu-0 à 0 °C (19 W/m²) : **5, 15,
+   26 W/m²** (sous, près, au-dessus) ; F4 retirée ; dormeurs par foyer comptés (même tuile de foyer, même heure).
+6. *Une run au lieu de 40 : plusieurs ombres appariées dans la même run.* **Retenu** : `Sim::heat_shadows` devient une
+   liste ; bras : **témoin** (sans feu), **5**, **15**, **26** à portée 250, **26 à portée 60** ; 8 runs.
+7. *La portée 250 n'est pas un plafond physique ; F3 sans base.* **Retenu** : histogramme des distances au foyer pendant
+   le sommeil, lu sur le témoin ; F3 réécrite après lecture (aucun chiffre prédit pour elle).
+8. *Cas limites ; `open` réduit peut-être deux fois le flux.* **Retenu** : adultes, enfants comptés à part ; sans-clan :
+   pas de foyer, pas de feu ; heures de l'ombre morte exclues. `open` (1 − contact au sol) : la part au sol ne voit pas
+   le feu ; réduction de 17,5 % couché, gardée (prudente, la même qu'en FRD-feu-0).
+**Prédictions révisées** (hiver = trimestres 0 et 3, adultes, ombre secourue, plafond 1,5) :
+- **G1** rectale médiane en fin de sommeil d'hiver : témoin tempéré 35-36,5 °C ; bras 26 : ≥ 36,5 °C en tempéré ; en
+  froid, +0,5 à +1,5 °C sur le témoin.
+- **G2** peau moyenne au réveil d'hiver : bras 26 au-dessus du témoin de **2 à 5 °C** (tempéré), bras 5 de moins de 1 °C.
+- **G3** part des nuits-adulte d'hiver menant sous 32 °C : bras 26 la réduit d'**au moins 70 %** (relatif) en tempéré,
+  40 % en froid ; bras 5 de moins de 20 %.
+- **Seuil** : si G1 et G2 tiennent au bras 26, le feu réchauffe la coque là où il brûle : prochaine étape, le
+  branchement du feu (aller dormir au feu, ramasser le bois). Si G3 reste sous 30 % alors que G2 tient, la marche de
+  l'aube domine même une coque chaude : la marche d'abord (FRD-t). Si G2 ne tient pas, la physique du feu est à revoir.
