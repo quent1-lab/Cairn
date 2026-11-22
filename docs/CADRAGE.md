@@ -814,6 +814,24 @@ aérienne en 3D, vue rapprochée en sprites). À traiter à l'étape (c), maquet
 l'appui. La vue rapprochée d'un humain dans sa fiche est faisable dans tous les cas :
 c'est une petite scène centrée sur lui.
 
+## 16. Décisions de l'utilisateur sur le §15 (2026-11-22)
+
+1. **Affichage et style** : on tranche plus tard. D'ici là, on garde ce qui existe.
+2. **Perception → décision** : le §15.2 correspond exactement à l'intention, et le
+   principe s'étend à **tout le vivant et à l'environnement**. Les animaux, les
+   plantes et le milieu suivent le même schéma : percevoir ce qu'il y a autour,
+   l'intégrer, mémoriser, réagir. Les canaux diffèrent (un arbre ne voit pas, mais il
+   reçoit lumière, eau, chaleur, blessure, feu ; un sol reçoit pluie, piétinement,
+   cendres), le principe reste le même : **la nature aussi est vivante, elle ressent,
+   elle mémorise, elle réagit**. Conséquence pour l'architecture (étape d) : chaque
+   modèle est une unité `perception → état et mémoire → réaction`, et les sorties des
+   uns sont les entrées des autres, par des canaux déclarés.
+3. **Les §6 à §16 sont signés** comme base du cadrage.
+4. **Étape suivante** : un tour de **contradicteurs** sur l'ensemble, puis une
+   **compilation** au propre : rien ne doit se chevaucher ni manquer. On en tire un
+   **plan de phases** qui reprend l'existant, dit ce qu'on garde et ce qu'on remplace,
+   et fixe les priorités.
+
 **Où reprendre** : écrire le cadrage au propre (§7.4 a) à partir des §6 à §12, puis
 l'inventaire (b), la maquette de la plateforme (c), l'architecture (d) et la
 migration (e).
