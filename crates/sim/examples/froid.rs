@@ -153,6 +153,12 @@ fn main() {
         }));
     }
     let mut feu = Feu::default();
+    // FB-1 : l'ombre du bois (FROID_BOIS=1), observation seule.
+    let mut bois = std::env::var("FROID_BOIS").is_ok().then(|| {
+        let mut f = std::fs::File::create(format!("{prefix}.bois.csv")).expect("bois");
+        writeln!(f, "jour,trimestre,clan,membres,feux,nuit_h,air_minuit,foret_ha_1500m,bout,kg,brule_t,rayon_m,portage_h_par_membre").unwrap();
+        (Bois::default(), f)
+    });
     // Ombre de la simulation : par humain, (heures suivies, adulte, premier passage sous 32 °C :
     // jour, heure, air, activité) ; fermeture du bilan (Σ |net − stock|, Σ |stock|).
     let mut sim_bodies: BTreeMap<u64, (u32, bool, Option<(u64, u64, f64, Activity)>)> = BTreeMap::new();
@@ -528,6 +534,9 @@ fn main() {
                 }
             }
         }
+        if let Some((b, f)) = bois.as_mut() {
+            b.day(&mut sim, day, f);
+        }
         let pop = sim.agents.query::<&AgentId>().iter().count();
         {
             let tick = sim.time.tick;
@@ -870,6 +879,105 @@ impl Feu {
         }
         for (&(a, q), &(s, n)) in &self.per_fire {
             writeln!(f, "{},{q},,chauffes_par_foyer_heure,{:.2}", label(a), s as f64 / n.max(1) as f64).unwrap();
+        }
+    }
+}
+
+/// FB-1 : l'ombre du bois de feu (FRD.md, « FB-1 »). Par clan, chaque nuit sous +5 °C au camp, des feux
+/// (un pour 3,5 membres) brûlent toute la nuit ; le bois se prend au plus près ; le rayon épuisé est
+/// celui du disque dont le stock égale le bois brûlé depuis que le camp est là.
+#[derive(Default)]
+struct Bois {
+    /// Par clan : (tuile du camp, surfaces de forêt par anneau de 25 m (ha : tempérée ou tropicale,
+    /// taïga, savane), bois brûlé depuis l'arrivée au camp par bout (t)).
+    camps: BTreeMap<u64, ((i64, i64), Vec<[f64; 3]>, [f64; 2])>,
+}
+
+/// Anneaux de 25 m (12,5 tuiles) jusqu'à 1,5 km ; une tuile sur 8 × 8 lue.
+const RING_TILES: f64 = 12.5;
+const RINGS: usize = 60;
+const SAMPLE: i64 = 8;
+/// Bouts (bas, haut) : bois brûlé par feu (kg/h), stock (t/ha : tempérée, taïga, savane), part ramassable.
+const BOIS_ENDS: [(f64, [f64; 3], f64); 2] = [(2.3, [7.0, 27.0, 3.9], 0.2), (0.46, [50.0, 55.0, 3.9], 1.0)];
+const LOAD_KG: f64 = 20.0;
+const PICK_H: f64 = 0.25;
+
+impl Bois {
+    fn profile(sim: &mut cairn_sim::Sim, camp: (i64, i64)) -> Vec<[f64; 3]> {
+        use cairn_worldgen::Biome;
+        let mut rings = vec![[0.0; 3]; RINGS];
+        let r_max = (RING_TILES * RINGS as f64) as i64;
+        let ha = (SAMPLE * SAMPLE) as f64 * cairn_core::scale::TILE_METERS * cairn_core::scale::TILE_METERS / 10_000.0;
+        let mut dy = -r_max;
+        while dy <= r_max {
+            let mut dx = -r_max;
+            while dx <= r_max {
+                let d = ((dx * dx + dy * dy) as f64).sqrt();
+                let k = (d / RING_TILES) as usize;
+                if k < RINGS {
+                    let t = sim.world.peek_tile(camp.0 + dx, camp.1 + dy);
+                    let c = match t.biome {
+                        Biome::TemperateForest | Biome::TropicalForest => Some(0),
+                        Biome::Taiga => Some(1),
+                        Biome::Savanna => Some(2),
+                        _ => None,
+                    };
+                    if let Some(c) = c {
+                        rings[k][c] += ha;
+                    }
+                }
+                dx += SAMPLE;
+            }
+            dy += SAMPLE;
+        }
+        rings
+    }
+
+    fn day(&mut self, sim: &mut cairn_sim::Sim, day: u64, f: &mut std::fs::File) {
+        let tick = sim.time.tick;
+        let quarter = (tick / TICKS_PER_DAY) % 360 / 90;
+        let clans: Vec<(u64, (f64, f64), usize)> = sim.clans.iter().map(|c| (c.id.0, c.home, c.members.len())).collect();
+        for (id, home, members) in clans {
+            let camp = (home.0.floor() as i64, home.1.floor() as i64);
+            let moved = self.camps.get(&id).is_none_or(|(c, _, _)| {
+                let (dx, dy) = ((c.0 - camp.0) as f64, (c.1 - camp.1) as f64);
+                (dx * dx + dy * dy).sqrt() > 50.0
+            });
+            if moved {
+                let rings = Self::profile(sim, camp);
+                self.camps.insert(id, (camp, rings, [0.0; 2]));
+            }
+            let tile = sim.world.peek_tile(camp.0, camp.1);
+            let air = sim.climate.instant(&tile, camp.0, camp.1, SimTime { tick });
+            let night_h = (0..TICKS_PER_DAY).filter(|k| sim.climate.sun_elevation_deg(camp.1, SimTime { tick: tick + k }) < 0.0).count() as f64;
+            let fires = (members as f64 / 3.5).ceil();
+            let (_, rings, burnt) = self.camps.get_mut(&id).expect("inséré");
+            let forest_ha: f64 = rings.iter().map(|r| r[0] + r[1] + r[2]).sum();
+            for (e, &(m_dot, stock, part)) in BOIS_ENDS.iter().enumerate() {
+                let kg = if air < 5.0 { fires * m_dot * night_h } else { 0.0 };
+                burnt[e] += kg / 1000.0;
+                // Rayon épuisé : le plus petit disque dont le stock couvre tout le bois brûlé.
+                let mut cum = 0.0;
+                let mut radius = None;
+                for (k, r) in rings.iter().enumerate() {
+                    cum += (r[0] * stock[0] + r[1] * stock[1] + r[2] * stock[2]) * part;
+                    if cum >= burnt[e] {
+                        radius = Some((k + 1) as f64 * RING_TILES * cairn_core::scale::TILE_METERS);
+                        break;
+                    }
+                }
+                let (radius_m, hours) = match radius {
+                    Some(r) => (r, (kg / LOAD_KG) * (2.0 * r / 4000.0 + PICK_H) / members.max(1) as f64),
+                    None => (f64::INFINITY, f64::INFINITY),
+                };
+                let bout = if e == 0 { "bas" } else { "haut" };
+                writeln!(
+                    f,
+                    "{day},{quarter},{id},{members},{fires},{night_h},{air:.1},{forest_ha:.0},{bout},{kg:.0},{:.2},{radius_m:.0},{hours:.3}",
+                    burnt[e]
+                )
+                .unwrap();
+            }
         }
     }
 }

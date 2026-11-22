@@ -532,3 +532,21 @@ couché plusieurs heures dans un air de −5 à +15 °C, puis mis à marcher dan
   vent, les feux suffisent à l'équilibre thermique** ; sans feu, en sac léger : pieds 12-15 °C. Distance et nombre de
   feux, ravivages : non trouvés.
 - Durée d'une charge sans entretien : non trouvée (foyers expérimentaux d'~1 m entretenus ~2 h, Robledo 2025).
+
+## Bois mort et ramassage (sourceur, 2026-11-22, pour FB-1 ; presque tout de seconde main)
+- **Stock de bois mort** : feuillus tempérés froids, vieille forêt **~25 tC/ha** (sur pied + débris + litière grossière ;
+  Nouvelle-Angleterre ~20, sud ~10 ; sites chinois 3,45-8,1 tC/ha ; ORNL, https://esd.ornl.gov/projects/qen/carbon8.html) ;
+  boréal, vieilles pessières de Fennoscandie **74-138 m³/ha** (https://agris.fao.org/search/en/records/65df612e0f3e94b9e5d7e69b) ;
+  pinèdes naturelles de Finlande 67 et 92 m³/ha, aménagées 7 et 22 (https://silvafennica.fi/pdf/555, attribution probable) ;
+  savane australienne **3,9 t/ha** (~12 % du bois aérien, Cook et al. 2020) ; cerrado 0,7 tC/ha contre 3,3 en forêt
+  semi-décidue. Steppe, prairie, débris fins par biome : non trouvés.
+- **Apport** : mortalité d'arbres 0,15-0,66 t/ha/an (feuillus), jusqu'à 2,38 (conifères d'Oregon)
+  (https://andrewsforest.oregonstate.edu/sites/default/files/lter/pubs/pdf/pub42.pdf). Chute de brindilles : non trouvée.
+- **Ramassage** : Kenya, ~1 jour sur 5, ~10 km, charges > 50 kg (Njenga et al. 2017, via
+  https://facetsjournal.com/doi/10.1139/facets-2017-0032) ; Malawi jusqu'à 6 h/jour, fagots ~25 kg (reportage) ; FAO
+  (Arnold & Jongma, lu : https://www.fao.org/4/p3350e/p3350e02.htm) : collecte jusqu'à 5 km autour d'un village malien,
+  « 3-5 h/jour » fréquents ; San du Kalahari : le bois se ramasse au retour de la cueillette, rarement but d'un trajet.
+  **kg ramassés par heure : non trouvé.**
+- **Épuisement** : une occupation longue épuise vite le bois mort ; reconstitution ~40-120 ans (Pryor et al. 2016,
+  Pavlov, https://eprints.soton.ac.uk/386661, extrait). Distance : non trouvée.
+- Bois par feu et par nuit chez des chasseurs-cueilleurs : non trouvé ; Mali agricole 291-574 kg/personne/an.

@@ -1970,3 +1970,29 @@ sous 32 °C se font surtout par des chutes de plus de 3 °C/h, hors de toute val
 demande d'abord une règle de domaine ou la validation de Scholander/Hammel**. La suite possible sans attendre : FB-1
 (ombre du bois : le feu à soi coûte-t-il un bois que le clan peut ramasser ?) et FB-2 (la conduite « rester au feu la nuit »
 lue sur le corps, santé inchangée).
+
+## FB-1 — l'ombre du bois : conception et prédictions (2026-11-22, écrites avant le code)
+**Question** : un feu à soi (FB-0b : ~26 W/m² à 1 m, ou 104 W/m² à 0,5 m éveillé) coûte-t-il un bois qu'un clan peut
+ramasser sans prendre sur la subsistance (FHC : 1-3 h de cueillette l'hiver) ? **Observation seule** (`froid.rs`, rien
+du monde ne change).
+- **Demande** : chaque nuit où l'air de minuit au camp est sous +5 °C (FRD-feu-0 : au-dessus, pas besoin de feu), les
+  feux brûlent toute la nuit (heures de soleil couché) ; un feu pour 3,5 membres (géométrie, non sourcée) ; ṁ = **0,46 à
+  2,3 kg/h** par feu (26 W/m² à 1 m, bouts haut et bas de FRD-feu-0).
+- **Offre** : bois mort par biome (`../SOURCES.md`, « Bois mort ») : forêt tempérée **7-50 t/ha** (tC × 2), taïga **27-55
+  t/ha** (m³ × 0,4), savane 3,9, forêt tropicale comme tempérée (**non sourcé**), prairie, steppe, toundra, déserts **0**
+  (pas d'arbres) ; part ramassable à la main **0,2-1** (**choix**, non sourcé). Apport ignoré (≤ 0,7 t/ha/an).
+- **Épuisement** : le clan ramasse au plus près ; le rayon épuisé est celui du disque dont le stock égale le bois brûlé
+  depuis que le camp est là (remis à zéro quand le camp bouge de plus de 100 m) ; stock lu sur les tuiles du monde
+  (une sur 16) autour du camp.
+- **Portage** : charges de **20 kg** (sous les 25-50 kg sourcés), aller-retour au rayon épuisé à 4 km/h, **15 min** de
+  ramassage par charge (**choix**) ; heures par adulte et par jour.
+- Deux bouts : bas = (ṁ 2,3 ; stock bas ; part 0,2), haut = (ṁ 0,46 ; stock haut ; part 1).
+**Prédictions** (hiver, camps en forêt tempérée ou taïga) : bout haut, rayon épuisé en fin d'hiver **sous 150 m**,
+portage **sous 15 min** par adulte et par jour ; bout bas, rayon **500 m à 1,5 km**, portage **0,5 à 2 h**. Camps hors
+forêt : stock nul, feu impossible sans aller loin (le banc le dit).
+**Seuil** : si, au bout bas, le portage reste sous 1 h par adulte et par jour dans les camps en forêt, le bois ne lie pas :
+FB-2 peut se faire avec un feu que l'on suppose alimenté ; au-delà de 2 h, le bois concurrence la subsistance (FHC), et le
+ramassage doit exister avant la conduite.
+Banc : `froid` avec `FROID_BOIS=1`, sans ombre thermique (~40 min pour 8 runs, relançable à peu de frais) : la
+contre-lecture suit la mesure au lieu d'un pré-mortem. Second compteur : `jours.csv` doit être identique à celui de
+`out/fb0b/` (même binaire de simulation, même seed : l'ombre du bois ne touche à rien).
