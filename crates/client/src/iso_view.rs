@@ -181,6 +181,12 @@ const DECOR_MIN_TW: f64 = crate::iso::DECOR_SPRITE_MIN_TW;
 pub(crate) struct Stats {
     pub drawn: u64,
     pub skipped: u64,
+    /// Temps cumulés par phase (ms) : sol assemblé, cuisson, figures et
+    /// décor, mini-carte.
+    pub ground_ms: f64,
+    pub bake_ms: f64,
+    pub items_ms: f64,
+    pub mini_ms: f64,
     pub visible: usize,
     pub missing: usize,
 }
@@ -967,6 +973,10 @@ impl IsoView {
         self.draw_mini(wg, humid, cam, &dots);
         self.cur.items = t_mini - t_items;
         self.cur.mini = now_ms() - t_mini;
+        self.stats.ground_ms += self.cur.ground;
+        self.stats.bake_ms += self.cur.bake;
+        self.stats.items_ms += self.cur.items;
+        self.stats.mini_ms += self.cur.mini;
 
         // Mesures.
         if self.frame % 15 == 0 {
