@@ -1890,5 +1890,7 @@ assise au feu insérée au réveil, « s » marcher jusqu'au foyer et y dormir, 
   minimal médian −1,8 et 0 °C) : **sur ce corps, aucune conduite au feu ne tient un humain nu qui sort par 0 °C** ; c'est
   la sortie du matin qui passe, pas la nuit. **FB-3 (la santé par le noyau) ne se branche pas sans le vêtement (FRD-b).**
   FB-1 (ombre du bois) et FB-2 (conduites) restent possibles, la santé gardant l'ancienne jauge.
-- **Scène froide de FB-0** : en cours sur la Pi au moment d'écrire (fin vers 4 h 30, `~/cairn/out/fb0/froid_*.feu.csv`) ;
-  à rapatrier et lire avec `python3 scripts/feu1.py out/fb0`. La décision ne dépend pas d'elle (le tempéré la tranche).
+- **Scène froide de FB-0** (même série, fin 4 h 30) : nuits sous 32 °C témoin 99,8-100 % ; « 26e + les deux » **97,2-99,5 %** ;
+  morts de l'ombre 86-92 % des nuits avec ou sans conduite. Passage médian **3-5 h après le crépuscule** ; 20-25 % en
+  dormant (1337 : 5 %), 20-30 % dans l'heure du réveil, le reste 3 h et plus après le réveil. Rectale au réveil au feu
+  33,9-34,6 °C. Les conduites au feu à 26 W/m² n'y font rien : il y faudrait ~90 W/m² (FRD-feu-0) et le vêtement.
