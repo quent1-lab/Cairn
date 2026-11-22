@@ -329,6 +329,8 @@ encore du mal à la décrire. C'est normal, et c'est justement ce qu'une maquett
 4. **Le suivi** : page publiée (artefact), page servie par le serveur de Cairn, ou les
    deux ?
 
+Réponses le 2026-11-22 : voir §6.
+
 **Suite proposée**, dans cet ordre, sans encore toucher au code de simulation :
 (a) écrire le cadrage (objectif, budget, monde, boucle technique, fidélité par modèle) ;
 (b) dresser l'inventaire des modèles existants avec leur niveau et leur maillon ;
@@ -336,3 +338,100 @@ encore du mal à la décrire. C'est normal, et c'est justement ce qu'une maquett
 (d) poser l'architecture cible (frontières de modèle, paramètres en données, harnais de
 scénarios) ;
 (e) établir le plan de migration en jalons courts, chacun montrable.
+
+---
+
+## 6. Décisions de l'utilisateur (2026-11-22)
+
+1. **Le but de la révision** : se recentrer et faire avancer la simulation. Le
+   diagnostic et les propositions des §2 et §3 sont acceptés comme point de départ.
+2. **Le monde** : il est fini, avec une **géographie inventée** qui ne ressemble à
+   aucun lieu de la Terre. On garde **la physique et la biologie de la Terre**
+   (gravité, jour de 24 h, année de 365 jours, humains, animaux, plantes).
+3. **Les machines** : on garde la VM de développement actuelle, et la Pi reste la
+   machine des bancs et des essais. **À terme : un VPS à 2 cœurs et 8 Go**, qui fera
+   tourner le serveur 24/7.
+4. **Voir à la vitesse humaine** : l'utilisateur tient à pouvoir suivre en temps réel
+   ce que fait un humain (la loupe). Les animations et le décor évolueront ; reste à
+   trouver comment mieux intégrer cette vue.
+5. **Tous les chantiers sont gelés** jusqu'à la fin de la révision. On les inventorie
+   et on les garde en mémoire, mais on n'en fait avancer aucun.
+6. **Le suivi** : **une seule plateforme, servie par le serveur de Cairn**, dans le
+   même style et la même interface que le reste (`docs/domaines/STYLE.md`). Elle a deux
+   côtés :
+   - **le monde** : le gestionnaire de mondes, l'accès à la documentation et l'accès au
+     monde lui-même ;
+   - **le suivi** : les modèles, les chantiers, l'ordre, les interactions, les
+     validations.
+7. **Encore ouverts** : la population visée, la durée simulée et la vitesse du temps.
+   Contrainte posée : rien ne doit empêcher le monde de grandir plus tard. Les réponses
+   proposées sont au §7.
+
+## 7. Réponses proposées aux questions ouvertes (à valider)
+
+### 7.1 « Un monde différent » : où mettre la différence
+Il y a deux voies : tout déterminer de façon cohérente nous-mêmes, ou s'inspirer du
+réel et modéliser ce qui diffère. **Avec la physique et la biologie de la Terre, la
+différence n'est que dans la géographie**, et cette question disparaît en grande
+partie.
+- Les lois (manger, marcher, avoir froid, se reproduire, chasser) restent **terrestres
+  et sourcées**, sans aucune conversion.
+- Ce qui change, c'est **l'agencement** : les continents, les reliefs, les biomes qui
+  se côtoient, les gisements qu'on trouve (ou non) près les uns des autres. C'est cet
+  agencement qui fera une histoire différente de la nôtre, par émergence.
+- **On valide par analogue** : chaque région de notre monde se compare à une région de
+  la Terre de même biome et de même climat (même régime, règle 11 A2). Par exemple, une
+  forêt tempérée de chez nous doit porter à peu près autant de cerfs au km² qu'une
+  forêt tempérée terrestre. La table d'échelle devient alors une **table des analogues**
+  : biome, climat, valeur terrestre sourcée, valeur mesurée chez nous.
+- On ne crée pas de « loi différente » à justifier, ce qui évite le travail en double
+  que l'utilisateur craignait.
+
+Garder le jour et l'année de la Terre n'apporte rien au coût de calcul. En revanche,
+toutes les sources (lumière, saisons, gestation, croissance) s'y appliquent
+directement, et c'est là tout leur intérêt.
+
+### 7.2 Dimensionner sans brider : régler la taille du monde, pas le nombre d'humains
+- **On ne fixe pas de plafond d'humains** : ce serait poser un plafond, ce que la
+  règle 10 interdit. Dans un monde fini, **c'est le monde qui borne la population**,
+  par ses ressources. Le réglage qui compte est donc **la surface du monde**, pas le
+  nombre de gens.
+- **Tout s'exprime par unité** : densités au km², ressources au km², coût de calcul
+  par humain-heure et par km²-heure. Faire grandir le monde revient alors à changer un
+  paramètre, et le coût suit selon un rapport qu'on a mesuré.
+- **Deux tailles de monde** :
+  - un **monde de développement**, petit, pour que les bancs restent courts sur la VM
+    et sur la Pi ;
+  - un **monde cible**, calculé à partir du coût mesuré par humain-heure et de la
+    machine (VPS à 2 cœurs, 8 Go).
+  Le monde de développement est **le même générateur à une autre surface**, pas un monde
+  à part.
+- **Le premier chiffre à mesurer**, une fois les modèles découpés, est le coût d'un
+  tick ventilé par humain, par bête et par km². Ce chiffre donne le monde cible.
+
+### 7.3 La vitesse du temps : découpler le monde et le regard
+Le rejeu au bit près (P10) et la loupe existent déjà. On peut donc **séparer la vitesse
+du monde de la vitesse du regard** :
+- **le monde** tourne aussi vite que la machine le permet (ou à une vitesse qu'on
+  choisit) ;
+- **le regard** de l'utilisateur peut suivre un humain à la vitesse humaine, en
+  différé, grâce au rejeu, sans ralentir le monde.
+On n'a donc pas à choisir entre « des siècles simulés » et « voir quelqu'un vivre » :
+les deux tiennent ensemble. Le chiffre à fixer plus tard est seulement le **nombre
+d'années simulées par jour réel**, sur le VPS.
+
+### 7.4 Les étapes suivantes (inchangées, précisées)
+- (a) **Le cadrage** : l'objectif et l'expérience, le monde fini (forme, bords,
+  surface comme paramètre), la boucle technique comme colonne vertébrale, le niveau de
+  détail par modèle, la méthode révisée (un chantier = un document court, sa porte,
+  son budget, son critère de fin).
+- (b) **L'inventaire** des modèles existants et des chantiers gelés, chacun avec son
+  niveau et son maillon.
+- (c) **La maquette** de la plateforme : le monde d'un côté, le suivi de l'autre.
+- (d) **L'architecture cible** : frontières de modèle, paramètres en données, harnais
+  de scénarios, monde fini.
+- (e) **La migration** en jalons courts, chacun montrable.
+
+**Qui fait quoi** : la révision touche le territoire de la session sim
+(`crates/sim`, `docs/domaines/` hors interface, l'ordre des chantiers). Le gel des
+chantiers et le partage du travail sont à transmettre à la session sim.
