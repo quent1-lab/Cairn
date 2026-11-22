@@ -96,6 +96,7 @@ fn main() {
     let prefix = args.next().unwrap_or_else(|| format!("out/frd/{scene}_{seed}"));
 
     let (mut sim, home, placed) = scenario::reference(seed, cold, start_day);
+    let home_biome = sim.world.peek_tile(home.0, home.1).biome;
     // SOM-2 : part de lumière sous les arbres et sous un toit (FROID_OMBRE_LUMIERE, défaut 0,03).
     if let Some(v) = std::env::var("FROID_OMBRE_LUMIERE").ok().and_then(|v| v.parse().ok()) {
         sim.shade_light = v;
@@ -156,7 +157,7 @@ fn main() {
     // FB-1 : l'ombre du bois (FROID_BOIS=1), observation seule.
     let mut bois = std::env::var("FROID_BOIS").is_ok().then(|| {
         let mut f = std::fs::File::create(format!("{prefix}.bois.csv")).expect("bois");
-        writeln!(f, "jour,trimestre,clan,membres,feux,nuit_h,air_minuit,foret_ha_1500m,bout,kg,brule_t,rayon_m,portage_h_par_membre").unwrap();
+        writeln!(f, "jour,trimestre,clan,membres,feux,nuit_h,air_minuit,foret_ha_1500m,bout,kg,brule_t,rayon_m,portage_h_par_membre,dist_foret_m").unwrap();
         (Bois::default(), f)
     });
     // Ombre de la simulation : par humain, (heures suivies, adulte, premier passage sous 32 °C :
@@ -171,7 +172,7 @@ fn main() {
     let fire = sim.tech_tree.id_of("fire_mastery").expect("le feu est dans l'arbre");
     let home_tile = sim.world.tile(home.0, home.1);
     println!(
-        "# FRD-0 {scene} {seed} · départ j{start_day} · {years} an(s) · anomalie ×{anomaly} · feu donné {grant_fire} · {placed} humains · T foyer {:.1} °C · latitude {:.1}°",
+        "# FRD-0 {scene} {seed} · départ j{start_day} · {years} an(s) · anomalie ×{anomaly} · feu donné {grant_fire} · {placed} humains · T foyer {:.1} °C · latitude {:.1}° · biome du foyer {home_biome:?}",
         home_tile.temperature,
         sim.climate.latitude_deg(home.1)
     );
@@ -891,6 +892,8 @@ struct Bois {
     /// Par clan : (tuile du camp, surfaces de forêt par anneau de 25 m (ha : tempérée ou tropicale,
     /// taïga, savane), bois brûlé depuis l'arrivée au camp par bout (t)).
     camps: BTreeMap<u64, ((i64, i64), Vec<[f64; 3]>, [f64; 2])>,
+    /// Distance à la forêt la plus proche (m, jusqu'à 10 km), par camp arrondi à 100 tuiles.
+    nearest: BTreeMap<(i64, i64), f64>,
 }
 
 /// Anneaux de 25 m (12,5 tuiles) jusqu'à 1,5 km ; une tuile sur 8 × 8 lue.
@@ -933,6 +936,25 @@ impl Bois {
         rings
     }
 
+    /// Forêt la plus proche : anneaux de 50 m (25 tuiles), une tuile tous les 25 m sur l'anneau, jusqu'à 10 km.
+    fn nearest_forest_m(sim: &mut cairn_sim::Sim, camp: (i64, i64)) -> f64 {
+        use cairn_worldgen::Biome;
+        let step = 25.0;
+        let mut r = 0.0;
+        while r <= 5000.0 {
+            let n = ((std::f64::consts::TAU * r / step).ceil() as usize).max(1);
+            for i in 0..n {
+                let a = std::f64::consts::TAU * i as f64 / n as f64;
+                let (x, y) = (camp.0 + (r * a.cos()) as i64, camp.1 + (r * a.sin()) as i64);
+                if matches!(sim.world.peek_tile(x, y).biome, Biome::TemperateForest | Biome::TropicalForest | Biome::Taiga | Biome::Savanna) {
+                    return r * cairn_core::scale::TILE_METERS;
+                }
+            }
+            r += step;
+        }
+        f64::INFINITY
+    }
+
     fn day(&mut self, sim: &mut cairn_sim::Sim, day: u64, f: &mut std::fs::File) {
         let tick = sim.time.tick;
         let quarter = (tick / TICKS_PER_DAY) % 360 / 90;
@@ -947,6 +969,15 @@ impl Bois {
                 let rings = Self::profile(sim, camp);
                 self.camps.insert(id, (camp, rings, [0.0; 2]));
             }
+            let key = (camp.0.div_euclid(100), camp.1.div_euclid(100));
+            let dist = match self.nearest.get(&key) {
+                Some(&d) => d,
+                None => {
+                    let d = Self::nearest_forest_m(sim, camp);
+                    self.nearest.insert(key, d);
+                    d
+                }
+            };
             let tile = sim.world.peek_tile(camp.0, camp.1);
             let air = sim.climate.instant(&tile, camp.0, camp.1, SimTime { tick });
             let night_h = (0..TICKS_PER_DAY).filter(|k| sim.climate.sun_elevation_deg(camp.1, SimTime { tick: tick + k }) < 0.0).count() as f64;
@@ -973,7 +1004,7 @@ impl Bois {
                 let bout = if e == 0 { "bas" } else { "haut" };
                 writeln!(
                     f,
-                    "{day},{quarter},{id},{members},{fires},{night_h},{air:.1},{forest_ha:.0},{bout},{kg:.0},{:.2},{radius_m:.0},{hours:.3}",
+                    "{day},{quarter},{id},{members},{fires},{night_h},{air:.1},{forest_ha:.0},{bout},{kg:.0},{:.2},{radius_m:.0},{hours:.3},{dist:.0}",
                     burnt[e]
                 )
                 .unwrap();

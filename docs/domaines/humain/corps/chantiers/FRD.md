@@ -2040,3 +2040,11 @@ bout haut : 0,11 h à 20 kg/h, 0,03 à 80. Prédit 0,8-1,3 h au bout bas lent : 
 aux quatre bouts** : en forêt, le bois reste sous 1 h par adulte et par jour ; au bout le plus lent (2,3 kg/h par feu,
 stock bas, part 0,2, 20 kg/h), il prend toutefois ~0,6 h, à mettre en regard des 1-3 h de cueillette d'hiver (FHC).
 Le constat « pas de bois là où le feu compte » reste limité à la fenêtre de 1,5 km et au stock nul hors forêt (points 4 et 6).
+
+## FB-1b — la forêt la plus proche, jusqu'à 10 km : prédiction (2026-11-22, avant le banc)
+Banc : celui de FB-1, plus la distance du camp à la tuile de forêt (tempérée, tropicale, taïga) ou de savane la plus
+proche (anneaux de 50 m, une tuile tous les 25 m, jusqu'à 10 km) et le biome du foyer de départ. Second compteur :
+`jours.csv` identiques à `out/fb1/`.
+**Prédiction** : pour tempéré 7, 2024 et froid 7 (aucune forêt dans 1,5 km), la forêt la plus proche est à **2-8 km**
+(médiane d'hiver) ; aucune run sans forêt dans 10 km. Si oui, un trajet de bois au rayon sourcé (5-10 km) est possible
+mais coûte 1-4 h aller-retour : le camp « va vers le bois » devient une question de choix du camp, pas d'absence.
