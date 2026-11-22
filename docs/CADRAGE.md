@@ -739,6 +739,81 @@ un habillage posé dessus.
   et les validations (lois allométriques, richesse en espèces par biome selon des
   sources terrestres).
 
+## 15. Statistiques, modèle de l'humain, caméra (demandes de l'utilisateur, 2026-11-22)
+
+Principe validé : ce qui reste à fixer dans les §13 et §14 se détaillera à l'ouverture
+du chantier concerné.
+
+### 15.1 Un journal statistique du projet
+**Demande** : pour le projet, pour chaque chantier et pour chaque simulation, savoir
+depuis quand c'est ouvert, quand ça l'a été, combien d'essais, de tests et de bancs
+ont été faits. Tracer des courbes (des simulations, de l'avancement) et noter les cas
+exceptionnels ou inédits, simplement et de façon qu'on puisse les suivre.
+
+**R** :
+- **Un journal d'événements en ajout seul**, structuré (une ligne par événement :
+  date, type, chantier, commit, variante, données). Les types : chantier ouvert,
+  bloqué, clos ; essai ; banc lancé ou fini (seeds, régime, durée, verdict) ; test
+  vert ou rouge ; décision de l'utilisateur.
+- **Ce n'est pas Claude qui l'écrit à la main** : le harnais de scénarios et les bancs
+  l'écrivent eux-mêmes. Un chiffre porte donc toujours son commit et sa variante, sans
+  effort.
+- **Les séries des simulations** (populations, morts par cause, techniques connues,
+  coût d'un tick…) sont enregistrées à une cadence adaptée à chaque phénomène, et
+  affichées en courbes sur la plateforme.
+- **Un détecteur d'inédit** : les « premières fois » (premier feu, première
+  matière travaillée, premier village de plus de N personnes, premier contact entre
+  deux terres), les records et les valeurs hors de la distribution habituelle sont
+  notés automatiquement. C'est aussi la matière première de la future Chronique.
+
+### 15.2 Le modèle de l'humain : percevoir, puis décider
+**Demande** : que le modèle de l'humain prenne en entrée **tout son environnement**,
+c'est-à-dire les sorties des autres modèles (température, humidité, ce qu'il voit,
+entend, sent, les humains autour de lui), puis qu'il compile et réagisse, sans rien
+oublier.
+
+**R : oui, c'est faisable, et c'est la bonne architecture.** Chaque tick suit la
+chaîne `perception → mémoire et croyances → décision → action`.
+- **La perception** est une structure de données construite à partir du monde, canal
+  par canal : le thermique (air, vent, pluie, rayonnement, sol), la vue (portée selon
+  la lumière, couvert et relief), l'ouïe, l'odorat (selon le vent), le social (qui est
+  là, ce qu'il fait, ce qu'il dit), le corps (faim, soif, froid, douleur, fatigue).
+- **Le cerveau ne lit jamais le monde directement**, seulement sa perception, sa
+  mémoire et son propre état. Deux garanties en découlent : rien n'échappe au modèle
+  (toute influence passe par un canal déclaré), et rien n'est omniscient (la carte
+  mentale reste incluse dans ce qui a été perçu, comme le veut le BRIEF).
+- **Pour les bacs à sable, c'est un gain décisif** : une perception est une donnée.
+  On peut donc fabriquer des milliers de perceptions de test (froid, faim, un loup à
+  50 m sous le vent, un enfant qui pleure) et vérifier les réactions **sans faire
+  tourner un monde**.
+- **Une nuance** : un humain réel n'utilise pas tout ce qu'il perçoit. L'**attention**
+  (limitée, tirée par l'urgence et l'intérêt) fait partie du modèle. « Ne rien
+  oublier » veut dire ici que tout arrive à la porte, pas que tout est traité.
+- **Le coût** est surtout dans la perception (la vue et l'odorat sont les plus chers).
+  Chaque canal aura sa cadence, à mesurer.
+- **À vérifier à l'inventaire** (b) : la part du code actuel qui lit déjà une
+  perception, et celle qui lit le monde directement.
+
+### 15.3 La caméra et les vues
+**Demande** :
+- **Vue globe** : tourner autour du globe, s'y déplacer, avec du relief visible,
+  éventuellement un faux relief.
+- **Vue isométrique** : pouvoir dézoomer assez loin, voir le relief, **tourner autour
+  d'un point**, avec une caméra plus libre qu'aujourd'hui.
+- **Le détail d'un humain** : un zoom encore plus proche, ou, dans sa fiche quand on
+  le suit, une vue rapprochée qui le montre dans son environnement.
+
+**R, et une question de vision** : une caméra libre qui tourne autour d'un point, avec
+du relief vu sous plusieurs angles, nous fait passer du **canvas 2D à sprites** (le
+choix actuel, mesuré et gardé dans `chantiers/ISO.md`) à un **rendu 3D** (WebGL2 ou
+wgpu) : terrain en maillage, ombrage, objets en volumes simples ou en sprites
+orientés. L'isométrique pixel-art d'aujourd'hui permet au mieux quatre orientations
+fixes. Il faut trancher **le style** : un pixel-art à quatre angles, une 3D libre au
+rendu stylisé (volumes simples, palette du `STYLE.md`), ou un mélange (globe et vue
+aérienne en 3D, vue rapprochée en sprites). À traiter à l'étape (c), maquette à
+l'appui. La vue rapprochée d'un humain dans sa fiche est faisable dans tous les cas :
+c'est une petite scène centrée sur lui.
+
 **Où reprendre** : écrire le cadrage au propre (§7.4 a) à partir des §6 à §12, puis
 l'inventaire (b), la maquette de la plateforme (c), l'architecture (d) et la
 migration (e).
