@@ -2146,3 +2146,15 @@ Variante (`Sim::fire_conduct`, désactivée par défaut : `main` inchangé ; ban
 8. *Enfants, nourrissons, sans-clan, porteur unique ; déterminisme ; coût.* **Retenu** : P1 par classe d'âge et statut ;
    deux runs identiques ; coût lu sur la série.
 - *Axe : la règle de domaine avant que le cerveau lise la peau.* **Noté** : à poser à l'utilisateur avec le point 1.
+
+## Décision de l'utilisateur (2026-11-22, soir) : l'anticipation vient de l'expérience
+Le cerveau garde le froid ressenti dans les deux heures qui suivent son dernier départ du foyer (`exit_chill`, moyenne
+glissante de moitié) ; rester au feu et dormir au foyer valent max(froid ressenti, froid retenu).
+
+## FB-2 — banc (`fb2` `9af32ca`, Pi, lancé le 2026-11-22 à 23 h 37 ; `out/fb2/`)
+Par seed et scène (j135, 1 an, feu donné, corps non secouru `0:0n` = le corps lu par le cerveau) : **26:0** (foyer à
+26 W/m², sans la conduite : le témoin), **26:8** (la conduite, saturation 8 °C), **8:8** (feu partagé) ; tempéré 7 et
+2024 aussi **26:5** et **26:10** (bouts de la saturation ; un échec à 8 n'autorise pas à retenter 5). Contrôle : tempéré 42
+sans variante, `jours.csv` à comparer à `out/fb1b/tempere_42.jours.csv` (la branche ne change rien sans variante).
+Prédictions : celles de la conception (P1-P4), contre le témoin 26:0 du même corps non secouru ; plus : sommeils au
+foyer selon `chill` (porte si > 95 %), heures à sensation saturée, heures dormies, P1 par âge.
