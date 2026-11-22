@@ -663,6 +663,39 @@ cadrage veut corriger.
 8. **Rien ne se construit pour l'instant.** On attend que la session sim termine son
    chantier en cours, puis les deux sessions mettent en commun (§8).
 
+## 13. La trace des humains et de la nature sur le monde (demande de l'utilisateur, 2026-11-22)
+
+**Demande** : la récolte des matériaux et la construction doivent être réalistes.
+Abattre des arbres, ramasser des pierres, casser des choses, et que cela se répercute
+dans la simulation. On n'a pas besoin de savoir exactement quel arbre a été coupé :
+il suffit de savoir quelle région, quelle maille, et dans quelle proportion. L'affichage
+traduit ensuite cet état. Même chose pour l'environnement : la pluie qui mouille, le
+feu qui brûle et laisse des cendres. Dans la simulation, ce détail peut rester mince,
+mais il compte beaucoup pour l'affichage et pour ce que visiteurs et joueurs
+apprécient.
+
+**Analyse (R, à valider à l'étape d)** : la règle est **un état agrégé dans la
+simulation, un rendu individuel déterministe**.
+- **La simulation** garde, maille par maille, des **fractions et des stocks** : la
+  part des arbres abattus (par essence et par âge), la pierre prélevée par type de
+  roche, l'humidité de surface, la part brûlée et l'âge de la brûlure (cendres,
+  repousse), l'usure des sols (sentiers, abords du camp), les dépôts (déchets, os,
+  éclats de taille).
+- **L'affichage** en déduit chaque objet de façon déterministe. Les arbres d'une maille
+  sont tirés de la seed ; si 30 % ont été abattus, ce sont **toujours les mêmes 30 %**,
+  choisis par un ordre tiré de la seed et du lieu (les plus proches du camp en
+  premier, par exemple). Toutes les vues, tous les observateurs et tous les instants
+  montrent donc la même souche au même endroit, sans stocker chaque arbre.
+- **Ce n'est pas que du décor.** Le bois qui s'épuise autour d'un village, la pierre
+  qui manque, la forêt qui repousse après un feu : ce sont des **contraintes réelles**
+  qui nourrissent la boucle technique (§9.3). Aller chercher plus loin, changer de
+  matériau, inventer. La récolte fournit aussi aux techniques leurs **matériaux à
+  propriétés** (essences, roches).
+- **Le monde fini rend tout cela possible** : l'état de chaque maille se sauvegarde,
+  ce que le monde infini et ses chunks régénérés empêchaient (D7).
+- **À cadrer** : la résolution de chaque état (tuile, maille de 100 m, de 2 km ?), sa
+  dynamique de retour (repousse, séchage, érosion des sentiers) et son coût.
+
 **Où reprendre** : écrire le cadrage au propre (§7.4 a) à partir des §6 à §12, puis
 l'inventaire (b), la maquette de la plateforme (c), l'architecture (d) et la
 migration (e).
