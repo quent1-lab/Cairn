@@ -1935,3 +1935,27 @@ qui ne dort pas reste assis au foyer à 0,5 m, 4 × 26 W/m², jusqu'au lever du 
 - **Seuil** : si 26esj tient (< 10 % en tempéré pour 7 et 2024), la suite est la conduite lue sur le corps (FB-2), et la
   santé par le noyau (FB-3) ne dépend pas du vêtement en tempéré ; la scène froide attend le vêtement. Sinon, le corps
   hors domaine (chute > 1,1 °C/h) est à revoir avant tout.
+
+### FB-0b — mesuré, tempéré (`78ef6fc`, Pi, 2026-11-22, 12 h 15-13 h 30, heure de Paris ; `out/fb0b/`)
+Hiver, adultes. « es » : dormir au feu (une marche par nuit) ; « esj » : et la nuit, l'éveillé reste assis au foyer à 0,5 m
+jusqu'au jour.
+
+| tempéré 42 / 7 / 1337 / 2024 | nuits sous 32 °C (%) | morts de l'ombre | heures hors domaine (baisse > 1,1 °C/h) |
+|---|---|---|---|
+| témoin | 13,9 / 72,3 / 17,0 / 76,1 | 24 / 2 564 / 7 / 2 822 | 5,4 / 11,9 / 5,8 / 13,0 % |
+| 26es | 5,8 / 56,9 / 4,3 / 58,2 | 9 / 1 172 / 0 / 1 396 | 4,5 / 10,4 / 4,6 / 11,1 % |
+| **26esj** | **0 / 6,1 / 0 / 4,0** | 0 / 156 / 0 / 74 | 1,1 / 5,4 / 1,4 / 5,3 % |
+| 8esj | 0 / 54,0 / 0 / 53,0 | 0 / 741 / 0 / 962 | 3,7 / 8,0 / 4,0 / 8,7 % |
+
+- **Prédiction tenue** : 26esj ramène 7 et 2024 **sous 10 %** (6,1 et 4,0 %, contre 57-58 % pour « es ») ; 42 et 1337 à 0.
+  **C'était la sortie nocturne** (boire, manger, marcher dans le noir) qui faisait passer : un humain nu qui reste au feu
+  jusqu'au jour tient un hiver à ~0 °C, comme les Pitjandjara. Avec le feu partagé (8 W/m², 32 à 0,5 m), non : 53-54 %.
+- **Les passages restants ont lieu 13-14 h après le crépuscule** (à l'aube et peu après), 51-75 % dans l'heure du réveil
+  (prédit : le jour, plus de 2 h après le lever : **réfutée en partie**).
+- **Relevé de domaine** : **la plupart des passages se font par une baisse de plus de 3 °C en une heure** (témoin 7 :
+  4 338 sur 5 204 ; 2024 : 4 310 sur 5 381), bien au-delà de toute validation (Giesbrecht : ~1 °C). Heures hors domaine
+  témoin 5-13 % des heures vécues d'hiver ; 26esj 1,1-5,4 % (prédit < 1 % : **réfutée**). **Là où le corps tue, il est
+  hors de son domaine validé.**
+- **Seuil** : 26esj tient en tempéré : la suite est la conduite lue sur le corps (FB-2 : « ne pas sortir de nuit, rester au
+  feu ») ; la santé par le noyau (FB-3) ne dépend pas du vêtement en tempéré, **mais** elle tuerait par des chutes hors
+  domaine : avant FB-3, une règle sur le domaine (ou la validation attendue de Scholander/Hammel).
