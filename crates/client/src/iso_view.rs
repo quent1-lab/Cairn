@@ -218,6 +218,9 @@ pub struct IsoView {
     /// Compteurs du banc d'affichage (AFF) : images dessinées, blocs visibles
     /// et blocs encore à cuire dans la dernière image.
     pub(crate) stats: Stats,
+    /// Compteurs au dernier affichage des mesures, et son heure (ms) : les
+    /// phases s'affichent en ms par seconde.
+    shown: Option<(f64, Stats)>,
     /// Signature de la dernière image dessinée (AFF-1) : une image dont la
     /// signature n'a pas changé n'est pas redessinée.
     last_sig: Option<u64>,
@@ -322,6 +325,7 @@ impl IsoView {
             compose: None,
             cur: Phases::default(),
             stats: Stats::default(),
+            shown: None,
             last_sig: None,
             economy: true,
             figures: BTreeMap::new(),
@@ -992,12 +996,30 @@ impl IsoView {
 
         // Mesures.
         if self.frame % 15 == 0 {
+            // Où passe le temps, en ms par seconde depuis le dernier affichage
+            // (AFF) : sol assemblé, cuisson, décor et figures, mini-carte.
+            let now = now_ms();
+            let phases = match self.shown {
+                Some((t, p)) if now > t => {
+                    let r = 1000.0 / (now - t);
+                    let st = self.stats;
+                    format!(
+                        " · par seconde : sol {:.0} ms, cuisson {:.0}, décor et figures {:.0}, mini-carte {:.0}",
+                        (st.ground_ms - p.ground_ms) * r,
+                        (st.bake_ms - p.bake_ms) * r,
+                        (st.items_ms - p.items_ms) * r,
+                        (st.mini_ms - p.mini_ms) * r
+                    )
+                }
+                _ => String::new(),
+            };
+            self.shown = Some((now, self.stats));
             let med = percentile(&self.frame_ms, 0.5);
             let p95 = percentile(&self.frame_ms, 0.95);
             let bake = percentile(&self.bake_ms, 0.5);
             set_text(
                 "iso-mesures",
-                &format!(
+                &(format!(
                     "isométrique · tuile {tw} px · relief ×{} (touche R) · {:.0} images/s (médiane), {:.0} au pire 5 % · cuisson {:.1} ms/bloc · {} blocs, {:.0} Mo · {} en attente · rendu {:.1} ms",
                     self.exag,
                     1000.0 / med.max(0.1),
@@ -1007,7 +1029,7 @@ impl IsoView {
                     self.mem_mb(),
                     self.queue.len(),
                     now_ms() - t0,
-                ),
+                ) + &phases),
             );
         }
     }

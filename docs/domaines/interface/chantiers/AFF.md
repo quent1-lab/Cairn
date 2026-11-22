@@ -277,3 +277,35 @@ cuisson 3-4 ms/bloc, **75 blocs, 160 Mo (le plafond), 5 à 52 en attente**, rend
   **Le sol domine** : chaque image redessine ~67 blocs de ~1 024 × 530 px dans le
   canevas d'assemblage (~2 850 × 1 430 px), puis le réduit à l'écran. Quand la caméra
   suit un humain qui marche, c'est à chaque image.
+
+## AFF-5 — garder l'assemblage du sol d'une image à l'autre
+L'assemblage couvre la vue et une marge de 384 px du palier ; tant que la vue y reste, on
+ne repeint rien ; quand elle en sort, on le décale (copie dans un second canevas) et
+seule la bande découverte se repeint ; un bloc qui arrive fait repeindre son rectangle,
+où l'on redessine **tous** les blocs en cache qui le touchent, dans l'ordre du peintre
+(l'image reste celle d'un assemblage refait de zéro). Choix non sourcé : 384 px de marge
+(deux canevas de ~3 600 × 2 200 px à 2 000 × 1 000, ~32 Mo chacun).
+
+### Prédictions (écrites avant ; A/B `affichage_sol_garde`, ordre A B B A, cache vidé)
+- VM 2 000 × 1 000, trajet à 33 tuiles/s : temps « sol » de 205-219 ms/s à **moins de 70**
+  (÷ 3) ; images/s en hausse (8,5 → au moins 11) ; blocs manquants en baisse (plus
+  d'images, donc plus de cuissons). Réfuté si le sol baisse de moins de ÷ 2.
+- Exactitude : `affichage_sol_ecart` = **0 pixel** différent d'un assemblage refait de zéro,
+  à 1 280 × 720 (cache sous le plafond, aucun bloc chassé) en fin de trajet.
+
+### Mesures AFF-5 (VM)
+- **Exactitude tenue** : `verif_sol.cjs` (1 280 × 720, plafond du cache levé : aucun bloc
+  chassé ; trois trajets de 4-5 s dans trois directions, file vidée) : **0 pixel**
+  différent d'un assemblage refait de zéro, aux trois.
+- **Gain réfuté** : 2 000 × 1 000, 33 tuiles/s, sol gardé : 202 puis 227 ms/s de « sol »,
+  7,9-9,4 images/s — autant que le témoin de l'ancien code (205-219 ms/s, 8,5 images/s).
+  Prédit : moins de 70. L'interrupteur du même run (« non » : tout repeint, marge
+  comprise) coûtait 472-570 ms/s, un faux témoin plus lourd que l'ancien code.
+- Lecture : sur la VM (dessin logiciel), le coût du sol ne suit pas le nombre de blocs
+  recopiés (67 par image avant, ~6-9 après) ; il tient sans doute à la recopie à l'échelle
+  de l'écran ou au découpage ; non séparé. **AFF-5 retiré** (gardé hors dépôt :
+  `out/aff5_sol_garde.patch`) : pas de gain mesuré, deux canevas de plus (~64 Mo).
+- La VM dessine en logiciel, la machine de référence par la carte graphique : leurs
+  goulots diffèrent. D'où un relevé **par phase** dans les mesures affichées
+  (`?mesures=1` : « par seconde : sol, cuisson, décor et figures, mini-carte »), pour
+  mesurer là où l'utilisateur regarde.
