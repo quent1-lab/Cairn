@@ -383,9 +383,15 @@ impl IsoView {
         self.cache.values().map(|c| c.bytes).sum::<usize>() as f64 / 1e6
     }
 
+    /// Rend la mémoire au-delà du plafond, les blocs les moins récemment
+    /// servis d'abord — jamais un bloc servi dans l'image en cours (AFF-4a) :
+    /// le plafond borne ce qu'on garde hors de l'écran, pas ce qu'on montre
+    /// (sinon, sur un grand écran, chaque cuisson chasse un bloc visible, à
+    /// recuire, sans fin).
     fn evict(&mut self) {
+        let frame = self.frame;
         while self.mem_mb() > CACHE_MAX_MB {
-            let Some((&k, _)) = self.cache.iter().min_by_key(|(_, c)| c.used) else { break };
+            let Some((&k, _)) = self.cache.iter().filter(|(_, c)| c.used != frame).min_by_key(|(_, c)| c.used) else { break };
             self.cache.remove(&k);
         }
     }

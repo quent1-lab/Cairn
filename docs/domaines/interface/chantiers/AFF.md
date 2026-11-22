@@ -309,3 +309,42 @@ où l'on redessine **tous** les blocs en cache qui le touchent, dans l'ordre du 
   goulots diffèrent. D'où un relevé **par phase** dans les mesures affichées
   (`?mesures=1` : « par seconde : sol, cuisson, décor et figures, mini-carte »), pour
   mesurer là où l'utilisateur regarde.
+
+## AFF-4a rouverte : la chasse en boucle à l'arrêt (mesure de l'utilisateur, 2026-11-22)
+Machine de référence, `?mesures=1`, loupe à 1 h/10 s, tuile 64 px :
+| | images/s | cuisson | blocs | file | rendu | sol | cuisson | décor et figures | mini |
+|---|---|---|---|---|---|---|---|---|---|
+| l'humain dort | 43 | 1 ms/bloc | 95, 160 Mo | 6 | 47 ms | 511 ms/s | 236 | 203 | 8 |
+| il marche | 42 | 4 ms/bloc | 75, 160 Mo | 57 | 63 ms | 687 ms/s | 164 | 111 | 10 |
+- **À l'arrêt, la vue travaille à plein** : 43 images/s, 236 ms/s de cuisson, file non
+  vide, cache au plafond. L'écran de l'utilisateur demande plus de 160 Mo de blocs (95
+  blocs) : chaque cuisson chasse un bloc encore à l'écran, recuit ensuite — une boucle
+  sans fin, qui empêche aussi AFF-1 de sauter les images (la file n'est jamais vide).
+  C'est AFF-4a, écartée sur la VM parce que son écran de banc (2 000 × 1 000) tenait sous
+  le plafond (143 Mo) : **la VM ne mesurait pas le régime de l'utilisateur**.
+- Le sol domine ensuite (511-687 ms/s).
+
+### Prédictions AFF-4a (écrites avant ; VM, écran 2 600 × 1 400 pour dépasser le plafond)
+- Témoin : à caméra fixe, au bout de 25 s, file non vide, cuisson continue (> 50 ms/s),
+  images dessinées en continu.
+- Correctif (un bloc servi dans l'image en cours n'est jamais chassé ; le plafond borne ce
+  qu'on garde hors de l'écran) : à caméra fixe, **file vide, cuisson ~0, images sautées**
+  (< 1 dessinée/s hors animations) ; cache au-dessus de 160 Mo, à la taille du visible.
+
+### Mesures AFF-4a (VM ; fenêtres de 30 s depuis un cache vide, « fin » = 5 dernières s)
+| écran, régime | variante | file (fin) | manquants (fin) | cache | images/s (fenêtre) |
+|---|---|---|---|---|---|
+| 2 600 × 1 400, fixe | témoin (`cfd015f`) | **34 / 25** | 0,002 / 0 | 159 Mo (plafond) | 2,5 / 3,3 |
+| | correctif | **1,6 / 0** | 0 / 0 | 215 Mo | 3,8 / 3,4 |
+| 2 000 × 1 000, fixe | correctif | 0 / 0 | 0 / 0 | 152 Mo | 4,4 / 4,3 |
+| 2 000 × 1 000, 33 tuiles/s | correctif | 51 / 51 | 0,48 / 0,50 | 159 Mo | 10,3 / 10,4 |
+- **Boucle reproduite puis arrêtée** : sur un écran qui demande plus que le plafond, la
+  file restait à 25-34 blocs après 30 s ; corrigée, elle se vide (0 à 1,6) et le cache
+  monte à la taille du visible (215 Mo). Prédiction tenue pour la file ; la cuisson et
+  les images « à l'arrêt » ne sont pas isolées par ce banc (la fenêtre inclut le
+  remplissage depuis un cache vide) — c'est AFF-1 qui les fait tomber une fois la file
+  vide (÷ 9 mesuré plus haut).
+- En mouvement (2 000 × 1 000) : comme avant (manquants 0,48-0,50 contre 0,54-0,65 au
+  témoin d'AFF-4, file ~51) ; pas de régression.
+- Coût : la mémoire n'est plus bornée à 160 Mo sur un grand écran ; elle suit la taille du
+  visible (~2,1 Mo par bloc à 64 px).
