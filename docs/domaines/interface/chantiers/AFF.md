@@ -348,3 +348,21 @@ Machine de référence, `?mesures=1`, loupe à 1 h/10 s, tuile 64 px :
   témoin d'AFF-4, file ~51) ; pas de régression.
 - Coût : la mémoire n'est plus bornée à 160 Mo sur un grand écran ; elle suit la taille du
   visible (~2,1 Mo par bloc à 64 px).
+
+## Mesure de l'utilisateur après AFF-4a (2026-11-22) et retour d'AFF-5
+| | images/s | blocs | file | rendu | sol | cuisson | décor et figures | mini |
+|---|---|---|---|---|---|---|---|---|
+| dort | 8 | 74, 158 Mo | **0** | 114 ms | **963 ms/s** | **0** | 21 | 1 |
+| marche | 9 | 74, 158 Mo | 38 | 41 ms | 733 ms/s | 213 | 17 | 10 |
+- **AFF-4a tenue chez l'utilisateur** : à l'arrêt, file vide et cuisson nulle (avant : 6 en
+  attente, 236 ms/s de cuisson).
+- Mais le sol coûte **~120 ms par image** (963 ms/s à 8 images/s), contre ~12 avant
+  (511 ms/s à 43 images/s) : dix fois plus pour le même assemblage de ~74 blocs. Non
+  expliqué ; hypothèse non vérifiée : le navigateur ne garde plus ces canevas sur la carte
+  graphique (mémoire) et fait les copies au processeur. Des images restent dessinées à
+  l'arrêt (8/s) : les figures animées (une image d'animation toutes les 150 ms).
+- Quelle que soit la cause, réassembler 74 blocs à chaque image est le coût : **AFF-5
+  remis** (assemblage gardé, exact au pixel près sur la VM), avec l'interrupteur
+  `cairn.affichage_sol_garde(false)` qui revient, sans marge, à l'assemblage à chaque
+  image — pour la comparaison sur la machine de référence, seule à pouvoir trancher.
+- Vérifié de nouveau après remise (VM, 1 280 × 720, plafond levé, trois trajets) : **0 pixel** d'écart.

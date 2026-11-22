@@ -32,10 +32,39 @@ use crate::{App, document, set_html, set_text};
 /// Largeur de vue sous laquelle on passe en isométrique (décisions de
 /// l'utilisateur, 2026-11-19).
 pub const SWITCH_TILES: f64 = 4000.0; // 8 km (ISO-3 ; 2 km avant)
+/// Marge de l'assemblage gardé autour de la vue, en pixels du palier (AFF-5) :
+/// la vue s'y déplace sans rien repeindre.
+const COMPOSE_MARGIN: f64 = 384.0;
 /// Budget de cuisson par image, en millisecondes.
 const BAKE_BUDGET_MS: f64 = 8.0;
 /// Mémoire de blocs gardée au plus, en mégaoctets.
 const CACHE_MAX_MB: f64 = 160.0;
+
+/// Un rectangle en pixels projetés du palier : x, y, largeur, hauteur.
+type Rect = (f64, f64, f64, f64);
+
+fn meets(a: Rect, b: Rect) -> bool {
+    a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+}
+
+fn within(a: Rect, b: Rect) -> bool {
+    a.0 >= b.0 && a.1 >= b.1 && a.0 + a.2 <= b.0 + b.2 && a.1 + a.3 <= b.1 + b.3
+}
+
+/// L'assemblage gardé (AFF-5) : son origine et sa taille en pixels du
+/// palier, son palier, et les blocs dont **tous** les pixels y sont justes.
+/// Invariant : chaque pixel de l'assemblage est celui qu'aurait donné le
+/// dessin, dans l'ordre du peintre, de tous les blocs en cache — sauf ceux
+/// d'un bloc chassé depuis, qui restent vrais (le monde n'a pas changé).
+struct Held {
+    ax: f64,
+    ay: f64,
+    cw: u32,
+    ch: u32,
+    lvl: i32,
+    ex: u32,
+    drawn: BTreeMap<Key, Rect>,
+}
 
 struct Cached {
     canvas: HtmlCanvasElement,
@@ -209,6 +238,14 @@ pub struct IsoView {
     /// palier, avant d'être mis à l'échelle de l'écran d'un seul coup : deux
     /// blocs ne peuvent plus être arrondis chacun de son côté (jointures).
     compose: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
+    /// AFF-5 : l'assemblage se garde d'une image à l'autre, avec une marge
+    /// autour de la vue ; `spare` sert à le décaler quand la vue en sort.
+    held: Option<Held>,
+    spare: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
+    /// Interrupteur du banc (AFF-5) : `false` réassemble tout à chaque image.
+    pub(crate) incremental: bool,
+    /// Plafond du cache (Mo) ; le banc peut le relever pour vérifier sans chasse.
+    pub(crate) cache_max_mb: f64,
     /// La mini-carte (MINI), si la page en a une.
     mini: Option<MiniView>,
     /// Phases de l'image en cours (à-coups) et images passées : intervalle
@@ -323,6 +360,10 @@ impl IsoView {
             last_ts: None,
             bake_ms: VecDeque::new(),
             compose: None,
+            held: None,
+            spare: None,
+            incremental: true,
+            cache_max_mb: CACHE_MAX_MB,
             cur: Phases::default(),
             stats: Stats::default(),
             shown: None,
@@ -390,7 +431,7 @@ impl IsoView {
     /// recuire, sans fin).
     fn evict(&mut self) {
         let frame = self.frame;
-        while self.mem_mb() > CACHE_MAX_MB {
+        while self.mem_mb() > self.cache_max_mb {
             let Some((&k, _)) = self.cache.iter().filter(|(_, c)| c.used != frame).min_by_key(|(_, c)| c.used) else { break };
             self.cache.remove(&k);
         }
@@ -645,23 +686,69 @@ impl IsoView {
         // natif), puis l'assemblage est mis à l'échelle de l'écran en un seul
         // tracé.
         let frame = self.frame;
-        let (cw, ch) = ((w / k).ceil() as u32 + 2, (h / k).ceil() as u32 + 2);
+        // L'assemblage couvre la vue et une marge (AFF-5), en pixels du palier.
+        let (vw, vh) = (w / k, h / k);
+        // Sans assemblage gardé (banc), pas de marge : comme avant AFF-5.
+        let margin = if self.incremental { COMPOSE_MARGIN } else { 0.0 };
+        let (cw, ch) = ((vw + 2.0 * margin).ceil() as u32 + 2, (vh + 2.0 * margin).ceil() as u32 + 2);
+        let (vx0, vy0) = (gx - vw / 2.0, gy - vh / 2.0);
         if self.compose.as_ref().is_none_or(|(c, _)| c.width() != cw || c.height() != ch) {
-            self.compose = document()
-                .create_element("canvas")
-                .ok()
-                .and_then(|e| e.dyn_into::<HtmlCanvasElement>().ok())
-                .and_then(|c| {
-                    c.set_width(cw);
-                    c.set_height(ch);
-                    let x = c.get_context("2d").ok()??.dyn_into::<CanvasRenderingContext2d>().ok()?;
-                    Some((c, x))
-                });
+            self.compose = canvas_2d(None, cw, ch);
+            self.spare = canvas_2d(None, cw, ch);
+            self.held = None;
         }
-        // Origine entière de l'assemblage, en pixels projetés du palier.
-        let (ax, ay) = ((gx - cw as f64 / 2.0).floor(), (gy - ch as f64 / 2.0).floor());
-        if let Some((_, cctx)) = self.compose.as_ref() {
-            cctx.clear_rect(0.0, 0.0, cw as f64, ch as f64);
+        let (nax, nay) = ((vx0 - margin).floor(), (vy0 - margin).floor());
+        let mut regions: Vec<Rect> = Vec::new();
+        let same = |hd: &Held| hd.lvl == lvl && hd.ex == ex && hd.cw == cw && hd.ch == ch;
+        let inside = |hd: &Held| vx0 >= hd.ax + 1.0 && vy0 >= hd.ay + 1.0 && vx0 + vw <= hd.ax + f64::from(cw) - 1.0 && vy0 + vh <= hd.ay + f64::from(ch) - 1.0;
+        match self.held.as_mut() {
+            Some(hd) if self.incremental && same(hd) && inside(hd) => {}
+            Some(hd) if !self.incremental && same(hd) => {
+                // Banc : comme avant AFF-5, tout se réassemble à chaque image.
+                hd.ax = nax;
+                hd.ay = nay;
+                hd.drawn.clear();
+                regions.push((nax, nay, f64::from(cw), f64::from(ch)));
+            }
+            Some(hd) if self.incremental && same(hd) => {
+                // La vue sort de l'assemblage : on le décale (copie dans le
+                // canevas de réserve) ; seule la bande découverte se repeint.
+                if let (Some((_, sctx)), Some((ccanvas, _))) = (self.spare.as_ref(), self.compose.as_ref()) {
+                    sctx.clear_rect(0.0, 0.0, f64::from(cw), f64::from(ch));
+                    let _ = sctx.draw_image_with_html_canvas_element(ccanvas, hd.ax - nax, hd.ay - nay);
+                }
+                std::mem::swap(&mut self.compose, &mut self.spare);
+                let old: Rect = (hd.ax, hd.ay, f64::from(cw), f64::from(ch));
+                let new_r: Rect = (nax, nay, f64::from(cw), f64::from(ch));
+                hd.ax = nax;
+                hd.ay = nay;
+                hd.drawn.retain(|_, r| within(*r, old) && within(*r, new_r));
+                // La bande découverte : au plus deux rectangles.
+                let (ox0, ox1) = (old.0.max(new_r.0), (old.0 + old.2).min(new_r.0 + new_r.2));
+                if new_r.1 < old.1 {
+                    regions.push((new_r.0, new_r.1, new_r.2, old.1 - new_r.1));
+                }
+                if new_r.1 + new_r.3 > old.1 + old.3 {
+                    regions.push((new_r.0, old.1 + old.3, new_r.2, new_r.1 + new_r.3 - old.1 - old.3));
+                }
+                let (y0, y1) = (old.1.max(new_r.1), (old.1 + old.3).min(new_r.1 + new_r.3));
+                if y1 > y0 {
+                    if new_r.0 < ox0 {
+                        regions.push((new_r.0, y0, ox0 - new_r.0, y1 - y0));
+                    }
+                    if new_r.0 + new_r.2 > ox1 {
+                        regions.push((ox1, y0, new_r.0 + new_r.2 - ox1, y1 - y0));
+                    }
+                }
+                if ox1 <= ox0 || y1 <= y0 {
+                    regions = vec![new_r];
+                    hd.drawn.clear();
+                }
+            }
+            _ => {
+                self.held = Some(Held { ax: nax, ay: nay, cw, ch, lvl, ex, drawn: BTreeMap::new() });
+                regions.push((nax, nay, f64::from(cw), f64::from(ch)));
+            }
         }
         self.stats.drawn += 1;
         // Blocs à l'écran (le losange plat du bloc touche l'écran ; la marge
@@ -677,24 +764,44 @@ impl IsoView {
         };
         self.stats.visible = keys.iter().filter(on_view).count();
         self.stats.missing = keys.iter().filter(on_view).filter(|k| !self.cache.contains_key(k)).count();
-        // Les blocs dont le sol est posé dans cette image : seuls leurs arbres
-        // et buissons se dessinent (AFF-4b ; un bloc cuit plus bas dans
-        // l'image n'a pas encore de sol).
-        let mut composed: Vec<Key> = Vec::with_capacity(keys.len());
+        // Les blocs en cache pas encore justes dans l'assemblage : leur
+        // rectangle se repeint. Les manquants vont à la file.
         for key in &keys {
             if let Some(c) = self.cache.get_mut(key) {
                 c.used = frame;
-                composed.push(*key);
-                if let Some((_, cctx)) = self.compose.as_ref() {
-                    let _ = cctx.draw_image_with_html_canvas_element(&c.canvas, c.ox - ax, c.oy - ay);
+                let r: Rect = (c.ox, c.oy, f64::from(c.canvas.width()), f64::from(c.canvas.height()));
+                if self.held.as_ref().is_some_and(|hd| !hd.drawn.contains_key(key)) {
+                    regions.push(r);
                 }
             } else if self.queued.insert(*key) {
                 self.queue.push_back(*key);
             }
         }
+        if !regions.is_empty() {
+            self.repaint(&regions, lvl, ex);
+        }
+        let Some(hd) = self.held.as_ref() else { return };
+        let (ax, ay) = (hd.ax, hd.ay);
+        // Les blocs dont le sol est posé : seuls leurs arbres et buissons se
+        // dessinent (AFF-4b).
+        let composed: Vec<Key> = keys.iter().filter(|k| hd.drawn.contains_key(k) && self.cache.contains_key(k)).copied().collect();
         if let Some((canvas, _)) = self.compose.as_ref() {
-            let (sx, sy) = to_screen(ax, ay);
-            let _ = ctx.draw_image_with_html_canvas_element_and_dw_and_dh(canvas, sx.round(), sy.round(), (cw as f64 * k).round(), (ch as f64 * k).round());
+            // Seule la partie de l'assemblage qui tombe à l'écran est recopiée
+            // (pixels entiers du palier, à leur place exacte à l'écran).
+            let (sx0, sy0) = ((vx0 - ax).floor().max(0.0), (vy0 - ay).floor().max(0.0));
+            let (sx1, sy1) = ((vx0 + vw - ax).ceil().min(f64::from(cw)), (vy0 + vh - ay).ceil().min(f64::from(ch)));
+            let (dx, dy) = to_screen(ax + sx0, ay + sy0);
+            let _ = ctx.draw_image_with_html_canvas_element_and_sw_and_sh_and_dx_and_dy_and_dw_and_dh(
+                canvas,
+                sx0,
+                sy0,
+                sx1 - sx0,
+                sy1 - sy0,
+                dx,
+                dy,
+                (sx1 - sx0) * k,
+                (sy1 - sy0) * k,
+            );
         }
         // On jette de la file ce qui n'est plus à l'écran (palier changé).
         let wanted: BTreeSet<Key> = keys.iter().copied().collect();
@@ -1051,8 +1158,56 @@ impl IsoView {
     }
 
     /// Montre ou cache la mini-carte (elle n'existe qu'en isométrique).
+    /// Repeint des régions de l'assemblage (AFF-5) : dans chacune, on efface
+    /// et l'on redessine, dans l'ordre du peintre, tous les blocs en cache
+    /// qui la touchent ; la région devient exacte. Un bloc entièrement
+    /// repeint devient juste ; un bloc touché mais absent du cache cesse de
+    /// l'être.
+    fn repaint(&mut self, regions: &[Rect], lvl: i32, ex: u32) {
+        let (Some(hd), Some((_, cctx))) = (self.held.as_mut(), self.compose.as_ref()) else { return };
+        let mut blocks: Vec<(&Key, &Cached)> = self.cache.iter().filter(|(k, _)| k.2 == lvl && k.3 == ex).collect();
+        blocks.sort_by_key(|(k, _)| (k.0 + k.1, k.0));
+        for &r in regions {
+            cctx.save();
+            cctx.begin_path();
+            cctx.rect(r.0 - hd.ax, r.1 - hd.ay, r.2, r.3);
+            cctx.clip();
+            cctx.clear_rect(r.0 - hd.ax, r.1 - hd.ay, r.2, r.3);
+            for (key, c) in &blocks {
+                let br: Rect = (c.ox, c.oy, f64::from(c.canvas.width()), f64::from(c.canvas.height()));
+                if meets(br, r) {
+                    let _ = cctx.draw_image_with_html_canvas_element(&c.canvas, c.ox - hd.ax, c.oy - hd.ay);
+                    if within(br, r) {
+                        hd.drawn.insert(**key, br);
+                    }
+                }
+            }
+            cctx.restore();
+            let cached = &self.cache;
+            hd.drawn.retain(|k, br| !meets(*br, r) || cached.contains_key(k));
+        }
+    }
+
+    /// AFF-5, banc : pixels de l'assemblage gardé qui diffèrent d'un
+    /// assemblage refait de zéro (tous les blocs en cache, même origine).
+    pub(crate) fn ground_check(&self) -> Option<u32> {
+        let hd = self.held.as_ref()?;
+        let (_, cctx) = self.compose.as_ref()?;
+        let (_, x) = canvas_2d(None, hd.cw, hd.ch)?;
+        let mut blocks: Vec<(&Key, &Cached)> = self.cache.iter().filter(|(k, _)| k.2 == hd.lvl && k.3 == hd.ex).collect();
+        blocks.sort_by_key(|(k, _)| (k.0 + k.1, k.0));
+        for (_, c) in blocks {
+            let _ = x.draw_image_with_html_canvas_element(&c.canvas, c.ox - hd.ax, c.oy - hd.ay);
+        }
+        let (w, h) = (f64::from(hd.cw), f64::from(hd.ch));
+        let a = cctx.get_image_data(0.0, 0.0, w, h).ok()?.data();
+        let b = x.get_image_data(0.0, 0.0, w, h).ok()?.data();
+        Some(a.chunks(4).zip(b.chunks(4)).filter(|(p, q)| p != q).count() as u32)
+    }
+
     /// Vide le cache de blocs et la file (banc AFF).
     pub(crate) fn clear_cache(&mut self) {
+        self.held = None;
         self.cache.clear();
         self.queue.clear();
         self.queued.clear();

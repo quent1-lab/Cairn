@@ -933,7 +933,7 @@ pub fn affichage_etat() -> String {
 }
 
 /// AFF, banc : la caméra glisse de (`x`, `y`) tuiles à (`vx`, `vy`) tuiles
-/// par seconde ; `vx` et `vy` nuls arrêtent. Le cache isométrique est vidé.
+/// par seconde, cache isométrique vidé ; `vx` et `vy` nuls l'arrêtent sur place.
 #[wasm_bindgen]
 pub fn affichage_trajet(x: f64, y: f64, vx: f64, vy: f64) {
     with_live(|l| {
@@ -941,7 +941,10 @@ pub fn affichage_trajet(x: f64, y: f64, vx: f64, vy: f64) {
         l.loupe = None;
         l.follow = false;
         l.scale = MAX_SCALE;
-        if let Some(v) = l.iso.as_mut() {
+        // Un départ vide le cache ; un arrêt laisse la caméra et le cache.
+        if l.pan.is_some()
+            && let Some(v) = l.iso.as_mut()
+        {
             v.clear_cache();
         }
     });
@@ -952,6 +955,40 @@ pub fn affichage_trajet(x: f64, y: f64, vx: f64, vy: f64) {
 pub fn affichage_camera() -> Vec<f64> {
     let mut out = Vec::new();
     with_live(|l| out = vec![l.cx, l.cy]);
+    out
+}
+
+/// AFF-5 : garder l'assemblage du sol d'une image à l'autre (vrai, par
+/// défaut) ou le refaire à chaque image ; pour le banc.
+#[wasm_bindgen]
+pub fn affichage_sol_garde(on: bool) {
+    with_live(|l| {
+        if let Some(v) = l.iso.as_mut() {
+            v.incremental = on;
+        }
+    });
+}
+
+/// AFF-5, banc : plafond du cache de blocs, en Mo.
+#[wasm_bindgen]
+pub fn affichage_cache_max(mb: f64) {
+    with_live(|l| {
+        if let Some(v) = l.iso.as_mut() {
+            v.cache_max_mb = mb;
+        }
+    });
+}
+
+/// AFF-5, banc : pixels de l'assemblage gardé qui diffèrent d'un assemblage
+/// refait de zéro (-1 : pas d'assemblage).
+#[wasm_bindgen]
+pub fn affichage_sol_ecart() -> f64 {
+    let mut out = -1.0;
+    with_live(|l| {
+        if let Some(n) = l.iso.as_ref().and_then(|v| v.ground_check()) {
+            out = f64::from(n);
+        }
+    });
     out
 }
 
