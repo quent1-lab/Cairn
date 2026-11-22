@@ -1894,3 +1894,26 @@ assise au feu insérée au réveil, « s » marcher jusqu'au foyer et y dormir, 
   morts de l'ombre 86-92 % des nuits avec ou sans conduite. Passage médian **3-5 h après le crépuscule** ; 20-25 % en
   dormant (1337 : 5 %), 20-30 % dans l'heure du réveil, le reste 3 h et plus après le réveil. Rectale au réveil au feu
   33,9-34,6 °C. Les conduites au feu à 26 W/m² n'y font rien : il y faudrait ~90 W/m² (FRD-feu-0) et le vêtement.
+
+## Débat (2026-11-22, contre-lecture de FB-0, demandée par l'utilisateur) — réponses
+1. *La conclusion contredit la source d'ouverture : les Pitjandjara nus tiennent des nuits à ~0 °C entre leurs feux.*
+   **Retenu** : « aucune conduite au feu ne tient un humain nu par 0 °C ; FB-3 attend le vêtement » est **suspendu**. Le
+   chiffre de terrain réfute soit le corps, soit les conduites testées ; il ne prouve pas le besoin du vêtement.
+2. *Réveillé au feu à 36-37 °C, puis sous 32 °C dans l'heure : 4 °C ou plus en une heure, hors de Giesbrecht (~1 °C).*
+   **Retenu** : à lire dans les sorties (chute réveil → passage, nuits qui passent, bras « rs ») ; un relevé de domaine
+   (chute horaire au-delà de la plage validée) s'ajoute à l'instrument.
+3. *« r » teste une dose (1 h, 26 W/m², 1 m), pas une conduite ; la conclusion était acquise.* **Retenu** : la conduite
+   s'écrit avec une règle d'arrêt naturelle : rester au feu **jusqu'au lever du soleil**, à 0,5 m.
+4. *L'heure insérée ajoute du froid (morts 1 473 → 1 767 à 7, 1 632 → 1 841 à 2024) et décale l'ombre de l'air réel.*
+   **Retenu** : le bras « r » est retiré tel quel.
+5. *« s » refait la marche jusqu'au foyer à chaque reprise du sommeil (réveils pour boire, micro-sommeils).* **Retenu,
+   défaut de l'instrument** : la marche ne doit se faire qu'une fois par nuit.
+6. *La sortie du matin est décidée par un cerveau aveugle au corps : c'est la conduite absente.* **Retenu** : bras
+   « l'éveillé de nuit reste au feu jusqu'au soleil » (boire et manger reportés), contrefactuel.
+7. *Le seuil ne tient qu'à 2 seeds.* **Retenu** : nuits classées par l'air au passage, toutes seeds.
+8. *La scène froide confirme le vêtement, à un seul flux.* **Noté.**
+- *Ce que j'ai manqué* : « reveil_0h » compte à la fois l'heure insérée et l'heure vécue. **Retenu.**
+**Suite proposée** (avant de choisir entre vêtement et conduites) : lire les sorties existantes (points 2, 4, 7), corriger
+l'instrument (5), puis une série avec les bras « au feu jusqu'au soleil, 0,5 m » et « l'éveillé reste au feu jusqu'au
+soleil ». Si l'humain nu tient alors comme les Pitjandjara, la suite est la conduite (« ne pas sortir avant le jour »,
+lue sur le corps, FB-2) et FB-3 n'attend pas le vêtement ; sinon, le corps est à revoir avant le vêtement.
