@@ -1996,3 +1996,24 @@ ramassage doit exister avant la conduite.
 Banc : `froid` avec `FROID_BOIS=1`, sans ombre thermique (~40 min pour 8 runs, relançable à peu de frais) : la
 contre-lecture suit la mesure au lieu d'un pré-mortem. Second compteur : `jours.csv` doit être identique à celui de
 `out/fb0b/` (même binaire de simulation, même seed : l'ombre du bois ne touche à rien).
+
+### FB-1 — mesuré (`1c13fb5`, Pi, 2026-11-22, 14 h 55-15 h 40 ; `out/fb1/`, `scripts/fb1.py`)
+Hiver (trimestres 0 et 3), un camp-jour par clan. **Second compteur tenu** : les 8 `jours.csv` sont identiques au bit
+près à ceux de `out/fb0b/` (l'ombre du bois ne touche à rien).
+- **Camps près d'une forêt** (forêt tempérée ou taïga dans 1,5 km : 170-707 ha) : bout bas (2,3 kg/h par feu, 7-27 t/ha,
+  part 0,2) : 9,7-11,3 kg par membre et par nuit, rayon épuisé médian **75-100 m** (max 350 m ; 925-1 325 m dans les camps
+  de froid 2024 et 42 à peu de forêt), portage **0,15-0,17 h par membre et par jour** (90e centile 0,24-0,38) ; bout haut
+  (0,46 kg/h, 50-55 t/ha, part 1) : 1,9-2,3 kg par membre et par nuit, rayon 25 m, **2 min par jour**. Prédit : rayon
+  bas 500 m-1,5 km, portage 0,5-2 h : **réfuté, le bois est moins cher que prévu** ; bout haut : tenu.
+- **Mais les camps où le feu compte n'ont pas de bois** : tempéré 7 et 2024 (les deux hivers à ~0 °C) et froid 7 : **aucune
+  forêt dans 1,5 km**, tous les camps-jours d'hiver ; froid 42 : 116 camps-jours sur 180 ; froid 2024 : 59 sur 180.
+  Tempéré 42 : aucune nuit sous +5 °C à minuit (pas de feu) ; 1337 : 13 nuits.
+- **Seuil** : dans les camps en forêt, le portage reste sous 1 h (0,2-0,4 h au 90e centile au bout bas) : **le bois ne lie
+  pas** ; mais, avec le stock posé à 0 hors forêt, **le feu est impossible là où il sauverait** sans changer de camp.
+- **Ce que j'ai pu manquer** : le stock nul en prairie et en steppe est un **choix** (« pas d'arbres ») : arbres des cours
+  d'eau, buissons, bouses séchées (combustible réel des steppes) n'existent pas dans le monde ; c'est lui qui décide la
+  conclusion pour 7 et 2024. Le portage ne compte que le bois, ni la nuit froide pour aller le chercher, ni la hache.
+  L'apport (≤ 0,7 t/ha/an) est ignoré, sans effet à l'échelle d'un hiver.
+**Conséquence pour FB-2** : la conduite au feu demande d'abord **un combustible là où l'on vit** ; soit le camp va vers
+le bois (le choix du camp lit la valeur du feu), soit les combustibles des pays ouverts sont à sourcer (bois des rives,
+buissons, bouses).
