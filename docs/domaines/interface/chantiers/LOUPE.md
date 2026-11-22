@@ -161,3 +161,4 @@ dessinée. Le saut lui-même n'est vu que par les tests (4 h réelles à 1 h/min
   isométrique redessine toute la scène à chaque image (60 ou 120 par seconde), que
   quelque chose ait bougé ou non ; ce n'est pas propre à la loupe, mais au ralenti
   presque rien ne bouge. Non mesuré ; correctif proposé, en attente de l'utilisateur.
+- Serveur de test relancé le 2026-11-22 avec la correction des fiches (LOUPE-4, suite) : le monde repart de l'an 0.

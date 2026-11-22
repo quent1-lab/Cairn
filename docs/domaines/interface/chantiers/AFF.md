@@ -380,3 +380,12 @@ Machine de référence, `?mesures=1`, loupe à 1 h/10 s, tuile 64 px :
   mesure précédente, même machine, même loupe, une heure avant).
 - Le poste suivant, en marche : décor et figures (173 ms/s), soit les arbres dessinés un
   par un au zoom de la loupe. Au direct, non mesuré depuis.
+
+## Clôture (2026-11-22)
+Retour de l'utilisateur : en direct ou au régime rapide, le terrain met du temps à se
+cuire, « mais ça reste ok ». AFF close. Gardé pour plus tard : les arbres dessinés un par
+un au zoom de la loupe (premier poste en marche, 173 ms/s), un terrain moins détaillé
+pendant les déplacements très rapides (décision de l'utilisateur si on y revient).
+Ce que j'ai pu manquer : la mémoire n'est plus bornée sur un très grand écran (le visible
+seul, ~2 Mo par bloc à 64 px, plus deux canevas d'assemblage) ; le mode local (`?iso=1`)
+partage ce code mais n'a pas été mesuré ; le téléphone non plus.
