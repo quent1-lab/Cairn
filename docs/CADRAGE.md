@@ -885,6 +885,8 @@ traite, même simulés simplement. **Rien dans l'architecture ne doit les bloque
   clans et animaux ; (6) rien ne borne la taille d'un établissement (§12.5 : une
   ville doit pouvoir émerger).
 
+Exercice d'imagination (2026-11-22) : `docs/IMAGINAIRE.md` (pistes, risques, questions de vision), à verser dans la compilation.
+
 **Où reprendre** : (1) contre-lecture du cadrage par le contradicteur (skill
 `debat`, deux tours au plus) ; (2) compilation au propre des §6 à §17, sans
 chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
