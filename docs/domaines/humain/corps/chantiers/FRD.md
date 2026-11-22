@@ -1890,3 +1890,5 @@ assise au feu insérée au réveil, « s » marcher jusqu'au foyer et y dormir, 
   minimal médian −1,8 et 0 °C) : **sur ce corps, aucune conduite au feu ne tient un humain nu qui sort par 0 °C** ; c'est
   la sortie du matin qui passe, pas la nuit. **FB-3 (la santé par le noyau) ne se branche pas sans le vêtement (FRD-b).**
   FB-1 (ombre du bois) et FB-2 (conduites) restent possibles, la santé gardant l'ancienne jauge.
+- **Scène froide de FB-0** : en cours sur la Pi au moment d'écrire (fin vers 4 h 30, `~/cairn/out/fb0/froid_*.feu.csv`) ;
+  à rapatrier et lire avec `python3 scripts/feu1.py out/fb0`. La décision ne dépend pas d'elle (le tempéré la tranche).
