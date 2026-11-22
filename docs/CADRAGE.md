@@ -832,8 +832,61 @@ c'est une petite scène centrée sur lui.
    **plan de phases** qui reprend l'existant, dit ce qu'on garde et ce qu'on remplace,
    et fixe les priorités.
 
+## 17. Abris, constructions, établissements, élevage (demande de l'utilisateur, 2026-11-22)
+
+**Demande** : aujourd'hui, les bâtiments sont posés presque au hasard, sans lien entre
+eux ni logique. Il faut une logique dans la façon dont on les place, dont ils
+interagissent et dont ils évoluent. On ne construit pas une hutte d'emblée : il y a
+d'abord des abris, des cabanes, des grottes. Tout cela découle de la technique, mais
+le terrain et le reste des modèles doivent pouvoir le prendre en compte, y compris
+dans ce que perçoivent les humains et les animaux. Viendront aussi l'élevage et la
+traite, même simulés simplement. **Rien dans l'architecture ne doit les bloquer.**
+
+**Analyse (R, à valider à l'étape d)** :
+- **Un abri est une fonction, pas un type de bâtiment.** Une grotte, un surplomb
+  rocheux, un gros arbre, un pare-vent de branches, une hutte, une maison :
+  ce sont tous des **lieux qui portent des propriétés**. Ils protègent de la pluie, du
+  vent, du froid et des prédateurs, ils ont une capacité, une durée de vie, un coût
+  d'entretien. Le modèle de l'humain **cherche des propriétés**, pas un bâtiment
+  nommé. Il prend donc une grotte s'il en trouve une, et une hutte n'apparaît que
+  lorsqu'un savoir combinatoire (§10.5) permet de **fabriquer** ces propriétés avec des
+  matériaux et des gestes.
+- **Le terrain doit offrir des abris naturels** : grottes, abris sous roche,
+  surplombs, fourrés denses, creux à l'abri du vent. C'est une exigence posée au
+  générateur de terrain (§11.4).
+- **L'emplacement naît de la décision, jamais d'un plan de village.** Où poser son
+  abri dépend de ce qu'on perçoit et de ce que ça coûte : l'eau et le bois à portée,
+  la pente, l'exposition au vent et au soleil, le sol inondable ou non, la proximité
+  de la parenté et des voisins, la défense, les abris déjà là (un mur commun, un foyer
+  partagé). La forme du campement, puis du village, **émerge** de ces choix répétés.
+  On la valide contre l'ethnographie et l'archéologie : distances entre huttes,
+  orientation, taille et plan des campements de chasseurs-cueilleurs, puis des
+  villages.
+- **Une construction vit** : elle s'use, se répare, s'agrandit, se transforme
+  (pare-vent → cabane → hutte), s'abandonne et se dégrade, laisse des traces (§13).
+  On modifie l'existant plutôt que de remplacer d'un bloc, ce qui produit une
+  évolution graduelle et lisible.
+- **Les constructions sont perçues** par les humains comme par les animaux (§16.2) :
+  un enclos retient, une palissade arrête, un tas de déchets attire, une grotte habitée
+  chasse l'ours qui y vivait.
+- **L'élevage est une relation, pas un type d'animal.** Un animal peut être toléré,
+  nourri, approché, parqué, trait ou abattu par un clan. Ces relations se nouent par
+  des interactions répétées et par des savoirs. Sur des générations, la sélection de
+  traits plus dociles peut mener à la domestication (§14 : traits héréditaires des
+  espèces). L'architecture doit permettre qu'un animal soit **lié à un clan et à un
+  lieu**, qu'il soit nourri par lui et qu'il lui fournisse des ressources (lait, laine,
+  force).
+- **Exigences pour l'architecture** : (1) les constructions sont des objets du monde
+  à propriétés, pas des types au comportement codé en dur ; (2) les abris naturels et
+  construits partagent ces propriétés ; (3) l'emplacement est toujours choisi par un
+  agent à partir de sa perception et de ses coûts ; (4) les liens entre constructions
+  (distance, sentier, mur commun) se mesurent, pour qu'une forme d'établissement soit
+  observable ; (5) des liens d'usage et de propriété relient constructions, humains,
+  clans et animaux ; (6) rien ne borne la taille d'un établissement (§12.5 : une
+  ville doit pouvoir émerger).
+
 **Où reprendre** : (1) contre-lecture du cadrage par le contradicteur (skill
-`debat`, deux tours au plus) ; (2) compilation au propre des §6 à §16, sans
+`debat`, deux tours au plus) ; (2) compilation au propre des §6 à §17, sans
 chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
 (4) plan de phases et priorités ; puis maquette de la plateforme, architecture et
 migration. Rien ne se construit avant que la session sim ait fini et que les deux
