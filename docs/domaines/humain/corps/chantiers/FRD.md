@@ -2060,3 +2060,25 @@ l'hiver**. Prédit « 2-8 km, aucune run sans forêt dans 10 km » : **réfuté*
 est hors de portée d'un trajet quotidien (sources : 4-10 km par trajet chez des sédentaires). Dans ces pays, le feu
 demande un autre combustible (bouses : 15-17 MJ/kg sèches, quantité au sol non sourcée ; arbres des rives : non sourcés)
 ou un camp qui se rapproche du bois.
+
+## Décision de l'utilisateur (2026-11-22, soir) : ne pas s'éparpiller
+« Accepter pour l'instant que le feu puisse être créé sans trop de difficulté. » Puis : une action **récupérer du bois**,
+donnée du sol ou des arbres (bois mort au sol, petites branches cassées), un **stock de bois du clan**, et le feu qui
+brûle ce stock. Le temps que ce processus soit créé, **le feu sort un peu de nulle part** ; la bouse ou d'autres
+combustibles viendront plus tard.
+
+## FRD-FW — le feu, puis le bois : plan (2026-11-22, soir, avant pré-mortem)
+1. **FW-1, le foyer existe (combustible libre)** : un clan qui connaît le feu a un foyer à son camp, allumé de la nuit
+   tombée au jour ; aucun coût. Son effet : le flux d'un feu à soi (`campfire_w_m2`, 26 W/m² à 1 m pour qui dort ou se
+   tient à portée du foyer). Il agit sur le corps à couches (ombre) et, **tant que le corps n'est pas branché**, sur
+   l'ancienne jauge `cold` par la température opérative équivalente (flux absorbé ÷ coefficient d'échange, ~+3 °C pour
+   26 W/m²), au même titre que la chaleur des huttes. Mesure : acceptation 1 an, 4 seeds × 2 scènes, contre `main` ;
+   heures d'abri l'hiver (FHC), morts de froid, date et effet du feu.
+2. **FW-2, le bois est une donnée du monde** : un stock de bois mort par tuile (fourchettes sourcées par biome :
+   `../SOURCES.md`, « Bois mort »), les petites branches des arbres vivants en plus (à sourcer), un apport annuel
+   (0,15-0,66 t/ha/an) ; observation d'abord (le stock autour des camps, comme FB-1).
+3. **FW-3, récupérer du bois** : une tâche (`GatherWood`), un stock de bois du clan ; le foyer brûle ce stock la nuit
+   (ṁ selon le flux voulu) ; stock vide, pas de feu. La tâche naît de son motif (le froid ressenti, la valeur du feu),
+   comme la cueillette naît de la faim.
+4. **Plus tard** : la bouse des troupeaux simulés, les os ; la conduite « rester au feu la nuit » lue sur le corps (FB-2) ;
+   la santé par le noyau (FB-3), après une règle de domaine ou la validation de Scholander/Hammel.
