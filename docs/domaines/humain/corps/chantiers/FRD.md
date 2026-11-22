@@ -2048,3 +2048,15 @@ proche (anneaux de 50 m, une tuile tous les 25 m, jusqu'à 10 km) et le biome du
 **Prédiction** : pour tempéré 7, 2024 et froid 7 (aucune forêt dans 1,5 km), la forêt la plus proche est à **2-8 km**
 (médiane d'hiver) ; aucune run sans forêt dans 10 km. Si oui, un trajet de bois au rayon sourcé (5-10 km) est possible
 mais coûte 1-4 h aller-retour : le camp « va vers le bois » devient une question de choix du camp, pas d'absence.
+
+### FB-1b — mesuré (`94a7782`, Pi, 2026-11-22, 22 h 11-23 h ; `out/fb1b/`)
+Second compteur tenu : `jours.csv` identiques à `out/fb1/`. Biome du foyer de départ : tempéré 42 et 1337 forêt tempérée,
+**tempéré 7 et 2024 prairie**, froid 42, 2024 et 1337 taïga, **froid 7 prairie**.
+Forêt (ou savane) la plus proche du camp, hiver : tempéré 42 et 1337 : 0 m ; froid 1337 : 0 ; froid 2024 : médiane
+800 m (max 4,9 km) ; froid 42 : 2,95 km (max 5,4) ; froid 7 : **7,2 km**, au-delà de 10 km 51 jours sur 180 ;
+tempéré 2024 : **au-delà de 10 km 150 jours sur 180** (sinon 6,5-9,5 km) ; tempéré 7 : **aucune forêt dans 10 km, tout
+l'hiver**. Prédit « 2-8 km, aucune run sans forêt dans 10 km » : **réfuté** pour tempéré 7 et 2024.
+**Lecture** : les trois runs dont les hivers demandent le feu partent en prairie et y restent ; le bois le plus proche
+est hors de portée d'un trajet quotidien (sources : 4-10 km par trajet chez des sédentaires). Dans ces pays, le feu
+demande un autre combustible (bouses : 15-17 MJ/kg sèches, quantité au sol non sourcée ; arbres des rives : non sourcés)
+ou un camp qui se rapproche du bois.
