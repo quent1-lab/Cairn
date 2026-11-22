@@ -2128,3 +2128,21 @@ Variante (`Sim::fire_conduct`, désactivée par défaut : `main` inchangé ; ban
 - **Seuil** : si P1 tient en tempéré sans que P3 casse, la conduite reste et l'on passe au bois (FW) ; si P1 tient mais
   P3 casse, le feu nocturne vole le temps de subsistance : question à l'utilisateur ; si P1 ne tient pas, la conduite ne
   prend pas (score, sensation) : on lit pourquoi avant de régler quoi que ce soit.
+
+## Débat (2026-11-22, soir, pré-mortem de FB-2) — réponses
+1. *La sensation s'éteint au feu : au réveil au foyer (36-37 °C), `chill` ≈ 0 et la sortie pour boire gagne ; le froid
+   vient après la décision. Dans « esj », la règle d'arrêt était le lever du soleil, pas la sensation.* **Retenu, point
+   décisif** : une conduite qui ne lit que la peau du moment se défait d'elle-même. Il faut un **froid anticipé** :
+   question de vision à l'utilisateur (voir plus bas).
+2. *P1 compare un corps non secouru à un témoin secouru ; un corps sous 24 °C reste saturé tout l'hiver.* **Retenu** :
+   témoin non secouru dans la même série, nuits comptées et heures à `chill` = 1 relevées.
+3. *26 W/m² pour tout le clan : un feu sans limite.* **Retenu** : bout 8 W/m² dans la même série.
+4. *Deux capteurs : l'abri reste sur l'ancienne jauge et vise la forêt.* **Retenu** : part des nuits en abri contre au feu,
+   par biome du camp.
+5. *Le diviseur de 8 °C pèse dans le softmax.* **Retenu** : bouts 5 et 10 °C ; un échec à 8 n'autorise pas à essayer 5.
+6. *« `chill` > 0 » et « moins de 2 h de marche » sont des portes.* **Retenu** : la part des sommeils au feu selon `chill`
+   relevée ; au-dessus de 95 %, la porte décide seule.
+7. *Le sommeil : oscillation éveillé au feu / sommeil, déficit de Skeldon.* **Retenu** : heures dormies relevées.
+8. *Enfants, nourrissons, sans-clan, porteur unique ; déterminisme ; coût.* **Retenu** : P1 par classe d'âge et statut ;
+   deux runs identiques ; coût lu sur la série.
+- *Axe : la règle de domaine avant que le cerveau lise la peau.* **Noté** : à poser à l'utilisateur avec le point 1.
