@@ -911,13 +911,16 @@ pub fn affichage_etat() -> String {
     with_live(|l| {
         let st = l.iso.as_ref().map(|v| v.stats).unwrap_or_default();
         out = format!(
-            "{{\"occupe_ms\":{:.1},\"dessins\":{},\"sautees\":{},\"visibles\":{},\"manquants\":{},\"cuisson_ms\":{:.2},\"iso\":{}}}",
+            "{{\"occupe_ms\":{:.1},\"dessins\":{},\"sautees\":{},\"visibles\":{},\"manquants\":{},\"cuisson_ms\":{:.2},\"attente\":{},\"cache_mo\":{:.0},\"tuile\":{},\"iso\":{}}}",
             l.busy_ms,
             st.drawn,
             st.skipped,
             st.visible,
             st.missing,
             l.iso.as_ref().map_or(0.0, |v| v.bake_median()),
+            l.iso.as_ref().map_or(0, |v| v.queue_len()),
+            l.iso.as_ref().map_or(0.0, |v| v.cache_mb()),
+            crate::iso_view::tile_px(l.scale),
             l.iso_active()
         );
     });

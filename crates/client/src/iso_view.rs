@@ -1009,6 +1009,14 @@ impl IsoView {
         self.last_sig = None;
     }
 
+    /// Blocs en attente de cuisson, mémoire du cache (Mo) : banc AFF.
+    pub(crate) fn queue_len(&self) -> usize {
+        self.queue.len()
+    }
+    pub(crate) fn cache_mb(&self) -> f64 {
+        self.mem_mb()
+    }
+
     /// Temps médian de cuisson d'un bloc (ms), sur les 200 derniers.
     pub(crate) fn bake_median(&self) -> f64 {
         percentile(&self.bake_ms, 0.5)
