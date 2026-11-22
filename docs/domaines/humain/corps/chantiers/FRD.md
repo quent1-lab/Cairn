@@ -2102,3 +2102,29 @@ combustibles viendront plus tard.
 8. *Qui entretient le foyer (savoir individuel, foyer du clan) ; les enfants ?* **Retenu** : porteurs du savoir par clan
    et flux reçu selon l'âge relevés.
 - *Axe : FB-2 (rester au feu la nuit) a seul un effet montré.* **Noté** : à proposer à l'utilisateur.
+
+## Décision de l'utilisateur (2026-11-22, soir) : « rester au feu la nuit » d'abord (FB-2)
+
+## FB-2 — rester au feu la nuit : conception et prédictions (2026-11-22, avant pré-mortem)
+Variante (`Sim::fire_conduct`, désactivée par défaut : `main` inchangé ; banc sur une branche `fb2`). Une chose :
+**une conduite nouvelle lue sur la peau** ; la santé, l'abri, le réveil restent sur l'ancienne jauge.
+- **Le corps** : chaque humain porte son corps à couches (l'ombre devient l'état lu par le cerveau ; non secourue).
+- **Le foyer** : un clan dont au moins un membre connaît le feu a un foyer **allumé la nuit à son camp**, sans
+  combustible (décision de l'utilisateur ; le bois viendra avec FW). Il chauffe qui dort à moins de 10 tuiles (26 W/m²,
+  1 m) et qui s'y tient éveillé (104 W/m², 0,5 m), comme les bras « esj » de FB-0b.
+- **La sensation** : `chill` ∈ [0, 1], le signal de froid cutané du corps lui-même (JOS-3 : écart moyen des peaux sous
+  leurs consignes, pondéré par les récepteurs), divisé par **8 °C** (**choix** ; bouts 5 et 10 °C).
+- **La conduite** : une tâche nouvelle **`StayAtFire`** (aller au foyer et s'y tenir, activité de repos), proposée la nuit
+  quand le foyer du clan est allumé, score = `chill` (courbe linéaire comme l'abri) ; et, la nuit, le sommeil se prend
+  **au foyer** plutôt que sur place quand `chill` > 0 et que le foyer est à moins de 2 h de marche. Boire et manger la nuit
+  ne sont pas interdits : ils perdent quand `chill` l'emporte sur la soif et la faim.
+**Prédictions** (j135, 1 an, 4 seeds × 2 scènes, Pi ; feu donné ; hiver, adultes) :
+- **P1** nuits menant sous 32 °C (corps non secouru) : tempéré 7 et 2024 de ~72-76 % (sans la conduite, même corps) à
+  **10-30 %** ; 42 et 1337 sous 5 % ; froid au-dessus de 80 % (il y faudrait le vêtement).
+- **P2** heures au foyer éveillé par adulte et par nuit d'hiver : **2 à 6 h** en tempéré.
+- **P3** subsistance (FHC) : heures de cueillette et de chasse d'hiver **pas plus de 20 % plus basses** que sans la
+  conduite (la nuit au feu prend surtout sur boire, manger et marcher dans le noir).
+- **P4** coût du pas : **+20 à +60 %** (un corps à couches par humain et par heure).
+- **Seuil** : si P1 tient en tempéré sans que P3 casse, la conduite reste et l'on passe au bois (FW) ; si P1 tient mais
+  P3 casse, le feu nocturne vole le temps de subsistance : question à l'utilisateur ; si P1 ne tient pas, la conduite ne
+  prend pas (score, sensation) : on lit pourquoi avant de régler quoi que ce soit.
