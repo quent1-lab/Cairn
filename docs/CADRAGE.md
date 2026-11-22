@@ -643,3 +643,26 @@ cadrage veut corriger.
    des sessions Claude Code avec des tâches planifiées et des messages entre sessions,
    un orchestrateur et des spécialistes. Le choix technique (plusieurs sessions ou une
    session avec des sous-agents) se fait à l'étape (d).
+
+## 12. Décisions de l'utilisateur sur le §11 (2026-11-22, fin de soirée)
+
+1. **Chantiers** : la méthode du §11.3 est acceptée (trois cas, profondeur 1, test
+   rouge marqué « attend X »).
+2. **Terrain** : l'analyse du §11.4 est acceptée. On ajoute **les rivières, les plans
+   d'eau et le détail à hauteur d'homme**.
+3. **Autonomie** : le §11.5 est accepté, en deux temps.
+4. **Globe** : accepté (cube-sphère, rayon en paramètre, §11.1).
+5. **Humains en masse** : pas pour l'instant. L'horizon proche, ce sont des villages
+   et des clans d'une centaine de personnes, 200 au plus, dispersés. Un calcul de
+   masse reste envisageable plus tard. **Contrainte : rien ne doit empêcher une ville
+   d'émerger.**
+6. **Multijoueur** : on ne le construit pas, mais on ne l'empêche pas.
+7. **Premier jalon accepté** : un petit globe de développement, plusieurs bandes
+   lâchées, une boucle technique combinatoire minimale (matériaux, gestes : feu, pierre
+   taillée, contenant) qui émerge et se diffuse, le tout visible sur la plateforme.
+8. **Rien ne se construit pour l'instant.** On attend que la session sim termine son
+   chantier en cours, puis les deux sessions mettent en commun (§8).
+
+**Où reprendre** : écrire le cadrage au propre (§7.4 a) à partir des §6 à §12, puis
+l'inventaire (b), la maquette de la plateforme (c), l'architecture (d) et la
+migration (e).
