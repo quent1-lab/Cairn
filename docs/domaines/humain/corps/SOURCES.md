@@ -550,3 +550,18 @@ couché plusieurs heures dans un air de −5 à +15 °C, puis mis à marcher dan
 - **Épuisement** : une occupation longue épuise vite le bois mort ; reconstitution ~40-120 ans (Pryor et al. 2016,
   Pavlov, https://eprints.soton.ac.uk/386661, extrait). Distance : non trouvée.
 - Bois par feu et par nuit chez des chasseurs-cueilleurs : non trouvé ; Mali agricole 291-574 kg/personne/an.
+
+## Combustibles hors forêt, bois au sol (sourceur, 2026-11-22, pour FB-1b ; tout de seconde main)
+- **Bouses séchées** : pouvoir calorifique 15-17,6 MJ/kg sèche (10,9 en base sèche, Indonésie ; 11-16,3 en Himalaya),
+  6-8 MJ/kg fraîche ; cendres 20-32 % (https://www.mdpi.com/2504-3900/16/1/4 ;
+  https://www.tropentag.de/2011/abstracts/links/Vankat_O5ZhYyU5.pdf). Production : vache tarie de 669 kg ~4,5-5 kg de
+  matière sèche par jour (ASAE, PMC11621789) ; bison, aurochs, cheval sauvage, renne : non trouvés. Densité au sol, usage
+  chez des chasseurs-cueilleurs : non trouvés (seuls les colons des Grandes Plaines, « buffalo chips »).
+- **Os** : Mézyritch, beaucoup d'os brûlés et presque pas de charbon de bois (presse, Leiden 2025) ; foyers ukrainiens au
+  dernier maximum glaciaire : bois d'épicéa surtout ; os dans un feu de bois : 800-900 °C, pas un combustible seul
+  (https://vestnik.nsu.ru/historyphilology/files/16ab280a3b34e35525f571277f64d77d.pdf). Proportions : non trouvées.
+- **Boréal, bois mort à terre contre debout** : inventaire russe, chicots 11 m³/ha, troncs à terre 16, souches 0,96 (~60 %
+  à terre) (Forests 14:45, accès refusé). Petit diamètre ramassable, accès sous la neige : non trouvés.
+- **Steppe, prairie, toundra arbustive, ripisylve** : biomasse ligneuse non trouvée.
+- **Distance pour le bois** : San, le bois se ramasse au retour d'une collecte, trajets dédiés rares ; Hadza, déplacement
+  quotidien total ~8 km (femmes) et ~13 km (hommes) ; sédentaires indiens, 4-7 km par trajet.
