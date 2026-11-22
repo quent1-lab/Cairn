@@ -832,6 +832,9 @@ c'est une petite scène centrée sur lui.
    **plan de phases** qui reprend l'existant, dit ce qu'on garde et ce qu'on remplace,
    et fixe les priorités.
 
-**Où reprendre** : écrire le cadrage au propre (§7.4 a) à partir des §6 à §12, puis
-l'inventaire (b), la maquette de la plateforme (c), l'architecture (d) et la
-migration (e).
+**Où reprendre** : (1) contre-lecture du cadrage par le contradicteur (skill
+`debat`, deux tours au plus) ; (2) compilation au propre des §6 à §16, sans
+chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
+(4) plan de phases et priorités ; puis maquette de la plateforme, architecture et
+migration. Rien ne se construit avant que la session sim ait fini et que les deux
+sessions aient mis en commun.
