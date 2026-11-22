@@ -1917,3 +1917,21 @@ assise au feu insérée au réveil, « s » marcher jusqu'au foyer et y dormir, 
 l'instrument (5), puis une série avec les bras « au feu jusqu'au soleil, 0,5 m » et « l'éveillé reste au feu jusqu'au
 soleil ». Si l'humain nu tient alors comme les Pitjandjara, la suite est la conduite (« ne pas sortir avant le jour »,
 lue sur le corps, FB-2) et FB-3 n'attend pas le vêtement ; sinon, le corps est à revoir avant le vêtement.
+
+## FB-0b — conduites à règle d'arrêt naturelle : prédictions (2026-11-22, avant la série)
+Instrument corrigé : la marche jusqu'au foyer se fait **une fois par nuit** (remise à zéro au crépuscule) ; chaque heure
+relève la baisse de rectale (heures « hors domaine » : baisse > 1,1 °C, le haut de Giesbrecht) ; chaque passage porte
+l'air de l'heure et la baisse de l'heure. Bras : témoin ; **26es** (dormir au feu, corrigé) ; **26esj** (et la nuit,
+qui ne dort pas reste assis au foyer à 0,5 m, 4 × 26 W/m², jusqu'au lever du soleil ; boire, manger, marcher reportés) ;
+**8esj** (le même, feu partagé). Le bras « r » est retiré (débat, point 4).
+**Prédictions** (hiver, adultes) :
+- **26esj, tempéré** : nuits sous 32 °C **sous 10 %** pour 7 et 2024 (contre 57-58 % pour « rs ») ; les passages restants
+  ont lieu **le jour**, plus de 2 h après le lever du soleil. Si oui, c'est la sortie nocturne qui tuait, et la conduite
+  « ne pas sortir avant le jour » suffit à un humain nu par ~0 °C, comme les Pitjandjara.
+- **26esj, froid** : encore **au-dessus de 60 %** (air −7 à −11 °C : 104 W/m² assis à 0,5 m couvrent à peine la nuit, et
+  le jour reste froid).
+- **Heures hors domaine** (baisse > 1,1 °C/h) : témoin tempéré 7 et 2024, plus de 3 % des heures vécues d'hiver ;
+  26esj, moins de 1 %.
+- **Seuil** : si 26esj tient (< 10 % en tempéré pour 7 et 2024), la suite est la conduite lue sur le corps (FB-2), et la
+  santé par le noyau (FB-3) ne dépend pas du vêtement en tempéré ; la scène froide attend le vêtement. Sinon, le corps
+  hors domaine (chute > 1,1 °C/h) est à revoir avant tout.

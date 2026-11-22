@@ -120,7 +120,8 @@ fn main() {
     // FRD-feu-1 : bras d'ombre appariés dans la même run, FROID_FEU_BRAS="w:portée,…" (w en W/m²
     // absorbés, 0 = témoin sans feu ; portée en tuiles autour du foyer ; suffixes : « e » le feu
     // chauffe aussi qui est éveillé à portée la nuit, « r » une heure au feu au réveil, « s » dormir
-    // au feu, « n » ombre non secourue). Plafond 1,5, secourue sauf « n ».
+    // au feu, « j » l'éveillé de nuit reste au feu à 0,5 m jusqu'au jour, « n » ombre non secourue).
+    // Plafond 1,5, secourue sauf « n ».
     let arms: Vec<(f64, f64, String)> = std::env::var("FROID_FEU_BRAS")
         .ok()
         .map(|v| {
@@ -147,6 +148,7 @@ fn main() {
                 awake: flags.contains('e'),
                 warm_after_wake: flags.contains('r'),
                 sleep_at_fire: flags.contains('s'),
+                stay_at_fire_night: flags.contains('j'),
             }),
         }));
     }
@@ -678,6 +680,8 @@ fn main() {
 /// Une nuit va d'un crépuscule (le secours de l'ombre) au suivant.
 #[derive(Default)]
 struct Feu {
+    /// Compteurs libres : (bras, trimestre, adulte, mesure) → nombre.
+    extra: BTreeMap<(usize, u8, bool, String), u64>,
     /// Dernier réveil de chaque corps, par bras (tick).
     woke: BTreeMap<(usize, u64), u64>,
     /// Dernière heure de chaque corps, par bras : (activité, rectale, peau, jambes, au feu).
@@ -735,6 +739,11 @@ impl Feu {
             q_now = q;
             let sleeping = h.activity == Activity::Sleeping;
             let sheltering = h.activity == Activity::Sheltering;
+            // Relevé de domaine : heures où la rectale baisse de plus que la validation (Giesbrecht, 1,1 °C).
+            if h.hourly_drop > 1.1 {
+                *self.extra.entry((arm, q, h.adult, "h_chute_hors_domaine".to_string())).or_insert(0) += 1;
+            }
+            *self.extra.entry((arm, q, h.adult, "h_vecues".to_string())).or_insert(0) += 1;
             let e = self.hours.entry((arm, q, h.adult)).or_insert([0; 5]);
             e[0] += u64::from(sleeping);
             e[1] += u64::from(sleeping && h.at_fire);
@@ -769,6 +778,22 @@ impl Feu {
                     }
                 };
                 n.passage = Some((h.tick % TICKS_PER_DAY, h.since_dusk, h.activity, h.at_fire, bucket(h.hearth), since_wake));
+                let air = match h.air_c {
+                    a if a < -10.0 => "air_-10",
+                    a if a < -5.0 => "air_-10_-5",
+                    a if a < 0.0 => "air_-5_0",
+                    a if a < 5.0 => "air_0_5",
+                    a if a < 10.0 => "air_5_10",
+                    _ => "air_10+",
+                };
+                *self.extra.entry((arm, q, h.adult, format!("passage_{air}"))).or_insert(0) += 1;
+                let drop = match h.hourly_drop {
+                    d if d < 1.1 => "chute_moins_1.1",
+                    d if d < 2.0 => "chute_1.1_2",
+                    d if d < 3.0 => "chute_2_3",
+                    _ => "chute_3+",
+                };
+                *self.extra.entry((arm, q, h.adult, format!("passage_{drop}"))).or_insert(0) += 1;
             }
             if let Some(&(prev, r, sk, legs, fire)) = self.last.get(&(arm, h.agent))
                 && prev == Activity::Sleeping
@@ -829,6 +854,9 @@ impl Feu {
             let k = if passed { "avec_passage" } else { "sans_passage" };
             writeln!(f, "{},{q},{},rectale_reveil_nuits_{k}_med,{:.2}", label(a), u8::from(adult), median(&mut v)).unwrap();
             writeln!(f, "{},{q},{},nuits_{k}_avec_reveil,{}", label(a), u8::from(adult), v.len()).unwrap();
+        }
+        for ((a, q, adult, k), n) in &self.extra {
+            writeln!(f, "{},{q},{},{k},{n}", label(*a), u8::from(*adult)).unwrap();
         }
         for (&(a, q, adult), h) in &self.hours {
             let l = label(a);

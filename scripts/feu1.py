@@ -54,5 +54,14 @@ for path in sorted(glob.glob(os.path.join(d, "*.feu.csv"))):
     for a in sorted(arms):
         tot = sum(x for (b, _), x in sw.items() if b == a) or 1
         print(f"{arms[a]} : passages selon le réveil : " + ", ".join(f"{k} {100*x/tot:.0f} %" for (b, k), x in sorted(sw.items()) if b == a))
+    ex = defaultdict(float)
+    for (a, m), x in v.items():
+        if m.startswith(("passage_air_", "passage_chute_")) or m in ("h_chute_hors_domaine", "h_vecues"):
+            ex[(a, m)] += x
+    for a in sorted(arms):
+        hv = ex.get((a, "h_vecues"), 0) or 1
+        airs = ", ".join(f"{m[len('passage_'):]} {int(x)}" for (b, m), x in sorted(ex.items()) if b == a and m.startswith("passage_air_"))
+        drops = ", ".join(f"{m[len('passage_chute_'):]} {int(x)}" for (b, m), x in sorted(ex.items()) if b == a and m.startswith("passage_chute_"))
+        print(f"{arms[a]} : heures hors domaine {100*ex.get((a,'h_chute_hors_domaine'),0)/hv:.1f} % · passages par air : {airs} · par chute horaire : {drops}")
     print("passages par activité : " + "; ".join(f"{arms[a]} {act} {int(x)}" for (a, act), x in sorted(acts.items())))
     print()
