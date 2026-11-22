@@ -696,6 +696,49 @@ simulation, un rendu individuel déterministe**.
 - **À cadrer** : la résolution de chaque état (tuile, maille de 100 m, de 2 km ?), sa
   dynamique de retour (repousse, séchage, érosion des sentiers) et son coût.
 
+## 14. La diversité du vivant (demande de l'utilisateur, 2026-11-22)
+
+**Demande** : chaque humain est différent, chaque action aussi. Il faut des
+générateurs d'actions, d'apparences et de traits pour diversifier les populations,
+humaines comme animales. Dans un même biome vivent beaucoup d'espèces animales et
+végétales, pas un gibier par biome comme aujourd'hui. Le but : quelque chose
+d'agréable à regarder, réaliste, simple à simuler, et sans rien de scripté.
+**Performance** : les chiffres ne se fixent pas maintenant. On les obtiendra par des
+essais à l'étape (d), puis on choisira de façon raisonnée.
+
+**Analyse (R, à valider)** : **les mêmes traits gouvernent le comportement et
+l'apparence**. Une espèce ou un individu est un vecteur de traits tiré par un
+générateur. La simulation lit ces traits, et l'affichage en tire la forme, la couleur
+et l'allure. Ce qu'on voit est donc toujours la conséquence de ce qui est simulé, pas
+un habillage posé dessus.
+- **Faune** : des espèces **générées** (pas une liste d'espèces de la Terre) à partir
+  de quelques traits fonctionnels : masse, régime alimentaire, vie en groupe ou seule,
+  heures d'activité, milieu, défense (fuite, groupe, cornes, terrier). Leurs grandeurs
+  découlent des **lois allométriques réelles** : métabolisme selon Kleiber
+  (∝ M^0,75), domaine vital, densité selon Damuth (∝ M^−0,75), durée de gestation,
+  vitesse. Une espèce inventée reste ainsi réaliste et **se valide contre les lois
+  terrestres** sans qu'il faille la sourcer espèce par espèce. Chaque biome tire son
+  cortège d'espèces d'un réservoir régional. Il peut y en avoir beaucoup à l'écran ;
+  **la simulation, elle, regroupe ce qui joue le même rôle** (troupeaux, §10.6 ; petit
+  gibier en stock par maille).
+- **Flore** : la simulation travaille par **types fonctionnels** (arbre à feuilles
+  caduques, conifère, arbuste, herbacée, plante à fruits, à graines, à tubercules),
+  avec des fractions par maille (§13). L'affichage les décline en essences générées et
+  variées. Les propriétés utiles à la technique (dureté du bois, fibre, résine,
+  comestibilité, toxicité) sont des traits de l'essence.
+- **Humains** : des traits héréditaires (apparence : taille, carrure, peau, cheveux,
+  traits du visage ; tempérament ; aptitudes), transmis des parents avec mutation, ce
+  qui rend les lignées **visibles**. Les vêtements, les outils et les parures viennent
+  de ce que le clan sait faire et des matériaux qu'il a (la technique se voit sur les
+  corps). Les gestes à l'écran se déduisent de la tâche en cours, de l'outil, de l'état
+  (fatigue, froid, blessure) et des traits.
+- **Coût** : la diversité ne coûte presque rien à simuler si la simulation travaille
+  sur les traits et les rôles, et si l'affichage génère le détail localement, de façon
+  déterministe (même principe qu'au §13).
+- **À cadrer** : le nombre de traits par famille, la taille du réservoir d'espèces,
+  et les validations (lois allométriques, richesse en espèces par biome selon des
+  sources terrestres).
+
 **Où reprendre** : écrire le cadrage au propre (§7.4 a) à partir des §6 à §12, puis
 l'inventaire (b), la maquette de la plateforme (c), l'architecture (d) et la
 migration (e).
