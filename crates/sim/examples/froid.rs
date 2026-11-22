@@ -126,13 +126,14 @@ fn main() {
             shiver_cap: cap,
             rescue_at_dusk: rescue,
             night_readings: readings,
+            freeze_dead: true,
             fire: None,
         }));
     }
     // FRD-feu-1 : bras d'ombre appariés dans la même run, FROID_FEU_BRAS="w:portée,…" (w en W/m²
     // absorbés, 0 = témoin sans feu ; portée en tuiles autour du foyer ; suffixes : « e » le feu
     // chauffe aussi qui est éveillé à portée la nuit, « r » une heure au feu au réveil, « s » dormir
-    // au feu, « j » l'éveillé de nuit reste au feu à 0,5 m jusqu'au jour, « n » ombre non secourue).
+    // au feu, « j » l'éveillé de nuit reste au feu à 0,5 m jusqu'au jour, « n » ombre non secourue, « v » corps vivant qui ne se fige pas).
     // Plafond 1,5, secourue sauf « n ».
     let arms: Vec<(f64, f64, String)> = std::env::var("FROID_FEU_BRAS")
         .ok()
@@ -154,6 +155,8 @@ fn main() {
             shiver_cap: 1.5,
             rescue_at_dusk: !flags.contains('n'),
             night_readings: false,
+            // « v » : le corps vivant (FB-2) ne se fige pas sous 24 °C.
+            freeze_dead: !flags.contains('v'),
             fire: (w > 0.0).then_some(cairn_sim::heat_shadow::ShadowFire {
                 w_m2: w,
                 reach_tiles: reach,

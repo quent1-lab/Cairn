@@ -45,6 +45,9 @@ pub struct ShadowConfig {
     pub shiver_cap: f64,
     /// Le corps repart de l'équilibre neutre à chaque coucher du soleil.
     pub rescue_at_dusk: bool,
+    /// Un corps sous `SHADOW_DEATH_C` se fige (ombre d'observation) ; `false` : sa physique
+    /// continue (FB-2 : le corps lu par le cerveau d'un vivant ne se fige pas).
+    pub freeze_dead: bool,
     /// Chiffrer les options de nuit (le plus coûteux).
     pub night_readings: bool,
     /// FRD-feu-1 : le feu du foyer chauffe qui dort ou s'abrite à portée.
@@ -388,7 +391,7 @@ impl HeatShadow {
         let hb = b.layers.hour(&e, frame, basal_w, cap);
         let rectal = b.layers.rectal();
         let died = !b.dead && rectal < SHADOW_DEATH_C;
-        b.dead = rectal < SHADOW_DEATH_C;
+        b.dead = self.config.freeze_dead && rectal < SHADOW_DEATH_C;
         self.hours.push(HourRecord {
             agent,
             tick,
@@ -447,9 +450,9 @@ mod tests {
             // FRD-feu-1 : le feu donné aux deux runs, pour que le bras avec feu soit exercé.
             scenario::grant_techs(&mut sim, &["fire_mastery"]);
             if shadow {
-                sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: true, fire: None }));
+                sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: true, freeze_dead: true, fire: None }));
                 let fire = Some(ShadowFire { w_m2: 26.0, reach_tiles: 250.0, awake: false, warm_after_wake: false, sleep_at_fire: false, stay_at_fire_night: false });
-                sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: false, fire }));
+                sim.heat_shadows.push(HeatShadow::new(ShadowConfig { shiver_cap: 1.5, rescue_at_dusk: true, night_readings: false, freeze_dead: true, fire }));
             }
             let mut readings = 0usize;
             let mut heated = 0usize;
