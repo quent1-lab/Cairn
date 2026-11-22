@@ -2082,3 +2082,23 @@ combustibles viendront plus tard.
    comme la cueillette naît de la faim.
 4. **Plus tard** : la bouse des troupeaux simulés, les os ; la conduite « rester au feu la nuit » lue sur le corps (FB-2) ;
    la santé par le noyau (FB-3), après une règle de domaine ou la validation de Scholander/Hammel.
+
+## Débat (2026-11-22, soir, pré-mortem de FRD-FW, demandé par l'utilisateur) — réponses
+1. *FW-1 sans prédiction ni seuil ; +3 °C pèse moins que forêt (+4), hutte (+6), abri (+8) : un effet nul se lirait « le
+   feu ne sert à rien ».* **Retenu** : prédiction chiffrée en fonction pure de `drift` avant le banc.
+2. *Pont acceptable, pas un script, mais il teste une dose : c'est rester au feu la nuit à 0,5 m qui sauve (FB-0b), et
+   l'ancien cerveau ne le fait pas.* **Retenu** : FW-1 aux deux bouts (8 et 26 W/m², ~+1 et +3 °C), présenté comme une borne.
+3. *« À portée du foyer » non défini ; le flux tombe en 1/d².* **Retenu** : la portée est celle où l'on dort au camp :
+   46-57 % du sommeil d'hiver à moins de 20 m du foyer (FRD-feu-1) ; portée 10 tuiles, pas les 300 m des huttes.
+4. *Pression technique : moins de `cold` ouvre la porte de l'idée mais baisse la pression de froid (huttes, vêtement).*
+   **Retenu** : découvertes par pression, heures sous la porte, huttes désirées, dans la même série.
+5. *FW-1 donne le feu en prairie, où FW-3 l'enlèvera (FB-1b).* **Retenu** : aucune décision sur FHC ne s'appuie sur FW-1.
+6. *FW-2 n'est pas une chose ; le stock par tuile doit survivre à l'éviction des chunks (sinon le bois repousse plein et
+   dépend du cache).* **Retenu** : FW-2a = la couche persistante (les deltas d'éviction gardent déjà biomasse et
+   fertilité) et son test rouge (épuiser, évincer, relire) ; FW-2b = le stock de bois mort par biome ; les arbres vivants
+   une fois sourcés ; pré-mortem dédié avant le code.
+7. *Le froid se ressent la nuit, le bois se ramasse le jour : sans anticipation, stock à sec ; une réserve fixée serait
+   un plafond posé.* **Retenu** : question ouverte pour FW-3 (relevé en ombre : heure du ramassage contre heure du besoin).
+8. *Qui entretient le foyer (savoir individuel, foyer du clan) ; les enfants ?* **Retenu** : porteurs du savoir par clan
+   et flux reçu selon l'âge relevés.
+- *Axe : FB-2 (rester au feu la nuit) a seul un effet montré.* **Noté** : à proposer à l'utilisateur.
