@@ -1959,3 +1959,14 @@ jusqu'au jour.
 - **Seuil** : 26esj tient en tempéré : la suite est la conduite lue sur le corps (FB-2 : « ne pas sortir de nuit, rester au
   feu ») ; la santé par le noyau (FB-3) ne dépend pas du vêtement en tempéré, **mais** elle tuerait par des chutes hors
   domaine : avant FB-3, une règle sur le domaine (ou la validation attendue de Scholander/Hammel).
+- **Scène froide** (même série, fin 14 h 45) : nuits sous 32 °C témoin 99,8-100 % ; 26es 97,7-99,7 % ; **26esj 85,7-97,2 %**
+  (prédit au-dessus de 60 % : **tenue**) ; 8esj 98-99,9 %. Avec « esj », le passage recule à **12 h après le crépuscule**
+  et **44-49 % des passages ont lieu en dormant au feu** (26 W/m² à 1 m couvrent ~0 °C, l'air est à −5/−15 °C). Heures hors
+  domaine : témoin **38-53 %** des heures vécues d'hiver, esj 16-18 %. Sans vêtement, aucune conduite au feu ne tient la
+  scène froide ; et le corps y passe la moitié de l'hiver hors de son domaine validé.
+**Conclusion de FB-0b** : en tempéré, la conduite « la nuit, rester au feu jusqu'au jour » (avec un feu à soi, ~26 W/m²
+à 1 m et 0,5 m éveillé) tient l'humain nu ; la sortie nocturne tuait. En froid, il faut le vêtement. Partout, les passages
+sous 32 °C se font surtout par des chutes de plus de 3 °C/h, hors de toute validation : **FB-3 (la santé par le noyau)
+demande d'abord une règle de domaine ou la validation de Scholander/Hammel**. La suite possible sans attendre : FB-1
+(ombre du bois : le feu à soi coûte-t-il un bois que le clan peut ramasser ?) et FB-2 (la conduite « rester au feu la nuit »
+lue sur le corps, santé inchangée).
