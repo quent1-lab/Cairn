@@ -2017,3 +2017,26 @@ près à ceux de `out/fb0b/` (l'ombre du bois ne touche à rien).
 **Conséquence pour FB-2** : la conduite au feu demande d'abord **un combustible là où l'on vit** ; soit le camp va vers
 le bois (le choix du camp lit la valeur du feu), soit les combustibles des pays ouverts sont à sourcer (bois des rives,
 buissons, bouses).
+
+## Débat (2026-11-22, contre-lecture de FB-1) — réponses
+1. *Le portage ne mesure presque que `PICK_H` (0,25 h par charge de 20 kg = 80 kg/h, non sourcé), le même aux deux bouts.*
+   **Retenu** : redépouillé ci-dessous à 20 et 80 kg/h.
+2. *Divisé par tous les membres, enfants compris ; le seuil est par adulte.* **Retenu** : part d'adultes lue dans `jours.csv`.
+3. *L'épuisement remis à zéro à chaque petit déplacement (50 tuiles, pas 100 m) ; un an seulement.* **Retenu** : une carte
+   d'épuisement par tuile, persistante, à faire si le bois devient un champ du monde.
+4. *« Pas de bois » peut tenir à la fenêtre de 1,5 km (trajets sourcés jusqu'à 5-10 km).* **Retenu** : distance à la forêt
+   jusqu'à 10 km à mesurer.
+5. *Corrélation structurelle forêt-froid ; 4 seeds pas dans le même sens.* **Retenu** : le constat ne vaut que pour 3 runs
+   sur 8 (tempéré 7, 2024 ; froid 7) entièrement, 2 en partie.
+6. *Stock nul hors forêt : porte tout ou rien sans impossibilité physique.* **Retenu** : combustibles des pays ouverts au sourceur.
+7. *Neige et bois debout en taïga.* **Retenu** : part au sol contre debout à sourcer.
+8. *Demande du bout bas 7-14 fois l'usage malien.* **Noté.**
+**Redépouillement, prédiction (avant)** : portage par adulte = (kg ÷ vitesse de ramassage + charges × aller-retour) ÷
+adultes. À 20 kg/h, bout bas, camps en forêt : **0,8 à 1,3 h** par adulte et par jour (médiane) ; à 80 kg/h : 0,25-0,4 h ;
+bout haut sous 0,25 h dans les deux cas. Seuil inchangé (1 h ; 2 h).
+**Redépouillé** (camps-jours d'hiver en forêt avec feu ; adultes = heures-adultes ÷ 24 ÷ population du jour) : bout bas,
+20 kg/h : **0,54-0,60 h par adulte et par jour** (médiane ; 90e centile 0,60-0,78) ; 80 kg/h : 0,15-0,17 (0,18-0,37) ;
+bout haut : 0,11 h à 20 kg/h, 0,03 à 80. Prédit 0,8-1,3 h au bout bas lent : **réfuté (plus bas)**. **La conclusion tient
+aux quatre bouts** : en forêt, le bois reste sous 1 h par adulte et par jour ; au bout le plus lent (2,3 kg/h par feu,
+stock bas, part 0,2, 20 kg/h), il prend toutefois ~0,6 h, à mettre en regard des 1-3 h de cueillette d'hiver (FHC).
+Le constat « pas de bois là où le feu compte » reste limité à la fenêtre de 1,5 km et au stock nul hors forêt (points 4 et 6).
