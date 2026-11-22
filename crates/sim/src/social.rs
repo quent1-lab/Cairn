@@ -589,6 +589,8 @@ pub struct ClanView {
     /// Le lieu vers lequel la bande marche, si elle a levé le camp : c'est
     /// lui que vise le retour au clan (`brain::decide`).
     pub heading: Option<(f64, f64)>,
+    /// FB-2 : le foyer du clan brûle à cette heure (variante `Sim::hearth_w_m2`).
+    pub hearth_lit: bool,
 }
 
 /// Le clan d'appartenance d'un agent, `None` s'il n'en a pas. Composant à
@@ -2122,6 +2124,7 @@ mod tests {
                         desired: None,
                         members: c.members.len(),
                         heading: None,
+                        hearth_lit: false,
                     },
                 )
             })

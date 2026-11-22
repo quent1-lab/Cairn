@@ -88,6 +88,8 @@ pub struct Lived {
     pub adult: bool,
     /// Le foyer de son clan s'il connaît le feu : (clan, distance en tuiles).
     pub hearth: Option<(u64, f64)>,
+    /// FB-2 : chaleur reçue du foyer allumé de la simulation (W/m², moyennée sur la peau).
+    pub fire_w_m2: f64,
 }
 
 /// L'issue d'une option, sur son horizon.
@@ -377,6 +379,10 @@ impl HeatShadow {
             e.radiant_w_m2 = 4.0 * f.w_m2;
             at_fire = true;
         }
+        if lived.fire_w_m2 > 0.0 {
+            e.radiant_w_m2 = e.radiant_w_m2.max(lived.fire_w_m2);
+            at_fire = true;
+        }
         let rectal_before = b.layers.rectal();
         let h0 = b.layers.heat_content_j(frame);
         let hb = b.layers.hour(&e, frame, basal_w, cap);
@@ -485,6 +491,7 @@ mod tests {
             bmr_day: 1700.0,
             adult: true,
             hearth: None,
+            fire_w_m2: 0.0,
         }
     }
 

@@ -161,6 +161,8 @@ pub enum TaskKind {
     /// co-résidence : sans elle, la population diffuse sans jamais revenir
     /// (voir le commentaire de module de `social`).
     ReturnToClan,
+    /// FB-2 : rejoindre le foyer du clan la nuit et s'y tenir, éveillé, jusqu'au jour.
+    StayAtFire,
     /// Puiser dans le stock commun du clan (`crate::social::Clan::stock`)
     /// quand rien de local ne répond à la faim. La cible est le foyer du
     /// clan : le stock se puise sur place, il ne se livre pas.
@@ -306,6 +308,14 @@ pub struct Physiology {
     /// Le sommeil suit l'horloge (adultes de 12 ans et plus) ; sinon la fatigue
     /// (enfants : pas de source sur leur sommeil). Tenu à jour par la physiologie.
     pub circadian: bool,
+    /// FB-2 : le froid de la peau (signal cutané du corps à couches, 0-1), lu par le cerveau
+    /// quand la conduite au feu est active ; 0 sinon.
+    pub chill: f32,
+    /// FB-2 : le froid dont on se souvient d'être sorti du feu la nuit (0-1), appris de
+    /// l'expérience ; et le suivi de la sortie en cours (heures depuis, pic ressenti).
+    pub exit_chill: f32,
+    pub exit_hours: u8,
+    pub exit_peak: f32,
 }
 
 impl Default for Physiology {
@@ -324,6 +334,10 @@ impl Default for Physiology {
             reserve_target: 0.0,
             clock: crate::circadian::Skeldon::default(),
             circadian: false,
+            chill: 0.0,
+            exit_chill: 0.0,
+            exit_hours: u8::MAX,
+            exit_peak: 0.0,
         }
     }
 }

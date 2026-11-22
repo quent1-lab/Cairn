@@ -305,6 +305,12 @@ impl Layers {
         segs.iter().map(|&i| cap[IX[i].core] * self.t[IX[i].core]).sum()
     }
 
+    /// Le signal de froid cutané (°C) : l'écart des peaux sous leurs consignes, pondéré par
+    /// les récepteurs (le `clds` de JOS-3) ; ce que le corps sent de son froid (FB-2).
+    pub fn cold_signal(&self) -> f64 {
+        (0..SEG).map(|i| (self.set_skin[i] - self.skin(i)).max(0.0) * RECEPTOR[i]).sum()
+    }
+
     /// Peau moyenne, pondérée par les surfaces.
     pub fn mean_skin(&self) -> f64 {
         (0..SEG).map(|i| self.skin(i) * AREA[i]).sum::<f64>() / AREA.iter().sum::<f64>()

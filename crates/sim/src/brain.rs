@@ -544,7 +544,20 @@ fn build_candidates(
         let night_factor = 0.55 + 0.6 * (1.0 - agent.light);
         Curve::Power { k: 2.5 }.eval(phys.fatigue) * night_factor
     };
-    candidates.push((TaskKind::Sleep, here, sleep_score));
+    // FB-2 : la nuit, le foyer du clan brûle ; on y va dormir et s'y tenir à proportion du froid
+    // ressenti ou dont on se souvient d'être sorti (`chill`, `exit_chill` : 0 hors de la variante).
+    let hearth = clan.and_then(|c| clan_views.get(&c)).filter(|v| v.hearth_lit).map(|v| (v.home.0.floor() as i64, v.home.1.floor() as i64));
+    let fire_pull = phys.chill.max(phys.exit_chill);
+    match hearth {
+        Some(h) if fire_pull > 0.0 => {
+            let walk = travel_discount(pos.distance_tiles(h));
+            candidates.push((TaskKind::Sleep, here, sleep_score * (1.0 - fire_pull)));
+            candidates.push((TaskKind::Sleep, h, sleep_score * fire_pull * walk));
+            let score = Curve::Linear { m: 1.2, b: 0.0 }.eval(fire_pull) * walk;
+            candidates.push((TaskKind::StayAtFire, h, score));
+        }
+        _ => candidates.push((TaskKind::Sleep, here, sleep_score)),
+    }
     // — Ou rentrer dormir au campement (D10) : un membre de clan loin du foyer
     //   peut aller dormir près des siens. Personne ne l'y oblige — c'est la
     //   sociabilité qui y pousse, et la longueur du chemin qui en détourne

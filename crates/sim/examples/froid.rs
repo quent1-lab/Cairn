@@ -102,6 +102,17 @@ fn main() {
         sim.shade_light = v;
     }
     sim.climate = sim.climate.with_anomaly_scale(anomaly);
+    // FB-2 : le foyer et la conduite au feu, FROID_FB2="flux:saturation" (saturation 0 : foyer sans conduite).
+    let fb2: Option<(f64, f64)> = std::env::var("FROID_FB2").ok().and_then(|v| {
+        let (w, s) = v.split_once(':')?;
+        Some((w.parse().ok()?, s.parse().ok()?))
+    });
+    if let Some((w, sat)) = fb2 {
+        sim.hearth_w_m2 = Some(w);
+        sim.fire_conduct = (sat > 0.0).then_some(sat);
+    }
+    // FB-2 : par trimestre, heures-adultes, heures à sensation saturée, heures en tâche « au feu ».
+    let mut fb2_h: BTreeMap<u8, [u64; 3]> = BTreeMap::new();
     if grant_fire {
         scenario::grant_techs(&mut sim, &["fire_mastery"]);
     }
@@ -527,6 +538,13 @@ fn main() {
                 .iter()
             {
                 prev.insert(id.0, (phys.cold, phys.hunger, phys.thirst, phys.health, wound.0, behavior.activity, phys.worn));
+                if fb2.is_some() && demo.is_adult(tick) {
+                    let q = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
+                    let e = fb2_h.entry(q).or_insert([0; 3]);
+                    e[0] += 1;
+                    e[1] += u64::from(phys.chill >= 0.999);
+                    e[2] += u64::from(behavior.task.is_some_and(|t| t.kind == cairn_sim::TaskKind::StayAtFire));
+                }
                 if demo.is_adult(tick) {
                     adult_h += 1;
                     gate_h += u64::from(phys.cold < INSIGHT_MAX_COLD);
@@ -669,6 +687,13 @@ fn main() {
             }
         }
         println!("# ombre de la simulation : fermeture du bilan {:.3} % ({closure_err:.0} kJ sur {closure_abs:.0})", 100.0 * closure_err / closure_abs.max(1.0));
+    }
+    if fb2.is_some() {
+        let mut f = std::fs::File::create(format!("{prefix}.fb2.csv")).expect("fb2");
+        writeln!(f, "trimestre,heures_adultes,heures_froid_sature,heures_au_feu_tache").unwrap();
+        for (q, h) in &fb2_h {
+            writeln!(f, "{q},{},{},{}", h[0], h[1], h[2]).unwrap();
+        }
     }
     if !arms.is_empty() {
         feu.write(&format!("{prefix}.feu.csv"), &arms);

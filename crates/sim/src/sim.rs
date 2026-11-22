@@ -61,6 +61,11 @@ use crate::tech::{self, Knowledge, TechEvent, TechId, TechTree};
 use crate::world::World;
 
 /// Un agent est « arrivé » sous une tuile et demie de sa cible.
+/// FB-2 : portée du foyer (tuiles) : là où l'on dort au camp (46-57 % du sommeil d'hiver à
+/// moins de 20 m du foyer, FRD-feu-1).
+const HEARTH_REACH_TILES: f64 = 10.0;
+/// FB-2 : heures après le départ du foyer sur lesquelles on retient le froid ressenti.
+const EXIT_LEARN_HOURS: u8 = 2;
 const ARRIVAL_TILES: f64 = 1.5;
 /// Pas d'échantillonnage du terrain pendant la marche : on vérifie la
 /// franchissabilité toutes les 8 tuiles (16 m), pas à chaque tuile.
@@ -336,6 +341,14 @@ pub struct Sim {
     /// SOM-1 : l'ombre thermique (corps à couches de chaque humain, coûts des options
     /// de nuit), **observation seule** ; `None` par défaut, activée par les bancs.
     pub heat_shadows: Vec<crate::heat_shadow::HeatShadow>,
+    /// FB-2 (variante, `None` par défaut) : un clan dont un membre connaît le feu a un foyer allumé
+    /// la nuit à son camp, sans combustible ; il chauffe qui dort à moins de `HEARTH_REACH_TILES`
+    /// (ce flux, W/m² absorbés, 1 m) et qui s'y tient éveillé (4 × ce flux, 0,5 m). Il n'agit que
+    /// sur le corps à couches (`heat_shadows`).
+    pub hearth_w_m2: Option<f64>,
+    /// FB-2 (variante) : le cerveau lit le froid de la peau du premier corps à couches
+    /// (`heat_shadows[0]`) : `chill` = signal cutané ÷ ce nombre de °C (saturation).
+    pub fire_conduct: Option<f64>,
     /// SOM-2 : part de la lumière du ciel qui arrive à l'œil sous une canopée ou sous
     /// un toit. Sous-bois fermé : 1 à 9 % (`docs/domaines/humain/corps/SOURCES.md`) ;
     /// sous un abri : non sourcé, pris égal (**choix**). Les bancs en testent les deux bouts.
@@ -573,6 +586,8 @@ impl Sim {
             violence: combat::ViolenceStats::default(),
             clan_pressure: BTreeMap::new(),
             heat_shadows: Vec::new(),
+            hearth_w_m2: None,
+            fire_conduct: None,
             shade_light: 0.03,
             structures: Vec::new(),
             clan_diagnostics: social::ClanDiagnostics::default(),
@@ -1008,6 +1023,26 @@ impl Sim {
         self.routes.get(&id.0).map(|r| (r.goal, &r.waypoints[r.cursor.min(r.waypoints.len())..]))
     }
 
+    /// FB-2 : les clans dont le foyer brûle à cette heure (variante `hearth_w_m2`) : un membre au
+    /// moins connaît le feu, et le soleil est couché au camp.
+    fn lit_hearths(&self, time: SimTime) -> BTreeSet<ClanId> {
+        if self.hearth_w_m2.is_none() {
+            return BTreeSet::new();
+        }
+        let Some(fire) = self.tech_tree.id_of("fire_mastery") else { return BTreeSet::new() };
+        let knowing: BTreeSet<ClanId> = self
+            .agents
+            .query::<(&ClanMembership, &Knowledge)>()
+            .iter()
+            .filter_map(|(_, (m, k))| m.0.filter(|_| k.has(fire)))
+            .collect();
+        self.clans
+            .iter()
+            .filter(|c| knowing.contains(&c.id) && self.climate.sun_elevation_deg(c.home.1.floor() as i64, time) < 0.0)
+            .map(|c| c.id)
+            .collect()
+    }
+
     pub fn inspect_agent(&mut self, id: AgentId) -> Option<Vec<brain::Motivation>> {
         let time = self.time;
         let herds = self.herd_views();
@@ -1016,7 +1051,7 @@ impl Sim {
         let clan_views: BTreeMap<ClanId, ClanView> = self
             .clans
             .iter()
-            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len(), heading: c.camp.heading.map(|h| h.0) }))
+            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len(), heading: c.camp.heading.map(|h| h.0), hearth_lit: false }))
             .collect();
         // On extrait les composants de l'agent (copies, plus un clone de la
         // mémoire) pour relâcher l'emprunt de `self.agents` avant d'appeler
@@ -1116,10 +1151,14 @@ impl Sim {
         let herds = self.herd_views();
         let packs = self.pack_views();
         let humans = self.human_views();
+        let lit = self.lit_hearths(time);
         let clan_views: BTreeMap<ClanId, ClanView> = self
             .clans
             .iter()
-            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len(), heading: c.camp.heading.map(|h| h.0) }))
+            .map(|c| {
+                let view = ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len(), heading: c.camp.heading.map(|h| h.0), hearth_lit: lit.contains(&c.id) };
+                (c.id, view)
+            })
             .collect();
 
         // L'id de l'agriculture, résolu une seule fois : sert à déballer un
@@ -1445,6 +1484,9 @@ impl Sim {
                 })
                 .collect()
         };
+        let lit_hearths = self.lit_hearths(time);
+        let hearth_homes: BTreeMap<ClanId, (f64, f64)> =
+            self.clans.iter().filter(|c| lit_hearths.contains(&c.id)).map(|c| (c.id, c.home)).collect();
         let mut dead = Vec::new();
         let mut sheltered = 0u64;
         for (entity, (id, pos, phys, traits, demo, behavior, membership, exposures, wound, illness, carrying)) in
@@ -1521,6 +1563,20 @@ impl Sim {
                     bmr_day: f64::from(body.bmr_day),
                     adult: demo.is_adult(time.tick),
                     hearth: hearths.get(&id.0).map(|&(clan, home)| (clan, pos.distance_tiles((home.0.floor() as i64, home.1.floor() as i64)))),
+                    fire_w_m2: match (self.hearth_w_m2, membership.0.and_then(|c| hearth_homes.get(&c))) {
+                        (Some(w), Some(home))
+                            if pos.distance_tiles((home.0.floor() as i64, home.1.floor() as i64)) <= HEARTH_REACH_TILES =>
+                        {
+                            if behavior.activity == Activity::Sleeping {
+                                w
+                            } else if behavior.task.is_some_and(|t| t.kind == TaskKind::StayAtFire) {
+                                4.0 * w
+                            } else {
+                                0.0
+                            }
+                        }
+                        _ => 0.0,
+                    },
                 };
                 let climate = &self.climate;
                 let future = |k: u64| {
@@ -1529,6 +1585,24 @@ impl Sim {
                 };
                 for shadow in self.heat_shadows.iter_mut() {
                     shadow.hour(id.0, time.tick, lived, &future);
+                }
+                // FB-2 : la peau du premier corps, lue par le cerveau ; le froid de la sortie du feu,
+                // appris : le pic des deux heures qui suivent le départ du foyer.
+                if let Some(saturation) = self.fire_conduct
+                    && let Some(b) = self.heat_shadows.first().and_then(|s| s.body(id.0))
+                {
+                    phys.chill = (b.cold_signal() / saturation).clamp(0.0, 1.0) as f32;
+                    if lived.fire_w_m2 > 0.0 {
+                        phys.exit_hours = 0;
+                        phys.exit_peak = 0.0;
+                    } else if phys.exit_hours < u8::MAX {
+                        phys.exit_hours += 1;
+                        phys.exit_peak = phys.exit_peak.max(phys.chill);
+                        if phys.exit_hours >= EXIT_LEARN_HOURS {
+                            phys.exit_chill = 0.5 * phys.exit_chill + 0.5 * phys.exit_peak;
+                            phys.exit_hours = u8::MAX;
+                        }
+                    }
                 }
             }
             // La plaie se referme lentement, quoi qu'il arrive (§3.1) — elle
@@ -2288,6 +2362,13 @@ fn execute(
             // Skeldon (SOM-2c) ; un enfant, quand sa fatigue est retombée.
             let rested = if phys.circadian { phys.clock.sleepiness() <= 0.0 } else { phys.fatigue <= 0.02 };
             if rested || phys.thirst > 0.95 || phys.cold > 0.95 {
+                behavior.task = None;
+            }
+        }
+        TaskKind::StayAtFire => {
+            // Assis au foyer jusqu'au jour : la nuit finie (la vue revient), on redélibère.
+            behavior.activity = Activity::Idle;
+            if sight >= fauna::TRAIL_SIGHT {
                 behavior.task = None;
             }
         }
