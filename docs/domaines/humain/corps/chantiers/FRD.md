@@ -2158,3 +2158,8 @@ Par seed et scène (j135, 1 an, feu donné, corps non secouru `0:0n` = le corps 
 sans variante, `jours.csv` à comparer à `out/fb1b/tempere_42.jours.csv` (la branche ne change rien sans variante).
 Prédictions : celles de la conception (P1-P4), contre le témoin 26:0 du même corps non secouru ; plus : sommeils au
 foyer selon `chill` (porte si > 95 %), heures à sensation saturée, heures dormies, P1 par âge.
+**Contrôle tenu** : sans variante, la branche `fb2` redonne `jours.csv` de tempéré 42 identique au bit près à `out/fb1b/`.
+**Série arrêtée et relancée** (2026-11-23, 0 h 07, `42b4344`) : dans la première, le corps lu par le cerveau se **figeait**
+sous 24 °C (règle de l'ombre d'observation) et sa sensation restait saturée tout l'hiver (tempéré 7, 26:8 : 100 % des
+heures-adultes du trimestre 0) ; c'était le « corps mort qui dirige un vivant ». Correction : `freeze_dead` (faux pour ce
+corps, bras « v ») : sa physique continue et le feu peut le réchauffer. Les sorties de la première série sont jetées.
