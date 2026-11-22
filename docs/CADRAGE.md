@@ -435,3 +435,97 @@ d'années simulées par jour réel**, sur le VPS.
 **Qui fait quoi** : la révision touche le territoire de la session sim
 (`crates/sim`, `docs/domaines/` hors interface, l'ordre des chantiers). Le gel des
 chantiers et le partage du travail sont à transmettre à la session sim.
+
+## 8. Organisation (décision de l'utilisateur, 2026-11-22)
+
+- L'ordre (a) → (e) du §7.4 est validé.
+- La session sim **termine son chantier en cours**, puis l'utilisateur l'arrête. Les
+  deux sessions mettent alors leurs connaissances en commun pour la révision.
+- Ensuite, **deux sessions travaillent sur la simulation**, chacune avec sa
+  spécialité (par exemple : l'une sur le monde et le terrain, l'autre sur les modèles).
+  La session web changera de spécialité à ce moment-là. Le découpage reste à fixer
+  (§9, question 9).
+
+## 9. Le cadrage — trame proposée (en cours)
+
+Chaque partie donne ma recommandation (**R**). Les questions à l'utilisateur sont
+marquées **Q**.
+
+### 9.1 La finalité et l'expérience
+- Cairn est à la fois une pièce de portfolio, un projet pour apprendre Rust et le
+  plaisir de regarder une civilisation émerger. **Q1** : laquelle passe en premier quand
+  elles se contredisent ?
+- On propose quatre expériences : (i) suivre un humain à la vitesse humaine ;
+  (ii) lire des siècles d'histoire dans la Chronique ; (iii) voir une technique naître
+  puis se répandre ; (iv) intervenir en dieu. **Q2** : dans quel ordre ?
+- **Q3** : l'horizon. Le BRIEF s'arrête au bronze. On s'y arrête, ou on vise plus loin
+  (fer, écriture, villes) ? Le niveau de détail tolérable des modèles du corps en
+  dépend.
+
+### 9.2 Le monde fini
+- **R** : un seul continent entouré d'océan. L'océan est le bord naturel, il n'y a
+  rien à inventer pour les limites. Les latitudes vont du tempéré chaud au froid, ce qui
+  correspond aux climats où les techniques anciennes sont nées et ont été mises sous
+  pression.
+- **Q4** : un continent, ou plusieurs terres séparées par la mer (la navigation
+  devient alors une technique à découvrir, et les terres un isolement réel) ?
+- La surface est un paramètre (§7.2). Les gisements sont des **stocks finis**, qu'on
+  peut épuiser. La végétation et la faune se renouvellent selon leur dynamique.
+- **R** (technique, à confirmer en (d)) : le terrain reste une fonction pure de la
+  seed, à toutes les résolutions. L'état qui change (végétation, gisements, traces) se
+  stocke **à la maille qui suffit à chaque modèle**, pas toujours à la tuile de 2 m.
+
+### 9.3 La colonne vertébrale : la technique
+- La boucle : `contrainte → pression → idée → essai → adoption → transmission → oubli`.
+- **R** : une découverte n'est pas un simple tirage de dé. C'est un **essai** qui peut
+  échouer : on tente, on obtient un résultat, on retient. Un savoir se décline en geste,
+  en outil, en matériau ou en connaissance, et l'arbre s'enrichit bien au-delà de 8
+  entrées (entretenir le feu avant de savoir l'allumer, vêtement, abri, contenant,
+  piège, conservation…).
+- **Q5** : un arbre décrit en données (des recettes écrites par nous, avec leurs
+  conditions) ou un système combinatoire (des matériaux qui ont des propriétés, des
+  gestes qui les transforment, et des techniques qui en sortent sans avoir été
+  listées) ? Le second est plus émergent et beaucoup plus coûteux à construire et à
+  valider.
+- Chaque modèle du monde déclare le **maillon** qu'il nourrit (une contrainte, une
+  matière vue, un geste pratiqué) et ce que la technique change pour lui en retour.
+
+### 9.4 Le niveau de détail des modèles
+- **R** : chaque famille de modèles reçoit un niveau (agrégé, statistique,
+  individuel, physique). On ne monte d'un niveau que si une mesure montre que le niveau
+  inférieur fausse une décision humaine ou technique.
+- **Q6** : la faune. On garde chaque bête individuelle partout (le coût dominant
+  aujourd'hui), ou des troupeaux agrégés loin des humains et des individus près d'eux ?
+- **R** : le corps humain revient à un modèle simple, **validé en ordre de grandeur**
+  (froid, faim, soif, fatigue, maladie). Les modèles fins (couches thermiques, horloge)
+  servent de **référence** dans les bacs à sable pour valider ce modèle simple, au lieu
+  de tourner dans le monde.
+
+### 9.5 Le départ et le temps
+- **Q7** : le départ. Une bande arrive dans un monde rodé, ou plusieurs bandes
+  apparaissent à plusieurs endroits, ou le monde commence déjà peuplé ?
+- La vitesse du monde et celle du regard sont séparées (§7.3).
+
+### 9.6 La divinité
+- **Q8** : la divinité (Foi, gestes, culte) reste-t-elle dans le périmètre de la
+  révision, ou est-elle mise de côté jusqu'à ce que la boucle technique vive ?
+
+### 9.7 La méthode révisée
+- **R** : un chantier tient en **un document court** : l'objectif, le maillon qu'il
+  sert, le jalon auquel il contribue, un budget de temps, un critère de fin écrit à
+  l'ouverture, et la décision prise. Le journal brut va à part.
+- **R** : la porte de la règle 11 gagne une condition : *le chantier sert-il le
+  jalon en cours ?*
+- **R** : **un seul chantier ouvert par session**. Un voisin découvert va au registre,
+  pas dans le travail en cours.
+- **R** : une fois le budget de temps dépassé, on garde ce qu'on a, on écrit la
+  limite, et on clôt ou on demande.
+- **R** : un test rouge sur `main` bloque la fusion, ou bien il est marqué
+  « connu » avec un chantier, au registre et non dans un paragraphe.
+- **R** : chaque jalon du projet produit une **démo montrable** sur la plateforme.
+- **Q9** : le découpage des deux sessions de simulation. Monde (terrain, climat,
+  flore, faune) d'un côté et humains + technique de l'autre ? Ou bien modèles d'un côté
+  et architecture et outils (harnais, plateforme, performance) de l'autre ?
+- **Q10** : l'apprentissage de Rust. Veux-tu écrire toi-même certaines parties de la
+  refonte (par exemple le harnais de scénarios ou les frontières de modèle), ou
+  seulement les relire avec les explications ?
