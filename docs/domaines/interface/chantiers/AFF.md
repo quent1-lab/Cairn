@@ -366,3 +366,17 @@ Machine de référence, `?mesures=1`, loupe à 1 h/10 s, tuile 64 px :
   `cairn.affichage_sol_garde(false)` qui revient, sans marge, à l'assemblage à chaque
   image — pour la comparaison sur la machine de référence, seule à pouvoir trancher.
 - Vérifié de nouveau après remise (VM, 1 280 × 720, plafond levé, trois trajets) : **0 pixel** d'écart.
+
+### Mesure de l'utilisateur avec AFF-5 (2026-11-22, machine de référence, `30c2046`)
+| | images/s (médiane / pire 5 %) | file | rendu | sol | cuisson | décor et figures | mini |
+|---|---|---|---|---|---|---|---|
+| dort | 71 / 3 | 0 | **0 ms** | **0 ms/s** | 0 | 1 | 1 |
+| marche | **100 / 67** | **0** | 2 ms | **48 ms/s** | 0 | 173 | — |
+- Avant (AFF-4a seule) : dort 8 images/s, sol 963 ms/s, rendu 114 ms ; marche 9
+  images/s, sol 733 ms/s, 38 en attente. **Sol ÷ 15 en marche, nul à l'arrêt ; images/s
+  ×11 en marche ; plus de file.** AFF-5 gardé. La VM, qui dessine sans carte graphique,
+  ne voyait pas ce gain : elle ne mesurait pas le goulot de l'utilisateur.
+- Non fait : la comparaison avec l'interrupteur dans le même moment (le témoin est la
+  mesure précédente, même machine, même loupe, une heure avant).
+- Le poste suivant, en marche : décor et figures (173 ms/s), soit les arbres dessinés un
+  par un au zoom de la loupe. Au direct, non mesuré depuis.
