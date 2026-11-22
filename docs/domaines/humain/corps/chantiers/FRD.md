@@ -1865,3 +1865,28 @@ Un changement, une chose ; chaque étape mesurée seule (4 seeds × 2 scènes, 1
 **Bras de FB-0** (une run, appariés) : témoin ; 26e ; 26e + réveil ; 26e + sommeil au feu ; 26e + les deux ; 8e + les deux ;
 26e + les deux, non secouru. Prédictions : celles du plan (26 W/m²) ; à 8 W/m², les deux conduites réduisent les nuits sous
 32 °C de **moins de moitié** de ce qu'elles font à 26 ; non secouru : plus de nuits sous 32 °C qu'avec secours (cumul).
+
+### FB-0 — mesuré, tempéré (`838f71f`, Pi, 2026-11-21/22, 23 h 29-1 h 20, heure de Paris ; `out/fb0/`)
+Hiver, adultes ; nuits de crépuscule à crépuscule ; bras appariés ; « e » feu à qui est éveillé à portée, « r » une heure
+assise au feu insérée au réveil, « s » marcher jusqu'au foyer et y dormir, « n » non secouru.
+
+| tempéré 42 / 7 / 1337 / 2024 : nuits sous 32 °C (%) · morts de l'ombre | |
+|---|---|
+| témoin | 13,9 / 72,3 / 17,0 / 76,1 · 24 / 2 564 / 7 / 2 822 |
+| 26e | 8,0 / 60,5 / 6,4 / 61,2 · 13 / 1 473 / 0 / 1 632 |
+| 26e + réveil (r) | 6,2 / 59,7 / 4,3 / 60,4 · 8 / 1 767 / 0 / 1 841 |
+| 26e + dormir au feu (s) | 5,8 / 57,0 / 4,3 / 58,3 · 10 / 1 198 / 0 / 1 411 |
+| **26e + les deux (rs)** | **4,6 / 56,9 / 3,2 / 58,0** · 9 / 1 415 / 0 / 1 594 |
+| 8e + les deux | 9,1 / 68,2 / 10,9 / 71,2 · 20 / 2 771 / 4 / 2 909 |
+
+- **Sommeil au feu** : 94-100 % avec « s » (la marche jusqu'au foyer est faite) ; rectale au réveil au feu 36,0-37,3 °C.
+- **Quand passe-t-on** : dans 7 et 2024, **64-88 % des passages ont lieu dans l'heure même du réveil** (« reveil_0h »),
+  9-32 % une à deux heures après ; en dormant 1-4 %. L'heure au feu insérée au réveil (r) n'y change presque rien
+  (−0,1 à −1 point) : 26 W/m² assis une heure n'apportent ~170 kJ, quand les membres ont ~600 kJ de déficit (bilan FRD-w).
+- **Prédictions** : « les deux » sous 25 % pour 7 et 2024 : **réfutée** (57-58 %) ; 42 et 1337 sous 4 % : tenue pour 1337
+  (3,2), presque pour 42 (4,6) ; à 8 W/m², moins de la moitié de l'effet de 26 : **tenue** (27-52 % de l'effet). Le bras non
+  secouru meurt tôt (les nuits comptées tombent à 1 680-2 017 pour 7 et 2024) : non lisible tel quel.
+- **Seuil écrit avant franchi** : « les deux » laisse 57-58 % des nuits d'hiver tempéré sous 32 °C pour 7 et 2024 (air
+  minimal médian −1,8 et 0 °C) : **sur ce corps, aucune conduite au feu ne tient un humain nu qui sort par 0 °C** ; c'est
+  la sortie du matin qui passe, pas la nuit. **FB-3 (la santé par le noyau) ne se branche pas sans le vêtement (FRD-b).**
+  FB-1 (ombre du bois) et FB-2 (conduites) restent possibles, la santé gardant l'ancienne jauge.
