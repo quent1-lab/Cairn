@@ -1,0 +1,338 @@
+# Cairn — refaire le cadrage (2026-11-22)
+
+Point demandé par l'utilisateur le 2026-11-22 : la simulation avance lentement, sans
+doute par manque de méthode, d'objectifs clairs et d'une bonne façon de mesurer. On
+revient à la base avant de toucher à quoi que ce soit. Ce fichier contient trois choses :
+
+1. **la demande**, remise en ordre (§1) ;
+2. **un premier audit** de la structure, du code, des règles et de la documentation (§2) ;
+3. **mon avis** sur les propositions, ce qui me semble oublié, et les décisions qui
+   reviennent à l'utilisateur (§3 à §5).
+
+Rien n'est encore décidé. Les chiffres de l'audit ont été relevés sur la branche `web`
+(`9a00b44`), le 2026-11-22.
+
+---
+
+## 1. La demande
+
+### 1.1 Le constat
+- La simulation **traîne**. Causes supposées : un manque de méthode, d'objectifs
+  clairs, et une mauvaise façon de travailler sur les bancs et les calculs.
+- L'utilisateur commence à **s'y perdre** : trop de chantiers, on ne voit plus leur
+  ordre ni comment ils se touchent.
+- **L'innovation technique**, qui est le cœur du projet, a été délaissée. Pas oubliée :
+  d'autres choses passaient avant. Il faut que les deux avancent ensemble, et que la
+  technique progresse en même temps que le reste du monde.
+
+### 1.2 Ce qu'il faut revoir
+| Thème | Question |
+|---|---|
+| Objectifs | Où on va à long terme, ce qu'on vise à court terme |
+| Cadrage | Ce qu'on simule, comment, et jusqu'à quel niveau de détail |
+| Machines | Où ça tourne (VM de dev, Pi, serveur 24/7, navigateur) |
+| Rendus | Ce qu'on montre, et à qui |
+| Suivi | Qui a fait quoi, ce qui reste à faire, chantiers, ordre, interactions |
+| Méthode | Comment on avance sans finir en « petits bouts par-ci par-là » |
+
+### 1.3 Les propositions de l'utilisateur
+1. **Un audit** : structure, architecture, code (ce qui est propre, ce qui est
+   brouillon, où ça dérive), règles et documentation, et comment garder une structure
+   qui supporte bien les améliorations.
+2. **Un monde fini.** Aujourd'hui le monde est infini et rien ne peut se borner, ce qui
+   n'a pas de sens : on simule un monde, il doit donc avoir un terrain fini et des
+   ressources finies. On pose un **nouveau monde** de dimension fixe, avec ses biomes et
+   ses quantités. Il n'est **pas** la Terre, mais il s'en inspire pour avoir des valeurs
+   cohérentes.
+3. **Une table de conversion Terre → notre monde**, pour chaque unité et chaque
+   comportement : taille de la planète, nombre de personnes, consommation, gravité, etc.
+   Elle sert à vérifier que la simulation se comporte comme la Terre, ses humains et
+   ses sociétés.
+4. Ensuite seulement, **reprendre l'existant** : ce qu'il faut modifier, améliorer ou
+   ajouter pour que chaque modèle soit optimisé, réaliste et utile.
+5. **Une interface web de suivi**, plus détaillée que la carte actuelle : ce qui est
+   fait, ce qui reste à faire, chaque modèle, les améliorations prévues, les dates, les
+   chantiers et la façon de travailler. Le but est de **comprendre les chantiers, leur
+   ordre et leurs interactions**.
+6. **Des bacs à sable** pour tester les modèles : un ajout s'essaie sur beaucoup de
+   variantes (d'humain, d'environnement, de comportement, de contrainte), sous forme de
+   **cas d'utilisation**. On vérifie que, dans chaque cas, le modèle fait ce qu'il doit
+   faire, **sans rien scripter** : tout reste émergent.
+7. **Remettre l'innovation au centre**, et la construire avec le reste plutôt
+   qu'après.
+
+---
+
+## 2. Audit
+
+### 2.1 L'état en chiffres
+
+| Grandeur | Valeur | Remarque |
+|---|---|---|
+| Durée du projet | 2026-07-14 → 2026-11-22 (4 mois) | |
+| Commits | 919 | `docs` ≈ 453, `feat` ≈ 289, `fix` ≈ 78 |
+| Code source (`crates/*/src`) | 44 000 lignes | sans les exemples |
+| Fichiers `.rs` (exemples et bancs compris) | 2,5 Mo | |
+| Documentation | **≈ 1,9 Mo** | `docs/*.md` 0,5 Mo, `docs/domaines/` 1,4 Mo (111 fichiers) |
+| Plus gros fichiers de chantier | MAR 159 Ko, FRD 115 Ko, CAP 99 Ko, CHA-5 92 Ko, SOM 77 Ko | chacun plus gros que `sim.rs` |
+| Plus gros modules | `sim.rs` 6 170 lignes, `fauna.rs` 4 426, `social.rs` 2 294 | |
+| `Sim::step` | **786 lignes** (l. 1108-1894) | tout l'ordonnancement du tick, écrit à la main |
+| Constantes numériques (`const …: f32/f64`) | ≈ 356 | registre des hypothèses à part, dans `CODE.md` §7 |
+| Tests | ≈ 505 | des rouges connus sur `main` (curieux, chasse) |
+| Bancs | 23 exemples `sim`, 17 `client`, 2 `worldgen` | chacun avec ses arguments et son format de sortie |
+| Techniques dans l'arbre | **8** (`assets/techs.ron`) | feu → bronze |
+| Chantiers du domaine `technique` | **0** | `tech.rs` modifié 8 jours en 4 mois |
+| Population de la scène de référence | 40 à 60 humains | BRIEF : 1 000 à 5 000 |
+| Coût d'un tick (client, mode local) | 80 à 230 ms | ≈ 50 humains et ≈ 30 000 bêtes |
+| Banc d'acceptation 5 ans × 8 runs | ≈ 2 h | |
+
+### 2.2 Ce qui est bien fait
+- **Le déterminisme** : `hecs`, `BTreeMap`, RNG dérivé de la seed, rejeu au bit près
+  (P10). C'est rare et précieux, il faut le garder dans toute refonte.
+- **La génération du monde** est pure, physique, en étapes (altitude → température →
+  vent → humidité → hydrologie → biomes → géologie). Elle tient la phase 1.
+- **Le découpage en crates** : `core`, `worldgen`, `sim`, `protocol`, `server`, `client`.
+  Les frontières sont saines, et le serveur et le client ne touchent pas à la
+  simulation.
+- **La méthode de mesure** : prédire avant, quatre seeds, deux compteurs indépendants,
+  régime affiché, porte avant chantier. Ces règles viennent d'erreurs réelles et elles
+  ont évité beaucoup de fausses conclusions.
+- **Les sources** : les chiffres réels sont notés avec leur unité, leur population et
+  leur lien (`SOURCES.md`). C'est la base dont la table de conversion aura besoin.
+- **Des modèles en fonction pure** commencent à apparaître (`circadian.rs`,
+  `thermal.rs`, `layers.rs`) : on peut les tester seuls, sans monter un monde. C'est la
+  bonne direction (voir §3.4).
+- **Le client** : rendu isométrique, loupe, rejeu, mesures de performance par phase.
+
+### 2.3 Où ça dérive
+
+**D1. La profondeur ne suit plus l'objectif.** Plusieurs sous-modèles ont atteint un
+niveau de recherche : un corps thermique à 85 nœuds (JOS-3), l'horloge circadienne de
+Skeldon, le modèle de Gagge, la taille des groupes d'ongulés, le vent qui porte les
+odeurs. Pendant ce temps, l'innovation, qui est le cœur du BRIEF, se résume à 8
+techniques tirées avec une probabilité `0,004 × curiosité × compétence × pression`.
+Aucun sous-système n'a de **budget de fidélité** : rien ne dit « ce modèle n'a besoin
+que de ça pour servir le reste ». Chaque modèle se creuse donc jusqu'à ce que la
+littérature cède, et le projet glisse vers un simulateur de physiologie et d'écologie
+paléolithiques.
+
+**D2. Les chantiers s'ouvrent en cascade.** Chaque chantier en ouvre deux ou trois :
+CHA-5 → CAP → GRP, VEN → FOU, LCH, PRE, HAB, RFH → L50 → REP ; ANO → FRD → SOM → IDH,
+FHC, MBA. La règle « finir plus de chantiers qu'on n'en ouvre » est écrite mais rien ne
+la fait respecter. Aucun chantier n'a de date limite ni de « défini comme fini » posé à
+l'ouverture.
+
+**D3. Le plan du BRIEF ne pilote plus.** Le BRIEF prévoit six phases avec des critères
+d'acceptation. Sur le papier, on est aux phases 5 et 6 (techniques, serveur) ; en
+pratique, des critères des phases 2 et 3 ne sont pas tenus (tests rouges : curieux,
+chasse). Et l'ordre des chantiers (`CODE.md` §5.2, « révisé 2026-10-24 ») s'est empilé
+par couches au lieu d'être refait. Le plan a été abandonné sans être révisé.
+
+**D4. L'échelle n'a jamais été chiffrée.** Le BRIEF vise 1 000 à 5 000 humains, des
+siècles simulés, et 2 vCPU. Aujourd'hui, avec 50 humains, 30 000 bêtes individuelles,
+des tuiles de 2 m et un tick d'une heure, un tick coûte 80 à 230 ms. À titre d'ordre de
+grandeur : simuler 1 000 ans en une semaine réelle demande ≈ 14 ticks/s, soit
+≈ 70 ms par tick **pour tout le monde**. Personne n'a posé ce calcul en amont, alors
+qu'il fixe le détail qu'on peut se permettre pour chaque modèle.
+
+**D5. Le monde infini est déjà contourné.** Les bancs de faune tournent dans une
+**boîte** fermée (CAP 3.3, L50 : « la densité de loups vient pour une bonne part de la
+boîte »). Le périmètre de simulation autour des humains a produit des artefacts mesurés
+(CHA-5 : du gibier effacé à 16 km ; PLU : une météo qui n'existe que près des humains).
+Le champ par maille (`field.rs`) a été écrit pour rejouer ce qu'on ne regarde pas. Une
+bonne partie du travail de faune a servi à réparer les effets de l'infini.
+
+### 2.4 Ce qui est brouillon dans le code
+- **`Sim` sait tout et `step` fait tout.** 786 lignes enchaînent les phases à la main,
+  avec des vues construites pour chaque phase. Il n'existe aucune frontière de modèle
+  (par exemple un trait ou une fonction « entrées → sorties » par sous-système). Pour
+  tester un comportement, il faut donc monter un monde entier et le faire tourner des
+  années. C'est la **cause racine** des bancs de deux heures et du besoin de bacs à
+  sable.
+- **`fauna.rs` (4 426 lignes)** et **`social.rs` (2 294)** mêlent plusieurs modèles
+  (déplacement, reproduction, prédation, groupes / liens, clans, conflits).
+- **Les paramètres sont noyés dans le code** : ≈ 356 constantes, avec leur source et
+  leur fourchette dans des commentaires ou dans `CODE.md` §7. Faire tourner une variante
+  demande de recompiler, d'où les binaires figés par variante.
+- **Les bancs sont faits à la main.** 23 exemples, chacun avec ses arguments et son
+  format. Il n'y a pas de harnais commun (scénario, variantes, seeds, mesures,
+  verdict).
+- **Quatre features de comptage** (`food-stats`, `fauna-stats`…) et 60
+  `cfg(feature)` : l'instrumentation est cousue dans le modèle au lieu d'en être une
+  sortie.
+- **Les tests rouges restent rouges** sur `main`, si bien qu'un rouge ne déclenche plus
+  rien.
+
+### 2.5 Les règles et la documentation
+- **Sur le fond, les règles sont bonnes** et chacune a été payée cher. Mais elles
+  s'empilent : le noyau, le `CLAUDE.md` du projet (11 règles, dont plusieurs révisées
+  sur place), les skills, les mémoires. Un nouveau venu ne peut plus en tirer la
+  hiérarchie.
+- **Les règles disent comment mesurer, pas quoi construire.** Elles protègent contre
+  les fausses conclusions, mais rien ne protège contre la dérive D1. La porte de la
+  règle 11 juge si un chantier est *fondé*, jamais s'il est *utile à l'objectif*.
+- **« Un fait, un endroit » n'est pas tenu.** L'état d'avancement vit à la fois dans
+  le paragraphe « Où reprendre » du `CLAUDE.md` (≈ 3 000 mots en un bloc), dans
+  `CODE.md` §5.1-5.2, dans chaque `CHANTIERS.md`, dans `carte.html` et dans les
+  `HISTORIQUE.md`. Ces copies divergent.
+- **La documentation pèse autant que le code.** Les fichiers de chantier sont devenus
+  des journaux (159 Ko pour MAR) plutôt que des documents de décision. Les relire coûte
+  cher, à l'utilisateur comme à Claude, et la réponse à « où en est-on ? » se retrouve
+  enfouie.
+- **Le registre `CODE.md` §5.1** a des lignes de plus de 600 caractères : c'est un
+  journal mis en tableau, pas un tableau de bord.
+
+---
+
+## 3. Mon avis sur les propositions
+
+### 3.1 Le monde fini : oui, et c'est plus qu'une question de logique
+C'est la bonne décision, et l'audit l'appuie (D5) : il supprime le périmètre de
+simulation, la boîte des bancs, le rejeu des mailles qu'on ne regarde pas, et il rend
+possibles une population totale, une ressource totale, une sauvegarde de taille fixe et
+une découpe du travail sur 2 vCPU.
+
+**Une réserve sur « pas la Terre »** : si on change la gravité, la durée du jour ou la
+physiologie, plus aucune source terrestre ne s'applique directement. Il faudrait une loi
+de mise à l'échelle pour chaque valeur, et ces lois-là ne se sourcent pas. Je propose de
+séparer deux choses :
+- **Garder telles quelles la physique et la biologie de la Terre** : 1 g, jour de 24 h,
+  année de 365 jours, mêmes humains, même métabolisme, mêmes animaux. La conversion vaut
+  alors 1 et chaque source reste valable.
+- **Inventer la géographie** : taille, forme, continents, biomes, gisements, climat
+  dans la gamme terrestre. C'est là que le monde nous appartient.
+
+Avec ce choix, la « table de conversion » devient une **table d'échelle** : surface
+totale, densité de chasseurs-cueilleurs par km² et par biome, ressources par km²,
+population soutenable, rendement par heure de travail… Chaque ligne porte la valeur
+terrestre sourcée, la valeur de notre monde et le rapport entre les deux. C'est elle qui
+sert à juger la simulation.
+
+Exemple d'ordre de grandeur, à vérifier : avec une densité de chasseurs-cueilleurs de
+0,05 à 0,5 habitant/km², 2 000 humains occupent 4 000 à 40 000 km², soit un monde de 65
+à 200 km de côté. **La taille du monde découle donc du budget de calcul et de la
+population voulue**, pas l'inverse.
+
+### 3.2 Le cadrage qui manque : un budget, puis une fidélité par modèle
+Avant de refaire les modèles, il faut écrire un **budget** :
+`humains × années simulées / temps réel disponible / machine` → coût admissible par tick
+→ **niveau de détail admissible pour chaque modèle**. Ensuite, chaque modèle reçoit un
+**niveau de fidélité** (agrégé, statistique, individuel, physique) et une raison
+d'exister : **quelle pression ou quelle possibilité technique produit-il ?** Le froid
+existe parce qu'il pousse au feu, au vêtement et à l'abri. Il a besoin d'un coût juste
+en ordre de grandeur, pas de 85 nœuds. Un modèle plus fin ne se justifie que si une
+mesure montre que le niveau plus grossier fausse une décision.
+
+### 3.3 Remettre la technique au centre
+La boucle centrale devrait servir de **colonne vertébrale** au plan, et chaque modèle se
+brancher dessus :
+
+`besoin / contrainte → pression → idée → essai → adoption → transmission → oubli`
+
+- Les modèles du monde (climat, faune, flore, corps) **fournissent des contraintes et
+  des possibilités** (matières vues, gestes pratiqués, manques ressentis).
+- La technique **modifie en retour** ces modèles : le feu change le coût du froid, la
+  poterie le stockage, l'agriculture la densité soutenable.
+
+Proposition : n'accepter un chantier sur un modèle du monde que s'il nomme le maillon de
+cette boucle qu'il nourrit, et faire avancer à chaque jalon un morceau de la technique
+(nouveaux matériaux, gestes, essais ratés, transmission) **en parallèle** des modèles du
+monde.
+
+### 3.4 Les bacs à sable : d'accord, à condition de découper le code d'abord
+Ce que tu demandes suppose que chaque modèle soit **une fonction pure** : `(état
+d'entrée, paramètres, contexte) → (état de sortie, mesures)`. Les modèles du corps en
+prennent déjà le chemin. Il faut :
+1. **Des frontières de modèle** : sortir de `Sim::step` les sous-systèmes en modules à
+   l'interface explicite, avec l'ordonnancement en une seule liste lisible.
+2. **Des paramètres en données** (un fichier par modèle : valeur, unité, fourchette,
+   source), et non plus en constantes. Une variante devient alors un fichier, pas un
+   binaire.
+3. **Un harnais de scénarios unique** : un cas d'utilisation = un contexte (âge, sexe,
+   santé, climat, saison, ressources, groupe) × des variantes × des seeds, plus des
+   **propriétés attendues** écrites avant (par exemple : « à −10 °C sans abri ni feu, un
+   adulte nu perd X °C en Y h, dans telle fourchette » ; « un clan sans silex ne
+   découvre jamais le feu par percussion »). On vérifie des **propriétés sur des
+   distributions**, jamais une suite d'actions : c'est ce qui préserve l'émergence.
+4. Les bancs longs restent pour l'**intégration** (le monde entier), mais un modèle se
+   valide d'abord seul, en quelques secondes.
+
+### 3.5 L'interface de suivi : une source structurée, puis des vues
+La carte actuelle se dégrade parce qu'elle est recopiée à la main depuis du texte. Je
+propose **une source unique et structurée** (un fichier de données par modèle, chantier
+et jalon), d'où l'on tire plusieurs vues :
+- **La carte des modèles** : un graphe montrant chaque modèle, ses entrées et sorties,
+  son niveau de fidélité, son état de validation, et le maillon de la boucle technique
+  qu'il nourrit.
+- **La feuille de route** : les jalons du projet sur une frise, avec leur critère et
+  leur dernier chiffre mesuré (commit compris).
+- **Le tableau des chantiers** : à faire, en cours, garé, clos ; qui (session sim,
+  session web, utilisateur) ; ce qui bloque quoi.
+- **La table d'échelle** Terre → notre monde, avec les écarts mesurés.
+- **Les validations** : chaque propriété attendue des bacs à sable, verte ou rouge.
+
+Il faudra une **maquette** avant de la construire (skill `cadrage`), parce que tu as
+encore du mal à la décrire. C'est normal, et c'est justement ce qu'une maquette règle.
+
+### 3.6 La documentation et la méthode
+- Un chantier = **un document court** : objectif, maillon servi, budget de temps,
+  critère de fin, décision. Le journal brut va dans `out/` ou dans un fichier annexe.
+- Les règles : un **noyau court et hiérarchisé**, avec les « règles payées cher »
+  rangées par thème. La règle 11 (la porte) gagne une condition : *le chantier sert-il
+  le jalon en cours ?*
+- **Geler** `JOURNAL.md`, `ETAT.md`, `CARTE.md` et les gros fichiers de chantier en
+  archives explicites, et ne plus y écrire.
+- Le paragraphe « Où reprendre » est **remplacé par la vue de suivi**.
+
+---
+
+## 4. Ce que tu n'as peut-être pas mentionné
+
+- **L'expérience visée.** Qu'est-ce qu'on doit voir en 20 minutes ? Et en une semaine
+  de serveur ? C'est ce qui fixe la vitesse du temps simulé et la taille du monde
+  (BRIEF §10.1 n'a jamais été tranché).
+- **La vitesse du temps et la durée d'une partie** : combien d'années simulées par jour
+  réel, et combien de siècles avant le bronze. Sans ce chiffre, il n'y a pas de budget.
+- **La faune, individuelle ou agrégée.** C'est la plus grosse dépense (30 000 têtes
+  pour 50 humains). Dans un monde fini, des troupeaux agrégés loin des humains
+  deviennent légitimes.
+- **La forme du monde** : une île ? un continent bordé d'océan ? une planète entière
+  avec ses latitudes, ou une région ? Plan ou tore ? Ça décide du climat (gradient de
+  latitude) et de ce qui se passe aux bords.
+- **Le départ du monde** (DEP) : rodage de la nature, bande qui arrive. Un monde fini
+  permet de **sauvegarder un monde rodé** et de repartir de là à chaque banc.
+- **La divinité, la Foi et la Chronique** (phase 6) : où se placent-elles dans le
+  nouveau plan ?
+- **Ce que deviennent les chantiers en cours** (FRD, SOM, NEI, FHC…) : on les gèle
+  pendant la refondation, ou on les finit ?
+- **La définition de « fini »** pour un modèle, et un **budget de temps par chantier**
+  (par exemple : passé ce budget, on garde ce qu'on a et on note la limite).
+- **Le portfolio et l'apprentissage de Rust** : la refonte est une bonne occasion
+  (traits, modules, ordonnancement, données en `serde`), mais une démo montrable à
+  chaque jalon doit le rester.
+- **Les deux sessions** : la refondation touche le territoire de la session sim
+  (`crates/sim`) ; il faudra décider qui fait quoi.
+- **Les machines** : la VM (2 vCPU, 2,9 Go, partagée), la Pi pour les bancs, la cible
+  de 2 Go du BRIEF. Il faut un rôle clair pour chacune, et une machine pour le serveur
+  24/7.
+
+---
+
+## 5. Décisions qui reviennent à l'utilisateur (avant la suite)
+
+1. **Le monde fini** : on garde la physique et la biologie de la Terre et on invente
+   seulement la géographie (ma recommandation) ? Ou on change vraiment de planète
+   (gravité, jour, année) ?
+2. **L'expérience et le budget** : combien d'humains (ordre de grandeur), combien
+   d'années simulées, à quelle vitesse réelle, et sur quelle machine pour le serveur ?
+3. **Les chantiers en cours** : on les gèle pendant la refondation ?
+4. **Le suivi** : page publiée (artefact), page servie par le serveur de Cairn, ou les
+   deux ?
+
+**Suite proposée**, dans cet ordre, sans encore toucher au code de simulation :
+(a) écrire le cadrage (objectif, budget, monde, boucle technique, fidélité par modèle) ;
+(b) dresser l'inventaire des modèles existants avec leur niveau et leur maillon ;
+(c) faire la maquette de l'interface de suivi ;
+(d) poser l'architecture cible (frontières de modèle, paramètres en données, harnais de
+scénarios) ;
+(e) établir le plan de migration en jalons courts, chacun montrable.
