@@ -187,6 +187,9 @@ pub(crate) struct Stats {
     pub bake_ms: f64,
     pub items_ms: f64,
     pub mini_ms: f64,
+    /// Blocs cuits dans l'image dont le décor aurait été dessiné sans sol
+    /// avant AFF-4b (cumul).
+    pub decor_held: u64,
     pub visible: usize,
     pub missing: usize,
 }
@@ -664,9 +667,14 @@ impl IsoView {
         };
         self.stats.visible = keys.iter().filter(on_view).count();
         self.stats.missing = keys.iter().filter(on_view).filter(|k| !self.cache.contains_key(k)).count();
+        // Les blocs dont le sol est posé dans cette image : seuls leurs arbres
+        // et buissons se dessinent (AFF-4b ; un bloc cuit plus bas dans
+        // l'image n'a pas encore de sol).
+        let mut composed: Vec<Key> = Vec::with_capacity(keys.len());
         for key in &keys {
             if let Some(c) = self.cache.get_mut(key) {
                 c.used = frame;
+                composed.push(*key);
                 if let Some((_, cctx)) = self.compose.as_ref() {
                     let _ = cctx.draw_image_with_html_canvas_element(&c.canvas, c.ox - ax, c.oy - ay);
                 }
@@ -708,14 +716,14 @@ impl IsoView {
             }
             self.cache.insert(key, Cached { canvas, decor: blk.decor, ox: blk.ox, oy: blk.oy, bytes: blk.rgba.len(), used: frame });
         }
-        self.evict();
         let t_items = now_ms();
         self.cur.bake = t_items - start;
 
         // Par-dessus le sol : décor, constructions, bêtes et humains, triés
         // par profondeur (x + y) et posés sur le sol de leur tuile.
+        self.stats.decor_held += keys.iter().filter(|k| self.cache.contains_key(k)).count().saturating_sub(composed.len()) as u64;
         if tw >= DECOR_MIN_TW {
-            for key in &keys {
+            for key in &composed {
                 if let Some(c) = self.cache.get(key) {
                     items.extend(c.decor.iter().map(|d| (d.x + d.y, Item::Decor(d))));
                 }
@@ -977,6 +985,10 @@ impl IsoView {
         self.stats.bake_ms += self.cur.bake;
         self.stats.items_ms += self.cur.items;
         self.stats.mini_ms += self.cur.mini;
+
+        // La mémoire du cache se rend en fin d'image : un bloc dont le sol
+        // vient d'être posé garde son décor jusqu'au bout (AFF-4b).
+        self.evict();
 
         // Mesures.
         if self.frame % 15 == 0 {

@@ -215,3 +215,65 @@ Natif, VM chargée (charge 3 sur 2 vCPU) : versions alternées, 5 runs chacune, 
 - Ce que j'ai pu manquer : la mémoire du cache (160 Mo) n'a pas été regardée pendant les
   trajets ; la fumée et la pluie forcent toujours le redessin ; AFF-1 n'est vérifié à
   l'image qu'au centre de l'écran, pas sur la mini-carte.
+
+## AFF-4 — le cache chasse des blocs encore à l'écran (2026-11-22)
+Mesure de l'utilisateur sur la machine de référence (`?mesures=1`, loupe, écran
+~2 000 × 1 000) : tuile **64 px**, 18-25 images/s au régime rapide et 11-12 au direct,
+cuisson 3-4 ms/bloc, **75 blocs, 160 Mo (le plafond), 5 à 52 en attente**, rendu 35 à
+120 ms ; GPU à 30 % au plus. Et : « en zoom max, les buissons s'affichent avant le sol ».
+
+### Lecture du code
+- Au zoom de la loupe (`MAX_SCALE` 32), la tuile cuite est de 64 px (`tile_px` arrondit
+  45 px à la puissance de deux la plus proche ; l'image est réduite ×0,7 à l'écran). Un
+  bloc de 16 tuiles y fait ~1 024 × 530 px, ~2,1 Mo : **75 blocs = 160 Mo**, le plafond
+  du cache, et c'est à peu près ce qu'il faut pour couvrir 2 000 × 1 000 px avec la marge.
+- `evict` retire le bloc le moins récemment utilisé, **même s'il sert à l'image en
+  cours** : quand le visible dépasse le plafond, chaque cuisson chasse un bloc visible,
+  qui sera recuit ; la file ne se vide jamais (défaut : le plafond devrait borner ce
+  qu'on garde hors de l'écran, pas ce qu'on montre).
+- **Buissons avant le sol** : le sol se compose avant la cuisson, le décor se lit après,
+  dans le cache. Un bloc cuit pendant l'image a son décor dessiné sans son sol ; un bloc
+  chassé pendant l'image a son sol sans son décor. Avec la chasse en boucle, c'est
+  permanent.
+
+### Prédictions (écrites avant ; banc `banc_cache.cjs`, VM, 2 000 × 1 000, zoom de la loupe)
+- Témoin : à caméra fixe, au bout de 20 s, file non vide (> 10) et des blocs manquants
+  (> 10 %), cache au plafond.
+- AFF-4a (ne jamais chasser un bloc de l'image en cours) : à caméra fixe, file vide et
+  **0 bloc manquant** en moins de 25 s ; cache au-dessus du plafond, de la taille du
+  visible (prévu 160 à 220 Mo). En trajet à 33 tuiles/s : moins de manquants que le témoin.
+- AFF-4b (le décor ne se dessine que pour les blocs dont le sol a été posé dans la même
+  image) : plus de décor sans sol (vérifié à l'image).
+
+### Témoin AFF-4 (`3ed3e98`, VM, 2 000 × 1 000, tuile 64 px)
+| régime | images/s | ms occupées/s | manquants (5 dernières s) | file (5 dernières s) | cache | ms/bloc |
+|---|---|---|---|---|---|---|
+| fixe | 4,0 / 6,6 | 295 / 412 | 0 / 0 | 0 / 0 | 143 Mo | 14-17 |
+| 33 tuiles/s | 9,4 / 7,0 | 474 / 481 | 0,54 / 0,65 | 49 / 53 | 160 Mo | 14-15 |
+- **Prédiction du témoin réfutée** : à caméra fixe, rien ne manque, la file est vide, le
+  cache tient sous le plafond (143 Mo : ~67 blocs avec la marge, dont 28 à l'écran).
+  La chasse d'un bloc visible n'a pas lieu ici. **AFF-4a abandonnée** (pas de défaut
+  mesuré) ; à rouvrir si un écran plus grand fait dépasser le visible au-delà de 160 Mo.
+- En mouvement, c'est le **débit** : à 33 tuiles/s il faut ~20 blocs neufs par seconde ;
+  la VM en cuit ~9 (un par image). Sur la machine de référence (3-4 ms/bloc, deux par
+  image dans le budget de 8 ms, 18-25 images/s) : ~40-50 blocs/s, assez pour 33
+  tuiles/s, pas pour le régime rapide (200 tuiles/s, ~120 blocs/s).
+- Deux leviers en vue : le coût d'une image à ce zoom (rendu 35-120 ms chez
+  l'utilisateur : moins d'images, donc moins de cuisson) et la taille cuite (64 px réduits
+  ×0,7 à l'écran : on cuit deux fois plus de pixels qu'on n'en montre).
+
+### AFF-4b mesuré (VM, 2 000 × 1 000, tuile 64 px, 2 passages par régime)
+- Décor qui aurait été dessiné sans son sol (compté, désormais retenu) : **130 à 152 blocs
+  par fenêtre** (25 s fixe après vidage du cache, 15 s en trajet) : le défaut vu par
+  l'utilisateur, en continu dès qu'on cuit. Retenu désormais : un bloc n'a ses arbres
+  qu'avec son sol ; la chasse du cache se fait en fin d'image.
+- **Où passe le temps d'une image à ce zoom** (ms par seconde, fixe / trajet) :
+  | phase | fixe | 33 tuiles/s |
+  |---|---|---|
+  | sol (assembler les blocs, puis l'écran) | 213-230 | 205-219 |
+  | cuisson | 75-83 | 134-145 |
+  | décor, figures | 49-51 | 43-49 |
+  | mini-carte | 1-2 | 5-8 |
+  **Le sol domine** : chaque image redessine ~67 blocs de ~1 024 × 530 px dans le
+  canevas d'assemblage (~2 850 × 1 430 px), puis le réduit à l'écran. Quand la caméra
+  suit un humain qui marche, c'est à chaque image.

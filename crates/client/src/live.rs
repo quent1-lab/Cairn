@@ -911,7 +911,7 @@ pub fn affichage_etat() -> String {
     with_live(|l| {
         let st = l.iso.as_ref().map(|v| v.stats).unwrap_or_default();
         out = format!(
-            "{{\"occupe_ms\":{:.1},\"dessins\":{},\"sautees\":{},\"visibles\":{},\"manquants\":{},\"cuisson_ms\":{:.2},\"attente\":{},\"cache_mo\":{:.0},\"tuile\":{},\"sol_ms\":{:.0},\"cuisson_tot_ms\":{:.0},\"figures_ms\":{:.0},\"mini_ms\":{:.0},\"iso\":{}}}",
+            "{{\"occupe_ms\":{:.1},\"dessins\":{},\"sautees\":{},\"visibles\":{},\"manquants\":{},\"cuisson_ms\":{:.2},\"attente\":{},\"cache_mo\":{:.0},\"tuile\":{},\"sol_ms\":{:.0},\"cuisson_tot_ms\":{:.0},\"figures_ms\":{:.0},\"mini_ms\":{:.0},\"decor_retenu\":{},\"iso\":{}}}",
             l.busy_ms,
             st.drawn,
             st.skipped,
@@ -925,6 +925,7 @@ pub fn affichage_etat() -> String {
             st.bake_ms,
             st.items_ms,
             st.mini_ms,
+            st.decor_held,
             l.iso_active()
         );
     });
