@@ -885,10 +885,60 @@ traite, même simulés simplement. **Rien dans l'architecture ne doit les bloque
   clans et animaux ; (6) rien ne borne la taille d'un établissement (§12.5 : une
   ville doit pouvoir émerger).
 
+## 18. Décisions sur l'exercice d'imagination (2026-11-22, `docs/IMAGINAIRE.md`)
+
+1. **Acceptés** : les croyances plutôt que les savoirs (§2.1), le risque des recettes
+   (§2.2 : c'est la partie la plus difficile et la plus centrale, elle se construit),
+   la culture visible (§2.7), l'apprentissage par imitation et enseignement, le son, la
+   trace des décisions, la mer, et les modes du §4. **Les croyances fausses et la
+   culture visible entrent dans le cadrage.**
+2. **Le départ** : une période réelle où les humains savaient déjà se servir du feu,
+   faire des outils et chasser, mais où l'évolution reste intéressante à regarder. Il
+   faut **voir** qu'ils apprennent. Le cadrage proposé est en §18.1, la période reste à
+   choisir.
+3. **Le temps** : il faut pouvoir **faire des bonds dans le temps, le ralentir pour
+   observer, et revenir en arrière**.
+4. **Monde persistant et versions du code** :
+   - **un monde public** tourne sur une version du code ;
+   - le développement se fait sur des **mondes de développement** ;
+   - à chaque grosse mise à jour, le monde public est **mis en pause** avec son ancienne
+     version (on peut toujours l'ouvrir), et **un nouveau monde** démarre sur la
+     nouvelle version.
+5. **Si toutes les bandes meurent** : le monde continue de tourner, on regarde la
+   nature reprendre le dessus, et on propose d'arrêter le monde.
+6. **Le climat dérive**. Il est influencé par les actions des humains et des animaux,
+   et à terme par un environnement astronomique (le soleil et ses états, une lune).
+   C'est un modèle à part. Note : à l'échelle paléolithique, l'effet humain sur le
+   climat est surtout **local** (feux, déboisement, microclimat). L'architecture doit
+   permettre ce couplage sans le grossir. La lune apporte aussi les marées et la lumière
+   des nuits, qui joue sur la chasse et sur les prédateurs.
+7. **Les mondes « et si »** : ils ont été expliqués à l'utilisateur. Sa décision est
+   en attente.
+
+### 18.1 Cadrer le départ : une période réelle, un bagage, un apprentissage visible
+- **Choisir la période sur la Terre**, avec ses sources (sourceur). Deux candidates :
+  - **le Paléolithique moyen tardif** (≈ 100 000 à 50 000 ans) : feu entretenu,
+    outils taillés (débitage préparé), chasse au gros gibier, abris simples. Il reste
+    à découvrir l'aiguille, la couture, le propulseur, l'art, le stockage ;
+  - **le début du Paléolithique supérieur** (≈ 45 000 à 40 000 ans) : lames, outils
+    en os, aiguilles, parures. Il reste à découvrir l'arc, la poterie, le stockage de
+    longue durée, la sédentarité, l'élevage, l'agriculture.
+  **R** : le Paléolithique moyen tardif laisse plus à voir naître, avec un départ qui
+  survit.
+- **Le bagage appartient à la bande, pas à chaque individu.** Les croyances et les
+  gestes de la période sont tirés pour chaque bande, avec des variantes. Mais chaque
+  humain doit les **apprendre**. Un enfant apprend en regardant, en imitant, en étant
+  montré, et son habileté grandit avec la pratique. Un savoir porté par trop peu de
+  gens peut se perdre. On **voit donc l'apprentissage** à l'échelle de chaque individu,
+  et **l'évolution** à l'échelle des clans : de nouveaux gestes, de meilleurs outils,
+  des essais ratés, des savoirs perdus.
+- **Distinguer les niveaux d'un même savoir**, comme dans le réel : entretenir un feu
+  trouvé, puis le transporter, puis savoir l'allumer.
+
 Exercice d'imagination (2026-11-22) : `docs/IMAGINAIRE.md` (pistes, risques, questions de vision), à verser dans la compilation.
 
 **Où reprendre** : (1) contre-lecture du cadrage par le contradicteur (skill
-`debat`, deux tours au plus) ; (2) compilation au propre des §6 à §17, sans
+`debat`, deux tours au plus) ; (2) compilation au propre des §6 à §18, sans
 chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
 (4) plan de phases et priorités ; puis maquette de la plateforme, architecture et
 migration. Rien ne se construit avant que la session sim ait fini et que les deux
