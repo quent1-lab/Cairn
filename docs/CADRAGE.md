@@ -529,3 +529,117 @@ marquées **Q**.
 - **Q10** : l'apprentissage de Rust. Veux-tu écrire toi-même certaines parties de la
   refonte (par exemple le harnais de scénarios ou les frontières de modèle), ou
   seulement les relire avec les explications ?
+
+## 10. Réponses de l'utilisateur au §9 (2026-11-22)
+
+1. **Finalité** : d'abord le plaisir de regarder le monde, puis le portfolio.
+   L'apprentissage de Rust n'est plus un but, et l'utilisateur n'écrit pas de code.
+2. **Expériences, dans l'ordre** : voir les techniques naître et se répandre, suivre
+   un humain, intervenir en dieu, lire des siècles de Chronique. Les deux dernières
+   peuvent s'inverser.
+3. **Horizon** : il est ouvert, sans fin prévue. On se fixe des jalons, mais on ne
+   s'arrête pas au bronze. Ce qui intéresse l'utilisateur, c'est de voir comment des
+   humains, à partir de règles et sans rien de scripté, structurent un monde social,
+   des villes, un écosystème complexe.
+4. **Monde** : **plusieurs terres séparées par des mers ou des océans**, sur **un
+   globe**. Trois vues, à la manière de Kerbal Space Program :
+   - une vue **orbitale** qui montre le globe de loin, avec les zones peuplées ;
+   - une vue **aérienne** à plat ;
+   - une vue **isométrique** assez large.
+   Chaque vue a un zoom borné (minimum, maximum), et on passe de l'une à l'autre par
+   des touches ou des boutons. Le terrain doit être **réaliste aux bonnes dimensions** :
+   de vraies montagnes, de vraies falaises, de vraies plages, de vraies forêts.
+   L'utilisateur a l'impression que, dans la version actuelle, tout est trop grand et
+   les biomes trop larges.
+5. **Technique** : **le système combinatoire** (matériaux à propriétés, gestes qui
+   transforment, techniques qui en sortent sans avoir été listées). L'arbre actuel
+   impose le même chemin d'évolution à chaque partie, et c'est ce qui gênait.
+6. **Faune** : on calcule **par troupeaux**, à condition que la masse garde une
+   individualité. Un troupeau réagit selon son environnement, il diffère de son
+   voisin, une bête peut le quitter, il peut y avoir des conflits internes.
+7. **Corps humain** : un modèle plus large accepté. Le modèle fin est **gardé à
+   part** et pourra être réintégré plus tard.
+8. **Départ** : **plusieurs bandes lâchées en même temps**, ou un état de départ
+   tiré au hasard mais cohérent. Vision à terme : une planète, plusieurs joueurs qui
+   ont chacun leur clan, n'agissent que sur lui et regardent les autres.
+9. **Divinité** : elle passe **après tout le reste**. Elle reste le point
+   d'aboutissement (le joueur doit pouvoir agir), mais elle sera recadrée une fois le
+   reste solide.
+10. **Organisation** : ouverte. Plusieurs sessions, ou une session avec des
+    sous-agents, pour un travail **plus autonome**. L'utilisateur intervient surtout
+    **depuis la plateforme de suivi** : il voit l'avancement, valide, répond et lance
+    les chantiers.
+11. **Règles du §9.7** : acceptées. Question posée : que fait-on quand un chantier
+    bloque parce qu'il manque autre chose ? Voir §11.3.
+
+## 11. Ce que ces réponses impliquent (analyse, à valider)
+
+### 11.1 Le globe
+- **Le précédent de KSP** : la planète Kerbin a 600 km de rayon et la pesanteur de
+  la Terre. Une petite planète avec la physique de la Terre est donc un choix connu et
+  accepté. **Le rayon devient un paramètre de la géographie**, au même titre que la
+  surface du §7.2.
+- **R** : un globe découpé en **cube-sphère**, six faces de grilles carrées projetées
+  sur la sphère. Localement on garde des tuiles et des mailles carrées (le code actuel
+  s'y prête), le monde est fini et sans bord, et la latitude existe vraiment (climat,
+  durée du jour, saisons, inclinaison de l'axe choisie par nous). La difficulté se
+  limite aux coutures entre faces, qu'on traite une fois pour toutes dans `worldgen`.
+- **Ordre de grandeur** (avec 30 % de terres) : un rayon de 150 km donne ≈ 85 000 km²
+  de terres, un rayon de 300 km ≈ 340 000 km². À 0,1 chasseur-cueilleur au km², cela
+  fait 8 500 et 34 000 humains à terme.
+
+### 11.2 L'horizon ouvert pose la question de l'échelle humaine
+Des villes, c'est 10 à 1 000 fois la densité des chasseurs-cueilleurs, et aucun
+serveur à 2 cœurs ne simule individuellement des centaines de milliers de personnes.
+L'horizon ouvert impose donc tôt un **principe de niveau de détail pour les humains
+aussi**, comme pour la faune : des individus là où l'on regarde et là où naissent les
+idées, une masse dotée d'individualité ailleurs. Il faudra le faire sans perdre le
+déterminisme ni l'émergence. **C'est la question d'architecture la plus difficile de
+la révision.** Elle n'a pas besoin d'être résolue maintenant, mais l'architecture ne
+doit pas l'empêcher.
+
+### 11.3 Quand un chantier bloque sur un manque
+Trois cas, et une règle de profondeur :
+1. **Le manque était prévisible** : une dépendance que l'inventaire et le graphe des
+   modèles auraient dû montrer. C'est une erreur de **plan**, pas de chantier. On
+   suspend le chantier (son état est écrit), on corrige le plan du jalon, et
+   l'utilisateur valide le nouvel ordre sur la plateforme.
+2. **Le manque est réel et sert le même jalon** : le chantier passe à « bloqué par
+   X », avec ce qu'il sait (« l'hypothèse tient si X »). X passe la porte et devient le
+   chantier ouvert (toujours un seul). Quand X est fini, on **revient de droit** au
+   chantier bloqué.
+3. **Le manque ne sert pas le jalon** : on clôt le chantier en écrivant sa limite
+   (« vrai sous l'hypothèse X, non modélisé »), et X va au registre sans être ouvert.
+
+**Règle de profondeur** : un chantier bloqué peut attendre **un seul** chantier. Si X
+bloque à son tour, on arrête et on demande à l'utilisateur. Deux blocages en chaîne
+sont le signe d'un mauvais cadrage du jalon. C'est ce qui manquait (FRD → SOM → IDH,
+CHA-5 → CAP → GRP → …) : la cascade n'avait pas de fond.
+**Le test rouge** : il bloque une fusion qui fait passer au rouge un test vert. Un
+test rouge parce qu'il attend un mécanisme absent est **marqué comme attendu, avec le
+code du chantier qu'il attend**. Il est visible dans le suivi, sans bloquer.
+
+### 11.4 Le terrain trop grand : une impression fondée, mais pas sur les biomes
+Dans `worldgen/altitude.rs`, la continentalité a une longueur d'onde de ≈ 3 000 km et
+le relief va de ≈ 150 km (massifs) à ≈ 300 m. Les biomes suivent le climat, qui varie
+sur des centaines de kilomètres. **À grande échelle, c'est réaliste** : une forêt
+tempérée couvre bien des centaines de kilomètres. Ce qui manque, c'est la **mosaïque**
+entre 2 m et quelques kilomètres : les sols, l'exposition des pentes, le drainage, les
+lisières, les clairières, les ripisylves, les falaises, les plages, les éboulis. Le
+paysage réel est fait de taches de 100 m à quelques kilomètres à l'intérieur d'un
+biome. **R** : un générateur à plusieurs échelles, avec des formes de relief réelles
+(falaises, vallées glaciaires ou fluviales, côtes), mesurées contre des cartes
+réelles (distribution des pentes, taille des taches de forêt).
+
+### 11.5 L'autonomie depuis la plateforme
+**R** : oui, mais en deux temps, parce que l'autonomie amplifie la dérive que ce
+cadrage veut corriger.
+1. D'abord la **méthode tenue par la structure** : chantier court, porte, budget,
+   critère de fin, profondeur 1. Ces règles vivent dans les données du suivi, que les
+   sessions lisent et écrivent, et non plus dans la mémoire de Claude.
+2. Ensuite l'**autonomie** : la plateforme montre une **file de décisions** (valider
+   une porte, trancher une question de vision, accepter une clôture). L'utilisateur y
+   répond, et les sessions reprennent sur sa réponse. Côté outils, c'est faisable :
+   des sessions Claude Code avec des tâches planifiées et des messages entre sessions,
+   un orchestrateur et des spécialistes. Le choix technique (plusieurs sessions ou une
+   session avec des sous-agents) se fait à l'étape (d).
