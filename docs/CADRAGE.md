@@ -1003,15 +1003,99 @@ des industries. **Savoirs perdus** : Tasmanie, outils en os disparus vers 3,5 ka
 - **Les densités fixent la taille du monde** (§7.2). Dix bandes de 27 personnes, à la
   densité médiane ethnographique (4 / 100 km²), occupent ≈ 6 800 km², soit un carré de
   ≈ 80 km de côté. À la densité paléolithique européenne, il faudrait trente fois plus.
-  Le monde de développement et le monde cible se chiffrent à partir de là.
+  Mais 270 personnes sont sous la taille d'un réseau de mariages (§19, point 11) :
+  le monde de développement se dimensionne sur ce réseau, pas sur la bande.
 - **La perte des savoirs** a besoin de petites populations : la Tasmanie ne donne pas
   la sienne. Le phénomène est réel mais son seuil n'est pas sourcé.
 
 Exercice d'imagination (2026-11-22) : `docs/IMAGINAIRE.md` (pistes, risques, questions de vision), à verser dans la compilation.
 
-**Où reprendre** : (1) contre-lecture du cadrage par le contradicteur (skill
-`debat`, deux tours au plus) ; (2) compilation au propre des §6 à §18, sans
-chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
-(4) plan de phases et priorités ; puis maquette de la plateforme, architecture et
-migration. Rien ne se construit avant que la session sim ait fini et que les deux
-sessions aient mis en commun.
+## 19. Débat (2026-11-23, contre-lecture du cadrage)
+
+Contradicteur sur les §6 à §18 et `IMAGINAIRE.md`. Chaque point, puis ma réponse.
+
+**Corrections de mon analyse**
+1. **Le petit globe sort du régime des sources** (§11.1) : à 150 km de rayon, ≈ 236 km
+   de l'équateur au pôle, un gradient de latitude ≈ 40 fois plus raide que sur Terre ;
+   les cellules de circulation (≈ 1 000 km, à sourcer) dépassent la planète, et une
+   forêt de 30 km de large n'est dans le régime d'aucune source (règle 11 A2).
+   — **Retenu.** Avant de figer la cube-sphère : générer le monde actuel à 150, 300 et
+   600 km de rayon et relever °C par km et largeur des bandes de biome. Question de
+   vision liée : point 13.
+2. **Le budget n'est toujours pas chiffré** (§7.2) alors que le périmètre a triplé
+   (globe, perception de tout le vivant, croyances, son, climat, instantanés) : c'est la
+   cause D4. — **Retenu.** Le coût par humain-heure, par bête et par km²-heure se mesure
+   sur le code actuel (profil de P9), sans rien construire : il entre dans l'inventaire
+   (étape 3), avant le plan de phases.
+3. **Aucune des trois issues du §18.2 ne fait voir une technique naître** : à 70 ms
+   par tick, 50 000 ans font un an de VPS. Et l'issue 2 compare deux régimes : le
+   rythme archéologique est celui de 10⁴ à 10⁵ personnes, lu sur des premières
+   attestations biaisées par la conservation. Si le modèle est juste, 270 humains
+   inventent *plus lentement* que la Terre. Ce qui se voit à hauteur d'homme, c'est
+   l'adoption, la perte, la réinvention locale et les variantes. — **Retenu.** L'issue 2
+   est fausse telle qu'écrite (règle 11 A2) ; l'expérience n°1 se redéfinit en grandeur
+   mesurable : événements techniques (adoption, transmission, perte, variante,
+   invention) par jour réel. Question de vision : point 12.
+4. **Le premier jalon se contredit et empile** (§12.7 contre §18.1) : en (B), le feu et
+   la pierre taillée sont déjà connus ; et le jalon porte cinq gros chantiers
+   (cube-sphère, découpe de `Sim::step`, technique combinatoire, perception,
+   plateforme). — **Retenu.** Proposition de découpe, à valider : **J0** découpe à
+   comportement constant et coût ventilé ; **J1** bac à sable de la technique
+   combinatoire hors monde ; **J2** globe ; **J3** bandes avec bagage, apprentissage et
+   perte, visibles sur la plateforme. Question à l'utilisateur.
+5. **Le témoin gratuit** (§7.4 d-e) : grâce au déterminisme, la découpe de `Sim::step`
+   en frontières de modèle doit reproduire le monde actuel au bit près, sur le monde
+   plat, avant tout nouveau comportement. Sinon on perd ce qui a été validé (CAP 3.3,
+   VEN…). — **Retenu**, c'est J0.
+6. **Le bagage de (B) est incomplet** (§18.1) : il omet les vêtements (poux 170 ka,
+   raclette 200 ka) ; sans eux, une bande nue en terre froide rejoue FRD. Et les
+   preuves du feu par niveaux sont néandertaliennes ; un sapiens africain de la même
+   période (parures 142 ka) a un autre bagage. — **Retenu.** Les vêtements simples
+   entrent dans le bagage de (B). De quels humains on parle : question de vision
+   (point 16).
+7. **« La nature ressent et mémorise »** (§16.2), à la lettre, fait de chaque maille un
+   agent. — **Retenu.** Précision : pour le milieu, percevoir veut dire recevoir les
+   entrées d'un champ mis à jour par maille, à sa propre cadence ; seuls les êtres
+   mobiles sont des agents.
+8. **Les recettes reviennent par les fonctions d'usage** (`IMAGINAIRE.md` §2.2) : nous
+   écrivons « contenant = creux et imperméable », et chaque usage listé est une feuille
+   d'arbre ; « ni rien ni n'importe quoi » n'a pas de seuil écrit avant. — **Retenu.**
+   Le bac à sable J1 écrit ses critères avant : nombre de chemins distincts sur au moins
+   4 seeds, part des découvertes attestées en préhistoire. Les usages viennent des
+   besoins du corps (porter, couper, se chauffer), pas d'une liste d'objets.
+9. **Le déterminisme est local à la machine** : Pi (ARM), VM et VPS (x86) ne rejouent
+   pas forcément le même monde, ni les mondes « et si ». — **Retenu**, décision
+   d'architecture à prendre tôt (étape d) : discipline des flottants, ou instantanés
+   qui font foi et rejeu sur la machine qui les a produits.
+10. **Deux sessions de simulation sur 2 vCPU ne doublent pas le débit**, et faire de la
+    plateforme le préalable de l'autonomie risque de livrer les outils avant le monde.
+    — **Retenu comme limite** : l'organisation (§8, §10.10) se décidera avec le coût
+    mesuré (point 2) ; la plateforme commence par ce qui sert J0 et J1.
+11. **270 humains sont sous la taille d'un réseau de mariages** (Wobst, ≈ 500, à
+    sourcer) : avec des traits héréditaires, le monde de développement s'effondrerait
+    pour cette seule raison. — **Retenu.** Le monde de développement se dimensionne
+    sur ce réseau (à sourcer), pas sur la bande ; le calcul du §18.2 est corrigé en ce
+    sens.
+
+**Questions de vision** (pour l'utilisateur)
+12. Le rythme de l'innovation : un monde qui invente plus vite que la Terre (écart
+    assumé et nommé), ou le rythme réel, avec des mois de serveur entre deux nouveautés ?
+13. Un petit globe compressé, ou une région d'un globe à l'échelle terrestre ? (après la
+    mesure du point 1)
+14. Si le monde public repart à chaque grosse version et que le rythme est lent, il
+    n'atteindra peut-être jamais une époque nouvelle. À quelle fréquence de versions
+    publiques s'arrête-t-on ? **R** : rarement ; une version qui ne casse pas le format
+    des instantanés reprend le monde en cours.
+15. Jusqu'où remonter le temps ? Taille d'un instantané × cadence = disque du VPS.
+    **R** : se décide après la mesure de la taille d'un instantané.
+16. (ajouté, point 6) Les humains de départ : des humains génériques au bagage tiré
+    dans la fourchette de (B), ou une référence précise (néandertaliens d'Europe,
+    sapiens d'Afrique) ?
+
+**Où reprendre** : (1) réponses de l'utilisateur aux points 4, 12 et 16 ; (2) les
+mesures sans construction des points 1 et 2 (rayon du globe, coût ventilé), avec la
+session sim, et la taille du réseau de mariages à sourcer ; (3) compilation au propre
+des §6 à §19 et de `IMAGINAIRE.md`, sans chevauchement ni oubli ; (4) inventaire de
+l'existant, à garder ou à remplacer ; (5) plan de phases et priorités ; puis maquette
+de la plateforme, architecture et migration. Rien ne se construit avant que la session
+sim ait fini et que les deux sessions aient mis en commun.
