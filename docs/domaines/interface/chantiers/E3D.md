@@ -73,3 +73,22 @@ fixes).
 Coller ici le résultat du banc (bouton « Copier le résultat »), réglages par défaut
 (maillage 4 m, tous les arbres, pixel ×3, relief vrai, perspective), sur le PC puis sur le
 téléphone.
+
+### PC de l'utilisateur, banc 1 (2026-11-23, 11 h 49, page `c04fb44`)
+Intel HD Graphics (ANGLE Direct3D11), écran 1 591 × 849, dpr 1, **pixel ×2, arbres à 300 m,
+relief ×4**, maillage 4 m, perspective ; 809 445 objets, 2,6 millions de triangles.
+
+| vue | médiane (images/s) | pire 5 % (ms) | images |
+|---|---|---|---|
+| large | 90 | 11,1 | 721 |
+| moyenne | 90 | 11,1 | 718 |
+| loupe | 90 | 22,2 | 677 |
+
+- 90 images/s = la cadence de l'écran (11,1 ms par image) : plafond de synchronisation, la
+  marge réelle n'est pas mesurée. À la loupe, au moins 5 % des images en sautent une.
+- **Seuil du PC tenu dans ce régime** (≥ 55 images/s, pire 5 % < 25 ms ; la loupe à 22,2 ms
+  est juste dessous), sur une carte graphique intégrée.
+- **Pas encore le régime du seuil** : les arbres étaient limités à 300 m (les réglages par
+  défaut les montrent tous). Le pixel ×2 coûte plus que le ×3 par défaut ; les 809 000 objets
+  passent quand même dans le vertex shader (le tri par distance s'y fait). Reste : le banc
+  avec tous les arbres, le téléphone, le jugement du rendu en mouvement.
