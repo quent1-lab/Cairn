@@ -1,0 +1,525 @@
+<meta charset="utf-8">
+<title>Essai 3D de Cairn</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@600&display=swap">
+<style>
+/* Essai E3D : la scène 3D occupe l'écran, un panneau de réglages et de mesures flotte à gauche. Style Cairn (STYLE.md), sombre seulement. */
+:root {
+  --fond: #12151c; --surface: #1b202b; --surface-2: #232a37; --texte: #e6e9ee;
+  --texte-doux: #949eb0; --bordure: #2c3442; --accent: #e7a94b; --accent-texte: #1d1406;
+  --lichen: #8dbf6a; --eau: #5a9bd8;
+  --titre: "Pixelify Sans", Inter, system-ui, sans-serif;
+  --corps: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; background: var(--fond); color: var(--texte); font: 400 14px/1.45 var(--corps); overflow: hidden; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #1c2532; }
+.cren { clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+#panneau { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); width: min(320px, calc(100vw - 24px)); max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; background: color-mix(in srgb, var(--surface) 92%, transparent); padding: 14px; display: grid; gap: 12px; box-sizing: border-box; }
+#panneau.replie > :not(.tete) { display: none; }
+.tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+h1 { font: 600 18px var(--titre); margin: 0; }
+.doux { color: var(--texte-doux); }
+.petit { font-size: 12px; }
+.groupe { display: grid; gap: 6px; }
+.groupe > span { font-size: 12px; color: var(--texte-doux); }
+.boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: 500 13px var(--corps); color: var(--texte); background: var(--surface-2); border: 0; padding: 7px 10px; cursor: pointer; }
+button[aria-pressed="true"], button.principal { background: var(--accent); color: var(--accent-texte); }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible { outline: 2px solid var(--eau); outline-offset: 2px; }
+.mesures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mesure { background: var(--surface-2); padding: 6px 8px; display: grid; }
+.mesure b { font: 600 17px var(--corps); font-variant-numeric: tabular-nums; }
+.mesure span { font-size: 11px; color: var(--texte-doux); }
+#resultat { background: var(--surface-2); padding: 8px 10px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; border-left: 3px solid var(--lichen); }
+#etat { position: fixed; inset: 0; display: grid; place-items: center; font: 600 16px var(--titre); color: var(--texte-doux); pointer-events: none; }
+</style>
+
+<canvas id="scene" aria-label="Vue 3D du monde de la seed 42 autour du camp"></canvas>
+<div id="etat">Chargement du monde…</div>
+
+<aside id="panneau" class="cren" aria-label="Réglages et mesures">
+  <div class="tete"><h1>Essai 3D</h1><button id="replier" class="cren" aria-expanded="true">Replier</button></div>
+  <p class="petit doux" style="margin:0">Le vrai terrain de la seed 42, 4 km autour du camp et 32 km au loin, avec tous ses arbres. Glisser pour tourner, Maj + glisser ou deux doigts pour se déplacer, molette ou pincer pour zoomer.</p>
+  <div class="mesures">
+    <div class="mesure cren"><b id="mIps">–</b><span>images/s</span></div>
+    <div class="mesure cren"><b id="mP95">–</b><span>ms, pire 5 %</span></div>
+    <div class="mesure cren"><b id="mObj">–</b><span>objets</span></div>
+  </div>
+  <div class="groupe"><span>Vue</span>
+    <div class="boutons" role="group" aria-label="Vue">
+      <button class="cren" data-vue="large">Large</button>
+      <button class="cren" data-vue="moyenne">Moyenne</button>
+      <button class="cren" data-vue="loupe">Loupe</button>
+    </div>
+  </div>
+  <div class="groupe"><span>Caméra</span>
+    <div class="boutons">
+      <button id="bProj" class="cren" aria-pressed="false">Isométrique</button>
+      <button id="bTourne" class="cren" aria-pressed="false">Tourner</button>
+    </div>
+  </div>
+  <div class="groupe"><span>Maillage du terrain</span>
+    <div class="boutons" role="group" aria-label="Maillage">
+      <button class="cren" data-pas="1">4 m</button><button class="cren" data-pas="2">8 m</button><button class="cren" data-pas="4">16 m</button>
+    </div>
+  </div>
+  <div class="groupe"><span>Portée des arbres</span>
+    <div class="boutons" role="group" aria-label="Portée des arbres">
+      <button class="cren" data-portee="100000">Tous</button><button class="cren" data-portee="1000">1 km</button><button class="cren" data-portee="300">300 m</button><button class="cren" data-portee="0">Aucun</button>
+    </div>
+  </div>
+  <div class="groupe"><span>Taille du pixel</span>
+    <div class="boutons" role="group" aria-label="Taille du pixel">
+      <button class="cren" data-px="2">×2</button><button class="cren" data-px="3">×3</button><button class="cren" data-px="4">×4</button>
+    </div>
+  </div>
+  <div class="groupe"><span>Relief</span>
+    <div class="boutons" role="group" aria-label="Exagération du relief">
+      <button class="cren" data-relief="1">vrai</button><button class="cren" data-relief="2">×2</button><button class="cren" data-relief="4">×4</button>
+    </div>
+  </div>
+  <div class="groupe"><span>Banc : trois vues, 8 s chacune, caméra en rotation</span>
+    <div class="boutons"><button id="bBanc" class="principal cren">Lancer le banc</button><button id="bCopie" class="cren" disabled>Copier le résultat</button></div>
+    <div id="resultat">Pas encore de mesure.</div>
+  </div>
+</aside>
+
+<script>
+(async () => {
+'use strict';
+const $ = id => document.getElementById(id);
+const etat = $('etat');
+const canvas = $('scene');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+if (!gl) { etat.textContent = 'WebGL2 indisponible sur ce navigateur.'; return; }
+
+// ---------- Données du monde ----------
+let meta, pres, loin, decor;
+try {
+  // Les données binaires voyagent en base64 (fichiers .txt).
+  const charge = async (f, t) => { const r = await fetch(f); if (!r.ok) throw new Error(f); if (t === 'json') return r.json(); const s = atob(await r.text()); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+  [meta, pres, loin, decor] = await Promise.all([charge('meta.json', 'json'), charge('pres.txt'), charge('loin.txt'), charge('decor.txt')]);
+} catch (e) { etat.textContent = 'Données introuvables : ' + e.message; return; }
+const TUILE = meta.tuile_m;
+const P = meta.pres, L = meta.loin;
+const nP = P.n, nL = L.n;
+const hP = new Float32Array(pres, 0, nP * nP), bP = new Uint8Array(pres, nP * nP * 4, nP * nP);
+const hL = new Float32Array(loin, 0, nL * nL), bL = new Uint8Array(loin, nL * nL * 4, nL * nL);
+const espP = P.pas * TUILE, espL = L.pas * TUILE;
+const tailleP = (nP - 1) * espP;                       // côté de la région proche, en m
+const origL = [(L.x0 - P.x0) * TUILE, (L.y0 - P.y0) * TUILE];
+const nDecor = decor.byteLength / 6;
+
+// Quelques humains, une hutte et un feu au camp (centre de la région).
+const camp = [tailleP / 2, tailleP / 2];
+const extras = [[0, 0, 6, 0], [7, 2, 7, 0], [4, 5, 5, 0], [5, 6, 5, 1], [9, 4, 5, 0], [6, -3, 5, 1], [-4, 3, 6, 1]];
+const nExtra = extras.length;
+const inst = new Uint8Array((nDecor + nExtra) * 6);
+inst.set(new Uint8Array(decor));
+const dv = new DataView(inst.buffer);
+extras.forEach(([dx, dz, sorte, variante], k) => {
+  const o = (nDecor + k) * 6;
+  dv.setUint16(o, Math.round((camp[0] + dx) / TUILE * 16), true);
+  dv.setUint16(o + 2, Math.round((camp[1] + dz) / TUILE * 16), true);
+  inst[o + 4] = sorte === 6 ? 8 : sorte === 7 ? 9 : 7; inst[o + 5] = variante;
+});
+// sortes : 0 feuillu, 1 conifère, 2 tropical, 3 buisson, 6 rocher ; 7 humain, 8 hutte, 9 feu
+function hauteurSol(x, z) {
+  let i = Math.round(x / espP), j = Math.round(z / espP);
+  if (i >= 0 && j >= 0 && i < nP && j < nP) return Math.max(0, hP[j * nP + i]);
+  i = Math.round((x - origL[0]) / espL); j = Math.round((z - origL[1]) / espL);
+  i = Math.min(nL - 1, Math.max(0, i)); j = Math.min(nL - 1, Math.max(0, j));
+  return Math.max(0, hL[j * nL + i]);
+}
+
+// ---------- Planche de sprites pixel (générée ici) ----------
+const CW = 24, CH = 36, COLS = 10, ROWS = 3;
+const planche = document.createElement('canvas');
+planche.width = CW * COLS; planche.height = CH * ROWS;
+const pc = planche.getContext('2d');
+function px(cx, cy, x, y, c) { pc.fillStyle = c; pc.fillRect(cx * CW + x, cy * CH + y, 1, 1); }
+function rng(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function masque(col, row, inside, tons, contour) {
+  // inside(x, y) -> 0 dehors, sinon un ton ; contour sombre d'un pixel.
+  const m = [];
+  for (let y = 0; y < CH; y++) { m[y] = []; for (let x = 0; x < CW; x++) m[y][x] = inside(x, y); }
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+    const v = m[y][x];
+    if (v) { px(col, row, x, y, tons[v - 1]); continue; }
+    const voisin = (m[y - 1] && m[y - 1][x]) || (m[y + 1] && m[y + 1][x]) || m[y][x - 1] || m[y][x + 1];
+    if (voisin && contour) px(col, row, x, y, contour);
+  }
+}
+function houppier(cx, cy, r, ombre) {
+  return (x, y) => {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+    if (d > r) return 0;
+    const l = (-dx - dy) / (r * 1.4) + (ombre || 0);
+    return l > 0.35 ? 3 : l > -0.25 ? 2 : 1;
+  };
+}
+for (let v = 0; v < ROWS; v++) {
+  const R = rng(17 + v * 31);
+  // 0 feuillu : tronc puis trois masses
+  const blobs = [[12, 12 + v, 8 + (v % 2)], [8 - v % 2, 16, 6], [16, 16 - v % 2, 6]];
+  masque(0, v, (x, y) => {
+    if (x >= 11 && x <= 12 && y >= 18 && y < 35) return x === 11 ? 4 : 5;
+    let best = 0;
+    for (const [bx, by, br] of blobs) { const t = houppier(bx, by, br)(x, y); if (t) best = Math.max(best, t); }
+    return best;
+  }, ['#2f5a33', '#40763f', '#5f9a52', '#6b4a2e', '#4e3420'], '#1c2a1d');
+  // 1 conifère : étages en triangle
+  masque(1, v, (x, y) => {
+    if (x >= 11 && x <= 12 && y >= 30 && y < 35) return 4;
+    for (let k = 0; k < 4; k++) {
+      const top = 3 + k * 6 + v % 2, base = top + 9;
+      if (y >= top && y < base) { const half = (y - top) * (0.55 + k * 0.08); if (Math.abs(x - 11.5) <= half) return x < 11.5 - half * 0.3 ? 3 : x < 11.5 + half * 0.4 ? 2 : 1; }
+    }
+    return 0;
+  }, ['#1f3d2c', '#2d5640', '#3f6b4a', '#4e3420'], '#141f19');
+  // 2 tropical : stipe courbe et palmes
+  masque(2, v, (x, y) => {
+    const tx = 12 + Math.round(Math.sin((35 - y) / 9) * (1 + v));
+    if (y >= 12 && y < 35 && (x === tx || x === tx + 1)) return 4;
+    const dx = x - 12, dy = y - 10;
+    for (let a = 0; a < 6; a++) {
+      const ang = a * Math.PI / 3 + v * 0.3, ux = Math.cos(ang), uy = Math.sin(ang) * 0.6 + 0.3;
+      const t = dx * ux + dy * uy, d = Math.abs(dx * uy - dy * ux);
+      if (t > 0 && t < 10 && d < 1.6 - t * 0.1) return t < 4 ? 3 : 2;
+    }
+    return 0;
+  }, ['#1e5a2e', '#2f7a3c', '#4c9a4a', '#7a5a34'], '#12301a');
+  // 3 buisson : masse basse
+  masque(3, v, houppier(12, 28 - v, 6 + v % 2), ['#3a5a30', '#4f7a3e', '#6f9a52'], '#1d2a18');
+  // 4 rocher
+  masque(4, v, (x, y) => { const dx = (x - 12) / (7 + v), dy = (y - 31) / 4.5; const d = dx * dx + dy * dy; if (d > 1 || y > 34) return 0; return -dx - dy > 0.3 ? 3 : -dx - dy > -0.4 ? 2 : 1; }, ['#5a5e66', '#7d828a', '#a3a7ad'], '#2a2d33');
+  // 7 humain (variante : peau, vêtement de peau)
+  const peau = ['#c8956a', '#8d5a3a', '#e0b48a'][v], peaux = ['#7a5a3a', '#6b4a2e', '#8a6a44'][v];
+  masque(7, v, (x, y) => {
+    if (y >= 15 && y <= 19 && x >= 10 && x <= 13) return 1;           // tête
+    if (y >= 14 && y <= 15 && x >= 10 && x <= 13) return 4;           // cheveux
+    if (y >= 20 && y <= 28 && x >= 9 && x <= 14) return 2;            // peau de bête
+    if (y >= 29 && y <= 34 && (x === 10 || x === 11 || x === 12 || x === 13)) return x < 12 ? 1 : 3;
+    return 0;
+  }, [peau, peaux, '#5a3a24', '#2a1d14'], '#1a120c');
+  // 8 hutte : dôme de branches
+  masque(8, v, (x, y) => { const dx = (x - 12) / 11, dy = (y - 34) / 12; const d = dx * dx + dy * dy; if (d > 1 || y > 34) return 0; if (x >= 10 && x <= 14 && y >= 28) return 4; return ((x + y * 2) % 5 === 0) ? 1 : (-dx - dy > 0.2 ? 3 : 2); }, ['#5a4128', '#7a5a34', '#9a7a48', '#1a120c'], '#2a1d14');
+  // 9 feu
+  masque(9, v, (x, y) => { if (y >= 33 && y <= 34 && x >= 8 && x <= 15) return 4; const dx = Math.abs(x - 11.5), h = 34 - y; if (h < 0 || h > 12) return 0; if (dx < (12 - h) * 0.45 + (R() < 0.2 ? 1 : 0)) return h > 8 ? 1 : h > 4 ? 2 : 3; return 0; }, ['#ffd66b', '#f39a3c', '#d9542a', '#5a3a24'], null);
+}
+
+// ---------- WebGL ----------
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function programme(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; }
+
+const BAYER = `float bayer(ivec2 p){ int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); return float(m[(p.y&3)*4+(p.x&3)])/16.0; }`;
+const BROUILLARD = `uniform vec3 uCam; uniform vec3 uCiel; uniform float uBrume;
+vec3 brume(vec3 c, vec3 pos){ float f = clamp(distance(pos,uCam)*uBrume, 0.0, 0.8); return mix(c, uCiel, f*f); }`;
+
+const terrainVS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D;
+uniform sampler2D uH; uniform usampler2D uB;
+uniform int uN, uS, uW; uniform float uEsp, uExag; uniform vec2 uOrig; uniform mat4 uVP;
+out vec3 vN; out vec3 vPos; flat out vec3 vCol; out float vH;
+const vec3 BIOME[12] = vec3[12](vec3(24,48,96),vec3(56,108,160),vec3(232,238,244),vec3(150,158,144),vec3(72,106,88),vec3(168,152,122),vec3(190,174,104),vec3(140,172,90),vec3(64,122,66),vec3(228,198,132),vec3(204,182,92),vec3(30,96,48));
+float H(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uN-1)); return texelFetch(uH, p, 0).r; }
+void main(){
+  int i = gl_VertexID % uW, j = gl_VertexID / uW;
+  ivec2 p = min(ivec2(i*uS, j*uS), ivec2(uN-1));
+  float h = H(p);
+  float hx = max(H(p+ivec2(uS,0)),0.0) - max(H(p-ivec2(uS,0)),0.0);
+  float hz = max(H(p+ivec2(0,uS)),0.0) - max(H(p-ivec2(0,uS)),0.0);
+  vN = h > 0.0 ? normalize(vec3(-hx*uExag, 2.0*uEsp*float(uS), -hz*uExag)) : vec3(0,1,0);
+  uint b = texelFetch(uB, p, 0).r;
+  uint hsh = uint(p.x*73856093 ^ p.y*19349663); hsh = (hsh ^ (hsh>>13u)) * 1274126177u;
+  float var = 0.94 + 0.12*float(hsh & 255u)/255.0;
+  vCol = h > 0.0 ? BIOME[b]/255.0*var : (h > -40.0 ? BIOME[1] : BIOME[0])/255.0;
+  vH = h;
+  vPos = vec3(uOrig.x + float(p.x)*uEsp, max(h,0.0)*uExag, uOrig.y + float(p.y)*uEsp);
+  gl_Position = uVP * vec4(vPos, 1.0);
+}`;
+const terrainFS = `#version 300 es
+precision highp float;
+in vec3 vN; in vec3 vPos; flat in vec3 vCol; in float vH;
+uniform vec3 uSoleil; uniform int uDecoupe; uniform vec4 uZone;
+${BROUILLARD}
+${BAYER}
+out vec4 o;
+void main(){
+  if (uDecoupe == 1 && vPos.x > uZone.x && vPos.x < uZone.z && vPos.z > uZone.y && vPos.z < uZone.w) discard;
+  float l = clamp(dot(normalize(vN), uSoleil), 0.0, 1.0);
+  float lum = 0.42 + 0.62*l;
+  float q = floor((lum + (bayer(ivec2(gl_FragCoord.xy)) - 0.5)*0.06) * 6.0) / 6.0;
+  vec3 c = vCol * q;
+  if (vH <= 0.0) c = vCol * (0.9 + 0.1*bayer(ivec2(gl_FragCoord.xy)));
+  c = brume(c, vPos);
+  o = vec4(floor(c*40.0)/40.0, 1.0);
+}`;
+const spriteVS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+layout(location=0) in vec2 aQ; layout(location=1) in vec2 aKV;
+uniform sampler2D uH; uniform int uN; uniform float uEsp, uExag, uPortee; uniform mat4 uVP; uniform vec3 uDroite; uniform vec3 uCam; uniform vec2 uCamp; uniform float uMasque;
+out vec2 vUV; out vec3 vPos;
+const float HAUT[10] = float[10](14.0, 18.0, 15.0, 3.6, 2.6, 1.0, 2.6, 2.6, 6.0, 1.8);
+const int COL[10] = int[10](0,1,2,3,4,4,4,7,8,9);
+void main(){
+  vec2 wp = aQ / 16.0 * 2.0;
+  ivec2 t = clamp(ivec2(round(wp / uEsp)), ivec2(0), ivec2(uN-1));
+  float h = max(texelFetch(uH, t, 0).r, 0.0) * uExag;
+  int k = int(aKV.x); int v = int(aKV.y);
+  vec3 base = vec3(wp.x, h - 0.3, wp.y);
+  bool camp = k >= 7;
+  // Clairière du camp (choix de dessin, comme les houppiers éclaircis de la loupe).
+  if (!camp && (distance(base, uCam) > uPortee || distance(wp, uCamp) < 22.0 || distance(base, uCam) < uMasque)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  float hh = HAUT[k], ww = hh * 24.0 / 36.0;
+  vPos = base + uDroite * (c.x - 0.5) * ww + vec3(0.0, 1.0, 0.0) * c.y * hh;
+  gl_Position = uVP * vec4(vPos, 1.0);
+  vUV = (vec2(float(COL[k]), float(v)) + vec2(c.x, 1.0 - c.y)) / vec2(${COLS}.0, ${ROWS}.0);
+}`;
+const spriteFS = `#version 300 es
+precision highp float;
+in vec2 vUV; in vec3 vPos; uniform sampler2D uPlanche;
+${BROUILLARD}
+out vec4 o;
+void main(){ vec4 t = texture(uPlanche, vUV); if (t.a < 0.5) discard; o = vec4(brume(t.rgb, vPos), 1.0); }`;
+const compoVS = `#version 300 es
+out vec2 vUV; void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUV = p; gl_Position = vec4(p*2.0-1.0, 0.0, 1.0); }`;
+const compoFS = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 vUV; uniform sampler2D uCouleur; uniform sampler2D uProf; uniform vec2 uTaille; uniform float uPres, uLoin; uniform int uOrtho;
+out vec4 o;
+float lin(ivec2 p){ float d = texelFetch(uProf, clamp(p, ivec2(0), ivec2(uTaille)-1), 0).r; if (uOrtho==1) return uPres + d*(uLoin-uPres); float z = d*2.0-1.0; return 2.0*uPres*uLoin/(uLoin+uPres - z*(uLoin-uPres)); }
+void main(){
+  ivec2 p = ivec2(vUV * uTaille);
+  vec3 c = texelFetch(uCouleur, p, 0).rgb;
+  float d = lin(p);
+  float m = min(min(lin(p+ivec2(1,0)), lin(p-ivec2(1,0))), min(lin(p+ivec2(0,1)), lin(p-ivec2(0,1))));
+  if (d - m > 0.03*m + 0.4) c *= 0.55;
+  o = vec4(c, 1.0);
+}`;
+
+let progT, progS, progC;
+try { progT = programme(terrainVS, terrainFS); progS = programme(spriteVS, spriteFS); progC = programme(compoVS, compoFS); }
+catch (e) { etat.textContent = 'Erreur de shader'; console.error(e); return; }
+
+gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+function texR32F(data, n) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, n, n, 0, gl.RED, gl.FLOAT, data); filtre(); return t; }
+function texR8UI(data, n) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, n, n, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, data); filtre(); return t; }
+function filtre() { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+const tHP = texR32F(hP, nP), tBP = texR8UI(bP, nP), tHL = texR32F(hL, nL), tBL = texR8UI(bL, nL);
+const tPlanche = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tPlanche); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, planche); filtre();
+
+// Grilles d'indices : un sommet sur `s` de la texture.
+function grilleIndices(n, s) {
+  const w = Math.floor((n - 1) / s) + 1, idx = new Uint32Array((w - 1) * (w - 1) * 6);
+  let k = 0;
+  for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  return { buf, w, nb: idx.length };
+}
+const vaoT = gl.createVertexArray();
+gl.bindVertexArray(vaoT);
+const grillesP = { 1: grilleIndices(nP, 1), 2: grilleIndices(nP, 2), 4: grilleIndices(nP, 4) };
+const grilleL = grilleIndices(nL, 1);
+gl.bindVertexArray(null);
+
+const vaoS = gl.createVertexArray();
+gl.bindVertexArray(vaoS);
+const bufI = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufI); gl.bufferData(gl.ARRAY_BUFFER, inst, gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_SHORT, false, 6, 0); gl.vertexAttribDivisor(0, 1);
+gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_BYTE, false, 6, 4); gl.vertexAttribDivisor(1, 1);
+gl.bindVertexArray(null);
+const vaoC = gl.createVertexArray();
+
+// Tampon basse résolution : couleur + profondeur.
+let fbo = null, tCoul = null, tProf = null, bw = 0, bh = 0;
+function tampon(w, h) {
+  if (w === bw && h === bh) return;
+  bw = w; bh = h;
+  if (fbo) { gl.deleteFramebuffer(fbo); gl.deleteTexture(tCoul); gl.deleteTexture(tProf); }
+  tCoul = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tCoul); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); filtre();
+  tProf = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tProf); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); filtre();
+  fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tCoul, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tProf, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+// ---------- Matrices ----------
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
+function perspective(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; }
+function ortho(hw, hh, n, f) { const o = new Float32Array(16); o[0] = 1 / hw; o[5] = 1 / hh; o[10] = -2 / (f - n); o[14] = -(f + n) / (f - n); o[15] = 1; return o; }
+function regard(e, c) {
+  let fx = c[0] - e[0], fy = c[1] - e[1], fz = c[2] - e[2]; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+  let sx = fy * 0 - fz * 1, sy = fz * 0 - fx * 0, sz = fx * 1 - fy * 0; const sl = Math.hypot(sx, sy, sz); sx /= sl; sy /= sl; sz /= sl;
+  const ux = sy * fz - sz * fy, uy = sz * fx - sx * fz, uz = sx * fy - sy * fx;
+  return new Float32Array([sx, ux, -fx, 0, sy, uy, -fy, 0, sz, uz, -fz, 0, -(sx * e[0] + sy * e[1] + sz * e[2]), -(ux * e[0] + uy * e[1] + uz * e[2]), fx * e[0] + fy * e[1] + fz * e[2], 1]);
+}
+
+// ---------- Caméra et réglages ----------
+const VUES = { large: { dist: 22000, tang: 0.62 }, moyenne: { dist: 1400, tang: 0.6 }, loupe: { dist: 45, tang: 0.42 } };
+const cam = { cible: [camp[0], camp[1]], lacet: 0.8, tangage: 0.6, dist: 1400 };
+const reg = { pas: 1, portee: 100000, px: 3, relief: 1, ortho: false, tourne: false };
+if (window.E3D_LEGER) Object.assign(reg, { pas: 4, portee: 300, px: 4 }); // vérification en rendu logiciel
+const CIEL = [0.36, 0.45, 0.55];
+const SOLEIL = (() => { const v = [-0.45, 0.75, -0.5]; const l = Math.hypot(...v); return v.map(x => x / l); })();
+let sale = true;
+
+function choix(attr, val) { document.querySelectorAll(`[data-${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val)))); }
+function vue(nom) { const v = VUES[nom]; cam.dist = v.dist; cam.tangage = v.tang; cam.cible = [camp[0], camp[1]]; choix('vue', nom); sale = true; }
+document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => vue(b.dataset.vue));
+document.querySelectorAll('[data-pas]').forEach(b => b.onclick = () => { reg.pas = +b.dataset.pas; choix('pas', reg.pas); sale = true; });
+document.querySelectorAll('[data-portee]').forEach(b => b.onclick = () => { reg.portee = +b.dataset.portee; choix('portee', reg.portee); sale = true; });
+document.querySelectorAll('[data-px]').forEach(b => b.onclick = () => { reg.px = +b.dataset.px; choix('px', reg.px); sale = true; });
+document.querySelectorAll('[data-relief]').forEach(b => b.onclick = () => { reg.relief = +b.dataset.relief; choix('relief', reg.relief); sale = true; });
+$('bProj').onclick = () => { reg.ortho = !reg.ortho; $('bProj').setAttribute('aria-pressed', String(reg.ortho)); if (reg.ortho) { cam.lacet = Math.PI / 4; cam.tangage = 0.52; } sale = true; };
+$('bTourne').onclick = () => { reg.tourne = !reg.tourne; $('bTourne').setAttribute('aria-pressed', String(reg.tourne)); };
+$('replier').onclick = () => { const p = $('panneau'); p.classList.toggle('replie'); const r = p.classList.contains('replie'); $('replier').textContent = r ? 'Ouvrir' : 'Replier'; $('replier').setAttribute('aria-expanded', String(!r)); };
+choix('pas', reg.pas); choix('portee', reg.portee); choix('px', reg.px); choix('relief', 1); choix('vue', 'moyenne');
+
+// Gestes : glisser = tourner ; Maj ou deux doigts = déplacer ; molette ou pincer = zoomer.
+const pointeurs = new Map(); let pince = 0;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pointeurs.set(e.pointerId, [e.clientX, e.clientY]); });
+canvas.addEventListener('pointerup', e => { pointeurs.delete(e.pointerId); pince = 0; });
+canvas.addEventListener('pointercancel', e => { pointeurs.delete(e.pointerId); pince = 0; });
+canvas.addEventListener('pointermove', e => {
+  if (!pointeurs.has(e.pointerId)) return;
+  const [x0, y0] = pointeurs.get(e.pointerId), dx = e.clientX - x0, dy = e.clientY - y0;
+  pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointeurs.size >= 2) {
+    const [a, b] = [...pointeurs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pince) zoom(pince / d);
+    pince = d; deplace(dx / 2, dy / 2);
+  } else if (e.shiftKey || e.button === 2) deplace(dx, dy);
+  else { cam.lacet -= dx * 0.006; cam.tangage = Math.min(1.45, Math.max(0.12, cam.tangage + dy * 0.004)); }
+  sale = true;
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+function zoom(f) { cam.dist = Math.min(40000, Math.max(12, cam.dist * f)); sale = true; }
+function deplace(dx, dy) {
+  const k = cam.dist / canvas.clientHeight * 1.2, s = Math.sin(cam.lacet), c = Math.cos(cam.lacet);
+  cam.cible[0] -= (c * dx + s * dy) * k; cam.cible[1] -= (-s * dx + c * dy) * k; sale = true;
+}
+
+// ---------- Mesure ----------
+const dts = []; let avant = performance.now();
+const pct = (arr, q) => { const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+let banc = null;
+$('bBanc').onclick = () => {
+  banc = { phases: ['large', 'moyenne', 'loupe'], i: 0, t0: performance.now(), dts: [], res: [] };
+  vue('large'); $('bBanc').disabled = true; $('resultat').textContent = 'Banc en cours…';
+};
+let texteResultat = '';
+$('bCopie').onclick = async () => { try { await navigator.clipboard.writeText(texteResultat); $('bCopie').textContent = 'Copié'; } catch { const r = document.createRange(); r.selectNodeContents($('resultat')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('bCopie').textContent = 'Sélectionné'; } };
+function carte() { const ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); }
+
+// ---------- Image ----------
+let nbTri = 0;
+function image(dt) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  const w = Math.max(1, Math.ceil(cw / (reg.px * dpr / Math.min(dpr, 1.0) ))), h = Math.max(1, Math.ceil(ch / (reg.px * dpr / Math.min(dpr, 1.0))));
+  tampon(w, h);
+
+  const ex = reg.relief;
+  const sol = hauteurSol(cam.cible[0], cam.cible[1]) * ex;
+  const cible = [cam.cible[0], sol, cam.cible[1]];
+  const ct = Math.cos(cam.tangage), st = Math.sin(cam.tangage);
+  const oeil = [cible[0] + cam.dist * ct * Math.sin(cam.lacet), cible[1] + cam.dist * st, cible[2] + cam.dist * ct * Math.cos(cam.lacet)];
+  const pres = Math.max(0.3, cam.dist * 0.02), loinP = Math.min(90000, cam.dist * 30 + 20000);
+  const asp = w / h, fov = 0.62;
+  const proj = reg.ortho ? ortho(cam.dist * Math.tan(fov / 2) * asp, cam.dist * Math.tan(fov / 2), -loinP, loinP) : perspective(fov, asp, pres, loinP);
+  const vp = mul(proj, regard(oeil, cible));
+  const droite = [Math.cos(cam.lacet), 0, -Math.sin(cam.lacet)];
+  const brume = 1 / Math.max(6000, cam.dist * 4);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(CIEL[0], CIEL[1], CIEL[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
+
+  // Terrain : lointain (percé sur la région proche), puis proche.
+  gl.useProgram(progT.p); const u = progT.u;
+  gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, SOLEIL); gl.uniform3fv(u.uCam, oeil); gl.uniform3fv(u.uCiel, CIEL); gl.uniform1f(u.uBrume, brume); gl.uniform1f(u.uExag, ex);
+  gl.uniform1i(u.uH, 0); gl.uniform1i(u.uB, 1);
+  gl.bindVertexArray(vaoT);
+  const marge = espL;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHL); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBL);
+  gl.uniform1i(u.uN, nL); gl.uniform1i(u.uS, 1); gl.uniform1i(u.uW, grilleL.w); gl.uniform1f(u.uEsp, espL); gl.uniform2f(u.uOrig, origL[0], origL[1]);
+  gl.uniform1i(u.uDecoupe, 1); gl.uniform4f(u.uZone, marge, marge, tailleP - marge, tailleP - marge);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, grilleL.buf); gl.drawElements(gl.TRIANGLES, grilleL.nb, gl.UNSIGNED_INT, 0);
+  const g = grillesP[reg.pas];
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHP); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBP);
+  gl.uniform1i(u.uN, nP); gl.uniform1i(u.uS, reg.pas); gl.uniform1i(u.uW, g.w); gl.uniform1f(u.uEsp, espP); gl.uniform2f(u.uOrig, 0, 0); gl.uniform1i(u.uDecoupe, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.buf); gl.drawElements(gl.TRIANGLES, g.nb, gl.UNSIGNED_INT, 0);
+  nbTri = (g.nb + grilleL.nb) / 3;
+
+  // Sprites : arbres, buissons, rochers, puis le camp.
+  gl.disable(gl.CULL_FACE);
+  gl.useProgram(progS.p); const s = progS.u;
+  gl.uniformMatrix4fv(s.uVP, false, vp); gl.uniform3fv(s.uDroite, droite); gl.uniform3fv(s.uCam, oeil); gl.uniform3fv(s.uCiel, CIEL); gl.uniform1f(s.uBrume, brume);
+  gl.uniform1f(s.uEsp, espP); gl.uniform1f(s.uExag, ex); gl.uniform1i(s.uN, nP); gl.uniform1f(s.uPortee, reg.portee); gl.uniform2f(s.uCamp, camp[0], camp[1]); gl.uniform1f(s.uMasque, cam.dist * 0.8); // les arbres entre l'œil et la cible s'effacent
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHP); gl.uniform1i(s.uH, 0);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tPlanche); gl.uniform1i(s.uPlanche, 2);
+  gl.bindVertexArray(vaoS);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nDecor + nExtra);
+
+  // Composition : agrandir sans lissage, contour par la profondeur.
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, cw, ch); gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(progC.p); const c = progC.u;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tCoul); gl.uniform1i(c.uCouleur, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tProf); gl.uniform1i(c.uProf, 1);
+  gl.uniform2f(c.uTaille, w, h); gl.uniform1f(c.uPres, reg.ortho ? -loinP : pres); gl.uniform1f(c.uLoin, loinP); gl.uniform1i(c.uOrtho, reg.ortho ? 1 : 0);
+  gl.bindVertexArray(vaoC); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindVertexArray(null);
+}
+
+function boucle(maint) {
+  const dt = maint - avant; avant = maint;
+  const anime = reg.tourne || banc;
+  if (anime) { cam.lacet += dt * 0.00045; sale = true; }
+  if (sale) {
+    image(dt); sale = false;
+    if (dt < 1000) { dts.push(dt); if (dts.length > 120) dts.shift(); }
+    if (banc) {
+      const ecoule = maint - banc.t0;
+      if (ecoule > 1000) banc.dts.push(dt);
+      if (ecoule > 9000) {
+        banc.res.push({ vue: banc.phases[banc.i], ips: 1000 / pct(banc.dts, 0.5), p95: pct(banc.dts, 0.95), n: banc.dts.length });
+        banc.i++; banc.dts = []; banc.t0 = maint;
+        if (banc.i < banc.phases.length) vue(banc.phases[banc.i]);
+        else finBanc();
+      }
+    }
+  }
+  if (dts.length > 10 && anime) {
+    $('mIps').textContent = Math.round(1000 / pct(dts, 0.5));
+    $('mP95').textContent = pct(dts, 0.95).toFixed(1).replace('.', ',');
+  }
+  requestAnimationFrame(boucle);
+}
+function finBanc() {
+  const r = banc.res; banc = null; $('bBanc').disabled = false; $('bCopie').disabled = false; $('bCopie').textContent = 'Copier le résultat';
+  const portee = reg.portee >= 100000 ? 'tous' : reg.portee === 0 ? 'aucun' : reg.portee + ' m';
+  texteResultat = `E3D, banc du ${new Date().toLocaleString('fr-FR')}\n` +
+    `carte : ${carte()}\nécran : ${canvas.width}×${canvas.height} (dpr ${(window.devicePixelRatio || 1).toFixed(2)}), pixel ×${reg.px}\n` +
+    `réglages : maillage ${[0, 4, 8, 0, 16][reg.pas]} m, arbres ${portee}, relief ×${reg.relief}, ${reg.ortho ? 'isométrique' : 'perspective'}\n` +
+    `objets : ${(nDecor + nExtra).toLocaleString('fr-FR')}, triangles : ${Math.round(nbTri).toLocaleString('fr-FR')}\n` +
+    r.map(x => `${x.vue.padEnd(8)} médiane ${x.ips.toFixed(0)} images/s, pire 5 % ${x.p95.toFixed(1).replace('.', ',')} ms (${x.n} images)`).join('\n');
+  $('resultat').textContent = texteResultat;
+}
+
+window.addEventListener('resize', () => sale = true);
+$('mObj').textContent = (nDecor + nExtra).toLocaleString('fr-FR');
+vue('moyenne');
+etat.remove();
+requestAnimationFrame(boucle);
+})();
+</script>

@@ -1328,9 +1328,32 @@ Axes retenus : écrire à côté de chaque mesure de cadrage le régime cible (s
 nature partout ou sous périmètre) ; rendre le graphe des modèles avant le plan de phases ;
 un tableau des décisions qui se remplacent dans la compilation.
 
+## 23. Décisions de l'utilisateur sur le §22 (2026-11-23)
+
+1. **Le globe a 300 km de rayon** : une planète entière, aucun bord, des régions
+   cohérentes ; une pente de température plus raide que sur Terre est acceptée comme
+   l'échelle du monde (≈ 21 fois la Terre à 300 km, mesuré par M1 : ≈ 3,5 °C sur 30 km vers
+   le nord). Avec 30 % de terres : ≈ 340 000 km² de terres, et ≈ 470 km de l'équateur au pôle.
+2. **Les versions** : l'hybride est validé (version fixe, sauvegardes migrées, nouveau monde
+   seulement si la migration est impossible). La loupe ne regarde pas à travers une
+   migration : écart accepté.
+3. **Le corps humain reste dans une simplicité réaliste**, affiné plus tard. L'horloge de
+   Skeldon est mise à part, comme les couches thermiques : elle sert de référence dans les
+   bacs à sable, et un modèle simple la remplace dans le monde. Comme tout changement de
+   comportement, après J0.
+4. **J1 va à la session web.**
+5. **L'essai 3D est lancé** (session web, `docs/domaines/interface/chantiers/E3D.md`).
+6. **Les demandes à la session sim** sont écrites : P12 dans
+   `docs/domaines/interface/PROTOCOLE.md`.
+
+**Conséquence à mesurer d'abord** (§22.2, point 1) : avec 340 000 km² de terres et une nature
+active partout au coût mesuré par M2 (25 à 57 µs par km²-heure), un pas coûterait 8 à 19 s.
+Il faut donc soit une nature bien moins chère par km², soit une nature agrégée loin des
+humains (§9.4, §10.6). La mesure M3 de P12 le dira.
+
 **Où reprendre** : (1) P11 faite (§21) ; la densité d'éclairs par climat, les feux de foudre par biome
 et l'exogamie restent à sourcer (§20.1) ; (2) compilation faite (`docs/CADRAGE-COMPILE.md`, session web ; questions ouvertes en
 partie I) ; (3) inventaire fait (`docs/INVENTAIRE.md`, retour ci-dessus) ;
-(4) réponses sur la compilation au §22 ; contradicteur sur la compilation et les réponses de la sim ; puis plan de phases et priorités (J0 à J3), BRIEF modifié en le disant ; puis maquette de la plateforme,
+(4) réponses au §22, débat au §22.2, décisions au §23 ; P12 à la session sim ; essai 3D (E3D) ; puis plan de phases et priorités (J0 à J3), BRIEF modifié en le disant ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
 que les deux sessions aient mis en commun.

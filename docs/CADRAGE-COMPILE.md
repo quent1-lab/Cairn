@@ -7,7 +7,7 @@ source dans `CADRAGE.md` ; [IMA §2.1] vers `IMAGINAIRE.md`.
 
 - Les parties A à H ne contiennent que des **décisions signées** de l'utilisateur et des
   **recommandations validées** : les §6 à §16 ont été signés comme base [§16.3], et les
-  décisions des §18, §20 et §22 s'y ajoutent. Les analyses des §13 et §14 (B.5, C.3 à C.5)
+  décisions des §18, §20, §22 et §23 s'y ajoutent. Les analyses des §13 et §14 (B.5, C.3 à C.5)
   sont signées comme base ; leur détail se fixe à l'étape (d) ou à l'ouverture du chantier.
 - La partie **J** dit quelle décision prime quand deux se remplacent.
 - La partie **I** rassemble ce qui reste ouvert : les questions de vision, les
@@ -95,8 +95,11 @@ la nature, les valeurs naissent de l'usage. Elles s'appliquent à tout ce qui su
   tuiles et mailles carrées ; latitude réelle (climat, durée du jour, saisons, inclinaison
   de l'axe choisie par nous). Les coutures entre faces se traitent une fois dans
   `worldgen`.
-- **Le rayon est un paramètre** de la géographie (précédent : Kerbin, 600 km, pesanteur
-  terrestre). Sa valeur reste ouverte (I.1, question 1).
+- **Le rayon est un paramètre** de la géographie ; **il vaut 300 km** [§23.1] : une planète
+  entière, ≈ 470 km de l'équateur au pôle, ≈ 340 000 km² de terres à 30 % de terres. La
+  pente de température, ≈ 21 fois celle de la Terre (≈ 3,5 °C sur 30 km vers le nord, M1),
+  est acceptée comme l'échelle du monde.
+- Maquette des options : `docs/domaines/interface/maquettes/globe-taille.html`.
 
 ### B.3 Dimensionner sans brider [§7.2, §12.5]
 - **Aucun plafond d'humains** (règle 10). Dans un monde fini, c'est le monde qui borne la
@@ -178,9 +181,11 @@ découverte du feu se vit dans le monde (D.4).
   perceptions de test et vérifient les réactions **sans faire tourner un monde**.
 
 ### C.2 L'humain [§9.4, §10.7, §14, §18.1, IMA §2.1, §2.8, §2.10]
-- **Le corps** : un modèle plus large, **validé en ordre de grandeur** (froid, faim, soif,
-  fatigue, maladie). Les modèles fins (couches thermiques, horloge) sont **gardés à
-  part**, servent de référence dans les bacs à sable, et pourront être réintégrés.
+- **Le corps** : une **simplicité réaliste**, un modèle plus large **validé en ordre de
+  grandeur** (froid, faim, soif, fatigue, sommeil, maladie), affiné plus tard. Les modèles
+  fins, les couches thermiques **et l'horloge de Skeldon**, sont **gardés à part** : ils
+  servent de référence dans les bacs à sable et pourront être réintégrés. Le remplacement
+  dans le monde vient après J0 [§23.3].
 - **Des croyances plutôt que des savoirs** : une affirmation, une confiance, une origine.
   Les croyances fausses, partielles ou superstitieuses se transmettent aussi ; elles font
   diverger les traditions et préparent la matière du culte.
@@ -304,8 +309,14 @@ que le clan sait faire et des matériaux qu'il a [§14].
 ### E.2 Monde public et mondes de développement [§18.4]
 - **Un monde public** tourne sur une version du code ; le développement se fait sur des
   **mondes de développement**.
-- Comment le monde public passe d'une version à l'autre (pause et nouveau monde, ou
-  sauvegarde migrée) n'est pas encore signé (I.1, question 3).
+- **Une version publique fixe**, sur de longues périodes. À une mise à jour : instantané,
+  migration, reprise du monde en cours [§22, §23.2]. Un nouveau monde ne démarre que si la
+  migration est impossible (le passage au globe) ; l'ancien reste consultable.
+- Chaque changement de format vient avec sa migration et un test (un instantané migré
+  reprend, ses invariants tiennent) ; une migration donne une valeur de départ à tout état
+  nouveau, et le régime transitoire se voit [§22.1].
+- La loupe et le rejeu ne traversent pas une migration : ils partent des instantanés pris
+  après elle. **Écart accepté** [§23.2].
 
 ### E.3 Si toutes les bandes meurent [§18.5]
 Le monde continue, on regarde la nature reprendre le dessus, et on propose d'arrêter le
@@ -463,11 +474,13 @@ notamment : le monde infini → un globe fini ; 1 000 à 5 000 humains simulés 
 masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'horizon du bronze
 → un horizon ouvert ; les six phases → J0 à J3 ; la divinité en phase 6 → après tout le reste.
 
-### H.9 Les sessions [§8, §21]
+### H.9 Les sessions [§8, §21, §23]
 - Partage **provisoire** pour la remise en ordre : la session web compile le cadrage, la
   session sim fait l'inventaire, le plan de phases se fait ensemble.
-- Ensuite, deux sessions sur la simulation, chacune avec sa spécialité ; la session web
-  change de spécialité. Le découpage définitif se fixe **après le plan de phases**, quand
+- Ensuite, deux sessions, chacune avec sa spécialité. **J1, le bac à sable de la technique,
+  va à la session web** [§23.4] ; la session sim fait J0 puis le globe. Partage proposé pour
+  la suite (à confirmer au plan de phases) : la session sim, le monde et ses modèles ; la
+  session web, la technique et le regard (plateforme, vues, essai 3D) [§22.1]. Le découpage définitif se fixe **après le plan de phases**, quand
   J0 aura tracé les frontières des modèles, et avec le coût mesuré.
 
 ---
@@ -475,34 +488,13 @@ masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'
 ## I. Ce qui reste ouvert
 
 ### I.1 Questions de vision (à l'utilisateur)
-1. **La taille du globe** [§19.13] : un petit globe entier, ou une région d'une planète grande
-   comme la Terre ? Maquette : `docs/domaines/interface/maquettes/globe-taille.html`
-   (https://claude.ai/artifact/3VcXuCeb6AarJMTmz8h7yY). À surface simulée égale, le coût est
-   le même ; ce qui change, c'est la pente de température (sur 30 km vers le nord : ≈ 7 °C à
-   150 km de rayon, 3,5 à 300, 1,8 à 600, mesuré ; ≈ 0,2 °C pour la Terre, calculé), les
-   saisons, la vue orbitale, ce qu'il y a autour (rien, ou une planète non simulée) et la façon
-   de faire grandir le monde. La largeur des taches de biome (7 à 42 km) ne dépend pas du rayon
-   dans le générateur actuel, dont l'humidité et le relief sont à échelle fixe [§22.2, 3].
-2. **L'année** : 365 jours. **R** [§22.1] : au passage au globe (J2), quand le monde change de
-   toute façon ; coût ≈ une journée, plus la revalidation des modèles saisonniers.
-   À confirmer.
-3. **Les versions publiques** : une version fixe et des sauvegardes migrées [§22, 3] ; un
-   nouveau monde seulement quand la migration est impossible (le passage au globe) [§22.1].
-   Cet hybride est à signer. Il suppose les instantanés qui font foi (I.2) ; la loupe ne
-   rejoue plus au bit près à travers une migration.
-4. **L'horloge de Skeldon** : l'inventaire la garde branchée ; le cadrage range les modèles
-   fins (couches thermiques, horloge) à part, comme référence [§9.4, §10.7]. Lequel ?
-5. **Le rendu 3D** : une 3D stylisée pixel-art est souhaitée si son coût est acceptable. **R**
-   [§22.1, §22.2 point 15] : un essai court hors du client, avec le vrai terrain, les arbres
-   et les objets en nombre réel, une caméra qui tourne, jugé sur les machines de
-   l'utilisateur (seuils : cadence de l'écran sur le PC, 30 images/s sur le téléphone).
-   L'isométrique deviendrait un angle de la caméra 3D. Lancer l'essai ?
-6. **Les sessions** : deux sessions, l'une sur la simulation, l'autre sur autre chose [§22].
-   **R** [§22.1] : la session sim fait J0 puis le globe ; la session web fait J1 (la
-   technique, hors du monde), la plateforme et l'essai 3D. Mais J1 est du code de
-   simulation, hors du territoire web, et fixerait ses types (matériau, geste, croyance,
-   besoin) avant l'architecture (d) [§22.2, 14]. J1 à la session web, et alors après (d) ou
-   avec des types écrits à deux ?
+1. **Les types de J1** : J1 va à la session web, mais il fixerait seul ses types (matériau,
+   geste, croyance, besoin du corps) avant l'architecture (d) [§22.2, 14]. **R** : les écrire
+   avec la session sim, à l'étape (d), avant le code de J1.
+2. **Le rendu 3D** : la décision suit l'essai E3D
+   (`docs/domaines/interface/chantiers/E3D.md`).
+3. **L'année de 365 jours au passage au globe** (J2) [§22.1] : la recommandation n'a pas été
+   contredite ; à confirmer au plan de phases.
 
 ### I.2 Recommandations à valider
 - **Abris et constructions** [§17], à l'étape (d) : un abri est une **fonction** (des lieux
@@ -526,7 +518,8 @@ masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'
   part des découvertes attestées en préhistoire, avec des seuils écrits avant [§19.8].
 - **Le déterminisme entre machines** [§19.9] : Pi (ARM), VM et VPS (x86) ne rejouent pas
   forcément le même monde. Décision à prendre tôt (étape d) : discipline des flottants, ou
-  instantanés qui font foi et rejeu sur la machine qui les a produits.
+  instantanés qui font foi et rejeu sur la machine qui les a produits. La migration des
+  versions (E.2) suppose déjà des instantanés qui font foi.
 - **Le temps à plusieurs cadences** [IMA §2.4, §18.2] : chaque modèle avance à son rythme
   et se réveille sur un événement (un dormeur, une forêt, un troupeau au repos par pas
   longs) ; des modèles agrégés pour les longues durées. C'est ce qui rendrait possibles
@@ -561,16 +554,18 @@ masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'
 sous périmètre) [§22.2].
 - **Le graphe des modèles** (entrées, sorties, maillon, constantes, types lus par le client),
   avant le plan de phases : l'inventaire ne l'a pas [§22.2, 5]. Territoire de la session sim.
-- **Le coût de la nature hors périmètre** : banc `cout` avec le champ éveillé sur 100, 1 000
-  et 10 000 km² [§22.2, 1]. M2 a mesuré 25 à 57 µs par km²-heure sur 123 à 258 km² chargés ;
-  étendu à 85 000 km², ce serait dix fois le coût des humains.
+- **Le coût de la nature hors périmètre** (P12, M3) : banc `cout` avec le champ éveillé sur
+  100, 1 000 et 10 000 km² [§22.2, 1]. M2 a mesuré 25 à 57 µs par km²-heure sur 123 à 258 km²
+  chargés ; étendu aux 340 000 km² de terres du globe de 300 km, un pas coûterait 8 à 19 s.
+  Il faudra une nature bien moins chère par km², ou agrégée loin des humains [§23].
 - **Le coût des humains** dans le bon régime : machine calme, 4 seeds, 40, 160 et 500 humains
   répartis entre plusieurs foyers, été et hiver [§22.2, 12]. M2 (1,3 à 2,0 ms par
   humain-heure) vient de 2 seeds, une saison, une machine chargée, 160 humains au même foyer ;
   l'estimation de 12 à 20 ans par jour réel à 270 humains est calculée.
 - **Le monde cible**, à déduire de ces deux coûts et du VPS [§7.2].
-- **Le globe** : les aires des taches de biome en 2D et la durée du jour selon la latitude,
-  une fois les échelles du générateur rendues fonction du rayon [§22.2, 3].
+- **Le globe de 300 km** : les aires des taches de biome en 2D dans le générateur actuel
+  (le témoin), puis une fois les échelles du générateur rendues fonction du rayon ; la durée
+  du jour selon la distance à l'équateur [§22.2, 3].
 - **La taille d'un instantané**, pour décider jusqu'où remonter le temps [§19.15, §22].
 - **Le témoin de J0** : scène, horizon, seeds, empreinte journalière, et le voir échouer quand
   on change l'ordre d'éviction des chunks [§22.2, 6].
@@ -608,6 +603,8 @@ sous périmètre) [§22.2].
 | Feu au départ | « feu entretenu ou allumé » dans le bagage [§20.3] | aucune bande ne sait l'allumer, certaines l'entretiennent [§20.4] |
 | Rythme de l'innovation | « laisser le rythme émerger » et le comparer au réel [§18.2] | écart assumé, mesuré en événements par jour réel [§19.3, §20.1] |
 | Monde de développement | dix bandes de 27 personnes [§18.2] | dimensionné sur le réseau de mariages, testé à ≈ 150 et ≈ 500 (à valider, I.2) [§20.1] |
-| Versions publiques | pause et nouveau monde à chaque grosse version [§18.4] | version fixe et migration, à signer (I.1, question 3) [§22] |
+| Versions publiques | pause et nouveau monde à chaque grosse version [§18.4] | version fixe et migration ; nouveau monde si la migration est impossible [§23.2] |
+| Taille du globe | rayon de 150 à 300 km, à mesurer [§11.1, §19.13] | 300 km [§23.1] |
+| Horloge du sommeil | Skeldon branchée (SOM-2, inventaire) | mise à part, modèle simple dans le monde [§23.3] |
 | Apprentissage de Rust | une finalité du projet [§9.1] | n'est plus un but [§10.1] |
 | Le BRIEF | référence obligatoire | modifié en le disant (H.8) [§22] |

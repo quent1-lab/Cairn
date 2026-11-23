@@ -1,0 +1,75 @@
+# E3D — essai d'une vue 3D pixel-art (2026-11-23)
+
+Décision de l'utilisateur (cadrage §22, §23) : une 3D stylisée serait la plus agréable pour
+se promener dans le monde, dans le même style pixel-art, à condition d'en connaître le coût.
+Cet essai mesure ce coût **avant** de décider ; il ne touche pas au client.
+
+- **Objectif** : savoir si une 3D pixel-art tient la cadence sur les machines de
+  l'utilisateur, avec le vrai terrain, les arbres et les objets en nombre réel, caméra en
+  mouvement, et si son rendu reste dans le style (`docs/domaines/STYLE.md`).
+- **Maillon** : le regard (expérience n° 2, se promener et suivre un humain).
+- **Jalon** : la décision de rendu (cadrage, compilation I.1 question 2) avant la maquette
+  de la plateforme.
+- **Budget** : une session de travail. Au-delà, on garde l'essai tel qu'il est et on écrit
+  ce qui manque.
+- **Fin** : la page publiée avec son banc intégré, les chiffres de l'utilisateur relevés ici,
+  la décision écrite.
+
+## Conception
+- **Données réelles** : seed 42, une région de 4 km × 4 km autour du camp de la scène de
+  référence, tirée de `worldgen` (altitude, biome par la grille d'humidité du client) et du
+  décor du client (`decor::decor_at` : arbres, buissons, rochers ; sans les herbes, rendues
+  par la couleur du sol). Autour, un terrain lointain de 32 km × 32 km à 64 m de pas.
+  Exemple d'export : `crates/client/examples/e3d_export.rs`.
+- **Rendu** (WebGL2, page autonome) : scène rendue en basse résolution (÷ 2 à ÷ 4) puis
+  agrandie sans lissage ; éclairage par la pente en quelques paliers, trame ordonnée 4×4
+  légère ; contour tiré des écarts de profondeur ; arbres et objets en sprites pixel face à
+  la caméra (instanciés) ; eau sous le niveau de la mer.
+- **Caméra** : tourner autour d'un point, incliner, zoomer de la vue large (≈ 30 km) à la
+  loupe (≈ 30 m), se déplacer ; projection en perspective ou orthographique (l'isométrique
+  devient un angle de la caméra).
+- **Banc intégré** : trois vues (large, moyenne, loupe), chacune 8 s caméra en rotation ;
+  relève la médiane d'images par seconde et le 95ᵉ centile du temps d'image.
+- **Réglages exposés** : pas du maillage (4, 8, 16 m), portée des arbres, facteur de pixel,
+  exagération du relief.
+
+## Prédictions (écrites avant la mesure)
+- Nombre d'objets dans la région : 100 000 à 600 000 (forêt tempérée : ≈ 0,1 à 0,15 arbre
+  par tuile de 2 m).
+- **PC de l'utilisateur** (machine de référence de ISO) : cadence de l'écran (≥ 55 images/s
+  médianes) aux trois vues, maillage à 4 m et tous les arbres.
+- **Téléphone de l'utilisateur** : 15 à 30 images/s avec tout ; ≥ 30 avec un maillage à 8 m
+  et les arbres à moins de 500 m.
+- Ce qui réfuterait : le PC sous 30 images/s avec tout. Il faudrait alors des niveaux de
+  détail (terrain par blocs, arbres lointains en texture) et le coût estimé (2 000 à
+  4 000 lignes) monterait.
+
+## Seuil de décision (écrit avant)
+La 3D est retenue si : PC ≥ 55 images/s médianes et 95ᵉ centile < 25 ms aux trois vues ;
+téléphone ≥ 30 images/s médianes en vue moyenne, caméra en mouvement ; **et** l'utilisateur
+juge le rendu dans la ligne pixel-art. Sinon, on garde le canvas 2D (au plus quatre angles
+fixes).
+
+## Fait (2026-11-23)
+- Export : `cargo run --release -p cairn-client --example e3d_export 42 749860 1049860 out/e3d`
+  (2 min 19 de compilation, 22 s d'export). Région proche 1 025 × 1 025 sommets (4 m),
+  lointain 501 × 501 (64 m). **809 438 objets** : 646 350 feuillus, 163 088 buissons ; ni
+  conifère, ni palmier, ni rocher (la région est en forêt tempérée et en prairie). Relief
+  presque plat à l'échelle vraie (d'où le réglage « relief ×2, ×4 »).
+- **Prédiction du nombre d'objets réfutée** : 809 000, au-dessus de la fourchette de 100 000 à
+  600 000.
+- Page : `docs/domaines/interface/maquettes/e3d.html`, publiée à
+  https://claude.ai/artifact/19BprhmBStHcGDxkuW6i8n (données en base64 : le service ne sert
+  pas les `.bin`). Données brutes dans `out/e3d/` (hors git).
+- Choix de dessin ajoutés en route : une clairière de 22 m autour du camp, et les arbres
+  entre l'œil et la cible qui s'effacent (sinon la loupe ne voit que des houppiers), comme
+  les houppiers éclaircis de la loupe actuelle. Une hutte, deux abris, cinq humains et un
+  feu posés au camp pour juger l'échelle.
+- Vérifié sur la VM en rendu logiciel (réglages légers : maillage 16 m, arbres à 300 m,
+  pixel ×4) : les trois vues s'affichent, aucune erreur. **La VM ne dit rien de la cadence** :
+  les chiffres viennent des machines de l'utilisateur.
+
+## Mesures de l'utilisateur
+Coller ici le résultat du banc (bouton « Copier le résultat »), réglages par défaut
+(maillage 4 m, tous les arbres, pixel ×3, relief vrai, perspective), sur le PC puis sur le
+téléphone.

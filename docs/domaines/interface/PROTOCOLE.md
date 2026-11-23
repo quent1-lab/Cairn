@@ -272,3 +272,39 @@ au banc, 114 à 148 ms sur la VM). Régime à afficher : nombre d'humains, de b�
 surface chargée, machine, commit ; deux tailles de population au moins, pour savoir si
 le coût suit les humains ou la surface. Ce chiffre donne le monde de développement et le
 monde cible (§7.2).
+
+## P12 — ce qu'il faut pour le plan de phases (2026-11-23 ; cadrage §22.2, §23)
+Contre-lecture de la compilation et de P11 (`docs/CADRAGE.md` §22.2) et décisions de
+l'utilisateur (§23). Sans rien construire ni changer de comportement (chantiers gelés).
+Tout ce qui suit précède le plan de phases. Pour chaque mesure, écrire **à côté du régime
+mesuré le régime visé** : le globe de 300 km de rayon, ≈ 340 000 km² de terres.
+
+**G — le graphe des modèles** (manque de l'inventaire, point 5). Pour chaque modèle de
+`INVENTAIRE.md` : ce qu'il lit (des autres modèles ou du monde en direct), ce qu'il produit,
+le maillon de la boucle technique qu'il nourrit, ses constantes (nombre, fichier), et les
+types de `sim` que lit le client. C'est ce graphe qui rend un manque « prévisible »
+(cadrage §11.3, cas 1) et qui trace les frontières de J0.
+
+**M3 — le coût de la nature hors périmètre** (point 1). Le banc `cout` avec le champ éveillé
+sur 100, 1 000 et 10 000 km² (sans humains, ou à humains constants). Au coût de M2 (25 à
+57 µs par km²-heure), les 340 000 km² du globe coûteraient 8 à 19 s par pas : ce chiffre
+décide si la nature doit être agrégée loin des humains.
+
+**M2b — le coût des humains dans le bon régime** (point 12). Machine calme (pas de serveur de
+test, `~/CHARGE_LOURDE`), 4 seeds, 40, 160 et 500 humains répartis entre plusieurs foyers,
+été et hiver. Le monde de développement visera ≈ 150 et ≈ 500 personnes.
+
+**M1b — le globe de 300 km** (point 3). Dans le générateur actuel à R = 300 km : l'aire des
+taches de biome en 2D (pas seulement des transects), comme témoin avant que les échelles
+d'humidité et de relief deviennent fonction du rayon. Corriger aussi l'analogie
+« Paris-Copenhague ≈ 7 °C » de `GLOBE.md` (point 2), et dire que le défaut (4 000 km de
+l'équateur au pôle) n'est pas la Terre (≈ 10 000 km).
+
+**T0 — le témoin de J0** (point 6). Avant J0 : figer la scène, l'horizon, les seeds et une
+empreinte journalière du monde, et voir le témoin échouer quand on change l'ordre
+d'éviction des chunks (sinon il ne garantit pas le « même monde au bit près »).
+
+**À reporter dans l'inventaire** (décisions §23) : le globe a 300 km de rayon ; l'horloge de
+Skeldon est mise à part comme les couches thermiques (modèle simple dans le monde, après
+J0) ; l'année passe à 365 jours au passage au globe (J2, recommandation) ; les versions
+publiques sont migrées, la loupe ne traverse pas une migration ; J1 va à la session web.
