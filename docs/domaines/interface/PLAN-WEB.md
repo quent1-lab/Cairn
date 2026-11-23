@@ -42,11 +42,15 @@ mêmes** ? J1 ne cherche pas un rythme : le monde peut inventer plus vite que la
 - **5 gestes qui suivent des lois** : frapper, frotter, chauffer, mouiller ou sécher, lier
   (tresser, ligaturer). Un geste transforme un objet selon ses propriétés. Aucun résultat
   n'est écrit d'avance.
-- **Des besoins du corps** comme seuls juges de l'usage (I.2) : couper, percer, porter, se
-  chauffer, frapper (abattre, briser), se couvrir. Chaque besoin a une **mesure de
-  performance** tirée des propriétés (un tranchant, c'est un bord dur et fin ; porter, c'est
-  un volume, une étanchéité et une masse). Ce n'est pas une liste d'objets : aucun nom
-  d'objet n'existe dans le modèle.
+- **Des besoins du corps** comme seuls juges de l'usage (I.2) : séparer une peau ou une
+  chair, percer une peau, transporter de l'eau ou des graines, garder la chaleur, briser un
+  os pour la moelle, se couvrir. Un besoin est **une tâche sur une matière cible**, avec un
+  budget de force et de temps du corps. Il n'a pas de formule d'usage à lui. Son issue se
+  calcule par **les mêmes lois que les gestes** (pression de contact contre la résistance de
+  la cible, rupture, conduction de la chaleur, perméabilité, traction). On n'écrit donc pas
+  « un tranchant, c'est un bord dur et fin » : un objet coupe si la loi de contact dit que la
+  peau cède sous la force disponible (révisé après la contre-lecture, `docs/PLAN.md` §5.1,
+  point 1). Aucun nom d'objet n'existe dans le modèle.
 - **Des essais qui peuvent échouer, retenus comme croyances** (IMAGINAIRE §2.1) : une
   affirmation sur une propriété ou un effet, une confiance, une origine (essai propre, vu
   chez un autre, raconté). Une croyance peut être fausse et se transmettre.
@@ -57,64 +61,96 @@ mêmes** ? J1 ne cherche pas un rythme : le monde peut inventer plus vite que la
   des découvertes ressemble à celui de la préhistoire ; (ii) le **bagage du Paléolithique
   moyen** (D.3 : outils taillés, vêtements simples, pour certaines bandes l'entretien d'un
   feu trouvé). Le minimum est (i) ; (ii) suit si (i) passe.
-- **Trois milieux** : forêt tempérée, steppe froide, côte. Ils ne diffèrent que par les
-  matériaux et leur abondance.
+- **Trois milieux** : forêt tempérée, steppe froide, côte. Ils diffèrent par les matériaux
+  et leur abondance, par le climat (le poids de « garder la chaleur » et « se couvrir ») et
+  par la fréquence des feux naturels. Sans le climat, l'épreuve d'échange (C4) serait une
+  tautologie.
+- **Un modèle nul**, témoin permanent (point 2) : même physique, mêmes matériaux, même
+  nombre d'essais, mais un essai tiré au hasard parmi les gestes et les objets à portée, sans
+  besoin ni croyance pour le guider. Chaque run du modèle a sa run nulle, sur la même graine.
+- **Un inventaire des constantes** (point 6), chacune avec son statut : *physique* (dureté,
+  température de transformation…), *sourcée* (heures libres), ou *libre*. Les libres
+  connues : le coût d'un essai, le bruit d'observation, le seuil de confiance pour retenir
+  une croyance (0,5 dans la première version), le gain minimal qui fait une découverte, la
+  probabilité de voir faire. Chaque constante libre tourne à ses deux bouts.
 - **Horizon** : 25 ans (une génération), journal tenu chaque jour simulé.
 
 ### 1.3 Ce qu'on mesure
-- **Une découverte** : la première fois qu'un humain de la bande obtient, par un essai, un
-  objet ou un état qui améliore la performance d'un besoin au-delà du meilleur connu, et la
-  retient avec une confiance d'au moins 0,5.
-- **Sa signature** : le besoin servi, les matériaux et la suite de gestes. Elle sert à
+- **Une découverte** : un objet **transformé par au moins un geste**, qui fait mieux sur un
+  besoin que **toute matière brute** du milieu, retenu par un humain avec une confiance au
+  moins égale au seuil (point 7 : un bord quelconque vaut mieux que rien, ce n'est pas une
+  découverte).
+- **Sa signature** : le besoin servi, les matériaux et la suite de gestes. Deux signatures
+  ne sont distinctes que si leurs performances diffèrent au-delà du **seuil de différence
+  perçue** (fraction de Weber pour la force ou l'effort, **à sourcer**). Elle sert à
   comparer, jamais à nommer.
-- **Un chemin** : la suite ordonnée des trois premières signatures d'une run.
-- **Le classeur de l'observateur**, écrit et figé **avant le code du modèle**, par la
-  session web avec le sourceur, relu par le contradicteur. Il range chaque signature en
-  quatre classes :
-  - **A1**, attestée au Paléolithique moyen ou avant (éclat tranchant, outil façonné,
-    épieu, emmanchement au brai, raclette à peaux, cordelette, ocre broyée, stockage de
-    moelle, §18.2) ;
-  - **A2**, attestée plus tard dans la préhistoire (aiguille, propulsion, poterie) ;
-  - **P**, plausible mais périssable, donc rarement conservée (contenant en écorce, sac
-    en peau, natte) ;
-  - **X**, absurde : le résultat contredit la physique réelle du matériau.
-  Ce classeur vit dans le banc. **Le modèle ne le lit jamais** : sinon les recettes
-  reviendraient par la mesure.
+- **L'ensemble** d'une run : ses signatures distinctes. **L'ordre** : leur ordre
+  d'apparition.
+- **Le rapport lois / signatures** (point 1) : nombre de lois écrites dans le code, sur
+  nombre de signatures distinctes observées. S'il y a à peu près autant de signatures que de
+  lois, chaque loi est une recette.
+- **Le classement à l'aveugle** (point 4). Les signatures sont anonymisées : on ne sait ni
+  la run, ni la graine, ni le milieu, ni s'il s'agit du modèle ou du modèle nul. Deux
+  classeurs indépendants (la session sim et le sourceur) les rangent ; la session web, qui
+  écrit les lois, ne classe pas. L'accord entre les deux se mesure (κ de Cohen). Classes :
+  - **A1**, attestée au Paléolithique moyen ou avant (§18.2) ;
+  - **A2**, attestée plus tard dans la préhistoire ;
+  - **P**, plausible mais périssable, donc rarement conservée ;
+  - **X**, absurde : elle contredit l'un des **5 à 10 faits d'archéologie expérimentale**
+    sourcés et écrits avant le code (point 5), par exemple : une argile cuite sous la
+    température de transformation ne tient pas dans l'eau, l'os ne se débite pas en éclats
+    conchoïdaux, le brai de bouleau demande une chauffe sans air. Ces faits sont aussi des
+    tests des lois, qui échouent avant que la loi soit écrite (règle 6).
+  Le modèle ne lit jamais ce classement.
 
-### 1.4 Critères, écrits avant (à valider par l'utilisateur au plan)
-Contexte du verdict : 8 graines par milieu (au moins 4, règle 7), 3 milieux, départ nu,
-heures libres aux deux bouts de leur fourchette. Un critère ne compte que s'il tient aux
-deux bouts.
+### 1.4 Critères (révisés après la contre-lecture, `docs/PLAN.md` §5.1)
+Plus de seuil absolu sans référence (point 8). Chaque critère est une **comparaison au modèle
+nul**, une **loi d'échelle** ou une **contre-épreuve**. Il compte s'il va **dans le même sens
+sur chaque graine**, au moins 4 graines par milieu (règle 7 ; 8 prévues), et aux deux bouts de
+chaque constante libre.
 
-| # | Critère | Seuil | Ce que le critère écarte |
+**Critères qui peuvent réfuter J1**
+
+| # | Question | Épreuve | Tient si |
 |---|---|---|---|
-| C1 | Pas rien | au moins 3 découvertes en 25 ans, sur au moins 6 graines sur 8 dans chaque milieu | un système qui ne produit rien |
-| C2 | Pas d'explosion | au plus 60 signatures distinctes en 25 ans pour une graine (ordre de grandeur : la liste de Bordes pour le Paléolithique inférieur et moyen compte 63 types, **à vérifier par le sourceur**) | un système qui produit n'importe quoi en masse |
-| C3 | Pas une recette | au moins 2 chemins distincts sur 8 graines dans chaque milieu | un arbre caché sous un autre nom |
-| C4 | Le milieu compte | le chemin le plus fréquent diffère dans au moins 2 milieux sur 3 | une technique insensible à ce que le milieu offre |
-| C5 | Plausible | A1 + A2 + P ≥ 90 % des découvertes ; A1 + A2 ≥ 50 % | l'absurde, et un modèle qui n'invente que du périssable |
-| C6 | Rien d'absurde par construction | X = 0 sur toutes les runs ; une seule absurdité est un bug, cherché avant toute autre lecture | une loi de geste fausse |
-| C7 | Contre-épreuve des noms | renommer tous les matériaux ne change aucune run au bit près | un nom lu dans le code |
-| C8 | Contre-épreuve des propriétés | rendre le silex non conchoïdal fait disparaître les tranchants de silex dans 8 graines sur 8, et le chemin change dans au moins la moitié des graines | une découverte qui ne dépend pas des propriétés |
+| C1 | Pas rien | découvertes au-delà de la matière brute, en fonction du seuil de confiance (courbe, deux bouts) | au moins une découverte dans chaque graine, aux deux bouts. La référence est zéro. |
+| C1b | Le choix de l'essai compte | essais avant la première découverte, modèle contre modèle nul | le modèle en fait moins que le modèle nul, même sens sur chaque graine. Sinon les besoins et les croyances ne guident rien. |
+| C2 | Pas d'explosion | loi d'échelle : 10 puis 20 matériaux (les 10 de plus tirés dans les mêmes fourchettes) ; rapport S(20)/S(10) des signatures distinctes | le rapport est plus près de la borne des besoins (≈ 1 à 2 : autant de besoins, de meilleures solutions) que de la borne des combinaisons (≈ 4 pour des paires, davantage pour des suites). |
+| C4 | Les chemins suivent les matériaux | contre-épreuve d'échange : la steppe reçoit les matériaux de la forêt et garde son climat | les signatures qui tiennent aux matériaux suivent le milieu donneur (indice de Jaccard plus proche du donneur que du milieu d'origine) ; l'ordre des besoins suit le climat. |
+| C6 | Rien d'absurde | classement à l'aveugle contre les faits d'archéologie expérimentale | X = 0. Une absurdité est un bug de loi, cherché avant toute autre lecture. La référence est la physique réelle, pas celle du modèle. |
+| C7 | Aucun nom lu | renommer tous les matériaux | aucune run ne change au bit près. Nécessaire, pas suffisant. |
+| C8 | Épreuve à l'aveugle | (a) un **matériau inventé**, aux propriétés physiquement possibles mais absentes de la liste (par exemple une roche à fracture conchoïdale mais tendre) ; son issue est prédite par écrit, par la physique, avant la run ; (b) le silex rendu non conchoïdal | (a) l'usage observé suit la prédiction écrite ; (b) les tranchants de silex disparaissent et le chemin change, même sens sur chaque graine. |
 
-**Réserve sur C2** (relecture de la session sim, 2026-11-23) : la typologie de Bordes couvre des
-centaines de milliers d'années et des milliers de sites ; une bande de 25 humains sur 25 ans n'est
-pas dans le même régime (règle 11 A2). Le seuil de 60 n'est donc qu'un garde-fou sans référence.
-Pour le remplacer, deux voies : (a) un nombre de signatures par humain-année, à sourcer (par
-exemple l'inventaire des types d'objets d'une bande ethnographique, rapporté à son effectif) ;
-(b) un seuil tiré de la seule distribution des runs, en jugeant la forme de la courbe des
-découvertes plutôt que leur nombre : elle sature si le système est borné par la physique des
-matériaux, elle croît sans fin s'il combine sans contrainte. Le choix revient à l'utilisateur.
+**Grandeurs rapportées, sans verdict**
+- **C3, la diversité**, en deux mesures séparées (point 3) : la diversité des ensembles
+  (indice de Jaccard moyen entre graines) et celle des ordres (τ de Kendall sur les
+  signatures communes), toutes deux contre le modèle nul. Une convergence (tous les chemins
+  passent par l'éclat, comme l'Oldowayen) est un résultat possible, pas un échec.
+- **C5, la plausibilité** : parts de A1, A2, P et X, modèle contre modèle nul. Le rythme de
+  la Terre n'est pas une cible (D.5).
+- **Le rapport lois / signatures.**
+- **Les croyances fausses** : leur part, et leur persistance (combien de temps une croyance
+  fausse est gardée).
+- **La variance** entre graines, comparée à la variance entre milieux.
+- **La transmission** : part des découvertes connues de plus d'un humain à la fin ; délai
+  médian entre une découverte et son deuxième porteur.
 
-**Prédictions** (écrites avant) : C1 à C7 tenus ; le premier pas est presque toujours un
-tranchant par percussion (A1) ; la fourchette des heures libres déplace le nombre de
-découvertes d'un facteur 2 à 3 sans changer les chemins. Je prédis aussi des croyances
-fausses (10 à 40 % des croyances retenues), sans en faire un critère : rien ne la source.
+**Prédictions** (écrites avant) : C1 tenu au seuil de confiance bas, peut-être pas au plus
+haut ; C1b tenu, le modèle demandant 2 à 5 fois moins d'essais que le modèle nul ; C2 entre
+1,2 et 2 ; C4 tenu ; C8 (a) tenu (la roche tendre donne un bord qui coupe la chair, pas la
+peau sèche) ; premier pas presque toujours un tranchant par percussion ; croyances fausses
+entre 10 et 40 % ; variance entre milieux supérieure à la variance entre graines ; part A1 +
+A2 plus haute que celle du modèle nul.
 
-**Ce qui réfuterait J1 tel qu'il est conçu** : C1 ou C2 manqué aux deux bouts (le système
-est vide ou explose) ; C3 ou C4 manqué (une recette ou un milieu sans effet) ; C5 manqué de
-plus de 20 points ; C7 ou C8 manqué. Dans ces cas, on écrit pourquoi et on retourne au
-cadrage. On ne règle pas une constante pour passer le seuil (règle 10).
+**Ce qui réfuterait J1 tel qu'il est conçu** : C1 manqué aux deux bouts (rien) ; C1b manqué
+(le choix de l'essai ne vaut pas le hasard) ; C2 du côté des combinaisons (explosion) ; C4
+manqué (les chemins ne suivent pas les matériaux) ; une absurdité qui survit à la recherche
+de bug (C6) ; C7 ou C8 manqué. Dans ces cas, on écrit pourquoi et on retourne au cadrage. On
+ne règle jamais une constante pour passer une épreuve (règle 10).
+
+**À sourcer avant le code** : les heures hors subsistance des chasseurs-cueilleurs ; le
+seuil de différence perçue ; les 5 à 10 faits d'archéologie expérimentale ; les fourchettes
+des propriétés des matériaux.
 
 ### 1.5 Les types dont J1 a besoin (à écrire ensemble à l'étape d)
 Ces types sont **partagés** avec le monde à J3 : ils ne se fixent pas seuls (I.1, question 1).
@@ -275,10 +311,15 @@ demande une mesure de l'utilisateur, car la VM n'a pas de carte graphique.
   fibre. Un critère « part attestée » pénaliserait un modèle qui invente juste mais
   périssable. D'où la classe P et le double seuil de C5. Le seuil de 50 % pour A1 + A2 reste
   pourtant un choix sans référence.
-- **Le classeur pourrait orienter le modèle.** Même si le modèle ne le lit pas, l'écrire
-  avant peut pousser à concevoir les gestes pour le remplir. Parade : le classeur est écrit
-  avec le sourceur et relu par le contradicteur avant le code ; les contre-épreuves C7 et C8
-  testent le modèle, pas le classeur.
+- **L'épreuve à l'aveugle (C8 a) prédite par l'auteur des lois** vérifie surtout que le code
+  suit ses lois. Elle attrape une recette attachée à un matériau, pas une recette attachée à
+  une propriété ; c'est le rapport lois / signatures qui garde ce second cas. Mieux vaudrait
+  que la prédiction soit écrite par la session sim, depuis la physique réelle.
+- **Le modèle nul n'est pas unique** : tirer au hasard parmi « les gestes et les objets à
+  portée » dépend de ce qu'on appelle à portée. Il faudra le définir avant la première run
+  et ne plus y toucher.
+- **C2 dépend du seuil de différence perçue** : un seuil trop fin multiplie les signatures,
+  un seuil trop large les écrase. Il tourne lui aussi à ses deux bouts.
 - **Le temps de J1 est abstrait** : C1 et C2 dépendent des heures libres, une entrée. Si la
   fourchette n'est pas sourcée, les deux bouts ne veulent rien dire.
 - **J1 est du code de simulation** tenu par la session web (§23.4) : déterminisme,
