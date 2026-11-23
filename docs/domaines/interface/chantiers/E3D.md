@@ -108,3 +108,32 @@ Mêmes machine et réglages que le banc 1, **arbres : tous**.
 - Marge connue si besoin, non essayée : ne pas envoyer au vertex shader les arbres hors de
   portée (tri par blocs côté processeur), arbres lointains en texture.
 - Reste : le téléphone, le jugement du rendu en mouvement.
+
+### Téléphone de l'utilisateur (2026-11-23, 11 h 54)
+Samsung Xclipse 540 (ANGLE, Vulkan 1.3), tampon 768 × 1 350 (dpr 2,81 plafonné à 2), pixel
+×3, **tous les arbres**, maillage 4 m, relief ×1, **isométrique** (orthographique).
+
+| vue | médiane (images/s) | pire 5 % (ms) | images en 8 s |
+|---|---|---|---|
+| large | 60 | 16,8 | 480 |
+| moyenne | 60 | 16,8 | 481 |
+| loupe | 60 | 16,8 | 481 |
+
+- La cadence de l'écran (60), **aucune image sautée** (480 images en 8 s). Prédiction (15 à
+  30 images/s avec tout) **réfutée par le haut**.
+- **Seuil du téléphone tenu** largement (≥ 30 en vue moyenne).
+
+## Bilan des chiffres
+Les deux seuils chiffrés sont tenus avec le vrai terrain et ses 809 000 objets : le PC
+(carte intégrée, pixel ×2) à la cadence de l'écran avec peu de marge, le téléphone sans
+aucune image sautée. Reste le troisième critère : le jugement du rendu par l'utilisateur.
+
+## Ce que l'essai ne couvre pas
+- Une région plate de forêt tempérée et de prairie : ni relief marqué, ni conifères, ni
+  rochers, ni côte.
+- Rien ne bouge : pas de bêtes ni d'humains animés, pas de constructions en nombre, pas de
+  simulation ni d'interface qui tournent dans le même onglet.
+- 4 km de détail seulement : le chargement en continu des régions, le globe et ses niveaux
+  de détail ne sont pas essayés.
+- 8 s par vue : ni l'échauffement du téléphone, ni la batterie, ni la mémoire sur une
+  longue séance.
