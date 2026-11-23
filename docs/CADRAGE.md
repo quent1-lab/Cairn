@@ -1421,3 +1421,24 @@ partie I) ; (3) inventaire fait (`docs/INVENTAIRE.md`, retour ci-dessus) ;
 (4) réponses au §22, débat au §22.2, décisions au §23 ; P12 à la session sim ; essai 3D (E3D) ; puis plan de phases et priorités (J0 à J3), BRIEF modifié en le disant ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
 que les deux sessions aient mis en commun.
+
+## 24. Décisions de l'utilisateur avant le plan de phases (2026-11-23, soir)
+
+1. **Organisation** : la session sim reprend la main et **pilote la session web** : elle lui
+   envoie ses tâches par message, la session web travaille sur `web` dans `~/Cairn-web`, la
+   session sim relit son rendu et l'intègre dans `main` (avance rapide). Remplace le partage
+   « ensemble » du §21 pour le plan de phases : la session sim l'écrit, la session web y
+   contribue sur son territoire.
+2. **Rendu** : la **3D pixel-art** est retenue (I.1, question 2) ; l'isométrique devient un
+   angle de la caméra 3D.
+3. **Le mode local du client est retiré** (`INVENTAIRE-CLIENT.md` §4) : le serveur porte le
+   monde, les bacs à sable passent par la plateforme, le client ne dépend plus que du
+   protocole, des fonctions pures et de `worldgen`.
+4. **J0 commence dès le plan validé**, avant l'étape d'architecture (d) : à comportement
+   constant, c'est lui qui trace les frontières des modèles dont (d) a besoin.
+5. Par défaut (recommandation non contredite, I.1 question 3) : l'année passe à **365 jours
+   avec J2**.
+
+**Où reprendre** : plan de phases dans `docs/PLAN.md` (session sim), contribution de la
+session web demandée (critères de J1, plateforme minimale pour J0 et J1, coût du retrait du
+mode local).
