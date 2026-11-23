@@ -72,6 +72,9 @@ Détail : `PLAN-WEB.md` §2-§4. Ordre : retrait du mode local, maquette, 3D-a.
 
 ## 4. Architecture (d) — sim et web, après J0
 
+Une fois écrite, l'architecture passe au **contradicteur** avant d'aller à l'utilisateur (demande de l'utilisateur,
+2026-11-23). Contribution web : `docs/domaines/interface/ARCHI-WEB.md`.
+
 À décider, chacune par écrit, avec l'utilisateur :
 1. **Les types de J1** (matériau, geste, croyance, besoin du corps), avant le code de J1 (I.1, question 1).
 2. **Le déterminisme entre machines** (I.2) : discipline des flottants, ou instantanés qui font foi et rejeu sur la
