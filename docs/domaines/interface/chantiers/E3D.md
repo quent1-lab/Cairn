@@ -280,3 +280,22 @@ incohérents dès qu'on tourne.
   même contour ; les arbres et les plantes restent des sprites face à la caméra (ils sont à
   peu près symétriques autour de leur axe) ; les humains et les bêtes en sprites **orientés**
   (huit directions, selon leur cap et l'angle de la caméra).
+
+## Version 6, le dernier essai (2026-11-23, décision de l'utilisateur)
+Même rendu que la version 5, trois optimisations et les constructions en volumes :
+- **Terrain par blocs** de 256 m (16 × 16) à cinq niveaux de détail (4 à 64 m) : chaque bloc
+  prend le plus gros pas dont une maille fait au plus 4 pixels, jamais plus fin que le
+  réglage « maillage » ; une jupe bouche les fentes entre niveaux ; blocs derrière la caméra
+  ignorés. Terrain lointain au pas de 128 m.
+- **Objets triés par blocs** de 256 m côté processeur : seuls les blocs à portée et devant la
+  caméra vont à la carte graphique (avant : les 773 000 à chaque image).
+- **Bruit du sol lu dans une texture** de 128 × 128 (bilinéaire, mipmaps) au lieu d'être
+  calculé (≈ 30 hachages par pixel avant).
+- **Constructions en volumes fixes dans le monde** (exigence de l'utilisateur) : un village le
+  long d'un chemin de 90 m — dômes de branches et tentes de peaux tournés vers le chemin,
+  porte ou ouverture sombre, un pare-vent ; motif de branches ou de peaux, éclairage par
+  paliers. Chemin en terre battue et sol foulé autour. Humains et feu restent des sprites.
+- Le banc relève aussi les triangles et les objets dessinés par image (médiane par vue).
+- Vérifié sur la VM en rendu logiciel : trois vues, aucune erreur (un premier passage
+  n'affichait aucun sprite : tampon non lié avant `vertexAttribPointer`, corrigé).
+- Ce qui n'est pas fait : humains et bêtes orientés sur huit directions (R de l'exigence).
