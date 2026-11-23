@@ -274,7 +274,7 @@ mini-carte, lumière jour/nuit, sprites, arbre des techniques, loupe. Non invent
 
 ## 3. Chantiers gelés (2026-11-23)
 
-Registre complet : `docs/CODE.md` §5.1. Les clos ne sont pas repris ici. Branches : « fusionnée » = son
+Registre complet : `docs/CODE.md` §5.1. Les clos ne sont pas repris ici. **Ménage du 2026-11-23** : toutes les branches locales sauf `main` et `web` sont supprimées ; celles qui n'étaient pas fusionnées sont gardées sous l'étiquette `archive/<nom>` (par exemple `archive/fb2`, `archive/exp/orphelins`) ; les branches distantes de `origin` sont inchangées. Branches : « fusionnée » = son
 contenu est sur `main`.
 
 | Code | État au gel | Branche | Au regard du cadrage |
