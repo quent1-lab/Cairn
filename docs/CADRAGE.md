@@ -1442,3 +1442,26 @@ que les deux sessions aient mis en commun.
 **Où reprendre** : plan de phases dans `docs/PLAN.md` (session sim), contribution de la
 session web demandée (critères de J1, plateforme minimale pour J0 et J1, coût du retrait du
 mode local).
+
+## 25. Débat (2026-11-23, contre-lecture du BRIEF v2)
+
+Contradicteur sur `docs/BRIEF.md` v2 (`2b279a7`), contre le compilé, §23-§24, le plan et `brief-v1`.
+1. « La nature dort… loin des humains et des regards » présenté comme décidé (seuil de P12, non signé ; « des regards »
+   contre le déterminisme et le multijoueur ; 19 s calculé, pas mesuré) — **retenu** : BRIEF §2.5 passe en [ouvert],
+   « regards » retiré, PLAN §6 corrigé ; question à l'utilisateur.
+2. Recommandations de I.2 données pour décidées (milieu non agent, abri fonction, usages des besoins) — **retenu** :
+   marquées [R] ; l'anti-pattern « liste d'usages » retiré.
+3. « Pas par une formule de pression posée » sans source ; tension surplus/oisiveté de la v1 disparue — **retenu** :
+   la pression est un maillon de la boucle ; la tension de la v1 gardée comme hypothèse à mesurer.
+4. Humains simulés un par un perdus ; « 200 au plus » à côté de « aucun plafond » — **retenu** : rétablis, 200 =
+   échelle attendue, pas une limite.
+5. Écart de la loupe à la migration, ancien monde consultable, expériences 3 et 4 inversables, perdus — **retenu**.
+6. Tableau inexact (états du code attribués à la v1), lignes absentes (VPS 8 Go, persistance, Chronique), abandons
+   muets (clans, cuivre et étain, « deux seeds, deux histoires ») — **retenu** : colonne v1 corrigée, lignes ajoutées,
+   intentions de la v1 gardées (§4.5, §9).
+7. Contradictions avec le PLAN (brouillon) et le compilé (I.1, J, F.1) — **retenu** : plan marqué validé, compilé mis
+   à jour (I.1 q2-q3, F.1, J).
+8. « Non déterministe », 365 jours au présent, isométrique sans date, `CLAUDE.md` périmé — **retenu** pour les trois
+   premiers ; `CLAUDE.md` entre dans le ménage (PLAN §11, point 3).
+Axe « statut de chaque affirmation » : **retenu** (marques [R], [ouvert]). Deuxième tour : non nécessaire, aucun point
+écarté.

@@ -4,6 +4,10 @@
 > (2026-11-23)**, issue de la révision du cadrage. La version 1 (monde infini, six phases) est gardée sous
 > l'étiquette git `brief-v1`. Le détail de chaque décision et sa source sont dans `docs/CADRAGE-COMPILE.md` (renvois
 > entre crochets, par exemple [B.2]) ; le plan des jalons dans `docs/PLAN.md`.
+>
+> **Statut des affirmations** : sans marque, c'est une décision signée (parties A à H du compilé, ou `CADRAGE.md`
+> §23-§24) ou une intention de la version 1 que rien n'a retirée ; **[R]** est une recommandation encore à valider
+> (partie I du compilé) ; **[ouvert]** est une question non tranchée.
 
 ---
 
@@ -12,22 +16,25 @@
 | Sujet | Version 1 | Version 2 | Pourquoi |
 |---|---|---|---|
 | Forme du monde | infini, chunks générés à la demande | **un globe fini** de 300 km de rayon, plusieurs terres séparées par des mers | le monde infini était déjà contourné partout (bancs, périmètre) ; un monde fini se sauvegarde et borne la population par ses ressources [A.1, B.2] |
-| Population | 1 000 à 5 000 humains | **aucun plafond** : le monde borne la population ; à l'horizon proche, des villages de 200 au plus | un plafond est un résultat posé, pas une conséquence (règle 10) [B.3] |
+| Population | 1 000 à 5 000 humains, simulés un par un | **aucun plafond** : le monde borne la population ; humains toujours simulés un par un ; à l'horizon proche, on s'attend à des villages d'une centaine de personnes (200 au plus), ce qui est une échelle de travail, pas une limite | un plafond est un résultat posé, pas une conséquence (règle 10) [A.3, B.3] |
 | Technique | arbre de techniques à prérequis (`techs.ron`) | **un système combinatoire** : matériaux à propriétés, gestes qui les transforment, essais qui peuvent échouer | un arbre caché reste une recette [D.2] |
 | Horizon | jusqu'au bronze et à l'écriture | **ouvert**, sans fin prévue, avec des jalons | ce qui intéresse est la structure sociale qui émerge, pas une case finale [A.3] |
 | Plan | six phases (sol, vie, nombre, clan, étincelle, dieu) | **jalons J0 à J3** (`docs/PLAN.md`) | le plan à six phases ne pilotait plus [A.1] |
 | Divinité | phase 6 | **après tout le reste**, recadrée quand le reste sera solide | l'expérience n° 1 est de voir les techniques naître [A.3] |
+| Chronique | « le meilleur produit du jeu » | expérience n° 4 (peut passer avant la divinité) ; gardée comme système de première classe | [A.3] |
 | Finalité | apprentissage de Rust et portfolio | **le plaisir de regarder le monde**, puis le portfolio ; l'utilisateur n'écrit pas de code | [A.3] |
-| Le corps | physiologie détaillée, sans budget | **une simplicité réaliste**, validée en ordre de grandeur ; les modèles fins (couches thermiques, horloge de Skeldon) servent de référence | la profondeur ne suivait plus l'objectif [A.1, C.2] |
+| Le corps | physiologie (faim, soif, thermie, fatigue…) sans niveau de détail fixé ; le code est allé jusqu'au corps à 85 nœuds | **une simplicité réaliste**, validée en ordre de grandeur ; les modèles fins (couches thermiques, horloge de Skeldon) servent de référence | la profondeur ne suivait plus l'objectif [A.1, C.2] |
 | Savoir | ensemble de techniques possédées | **des croyances** (affirmation, confiance, origine), qui peuvent être fausses | les traditions divergent, matière du culte [C.2] |
 | Perception | carte mentale partielle | **chaîne perception → mémoire et croyances → décision → action**, par canaux, pour tout le vivant ; le cerveau ne lit jamais le monde | [C.1] |
 | Données du monde | ~16 octets par tuile | **état agrégé par maille**, à la résolution qui suffit à chaque modèle ; rendu individuel déterministe | [B.4, B.5] |
-| Rendu | pixel art en tuiles vues de dessus | **3D pixel-art** : vues orbitale, aérienne et isométrique (l'isométrique devient un angle de la caméra) | essai E3D [CADRAGE §24] |
-| Client | le client fait aussi tourner la simulation (mode local) | **le serveur porte le monde** ; le client ne dépend que du protocole, des fonctions pures et de `worldgen` | porter la simulation deux fois [CADRAGE §24] |
+| Rendu | pixel art en tuiles vues de dessus | **3D pixel-art**, portée dans le client avec J2 (l'isométrique en canvas 2D reste d'ici là) ; la cadence en pixel ×1 sur grand écran n'est pas encore tenue | essai E3D [CADRAGE §24.2, PLAN §3] |
+| Client | WASM réutilisant `protocol` ; le code y a ajouté un mode local (la simulation dans l'onglet) | **le serveur porte le monde**, mode local retiré ; le client ne dépend que du protocole, des fonctions pures et de `worldgen` | porter la simulation deux fois [CADRAGE §24] |
 | Le temps | 1 an ≈ 7 min réelles | **le monde tourne aussi vite que la machine** ; le regard suit un humain à vitesse humaine en différé (la loupe) | [E.1] |
-| Année | 360 jours dans le code | **365 jours** (au passage au globe, J2) | [B.1] |
+| Année | non fixée (le code compte 360 jours) | **365 jours à partir de J2** (le code reste à 360 d'ici là ; repli : 12 mois de 30 jours si 365 coûtait trop) | [B.1, CADRAGE §22, §24.5] |
 | Feu | découvert par la foudre, critère « un clan sur trois » | aucune bande ne sait l'allumer au départ, certaines l'entretiennent ; **écart au réel assumé et nommé** ; jamais de critère calibré | [D.4] |
 | Rythme | « 1 000 ans ≈ 5 jours », critères sur 500 ans | le monde **peut inventer plus vite que la Terre** ; l'écart se mesure en événements techniques par jour réel | [D.5] |
+| Persistance | instantanés, journal SQLite, rejeu depuis la seed et le journal des interventions | **instantanés réguliers et migration** à chaque version ; la loupe et le rejeu ne traversent pas une migration (écart accepté) | [E.2, E.4, §23.2] |
+| Machine cible | VPS 2 vCPU, 2 Go | **VPS 2 cœurs, 8 Go** ; le monde cible se calcule sur son coût mesuré | [H.6, B.3] |
 | Plateforme | client d'observation | **une seule plateforme** : le monde (gestionnaire, accès) et le suivi (modèles, chantiers, journal statistique, décisions) | [F.3, F.4] |
 
 ---
@@ -66,17 +73,19 @@ permanence, qu'on le regarde ou non.
    adoption, transmission, perte) **par jour réel** ;
 2. **suivre un humain** à la vitesse humaine (la loupe) ;
 3. **intervenir en dieu** ;
-4. **lire des siècles de Chronique**.
+4. **lire des siècles de Chronique** (3 et 4 peuvent s'inverser).
 
 **Le principe cardinal** (inchangé) : les âges (paléolithique, néolithique…) ne sont **pas des paliers**, ce sont des
 étiquettes calculées après coup. Un monde peut stagner, un autre aller vite, et **une civilisation peut oublier**.
 
-**La nécessité est la mère de l'invention**, mais par les contraintes réelles du monde (le froid, la faim, le bois
-qui s'épuise), pas par une formule de pression posée.
+**La nécessité est la mère de l'invention** : la pression naît des contraintes réelles du monde (le froid, la faim, le
+bois qui s'épuise ; maillon « pression » de la boucle, §4.1). L'intuition de la version 1 est gardée comme hypothèse à
+mesurer, pas comme formule : trop de misère, pas de temps pour penser ; trop de confort, pas de raison de penser.
 
-**L'horizon est ouvert** : des bandes, des villages et des clans d'une centaine de personnes d'abord ; **rien ne doit
-empêcher une ville d'émerger**, ni un calcul des humains en masse plus tard, ni le multijoueur (chaque joueur
-agissant sur son clan) [A.3].
+**L'horizon est ouvert** : des bandes, des villages et des clans d'une centaine de personnes d'abord (200 au plus à
+l'horizon proche, comme échelle attendue, pas comme limite). **Les humains sont simulés un par un** ; pas de calcul des
+humains en masse pour l'instant, mais **rien ne doit empêcher une ville d'émerger**, ni ce calcul plus tard, ni le
+multijoueur (chaque joueur agissant sur son clan) [A.3].
 
 ---
 
@@ -116,10 +125,11 @@ agissant sur son clan) [A.3].
   animaux (feux, déboisement), à terme à un environnement astronomique (lune, marées, nuits claires).
 - **Feux naturels à leur fréquence réelle** (la foudre selon le climat et la saison). Ni facilité ni retenue.
 
-### 2.5 La nature loin des humains
-Une nature éveillée partout coûterait au moins 19 s par pas sur la VM (mesure M3, P12) : **la nature dort, agrégée
-par maille, loin des humains et des regards**, et se réveille sans que ce qu'un humain en perçoit change (règle 10 :
-le périmètre de simulation ne change pas le monde perçu).
+### 2.5 La nature loin des humains [ouvert]
+Une nature éveillée sur toutes les terres coûterait au moins 19 s par pas sur la VM (calcul : M3, mesuré jusqu'à
+10 000 km², étendu aux 340 000 km²). Il faut donc **soit une nature bien moins chère par km², soit une nature agrégée
+loin des humains** [§23, I.4] ; le choix se fait à l'étape d'architecture. Dans les deux cas, le périmètre de
+simulation ne doit pas changer ce qu'un humain perçoit (règle 10), ni dépendre de qui regarde le monde.
 
 ---
 
@@ -131,7 +141,8 @@ le périmètre de simulation ne change pas le monde perçu).
   odorat (vent), social (qui est là, ce qu'il fait, ce qu'il dit), corps (faim, soif, froid, douleur, fatigue).
   Chaque canal a sa cadence.
 - **Le cerveau ne lit jamais le monde directement.** Rien n'est omniscient ; l'attention fait partie du modèle.
-- Le milieu (sol, plante) n'est pas un agent : il reçoit les entrées d'un champ mis à jour par maille, à sa cadence.
+- **[R]** Le milieu (sol, plante) n'est pas un agent : il reçoit les entrées d'un champ mis à jour par maille, à sa
+  cadence (I.2).
 - Une perception étant une donnée, les **bacs à sable** vérifient des milliers de réactions sans faire tourner de
   monde.
 
@@ -140,8 +151,8 @@ le périmètre de simulation ne change pas le monde perçu).
 - **Des croyances** plutôt que des savoirs : affirmation, confiance, origine ; les fausses se transmettent aussi.
 - **Apprendre, c'est être enseigné** : imiter, montrer, pratiquer à deux, raconter. L'habileté grandit avec la
   pratique ; un savoir porté par trop peu de gens se perd.
-- **La décision** pèse des options par leur utilité (courbes de réponse, sélection non déterministe par tirage
-  seedé) ; **sa trace** (ce qui a été perçu, les options, leurs scores, ce qui a gagné) est lisible dans la fiche.
+- **La décision** pèse des options par leur utilité (courbes de réponse, sélection variée par tirage
+  seedé, donc déterministe) ; **sa trace** (ce qui a été perçu, les options, leurs scores, ce qui a gagné) est lisible dans la fiche.
 - **Des traits héréditaires** (apparence, tempérament, aptitudes) : les lignées se voient. Les mêmes traits gouvernent
   le comportement et l'apparence [C.5].
 
@@ -153,8 +164,8 @@ le périmètre de simulation ne change pas le monde perçu).
 
 ### 3.4 Abris, constructions, élevage [C.6]
 Abris naturels puis construits, cabanes, établissements ; l'élevage comme relation (tolérer, nourrir, parquer,
-traire). **Rien dans l'architecture ne doit les bloquer.** Un abri est une fonction (protection, capacité, durée),
-pas un type de bâtiment.
+traire). **Rien dans l'architecture ne doit les bloquer.** **[R]** Un abri est une fonction (protection, capacité,
+durée), pas un type de bâtiment (I.2, à valider à l'étape d'architecture).
 
 ---
 
@@ -169,8 +180,8 @@ qu'il nourrit ; la technique modifie en retour ces modèles (le feu change le co
   qui suivent des lois** (frapper, frotter, chauffer, mouiller ou sécher, lier), **des techniques qui en sortent sans
   avoir été listées**. Pas d'arbre : chaque monde suit son chemin.
 - **Une découverte est un essai qui peut échouer**, retenu comme croyance.
-- **Les usages viennent des besoins du corps** (couper, percer, porter, se chauffer, se couvrir), jamais d'une liste
-  d'objets.
+- **[R]** Les usages viennent des besoins du corps (couper, percer, porter, se chauffer, se couvrir), pas d'une liste
+  d'objets ; d'où viennent les usages reste ouvert (D.2, I.2).
 - **Le risque central** : que le combinatoire redevienne des recettes. Il se construit petit, se mesure, et ne doit
   produire ni rien ni n'importe quoi (critères de J1, écrits avant).
 
@@ -188,8 +199,12 @@ qu'il nourrit ; la technique modifie en retour ces modèles (le feu change le co
 - **La culture se voit** : un style par clan (motifs, parures, huttes, rites) et une langue par clan (noms de
   personnes et de lieux), qui dérivent par transmission et mélange.
 
-### 4.5 Les clans et les âges
-- **Le clan est une conséquence détectée**, jamais une cause : pas de bouton « fonder un village ».
+### 4.5 Les clans, le commerce, les âges (gardés de la version 1)
+- **Le clan est une conséquence détectée**, jamais une cause : pas de bouton « fonder un village ». Ce qui s'y attache
+  (territoire, stock commun, normes, chef contestable, scission d'un clan trop nombreux, effondrement) reste
+  l'intention ; sa conception se reprend avec J3 et la suite.
+- **Les gisements suivent la géologie** : le cuivre et l'étain rarement au même endroit, comme sur Terre, ce qui
+  peut faire naître le commerce à longue distance.
 - **L'âge** d'un clan est une étiquette calculée sur ce qu'il sait, affichée, **jamais une condition**.
 
 ---
@@ -199,7 +214,10 @@ qu'il nourrit ; la technique modifie en retour ces modèles (le feu change le co
 - **Le monde** tourne aussi vite que la machine le permet ; **le regard** suit un humain à vitesse humaine en différé
   (la loupe, par le rejeu) ; on peut faire des bonds, ralentir, revenir en arrière.
 - **Un monde public** sur une version fixe du code, migré à chaque mise à jour (nouveau monde seulement si la
-  migration est impossible) ; **des mondes de développement** pour travailler.
+  migration est impossible, comme au passage au globe ; l'ancien reste consultable) ; **des mondes de développement**
+  pour travailler.
+- **La loupe et le rejeu ne traversent pas une migration** : ils partent des instantanés pris après elle (écart
+  accepté, §23.2).
 - **Des instantanés réguliers** : ils servent la migration, les mondes « et si » (revenir, changer une chose,
   comparer) et la frise.
 - Si toutes les bandes meurent, le monde continue ; on propose de l'arrêter.
@@ -220,7 +238,8 @@ sont gardées ; leur conception sera recadrée quand le reste sera solide [A.3].
 
 ### 7.1 Les vues
 - **3D pixel-art** : vue **orbitale** (le globe, les zones peuplées), **aérienne**, **isométrique** (un angle de la
-  caméra 3D). Les constructions gardent leur orientation dans le monde.
+  caméra 3D). Portée dans le client avec J2 ; d'ici là, l'isométrique en canvas 2D reste. Les constructions gardent
+  leur orientation dans le monde.
 - **Le détail d'un humain** : zoom proche ou petite scène dans sa fiche.
 - Ce qui s'ajoute : le son tiré de l'état simulé, la frise, le globe en accéléré, le monde vu par un clan, « pendant
   ton absence », le laboratoire (bacs à sable), la galerie des mondes, l'arbre généalogique vivant, les extraits.
@@ -282,8 +301,11 @@ Le plan est dans `docs/PLAN.md` ; chaque jalon produit une démo montrable et a 
 - **J0** — découper `Sim::step` en modèles, **à comportement constant** (même monde au bit près, témoin T0), avec le
   coût de chaque modèle.
 - **J1** — le bac à sable de la technique combinatoire, hors monde.
-- **J2** — le globe (300 km, 365 jours), la nature agrégée loin des humains, les vues du globe en 3D.
+- **J2** — le globe (300 km, 365 jours), une nature qui tient le coût du globe, les vues du globe en 3D.
 - **J3** — des bandes avec bagage, apprentissage et perte, visibles sur la plateforme ; l'expérience n° 1 mesurée.
+
+Un test de la version 1 reste le vrai test, à tout jalon qui le permet : **deux seeds différentes racontent des
+histoires différentes**.
 
 La méthode de chantier (porte, budget, critère de fin, profondeur 1 quand un chantier bloque) est dans
 `docs/CADRAGE-COMPILE.md` partie H et le `CLAUDE.md`.
@@ -300,7 +322,7 @@ Les questions de vision, les recommandations à valider, ce qui reste à sourcer
 ## 11. Anti-patterns à refuser explicitement
 
 - ❌ Scripter un comportement narratif (« quand la population atteint 20, fonder un village »).
-- ❌ Un arbre de techniques, même caché sous un autre nom ; une liste d'usages ou de recettes.
+- ❌ Un arbre de techniques, même caché sous un autre nom ; une liste de recettes.
 - ❌ Des agents omniscients : le cerveau ne lit que sa perception, sa mémoire et son état.
 - ❌ Un plafond posé (population, prises, consommation) : les valeurs naissent de l'usage.
 - ❌ Une constante réglée pour atteindre un critère : un critère valide, il ne calibre pas.

@@ -339,7 +339,7 @@ réguliers du monde.**
 - Chaque vue a un zoom borné ; on passe de l'une à l'autre par des touches ou des boutons.
 - **Le détail d'un humain** : un zoom plus proche, ou une vue rapprochée dans sa fiche
   (une petite scène centrée sur lui).
-- **Le style de rendu se tranche plus tard** ; d'ici là, on garde ce qui existe (I.1).
+- **Le style de rendu** : 3D pixel-art (§24.2), portée dans le client avec J2 ; d'ici là, on garde ce qui existe.
 - **Les constructions gardent leur orientation dans le monde**, quel que soit l'angle de la
   caméra : sans cela, les plans de village et les chemins deviennent incohérents (exigence de
   l'utilisateur, 2026-11-23, essai E3D).
@@ -499,13 +499,12 @@ masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'
 1. **Les types de J1** : J1 va à la session web, mais il fixerait seul ses types (matériau,
    geste, croyance, besoin du corps) avant l'architecture (d) [§22.2, 14]. **R** : les écrire
    avec la session sim, à l'étape (d), avant le code de J1.
-2. **Le rendu 3D** : l'essai E3D est clos (`docs/domaines/interface/chantiers/E3D.md`). Le
+2. **Le rendu 3D** — *tranché le 2026-11-23 (`CADRAGE.md` §24.2) : 3D pixel-art, portée avec J2.* L'essai E3D est clos (`docs/domaines/interface/chantiers/E3D.md`). Le
    rendu 3D pixel-art plaît à l'utilisateur (village en volumes, relief réel de Gavarnie) ; il
    tient la cadence sur le téléphone et sur l'écran du portable, pas encore en pixel ×1 sur le
    grand écran en vue moyenne (deux critères de distance à rendre relatifs au pixel). **R** :
    retenir la 3D pixel-art ; la décision s'écrit au plan de phases.
-3. **L'année de 365 jours au passage au globe** (J2) [§22.1] : la recommandation n'a pas été
-   contredite ; à confirmer au plan de phases.
+3. **L'année de 365 jours au passage au globe** (J2) [§22.1] — *retenue par défaut le 2026-11-23 (§24.5).*
 
 ### I.2 Recommandations à valider
 - **Abris et constructions** [§17], à l'étape (d) : un abri est une **fonction** (des lieux
@@ -618,6 +617,8 @@ sous périmètre) [§22.2].
 | Rythme de l'innovation | « laisser le rythme émerger » et le comparer au réel [§18.2] | écart assumé, mesuré en événements par jour réel [§19.3, §20.1] |
 | Monde de développement | dix bandes de 27 personnes [§18.2] | dimensionné sur le réseau de mariages, testé à ≈ 150 et ≈ 500 (à valider, I.2) [§20.1] |
 | Versions publiques | pause et nouveau monde à chaque grosse version [§18.4] | version fixe et migration ; nouveau monde si la migration est impossible [§23.2] |
+| Style de rendu | « se tranche plus tard » [F.1] | 3D pixel-art, portée avec J2 [§24.2] |
+| Mode local du client | gardé [A.2] | retiré [§24.3] |
 | Taille du globe | rayon de 150 à 300 km, à mesurer [§11.1, §19.13] | 300 km [§23.1] |
 | Horloge du sommeil | Skeldon branchée (SOM-2, inventaire) | mise à part, modèle simple dans le monde [§23.3] |
 | Apprentissage de Rust | une finalité du projet [§9.1] | n'est plus un but [§10.1] |

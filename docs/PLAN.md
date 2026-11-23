@@ -1,6 +1,7 @@
-# Cairn — le plan de phases (brouillon, 2026-11-23)
+# Cairn — le plan de phases (validé le 2026-11-23)
 
-Brouillon de la session sim, à valider par l'utilisateur. Sources : `docs/CADRAGE-COMPILE.md` (le cadrage),
+Écrit par la session sim, **validé par l'utilisateur le 2026-11-23** (ordre, découpage de J0, ordre de la session web ;
+seuils de J1 en contre-lecture). Sources : `docs/CADRAGE-COMPILE.md` (le cadrage),
 `docs/INVENTAIRE.md` (l'existant, graphe des modèles §6), `docs/domaines/interface/INVENTAIRE-CLIENT.md`,
 `docs/domaines/interface/REPONSE-SIM.md` (P11, P12), décisions `docs/CADRAGE.md` §23-§24. La contribution de la
 session web (`docs/domaines/interface/PLAN-WEB.md`) est attendue pour J1, la plateforme, le retrait du mode local et
@@ -110,7 +111,7 @@ plateforme ; il crée le maillon qui manque au graphe (l'**essai**, qui peut éc
 - **Les échelles du générateur en fonction du rayon** : M1b a mesuré des taches de biome de 17 000 à 92 000 km²
   (bandes de latitude longues d'un continent, aucune mosaïque). Critère à sourcer avant : taille des taches de forêt
   et distribution des pentes sur des cartes réelles (I.3).
-- La nature agrégée loin des humains (décision 4.5).
+- Une nature qui tient le coût du globe (choix de l'architecture, 4.5).
 - Le climat refait avec la latitude vraie ; **ANO**, **PLU** et **NEI** y entrent.
 - Côté web : vues du globe, lumière à la latitude vraie, la 3D.
 - **Critères** (à écrire avant J2) : coût d'un pas au monde entier sous un seuil fixé avec le VPS ; taches de biome
@@ -144,11 +145,15 @@ Branches à archiver sans fusion (acquis négatifs déjà écrits) : `fb2` (FB-2
 `pou1-neutre`, `ano-*`, `instr-main`. Rouges connus (`les_curieux…`, `la_chasse_nourrit…`) : gardés rouges et
 nommés jusqu'aux chantiers qui les reprennent (CUR, J3).
 
-## 9. Questions à l'utilisateur
+## 9. Réponses de l'utilisateur (2026-11-23)
 
-1. Valider l'ordre du §1 et le découpage de J0 (§2).
-2. Le BRIEF : le modifier dès le plan validé (proposé), ou après J0 ?
-3. Les branches du §8 : les archiver (étiquette puis suppression), ou les laisser ?
+1. Ordre du §1 et découpage de J0 : **validés**.
+2. Le BRIEF : **modifié tout de suite** (version 2, `brief-v1` pour l'ancienne), contre-lu par le contradicteur
+   (`CADRAGE.md` §25).
+3. Les branches : **étiquetées `archive/<nom>` et supprimées** ; plus largement, **un ménage de tout le dépôt** pour
+   repartir sur une structure viable (§11).
+4. Seuils C1-C8 de J1 : **à faire contester par le contradicteur**.
+5. Ordre de la session web : **validé** ; le retrait du mode local est en cours.
 
 ## 10. Ce que ce plan a pu manquer
 
@@ -158,3 +163,23 @@ nommés jusqu'aux chantiers qui les reprennent (CUR, J3).
   fixe le monde cible.
 - Le plan ne dit rien de la divinité ni de la Chronique, renvoyées après tout le reste (H.8) : leurs lectures du
   store devront quand même passer par des vues à J0.
+
+## 11. Le ménage (demande de l'utilisateur, 2026-11-23 ; périmètre proposé, à valider)
+
+But : repartir sur une structure viable (compilé H.4) avant J0. Un commit par point, aucun changement de comportement.
+1. **Branches** : fait (`archive/<nom>`, 26 étiquettes) ; les 24 branches de `origin` restent, leur suppression demande
+   une poussée (sur demande).
+2. **Documentation** : `docs/archives/` pour ce qui ne pilote plus (`JOURNAL.md`, `ETAT.md`, `CARTE.md`, `AUDIT.md`,
+   `perf-baseline.txt`, puis `CADRAGE.md` une fois ses décisions dans le BRIEF, le compilé et ce plan) ; à la racine
+   de `docs/` ne restent que BRIEF, PLAN, CADRAGE-COMPILE, INVENTAIRE, CODE, COMMANDES, CARNET.
+3. **`CLAUDE.md`** : un noyau court et hiérarchisé ; le paragraphe « Où reprendre » (plusieurs milliers de mots)
+   remplacé par un renvoi à ce plan (puis à la vue de suivi) ; la description du projet alignée sur le BRIEF v2
+   (globe, l'apprentissage de Rust n'est plus un but).
+4. **`docs/CODE.md`** (87 Ko) : garder la carte du code et le registre ; l'historique des défauts clos part aux
+   archives ou dans les domaines.
+5. **Bancs** : 26 exemples ; ceux des chantiers clos ou gelés (`ano_*`, `cap_*`, `froid`, `marche`, `soif`…) partent
+   (ils restent dans l'historique git) ; restent ceux que J0 et la suite utilisent (`temoin_j0`, `cout`,
+   `cout_nature`, `acceptation`, `longue`…), en attendant le harnais (G3).
+6. **Tests rouges** : marqués « attend X » avec le code du chantier (H.3), plus aucun rouge muet.
+7. **`out/`** (1,3 Go, hors git) : trier ce qui sert un témoin, effacer le reste.
+8. **La mémoire de Claude** : ne garder que les renvois et ce qui ne tient dans aucun fichier.
