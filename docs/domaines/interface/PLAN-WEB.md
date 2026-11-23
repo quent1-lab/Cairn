@@ -97,6 +97,15 @@ deux bouts.
 | C7 | Contre-épreuve des noms | renommer tous les matériaux ne change aucune run au bit près | un nom lu dans le code |
 | C8 | Contre-épreuve des propriétés | rendre le silex non conchoïdal fait disparaître les tranchants de silex dans 8 graines sur 8, et le chemin change dans au moins la moitié des graines | une découverte qui ne dépend pas des propriétés |
 
+**Réserve sur C2** (relecture de la session sim, 2026-11-23) : la typologie de Bordes couvre des
+centaines de milliers d'années et des milliers de sites ; une bande de 25 humains sur 25 ans n'est
+pas dans le même régime (règle 11 A2). Le seuil de 60 n'est donc qu'un garde-fou sans référence.
+Pour le remplacer, deux voies : (a) un nombre de signatures par humain-année, à sourcer (par
+exemple l'inventaire des types d'objets d'une bande ethnographique, rapporté à son effectif) ;
+(b) un seuil tiré de la seule distribution des runs, en jugeant la forme de la courbe des
+découvertes plutôt que leur nombre : elle sature si le système est borné par la physique des
+matériaux, elle croît sans fin s'il combine sans contrainte. Le choix revient à l'utilisateur.
+
 **Prédictions** (écrites avant) : C1 à C7 tenus ; le premier pas est presque toujours un
 tranchant par percussion (A1) ; la fourchette des heures libres déplace le nombre de
 découvertes d'un facteur 2 à 3 sans changer les chemins. Je prédis aussi des croyances
