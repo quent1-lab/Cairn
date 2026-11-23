@@ -21,3 +21,4 @@
 - 2026-11-19 : ISO-0 branché dans le navigateur (?iso=1, ?banc=1) ; banc vérifié en navigateur sans tête (chiffres non représentatifs).
 - 2026-11-19 : ISO-1, premier passage — décor tiré du biome et de sa capacité (arbres, buissons, herbes, rochers), rive à la demi-tuile ; vérifié en aperçu natif et dans le navigateur.
 - 2026-11-19 : retour de l'utilisateur (« tout paraît gigantesque ») et demande d'une mini-carte ; chantiers ECH et MINI ouverts au registre.
+- 2026-11-23 : INV — inventaire du client et du serveur (types de `sim` lus par le protocole et le mode local, ce que J0 à J3 cassent, verdicts) ; sources du cadrage complétées au §20.2 (foudre, feux, exogamie).

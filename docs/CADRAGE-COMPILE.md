@@ -544,11 +544,14 @@ masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'
   `fb2` (retour de l'inventaire).
 
 ### I.3 À sourcer
-- Densité d'éclairs par climat, tempéré et boréal compris (cartes LIS/OTD) [§20.1].
-- Feux de foudre par 1 000 km² et par an selon le biome, et leur saisonnalité ; la
-  surface forestière du Canada qui sert au calcul de l'ordre de grandeur [§20.1].
-- L'exogamie : part des mariages hors de la bande, distance entre conjoints [§20.1] ;
-  lire Wobst 1974, MacCluer & Dyke 1976, Christian 2003 [§20.1].
+- Densité d'éclairs du tempéré, de la Sibérie et de la savane (le Canada est fait : 0,5 à 1,5 éclair
+  au sol par km² et par an, l'été) [§20.2].
+- Feux de foudre par 1 000 km² et par an selon le biome. Ordre de grandeur calculé pour le Canada :
+  ≈ 1 à 1,3, soit ≈ 1 feu pour 1 000 éclairs au sol [§20.2].
+- L'exogamie chiffrée : part des mariages hors de la bande, distance entre conjoints. Le peu trouvé
+  (Wik : 76 % entre dialectes) dit que les mariages entre groupes sont la règle [§20.2]. Articles à
+  demander : Marlowe 2004, Hill et al. 2011 et son supplément, Blurton Jones 2016, Sutton et Rigsby,
+  Birdsell, Wobst 1974.
 - La taille des cellules de circulation atmosphérique (≈ 1 000 km avancé, non sourcé)
   [§19.1].
 - Le seuil de population sous lequel un savoir se perd [§18.2].

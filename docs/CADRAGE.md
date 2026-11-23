@@ -1159,6 +1159,69 @@ cartes LIS/OTD n'ont pas pu être lus.
 - À sourcer encore : la densité d'éclairs par climat (cartes LIS/OTD), les feux de
   foudre par biome, l'exogamie.
 
+### 20.2 Sources, suite (sourceur, 2026-11-23, session web)
+Trois passes. Aucun article primaire n'a été lu en entier, sauf l'article sur les Agta. Le reste vient
+d'extraits ou de seconde main.
+
+**Foudre et feux**
+- Canada, éclairs nuage-sol (réseau CLDN, 1999-2018, ECCC) : **0,5 à 1,5 éclair/km²/an** sur la plus grande
+  partie du pays, nulle part plus de 3 (au plus 2,8 dans le sud-ouest de l'Ontario). Environ 2,25 millions
+  d'éclairs par an, dont environ 900 000 en juillet, 580 000 en août et 480 000 en juin. Moins de 10 000 par
+  mois de novembre à mars. Saison dans le Nord : de mi-mai à fin août ou mi-septembre.
+- Maximum mondial, éclairs totaux (LIS/OTD, Cecil et al. 2014, de seconde main) : 160/km²/an dans l'est du
+  bassin du Congo, 233 au lac Maracaibo. Rien n'a été trouvé pour l'Europe, la Scandinavie, la Sibérie ou la
+  savane, ni pour le rapport entre éclairs dans les nuages et éclairs au sol.
+- Canada, part de la foudre : **56 % des feux en 2023, 53 % en 2024, environ 93 % de la surface brûlée**
+  (NRCan, de seconde main). Le §20.1 donnait 45 % (statistique plus ancienne). Les feux de plus de 200 ha
+  font 3,1 % des feux (Stocks et al. 2002, 1959-1997).
+- Europe (EFFIS, Land 2022) : environ 96,5 % de la surface brûlée a une origine humaine. La foudre allume
+  13 à 15 % des feux en Finlande et en Autriche, moins de 1 % en Europe centrale. Forêt boréale 2012-2022
+  (ESSD 2025) : 6 902 grands feux de foudre, dont 4 201 en Eurasie.
+- Surface forestière du Canada : **369 Mha** (NRCan, rapport 2025). L'ancien chiffre était de 347 Mha,
+  dont 270 Mha de forêt boréale ; l'écart viendrait d'un changement de méthode.
+- Feux de foudre par 1 000 km² et par biome : **non trouvé**. L'ordre de grandeur du §20.1 se recalcule
+  ainsi : environ 8 000 feux par an × 45 à 56 % ÷ 3,5 à 3,7 millions de km² donnent **≈ 1 à 1,3 feu de
+  foudre par 1 000 km² et par an** au Canada (calcul, non mesuré). Avec environ 1 éclair au sol par km² et
+  par an, cela fait de l'ordre d'**un feu pour 1 000 éclairs au sol** (≈ 0,1 %), dans la fourchette du
+  §20.1 (0,02 à 1,75 %).
+
+**Exogamie et mariage**
+- Wik (Cape York, Australie ; Sutton et Rigsby, de seconde main) : **76 % des mariages relient deux
+  dialectes différents**. C'est l'inverse d'une tribu dialectale endogame : le chiffre de Birdsell (≈ 85 %
+  d'endogamie) n'a pas été trouvé.
+- Hadza (Woodburn, généalogies 1959-1967) : très peu de mariages hors Hadza, sans pourcentage. Entre l'est
+  et l'ouest du lac Eyasi, un peu moins d'une femme par an dans chaque sens.
+- Agta de Palanan (lu en entier) : sur 80 mariages, 78 sans ancêtre commun connu. Un ménage réside en
+  moyenne dans 6,7 des 15 camps au cours du temps. Aucune distance n'est donnée en km.
+- !Kung (Lee, ch. 6) : les interdits de parenté et de nom excluent jusqu'aux trois quarts des conjoints
+  possibles. Wiessner : 16 partenaires d'échange (hxaro) en moyenne, dans un rayon de 200 km. Ce ne sont
+  pas des conjoints.
+- Résidence après le mariage (Kelly 1995, tableau 7.2, N = 193, de seconde main) : patrilocale 51 %,
+  matrilocale 15 %, autre 34 %. Marlowe 2004 : les chasseurs-cueilleurs sont plus souvent multilocaux et
+  pas majoritairement virilocaux (pourcentages non lus).
+- Wobst 1974 : réseau d'échange de conjoints « d'environ 500 personnes » ; tailles minimales simulées de
+  79 à 332. Le « 475 » du §20.1 n'est pas confirmé.
+- **Non trouvé** : la part des mariages hors de la bande et la distance entre conjoints en km. Articles à
+  demander à l'utilisateur : Marlowe 2004 (DOI 10.1086/382256), Hill et al. 2011 et son supplément,
+  Blurton Jones 2016 (chapitre « Marriage »), Sutton et Rigsby, Birdsell 1953 et 1958.
+
+**Pour la session sim (correction de `GLOBE.md`, P12 M1b)** : Paris-Montsouris a une moyenne annuelle de
+12,8 °C (normales 1991-2020, fiche Météo-France 75114001, lue). Pour Copenhague, la valeur n'est pas
+encore lue : DMI la publie dans `dk_wwr_1991_2020.xlsx` (rapport DMI 21-11) ; pour le Danemark entier, on
+trouve 8,3 à 8,7 °C, de seconde main. Paris-Copenhague mesure environ 1 000 à 1 030 km. Le gradient
+terrestre vaut environ 1 °C pour 145 km entre 20° et 80° de latitude (manuel, de seconde main). Le quart
+de méridien mesure 10 002 km. L'écart Paris-Copenhague serait donc de l'ordre de 4 °C : cela correspond
+aux 30 km d'un globe de 300 km de rayon, pas de 150 km.
+
+**Ce que cela implique (R)**
+- La foudre et le feu ont un ordre de grandeur utilisable pour le boréal (environ 1 éclair au sol par km²
+  et par an, environ 1 feu par 1 000 km² et par an, en été). Le tempéré et la savane restent sans chiffre.
+  Le modèle du feu naturel (§20.4) peut se valider en ordre de grandeur sur le boréal seulement.
+- L'exogamie n'est pas chiffrée. Le peu qu'on a (Wik 76 %, Agta presque sans consanguinité, résidence
+  surtout patrilocale ou multilocale) dit que **les mariages entre groupes sont la règle**. Le monde de
+  développement doit donc avoir plusieurs groupes en contact dès le départ. La viabilité à ≈ 150 et ≈ 500
+  personnes (I.2) reste une grandeur à mesurer.
+
 ## 21. Rôles pour la remise en ordre (décision de l'utilisateur, 2026-11-23)
 
 P11 est faite (session sim, `docs/domaines/interface/REPONSE-SIM.md`) : M1
@@ -1351,8 +1414,9 @@ active partout au coût mesuré par M2 (25 à 57 µs par km²-heure), un pas co�
 Il faut donc soit une nature bien moins chère par km², soit une nature agrégée loin des
 humains (§9.4, §10.6). La mesure M3 de P12 le dira.
 
-**Où reprendre** : (1) P11 faite (§21) ; la densité d'éclairs par climat, les feux de foudre par biome
-et l'exogamie restent à sourcer (§20.1) ; (2) compilation faite (`docs/CADRAGE-COMPILE.md`, session web ; questions ouvertes en
+**Où reprendre** : (1) P11 faite (§21) ; sources de la foudre, des feux et de l'exogamie complétées au
+§20.2 (restent : feux par biome, exogamie chiffrée, articles à demander) ; inventaire du client et du
+serveur fait (`docs/domaines/interface/INVENTAIRE-CLIENT.md`, session web) ; (2) compilation faite (`docs/CADRAGE-COMPILE.md`, session web ; questions ouvertes en
 partie I) ; (3) inventaire fait (`docs/INVENTAIRE.md`, retour ci-dessus) ;
 (4) réponses au §22, débat au §22.2, décisions au §23 ; P12 à la session sim ; essai 3D (E3D) ; puis plan de phases et priorités (J0 à J3), BRIEF modifié en le disant ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
