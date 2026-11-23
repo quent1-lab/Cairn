@@ -148,3 +148,16 @@ seul à côté). **Sans** la diffusion du serveur (instantanés, sérialisation)
   fenêtre) ; `PROTOCOL_VERSION` = 5. Pour `TrailTick`, remplir depuis `sim.last_walks` côté serveur.
 - Branche **`p10`** = `main` + Follow/Trail (le commit de `p1-trail`, que tu as déjà) + P10 : à fusionner de ton côté
   (le `match` du client couvre déjà `Trail` chez toi).
+
+# P11 — faite (2026-11-23, sans construction ; chantiers gelés)
+- **M1, la taille du globe** : `docs/domaines/monde/chantiers/GLOBE.md` (banc `cairn-worldgen --example globe`, 40 transects
+  × 4 seeds). Pente de température 0,23 / 0,12 / 0,06 / 0,014 °C/km (R = 150 / 300 / 600 / défaut), comme prévu ; bruit local
+  σ 4-5,5 °C, dominé par la latitude au-delà de 18-22 / 36-45 / 72-91 / 300-400 km. **Les bandes de biome ne suivent pas R** :
+  médiane 7-42 km à tous les rayons, 28-34 km au défaut (humidité et relief à échelle fixe) ; le seuil écrit avant (forêt
+  tempérée sous 30 km) ne départage donc pas les rayons. Ce qui change avec R : sur 30 km nord-sud, ~7 / 3,5 / 1,8 / 0,4 °C
+  de température annuelle. Réserve : la bande de latitude d'un petit globe ne coupe qu'une lanière des continents
+  (~3 000 km) : 2-45 % de terres selon la seed.
+- **M2, le coût ventilé** : `docs/domaines/performance/chantiers/COUT.md` (banc `cout`, `--features profile`). À 40 humains,
+  84-110 ms par pas (humains 55-62 %, faune 34-41 %, flore-sol-climat 4 %, feu ~0) ; à 160, 302-419 ms. **1,3-2,0 ms par
+  humain-heure** (croît avec la population : exécution ×5 et échanges ×10 pour ×4 humains), **2,5-4,2 µs par bête-heure**,
+  **25-57 µs par km²-heure chargé**. Machine chargée (serveur de test 8090 en marche) : haut de fourchette ; une seule saison.
