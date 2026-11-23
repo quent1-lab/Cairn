@@ -340,6 +340,9 @@ réguliers du monde.**
 - **Le détail d'un humain** : un zoom plus proche, ou une vue rapprochée dans sa fiche
   (une petite scène centrée sur lui).
 - **Le style de rendu se tranche plus tard** ; d'ici là, on garde ce qui existe (I.1).
+- **Les constructions gardent leur orientation dans le monde**, quel que soit l'angle de la
+  caméra : sans cela, les plans de village et les chemins deviennent incohérents (exigence de
+  l'utilisateur, 2026-11-23, essai E3D).
 
 ### F.2 Ce que l'affichage montre en plus [§18.1, IMA §2.9, §4]
 - **Le son** : vent, pluie, oiseaux selon le biome et l'heure, feu, voix au campement,

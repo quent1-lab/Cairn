@@ -269,3 +269,14 @@ l'écran du portable, pas sur le grand écran au rendu net, avec une carte graph
 millions à quelques centaines de milliers de triangles), tri des objets par blocs côté
 processeur (n'envoyer que ceux à portée), bruits du sol précalculés en texture. Leur gain
 n'est pas mesuré.
+
+## Exigence de l'utilisateur (2026-11-23) : les constructions ne suivent pas la caméra
+Dans l'essai, huttes et pare-vent sont des sprites tournés vers la caméra, comme les arbres.
+Pour des villages structurés (rues, alignements, murs communs, cadrage §17), une construction
+doit garder **son orientation dans le monde**, sinon les plans et les chemins deviennent
+incohérents dès qu'on tourne.
+- **R** : les constructions en **volumes simples** (quelques dizaines de faces : dôme, cône,
+  pan incliné, murs), texturés en pixel art et éclairés par paliers comme le terrain, avec le
+  même contour ; les arbres et les plantes restent des sprites face à la caméra (ils sont à
+  peu près symétriques autour de leur axe) ; les humains et les bêtes en sprites **orientés**
+  (huit directions, selon leur cap et l'angle de la caméra).
