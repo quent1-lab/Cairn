@@ -232,3 +232,40 @@ faut du **pixel art « haute résolution »**.
 - **Pixel ×1** ajouté et choisi par défaut (le tampon à la résolution de l'écran en pixels CSS).
 - Les houppiers dessinés commencent à la portée choisie quand elle est plus courte que le seuil.
 - Le banc s'interrompt si la page passe en arrière-plan.
+
+### PC de l'utilisateur, bancs 6 et 7 (2026-11-23, 12 h 36 et 12 h 39, version 4, pixel ×1)
+Grand écran (2 509 × 1 153, dpr 1,25), tous les arbres, maillage 4 m, relief vrai,
+perspective. Un banc par variante (deux étaient demandés) : l'écart entre deux bancs du même
+régime a déjà atteint ≈ 7 ms (bancs 3-4).
+
+| sol | vue | médiane (images/s) | pire 5 % (ms) | images en 8 s |
+|---|---|---|---|---|
+| riche | large | 72 | 41,6 | 485 |
+| riche | moyenne | **49** | 41,7 | 421 |
+| riche | loupe | 72 | 41,9 | 434 |
+| simple | large | 72 | 27,9 | 546 |
+| simple | moyenne | 72 | 34,7 | 479 |
+| simple | loupe | 72 | 34,6 | 476 |
+
+- **Pixel ×1 sur le grand écran : seuil non tenu**, sol riche ou simple (pire 5 % 28 à 42 ms ;
+  seuil 25). Le sol riche coûte ≈ 7 à 14 ms au pire 5 % et fait tomber la médiane à 49 en vue
+  moyenne : écart au-dessus du bruit observé pour la médiane, à la limite pour le pire 5 %.
+- Netteté jugée meilleure par l'utilisateur ; des cimes coupées net : des masses de houppier
+  sortaient de leur case (hêtre, chêne, fruitier, palmes). Recentrées (version 5, vérifié :
+  aucune masse à moins d'une unité du bord).
+
+## Bilan au budget (2026-11-23)
+| machine | réglage | verdict |
+|---|---|---|
+| téléphone (Xclipse 540) | ×3, tout | tenu, sans image sautée |
+| PC, écran du portable (1 591 × 849) | ×2, tout | tenu de peu (pire 5 % 22 ms) |
+| PC, grand écran (2 509 × 1 153) | ×2, sol riche | non tenu (≈ 28 ms) |
+| PC, grand écran | ×1 (le rendu net voulu) | non tenu (28 à 42 ms) |
+
+La version brute — tout le terrain à 4 m (2,6 millions de triangles) et les 773 000 objets
+traités à chaque image, bruits du sol calculés pixel par pixel — tient sur le téléphone et sur
+l'écran du portable, pas sur le grand écran au rendu net, avec une carte graphique intégrée.
+**Optimisations connues, non essayées** : terrain par blocs à niveaux de détail (de 2,6
+millions à quelques centaines de milliers de triangles), tri des objets par blocs côté
+processeur (n'envoyer que ceux à portée), bruits du sol précalculés en texture. Leur gain
+n'est pas mesuré.
