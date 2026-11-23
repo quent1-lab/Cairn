@@ -44,3 +44,37 @@ délibération 7,4 → 21,1 ms ; troupeaux 25,3 → 33,6 ms.
 - **Ce que j'ai pu manquer** : une seule saison (j165-225, été et début d'automne ; l'hiver est plus cher, P9 : 80-85 ms) ;
   2 seeds ; la machine chargée ; 160 humains posés d'un coup au même foyer (densité initiale ×4), pas une population
   qui a grandi ; les instantanés comptés aux humains.
+
+## P12 (2026-11-23) — M3 et M2b : prédictions écrites avant
+
+Demande de la session web (`docs/domaines/interface/PROTOCOLE.md`, P12). Sans changement de comportement : deux bancs.
+**Machine : la Pi** (calme, 4 cœurs, 7,9 Go ; la VM a 0,6 Go libres avec le serveur de test de la session web), **un banc
+à la fois**. Étalonnage Pi → VM : M2 rejoué sur la Pi (seeds 42 et 7, 40 humains, été, 30 + 60 jours), rapport des
+ms par pas (attendu ×2-2,6, mémoire `docs/COMMANDES.md` : ×2,4). **Régime visé** : le globe de 300 km, ≈ 340 000 km²
+de terres ; le monde de développement à ≈ 150 et ≈ 500 personnes.
+
+### M3 — la nature éveillée, sans humains
+Banc `cout_nature` (`--features profile`) : carré de 10, 31,6 et 100 km de côté (100, 1 000, 10 000 km²) autour du
+foyer tempéré de référence ; 25 têtes tous les 1,5 km sur l'herbe (comme `cap_nature`), une meute par 200 km², boîte
+d'aire égale, aucune immigration, aucun humain : le champ ne s'endort jamais, tout est éveillé. Été (j135), 10 jours
+de mise en route, 20 mesurés ; seeds 42 et 7. Capacité du store : celle de la référence (16 384 chunks ≈ 268 km²).
+- **Prédiction** : ~12-17 µs par troupeau-heure (M2), ~4 têtes par troupeau après scission, ≈ 11 têtes/km² au départ :
+  **30 à 150 µs par km²-heure de terre peuplée** (VM), à peu près linéaire de 100 à 1 000 km².
+- À 10 000 km², les troupeaux touchent plus de chunks que la capacité : **évictions en continu** et coût
+  sur-linéaire (×1,5-5 par km² par rapport à 1 000 km²).
+- **Seuil de décision** (écrit avant) : si le km²-heure éveillé coûte plus de **10 µs** (VM), les 340 000 km² éveillés
+  coûtent plus de 3,4 s par pas, et **la nature doit dormir (agrégée par maille) loin des humains et des
+  regards**, comme le champ de CHA-5 le fait déjà ; sous 1 µs, on pourrait tout garder éveillé.
+- **Ce qui réfuterait** : un coût sous 10 µs par km²-heure, ou un coût qui ne croît pas avec l'aire.
+
+### M2b — les humains au bon régime
+Banc `cout` (6ᵉ argument : foyers en grille à 20 km ; 7ᵉ : jour de départ) : 4 seeds (42, 7, 1337, 2024), tempéré,
+**40 humains en 1 foyer, 160 en 4, 500 en 12** (~40 par foyer) ; été (départ j135) et hiver (départ j285, mesure vers
+j305-325) ; 20 jours de mise en route, 20 mesurés.
+- **Prédiction** : la sur-linéarité de M2 (exécution ×5, échanges ×10 pour ×4 humains) vient de la densité d'un seul
+  camp ; répartis en foyers de 40, le coût par humain-heure reste **dans ±25 % de celui de 40 humains** (VM : 1,3-1,9 ms).
+- L'hiver coûte **+10 à +40 %** par humain-heure (P9).
+- La faune et la flore suivent la surface chargée : ×3-4 de 1 à 4 foyers ; à 12 foyers (~1 500 km² parcourus), la
+  capacité du store est dépassée : évictions et coût de génération des chunks visibles.
+- **Ce qui réfuterait** : 160 humains en 4 foyers à plus de 1,5 × le coût par humain-heure de 40 en 1 foyer : la
+  sur-linéarité ne vient pas du camp mais d'une boucle globale (toutes les paires d'humains, tous les troupeaux).

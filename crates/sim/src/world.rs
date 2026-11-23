@@ -131,6 +131,10 @@ pub struct World {
     /// Statistiques cumulées (observabilité de la mémoire).
     pub generated: u64,
     pub evicted: u64,
+    /// Sonde du témoin T0 (P12) : `true` évince le plus récemment accédé des huit moins
+    /// récents au lieu du moins récent. Faux par défaut ; ne sert qu'à vérifier qu'un témoin
+    /// voit un changement de l'ordre d'éviction.
+    pub evict_order_probe: bool,
     /// Instrumentation du **taux d'utilisation** des chunks (mesure M1), sous
     /// la feature `chunk-stats` — absente du binaire autrement.
     #[cfg(feature = "chunk-stats")]
@@ -203,6 +207,7 @@ impl World {
             capacity: capacity.max(1),
             generated: 0,
             evicted: 0,
+            evict_order_probe: false,
             #[cfg(feature = "chunk-stats")]
             stats: ChunkStats::default(),
         }
@@ -588,7 +593,11 @@ impl World {
             // Victime = plus petit tick d'accès. Les ex æquo sont départagés
             // par l'ordre du BTreeMap → déterministe.
             // Plus petit (tick, coordonnée) : le même départage qu'avant.
-            let victim = self.lru.iter().map(|&(_, c)| c).find(|&c| c != keep);
+            let victim = if self.evict_order_probe {
+                self.lru.iter().map(|&(_, c)| c).filter(|&c| c != keep).take(8).last()
+            } else {
+                self.lru.iter().map(|&(_, c)| c).find(|&c| c != keep)
+            };
             match victim {
                 Some(c) => self.evict_one(c),
                 None => break,

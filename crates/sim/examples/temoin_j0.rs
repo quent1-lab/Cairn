@@ -1,0 +1,144 @@
+//! P12 T0 — le témoin de J0 (`docs/domaines/performance/chantiers/T0.md`).
+//!
+//! La scène de référence (`scenario::reference`, ou la même avec une autre capacité du store),
+//! et à chaque minuit une empreinte de l'état vivant : chaque humain (position, physiologie,
+//! maladie, tâche, mémoire, savoirs, compétences, traits, expositions), chaque troupeau et chaque
+//! meute (position, état complet), les clans, les structures, la Chronique. Chaque composante est
+//! prise par sa forme `Debug` (un flottant s'y écrit au plus court qui se relit au bit près) et
+//! hachée en FNV-1a 64. Les tuiles ne sont pas hachées : les lire chargerait des chunks et
+//! changerait le monde (D7) ; elles entrent par leurs effets sur les êtres.
+//!
+//! Lecture seule. Le 5ᵉ argument `sonde` change l'ordre d'éviction (`World::evict_order_probe`) :
+//! le témoin doit alors échouer dès qu'une éviction a lieu.
+//!
+//! `cargo run --release -p cairn-sim --example temoin_j0 -- [seed] [tempere|froid] [jours] [capacité, 0 = référence] [sonde] > empreinte.csv`
+
+use cairn_core::{TICKS_PER_DAY, WorldSeed};
+use cairn_sim::fauna::{FaunaId, Herd, Pack};
+use cairn_sim::{AgentId, Position, Sim, scenario};
+use std::collections::BTreeMap;
+use std::fmt::Debug;
+
+struct Fnv(u64);
+impl Fnv {
+    fn new() -> Self {
+        Fnv(0xcbf2_9ce4_8422_2325)
+    }
+    fn eat<T: Debug>(&mut self, v: &T) {
+        for b in format!("{v:?}").bytes() {
+            self.0 ^= u64::from(b);
+            self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        self.0 ^= 0xff;
+        self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+}
+
+fn humans(sim: &Sim) -> u64 {
+    use cairn_sim::agent::{Behavior, Physiology};
+    let mut rows: BTreeMap<u64, Fnv> = BTreeMap::new();
+    for (e, (id, pos)) in sim.agents.query::<(&AgentId, &Position)>().iter() {
+        let mut h = Fnv::new();
+        h.eat(pos);
+        let r = sim.agents.entity(e).unwrap();
+        if let Some(c) = r.get::<&Physiology>() {
+            h.eat(&*c);
+        }
+        if let Some(c) = r.get::<&Behavior>() {
+            h.eat(&*c);
+        }
+        if let Some(c) = r.get::<&cairn_sim::memory::Memory>() {
+            h.eat(&*c);
+        }
+        if let Some(c) = r.get::<&cairn_sim::tech::Knowledge>() {
+            h.eat(&*c);
+        }
+        if let Some(c) = r.get::<&cairn_sim::skills::Skills>() {
+            h.eat(&*c);
+        }
+        if let Some(c) = r.get::<&cairn_sim::demography::Traits>() {
+            h.eat(&*c);
+        }
+        if let Some(c) = r.get::<&cairn_sim::exposure::Exposures>() {
+            h.eat(&*c);
+        }
+        if let Some(c) = r.get::<&cairn_sim::disease::Illness>() {
+            h.eat(&*c);
+        }
+        rows.insert(id.0, h);
+    }
+    let mut all = Fnv::new();
+    for (id, h) in rows {
+        all.eat(&(id, h.0));
+    }
+    all.0
+}
+
+fn fauna(sim: &Sim) -> u64 {
+    let mut rows: BTreeMap<u64, u64> = BTreeMap::new();
+    for (_, (id, pos, herd)) in sim.fauna.query::<(&FaunaId, &Position, &Herd)>().iter() {
+        let mut h = Fnv::new();
+        h.eat(pos);
+        h.eat(herd);
+        rows.insert(id.0, h.0);
+    }
+    for (_, (id, pos, pack)) in sim.fauna.query::<(&FaunaId, &Position, &Pack)>().iter() {
+        let mut h = Fnv::new();
+        h.eat(pos);
+        h.eat(pack);
+        rows.insert(id.0, h.0);
+    }
+    let mut all = Fnv::new();
+    for r in rows {
+        all.eat(&r);
+    }
+    all.0
+}
+
+fn society(sim: &Sim) -> u64 {
+    let mut h = Fnv::new();
+    for c in &sim.clans {
+        h.eat(c);
+    }
+    for s in &sim.structures {
+        h.eat(s);
+    }
+    h.eat(&sim.chronicle.len());
+    h.0
+}
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let seed: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(42);
+    let cold = args.next().is_some_and(|s| s == "froid");
+    let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(60);
+    let capacity: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let probe = args.next().is_some_and(|s| s == "sonde");
+
+    let mut sim = if capacity == 0 {
+        scenario::reference(seed, cold, 135).0
+    } else {
+        let mut sim = Sim::new(WorldSeed(seed), capacity);
+        scenario::start_on_day(&mut sim, 135);
+        let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
+        scenario::populate(&mut sim, home, scenario::reference_agents(cold), 2);
+        sim
+    };
+    sim.world.evict_order_probe = probe;
+    println!("jour,humains,faune,societe,n_humains,n_faune,chunks,evictions");
+    for day in 1..=days {
+        for _ in 0..TICKS_PER_DAY {
+            sim.step();
+        }
+        println!(
+            "{day},{:016x},{:016x},{:016x},{},{},{},{}",
+            humans(&sim),
+            fauna(&sim),
+            society(&sim),
+            sim.agents.len(),
+            sim.fauna.len(),
+            sim.world.loaded(),
+            sim.world.evicted
+        );
+    }
+}

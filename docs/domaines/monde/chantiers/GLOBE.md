@@ -54,9 +54,37 @@ médianes reposent sur 17-37 bandes.)
 - **Ce qui dépend du rayon** : la température traversée par une bande qui se déplace. Sur 30 km nord-sud, l'écart de
   température annuelle moyenne est de **~7 °C à R = 150, ~3,5 °C à R = 300, ~1,8 °C à R = 600, ~0,4 °C au défaut** ;
   et la latitude domine le bruit local au-delà de d* (18-22 km à R = 150 ; 300-400 km au défaut). À R = 150, une bande
-  qui migre de 30 km change de climat comme on passe de Paris à Copenhague (~7 °C) ; au défaut, le climat ne change
-  qu'au gré du bruit local.
+  qui migre de 30 km change de 7 °C de moyenne annuelle ; au défaut, le climat ne change qu'au gré du bruit local.
+  *(Corrigé le 2026-11-23, P12 : l'analogie « Paris-Copenhague » était fausse ; voir « M1b ».)*
 - **Ce que j'ai pu manquer** : la bande de latitude d'un petit globe ne coupe qu'une étroite lanière des continents
   (échelle fixe de ~3 000 km) : à R = 150, le monde entier tient dans 236 km de latitude et la part de terres dépend du
   tirage (5-45 %) ; l'altitude n'a pas été retirée du résidu ; les saisons (amplitude selon la latitude) ne sont pas
   mesurées ici, seule la moyenne annuelle.
+
+## M1b — les taches de biome en deux dimensions à R = 300 km (P12, 2026-11-23) : prédictions écrites avant
+
+Décision de l'utilisateur (cadrage §23) : **le globe a 300 km de rayon**. Ce banc est le **témoin** du générateur actuel
+avant que les échelles d'humidité et de relief deviennent fonction du rayon.
+
+**Corrections de M1** (contre-lecture, cadrage §22.2) :
+- **Le défaut n'est pas la Terre** : il met 4 000 km de l'équateur au pôle, la Terre ≈ 10 000 km (le quart de méridien,
+  définition historique du mètre). Sa pente de 0,014 °C/km est donc environ deux fois plus raide que celle de la Terre
+  (ordre de grandeur, non sourcé ici : ~27 °C à l'équateur, −20 à −50 °C aux pôles en moyenne annuelle, sur 10 000 km).
+- **L'analogie « Paris-Copenhague ≈ 7 °C » est retirée** : je ne l'ai pas sourcée, et les deux villes sont trop proches
+  pour cet écart. Ce que dit M1 sans analogie : à R = 300, 30 km de latitude font ~3,5 °C de moyenne annuelle ; sur la
+  Terre, avec le même ordre de grandeur, c'est ~500 à 700 km de latitude.
+
+**Banc** : `cargo run --release -p cairn-worldgen --example globe2d -- 42,7,1337,2024 2000`. Fenêtre de 2 000 km en x sur
+toute la demi-période en y (471 km, de l'équateur au pôle) à R = 300 ; même fenêtre au défaut autour de y = 2 100 km
+(le point de référence) ; une tuile par km ; une tache = composante 4-connexe de terre de même biome. Grandeur principale :
+l'**aire vue d'un point** (médiane pondérée par l'aire : la tache où tombe un point de terre au hasard).
+
+**Prédictions** :
+- Bandes de 7-42 km en transect (M1) et à peu près isotropes : aire médiane des taches de quelques km² (beaucoup de petits
+  fragments au bord des seuils de classement), **aire vue d'un point 500 à 5 000 km²** à R = 300 ; au défaut, du même
+  ordre ou plus grande (le gradient de latitude ne découpe pas les taches), 1 000 à 20 000 km².
+- La plus grande tache à R = 300 : plusieurs milliers à quelques dizaines de milliers de km² (forêt ou toundra).
+- Terres : 2 à 45 % de la fenêtre selon la seed (M1).
+- **Ce qui réfuterait** : une aire vue d'un point sous 100 km² (le biome serait déjà une mosaïque) ou au-dessus de
+  50 000 km² à R = 300 (un biome couvrirait la moitié d'un continent de ce globe).
+- **Régime visé** : ≈ 340 000 km² de terres. Une tache de 500-5 000 km² y tiendrait 70 à 700 fois.
