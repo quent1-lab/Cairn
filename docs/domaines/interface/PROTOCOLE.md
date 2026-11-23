@@ -247,3 +247,28 @@ rapport. Prédit avant : publication < 1 ms, suivi 1 à 10 ms, reste < 5 ms ; au
 Conclusion : la diffusion, la Loupe et le reste du fil pèsent ~1 % du pas ; l'écart avec
 le banc de la sim (50-113 ms) vient de la machine (VM partagée sous `nice`), pas des
 observateurs. Prédictions tenues. Non couvert : plusieurs observateurs, la VM au calme.
+
+## P11 — deux mesures pour la refondation (2026-11-23 ; cadrage §19, §20)
+**À faire à la fin du chantier en cours de la sim**, sans rien construire ni modifier de
+comportement (les chantiers restent gelés, `docs/CADRAGE.md`). Les deux mesures
+précèdent le plan de phases.
+
+**M1 — la taille du globe** (§19 point 1). Le globe accepté au §12.4 a un rayon en
+paramètre, et le §11.1 proposait 150 à 300 km. À 150 km, il y a ≈ 236 km de l'équateur
+au pôle : le gradient de latitude serait ≈ 40 fois plus raide que sur Terre, et ≈ 17 fois
+plus raide que le monde actuel (`DEFAULT_PLANET_PERIOD` = 8 000 km, soit 4 000 km de
+l'équateur au pôle, un rayon équivalent d'≈ 2 550 km).
+- Mesure : le générateur actuel, à `planet_period` = 2·(π·R/2) pour R = 150, 300 et
+  600 km, plus le défaut ; sur 4 seeds, relever la pente de température moyenne (°C/km
+  le long de y) et la largeur des bandes de biome (médiane et quartiles, en km, le long
+  d'un transect nord-sud), avec la largeur à laquelle le bruit local domine la latitude.
+- À écrire avant : la prédiction, et le seuil qui écarte un rayon (par exemple, une
+  forêt tempérée plus étroite que la portée d'une bande sur une saison).
+
+**M2 — le coût ventilé** (§19 point 2). Le coût d'un pas, ventilé par modèle (humains,
+faune, flore, sol et climat, feu, le reste), puis ramené par humain-heure, par
+bête-heure et par km²-heure. Le profil de P9 en donne une partie (50 à 113 ms par pas
+au banc, 114 à 148 ms sur la VM). Régime à afficher : nombre d'humains, de bêtes,
+surface chargée, machine, commit ; deux tailles de population au moins, pour savoir si
+le coût suit les humains ou la surface. Ce chiffre donne le monde de développement et le
+monde cible (§7.2).

@@ -1105,11 +1105,20 @@ Contradicteur sur les §6 à §18 et `IMAGINAIRE.md`. Chaque point, puis ma rép
 3. **Humains génériques** : aucune référence à une espèce ; le bagage de chaque bande
    est tiré dans la fourchette sourcée de la période (feu entretenu ou allumé,
    vêtements simples, outils taillés), et les bandes diffèrent entre elles.
-4. La période (B, Paléolithique moyen tardif) reste la recommandation, à confirmer.
+4. **Période : le Paléolithique moyen**, avec **un écart assumé sur le feu** : au
+   départ, aucune bande ne sait l'allumer, et sa découverte doit être vécue dans le
+   monde. Savoir entretenir un feu trouvé peut faire partie du bagage de certaines
+   bandes (tiré), mais pas le produire. Dans le réel, l'usage habituel du feu précède
+   cette période (§18.2) : c'est un décalage voulu, nommé comme tel. Exigences : le
+   monde produit des feux naturels à leur fréquence réelle (foudre selon le climat et
+   la saison, à sourcer ; règle 10, « la nature reste la nature »), et le feu se
+   découvre par niveaux (s'en approcher, en tirer parti, l'entretenir, le transporter,
+   l'allumer).
 
 **Où reprendre** : (1) les mesures sans construction des §19 points 1 et 2 (rayon du
-globe, coût ventilé), avec la session sim, et la taille du réseau de mariages à
-sourcer ; (2) compilation au propre des §6 à §20 et de `IMAGINAIRE.md`, sans
+globe, coût ventilé), demandées à la session sim pour la fin de son chantier
+(`docs/domaines/interface/PROTOCOLE.md`, P11) ; la taille du réseau de mariages et les
+feux naturels à sourcer ; (2) compilation au propre des §6 à §20 et de `IMAGINAIRE.md`, sans
 chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
 (4) plan de phases et priorités (J0 à J3) ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
