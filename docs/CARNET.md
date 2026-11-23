@@ -1,6 +1,6 @@
 # Carnet de bord
 
-Ce carnet ne double pas le journal technique. [JOURNAL.md](JOURNAL.md) dit ce qui a été construit et mesuré ; [CODE.md](CODE.md) dit ce que fait le programme. Ici, on raconte comment notre façon de penser le projet a changé : les découvertes, les erreurs, les impasses, les moments où l'un de nous deux a vu ce que l'autre ne voyait pas. On n'y écrit pas chaque échange. On y écrit quand quelque chose a vraiment bougé, ou quand Quentin le demande.
+Ce carnet ne double pas le journal technique. [JOURNAL.md](archives/JOURNAL.md) dit ce qui a été construit et mesuré ; [CODE.md](CODE.md) dit ce que fait le programme. Ici, on raconte comment notre façon de penser le projet a changé : les découvertes, les erreurs, les impasses, les moments où l'un de nous deux a vu ce que l'autre ne voyait pas. On n'y écrit pas chaque échange. On y écrit quand quelque chose a vraiment bougé, ou quand Quentin le demande.
 
 Le carnet est tenu par Claude, à la première personne quand il parle de ses propres raisonnements, et relu par Quentin.
 

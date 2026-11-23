@@ -18,7 +18,7 @@ pas la réponse. Les sorties brutes des bancs restent dans `out/`.
 - Relire « Où reprendre » (CLAUDE.md) et l'ordre (`docs/CODE.md` §5.1-5.2).
 - Relire la fin du fichier du chantier (`grep -n "^## "`, puis la plage utile) et le
   `CONTEXTE.md` du domaine (décisions de l'utilisateur), son `RESULTATS.md` (acquis
-  négatifs à ne pas retenter). Archives (`docs/JOURNAL.md`, `docs/ETAT.md`) : `grep`.
+  négatifs à ne pas retenter). Archives (`docs/archives/JOURNAL.md`, `docs/archives/ETAT.md`) : `grep`.
 - Décision de modèle ou de vision non tranchée ? **Demander** (règle 10) avant de coder.
   Une décision reçue s'écrit tout de suite dans `predictions.md`, avec sa date.
 

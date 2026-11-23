@@ -15,7 +15,7 @@
 //! pas celui de la visite.
 //!
 //! **Sans prédateurs** (décision de l'utilisateur, 2026-11-08) : un couple
-//! proie-prédateur ne se grossit pas (`docs/ETAT.md`, six biais mesurés). Les
+//! proie-prédateur ne se grossit pas (`docs/archives/ETAT.md`, six biais mesurés). Les
 //! meutes restent des entités ; le gibier dormant suit la loi sans loups. Le
 //! biais est mesuré (CAP 3.3) : avec loups, le gibier vaut 96 % de ce qu'il
 //! vaut sans à l'an 1, 82-84 % à l'an 4. **Le renne dormant ne migre pas.**

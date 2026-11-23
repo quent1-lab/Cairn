@@ -23,5 +23,5 @@ Arbre :
 Ailleurs :
 - `docs/CODE.md` — la carte globale du code et **l'ordre des chantiers** (§5).
 - `docs/BRIEF.md`, `docs/COMMANDES.md`, `docs/CARNET.md` — inchangés.
-- `docs/JOURNAL.md`, `docs/ETAT.md` — **archives** (avant le 2026-10-16), lues par `grep`.
+- `docs/archives/JOURNAL.md`, `docs/archives/ETAT.md` — **archives** (avant le 2026-10-16), lues par `grep`.
 - `out/` — sorties brutes des bancs (non suivies par git) ; jamais de conclusion là.

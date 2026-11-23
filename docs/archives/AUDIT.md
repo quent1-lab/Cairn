@@ -1,6 +1,6 @@
 # Grille d'audit de Cairn
 
-Vérification **reproductible** de la cohérence du code face au [BRIEF](BRIEF.md) :
+Vérification **reproductible** de la cohérence du code face au [BRIEF](../BRIEF.md) :
 émergence stricte, respect des règles, couverture des critères, sobriété des
 ressources. À rejouer à chaque incrément.
 

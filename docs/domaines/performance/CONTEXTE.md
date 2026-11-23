@@ -6,7 +6,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 ## Modules
 - chunk
 - world (LRU)
-- pathfind ; voir docs/CARTE.md
+- pathfind ; voir docs/archives/CARTE.md
 
 ## Référence
 - BRIEF : (citer la section)

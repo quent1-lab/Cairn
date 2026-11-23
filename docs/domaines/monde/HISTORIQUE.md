@@ -1,7 +1,7 @@
 # Historique — Monde — terrain, climat, lumière, météo, eau
 
 Journal daté du domaine, une entrée par jalon (ce qui a été fait, mesuré, décidé), la plus
-récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par `grep`).
+récente en bas. Remplace, pour ce domaine, `docs/archives/JOURNAL.md` (archive, lue par `grep`).
 
 - 2026-11-16 : **ANO ouvert** (`0a0bb1c`) : porte du type B passée, fourchettes calculées sur séries réelles (HadCET, Berkeley Earth), décisions de périmètre. Détail : `chantiers/ANO.md`.
 - 2026-11-16 : **ANO codée** (`64aed2c`) : anomalie de température du jour, régionale, en bruit rouge à deux échelles ; reverdissement mesuré (10 à 17 par an avec anomalie : la mise bas lit désormais le printemps moyen). `RESULTATS.md`.

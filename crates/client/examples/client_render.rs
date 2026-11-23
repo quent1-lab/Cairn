@@ -225,7 +225,7 @@ fn main() {
         "après {ticks} ticks (an {}, jour {}) : {} humains, {g1:.0} gibier, {p1:.0} prédateurs",
         sim.time.year(), sim.time.day_of_year(), sim.population(),
     );
-    // Débit : la mesure que `docs/AUDIT.md` (axe D) compare à la référence
+    // Débit : la mesure que `docs/archives/AUDIT.md` (axe D) compare à la référence
     // versionnée de `docs/perf-baseline.txt`. Chronométré sur la boucle de
     // simulation seule — le rendu PNG qui suit n'en fait pas partie.
     let secs = t0.elapsed().as_secs_f64();

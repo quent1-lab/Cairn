@@ -38,7 +38,7 @@ La discipline qui en découle tient en peu de règles, chacune née d'une erreur
 
 Le dernier chantier en donne une idée. Les longues simulations s'effondraient vers la vingtième année de jeu, jusqu'à ne plus avancer que d'un cinquième de pas par seconde. Un profileur a montré que la faune pesait 85 % du temps de calcul. En mesurant sa croissance troupeau par troupeau, on a trouvé que rien ne la freinait : la consommation d'une bête était environ mille fois trop faible face à ce que produit le sol, si bien qu'une forêt tempérée aurait pu nourrir quarante-quatre mille cerfs au kilomètre carré (la réalité en porte une cinquantaine). Une fois la natalité rattachée à ce que le pays produit, les prédateurs, eux-mêmes calibrés soixante fois trop vite, ont dévoré un gibier qui ne les distançait plus. Puis l'aire occupée par la faune s'est mise à croître sans fin. Chaque correction a déplacé le problème d'un cran, et chaque fois c'est une mesure, pas une intuition, qui a désigné le suivant. Une tentative au moins a été annulée après coup : un périmètre qui retirait le gibier trop éloigné des humains vidait la zone qu'il devait borner, parce que les troupeaux fuient les hommes et que la fuite les poussait au bord.
 
-Le journal complet de ces décisions, hypothèses réfutées comprises, est dans [docs/JOURNAL.md](docs/JOURNAL.md).
+Le journal complet de ces décisions, hypothèses réfutées comprises, est dans [docs/archives/JOURNAL.md](docs/archives/JOURNAL.md).
 
 ## Organisation du code
 

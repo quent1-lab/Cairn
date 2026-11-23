@@ -26,7 +26,7 @@ phases 4d et 4 bis (`field_pass`, `daily_predator_immigration`, `spawn_pack`).
 
 ## La difficulté
 
-Acquis négatif (`docs/ETAT.md`) : six tentatives de grossir un couple proie-prédateur **dans le
+Acquis négatif (`docs/archives/ETAT.md`) : six tentatives de grossir un couple proie-prédateur **dans le
 temps** (rattrapage par fenêtres), six biais de +59 à +953 % sur les prédateurs. « Ce qui se grossit
 est ce qui n'a pas de partenaire couplé. » Ici, le rejeu est déjà tick par tick : le grossissement
 serait **dans l'espace** (pas de positions dans une maille), pas dans le temps. C'est un autre

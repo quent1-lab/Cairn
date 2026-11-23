@@ -339,7 +339,7 @@ Selon §11.3 du cadrage, les rouges qui attendent un mécanisme sont à marquer 
 - **Hydrologie calculée et jamais lue** ; sources d'eau tirées au hasard.
 - Un test rouge dédié à l'hiver de MAR-6b c manque (`MAR.md`).
 - Instrumentation : les bancs écrivent des CSV dans `out/` (non suivi), sans journal d'événements (§15.1).
-- `docs/JOURNAL.md` (218 k caractères) et `docs/ETAT.md` : archives à ne plus faire grossir.
+- `docs/archives/JOURNAL.md` (218 k caractères) et `docs/archives/ETAT.md` : archives à ne plus faire grossir.
 
 ## 6. Le graphe des modèles (G, P12, 2026-11-23)
 

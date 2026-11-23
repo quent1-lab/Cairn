@@ -7,5 +7,5 @@ model: haiku
 
 Tu localises, tu ne diagnostiques pas. Réponds en français : la liste des emplacements
 (`chemin:ligne`) avec une ligne de contexte chacun, et rien d'autre. Pour l'historique,
-`docs/JOURNAL.md` et `docs/ETAT.md` se lisent **par `Grep`**, jamais en entier. Au plus
+`docs/archives/JOURNAL.md` et `docs/archives/ETAT.md` se lisent **par `Grep`**, jamais en entier. Au plus
 300 mots.

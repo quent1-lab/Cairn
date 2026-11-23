@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# verify.sh — socle MÉCANIQUE de l'audit Cairn (voir docs/AUDIT.md).
+# verify.sh — socle MÉCANIQUE de l'audit Cairn (voir docs/archives/AUDIT.md).
 #
 # Il ne JUGE pas : il compile, teste, MESURE, et POINTE des suspects à relire.
 # La passe de jugement (émergence, couverture, optim) reste humaine.
@@ -40,7 +40,7 @@ note "suite complète (~40 min) : cargo test -p cairn-sim  — à lancer avant u
 
 # ── 3. Odeurs de scripting / déterminisme (informational : à RELIRE) ────────
 # Ces greps ne prouvent rien : ils listent des points à confirmer au jugement.
-sec "Suspects — émergence & déterminisme (à relire, voir docs/AUDIT.md)"
+sec "Suspects — émergence & déterminisme (à relire, voir docs/archives/AUDIT.md)"
 
 probe() { # <titre> <motif> <chemins…>
   local title="$1"; shift; local pat="$1"; shift
@@ -101,7 +101,7 @@ fi
 # ── Verdict ─────────────────────────────────────────────────────────────────
 sec "Verdict mécanique"
 if [ "$FAIL" -eq 0 ]; then
-  ok "socle vert — passer à la passe de jugement (docs/AUDIT.md)"
+  ok "socle vert — passer à la passe de jugement (docs/archives/AUDIT.md)"
 else
   bad "des gardes ont échoué — corriger avant la passe de jugement"
 fi

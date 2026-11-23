@@ -1,7 +1,7 @@
 # Historique — Faune — troupeaux, prédateurs, domaine vital, pistes
 
 Journal daté du domaine, une entrée par jalon (ce qui a été fait, mesuré, décidé), la plus
-récente en bas. Remplace, pour ce domaine, `docs/JOURNAL.md` (archive, lue par `grep`).
+récente en bas. Remplace, pour ce domaine, `docs/archives/JOURNAL.md` (archive, lue par `grep`).
 - 2026-11-06/07 (nuit) : densité de GRP-1b élucidée (géométrie de la boîte, dissolution, croissance) ;
   GRP-1c (une bête vit ou meurt entière, `0473a2d`) ; VEN-1 vent du jour (`6de0a5f`) ; VEN-2
   détection selon le vent (`38d8ca3`) : rencontres fraîches ×7-23, loups vivants à l'an 1 sur 4

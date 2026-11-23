@@ -1,4 +1,4 @@
-# Référence de débit (axe D de docs/AUDIT.md).
+# Référence de débit (axe D de docs/archives/AUDIT.md).
 #
 # ─────────────────────────────────────────────────────────────────────────────
 # UNE RÉFÉRENCE DE DÉBIT EST UNE *COURBE*, PAS UN NOMBRE.

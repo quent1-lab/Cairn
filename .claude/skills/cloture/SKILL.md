@@ -14,7 +14,7 @@ description: Reboucher un jalon ou clore un chantier de Cairn — les traces du 
 3. **`docs/CODE.md`** : la ligne du module (§1.x) ; le registre §5.1 ; l'ordre §5.2,
    **redonné à chaque modification** (titre « révisé <date> »).
 4. **CLAUDE.md, « Où reprendre »** : une seule ligne à jour (en cours, prochain, ordre).
-`docs/JOURNAL.md` est une archive : on n'y écrit plus.
+`docs/archives/JOURNAL.md` est une archive : on n'y écrit plus.
 
 ## Commit
 - Français, conventional commits (`feat(sim):`, `feat(bench):`, `docs:`).

@@ -30,8 +30,8 @@ variante et son régime (scène, seeds, horizon, machine).
 4. Vérifier : liens relatifs valides, aucun chiffre sans commit, aucun état contradictoire entre
    `CHANTIERS.md`, `docs/CODE.md` §5 et « Où reprendre ».
 
-Interdits : modifier le code (`crates/`), les tests, `CLAUDE.md`, `docs/JOURNAL.md` (archive),
-`docs/ETAT.md` (archive) ; lancer `cargo` ou un banc ; commiter ; trancher une question ouverte
+Interdits : modifier le code (`crates/`), les tests, `CLAUDE.md`, `docs/archives/JOURNAL.md` (archive),
+`docs/archives/ETAT.md` (archive) ; lancer `cargo` ou un banc ; commiter ; trancher une question ouverte
 (la signaler) ; écrire dans `docs/CARNET.md`.
 
 Rendre (moins de 300 mots) : la liste des fichiers modifiés et ce qui a changé dans chacun, si
