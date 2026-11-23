@@ -409,6 +409,11 @@ l'étape (d).
    elle n'a pas à être résolue maintenant [§11.2, §12.5].
 9. **Le couplage climat ← humains et animaux** possible sans être grossi (B.6).
 10. **Le multijoueur non empêché** (A.3).
+11. **Un terrain qui ne soit pas qu'une carte des hauteurs** : falaises verticales, surplombs,
+    grottes creusées demandent des volumes en plus de l'altitude, pour le générateur comme pour
+    le rendu (essai E3D-R, 2026-11-23 ; point du plan de phases, décision de l'utilisateur).
+    Les rivières devront aussi paraître naturelles (tracé, largeur), à reprendre avec
+    l'hydrologie du générateur.
 
 ---
 
@@ -494,8 +499,11 @@ masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'
 1. **Les types de J1** : J1 va à la session web, mais il fixerait seul ses types (matériau,
    geste, croyance, besoin du corps) avant l'architecture (d) [§22.2, 14]. **R** : les écrire
    avec la session sim, à l'étape (d), avant le code de J1.
-2. **Le rendu 3D** : la décision suit l'essai E3D
-   (`docs/domaines/interface/chantiers/E3D.md`).
+2. **Le rendu 3D** : l'essai E3D est clos (`docs/domaines/interface/chantiers/E3D.md`). Le
+   rendu 3D pixel-art plaît à l'utilisateur (village en volumes, relief réel de Gavarnie) ; il
+   tient la cadence sur le téléphone et sur l'écran du portable, pas encore en pixel ×1 sur le
+   grand écran en vue moyenne (deux critères de distance à rendre relatifs au pixel). **R** :
+   retenir la 3D pixel-art ; la décision s'écrit au plan de phases.
 3. **L'année de 365 jours au passage au globe** (J2) [§22.1] : la recommandation n'a pas été
    contredite ; à confirmer au plan de phases.
 

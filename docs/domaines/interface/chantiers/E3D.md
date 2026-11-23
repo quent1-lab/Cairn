@@ -379,3 +379,10 @@ objets.
 - La cadence de l'écran, **aucune image sautée**, avec 1,5 million de triangles en vue
   moyenne. Le relief marqué ne coûte rien de visible au téléphone ; la scène a 4,4 fois moins
   d'objets que la seed 42 (forêt seulement sous 1 850 m).
+
+### Retour de l'utilisateur et clôture d'E3D-R (2026-11-23)
+« Le rendu relief me plaît bien ; les rivières ne sont pas très naturelles, mais ça se
+réglera plus tard ; les grottes sont un peu bizarres, juste l'entrée dans le vide, mais ça
+va ; les chutes d'eau, ça passe. » **E3D-R clos.** Les falaises verticales, les surplombs et
+les grottes creusées (des volumes en plus de la carte des hauteurs) deviennent **un point du
+plan de phases** (décision de l'utilisateur).
