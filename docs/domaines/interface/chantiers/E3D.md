@@ -364,3 +364,18 @@ méridien de Greenwich, qui traverse le cirque) et z11 au loin (112 m, 56 km).
   arche de grotte posée sur une pente douce ressemble à un portail ; les rubans d'eau vus de
   côté font des parallélogrammes ; les strates restent régulières. Un vrai surplomb ou une
   grotte creusée demandent autre chose qu'une carte des hauteurs (des volumes).
+
+### Téléphone de l'utilisateur, relief réel (2026-11-23, 13 h 09)
+Samsung Xclipse 540, tampon 768 × 1 350 (dpr 2,81 plafonné à 2 ; pixel ×1 = 384 × 675 pixels
+de rendu), sol riche, tous les arbres, maillage 4 m, relief vrai, perspective ; 175 897
+objets.
+
+| vue | médiane | pire 5 % (ms) | images en 8 s | triangles | objets dessinés |
+|---|---|---|---|---|---|
+| large | 60 | 16,7 | 482 | 175 k | 0 |
+| moyenne | 60 | 16,7 | 481 | 1 533 k | 119 k |
+| loupe | 60 | 16,8 | 481 | 1 104 k | 80 k |
+
+- La cadence de l'écran, **aucune image sautée**, avec 1,5 million de triangles en vue
+  moyenne. Le relief marqué ne coûte rien de visible au téléphone ; la scène a 4,4 fois moins
+  d'objets que la seed 42 (forêt seulement sous 1 850 m).
