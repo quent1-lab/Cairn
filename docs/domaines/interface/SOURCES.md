@@ -55,3 +55,37 @@ non lus : https://dspace.stir.ac.uk/bitstream/1893/32355/1/Brodie-thesis.pdf).
 - **Durée** : 5 à 7 % entre 200 ms et 2 s (Getty 1975, *Perception & Psychophysics* 18, deux sujets, intervalles
   auditifs ; de seconde main), la fraction remonte au-delà d'environ 2 s ; durées de plusieurs secondes à une
   minute : non trouvé.
+
+## J1 — propriétés des matériaux (2026-11-23, sourceur ; Wood Handbook lu)
+Question : fourchettes physiques des matériaux de J1 (PLAN-WEB §1.2). Récolte partielle, presque tout **de
+seconde main** (extraits). Pages bloquées : PMC (reCAPTCHA), cameo.mfa.org, DoITPoMS (403).
+- **Bois**, **lu** dans le *Wood Handbook* (USDA FPL, GTR-190, chap. 5, tableau 5–3a, unités métriques ;
+  https://research.fs.usda.gov/download/treesearch/37427.pdf). Colonnes : densité relative ; module de rupture
+  (kPa) ; module d'élasticité (MPa) ; travail à la charge max (kJ/m³) ; flexion au choc (mm) ; compression
+  parallèle (kPa) ; compression perpendiculaire (kPa) ; cisaillement (kPa) ; traction perpendiculaire (kPa) ;
+  dureté latérale (N).
+  - Bouleau à papier, vert : 0,48 ; 44 000 ; 8 100 ; 112 ; 1 240 ; 16 300 ; 1 900 ; 5 800 ; 2 600 ; 2 500.
+  - Bouleau à papier, 12 % d'humidité : 0,55 ; 85 000 ; 11 000 ; 110 ; 860 ; 39 200 ; 4 100 ; 8 300 ; — ; 4 000.
+  - Chêne blanc, vert : 0,60 ; 57 000 ; 8 600 ; 80 ; 1 070 ; 24 500 ; 4 600 ; 8 600 ; 5 300 ; 4 700.
+  - Chêne blanc, 12 % : 0,68 ; 105 000 ; 12 300 ; 102 ; 940 ; 51 300 ; 7 400 ; 13 800 ; 5 500 ; 6 000.
+  - Pouvoir calorifique : feuillus 8 300-8 700 Btu par livre sèche, résineux 9 000-9 700 (source de 1952, de
+    seconde main) ; White 1987 non lu. Teneur en eau du bois vert : non trouvé (autre chapitre du Handbook).
+- **Silex** : Mohs 6,5-7 et masse volumique 2 600-2 650 kg/m³ (cameo, extrait) ; Vickers ≈ 1 140-1 150 kgf/mm²
+  (EUROCK 2015, https://eprints.whiterose.ac.uk/91594/) ; compression ≈ 600 MPa en moyenne, silex d'Europe du
+  nord-ouest (https://eprints.whiterose.ac.uk/id/eprint/140368/) ; rupture conchoïdale à sub-conchoïdale ; eau
+  expulsée à partir de 200 °C, ténacité plus basse après chauffe (Schindler 1982, Domanski 1994, Schmidt 2018,
+  cités). K_IC, traction, température de Domanski et Webb 1992 : non trouvé. Quartzite : non trouvé.
+- **Os cortical** (fémur) : traction longitudinale 135 MPa (± 15,6), compression 205 MPa, module 17,9 GPa
+  (± 3,9) (*Annual Review of Biomedical Engineering*, 10.1146/annurev-bioeng-062117-121139) ; module
+  19,9 ± 1,8 GPa, fémur humain (PubMed 14672565) ; DoITPoMS (extrait) : traction 60-70 MPa, compression
+  70-280 MPa ; fémur bovin : compression transverse ≈ 3 × la traction (Loughborough). Densité, K_IC : non trouvé.
+- **Peau** : cuir de mouton 27 → 43 N/mm après tannage ; cuir tanné au végétal abîmé par l'eau, cuir alunné
+  redevenu peau brute au trempage (qualitatif). Traction et absorption de la peau brute : non trouvé.
+- **Fibres** : ortie jusqu'à 1 600 MPa et 90 GPa (revue, https://core.ac.uk/download/287740981.pdf) ; lin
+  345-1 100 MPa, chanvre ≈ 690 MPa (Plymouth, MATS347). Tilleul, cordelette en N : non trouvé.
+- **Argile** : déshydroxylation à 450-650 °C, plasticité perdue au-delà (digitalfire, *Ceramics Monthly*) ;
+  porosité + 7 % en volume jusqu'à 850 °C (brique, HAL hal-01619238). Absorption d'eau, résistance : non trouvé.
+- **Brai de bouleau** : obtenu seulement entre 350 et 400 °C (Betula pendula, tube scellé ; PMC5579016,
+  extrait) ; Kozowyk 2017 : une méthode en fosse n'atteint pas la température (non lu).
+- **Ocre** : goéthite → hématite au-dessus de 300 °C (MDPI) ; chauffe à 750-850 °C pour la couleur (Babine
+  Lake). Dureté, densité : non trouvé.
