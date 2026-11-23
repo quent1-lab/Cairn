@@ -2163,3 +2163,31 @@ foyer selon `chill` (porte si > 95 %), heures à sensation saturée, heures dorm
 sous 24 °C (règle de l'ombre d'observation) et sa sensation restait saturée tout l'hiver (tempéré 7, 26:8 : 100 % des
 heures-adultes du trimestre 0) ; c'était le « corps mort qui dirige un vivant ». Correction : `freeze_dead` (faux pour ce
 corps, bras « v ») : sa physique continue et le feu peut le réchauffer. Les sorties de la première série sont jetées.
+
+### FB-2 — mesuré (`fb2` `42b4344`, Pi, 2026-11-23, 0 h 07-2 h 45 ; `out/fb2/`, `scripts/fb2.py`)
+Hiver, adultes ; corps lu par le cerveau (non secouru, ne se fige pas). Variantes « flux:saturation » ; 26:0 = foyer sans
+la conduite (témoin).
+
+| tempéré 42 / 7 / 1337 / 2024 | 26:0 | 26:8 | 8:8 |
+|---|---|---|---|
+| nuits sous 32 °C (%) | 13,6 / 66,3 / 16,5 / 70,9 | 0,7 / 54,5 / 0,1 / 53,7 | 1,5 / 67,9 / 4,2 / 63,5 |
+| sensation saturée (% des heures-adultes) | — | 21 / 67 / 20 / 67 | 33 / 81 / 36 / 78 |
+| tâche « au feu » (h par adulte et par jour) | 0 | 9,5 / 7,4 / 9,0 / 7,2 | 9,7 / 7,3 / 8,0 / 7,0 |
+| subsistance (h par membre et par jour) | 4,6 / 4,0 / 3,8 / 4,3 | 2,1 / 1,8 / 2,4 / 1,7 | 2,2 / 1,6 / 2,4 / 1,6 |
+| sommeil (h par membre et par jour) | 8,0 / 8,2 / 8,0 / 8,2 | 6,2 / 6,3 / 6,2 / 6,4 | 6,2 / 6,3 / 6,3 / 6,4 |
+
+Saturation 5 et 10 °C (7 / 2024) : nuits sous 32 °C 55,9 / 55,0 et 53,5 / 45,2 % ; mêmes heures au feu (6,6-9,0 h).
+Froid : nuits sous 32 °C 96-100 % partout ; sensation saturée 98-100 % ; tâche au feu 7,6-10,5 h ; subsistance de 3,1-4,7 à
+1,4-2,0 h ; morts de soif 9 (froid 1337, 26:8), morts violentes en hausse (2-8 contre 0-1).
+- **P1** : 42 et 1337 sous 1 % (prédit < 5 % : **tenue**) ; 7 et 2024 de 66-71 % à **54 %** (prédit 10-30 % : **réfutée**,
+  aux trois saturations) ; froid > 96 % (**tenue**).
+- **P2** : 7-10 h par adulte et par jour en tâche au feu (prédit 2-6 h : **réfutée, bien plus**).
+- **P3** : subsistance **−40 à −60 %** (prédit au plus −20 % : **réfutée**) ; sommeil −1,8 h.
+- **Pourquoi** (lecture, pas de réglage) : (1) la sensation est **saturée** 67-100 % des heures d'hiver dans les runs
+  froides : le corps lu, non secouru, reste loin sous 32 °C pendant que la santé (l'ancienne jauge) le dit vivant ; le
+  cerveau lit un corps qui n'est pas physiologique (le « corps mort qui dirige un vivant », sous une autre forme) ; (2)
+  « rester au feu » (1,2 × froid) bat le sommeil (≤ 1) : on veille au feu au lieu d'y dormir, et l'on y passe le temps de
+  la cueillette.
+- **Seuil écrit avant** : P1 ne tient pas pour 7 et 2024 et P3 casse : la conduite ne prend pas comme prévu, et sa cause
+  est en amont : **le cerveau ne peut lire la peau d'un corps que la santé ne suit pas**. Le corps et la santé doivent être
+  cohérents (FB-3, ou une règle de domaine) avant que la conduite lise la peau ; c'était l'axe du pré-mortem.
