@@ -402,3 +402,22 @@ deux seuils changent ; tout le reste est la version 6.
   S'il n'est pas tenu : la vue moyenne garde le pixel ×2 sur le grand écran.
 - **Ce qui réfuterait** : les comptes ne baissent pas dans ce rapport (le critère n'est pas ce qui limite), ou la
   cadence ne suit pas les comptes (le goulot est ailleurs : remplissage, sprites, texture).
+- **Comptes mesurés sur la VM** (2026-11-23, Chromium sans carte graphique, fenêtre de 2 007 × 922 px CSS à dpr 1,25 =
+  le grand écran ; caméra fixe ; les comptes ne dépendent pas de la carte graphique, la cadence si) :
+
+  | vue | v6 : k triangles | 3D-a : k triangles | v6 : k objets envoyés | 3D-a : k objets envoyés |
+  |---|---|---|---|---|
+  | large | 171 | 142 | 0 | 0 |
+  | moyenne | 2 105 | 1 162 | 736 | 695 |
+  | loupe | 1 475 | 956 | 425 | 425 |
+
+  Les comptes v6 retrouvent ceux des bancs 8-9 de l'utilisateur (171 k, 2 109 k, 1 440 k triangles ; 760 k et
+  420 k objets) : même régime. **Prédiction réfutée** : en vue moyenne, 1,16 M triangles (prédit < 0,8 M) et
+  695 k objets (prédit < 250 k). Cause, lue dans le code : les objets sont **envoyés par blocs de 256 m** jusqu'à
+  ≈ 1,9 × la distance seuil (pour l'arbre le plus haut, à la plus grande échelle), puis écartés un par un dans le
+  vertex shader ; en vue moyenne, la région exportée (4 × 4 km autour du camp) tient presque entière dans ce rayon,
+  même divisé par deux. Le seuil relatif réduit donc les sprites **dessinés**, pas les objets qui passent dans le
+  vertex shader. Levier repéré, non essayé (un changement à la fois) : un tri plus fin que le bloc, ou un rayon
+  d'envoi plus serré.
+- **À mesurer par l'utilisateur** : la cadence des deux réglages dans la même séance. Si 3D-a tient le seuil, le
+  goulot était le terrain ou le remplissage ; sinon, c'est le passage des objets dans le vertex shader.
