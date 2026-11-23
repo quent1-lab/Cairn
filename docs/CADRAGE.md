@@ -1465,3 +1465,13 @@ Contradicteur sur `docs/BRIEF.md` v2 (`2b279a7`), contre le compilé, §23-§24,
    premiers ; `CLAUDE.md` entre dans le ménage (PLAN §11, point 3).
 Axe « statut de chaque affirmation » : **retenu** (marques [R], [ouvert]). Deuxième tour : non nécessaire, aucun point
 écarté.
+
+## 26. Décisions de l'utilisateur (2026-11-23, nuit)
+
+1. **La nature loin des humains** : préférence pour **une nature bien moins chère par km², éveillée partout**. La
+   viabilité des deux voies (moins chère partout ; agrégée loin des humains) se **mesure** avant de trancher, à
+   l'étape d'architecture ; si la nature moins chère tient le coût du globe, elle l'emporte.
+2. **Le ménage** (`docs/PLAN.md` §11) : validé en entier.
+3. **Les branches distantes** : supprimées (5 sur `origin`, 17 sur la Pi) ; les non fusionnées gardées sous
+   `archive/<nom>` (`archive/pi-som`, `archive/pi-som2` pour les variantes de la Pi), étiquettes poussées sur
+   `origin` avec `brief-v1`.

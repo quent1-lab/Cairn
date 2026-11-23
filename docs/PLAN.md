@@ -78,9 +78,10 @@ Détail : `PLAN-WEB.md` §2-§4. Ordre : retrait du mode local, maquette, 3D-a.
    machine qui les a produits. Mesure d'abord : la Pi rejoue-t-elle le monde de la VM au bit près ?
 3. **Les instantanés** (G6, SRV-2) : format, cadence, taille (à mesurer), migration des versions (§23.2).
 4. **Les paramètres en données** (G2) et **le harnais de scénarios** (G3).
-5. **Le niveau de détail et les cadences** (G4, I.2) : la nature dort, agrégée par maille, loin des humains et des
-   regards (seuil M3 franchi : ≥ 19 s par pas sur la VM si les 340 000 km² étaient éveillés) ; le réveil d'une maille
-   dormante, à mesurer.
+5. **Le niveau de détail et les cadences** (G4, I.2) : la nature éveillée sur les 340 000 km² coûterait ≥ 19 s par pas
+   sur la VM (calcul depuis M3). **Préférence de l'utilisateur : une nature bien moins chère, éveillée partout**
+   (CADRAGE §26) ; on mesure la viabilité des deux voies (moins chère partout ; agrégée loin des humains, avec le coût
+   du réveil d'une maille) avant de trancher.
 6. **Le terrain en volumes** (G11) : falaises, surplombs, grottes, en plus de l'altitude.
 7. **Le portage de la 3D** : WebGL2 depuis Rust par `web-sys`, ou moteur JavaScript nourri par le WASM
    (`PLAN-WEB.md` §4.1).
@@ -199,8 +200,8 @@ nommés jusqu'aux chantiers qui les reprennent (CUR, J3).
 ## 11. Le ménage (demande de l'utilisateur, 2026-11-23 ; périmètre proposé, à valider)
 
 But : repartir sur une structure viable (compilé H.4) avant J0. Un commit par point, aucun changement de comportement.
-1. **Branches** : fait (`archive/<nom>`, 26 étiquettes) ; les 24 branches de `origin` restent, leur suppression demande
-   une poussée (sur demande).
+1. **Branches** : fait — locales, `origin` et la Pi ; non fusionnées sous `archive/<nom>` (29 étiquettes, poussées sur
+   `origin`).
 2. **Documentation** : `docs/archives/` pour ce qui ne pilote plus (`JOURNAL.md`, `ETAT.md`, `CARTE.md`, `AUDIT.md`,
    `perf-baseline.txt`, puis `CADRAGE.md` une fois ses décisions dans le BRIEF, le compilé et ce plan) ; à la racine
    de `docs/` ne restent que BRIEF, PLAN, CADRAGE-COMPILE, INVENTAIRE, CODE, COMMANDES, CARNET.

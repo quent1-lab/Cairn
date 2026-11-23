@@ -128,7 +128,8 @@ multijoueur (chaque joueur agissant sur son clan) [A.3].
 ### 2.5 La nature loin des humains [ouvert]
 Une nature éveillée sur toutes les terres coûterait au moins 19 s par pas sur la VM (calcul : M3, mesuré jusqu'à
 10 000 km², étendu aux 340 000 km²). Il faut donc **soit une nature bien moins chère par km², soit une nature agrégée
-loin des humains** [§23, I.4] ; le choix se fait à l'étape d'architecture. Dans les deux cas, le périmètre de
+loin des humains** [§23, I.4]. **Préférence de l'utilisateur : une nature bien moins chère, éveillée partout**
+(CADRAGE §26) ; la viabilité des deux voies se mesure à l'étape d'architecture avant de trancher. Dans les deux cas, le périmètre de
 simulation ne doit pas changer ce qu'un humain perçoit (règle 10), ni dépendre de qui regarde le monde.
 
 ---
