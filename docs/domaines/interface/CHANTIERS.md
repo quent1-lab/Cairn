@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. Tenu par la session web.
 
-Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV
+Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV, LOC
 
 - ✔ **IHM-0** audit et découpage de l'interface — [chantiers/IHM.md](chantiers/IHM.md)
 Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque chantier
@@ -34,3 +34,4 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ▶ **PRO** demande groupée de protocole — [PROTOCOLE.md](PROTOCOLE.md) (réponse sim reçue ; **P8** fuite et mère du nourrisson, **P9** coût d'un tick, cible 50 ms natif : envoyées le 2026-11-19, nuit)
 - ✔ **E3D** essai d'une vue 3D pixel-art, vrai terrain et arbres en nombre réel, banc intégré, jugé sur les machines de l'utilisateur (cadrage §22-23) ; **E3D-R** le rendu sur un relief réel (Gavarnie) — [chantiers/E3D.md](chantiers/E3D.md)
 - ✔ **INV** inventaire du client et du serveur pour la remise en ordre : types de `sim` lus, ce que J0 à J3 cassent, verdicts — [INVENTAIRE-CLIENT.md](INVENTAIRE-CLIENT.md)
+- ✔ **LOC** retrait du mode local : le client n'a plus que l'observateur ; WASM 2,47 → 0,68 Mo ; gestes divins sans interface jusqu'à JEU — [chantiers/LOC.md](chantiers/LOC.md)

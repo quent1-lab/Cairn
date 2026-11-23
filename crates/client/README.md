@@ -16,32 +16,20 @@ les polices (Inter, Pixelify Sans, licence SIL OFL 1.1) sont servies par le site
 `/` final est redirigé (`cairn-server` et l'exemple `serve`).
 
 Client web (WASM) de Cairn : une fenêtre plein écran sur le monde **vivant**.
-Le client fait tourner un `Sim` localement (Phase 2 ; en Phase 6 la simulation
-passera au serveur et le client s'y abonnera). Caméra scrollable/zoomable,
-couches de debug (biomes, altitude, température, humidité, géologie), et les
-agents + la faune dessinés en temps réel par-dessus le terrain.
+Le monde tourne sur `cairn-server` ; le client reçoit ses instantanés, régénère
+le terrain depuis la seed et dessine : vue de dessus au loin, isométrique sous
+8 km, loupe sur un humain. Il ne fait tourner aucune simulation.
 
-## Panneau — deux onglets
+## Paramètres d'URL
 
-**Carte** : couches de terrain ; contrôles de simulation (**pause**, vitesse
-**×1/×4/×16**) ; **Suivre la population** (la caméra cadre le groupe, centre et
-zoom — utile car sans clans la population se disperse vite) ; légende des
-entités (agents colorés par activité) ; bandeau date/effectifs.
+- `?server=hôte:port` : un autre serveur que celui qui a servi la page.
+- `?iso=0` : garde la vue de dessus à tous les zooms.
+- `?mesures=1` : affiche les mesures de l'isométrique (images par seconde, cuisson).
+- `#humain-<id>` : ouvre la fiche d'un humain.
+- `?live=1`, l'ancien sélecteur du mode observateur, est sans effet : c'est le seul
+  mode.
 
-**Paramètres** : **seed**, **humains initiaux**, **densité de gibier**, puis
-**Régénérer le monde** ; et un **placement manuel** — armez « Poser des
-humains », cliquez la carte : une bande y est déposée et le gibier se génère
-automatiquement autour.
-
-## Hooks d'URL (debug / démarrage)
-
-- `/monde/?live=1` — **mode observateur** : le monde tourne sur `cairn-server`, le
-  client ne fait que le regarder (voir `docs/COMMANDES.md`, « Serveur »).
-  `?server=hôte:port` pour un autre serveur que celui qui a servi la page.
-
-- `?ticks=N` — pré-avance la simulation de N ticks avant le premier rendu.
-- `?static=1` — rend **une seule** frame puis s'arrête (pas de boucle) ; sert
-  aux captures reproductibles.
+La touche **D** ouvre le panneau des outils (légende, effectifs).
 
 ## Construire et lancer
 
@@ -58,8 +46,7 @@ cargo run --release -p cairn-client --example serve # sert dist/ sur :8080
 `application/wasm`. Installation de `wasm-bindgen-cli` : voir la note d'env.
 
 Commandes : **glisser** pour déplacer la carte, **molette** pour zoomer
-(géométrique, centré sur le curseur). Le panneau se déplace par son en-tête et
-se replie.
+(géométrique, centré sur le curseur).
 
 ## Vérifier le rendu sans navigateur
 
@@ -70,9 +57,9 @@ cargo run --release -p cairn-client --example preview -- biome 80
 # → out/client_biome.png  (mêmes couleurs que le canvas)
 ```
 
-Pour vérifier le **rendu vivant** (terrain + agents + faune) exactement comme
-le navigateur, mais en PNG — même `render_to_buffer`, même projection des
-entités, caméra cadrée sur la population :
+Pour vérifier le **rendu vivant** (terrain + agents + faune) en PNG — même
+`render_to_buffer`, caméra cadrée sur la population ; l'exemple fait tourner la
+simulation en natif :
 
 ```sh
 cargo run --release -p cairn-client --example client_render -- [seed] [ticks]

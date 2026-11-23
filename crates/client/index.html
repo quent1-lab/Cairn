@@ -51,9 +51,6 @@
       box-shadow: var(--shadow); overflow: hidden; z-index: 20;
     }
     #panel-left  { top: 20px; left: 20px; }
-    #panel-right { top: 20px; right: 20px; }
-    #panel-params { top: 20px; right: 360px; width: 300px; z-index: 30; }
-    .panel.hidden { display: none; }
 
     .panel-head {
       flex: none; display: flex; align-items: center; gap: 8px;
@@ -94,157 +91,15 @@
     .eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
     .divider { height: 1px; background: var(--line-soft); margin: 2px 0; }
 
-    /* ————— Boutons de couche (pilules) ————— */
-    .layers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .layer-btn {
-      padding: 7px 10px; border-radius: 8px; text-align: left;
-      background: rgba(255,255,255,0.04); border: 1px solid transparent;
-      color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer;
-      transition: background .12s, border-color .12s;
-    }
-    .layer-btn:hover { background: rgba(255,255,255,0.08); }
-    .layer-btn.active { background: var(--hud-accent-dim); border-color: rgba(110,168,254,0.5); color: #fff; }
-    .layers .layer-btn:last-child { grid-column: 1 / -1; }
-
-    .toggle {
-      width: 100%; display: flex; align-items: center; gap: 8px;
-      padding: 7px 10px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12.5px;
-      background: rgba(255,255,255,0.04); border: 1px solid transparent; color: var(--text); text-align: left;
-    }
-    .toggle:hover { background: rgba(255,255,255,0.08); }
-    .toggle .sw {
-      width: 26px; height: 15px; border-radius: 9px; flex: none; position: relative;
-      background: rgba(255,255,255,0.14); transition: background .15s;
-    }
-    .toggle .sw::after {
-      content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
-      border-radius: 50%; background: #cfd6e2; transition: transform .15s;
-    }
-    .toggle.active { border-color: rgba(110,168,254,0.4); }
-    .toggle.active .sw { background: var(--hud-accent); }
-    .toggle.active .sw::after { transform: translateX(11px); background: #fff; }
-
     /* ————— Légende ————— */
     .legend { display: grid; gap: 5px; font-size: 11.5px; color: var(--dim); }
     .legend .row { display: flex; align-items: center; gap: 8px; }
     .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 
-    /* ————— Jauge (label · barre · valeur) ————— */
-    .gauge { display: grid; grid-template-columns: 78px 1fr 40px; align-items: center; gap: 9px; }
-    .gauge .g-l { font-size: 12px; color: var(--dim); }
-    .gauge .g-v { font-size: 11.5px; text-align: right; color: var(--text);
-                  font-variant-numeric: tabular-nums; font-family: var(--mono); }
-    .bar { height: 6px; border-radius: 4px; background: var(--track); overflow: hidden; }
-    .bar > i { display: block; height: 100%; border-radius: 4px; }
-    .fill-accent { background: linear-gradient(90deg, #4f86e0, var(--hud-accent)); }
-    .fill-good   { background: linear-gradient(90deg, #3fae72, var(--good)); }
-    .fill-warn   { background: linear-gradient(90deg, #d9a63a, var(--warn)); }
-    .fill-crit   { background: linear-gradient(90deg, #d95f45, var(--crit)); }
-
-    /* ————— Effectifs ————— */
-    .tallies { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-    .tally-big { font-size: 26px; font-weight: 680; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
-      border-radius: 999px; font-size: 11px; background: rgba(255,255,255,0.06);
-      color: var(--dim); border: 1px solid var(--line-soft);
-    }
-    .chip .cd { width: 7px; height: 7px; border-radius: 50%; }
-    .chip.age { background: rgba(110,168,254,0.14); color: #bcd4ff; border-color: rgba(110,168,254,0.3); }
-    .chip.age.paleo { background: rgba(180,140,100,0.16); color: #e6c9a6; border-color: rgba(180,140,100,0.34); }
-    .chip.mat { background: rgba(200,162,74,0.14); color: #e7cf9a; border-color: rgba(200,162,74,0.3); }
-    .chip.tech { background: rgba(95,209,139,0.13); color: #a8e6c2; border-color: rgba(95,209,139,0.3); }
-    .deaths { display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 11px; color: var(--faint); }
-    .deaths b { color: var(--dim); font-weight: 600; }
-
-    /* ————— Pyramide des âges ————— */
-    .pyramid { display: grid; gap: 4px; }
-    .pyr { display: grid; grid-template-columns: 40px 1fr 22px; align-items: center; gap: 8px; }
-    .pyr .p-l { font-size: 10.5px; color: var(--faint); font-family: var(--mono); text-align: right; }
-    .pyr .p-v { font-size: 10.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
-    .pyr .bar > i { background: linear-gradient(90deg, rgba(110,168,254,0.55), rgba(110,168,254,0.9)); }
-
-    /* ————— Sparkline population ————— */
-    #pop-chart { display: block; width: 100%; height: 52px;
-                 background: rgba(255,255,255,0.03); border-radius: 8px; }
-
-    /* ————— Clans ————— */
-    .clan { display: flex; flex-direction: column; gap: 7px; padding: 10px;
-            border-radius: 10px; background: rgba(255,255,255,0.035); border: 1px solid var(--line-soft); }
-    .clan .c-top { display: flex; align-items: center; gap: 8px; }
-    .clan .c-id  { width: 9px; height: 9px; border-radius: 3px; flex: none; }
-    .clan .c-name { font-weight: 620; font-size: 12.5px; }
-    .clan .c-meta { margin-left: auto; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
-    .clan .c-line { font-size: 11px; color: var(--dim); line-height: 1.45; }
-    .clan .c-line b { color: var(--text); font-weight: 600; }
-    .clan .c-line .warn { color: #f2b2a1; }
-    .stockline { display: grid; grid-template-columns: 46px 1fr 52px; align-items: center; gap: 8px; }
-    .stockline .s-l { font-size: 10.5px; color: var(--faint); }
-    .stockline .s-v { font-size: 10.5px; text-align: right; color: var(--dim); font-family: var(--mono); }
-
-    /* ————— Chronique ————— */
-    /* Le récit se lit du plus récent au plus ancien, comme un fil : la date en
-       exergue, la phrase en dessous. Hauteur bornée + défilement propre — le
-       journal grandit sans fin, le panneau non. */
-    /* Palette d'interventions et jauge de Foi (Phase 6). */
-    .miracles { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 7px; }
-    .miracle-btn { font: inherit; font-size: 11px; padding: 6px 7px; cursor: pointer;
-      background: rgba(255,255,255,0.03); color: var(--dim); text-align: left;
-      border: 1px solid var(--line-soft); border-radius: 5px; transition: all .12s; }
-    .miracle-btn:hover { color: var(--text); background: rgba(255,255,255,0.07); }
-    .miracle-btn.armed { color: #ffd9a0; border-color: rgba(255,190,110,0.55);
-      background: rgba(255,170,80,0.14); }
+    /* La Foi, dans le dock. */
     .faith { display: flex; align-items: center; gap: 6px; font-size: 12px;
       color: #cbd8ff; letter-spacing: 0.02em; }
     .faith-icon { color: #9fb8ff; font-size: 13px; }
-    .creed { font-size: 10.5px; color: #b9a6d8; }
-    .chronicle { display: flex; flex-direction: column; gap: 9px;
-                 max-height: 232px; overflow-y: auto; padding-right: 4px; }
-    .chronicle .entry { border-left: 2px solid var(--line-soft); padding-left: 9px; }
-    .chronicle .entry.fresh { border-left-color: rgba(150,190,255,0.55); }
-    .chronicle .e-when { font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
-                         color: var(--faint); font-family: var(--mono); }
-    .chronicle .e-text { font-size: 11.5px; color: var(--dim); line-height: 1.5; margin-top: 2px; }
-    .chronicle .entry.fresh .e-text { color: var(--text); }
-
-    /* ————— Agent ————— */
-    .ident { display: flex; flex-direction: column; gap: 8px; }
-    .ident .name { font-size: 16px; font-weight: 680; letter-spacing: -0.01em; }
-    .ident .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .kv { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
-    .kv .k { color: var(--dim); }
-    .kv .v { color: var(--text); font-variant-numeric: tabular-nums; }
-    .kv .v.accent { color: #bcd4ff; }
-    .motiv { display: grid; grid-template-columns: 1fr 92px 34px; align-items: center; gap: 9px; }
-    .motiv .m-l { font-size: 12px; color: var(--dim); }
-    .motiv .m-v { font-size: 11px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-family: var(--mono); }
-    .motiv .bar > i { background: rgba(140,160,190,0.5); }
-    .motiv.top .m-l { color: #fff; font-weight: 600; }
-    .motiv.top .m-v { color: #cfe0ff; }
-    .motiv.top .bar > i { background: linear-gradient(90deg, #5f96f0, #9cc2ff); }
-    .chipset { display: flex; flex-wrap: wrap; gap: 5px; }
-    .lore-line { font-size: 11.5px; color: var(--dim); }
-    .lore-line b { color: var(--text); font-weight: 600; }
-    .empty { font-size: 12px; color: var(--faint); line-height: 1.5; }
-
-    /* ————— Paramètres ————— */
-    .field { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
-    .field label { color: var(--dim); }
-    .field input {
-      width: 92px; padding: 6px 9px; border-radius: 7px; text-align: right;
-      background: rgba(0,0,0,0.28); border: 1px solid var(--line); color: var(--text);
-      font: inherit; font-variant-numeric: tabular-nums;
-    }
-    .action-btn {
-      padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 12.5px; cursor: pointer;
-      background: var(--hud-accent-dim); border: 1px solid rgba(110,168,254,0.5); color: #eaf1ff;
-    }
-    .action-btn:hover { background: rgba(110,168,254,0.26); }
-    .action-btn.armed { background: rgba(120,220,140,0.22); border-color: #6fdc8c; color: #eafff0; }
-    .hint { font-size: 11px; color: var(--faint); line-height: 1.4; }
-    .info-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-    .info-row .k { color: var(--dim); }
-    .info-row .v { color: var(--text); font-variant-numeric: tabular-nums; font-family: var(--mono); }
     .readout-line { font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
     /* ————— Dock de temps (fixe, bas-centre) ————— */
@@ -255,26 +110,13 @@
       -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
       box-shadow: var(--shadow); z-index: 50;
     }
-    .dock .play {
-      width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-      background: var(--hud-accent); color: #0b0e14; border: none; cursor: pointer; font-size: 14px;
-    }
-    .dock .play:hover { filter: brightness(1.08); }
-    .seg { display: flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(0,0,0,0.28); }
-    .seg .speed-btn {
-      padding: 5px 11px; border-radius: 999px; border: none; cursor: pointer;
-      background: transparent; color: var(--dim); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums;
-    }
-    .seg .speed-btn:hover { color: var(--text); }
-    .seg .speed-btn.active { background: var(--hud-accent-dim); color: #eaf1ff; box-shadow: inset 0 0 0 1px rgba(110,168,254,0.4); }
     .dock .date { font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; padding: 0 4px; white-space: nowrap; }
     .dock .date b { color: var(--hud-accent); font-weight: 650; }
     .dock .sep { width: 1px; height: 22px; background: var(--line); }
 
     @media (max-width: 760px) {
       .panel { width: calc(100vw - 32px); }
-      #panel-left { left: 16px; } #panel-right { right: 16px; }
-      #panel-params { right: 16px; width: calc(100vw - 32px); }
+      #panel-left { left: 16px; }
     }
 
     /* ————— Vue isométrique (ISO-0) : mesures ————— */
@@ -310,7 +152,6 @@
     body.observateur .obs { display: flex; }
     body.observateur #panel-left { display: none; }
     body.observateur.outils #panel-left { display: flex; top: 76px; }
-    body.observateur .dock #play-toggle, body.observateur .dock .seg { display: none; }
     .obs-carte { position: fixed; z-index: 25; background: var(--surface); color: var(--texte);
       font: 14px/1.45 var(--corps); }
     .obs-carte h2, .obs-carte h3 { font-family: var(--titre); font-weight: 600; }
@@ -467,28 +308,13 @@
     </header>
     <div class="panel-body">
       <div class="sect">
-        <div class="eyebrow">Couches</div>
-        <div class="layers">
-          <button class="layer-btn" data-layer="biome">Biomes</button>
-          <button class="layer-btn" data-layer="elevation">Altitude</button>
-          <button class="layer-btn" data-layer="temperature">Température</button>
-          <button class="layer-btn" data-layer="humidity">Humidité</button>
-          <button class="layer-btn" data-layer="geology">Géologie</button>
-        </div>
-        <button id="follow-toggle" class="toggle active"><span class="sw"></span>Suivre la population</button>
-        <button id="color-toggle" class="toggle">Couleur : activité</button>
         <div class="legend">
-          <div id="legend-activity" style="display:grid; gap:5px;">
+          <div style="display:grid; gap:5px;">
             <div class="row"><span class="dot" style="background:#e8503a"></span>en chemin</div>
             <div class="row"><span class="dot" style="background:#ff9a3c"></span>se nourrit / chasse</div>
             <div class="row"><span class="dot" style="background:#46b4ff"></span>boit</div>
             <div class="row"><span class="dot" style="background:#6a6ad0"></span>dort</div>
             <div class="row"><span class="dot" style="background:#7bc86c"></span>cultive</div>
-          </div>
-          <div id="legend-sexage" style="display:none; gap:5px;">
-            <div class="row"><span class="dot" style="background:#e85ca0"></span>femme</div>
-            <div class="row"><span class="dot" style="background:#4a90e2"></span>homme</div>
-            <div class="row"><span class="dot" style="background:#f2c94c"></span>enfant</div>
           </div>
           <div class="row"><span class="dot" style="background:#c8a24a"></span>troupeau &nbsp;·&nbsp; <span class="dot" style="background:#8b3fb0"></span>prédateurs</div>
           <div class="row"><span class="dot" style="background:#ff6a2a"></span>feu &nbsp;·&nbsp; <span class="dot" style="background:#38d6c0"></span>expédition</div>
@@ -503,108 +329,11 @@
         <div id="pop-stats" class="rows">…</div>
         <div id="sim-readout" class="readout-line"></div>
       </div>
-
-      <div class="sect">
-        <div class="eyebrow">Pyramide des âges</div>
-        <div id="age-pyramid" class="pyramid"></div>
-      </div>
-
-      <div class="sect">
-        <div class="eyebrow">Savoirs moyens</div>
-        <div id="pop-knowledge" class="rows">…</div>
-      </div>
-
-      <div class="sect">
-        <div class="eyebrow">Évolution de la population</div>
-        <canvas id="pop-chart" width="298" height="52"></canvas>
-      </div>
-
-      <div class="sect">
-        <div class="eyebrow">Clans</div>
-        <div id="clan-panel" class="rows">…</div>
-      </div>
-
-      <!-- Les interventions (Phase 6, BRIEF §6.2) : le seul pouvoir du joueur.
-           Aucune n'est un « bouton bien » — les infobulles disent le revers. -->
-      <div class="sect">
-        <div class="eyebrow">Interventions</div>
-        <div class="miracles">
-          <button class="miracle-btn" data-miracle="lightning" title="Allume un feu si le sol peut brûler — et tue net qui se tient dessous">⚡ Foudre</button>
-          <button class="miracle-btn" data-miracle="fertility" title="Rend la santé, donc lève le frein à la conception : des bouches que la terre ne nourrira peut-être pas">✚ Fertilité</button>
-          <button class="miracle-btn" data-miracle="plague" title="Retire la santé — et emporte des porteurs de savoir, qui peut disparaître avec eux">☠ Maladie</button>
-          <button class="miracle-btn" data-miracle="rain" title="Une averse ordinaire : un signe pour qui a soif, la météo pour les autres. Éteint la voie du feu.">☂ Pluie</button>
-          <button class="miracle-btn" data-miracle="drought" title="Affame — donc pousse à inventer — et rend la brousse inflammable">☀ Sécheresse</button>
-          <button class="miracle-btn" data-miracle="sign" title="Désigne un lieu sacré : les fidèles de tous les peuples y viennent… et s'y disputent">◈ Signe</button>
-        </div>
-        <button class="action-btn" id="revelation-btn" title="Fait comprendre à l'humain sélectionné ce qu'il avait déjà sous les yeux — aucun prérequis n'est sauté">☼ Révélation sur l'humain choisi</button>
-        <p class="hint" id="miracle-hint">Choisissez un geste, puis cliquez la carte.</p>
-      </div>
-
-      <!-- La Chronique (Phase 6, BRIEF §6.4) : ce qu'on lit en revenant. -->
-      <div class="sect">
-        <div class="eyebrow">Chronique</div>
-        <div id="chronicle-panel" class="chronicle">…</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ————— PANNEAU DROIT : Agent ————— -->
-  <section class="panel" id="panel-right">
-    <header class="panel-head">
-      <span class="grip"></span>
-      <span class="title">Agent</span>
-      <button class="hbtn" id="params-gear" title="Paramètres du monde">⚙</button>
-      <button class="hbtn" data-act="collapse" title="Replier">▾</button>
-    </header>
-    <div class="panel-body">
-      <div id="agent-ident" class="ident"><div class="empty">Cliquez un humain sur la carte pour l'inspecter.</div></div>
-      <div class="sect"><div class="eyebrow">Besoins</div><div id="agent-needs" class="rows"></div></div>
-      <div class="sect"><div class="eyebrow">Traits &amp; compétences</div><div id="agent-traits" class="rows"></div></div>
-      <div class="sect"><div class="eyebrow">En ce moment</div><div id="agent-action" class="rows"></div></div>
-      <div class="sect"><div class="eyebrow">Pourquoi — pile de motivations</div><div id="agent-why" class="rows"></div></div>
-      <div class="sect"><div class="eyebrow">A vu · Sait · Lignée</div><div id="agent-lore" class="rows"></div></div>
-    </div>
-  </section>
-
-  <!-- ————— Paramètres (ouvert par l'engrenage ⚙) ————— -->
-  <section class="panel hidden" id="panel-params">
-    <header class="panel-head">
-      <span class="grip"></span>
-      <span class="title">Paramètres du monde</span>
-      <button class="hbtn" id="params-close" title="Fermer">✕</button>
-    </header>
-    <div class="panel-body">
-      <div class="sect">
-        <div class="eyebrow">Simulation</div>
-        <div class="info-row"><span class="k">En cours depuis</span><span class="v" id="sim-elapsed">—</span></div>
-      </div>
-      <div class="divider"></div>
-      <div class="sect">
-        <div class="eyebrow">Monde</div>
-        <div class="field"><label for="cfg-seed">Seed</label><input id="cfg-seed" type="number" min="0" value="42"></div>
-        <div class="field"><label for="cfg-humans">Humains initiaux</label><input id="cfg-humans" type="number" min="0" value="40"></div>
-        <div class="field"><label for="cfg-herds">Densité de gibier</label><input id="cfg-herds" type="number" min="0" max="6" value="2"></div>
-        <button id="cfg-apply" class="action-btn">Régénérer le monde</button>
-      </div>
-      <div class="divider"></div>
-      <div class="sect">
-        <div class="eyebrow">Placement</div>
-        <div class="field"><label for="cfg-band">Humains par bande</label><input id="cfg-band" type="number" min="1" value="20"></div>
-        <button id="place-toggle" class="action-btn">Poser des humains</button>
-        <p class="hint">Armez, puis cliquez la carte : une bande d'humains y est déposée, gibier généré autour.</p>
-      </div>
     </div>
   </section>
 
   <!-- ————— Dock de temps (fixe, bas-centre) ————— -->
   <div class="dock">
-    <button id="play-toggle" class="play" title="Pause">⏸</button>
-    <div class="seg">
-      <button class="speed-btn" data-speed="1.5">¼×</button>
-      <button class="speed-btn" data-speed="6">1×</button>
-      <button class="speed-btn" data-speed="24">4×</button>
-      <button class="speed-btn" data-speed="96">16×</button>
-    </div>
     <div class="sep"></div>
     <div class="faith" id="dock-faith" title="La Foi : produite par vos croyants, dépensée par vos miracles">
       <span class="faith-icon">✦</span><span id="faith-value">0</span>
@@ -615,7 +344,7 @@
   </div>
 
   <script>
-    // Chrome purement DOM : glisser/replier des panneaux, engrenage Paramètres.
+    // Chrome purement DOM : glisser/replier le panneau des outils.
     // La logique de rendu est en Rust/WASM.
     (function () {
       const clamp = (p) => {
@@ -643,14 +372,7 @@
         active.style.top = (e.clientY - off.y) + 'px';
       });
       window.addEventListener('mouseup', () => { if (active) { clamp(active); active = null; } });
-      window.addEventListener('resize', () => document.querySelectorAll('.panel:not(.hidden)').forEach(clamp));
-
-      const params = document.getElementById('panel-params');
-      document.getElementById('params-gear').addEventListener('click', () => {
-        params.classList.toggle('hidden');
-        if (!params.classList.contains('hidden')) clamp(params);
-      });
-      document.getElementById('params-close').addEventListener('click', () => params.classList.add('hidden'));
+      window.addEventListener('resize', () => document.querySelectorAll('.panel').forEach(clamp));
     })();
   </script>
 

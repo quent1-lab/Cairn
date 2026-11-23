@@ -26,7 +26,7 @@ use web_sys::{BinaryType, CanvasRenderingContext2d, HtmlCanvasElement, ImageData
 
 use crate::palette::Layer;
 use crate::{
-    MAX_SCALE, MIN_SCALE, activity_color, clan_color_u64, document, render, set_display, set_html,
+    MAX_SCALE, MIN_SCALE, activity_color, clan_color_u64, document, render, set_html,
     set_text, species_color, structure_color, structure_offset, window,
 };
 
@@ -170,11 +170,7 @@ pub fn start() -> Result<(), JsValue> {
         .get_context("2d")?
         .ok_or("contexte 2d indisponible")?
         .dyn_into::<CanvasRenderingContext2d>()?;
-    // Ce qui suppose une simulation locale n'a pas de sens ici ; la page
-    // passe en vue d'observateur (épurée, outils sur demande).
-    for id in ["panel-right", "panel-params"] {
-        set_display(id, false);
-    }
+    // La page est la vue d'observateur (épurée, outils sur demande).
     if let Some(body) = document().body() {
         let _ = body.class_list().add_1("observateur");
     }
@@ -219,7 +215,7 @@ pub fn start() -> Result<(), JsValue> {
         press: None,
         follow: false,
         status: "connexion au serveur…".into(),
-        iso: (!crate::query_param_u64("iso").is_some_and(|v| v == 0)).then(|| crate::iso_view::IsoView::new(false)),
+        iso: (!crate::query_param_u64("iso").is_some_and(|v| v == 0)).then(|| crate::iso_view::IsoView::new()),
         clock: TickClock::new(),
         loupe: None,
         pan: None,
@@ -577,7 +573,7 @@ impl Live {
         let ctx = &self.ctx;
         let tau = std::f64::consts::TAU;
 
-        // Territoires et foyers : le même fond que le mode local.
+        // Territoires et foyers.
         let terr_r = cairn_sim::social::RESIDENCE_RADIUS_TILES * scale;
         ctx.set_line_width(1.0);
         ctx.set_global_alpha(0.28);

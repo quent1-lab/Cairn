@@ -1,33 +1,31 @@
-//! La vue isométrique dans le navigateur (ISO-0), en mode local (`?iso=1`) :
-//! sous 8 km de large, la carte passe en isométrique. Le terrain est cuit par
-//! blocs (`iso::bake_block`) quelques-uns par image, gardés en cache dans des
-//! canevas ; les humains et la faune sont redessinés à chaque image.
+//! La vue isométrique dans le navigateur (ISO-0, ISO-S) : sous 8 km de large,
+//! la carte de l'observateur passe en isométrique (`?iso=0` l'éteint). Le
+//! terrain est cuit par blocs (`iso::bake_block`) quelques-uns par image,
+//! gardés en cache dans des canevas ; les humains et la faune sont redessinés
+//! à chaque image.
 //!
-//! Mesures affichées (`#iso-mesures`) : images par seconde (médiane et
-//! 5ᵉ centile sur 120 images), temps de cuisson d'un bloc, blocs en cache et
-//! mémoire. `?banc=1` enchaîne une série de vues et en dresse le tableau.
+//! Mesures affichées (`?mesures`, `#iso-mesures`) : images par seconde
+//! (médiane et 5ᵉ centile sur 120 images), temps de cuisson d'un bloc, blocs
+//! en cache et mémoire, temps par phase (AFF).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use cairn_sim::agent::{AgentId, Position};
-use cairn_sim::demography::Demographics;
-use cairn_sim::fauna::{FaunaId, Herd};
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
-use cairn_sim::fauna::{HerdState, Pack, Species};
-use cairn_sim::{Activity, Behavior, ClanMembership, Kinship, WeatherKind};
+use cairn_sim::fauna::Species;
+use cairn_sim::{Activity, WeatherKind};
 use cairn_worldgen::WorldGen;
 
 use crate::buildings::{Building, building, spread};
 use crate::decor::{Decor, DecorKind, Sprite, sprite};
 use crate::figures::{BeastPose, FIGURE_MIN_TW, Facing, HERD_DRAWN_MAX, Look, Pose, beast, beast_offset, human};
 use crate::humid::HumidityGrid;
-use crate::lumiere::{glow, sun_at, tint};
+use crate::lumiere::{glow, tint};
 use crate::meteo::{FLAME_FRAMES, flame, flame_points, smoke};
 use crate::iso::{Iso, bake_block};
 use crate::mini::{MiniMap, SIDE, inside};
-use crate::{App, document, set_html, set_text};
+use crate::{document, set_text};
 
 /// Largeur de vue sous laquelle on passe en isométrique (décisions de
 /// l'utilisateur, 2026-11-19).
@@ -233,7 +231,6 @@ pub struct IsoView {
     frame_ms: VecDeque<f64>,
     last_ts: Option<f64>,
     bake_ms: VecDeque<f64>,
-    bench: Option<Bench>,
     /// Canevas où les blocs sont assemblés au pixel près, à la taille du
     /// palier, avant d'être mis à l'échelle de l'écran d'un seul coup : deux
     /// blocs ne peuvent plus être arrondis chacun de son côté (jointures).
@@ -248,9 +245,7 @@ pub struct IsoView {
     pub(crate) cache_max_mb: f64,
     /// La mini-carte (MINI), si la page en a une.
     mini: Option<MiniView>,
-    /// Phases de l'image en cours (à-coups) et images passées : intervalle
-    /// entre deux `requestAnimationFrame`, et les phases de l'image qui l'a
-    /// ouvert.
+    /// Phases de l'image en cours (AFF).
     pub(crate) cur: Phases,
     /// Compteurs du banc d'affichage (AFF) : images dessinées, blocs visibles
     /// et blocs encore à cuire dans la dernière image.
@@ -270,8 +265,6 @@ pub struct IsoView {
     figures: BTreeMap<FigKey, SpriteCanvas>,
     fig_lvl: i32,
     facing: BTreeMap<u64, Facing>,
-    perf: VecDeque<(f64, Phases)>,
-    raf_last: Option<f64>,
     /// Humains dessinés à la dernière image (identifiant, centre à l'écran) :
     /// le clic choisit parmi eux.
     shown_humans: Vec<(u64, f64, f64)>,
@@ -280,19 +273,10 @@ pub struct IsoView {
 /// Temps passé dans chaque phase d'une image, en millisecondes.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Phases {
-    pub sim: f64,
-    pub ticks: u32,
     pub ground: f64,
     pub bake: f64,
     pub items: f64,
     pub mini: f64,
-    pub panels: f64,
-}
-
-impl Phases {
-    fn sum(&self) -> f64 {
-        self.sim + self.ground + self.bake + self.items + self.mini + self.panels
-    }
 }
 
 /// La mini-carte à l'écran : son canevas (`#mini`, 2 × `mini::SIDE` px), la
@@ -327,28 +311,8 @@ fn canvas_2d(id: Option<&str>, w: u32, h: u32) -> Option<(HtmlCanvasElement, Can
     Some((c, x))
 }
 
-/// Le banc : une suite de vues (tuile, exagération), chacune mesurée 4 s une
-/// fois sa cuisson terminée.
-struct Bench {
-    steps: Vec<(f64, f64)>,
-    i: usize,
-    started_at: Option<f64>,
-    /// Début du palier en cours (avant cuisson) : mesure le temps de remplir
-    /// l'écran.
-    step_t0: Option<f64>,
-    fill_s: f64,
-    rows: Vec<String>,
-    /// Début de la mesure en déplacement (la vue glisse d'un écran en 4 s).
-    pan_started: Option<f64>,
-    /// Tableau des à-coups : une ligne par palier et par régime.
-    jolts: Vec<String>,
-    /// Centre de la vue au premier palier : chaque palier y revient (le
-    /// glissement ne s'accumule pas d'un palier à l'autre).
-    home: Option<(f64, f64)>,
-}
-
 impl IsoView {
-    pub fn new(bench: bool) -> Self {
+    pub fn new() -> Self {
         Self {
             exag: 1.0,
             sprites: BTreeMap::new(),
@@ -372,8 +336,6 @@ impl IsoView {
             figures: BTreeMap::new(),
             fig_lvl: i32::MIN,
             facing: BTreeMap::new(),
-            perf: VecDeque::new(),
-            raf_last: None,
             shown_humans: Vec::new(),
             mini: canvas_2d(Some("mini"), 2 * SIDE as u32, 2 * SIDE as u32).zip(canvas_2d(None, SIDE as u32, SIDE as u32)).map(|((canvas, ctx), (base, bctx))| MiniView {
                 canvas,
@@ -385,39 +347,11 @@ impl IsoView {
                 drag: None,
                 visible: false,
             }),
-            bench: bench.then(|| Bench {
-                steps: vec![(0.5, 1.0), (1.0, 1.0), (2.0, 1.0), (4.0, 1.0), (8.0, 1.0), (16.0, 1.0), (32.0, 1.0), (8.0, 4.0), (16.0, 4.0)],
-                i: 0,
-                started_at: None,
-                step_t0: None,
-                fill_s: 0.0,
-                rows: Vec::new(),
-                pan_started: None,
-                jolts: Vec::new(),
-                home: None,
-            }),
         }
-    }
-
-    /// Début d'une image (`requestAnimationFrame`) : clôt la précédente.
-    pub(crate) fn frame_begin(&mut self, ts: f64) {
-        if let Some(last) = self.raf_last {
-            self.perf.push_back((ts - last, self.cur));
-            if self.perf.len() > 600 {
-                self.perf.pop_front();
-            }
-        }
-        self.cur = Phases::default();
-        self.raf_last = Some(ts);
     }
 
     pub fn toggle_exag(&mut self) {
         self.exag = if self.exag > 1.0 { 1.0 } else { 4.0 };
-    }
-
-    /// Dernier intervalle entre deux images, en millisecondes.
-    fn raf_dt(&self) -> f64 {
-        self.perf.back().map_or(16.7, |p| p.0.min(100.0))
     }
 
     fn mem_mb(&self) -> f64 {
@@ -530,9 +464,8 @@ pub(crate) struct Cell {
     pub kind: Option<WeatherKind>,
 }
 
-/// Ce que l'isométrique dessine, rempli par le mode local (la simulation de
-/// l'onglet) ou par le mode serveur (l'instantané reçu) : la vue ne lit
-/// qu'elle.
+/// Ce que l'isométrique dessine, rempli depuis l'instantané reçu du serveur
+/// (ou la loupe) : la vue ne lit qu'elle.
 #[derive(Default)]
 pub(crate) struct Scene {
     pub figures: Vec<Figure>,
@@ -661,7 +594,7 @@ impl IsoView {
         // morceaux ; le banc compte chaque image.
         let animated = scene.cells.iter().any(|c| on_screen(ellipse(c)));
         let mini_busy = self.mini.as_ref().is_some_and(|m| m.pending.is_some() || m.drag.is_some());
-        if self.economy && self.bench.is_none() && self.queue.is_empty() && !animated && !mini_busy && self.last_sig == Some(sig) {
+        if self.economy && self.queue.is_empty() && !animated && !mini_busy && self.last_sig == Some(sig) {
             self.stats.skipped += 1;
             return;
         }
@@ -1330,256 +1263,6 @@ impl IsoView {
     }
 }
 
-impl App {
-    /// La caméra du mode local, vue par l'isométrique.
-    pub(crate) fn cam(&self) -> Cam {
-        Cam { cx: self.camera.cx, cy: self.camera.cy, scale: self.camera.scale, w: self.width as f64, h: self.height as f64 }
-    }
-
-    /// La vue isométrique est-elle active pour la caméra actuelle ?
-    pub(crate) fn iso_active(&self) -> bool {
-        self.iso.is_some() && self.cam().iso()
-    }
-
-    /// La scène du mode local, lue dans la simulation de l'onglet.
-    fn local_scene(&self) -> Scene {
-        let mut s = Scene { alpha: self.render_alpha, selected: self.selected, ..Scene::default() };
-        // L'image montre le trajet du tick précédent au tick courant.
-        s.sun_deg = Some(sun_at(self.sim.world.worldgen(), self.camera.cy, self.sim.time.tick.saturating_sub(1), self.render_alpha));
-        for (_, (id, herd, pos)) in self.sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
-            let from = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), at: None, who: Who::Herd { species: herd.species, population: herd.population, fleeing: herd.state == HerdState::Fleeing } });
-        }
-        for (_, (id, pack, pos)) in self.sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
-            let from = self.prev_fauna.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            s.figures.push(Figure { id: id.0 | HERD_BIT, from, to: (pos.x, pos.y), at: None, who: Who::Herd { species: pack.species, population: pack.population, fleeing: false } });
-        }
-        let tick = self.sim.time.tick;
-        // Un nourrisson (moins d'un an) est porté par sa mère : on ne le
-        // dessine pas, elle le porte (décision de l'utilisateur, ISO-2).
-        let alive: BTreeSet<u64> = self.sim.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).collect();
-        let infants: BTreeMap<u64, u64> = self
-            .sim
-            .agents
-            .query::<(&AgentId, &Demographics, &Kinship)>()
-            .iter()
-            .filter(|(_, (_, d, _))| d.age_years(tick) < 1.0)
-            .filter_map(|(_, (id, _, k))| k.mother.map(|m| (id.0, m.0)))
-            .filter(|(_, m)| alive.contains(m))
-            .collect();
-        let mothers: BTreeSet<u64> = infants.values().copied().collect();
-        for (_, (id, pos, demo, beh, clan)) in self.sim.agents.query::<(&AgentId, &Position, &Demographics, &Behavior, Option<&ClanMembership>)>().iter() {
-            if infants.contains_key(&id.0) {
-                continue;
-            }
-            let from = self.prev_pos.get(&id.0).copied().unwrap_or((pos.x, pos.y));
-            s.figures.push(Figure {
-                id: id.0,
-                from,
-                to: (pos.x, pos.y),
-                at: None,
-                who: Who::Human {
-                    female: demo.sex == cairn_sim::Sex::Female,
-                    age: demo.age_years(tick),
-                    clan: clan.and_then(|c| c.0).map(|c| c.0),
-                    activity: beh.activity,
-                    carrying: mothers.contains(&id.0),
-                },
-            });
-        }
-        for f in &self.sim.fires {
-            s.cells.push(Cell { x: f.pos.0, y: f.pos.1, radius: f.radius, kind: None });
-        }
-        for c in &self.sim.weather {
-            s.cells.push(Cell { x: c.pos.0, y: c.pos.1, radius: c.radius, kind: Some(c.kind) });
-        }
-        // `?essai_meteo=1` (pluie) ou `=2` (sécheresse), avec un incendie :
-        // des cellules de **dessin seulement**, près de la caméra, pour voir
-        // le rendu sans attendre que le monde en produise (rien n'entre dans
-        // la simulation).
-        if let Some(m) = crate::query_param_u64("essai_meteo") {
-            let (cx, cy) = (self.camera.cx, self.camera.cy);
-            s.cells.push(Cell { x: cx - 10.0, y: cy + 10.0, radius: 24.0, kind: None });
-            let kind = if m == 2 { WeatherKind::Drought } else { WeatherKind::Rain };
-            s.cells.push(Cell { x: cx + 300.0, y: cy - 300.0, radius: 750.0, kind: Some(kind) });
-        }
-        for st in &self.sim.structures {
-            s.buildings.push(Built { kind: Building::Structure(st.kind), clan: Some(st.clan.0), abandoned: st.abandoned_since.is_some(), x: st.pos.0, y: st.pos.1 });
-        }
-        s
-    }
-
-    /// Dessine une image en isométrique (mode local).
-    pub(crate) fn render_iso(&mut self) {
-        let scene = self.local_scene();
-        let cam = self.cam();
-        let Some(view) = self.iso.as_mut() else { return };
-        view.render(&self.ctx, self.sim.world.worldgen(), &mut self.humid, cam, &scene);
-    }
-
-    pub(crate) fn show_mini(&mut self, on: bool) {
-        if let Some(v) = self.iso.as_mut() {
-            v.show_mini(on);
-        }
-    }
-
-    pub(crate) fn mini_press(&mut self, px: f64, py: f64) {
-        let cam = self.cam();
-        let Some(c) = self.iso.as_mut().and_then(|v| v.mini_press(cam, px, py)) else { return };
-        (self.camera.cx, self.camera.cy) = c;
-        self.set_follow(false);
-        self.invalidate_terrain();
-    }
-
-    pub(crate) fn mini_drag(&mut self, px: f64, py: f64) {
-        let Some(c) = self.iso.as_ref().and_then(|v| v.mini_drag(px, py)) else { return };
-        (self.camera.cx, self.camera.cy) = c;
-        self.invalidate_terrain();
-    }
-
-    pub(crate) fn mini_release(&mut self) {
-        if let Some(v) = self.iso.as_mut() {
-            v.mini_release();
-        }
-    }
-
-    /// Le banc : une vue après l'autre, mesurée 4 s une fois la file vide.
-    /// Appelé à chaque image, isométrique ou non : un palier trop large pour
-    /// l'écran resterait en vue de dessus, et le banc l'attendrait sans fin.
-    pub(crate) fn bench_step(&mut self, now: f64) {
-        let width = self.width as f64;
-        let Some(view) = self.iso.as_mut() else { return };
-        let Some(b) = view.bench.as_mut() else { return };
-        if b.i >= b.steps.len() {
-            return;
-        }
-        let (tw, exag) = b.steps[b.i];
-        let header = "<tr><th>tuile</th><th>relief</th><th>remplir l'écran (s)</th><th>images/s</th><th>pire 5 %</th><th>ms/bloc</th><th>blocs</th><th>Mo</th></tr>";
-        let show = |b: &Bench, state: &str| {
-            set_html("iso-banc", &format!("<table>{header}{}</table><p>{state}</p>", b.rows.join("")));
-        };
-        if width * std::f64::consts::SQRT_2 / tw >= SWITCH_TILES {
-            b.rows.push(format!("<tr><td>{tw} px</td><td>×{exag}</td><td colspan=\"6\">écran trop large : vue de dessus à ce palier</td></tr>"));
-            b.i += 1;
-            if b.i >= b.steps.len() {
-                set_html("iso-banc", &bench_done_html(b, header));
-            } else {
-                show(b, "Banc en cours…");
-            }
-            return;
-        }
-        if view.exag != exag || (self.camera.scale * std::f64::consts::SQRT_2 - tw).abs() > 1e-6 {
-            view.exag = exag;
-            self.camera.scale = tw / std::f64::consts::SQRT_2;
-            let (hx, hy) = *b.home.get_or_insert((self.camera.cx, self.camera.cy));
-            self.camera.cx = hx;
-            self.camera.cy = hy;
-            b.started_at = None;
-            b.step_t0 = Some(now);
-            view.frame_ms.clear();
-            b.pan_started = None;
-            // Cache vidé : le temps de remplissage mesure une vraie cuisson.
-            view.cache.clear();
-            view.queue.clear();
-            view.queued.clear();
-            show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), cuisson…", b.i + 1, b.steps.len()));
-            return;
-        }
-        let _ = width;
-        if !view.queue.is_empty() && b.pan_started.is_none() {
-            if view.frame % 30 == 0 {
-                show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), cuisson — {} blocs en attente", b.i + 1, b.steps.len(), view.queue.len()));
-            }
-            return;
-        }
-        match b.started_at {
-            None => {
-                b.started_at = Some(now);
-                b.fill_s = b.step_t0.map_or(0.0, |t| (now - t) / 1000.0);
-                view.frame_ms.clear();
-                view.perf.clear();
-                show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), mesure des images (4 s)…", b.i + 1, b.steps.len()));
-            }
-            Some(t) if now - t > 4000.0 && b.pan_started.is_none() => {
-                let mem = view.cache.values().map(|c| c.bytes).sum::<usize>() as f64 / 1e6;
-                let med = percentile(&view.frame_ms, 0.5);
-                let p95 = percentile(&view.frame_ms, 0.95);
-                b.rows.push(format!(
-                    "<tr><td>{tw} px</td><td>×{exag}</td><td>{:.1}</td><td>{:.0}</td><td>{:.0}</td><td>{:.1}</td><td>{}</td><td>{:.0}</td></tr>",
-                    b.fill_s,
-                    1000.0 / med.max(0.1),
-                    1000.0 / p95.max(0.1),
-                    percentile(&view.bake_ms, 0.5),
-                    view.cache.len(),
-                    mem
-                ));
-                b.jolts.push(jolt_row(&view.perf, tw, exag, "fixe"));
-                // Puis la vue glisse d'un écran en 4 s : cuisson et
-                // mini-carte travaillent.
-                b.pan_started = Some(now);
-                view.perf.clear();
-                show(b, &format!("Banc : palier {} sur {} ({tw} px de tuile), mesure en déplacement (4 s)…", b.i + 1, b.steps.len()));
-            }
-            Some(_) => {
-                let Some(p0) = b.pan_started else { return };
-                if now - p0 > 4000.0 {
-                    b.jolts.push(jolt_row(&view.perf, tw, exag, "glisse"));
-                    b.pan_started = None;
-                    b.started_at = None;
-                    b.step_t0 = None;
-                    b.i += 1;
-                    if b.i >= b.steps.len() {
-                        set_html("iso-banc", &bench_done_html(b, header));
-                    } else {
-                        set_html("iso-banc", &format!("<table>{header}{}</table><p>Banc en cours…</p>", b.rows.join("")));
-                    }
-                    return;
-                }
-                // Glissement : un écran (en tuiles au sol) en 4 s.
-                let tiles = width / self.camera.scale;
-                let pan_dt = view.raf_dt();
-                self.camera.cx += tiles / 4000.0 * pan_dt;
-                self.invalidate_terrain();
-            }
-        }
-    }
-}
-
-/// Ligne du tableau des à-coups : le pire 5 % des images (par intervalle
-/// entre deux `requestAnimationFrame`), ses phases moyennes, et la part
-/// des images qui portent un tick.
-fn jolt_row(perf: &VecDeque<(f64, Phases)>, tw: f64, exag: f64, regime: &str) -> String {
-    let n = perf.len();
-    if n < 20 {
-        return format!("<tr><td>{tw} px ×{exag}</td><td>{regime}</td><td>{n}</td><td colspan=\"13\">trop peu d'images pour un pire 5 %</td></tr>");
-    }
-    let mut v: Vec<&(f64, Phases)> = perf.iter().collect();
-    v.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let med = v[n / 2].0;
-    let worst = &v[n - n.div_ceil(20)..];
-    let m = worst.len() as f64;
-    let avg = |f: fn(&Phases) -> f64| worst.iter().map(|w| f(&w.1)).sum::<f64>() / m;
-    let dur = worst.iter().map(|w| w.0).sum::<f64>() / m;
-    let tick_all = perf.iter().filter(|p| p.1.ticks > 0).count() as f64 / n as f64 * 100.0;
-    let tick_worst = worst.iter().filter(|p| p.1.ticks > 0).count() as f64 / m * 100.0;
-    let rest = worst.iter().map(|w| w.0 - w.1.sum()).sum::<f64>() / m;
-    // Moyennes sur toutes les images, pour comparer.
-    let all_avg = |f: fn(&Phases) -> f64| perf.iter().map(|p| f(&p.1)).sum::<f64>() / n as f64;
-    format!(
-        "<tr><td>{tw} px ×{exag}</td><td>{regime}</td><td>{n}</td><td>{:.0}</td><td>{:.0}</td><td>{tick_all:.0} %</td><td>{tick_worst:.0} %</td><td>{dur:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{:.1}</td><td>{rest:.1}</td><td>{:.1} / {:.1}</td></tr>",
-        1000.0 / med.max(0.1),
-        1000.0 / v[((n - 1) as f64 * 0.95).round() as usize].0.max(0.1),
-        avg(|p| p.sim),
-        avg(|p| p.ground),
-        avg(|p| p.bake),
-        avg(|p| p.items),
-        avg(|p| p.mini),
-        avg(|p| p.panels),
-        all_avg(|p| p.sim),
-        all_avg(|p| p.sum()),
-    )
-}
-
 /// Le sprite d'un élément de décor, peint dans un canevas une fois pour toutes
 /// (par taille de tuile).
 fn make_sprite(kind: DecorKind, variant: u8, tw: f64) -> SpriteCanvas {
@@ -1594,16 +1277,6 @@ fn make_sprite(kind: DecorKind, variant: u8, tw: f64) -> SpriteCanvas {
         let _ = c2.put_image_data(&img, 0.0, 0.0);
     }
     SpriteCanvas { canvas, ax: sp.ax, ay: sp.ay }
-}
-
-/// Les deux tableaux du banc terminé.
-fn bench_done_html(b: &Bench, header: &str) -> String {
-    let jh = "<tr><th>palier</th><th>régime</th><th>images</th><th>images/s</th><th>pire 5 %</th><th>tick (toutes)</th><th>tick (pire 5 %)</th><th>pire 5 % : ms</th><th>sim</th><th>sol</th><th>cuisson</th><th>entités</th><th>mini</th><th>panneaux</th><th>hors code</th><th>moy. sim / travail</th></tr>";
-    format!(
-        "<table>{header}{}</table><p>À-coups (ms, moyennes du pire 5 %) :</p><table>{jh}{}</table><p>Banc terminé. Une capture de ces tableaux suffit.</p>",
-        b.rows.join(""),
-        b.jolts.join("")
-    )
 }
 
 /// Un sprite généré, mis dans un canevas une fois pour toutes.

@@ -1,5 +1,5 @@
-// La vue d'observateur du monde (/monde/?live=1) : la barre du monde, la fiche
-// de l'humain choisi (clic sur la carte, ou lien /monde/?live=1#humain-<id>),
+// La vue d'observateur du monde (/monde/) : la barre du monde, la fiche
+// de l'humain choisi (clic sur la carte, ou lien /monde/#humain-<id>),
 // la Chronique, et les outils de développement derrière un bouton (touche D).
 // Le client WASM dessine la carte ; cette page ne fait que lire le serveur.
 

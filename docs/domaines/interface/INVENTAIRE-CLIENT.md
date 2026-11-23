@@ -98,6 +98,7 @@ le G.
   Le serveur porte le monde ; les bacs à sable (J1) tournent en natif ou sur le serveur et se montrent par
   la plateforme ; les rendus PNG natifs (`preview`, `client_render`) restent pour vérifier le dessin sans
   navigateur. Le client ne dépend plus alors que du protocole, des fonctions pures et de `worldgen`.
+  **Fait** (2026-11-23, `chantiers/LOC.md`).
 
 ## 5. Ce que cet inventaire a pu manquer
 
