@@ -109,9 +109,8 @@ mêmes** ? J1 ne cherche pas un rythme : le monde peut inventer plus vite que la
 - **La courbe des découvertes** S(t) en fonction des essais, sur 25 ans, et son aire.
 - **Le classement à l'aveugle** (point 4). Les signatures sont anonymisées : on ne sait ni
   la run, ni la graine, ni le milieu, ni s'il s'agit du modèle ou d'un modèle nul. Deux
-  classeurs indépendants les rangent : la session sim, et un second **à décider** (le
-  sourceur ne peut pas classer, son rôle exclut l'interprétation ; proposition :
-  l'utilisateur, ou un agent sans accès à la crate). La session web, qui écrit les lois, ne
+  classeurs indépendants les rangent : la session sim et **l'utilisateur** (décision du
+  2026-11-23 ; le sourceur ne peut pas classer, son rôle exclut l'interprétation). La session web, qui écrit les lois, ne
   classe pas. L'accord se mesure (κ de Cohen). Proposition : κ ≥ 0,6 (« accord
   substantiel » dans l'échelle usuelle de Landis et Koch) ; en dessous, les signatures en
   désaccord sont rapportées à part et C6 se lit sur chaque classement séparément. Seuil et
@@ -179,7 +178,7 @@ jamais une constante pour passer une épreuve (règle 10).
 
 **Avant de commencer J1** (deuxième tour) : les sources ; les types, à l'étape
 d'architecture, donc après J0 ; les deux nuls figés ; le plan des constantes écrit ; la
-machine qui fait foi ; le second classeur, le seuil d'accord et la conduite si l'accord est
+machine qui fait foi ; le seuil d'accord entre les deux classeurs et la conduite si l'accord est
 faible ; les seuils restants validés par l'utilisateur. **Aucun code de J1 avant l'étape
 d'architecture.**
 
