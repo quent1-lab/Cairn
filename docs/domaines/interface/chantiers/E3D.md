@@ -336,3 +336,31 @@ L'utilisateur : « j'aime bien, c'est mieux ; ça suffira pour l'instant ». **E
 - Ce que l'essai n'a pas couvert : le relief marqué (le monde n'en a pas, voir la version 2),
   les bêtes et les humains en mouvement, le globe, la simulation dans le même onglet, la
   batterie sur une longue séance.
+
+## E3D-R : le rendu sur un relief réel (2026-11-23, demande de l'utilisateur)
+« Des tests sur de vrais reliefs : montagne, falaise, cascade, grotte. » Le monde de Cairn
+n'en a pas (51 m sur 2 km au plus, version 2) : produire ce relief est l'affaire du
+générateur (session sim, cadrage §11.4, P7). Pour tester **le rendu**, on prend un relief
+terrestre : le **cirque de Gavarnie** (Pyrénées), altitudes Terrarium (Mapzen, AWS Open
+Data), tuiles z13 (14 m, suréchantillonnées à 7 m ; z14 a des tuiles vides le long du
+méridien de Greenwich, qui traverse le cirque) et z11 au loin (112 m, 56 km).
+- Préparation : `scripts/e3d_relief.js` (`node scripts/e3d_relief.js <tuiles> out/e3dr`) :
+  décodage PNG maison, mosaïque, écoulement D8 (torrents au-delà de ≈ 0,07 km² de bassin),
+  chutes là où un torrent tombe de plus de 1,1 m par mètre (≈ 48°), grottes au pied des pentes
+  de plus de 48°, végétation par l'altitude et la pente (hêtraie sous 1 350 m, sapinière
+  jusqu'à 1 850, estive, éboulis, névés au-dessus de 2 850 m), camp sur le replat le plus plat
+  sous 1 800 m. **Règles de dessin, rien de simulé.**
+- Mesuré : altitudes 1 288 à 3 267 m ; 92 749 arbres, 34 932 rochers, 29 mailles de chute,
+  4 grottes ; **0,19 % seulement des sommets dépassent 60°** : à 14 m de résolution, les
+  parois de 400 m du cirque deviennent des pentes de 50-60°. La « Grande Cascade » ressort
+  comme un ruban sur une pente raide, pas comme une chute libre.
+- Rendu ajouté (`docs/domaines/interface/maquettes/e3d-relief.html`, publiée à
+  https://claude.ai/artifact/U66HVBnwRYaCMpZ2N3ko1F) : roche en strates sur les pentes de plus de
+  ≈ 35°, neige sur les replats d'altitude, torrents (rives en biais), chutes d'eau animées en
+  rubans qui suivent la pente (du pied à la maille amont), grottes en arches sombres bordées
+  de roche (volumes), boutons « Chute » et « Grotte » pour y aller ; l'œil ne passe jamais
+  sous le sol.
+- Limites vues sur la VM : les parois ne sont pas verticales (résolution des données) ; une
+  arche de grotte posée sur une pente douce ressemble à un portail ; les rubans d'eau vus de
+  côté font des parallélogrammes ; les strates restent régulières. Un vrai surplomb ou une
+  grotte creusée demandent autre chose qu'une carte des hauteurs (des volumes).
