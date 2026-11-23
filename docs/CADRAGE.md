@@ -912,8 +912,11 @@ traite, même simulés simplement. **Rien dans l'architecture ne doit les bloque
    climat est surtout **local** (feux, déboisement, microclimat). L'architecture doit
    permettre ce couplage sans le grossir. La lune apporte aussi les marées et la lumière
    des nuits, qui joue sur la chasse et sur les prédateurs.
-7. **Les mondes « et si »** : ils ont été expliqués à l'utilisateur. Sa décision est
-   en attente.
+7. **Les mondes « et si »** : **acceptés**, comme mode de jeu et comme outil de
+   débogage (revenir à un instant passé, changer une seule chose, comparer les deux
+   histoires). Exigence pour l'architecture : des instantanés réguliers du monde.
+8. **La période de départ n'est pas fixée** : le Paléolithique moyen, ou plus tard,
+   ou plus tôt (moins évolué). À sourcer et à débattre (prévu le 2026-11-23).
 
 ### 18.1 Cadrer le départ : une période réelle, un bagage, un apprentissage visible
 - **Choisir la période sur la Terre**, avec ses sources (sourceur). Deux candidates :
