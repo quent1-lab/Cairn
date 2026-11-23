@@ -56,7 +56,8 @@ région bornée mais **aucun module de la simulation ne la lit**.
 `abc591d`/`702181a`) : pente de température 0,23 / 0,12 / 0,06 °C/km à R = 150 / 300 / 600 km ; **les bandes
 de biome ne suivent pas R** (médiane 7-42 km à tous les rayons : humidité et relief à échelle fixe).
 
-**Verdict** :
+**Verdict** (globe de 300 km de rayon, décision §23.1 : ≈ 340 000 km² de terres à 30 %, ≈ 470 km de l'équateur au
+pôle, pente de température ≈ 21 fois la Terre acceptée comme l'échelle du monde) :
 - **Adapter** les couches (altitude, température, vent, humidité, biome, géologie) : elles se reportent sur la
   cube-sphère, mais leurs échelles fixes doivent devenir des fonctions du rayon (M1) et le masque continental
   de 3 000 km ne tient pas sur un globe de 150-600 km.
@@ -67,7 +68,9 @@ de biome ne suivent pas R** (médiane 7-42 km à tous les rayons : humidité et 
 - **Garder** la règle « worldgen pur, toute mutation dans `sim` ».
 
 ### 2.2 Climat, lumière, météo (`climate`, `anomaly`, `weather`)
-**Niveau** : un tick = une heure ; **360 jours par an** (le cadrage dit 365, §6.2 : écart à trancher).
+**Niveau** : un tick = une heure ; **360 jours par an**. Décision (§22.1, recommandation suivie au §23) : 365 jours
+**au passage au globe (J2)**, pas pendant J0 ; les modèles saisonniers validés (phénologie, rut, mise bas, pousse) se
+revalident alors.
 Température = moyenne de la tuile + saison (amplitude 18 °C) + jour/nuit. Soleil selon latitude, date et
 heure (MAR-1), vue selon la lumière (MAR-2), pas de lune. Anomalie du jour (ANO) codée, validée, **× 0 sur
 `main`**. Pousse selon lumière × chaleur (POU-1). Vent du jour (VEN-1), fonction pure. Averses et
@@ -169,7 +172,9 @@ Le petit gibier, les prédateurs des faons et la maladie de la faune manquent.
   prolongée ; μ et c_A de Skeldon réglés sur des horaires ; le jeûne total dure ~5 semaines (réel 30-70 j).
 
 **Verdict** :
-- **Garder** énergie, maladie, démographie, horloge : ce sont déjà des modèles « plus larges » au sens du §10.7.
+- **Garder** énergie, maladie, démographie : ce sont déjà des modèles « plus larges » au sens du §10.7.
+- **Mettre de côté l'horloge de Skeldon** (décision §23.3) avec les couches thermiques : elle reste la référence des
+  bacs à sable, et un modèle simple la remplace dans le monde, **après J0** (J0 garde le monde au bit près).
 - **Remplacer** la jauge `cold` (un seuil à 0 °C ressenti) par un bilan thermique simple et validé : c'est le
   « modèle plus large » à construire ; il doit lire vêtement et abri, qui entrent dans le bagage de départ
   (§19.6, §20.3).
@@ -230,7 +235,8 @@ pression`, tirée chaque heure éveillée (IDH). Diffusion à 5 % par rencontre,
 **Validé** : IDH (Pi, 2026-11-20) : idées en froid 6 → 9 (prédit 8-20, bas de fourchette). Taux calibré, non
 sourcé. Critère du BRIEF : feu chez 3 clans froids sur 4, aucun en tempéré (témoin `832a803`).
 
-**Verdict** : **remplacer** (§10.5 : l'arbre imposait le même chemin, c'est ce qui gênait). Se gardent comme
+**Verdict** : **remplacer** (§10.5 : l'arbre imposait le même chemin, c'est ce qui gênait). J1 (le bac à sable de la
+technique combinatoire) va à la session web (décision §23.4). Se gardent comme
 mécanismes pour J1 et J3 : l'exposition à un matériau vu, la diffusion par rencontre, la perte sans porteur.
 Le bac à sable J1 se construit hors monde.
 
@@ -250,7 +256,9 @@ site (accueil, documentation, monde), `/api/status`, `/api/bancs`, `/api/techniq
 
 **Validé** : SRV-1 (2026-10-24) : 20 ticks/s tenus à 40 humains (pas 23-24 ms à l'époque), 1,5 Ko par image.
 
-**Verdict** : **garder** (le site devient la plateforme, §6.6). **Manquent** : la persistance et les instantanés
+**Verdict** : **garder** (le site devient la plateforme, §6.6). Versions (décision §23.2) : une version publique fixe,
+des sauvegardes migrées d'une version à l'autre, un nouveau monde seulement si la migration est impossible (le
+passage au globe) ; la loupe ne regarde pas à travers une migration. **Manquent** : la persistance et les instantanés
 réguliers (SRV-2, mondes « et si » §18.7, retour en arrière §18.3), les versions de monde (§18.4), le journal
 d'événements (§15.1). Le **déterminisme est local à la machine** (§19.9) : décision d'architecture à prendre
 avant les instantanés.
@@ -316,7 +324,7 @@ Selon §11.3 du cadrage, les rouges qui attendent un mécanisme sont à marquer 
 - **`sim.rs` monolithe** (6 189 lignes, `Sim::step` en un bloc) : c'est l'objet de J0.
 - **Le monde lu en direct par le cerveau** (§2.7) : à couper pour la perception.
 - **D7** : l'éviction d'un chunk change le monde ; il bloque la persistance (le monde fini le lève).
-- **360 jours par an** contre 365 au cadrage.
+- **360 jours par an** (`DAYS_PER_YEAR` et des littéraux `360`, 135, 180… dans 26 fichiers) : passage à 365 à J2.
 - **Déterminisme local à la machine** (Pi ARM, VM et VPS x86) ; aucun instantané binaire.
 - **Deux corps qui ne se parlent pas** : la jauge `cold` décide, le corps à couches ne fait qu'observer ;
   FB-2 a montré qu'un cerveau qui lit l'un pendant que la santé suit l'autre se conduit mal.
@@ -328,7 +336,58 @@ Selon §11.3 du cadrage, les rouges qui attendent un mécanisme sont à marquer 
 - Instrumentation : les bancs écrivent des CSV dans `out/` (non suivi), sans journal d'événements (§15.1).
 - `docs/JOURNAL.md` (218 k caractères) et `docs/ETAT.md` : archives à ne plus faire grossir.
 
-## 6. Ce que cet inventaire a pu manquer
+## 6. Le graphe des modèles (G, P12, 2026-11-23)
+
+Lu dans le code de `main` (`571945f`) : les `use crate::` de chaque module, les appels au store (`world.`,
+`worldgen()`) et l'ordre de `Sim::step` (`docs/CODE.md` §2). « En direct » = lu dans le store ou le générateur sans passer
+par une vue ni par un autre modèle. Maillons de la boucle technique (compilation D.1) : **contrainte → pression → idée →
+essai → adoption → transmission → oubli**. Constantes : déclarations `const` du fichier (les littéraux dans le code ne
+sont pas comptés ; registre des choix non sourcés : `docs/CODE.md` §7).
+
+| Modèle (fichiers) | Lit des autres modèles | Lit en direct | Produit | Maillon | `const` |
+|---|---|---|---|---|---|
+| Monde (`worldgen`, `chunk`, `world`, `tile`) | — | — (source) | altitude, climat moyen, biome, roche, gisements, sources ; tuiles (biomasse) | contrainte (matières, eau) | 13 (`worldgen`, plus les valeurs des `*Config::default()`) ; 9 (`chunk`, `world`, `tile`) ; 27 partagées dans `sim/lib.rs` |
+| Climat, lumière (`climate`, `anomaly`) | — | générateur (température moyenne, latitude) | température du jour, soleil, vue, poids de pousse | contrainte (froid, nuit) | 14 + 10 |
+| Météo (`weather`) | humains (positions), feu | générateur | averses, sécheresses, vent du jour | contrainte | 12 |
+| Feu (`fire`) | humains, météo, social (Chronique) | tuiles (biomasse, humidité) | feux, brûlis, exposition au feu des humains | contrainte → idée (le feu vu) | 11 |
+| Flore (`ecology`, `gathering`, `Rangeland`) | climat, météo | tuiles, générateur (NPP du biome) | biomasse, stock comestible et fourrage par maille | contrainte (nourriture, bois) | 2 + 4 |
+| Faune (`fauna`, `field`, `pastoral`) | climat, flore, météo (vent), humains (vues), combat | tuiles, générateur, store | troupeaux, meutes, prises, pistes, champ dormant | contrainte (gibier) | 70 + 6 + 6 |
+| Corps branché (`agent`, `energy`, `disease`, `demography`) | climat, structures (huttes), social, démographie | tuile sous les pieds, eau bue | besoins, réserves, santé, maladie, naissances, morts | contrainte (manques ressentis) | 16 + 5 + 22 + 15 |
+| Horloge (`circadian`) | climat (lumière) | couvert de la tuile | phase, envie de dormir | — | 37 |
+| Corps fin (`thermal`, `layers`, `heat_shadow`) | énergie, corps | — | températures des couches, ombres (observation seule) | — (non branché) | 13 + 53 + 9 |
+| Cerveau (`brain`) | vues des troupeaux, meutes, humains, clans ; mémoire ; rendements ; culte, foi ; climat (vue) | `nearest_spring`, `edible_kcal`, tuiles, altitude | tâche choisie | essai (ce qu'on fait) ; adoption (rendement appris) | 37 |
+| Mémoire, camp, rendements (`memory`, `camp`, `yields`) | humains, faune, social | — | sources et lieux connus, camp, rendements | transmission (sources par la parole) | 9 + 4 + 6 |
+| Compétences (`skills`) | démographie, combat | — | habileté par pratique | adoption (habileté) | 2 |
+| Société (`social`, `combat`, `structures`, `commerce`) | humains, camp, faune, mémoire, compétences | store (foyer, structures) | liens, clans, foyers, stocks, razzias, huttes, expéditions | pression (menace) ; transmission (rencontres) | 31 + 7 + 13 + 5 |
+| Pression (`pressure`) | clans, humains, exposition | — | quatre composantes par clan | **pression** | 3 |
+| Technique (`tech`, `exposure`) | pression, exposition, mémoire, compétences, social | tuile sous les pieds (matière vue), eau à 2 km | idées, savoirs, diffusion, perte | **idée, transmission, oubli** (pas d'essai : une idée réussit toujours) | 10 + 2 ; arbre dans `assets/techs.ron` |
+| Divinité, récit (`faith`, `divine`, `cult`, `chronicle`, `names`) | presque tous | store (lieu des interventions) | foi, interventions, Chronique | — | 8 + 6 + 4 + 1 + 4 |
+| Serveur (`server`, `protocol`) | `Sim` entier (lecture) | — | instantanés, API | — | — |
+
+**Ce que le graphe montre** :
+- **Personne ne nourrit l'essai** : la technique passe de l'idée à l'adoption sans essai qui puisse échouer ; c'est le
+  maillon manquant de J1.
+- **La pression est un agrégat de clan** qui ne vient pas du corps : les manques ressentis (corps branché) ne
+  l'alimentent qu'à travers les moyennes de `pressure`. La compilation (§19.8) veut des besoins du corps : le lien
+  « corps → technique » est à tracer à J0.
+- **Lectures directes du store** hors du monde et de la flore : cerveau, faune, feu, météo, société, technique,
+  divinité. Ce sont les frontières que J0 doit faire passer par des vues pour que la découpe tienne et que la perception
+  (§15.2) puisse venir ensuite.
+- **Cycles** : `agent` ↔ `demography` ↔ `social` ↔ `sim` ; `chronicle` ↔ `divine` ; `cult` ↔ `brain`. `sim.rs` est lu par
+  19 modules (types et constantes) : la découpe de J0 commence par sortir ces types de `sim.rs`.
+
+**Types de `sim` lus par le client, le serveur et le protocole** (à garder stables pendant J0, ou à changer avec la
+session web) : `AgentId`, `Position`, `Behavior` (`TaskKind`, `Activity`), `Demographics` (`Sex`, `Age`), `Skills`,
+`Knowledge`, `Memory` (`MEMORY_CELL_TILES`), `Kinship`, `ClanMembership`, `ClanId`, `Clan`, `ClanPressure`,
+`RESIDENCE_RADIUS_TILES`, `STOCK_SCALE_PER_MEMBER`, `Herd`, `Pack`, `FaunaId`, `Species`, `HerdState`, `StructureKind`,
+`WeatherCell`, `WeatherKind`, `fire::Fire`, `tech::TechId`, `chronicle::{tell, tell_parts, EventKind}`,
+`names::agent_name`, `Intervention`, `DivineError`, `cult::SHRINE_PULL_TILES`, `walk_hour`, `Walk`,
+`WALK_TILES_PER_TICK`, `chases_moving_target`, `climate::sun_elevation_deg`, `tile::baseline_biomass`, `world::World`,
+`chunk`, et les scènes (`scenario::{reference, reference_seed_point, find_home, populate, drop_band}`). Lus dans
+`crates/client/src/{lib,live,iso_view,figures,decor,buildings,loupe,lumiere,humid}.rs`, `crates/protocol/src/{lib,snapshot}.rs`
+et `crates/server/src/{hub,scene,inspect,techs,status}.rs`.
+
+## 7. Ce que cet inventaire a pu manquer
 
 - Les verdicts « garder » reposent sur des validations faites **sur un plan infini, à un climat de Terre** : sur
   un globe de 150-600 km, les régimes changent (M1) et la faune validée à 1 024 km² (L50) se retrouve dans
