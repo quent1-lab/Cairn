@@ -2035,7 +2035,7 @@ mod tests {
     /// de rester figé au bord de l'eau (l'ancien comportement).
     #[test]
     fn un_agent_contourne_l_eau_au_lieu_de_se_figer() {
-        let mut sim = Sim::new(WorldSeed(42), 512);
+        let sim = Sim::new(WorldSeed(42), 512);
         let home = find_land(&sim);
         // Marche vers l'est jusqu'au premier rivage.
         let mut sx = home.0;
@@ -3676,7 +3676,7 @@ mod tests {
     /// 30 jours dans un clan de 200 au bord de l'eau (run longue, an 92).
     #[test]
     fn un_budget_epuise_n_est_pas_un_chemin_bloque() {
-        let (mut sim, _) = scenario_setup(7, 0, 0);
+        let (sim, _) = scenario_setup(7, 0, 0);
         let (a, b) = across_water(&sim);
         let mut pos = Position { x: a.0 as f64 + 0.5, y: a.1 as f64 + 0.5 };
         let mut routes = BTreeMap::new();
@@ -3695,7 +3695,7 @@ mod tests {
     /// assoiffé mort en marchant vers une source à 1,6 km, 44 m par heure).
     #[test]
     fn un_trajet_qui_contourne_l_eau_avance_d_une_heure_de_marche() {
-        let (mut sim, _) = scenario_setup(7, 0, 0);
+        let (sim, _) = scenario_setup(7, 0, 0);
         let (a, b) = across_water(&sim);
         let mut pos = Position { x: a.0 as f64 + 0.5, y: a.1 as f64 + 0.5 };
         let mut routes = BTreeMap::new();
