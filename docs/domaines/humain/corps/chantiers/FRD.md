@@ -2207,3 +2207,9 @@ Froid : nuits sous 32 °C 96-100 % partout ; sensation saturée 98-100 % ; tâch
    correction ; prédiction : `exit_chill` > 0,8 sur plus de 80 % des heures au feu, et `StayAtFire` en tête de plus de
    90 % des délibérations nocturnes, aussi à 42 et 1337.
 8. *La conclusion repose sur 2 seeds.* **Retenu.**
+
+## Gel (2026-11-23, décision de l'utilisateur : les chantiers sont gelés pour le cadrage, `docs/CADRAGE.md` de la branche `web`)
+État au gel : FB-2 sur la branche **`fb2`** (non fusionnée ; la tâche `StayAtFire` touche un type lu par le client).
+Question ouverte à la reprise : la conduite visée (dormir au feu comme forme normale, veille au feu sans priorité sur le
+sommeil, mémoire du froid qui oublie), précédée d'une trace heure par heure (`chill`, `exit_chill`, scores en tête,
+tâche, noyau, distance au foyer). En attente aussi : Scholander 1958, Hammel 1959, Wyndham 1958 ; le bois (FW).
