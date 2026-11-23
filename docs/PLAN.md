@@ -14,7 +14,7 @@ ce fichier-là.
 |---|---|---|---|---|
 | Plan de phases (ce fichier) | sim, avec web | cadrage, inventaires | plan validé | validé par l'utilisateur |
 | BRIEF modifié | sim | plan validé | `docs/BRIEF.md` avec une section « Ce qui a changé » | relu par l'utilisateur |
-| **J0** | sim | plan validé, T0 figé | `Sim::step` découpé, coût par modèle | T0 identique au bit près |
+| **J0** ✔ (2026-11-24) | sim | plan validé, T0 figé | `Sim::step` découpé, coût par pas | T0 identique au bit près |
 | Retrait du mode local | web | plan validé | client qui ne lit plus l'ECS | rendus `preview` et serveur inchangés |
 | Maquette de la plateforme (c) | web | plan validé, STYLE.md | maquette validée | validée par l'utilisateur |
 | 3D-a (niveau de détail au pixel ×1) | web | maquette E3D | mesure sur le grand écran | seuil E3D : médiane ≥ 55 images/s, pire 5 % < 25 ms |
@@ -26,7 +26,10 @@ ce fichier-là.
 J0, le retrait du mode local et la maquette tournent en parallèle. Le retrait du mode local passe **avant** les
 étapes de J0 qui déplacent des types : il réduit la liste des types de `sim` que le client lit (INVENTAIRE §6).
 
-## 2. J0 — découper `Sim::step` à comportement constant (session sim)
+## 2. J0 — découper `Sim::step` à comportement constant (session sim) — **fait le 2026-11-24**
+
+Résultat et étapes réellement faites : `docs/domaines/performance/chantiers/J0.md` (les étapes y ont été révisées
+après lecture du code : le couplage est `&mut Sim`, pas les types de `sim.rs`).
 
 **But** : des frontières de modèle et un coût par modèle, sans changer un bit du monde. C'est ce qui rend possibles
 l'architecture (d), la perception (§15.2) et la migration modèle par modèle.
@@ -221,8 +224,8 @@ nommés jusqu'aux chantiers qui les reprennent (CUR, J3).
 
 ## 10. Ce que ce plan a pu manquer
 
-- J0 suppose que T0 voit tout ce qui compte ; les tuiles n'y sont pas hachées (T0.md) : une étape qui ne toucherait
-  que les tuiles loin des êtres passerait. Parade possible : un hachage des chunks chargés à la fin de chaque run.
+- J0 supposait que T0 voit tout ce qui compte ; les tuiles n'y étaient pas hachées : levé par `fdd686f` (colonne
+  `terre` du témoin, `J0.md` étape 0).
 - Le coût de J2 n'est pas encore borné par le réveil d'une maille dormante, jamais mesuré : c'est peut-être lui qui
   fixe le monde cible.
 - Le plan ne dit rien de la divinité ni de la Chronique, renvoyées après tout le reste (H.8) : leurs lectures du

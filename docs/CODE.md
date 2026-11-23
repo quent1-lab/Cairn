@@ -113,6 +113,8 @@ Un fil `simulation` possède le `Sim` (pas de verrou : personne d'autre n'y touc
 
 `Sim::step`, dans l'ordre. Les fréquences sont celles du code.
 
+**Depuis J0 (2026-11-24)** : `Sim::step` (`crates/sim/src/sim.rs`) n'est plus que la liste des pas ; chaque pas vit dans `crates/sim/src/sim/<pas>.rs` (`instantanes`, `deliberation`, `execution` avec la marche et la chasse, `physiologie`, `jour`, `rencontres`, `faune` pour 4a-4d, `champ`, `ecologie` ; expéditions et nourrissons restent des appels à `commerce` et `demography`). Le cerveau lit la terre par `vue::Terrain`, l'exécution agit par `vue::Geste` (`crates/sim/src/vue.rs`) ; les autres modèles passent encore par `&mut Sim`. Détail : `docs/domaines/performance/chantiers/J0.md`.
+
 | Étape | Fréquence | Fonctions | Lit | Écrit |
 |---|---|---|---|---|
 | 0 · instantanés | chaque tick | `herd_views`, `pack_views`, `human_views` | ECS | vues figées du début de tick |
