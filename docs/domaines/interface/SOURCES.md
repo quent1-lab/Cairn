@@ -115,3 +115,24 @@ la coupe, la percussion et la taille ; PMC et Springer bloqués, plusieurs PDF i
 - **Durées** : éviscérer un cerf avec des outils en obsidienne, 40 min, boucher expérimenté (Hester et al. 1972,
   de seconde main) ; le temps de désarticulation baisse avec la masse et la longueur de tranchant de l'éclat
   (Merritt et Peters 2019, sans valeur). Taille d'un éclat ou d'un biface : non trouvé.
+
+## J1 — l'aire parcourue par une bande (2026-11-23, sourceur ; deux PDF parcourus)
+Question : aire annuelle, déplacements de camp et distances journalières d'une bande (rencontre des matériaux
+et des feux, PLAN-WEB §1.2). Pages bloquées : Nature, PMC (reCAPTCHA), core.ac.uk, archive.org.
+- **Distance journalière des Hadza**, **lu** : Pontzer et al. 2012, *PLoS ONE* 7:e40503
+  (https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0040503) : femmes 5,8 km/jour (σ 1,7),
+  hommes 11,4 km/jour (σ 2,1) ; GPS Garmin porté 11 jours, jours d'au moins 10 h ; 13 hommes et 17 femmes dans
+  l'étude d'énergétique (n de l'analyse des distances non donné, saison non dite). Wood et al. 2020 (*Nature
+  Human Behaviour*, 2 078 jours-personnes) : moyennes non lues (article bloqué).
+- **Déplacements de camp par an**, de seconde main (tableau PMC2999363) : Aché 75-100, Hadza 7, Ju/'hoansi 5,5 ;
+  Marlowe 2005 (PMC5094510, extrait) : moyenne 7,4 (ou 7,6), médiane 5,5 (ou 5,0), de 0 à 58. Distance par
+  déplacement : G/wi 25 km, !Kung 23,6 km (source primaire non identifiée, à ne pas retenir telle quelle).
+- **Compilations** dont les données existent mais n'ont pas été lues en valeur : Binford 2001 (339 sociétés ;
+  « NOMOV » déplacements par an, « DISMOV » distance totale par an), repris par Grove et al. 2023 (*JAS
+  Reports* 52:104266, 175 groupes entièrement mobiles, données en supplément) ; Kelly 2013, p. 80-84 (38 groupes
+  croisés) ; Hamilton et al. 2016 (arXiv 1602.00631) : la distance moyenne par déplacement décroît avec la
+  température effective et la densité de population (régressions, pas de valeurs descriptives lues).
+- **Aire annuelle d'une bande** : non trouvé. Contexte seulement : ≈ 750 Hadza de l'Est sur ≈ 2 500 km²
+  (territoire d'une population, pas d'une bande ; PMC3896191, extrait).
+- **Rayon autour du camp** : non trouvé en km ; femmes hadza à environ une heure de marche du camp, deux heures ou
+  plus selon la saison (qualitatif, de seconde main).
