@@ -1092,10 +1092,25 @@ Contradicteur sur les §6 à §18 et `IMAGINAIRE.md`. Chaque point, puis ma rép
     dans la fourchette de (B), ou une référence précise (néandertaliens d'Europe,
     sapiens d'Afrique) ?
 
-**Où reprendre** : (1) réponses de l'utilisateur aux points 4, 12 et 16 ; (2) les
-mesures sans construction des points 1 et 2 (rayon du globe, coût ventilé), avec la
-session sim, et la taille du réseau de mariages à sourcer ; (3) compilation au propre
-des §6 à §19 et de `IMAGINAIRE.md`, sans chevauchement ni oubli ; (4) inventaire de
-l'existant, à garder ou à remplacer ; (5) plan de phases et priorités ; puis maquette
-de la plateforme, architecture et migration. Rien ne se construit avant que la session
-sim ait fini et que les deux sessions aient mis en commun.
+## 20. Décisions de l'utilisateur sur le §19 (2026-11-23)
+
+1. **Rythme de l'innovation : écart assumé.** Le monde peut inventer plus vite que la
+   Terre ; l'écart est nommé et mesuré, jamais obtenu par une constante réglée
+   (règle 10). L'expérience n°1 se mesure en événements techniques (adoption,
+   transmission, perte, variante, invention) par jour réel.
+2. **Le premier jalon est découpé** : J0 découpe à comportement constant (même monde
+   au bit près) et coût ventilé par modèle ; J1 bac à sable de la technique
+   combinatoire hors monde, critères écrits avant ; J2 globe ; J3 bandes avec bagage,
+   apprentissage et perte, visibles sur la plateforme.
+3. **Humains génériques** : aucune référence à une espèce ; le bagage de chaque bande
+   est tiré dans la fourchette sourcée de la période (feu entretenu ou allumé,
+   vêtements simples, outils taillés), et les bandes diffèrent entre elles.
+4. La période (B, Paléolithique moyen tardif) reste la recommandation, à confirmer.
+
+**Où reprendre** : (1) les mesures sans construction des §19 points 1 et 2 (rayon du
+globe, coût ventilé), avec la session sim, et la taille du réseau de mariages à
+sourcer ; (2) compilation au propre des §6 à §20 et de `IMAGINAIRE.md`, sans
+chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
+(4) plan de phases et priorités (J0 à J3) ; puis maquette de la plateforme,
+architecture et migration. Rien ne se construit avant que la session sim ait fini et
+que les deux sessions aient mis en commun.
