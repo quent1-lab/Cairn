@@ -386,3 +386,19 @@ réglera plus tard ; les grottes sont un peu bizarres, juste l'entrée dans le v
 va ; les chutes d'eau, ça passe. » **E3D-R clos.** Les falaises verticales, les surplombs et
 les grottes creusées (des volumes en plus de la carte des hauteurs) deviennent **un point du
 plan de phases** (décision de l'utilisateur).
+
+## 3D-a : les seuils de détail rapportés au pixel (2026-11-23, plan de phases)
+Étape du plan (`docs/PLAN.md` §1, `PLAN-WEB.md` §4.1) : rendre les deux critères de niveau de détail relatifs au
+pixel, puis faire mesurer la cadence par l'utilisateur sur le grand écran. **Un changement, une chose** : seuls les
+deux seuils changent ; tout le reste est la version 6.
+- **Changement** (`maquettes/e3d-a.html`, interrupteur « Niveau de détail ») : en v6, une maille fait au plus
+  4 pixels du tampon et un arbre au moins 7 ; posés pour le pixel ×2, ils valent 8 et 14 pixels d'écran. « Relatif au
+  pixel » les garde en pixels d'écran : maille ≤ max(4, 8/px), arbre ≥ max(7, 14/px) pixels du tampon. Au pixel ×1 :
+  8 et 14 ; aux pixels ×2 à ×4 : rien ne change. L'interrupteur permet de comparer v6 et 3D-a dans la même séance.
+- **Prédiction** (écrite avant, PLAN-WEB §4.1) : en vue moyenne au pixel ×1, triangles 2,1 M → moins de 0,8 M ;
+  objets dessinés 760 k → moins de 250 k ; seuil tenu.
+- **Seuil de décision** (celui d'E3D) : médiane ≥ 55 images/s et pire 5 % < 25 ms aux trois vues, sur le grand
+  écran (2 509 × 1 153, dpr 1,25), pixel ×1, sol riche, tous les arbres, maillage 4 m, relief vrai, perspective.
+  S'il n'est pas tenu : la vue moyenne garde le pixel ×2 sur le grand écran.
+- **Ce qui réfuterait** : les comptes ne baissent pas dans ce rapport (le critère n'est pas ce qui limite), ou la
+  cadence ne suit pas les comptes (le goulot est ailleurs : remplissage, sprites, texture).
