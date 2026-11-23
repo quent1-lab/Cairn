@@ -22,12 +22,14 @@ Simulateur d'évolution culturelle et technologique **émergente** : monde infin
 
 ## Cohabitation : deux sessions (décision de l'utilisateur, 2026-11-18)
 
+Règles de la machine (ressources, ports, travail lourd, sessions) : @~/vm/MACHINE.md
+
 Deux sessions Claude travaillent en même temps sur Cairn. Chacune se reconnaît à son dossier.
 
 | | Session **sim** | Session **web** |
 |---|---|---|
 | Dossier | `~/Cairn` (branche `main`) | `~/Cairn-web` (worktree, branche `web`) |
-| tmux, nom distant | `claude`, (défaut) | `web`, `cairn-web` (service `claude-web.service`) |
+| Session (tmux, service, pilote) | `cairn-sim` (`claude@cairn-sim.service`) | `cairn-web` (`claude@cairn-web.service`) |
 | Territoire | `crates/{core,worldgen,sim}`, bancs, la Pi, `docs/domaines/` sauf `interface/` | `crates/client/`, `crates/server/` (affichage, diffusion), `docs/domaines/interface/`, `docs/domaines/STYLE.md` |
 
 1. **Territoire.** On ne modifie que son territoire. `crates/protocol` et les types de `sim` que lit le client sont **partagés** : un changement se demande à l'utilisateur et se fait côté sim. La session web ne change **aucun comportement simulé** (règle 1, déterminisme) : elle affiche ce que la simulation produit.
