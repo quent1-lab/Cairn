@@ -421,3 +421,17 @@ deux seuils changent ; tout le reste est la version 6.
   d'envoi plus serré.
 - **À mesurer par l'utilisateur** : la cadence des deux réglages dans la même séance. Si 3D-a tient le seuil, le
   goulot était le terrain ou le remplissage ; sinon, c'est le passage des objets dans le vertex shader.
+- **Téléphone de l'utilisateur, 3D-a** (2026-11-23, 23 h 59) : Samsung Xclipse 540 (Vulkan), écran 1 960 × 3 532
+  (dpr 2,81), portrait, pixel ×1, niveau de détail « relatif au pixel », sol riche, maillage 4 m, tous les arbres,
+  relief vrai, perspective ; 772 917 objets.
+
+  | vue | médiane | pire 5 % (ms) | images en 8 s | k triangles | k objets |
+  |---|---|---|---|---|---|
+  | large | 60 | 16,8 | 480 | 161 | 0 |
+  | moyenne | 60 | 16,8 | 480 | 2 041 | 742 |
+  | loupe | 60 | 16,7 | 481 | 1 440 | 505 |
+
+  La cadence de l'écran, aucune image sautée, au pixel ×1 avec la scène entière (2 M triangles en vue moyenne ; le
+  tampon en portrait a plus de lignes que celui du grand écran, d'où des comptes proches de la v6 au PC). Pas de
+  passage v6 au téléphone, et ce n'est pas le régime de la décision : **le banc du grand écran reste à faire**
+  (l'utilisateur, le 2026-11-24).
