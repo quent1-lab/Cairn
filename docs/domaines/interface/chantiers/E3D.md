@@ -137,3 +137,32 @@ aucune image sautée. Reste le troisième critère : le jugement du rendu par l'
   de détail ne sont pas essayés.
 - 8 s par vue : ni l'échauffement du téléphone, ni la batterie, ni la mémoire sur une
   longue séance.
+
+## Retours de l'utilisateur sur la version 1 (2026-11-23, midi)
+- Un grand disque sans arbres en bas de l'écran : l'effacement des arbres devant la caméra
+  (tous ceux à moins de 0,8 × la distance de l'œil) était bien trop large.
+- Dézoomé, les arbres ne ressemblent à rien et scintillent un peu (sprites plus petits que
+  quelques pixels).
+- Sur PC, impossible de se déplacer (le clic droit ne marchait pas : `e.button` est faux
+  pendant un déplacement de pointeur) ; sur le téléphone, oui.
+- Un carré d'arbres seulement : seule la région proche (4 km) avait du décor.
+- Le relief ne change rien ; pixel ×2 jugé bien ; style, couleurs et fondus à retravailler.
+
+## Version 2 (2026-11-23)
+- **Relief mesuré** : le point le plus vallonné à moins de 150 km du camp (seed 42) n'a que
+  **51 m d'amplitude sur 2 km** (49 m à moins de 20 km). Le générateur actuel n'a presque pas de
+  relief à l'échelle d'une promenade : c'est une limite du monde, pas du rendu (cadrage §11.4,
+  P7). La version 2 se centre sur ce point (`e3d_export … colline 150`, 772 911 objets).
+- **Houppiers au loin** : au-delà de la distance où un arbre de 14 m fait 7 pixels du tampon,
+  les sprites laissent la place à une texture de houppiers tirée du couvert du client
+  (`decor::canopy_cover`, exporté par sommet, sur les 32 km) ; passage étalé par la trame et
+  par un seuil propre à chaque arbre. Plus loin encore, quand un houppier ferait moins de
+  2,5 pixels, la forêt devient une trame de sa densité (rien de plus fin que deux pixels :
+  contre le scintillement).
+- Effacement des arbres seulement dans un couloir étroit entre l'œil et la cible, et
+  seulement de près (moins de 250 m).
+- Commandes : souris, glisser = se déplacer, clic droit (ou Ctrl, Maj) = tourner ; deux
+  doigts = zoomer, tourner, incliner ; clavier.
+- Style : prés et taches à trois échelles, fondu tramé entre biomes, eau selon la
+  profondeur avec un liseré, ciel en dégradé tramé ; pixel ×2 par défaut.
+- Vérifié sur la VM en rendu logiciel : trois vues, aucune erreur.

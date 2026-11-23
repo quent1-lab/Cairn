@@ -42,7 +42,7 @@ button:focus-visible { outline: 2px solid var(--eau); outline-offset: 2px; }
 
 <aside id="panneau" class="cren" aria-label="Réglages et mesures">
   <div class="tete"><h1>Essai 3D</h1><button id="replier" class="cren" aria-expanded="true">Replier</button></div>
-  <p class="petit doux" style="margin:0">Le vrai terrain de la seed 42, 4 km autour du camp et 32 km au loin, avec tous ses arbres. Glisser pour tourner, Maj + glisser ou deux doigts pour se déplacer, molette ou pincer pour zoomer.</p>
+  <p class="petit doux" style="margin:0">Le vrai terrain de la seed 42, 4 km autour du camp et 32 km au loin, avec tous ses arbres. Souris : glisser pour se déplacer, clic droit (ou Ctrl) + glisser pour tourner, molette pour zoomer. Toucher : un doigt pour se déplacer, deux pour zoomer et tourner. Clavier : flèches, Maj + flèches, + et −.</p>
   <div class="mesures">
     <div class="mesure cren"><b id="mIps">–</b><span>images/s</span></div>
     <div class="mesure cren"><b id="mP95">–</b><span>ms, pire 5 %</span></div>
@@ -106,8 +106,8 @@ try {
 const TUILE = meta.tuile_m;
 const P = meta.pres, L = meta.loin;
 const nP = P.n, nL = L.n;
-const hP = new Float32Array(pres, 0, nP * nP), bP = new Uint8Array(pres, nP * nP * 4, nP * nP);
-const hL = new Float32Array(loin, 0, nL * nL), bL = new Uint8Array(loin, nL * nL * 4, nL * nL);
+const hP = new Float32Array(pres, 0, nP * nP), bP = new Uint8Array(pres, nP * nP * 4, nP * nP), cP = new Uint8Array(pres, nP * nP * 5, nP * nP);
+const hL = new Float32Array(loin, 0, nL * nL), bL = new Uint8Array(loin, nL * nL * 4, nL * nL), cL = new Uint8Array(loin, nL * nL * 5, nL * nL);
 const espP = P.pas * TUILE, espL = L.pas * TUILE;
 const tailleP = (nP - 1) * espP;                       // côté de la région proche, en m
 const origL = [(L.x0 - P.x0) * TUILE, (L.y0 - P.y0) * TUILE];
@@ -219,12 +219,14 @@ const BAYER = `float bayer(ivec2 p){ int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1
 const BROUILLARD = `uniform vec3 uCam; uniform vec3 uCiel; uniform float uBrume;
 vec3 brume(vec3 c, vec3 pos){ float f = clamp(distance(pos,uCam)*uBrume, 0.0, 0.8); return mix(c, uCiel, f*f); }`;
 
+const BRUIT = `float h21(vec2 p){ p = fract(p*vec2(127.1,311.7)); p += dot(p, p+34.23); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`;
 const terrainVS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D;
-uniform sampler2D uH; uniform usampler2D uB;
+uniform sampler2D uH; uniform usampler2D uB; uniform sampler2D uC;
 uniform int uN, uS, uW; uniform float uEsp, uExag; uniform vec2 uOrig; uniform mat4 uVP;
-out vec3 vN; out vec3 vPos; flat out vec3 vCol; out float vH;
-const vec3 BIOME[12] = vec3[12](vec3(24,48,96),vec3(56,108,160),vec3(232,238,244),vec3(150,158,144),vec3(72,106,88),vec3(168,152,122),vec3(190,174,104),vec3(140,172,90),vec3(64,122,66),vec3(228,198,132),vec3(204,182,92),vec3(30,96,48));
+out vec3 vN; out vec3 vPos; out vec3 vCol; out float vH; out float vCan; flat out int vBiome;
+const vec3 BIOME[12] = vec3[12](vec3(24,48,96),vec3(56,108,160),vec3(232,238,244),vec3(150,158,144),vec3(92,118,92),vec3(168,152,122),vec3(190,174,104),vec3(132,170,88),vec3(96,140,78),vec3(228,198,132),vec3(204,182,92),vec3(60,120,64));
 float H(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uN-1)); return texelFetch(uH, p, 0).r; }
 void main(){
   int i = gl_VertexID % uW, j = gl_VertexID / uW;
@@ -234,34 +236,66 @@ void main(){
   float hz = max(H(p+ivec2(0,uS)),0.0) - max(H(p-ivec2(0,uS)),0.0);
   vN = h > 0.0 ? normalize(vec3(-hx*uExag, 2.0*uEsp*float(uS), -hz*uExag)) : vec3(0,1,0);
   uint b = texelFetch(uB, p, 0).r;
-  uint hsh = uint(p.x*73856093 ^ p.y*19349663); hsh = (hsh ^ (hsh>>13u)) * 1274126177u;
-  float var = 0.94 + 0.12*float(hsh & 255u)/255.0;
-  vCol = h > 0.0 ? BIOME[b]/255.0*var : (h > -40.0 ? BIOME[1] : BIOME[0])/255.0;
+  vBiome = int(b);
+  vCol = BIOME[b]/255.0;
+  vCan = texelFetch(uC, p, 0).r;
   vH = h;
   vPos = vec3(uOrig.x + float(p.x)*uEsp, max(h,0.0)*uExag, uOrig.y + float(p.y)*uEsp);
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 const terrainFS = `#version 300 es
 precision highp float;
-in vec3 vN; in vec3 vPos; flat in vec3 vCol; in float vH;
-uniform vec3 uSoleil; uniform int uDecoupe; uniform vec4 uZone;
+in vec3 vN; in vec3 vPos; in vec3 vCol; in float vH; in float vCan; flat in int vBiome;
+uniform vec3 uSoleil; uniform int uDecoupe; uniform vec4 uZone; uniform float uSeuil;
 ${BROUILLARD}
 ${BAYER}
+${BRUIT}
 out vec4 o;
 void main(){
   if (uDecoupe == 1 && vPos.x > uZone.x && vPos.x < uZone.z && vPos.z > uZone.y && vPos.z < uZone.w) discard;
-  float l = clamp(dot(normalize(vN), uSoleil), 0.0, 1.0);
-  float lum = 0.42 + 0.62*l;
-  float q = floor((lum + (bayer(ivec2(gl_FragCoord.xy)) - 0.5)*0.06) * 6.0) / 6.0;
-  vec3 c = vCol * q;
-  if (vH <= 0.0) c = vCol * (0.9 + 0.1*bayer(ivec2(gl_FragCoord.xy)));
+  float b = bayer(ivec2(gl_FragCoord.xy));
+  float dist = distance(vPos, uCam);
+  vec3 c;
+  if (vH <= 0.0) {
+    float t = clamp(-vH / 25.0, 0.0, 1.0);
+    c = mix(vec3(0.36, 0.58, 0.72), vec3(0.11, 0.22, 0.42), t);
+    if (vH > -1.5 && b > 0.4) c = mix(c, vec3(0.62, 0.74, 0.78), 0.5);
+  } else {
+    // Sol : prés et taches à plusieurs échelles, fondu tramé entre biomes.
+    // Mètres par pixel : un motif plus fin que deux pixels scintille, on le remplace par sa moyenne.
+    float mpp = max(length(fwidth(vPos.xz)), 1e-3);
+    float d2 = clamp(31.0 / mpp / 3.0 - 1.0, 0.0, 1.0), d3 = clamp(7.0 / mpp / 3.0 - 1.0, 0.0, 1.0);
+    float n1 = vn(vPos.xz / 140.0), n2 = mix(0.5, vn(vPos.xz / 31.0), d2), n3 = mix(0.5, vn(vPos.xz / 7.0), d3);
+    c = vCol * (0.9 + 0.12*n1 + 0.08*n2 + 0.05*n3);
+    c.r += (n1 - 0.5) * 0.05; c.b -= (n2 - 0.5) * 0.03;
+    // Au-delà du seuil des sprites, les houppiers deviennent une texture (fondu tramé).
+    float loin = smoothstep(uSeuil * 0.8, uSeuil * 1.2, dist);
+    float detail = clamp(6.5 / mpp / 2.5 - 1.0, 0.0, 1.0);
+    if (vCan > 0.02 && loin > b && detail < 0.5) {
+      // Trop loin pour voir un houppier : la forêt devient une trame de sa densité.
+      vec3 f = vBiome == 4 ? vec3(0.16,0.31,0.22) : vec3(0.22,0.41,0.23);
+      if (fract(b + n1 * 0.37) < min(1.0, vCan * 1.3)) c = f * (0.9 + 0.2 * n1);
+    } else if (vCan > 0.02 && loin > b) {
+      vec2 q = vPos.xz / 6.5;
+      float m = vn(q) * 0.65 + vn(q * 2.7 + 9.1) * 0.35;
+      if (m < 0.25 + vCan * 0.9) {
+        float lum = vn(q + vec2(-0.18, -0.18)) - vn(q);
+        vec3 f1 = vec3(0.18,0.35,0.20), f2 = vec3(0.25,0.46,0.25), f3 = vec3(0.37,0.60,0.32);
+        if (vBiome == 4) { f1 = vec3(0.12,0.24,0.17); f2 = vec3(0.18,0.34,0.25); f3 = vec3(0.25,0.42,0.29); }
+        c = lum > 0.04 ? f3 : lum > -0.05 ? f2 : f1;
+        if (m > 0.19 + vCan * 0.9) c = vec3(0.11, 0.17, 0.11);
+      }
+    }
+    float l = clamp(dot(normalize(vN), uSoleil), 0.0, 1.0);
+    c *= 0.55 + 0.55 * l;
+  }
   c = brume(c, vPos);
-  o = vec4(floor(c*40.0)/40.0, 1.0);
+  o = vec4(floor(c * 28.0 + b) / 28.0, 1.0);
 }`;
 const spriteVS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec2 aQ; layout(location=1) in vec2 aKV;
-uniform sampler2D uH; uniform int uN; uniform float uEsp, uExag, uPortee; uniform mat4 uVP; uniform vec3 uDroite; uniform vec3 uCam; uniform vec2 uCamp; uniform float uMasque;
+uniform sampler2D uH; uniform int uN; uniform float uEsp, uExag, uPortee, uSeuil, uMasqueR; uniform mat4 uVP; uniform vec3 uDroite; uniform vec3 uCam; uniform vec2 uCamp, uCible;
 out vec2 vUV; out vec3 vPos;
 const float HAUT[10] = float[10](14.0, 18.0, 15.0, 3.6, 2.6, 1.0, 2.6, 2.6, 6.0, 1.8);
 const int COL[10] = int[10](0,1,2,3,4,4,4,7,8,9);
@@ -272,8 +306,17 @@ void main(){
   int k = int(aKV.x); int v = int(aKV.y);
   vec3 base = vec3(wp.x, h - 0.3, wp.y);
   bool camp = k >= 7;
-  // Clairière du camp (choix de dessin, comme les houppiers éclaircis de la loupe).
-  if (!camp && (distance(base, uCam) > uPortee || distance(wp, uCamp) < 22.0 || distance(base, uCam) < uMasque)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float d = distance(base, uCam);
+  // Seuil propre à chaque objet : les petits disparaissent plus tôt, et le passage est étalé.
+  float hs = fract(sin(dot(aQ, vec2(12.9898, 78.233))) * 43758.5453);
+  float seuil = uSeuil * HAUT[k] / 14.0 * (0.8 + 0.4 * hs);
+  // Arbres qui cachent la cible quand on regarde de près (choix de dessin).
+  bool cache = false;
+  if (uMasqueR > 0.0) {
+    vec2 e = uCam.xz - uCible; float s = clamp(dot(wp - uCible, e) / max(dot(e, e), 1.0), 0.0, 1.0);
+    cache = s > 0.05 && distance(wp, uCible + s * e) < uMasqueR;
+  }
+  if (!camp && (d > uPortee || d > seuil || distance(wp, uCamp) < 22.0 || cache)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   float hh = HAUT[k], ww = hh * 24.0 / 36.0;
   vPos = base + uDroite * (c.x - 0.5) * ww + vec3(0.0, 1.0, 0.0) * c.y * hh;
@@ -299,6 +342,13 @@ void main(){
   float d = lin(p);
   float m = min(min(lin(p+ivec2(1,0)), lin(p-ivec2(1,0))), min(lin(p+ivec2(0,1)), lin(p-ivec2(0,1))));
   if (d - m > 0.03*m + 0.4) c *= 0.55;
+  // Ciel : dégradé tramé de l'horizon vers le haut.
+  if (texelFetch(uProf, p, 0).r >= 1.0) {
+    int m4[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
+    float b = float(m4[(p.y&3)*4+(p.x&3)])/16.0;
+    float t = clamp((vUV.y - 0.35) / 0.65, 0.0, 1.0);
+    c = mix(vec3(0.42, 0.52, 0.62), vec3(0.20, 0.30, 0.46), floor(t * 10.0 + b) / 10.0);
+  }
   o = vec4(c, 1.0);
 }`;
 
@@ -310,7 +360,8 @@ gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 function texR32F(data, n) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, n, n, 0, gl.RED, gl.FLOAT, data); filtre(); return t; }
 function texR8UI(data, n) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, n, n, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, data); filtre(); return t; }
 function filtre() { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
-const tHP = texR32F(hP, nP), tBP = texR8UI(bP, nP), tHL = texR32F(hL, nL), tBL = texR8UI(bL, nL);
+function texR8(data, n) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, data); filtre(); return t; }
+const tHP = texR32F(hP, nP), tBP = texR8UI(bP, nP), tHL = texR32F(hL, nL), tBL = texR8UI(bL, nL), tCP = texR8(cP, nP), tCL = texR8(cL, nL);
 const tPlanche = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tPlanche); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, planche); filtre();
 
 // Grilles d'indices : un sommet sur `s` de la texture.
@@ -363,9 +414,9 @@ function regard(e, c) {
 // ---------- Caméra et réglages ----------
 const VUES = { large: { dist: 22000, tang: 0.62 }, moyenne: { dist: 1400, tang: 0.6 }, loupe: { dist: 45, tang: 0.42 } };
 const cam = { cible: [camp[0], camp[1]], lacet: 0.8, tangage: 0.6, dist: 1400 };
-const reg = { pas: 1, portee: 100000, px: 3, relief: 1, ortho: false, tourne: false };
+const reg = { pas: 1, portee: 100000, px: 2, relief: 1, ortho: false, tourne: false };
 if (window.E3D_LEGER) Object.assign(reg, { pas: 4, portee: 300, px: 4 }); // vérification en rendu logiciel
-const CIEL = [0.36, 0.45, 0.55];
+const CIEL = [0.42, 0.52, 0.62];
 const SOLEIL = (() => { const v = [-0.45, 0.75, -0.5]; const l = Math.hypot(...v); return v.map(x => x / l); })();
 let sale = true;
 
@@ -381,28 +432,43 @@ $('bTourne').onclick = () => { reg.tourne = !reg.tourne; $('bTourne').setAttribu
 $('replier').onclick = () => { const p = $('panneau'); p.classList.toggle('replie'); const r = p.classList.contains('replie'); $('replier').textContent = r ? 'Ouvrir' : 'Replier'; $('replier').setAttribute('aria-expanded', String(!r)); };
 choix('pas', reg.pas); choix('portee', reg.portee); choix('px', reg.px); choix('relief', 1); choix('vue', 'moyenne');
 
-// Gestes : glisser = tourner ; Maj ou deux doigts = déplacer ; molette ou pincer = zoomer.
-const pointeurs = new Map(); let pince = 0;
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pointeurs.set(e.pointerId, [e.clientX, e.clientY]); });
-canvas.addEventListener('pointerup', e => { pointeurs.delete(e.pointerId); pince = 0; });
-canvas.addEventListener('pointercancel', e => { pointeurs.delete(e.pointerId); pince = 0; });
+// Gestes : souris, glisser = se déplacer, clic droit (ou Ctrl, Maj) + glisser = tourner et
+// incliner, molette = zoomer ; toucher, un doigt = se déplacer, deux doigts = zoomer,
+// tourner et incliner ; clavier, flèches = se déplacer, Maj + flèches = tourner, + et − = zoomer.
+const pointeurs = new Map(); let deux = null;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pointeurs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, tactile: e.pointerType === 'touch' }); deux = null; });
+const lache = e => { pointeurs.delete(e.pointerId); deux = null; };
+canvas.addEventListener('pointerup', lache); canvas.addEventListener('pointercancel', lache);
+function tourne(dx, dy) { cam.lacet -= dx * 0.006; cam.tangage = Math.min(1.45, Math.max(0.12, cam.tangage + dy * 0.004)); sale = true; }
 canvas.addEventListener('pointermove', e => {
-  if (!pointeurs.has(e.pointerId)) return;
-  const [x0, y0] = pointeurs.get(e.pointerId), dx = e.clientX - x0, dy = e.clientY - y0;
-  pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
+  const pt = pointeurs.get(e.pointerId); if (!pt) return;
+  const dx = e.clientX - pt.x, dy = e.clientY - pt.y; pt.x = e.clientX; pt.y = e.clientY;
   if (pointeurs.size >= 2) {
-    const [a, b] = [...pointeurs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (pince) zoom(pince / d);
-    pince = d; deplace(dx / 2, dy / 2);
-  } else if (e.shiftKey || e.button === 2) deplace(dx, dy);
-  else { cam.lacet -= dx * 0.006; cam.tangage = Math.min(1.45, Math.max(0.12, cam.tangage + dy * 0.004)); }
+    const [a, b] = [...pointeurs.values()];
+    const g = { d: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), my: (a.y + b.y) / 2 };
+    if (deux) { zoom(deux.d / g.d); cam.lacet += g.ang - deux.ang; tourne(0, (g.my - deux.my) * 0.6); }
+    deux = g;
+  } else if (!pt.tactile && (pt.b === 2 || pt.b === 1 || e.ctrlKey || e.shiftKey || e.altKey)) tourne(dx, dy);
+  else deplace(dx, dy);
   sale = true;
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+const touches = new Set();
+window.addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '='].includes(e.key)) { touches.add(e.key); e.preventDefault(); } touches.maj = e.shiftKey; });
+window.addEventListener('keyup', e => { touches.delete(e.key); touches.maj = e.shiftKey; });
+window.addEventListener('blur', () => touches.clear());
+function clavier(dt) {
+  if (!touches.size) return false;
+  const v = dt * 0.5, h = (touches.has('ArrowRight') ? 1 : 0) - (touches.has('ArrowLeft') ? 1 : 0), w = (touches.has('ArrowDown') ? 1 : 0) - (touches.has('ArrowUp') ? 1 : 0);
+  if (touches.maj) tourne(-h * v * 0.6, w * v * 0.6); else deplace(-h * v, -w * v);
+  if (touches.has('+') || touches.has('=')) zoom(1 - dt * 0.002);
+  if (touches.has('-')) zoom(1 + dt * 0.002);
+  return true;
+}
 function zoom(f) { cam.dist = Math.min(40000, Math.max(12, cam.dist * f)); sale = true; }
 function deplace(dx, dy) {
-  const k = cam.dist / canvas.clientHeight * 1.2, s = Math.sin(cam.lacet), c = Math.cos(cam.lacet);
+  const k = cam.dist * 2 * Math.tan(0.31) / canvas.clientHeight, s = Math.sin(cam.lacet), c = Math.cos(cam.lacet);
   cam.cible[0] -= (c * dx + s * dy) * k; cam.cible[1] -= (-s * dx + c * dy) * k; sale = true;
 }
 
@@ -438,6 +504,8 @@ function image(dt) {
   const vp = mul(proj, regard(oeil, cible));
   const droite = [Math.cos(cam.lacet), 0, -Math.sin(cam.lacet)];
   const brume = 1 / Math.max(6000, cam.dist * 4);
+  const tanH = Math.tan(fov / 2), NPX = 7;
+  const seuil = reg.ortho ? (14 * h / (2 * cam.dist * tanH) >= NPX ? 1e9 : 0) : 14 * h / (NPX * 2 * tanH);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   gl.viewport(0, 0, w, h);
@@ -447,15 +515,15 @@ function image(dt) {
   // Terrain : lointain (percé sur la région proche), puis proche.
   gl.useProgram(progT.p); const u = progT.u;
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, SOLEIL); gl.uniform3fv(u.uCam, oeil); gl.uniform3fv(u.uCiel, CIEL); gl.uniform1f(u.uBrume, brume); gl.uniform1f(u.uExag, ex);
-  gl.uniform1i(u.uH, 0); gl.uniform1i(u.uB, 1);
+  gl.uniform1i(u.uH, 0); gl.uniform1i(u.uB, 1); gl.uniform1i(u.uC, 3); gl.uniform1f(u.uSeuil, seuil);
   gl.bindVertexArray(vaoT);
   const marge = espL;
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHL); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBL);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHL); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBL); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tCL);
   gl.uniform1i(u.uN, nL); gl.uniform1i(u.uS, 1); gl.uniform1i(u.uW, grilleL.w); gl.uniform1f(u.uEsp, espL); gl.uniform2f(u.uOrig, origL[0], origL[1]);
   gl.uniform1i(u.uDecoupe, 1); gl.uniform4f(u.uZone, marge, marge, tailleP - marge, tailleP - marge);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, grilleL.buf); gl.drawElements(gl.TRIANGLES, grilleL.nb, gl.UNSIGNED_INT, 0);
   const g = grillesP[reg.pas];
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHP); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBP);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHP); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBP); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tCP);
   gl.uniform1i(u.uN, nP); gl.uniform1i(u.uS, reg.pas); gl.uniform1i(u.uW, g.w); gl.uniform1f(u.uEsp, espP); gl.uniform2f(u.uOrig, 0, 0); gl.uniform1i(u.uDecoupe, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.buf); gl.drawElements(gl.TRIANGLES, g.nb, gl.UNSIGNED_INT, 0);
   nbTri = (g.nb + grilleL.nb) / 3;
@@ -464,7 +532,8 @@ function image(dt) {
   gl.disable(gl.CULL_FACE);
   gl.useProgram(progS.p); const s = progS.u;
   gl.uniformMatrix4fv(s.uVP, false, vp); gl.uniform3fv(s.uDroite, droite); gl.uniform3fv(s.uCam, oeil); gl.uniform3fv(s.uCiel, CIEL); gl.uniform1f(s.uBrume, brume);
-  gl.uniform1f(s.uEsp, espP); gl.uniform1f(s.uExag, ex); gl.uniform1i(s.uN, nP); gl.uniform1f(s.uPortee, reg.portee); gl.uniform2f(s.uCamp, camp[0], camp[1]); gl.uniform1f(s.uMasque, cam.dist * 0.8); // les arbres entre l'œil et la cible s'effacent
+  gl.uniform1f(s.uEsp, espP); gl.uniform1f(s.uExag, ex); gl.uniform1i(s.uN, nP); gl.uniform1f(s.uPortee, reg.portee); gl.uniform2f(s.uCamp, camp[0], camp[1]); gl.uniform1f(s.uSeuil, seuil); gl.uniform2f(s.uCible, cam.cible[0], cam.cible[1]);
+  gl.uniform1f(s.uMasqueR, cam.dist < 250 ? 8 + 0.15 * cam.dist : 0); // les arbres entre l'œil et la cible s'effacent, de près seulement
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHP); gl.uniform1i(s.uH, 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tPlanche); gl.uniform1i(s.uPlanche, 2);
   gl.bindVertexArray(vaoS);
@@ -483,7 +552,8 @@ function image(dt) {
 
 function boucle(maint) {
   const dt = maint - avant; avant = maint;
-  const anime = reg.tourne || banc;
+  const clav = clavier(Math.min(dt, 50));
+  const anime = reg.tourne || banc || clav;
   if (anime) { cam.lacet += dt * 0.00045; sale = true; }
   if (sale) {
     image(dt); sale = false;
