@@ -707,7 +707,7 @@ mod tests {
 
     /// Lecture : `cargo test --release -p cairn-sim --lib layers::tests::trace -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn trace() {
         for (label, air) in [("29 °C", 29.0), ("5 °C", 5.0), ("−20 °C", -20.0)] {
             let mut t = Layers::neutral(BODY, BASAL_W);
@@ -723,7 +723,7 @@ mod tests {
 
     /// Lecture : `cargo test --release -p cairn-sim --lib layers::tests::transitions -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn transitions() {
         let air = -1.0;
         let around = Surroundings { sky_view: 0.6, sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), 0.0), ..Surroundings::air(air) };
@@ -748,7 +748,7 @@ mod tests {
 
     /// Horvath 1946 (FRD.md) : `cargo test --release -p cairn-sim --lib layers::tests::horvath -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn horvath() {
         let body = Frame { mass_kg: 67.6, area_m2: 1.79 };
         let basal = 0.8 * MET_W_M2 * 1.79;
@@ -776,7 +776,7 @@ mod tests {
 
     /// Horvath & Golden 1947 (FRD.md) : `cargo test --release -p cairn-sim --lib layers::tests::horvath_marche -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn horvath_marche() {
         let body = Frame { mass_kg: 64.0, area_m2: 1.71 };
         let basal = 0.8 * MET_W_M2 * 1.71;
@@ -798,7 +798,7 @@ mod tests {
 
     /// Coût : `cargo test --release -p cairn-sim --lib layers::tests::cout -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn cout() {
         let mut t = Layers::neutral(BODY, BASAL_W);
         let e = Exposure { activity_w_m2: BMR_W_M2, ..rest(2.0) };
@@ -811,7 +811,7 @@ mod tests {
 
     /// Giesbrecht (FRD.md) : `cargo test --release -p cairn-sim --lib layers::tests::afterdrop -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn afterdrop() {
         afterdrop_with(false);
     }

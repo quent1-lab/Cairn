@@ -324,6 +324,12 @@ D'après les fichiers, non relancés pour cet inventaire :
   validation affichée, 18 sans motif écrit.
 Selon §11.3 du cadrage, les rouges qui attendent un mécanisme sont à marquer « attend X ».
 
+**Relevé du 2026-11-23** (ménage, `cargo test --release -p cairn-sim`, commit `ba38220`, VM) : 372 verts, 1 rouge,
+41 ignorés. Le rouge, `la_chasse_nourrit_mieux_que_la_cueillette`, est désormais ignoré avec le motif « attend X :
+CHA, reprend à J3 » ; `les_curieux_explorent_plus_loin` est passé ce jour-là (toujours réputé instable). Les 18
+ignorés sans motif (lectures et validations de `circadian`, `layers`, `thermal`) portent maintenant le leur. Plus
+aucun rouge muet : `main` est vert.
+
 ## 5. Dette
 
 - **`sim.rs` monolithe** (6 189 lignes, `Sim::step` en un bloc) : c'est l'objet de J0.

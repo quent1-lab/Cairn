@@ -547,7 +547,7 @@ mod tests {
     /// Tableau de lecture (pas une vérification) :
     /// `cargo test --release -p cairn-sim --lib thermal::tests::tableau -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn tableau() {
         for cap in ENDS {
             for (label, e) in [
@@ -576,7 +576,7 @@ mod tests {
     /// perd au moins autant que des sujets couverts » (FRD.md) :
     /// `cargo test --release -p cairn-sim --lib thermal::tests::chutes -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn chutes() {
         for cap in [0.8, 0.9, 1.0, 1.15, 1.3, 1.5] {
             let drop = |air: f64, h: u32, act: f64| {
@@ -696,7 +696,7 @@ mod tests {
 
     /// Lecture : `cargo test --release -p cairn-sim --lib thermal::tests::echanges -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn echanges() {
         for air in [15.0, 5.0, -5.0] {
             for (eps, view) in SKY_ENDS {
@@ -743,7 +743,7 @@ mod tests {
     /// Épreuve de la nuit froide (Scholander 1958, d'après Leppäluoto & Hassi 1991) :
     /// `cargo test --release -p cairn-sim --lib thermal::tests::nuit_froide -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn nuit_froide() {
         let clo2 = 2.0 * 0.155;
         for cap in [0.8, 0.9, 1.0, 1.15, 1.3, 1.5] {
@@ -768,7 +768,7 @@ mod tests {
     /// 8 h, air calme, valeurs médianes, chaque entrée à ses deux bouts.
     /// `cargo test --release -p cairn-sim --lib thermal::tests::sensibilites -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn sensibilites() {
         #[derive(Clone, Copy)]
         struct In { cap: f64, idso: bool, view: f64, contact: f64, eff: f64, ground_dt: f64, cloud: f64 }
@@ -834,7 +834,7 @@ mod tests {
     /// Le bout « frisson nul en dormant » contre Haskell 1981 (hommes presque nus,
     /// une nuit en chambre à 21 °C) : `cargo test --release -p cairn-sim --lib thermal::tests::haskell_21 -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn haskell_21() {
         for scale in [0.0, 0.5, 1.0] {
             for cap in ENDS {
@@ -851,7 +851,7 @@ mod tests {
 
     /// Trace d'une nuit (lecture) : `cargo test --release -p cairn-sim --lib thermal::tests::trace_nuit -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn trace_nuit() {
         let air = -1.0;
         let around = Surroundings { sky_view: 0.6, sky_c: sky_temp_c(air, clear_sky_emissivity_swinbank(air), 0.0), contact: 0.175, ground_effusivity: 2500.0, ..Surroundings::air(air) };

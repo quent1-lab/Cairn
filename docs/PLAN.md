@@ -225,9 +225,13 @@ nommés jusqu'aux chantiers qui les reprennent (CUR, J3).
 - Le plan ne dit rien de la divinité ni de la Chronique, renvoyées après tout le reste (H.8) : leurs lectures du
   store devront quand même passer par des vues à J0.
 
-## 11. Le ménage (demande de l'utilisateur, 2026-11-23 ; périmètre proposé, à valider)
+## 11. Le ménage (demande de l'utilisateur, validé le 2026-11-23 ; **fait le 2026-11-23**)
 
 But : repartir sur une structure viable (compilé H.4) avant J0. Un commit par point, aucun changement de comportement.
+Fait : branches (1), archives `docs/archives/` (2), `CLAUDE.md` de 34 à 21 Ko (3), registre et ordre de `CODE.md` aux
+archives, 87 → 54 Ko (4), neuf bancs retirés (5), `main` vert, un rouge marqué « attend CHA », 18 ignorés motivés
+(6), `out/bin` effacé, 1,3 → 1,0 Go (7), mémoire de Claude de 20 à 7 fiches (8). `CADRAGE.md` reste à la racine tant
+qu'il porte les dernières décisions (§24-§26).
 1. **Branches** : fait — locales, `origin` et la Pi ; non fusionnées sous `archive/<nom>` (29 étiquettes, poussées sur
    `origin`).
 2. **Documentation** : `docs/archives/` pour ce qui ne pilote plus (`JOURNAL.md`, `ETAT.md`, `CARTE.md`, `AUDIT.md`,

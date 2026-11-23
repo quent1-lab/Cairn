@@ -417,7 +417,7 @@ mod tests {
     /// Heure du minimum de température après 60 jours (lecture) :
     /// `cargo test --release -p cairn-sim --lib circadian::tests::minimum -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn minimum() {
         for lat in [20.0, 45.0, 60.0] {
             for (season, day) in [("hiver", 340u64), ("été", 160u64)] {
@@ -446,7 +446,7 @@ mod tests {
 
     /// Lecture : `cargo test --release -p cairn-sim --lib circadian::tests::horaires -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn horaires() {
         for h_high in [0.35, 0.60, 0.85] {
             for lat in [20.0, 45.0, 60.0, 70.0] {
@@ -470,7 +470,7 @@ mod tests {
     /// Étape 2b, l'horloge de Forger (lecture) :
     /// `cargo test --release -p cairn-sim --lib circadian::tests::horaires_forger -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn horaires_forger() {
         for h_high in [0.35, 0.60, 0.85] {
             for lat in [20.0, 45.0, 60.0] {
@@ -528,7 +528,7 @@ mod tests {
     /// Étape 2c, le modèle couplé de Skeldon (lecture) :
     /// `cargo test --release -p cairn-sim --lib circadian::tests::horaires_skeldon -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn horaires_skeldon() {
         for lat in [0.0, 20.0, 45.0, 60.0] {
             for (season, day) in [("hiver", 340u64), ("été", 160u64)] {
@@ -579,7 +579,7 @@ mod tests {
     /// Deux populations (lecture) :
     /// `cargo test --release -p cairn-sim --lib circadian::tests::deux_populations -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lecture ou validation à la main du modèle de référence, gardé à part (CADRAGE §23.3)"]
     fn deux_populations() {
         for lat in [20.0, 45.0, 60.0] {
             for (season, day) in [("hiver", 340u64), ("été", 160u64)] {
