@@ -26,4 +26,54 @@ impl Sim {
         let shrines = self.shrines.clone();
         Photo { herds, packs, humans, clan_views, agriculture, shrines }
     }
+
+    /// Instantané des troupeaux, dans l'ordre d'itération de `hecs`.
+    pub fn herd_views(&self) -> Vec<HerdView> {
+        self.fauna
+            .query::<(&Herd, &Position)>()
+            .iter()
+            .map(|(entity, (herd, pos))| HerdView {
+                entity,
+                pos: (pos.x, pos.y),
+                population: herd.population,
+                species: herd.species,
+                tameness: herd.tameness,
+            })
+            .collect()
+    }
+
+    /// Instantané des meutes, dans l'ordre d'itération de `hecs` (déterministe)
+    /// — ce que lisent les humains pour décider d'affronter un prédateur.
+    pub fn pack_views(&self) -> Vec<PackView> {
+        self.fauna
+            .query::<(&Pack, &Position)>()
+            .iter()
+            .map(|(entity, (pack, pos))| PackView {
+                entity,
+                pos: (pos.x, pos.y),
+                population: pack.population,
+                species: pack.species,
+            })
+            .collect()
+    }
+
+    /// Instantané de la population humaine, **trié par identifiant** (les
+    /// consommateurs le fouillent par recherche binaire — retrouver un
+    /// parent, un partenaire).
+    pub fn human_views(&self) -> Vec<HumanView> {
+        let mut views: Vec<HumanView> = self
+            .agents
+            .query::<(&AgentId, &Position, &Demographics, &ClanMembership)>()
+            .iter()
+            .map(|(_, (id, pos, demo, membership))| HumanView {
+                id: *id,
+                pos: (pos.x, pos.y),
+                sex: demo.sex,
+                adult: demo.is_adult(self.time.tick),
+                clan: membership.0,
+            })
+            .collect();
+        views.sort_unstable_by_key(|h| h.id.0);
+        views
+    }
 }
