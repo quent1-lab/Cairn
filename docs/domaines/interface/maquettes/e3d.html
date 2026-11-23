@@ -78,7 +78,7 @@ button:focus-visible { outline: 2px solid var(--eau); outline-offset: 2px; }
   </div>
   <div class="groupe"><span>Taille du pixel</span>
     <div class="boutons" role="group" aria-label="Taille du pixel">
-      <button class="cren" data-px="2">×2</button><button class="cren" data-px="3">×3</button><button class="cren" data-px="4">×4</button>
+      <button class="cren" data-px="1">×1</button><button class="cren" data-px="2">×2</button><button class="cren" data-px="3">×3</button><button class="cren" data-px="4">×4</button>
     </div>
   </div>
   <div class="groupe"><span>Relief</span>
@@ -141,40 +141,50 @@ function hauteurSol(x, z) {
 }
 
 // ---------- Planche de sprites pixel (générée ici) ----------
+// Planche de sprites à plusieurs résolutions (pixel art « haute résolution ») : chaque
+// forme est décrite en coordonnées continues (24 × 36 unités) et redessinée pixel par
+// pixel à chaque niveau, contour d'un pixel compris ; la carte choisit le niveau dont un
+// texel vaut à peu près un pixel de l'écran.
 const CW = 24, CH = 36, COLS = 10, ROWS = 8;
-const planche = document.createElement('canvas');
-planche.width = CW * COLS; planche.height = CH * ROWS;
-const pc = planche.getContext('2d');
-function px(cx, cy, x, y, c) { pc.fillStyle = c; pc.fillRect(cx * CW + x, cy * CH + y, 1, 1); }
+const NIVEAUX = [0.5, 1, 2, 4];
+const AW = COLS * CW * NIVEAUX[NIVEAUX.length - 1];
+const tabGL = a => `float[${a.length}](${a.map(x => x.toFixed(1)).join(',')})`;
+const NIV_Y = []; let AH = 0;
+for (const s of NIVEAUX) { NIV_Y.push(AH); AH += ROWS * CH * s; }
+const planche = new ImageData(AW, AH);
+const couleurs = new Map();
+function rgb(c) { if (!couleurs.has(c)) couleurs.set(c, [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); return couleurs.get(c); }
 function rng(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+let niv = 0;
 function masque(col, row, inside, tons, contour) {
-  // inside(x, y) -> 0 dehors, sinon l'indice d'un ton ; contour sombre d'un pixel.
-  const m = [];
-  for (let y = 0; y < CH; y++) { m[y] = []; for (let x = 0; x < CW; x++) m[y][x] = inside(x, y); }
-  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
-    const v = m[y][x];
-    if (v) { px(col, row, x, y, tons[v - 1]); continue; }
-    const voisin = (m[y - 1] && m[y - 1][x]) || (m[y + 1] && m[y + 1][x]) || m[y][x - 1] || m[y][x + 1];
-    if (voisin && contour) px(col, row, x, y, contour);
+  const s = NIVEAUX[niv], w = CW * s, h = CH * s, ox = col * w, oy = NIV_Y[niv] + row * h;
+  const m = new Int8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[y * w + x] = inside((x + 0.5) / s, (y + 0.5) / s, x, y, s) || 0;
+  const pose = (x, y, c) => { const [r, g, b] = rgb(c), k = ((oy + y) * AW + ox + x) * 4; planche.data[k] = r; planche.data[k + 1] = g; planche.data[k + 2] = b; planche.data[k + 3] = 255; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = m[y * w + x];
+    if (v) { pose(x, y, tons[v - 1]); continue; }
+    const vois = (y > 0 && m[(y - 1) * w + x]) || (y < h - 1 && m[(y + 1) * w + x]) || (x > 0 && m[y * w + x - 1]) || (x < w - 1 && m[y * w + x + 1]);
+    if (vois && contour) pose(x, y, contour);
   }
 }
-// Un houppier fait de masses ; lumière venant d'en haut à gauche ; `trous` le rend épars ; `points` y sème fleurs ou fruits.
-function houppier(masses, R, trous = 0, points = 0) {
-  return (x, y) => {
+// Un houppier de masses ; lumière d'en haut à gauche ; feuillage grenu au niveau du pixel.
+function houppier(masses, trous = 0, points = 0) {
+  return (x, y, xi, yi, s) => {
     let best = 0;
     for (const [bx, by, br] of masses) {
       const dx = x - bx, dy = (y - by) * 1.1, d = Math.hypot(dx, dy);
       if (d > br) continue;
-      const l = (-dx - dy) / (br * 1.4) + (Math.sin(x * 2.1 + y * 1.3) * 0.12);
+      const grain = Math.sin(xi * 2.1 / s + yi * 1.3 / s) * 0.12 + (((xi * 7 + yi * 13) % 5) - 2) * 0.03;
+      const l = (-dx - dy) / (br * 1.4) + grain;
       best = Math.max(best, l > 0.35 ? 3 : l > -0.25 ? 2 : 1);
     }
-    if (best && trous && ((x * 7 + y * 13) % 11) / 11 < trous) return 0;
-    if (best >= 2 && points && ((x * 5 + y * 3 + x * y) % 17) === 0) return 6;
+    if (best && trous && ((Math.floor(x) * 7 + Math.floor(y) * 13) % 11) / 11 < trous) return 0;
+    if (best >= 2 && points && ((Math.floor(x * 1.5) * 5 + Math.floor(y * 1.5) * 3) % 13) === 0) return 6;
     return best;
   };
 }
 const tronc = (x, y, x0, y0, y1, l = 2) => x >= x0 && x < x0 + l && y >= y0 && y < y1;
-// Les essences des feuillus : (masses, couleurs, tronc, particularités).
 const FEUILLUS = [
   { nom: 'chêne', m: [[12, 11, 9], [6, 15, 6], [18, 15, 6]], t: ['#2f5a33', '#40763f', '#5f9a52'], tr: ['#6b4a2e', '#4e3420'], y0: 17 },
   { nom: 'peuplier', m: [[12, 8, 5], [12, 14, 5], [12, 20, 4]], t: ['#2d5236', '#3c6a42', '#58894f'], tr: ['#6b5a44', '#4e4232'], y0: 23 },
@@ -185,34 +195,31 @@ const FEUILLUS = [
   { nom: 'fruitier', m: [[12, 15, 7], [7, 18, 5], [17, 18, 5]], t: ['#35603a', '#4a7c44', '#6a9a56'], tr: ['#6b4a2e', '#4e3420'], y0: 21, points: '#c8433a' },
   { nom: 'tilleul', m: [[12, 10, 8], [7, 16, 6], [17, 16, 6], [12, 18, 6]], t: ['#1f4430', '#2c5a3c', '#3f7448'], tr: ['#5a4430', '#3e2e20'], y0: 21 },
 ];
-for (let v = 0; v < ROWS; v++) {
+for (niv = 0; niv < NIVEAUX.length; niv++) for (let v = 0; v < ROWS; v++) {
   const R = rng(17 + v * 31);
   const e = FEUILLUS[v];
-  // 0 feuillus : une essence par rangée
-  masque(0, v, (x, y) => {
+  masque(0, v, (x, y, xi, yi, s) => {
     if (e.nom === 'sec') {
-      if (tronc(x, y, 11, 8, 35)) return 4;
-      const br = [[11, 14, -1], [12, 12, 1], [11, 19, -1], [12, 17, 1], [11, 24, -1]];
-      for (const [bx, by, s] of br) { const t = (x - bx) * s; if (t > 0 && t < 7 && Math.abs((y - by) + t * 0.7) < 0.8) return 5; }
+      if (tronc(x, y, 11, 8, 35)) return x < 12 ? 5 : 4;
+      const br = [[11, 14, -1], [12.5, 12, 1], [11, 19, -1], [12.5, 17, 1], [11, 24, -1]];
+      for (const [bx, by, sg] of br) { const t = (x - bx) * sg; if (t > 0 && t < 7 && Math.abs((y - by) + t * 0.7) < 0.45 + 0.35 / s) return 5; }
       return 0;
     }
-    if (tronc(x, y, 11, e.y0, 35, e.l || 2)) return e.nom === 'bouleau' && (y % 4 === 0) ? 5 : 4;
-    return houppier(e.m, R, e.trous || 0, e.points ? 1 : 0)(x, y);
-  }, [...e.t, e.tr[0], e.tr[1], e.points || '#fff'], '#1c2a1d');
-  // 1 conifères : étages, hauteur et largeur variables
+    if (tronc(x, y, 11, e.y0, 35, e.l || 2)) return e.nom === 'bouleau' ? (Math.floor(y * 1.5) % 5 === 0 ? 5 : 4) : (x < 11.7 ? 4 : 5);
+    return houppier(e.m, e.trous || 0, e.points ? 1 : 0)(x, y, xi, yi, s);
+  }, [...e.t, e.tr[0], e.tr[1], e.points || '#ffffff'], '#1c2a1d');
   const larg = 0.45 + (v % 4) * 0.08, etages = 3 + (v % 3);
   masque(1, v, (x, y) => {
-    if (x >= 11 && x <= 12 && y >= 30 && y < 35) return 4;
+    if (x >= 11 && x < 13 && y >= 30 && y < 35) return 4;
     for (let k = 0; k < etages; k++) {
       const top = 3 + v % 3 + k * (26 / etages), base = top + 30 / etages + 2;
-      if (y >= top && y < base) { const half = (y - top) * (larg + k * 0.07); if (Math.abs(x - 11.5) <= half) return x < 11.5 - half * 0.3 ? 3 : x < 11.5 + half * 0.4 ? 2 : 1; }
+      if (y >= top && y < base) { const half = (y - top) * (larg + k * 0.07); if (Math.abs(x - 12) <= half) return x < 12 - half * 0.3 ? 3 : x < 12 + half * 0.4 ? 2 : 1; }
     }
     return 0;
   }, v % 2 ? ['#1f3d2c', '#2d5640', '#3f6b4a', '#4e3420'] : ['#22402a', '#30583a', '#46764c', '#5a3e26'], '#141f19');
-  // 2 tropicaux : stipe courbe et palmes
-  masque(2, v, (x, y) => {
-    const tx = 12 + Math.round(Math.sin((35 - y) / 9) * (1 + v % 3));
-    if (y >= 12 && y < 35 && (x === tx || x === tx + 1)) return 4;
+  masque(2, v, (x, y, xi, yi, s) => {
+    const tx = 12 + Math.sin((35 - y) / 9) * (1 + v % 3);
+    if (y >= 12 && y < 35 && x >= tx && x < tx + 1.6) return 4;
     const dx = x - 12, dy = y - 10;
     for (let a = 0; a < 5 + v % 3; a++) {
       const ang = a * Math.PI * 2 / (5 + v % 3) + v * 0.3, ux = Math.cos(ang), uy = Math.sin(ang) * 0.6 + 0.3;
@@ -221,41 +228,37 @@ for (let v = 0; v < ROWS; v++) {
     }
     return 0;
   }, ['#1e5a2e', '#2f7a3c', '#4c9a4a', '#7a5a34'], '#12301a');
-  // 3 buissons : tailles, baies, fleurs, fougères
   const fleur = [null, '#c8433a', '#f0f0e0', null, '#e6c84a', '#8a5ac8', null, '#c8433a'][v];
   const bt = v === 3 ? ['#2a4a28', '#3a6234', '#4f7e44'] : v === 6 ? ['#4a6a2e', '#62883a', '#86a84a'] : ['#3a5a30', '#4f7a3e', '#6f9a52'];
   masque(3, v, v === 6
-    ? (x, y) => { const dx = x - 12, h = 35 - y; for (let a = -3; a <= 3; a++) { if (Math.abs(dx - a * h * 0.35) < 0.8 && h < 12 - Math.abs(a)) return h > 7 ? 3 : 2; } return 0; }
-    : houppier([[12, 29 - v % 3, 5 + v % 3], [8, 31, 3 + v % 2], [16, 31, 3]], R, 0, fleur ? 1 : 0),
-    [...bt, '#000', '#000', fleur || '#fff'], '#1d2a18');
-  // 4 rochers : formes et teintes
+    ? (x, y, xi, yi, s) => { const dx = x - 12, h = 35 - y; for (let a = -3; a <= 3; a++) { if (Math.abs(dx - a * h * 0.35) < 0.4 + 0.4 / s && h < 12 - Math.abs(a)) return h > 7 ? 3 : 2; } return 0; }
+    : houppier([[12, 29 - v % 3, 5 + v % 3], [8, 31, 3 + v % 2], [16, 31, 3]], 0, fleur ? 1 : 0),
+    [...bt, '#000000', '#000000', fleur || '#ffffff'], '#1d2a18');
   const rt = [['#5a5e66', '#7d828a', '#a3a7ad'], ['#6a5e4e', '#8a7c66', '#aa9c84'], ['#4e5a52', '#6a7a6e', '#8a9a8a']][v % 3];
   masque(4, v, (x, y) => {
     const dx = (x - 12) / (5 + v % 4), dy = (y - 31) / (3 + v % 3); const d = dx * dx + dy * dy + Math.sin(x * 1.7 + v) * 0.08;
-    if (d > 1 || y > 34) return 0; if (v % 3 === 2 && dy < -0.5 && (x + y) % 3 === 0) return 4;
+    if (d > 1 || y > 34.5) return 0; if (v % 3 === 2 && dy < -0.5 && (Math.floor(x) + Math.floor(y)) % 3 === 0) return 4;
     return -dx - dy > 0.3 ? 3 : -dx - dy > -0.4 ? 2 : 1;
   }, [...rt, '#5a7a3a'], '#2a2d33');
-  // 7 humains : peau et chevelure tirées (illustration des traits héréditaires)
   const peau = ['#c8956a', '#8d5a3a', '#e0b48a', '#a8704a', '#6a4028', '#d8a47a', '#b88458', '#7a4a30'][v];
   const chev = ['#2a1d14', '#1a120c', '#6a4a28', '#2a1d14', '#0e0a08', '#a8783a', '#4a3020', '#1a120c'][v];
   const peaux = ['#7a5a3a', '#6b4a2e', '#8a6a44', '#5a4a3a', '#7a6248', '#6a5a40', '#8a5a3a', '#5a4030'][v];
   masque(7, v, (x, y) => {
-    if (y >= 15 && y <= 19 && x >= 10 && x <= 13) return 1;
-    if (y >= 13 && y <= 15 && x >= 10 && x <= 13) return 4;
-    if (v % 2 && y >= 16 && y <= 21 && x === 14) return 4;
-    if (y >= 20 && y <= 28 && x >= 9 && x <= 14) return 2;
-    if (y >= 29 && y <= 34 && x >= 10 && x <= 13) return x < 12 ? 1 : 3;
+    const dt = Math.hypot((x - 12) / 2.1, (y - 17) / 2.5);
+    if (y < 16 && dt < 1.15) return 4;
+    if (v % 2 && x >= 13.6 && x < 14.6 && y >= 15 && y < 22) return 4;
+    if (dt < 1) return x < 11.3 ? 3 : 1;
+    if (y >= 19.5 && y < 29 && Math.abs(x - 12) < 2.8 - (y - 19.5) * 0.04) return x < 10.6 ? 3 : 2;
+    if (y >= 29 && y < 35 && x >= 10 && x < 14 && !(x >= 11.8 && x < 12.2)) return x < 12 ? 1 : 3;
     return 0;
   }, [peau, peaux, '#5a3a24', chev], '#1a120c');
-  // 8 abris : dôme de branches, pare-vent, hutte couverte de peaux
   masque(8, v, (x, y) => {
-    if (v % 3 === 1) { const t = (x - 3) / 18; if (t < 0 || t > 1 || y > 34) return 0; const haut = 34 - 14 * (1 - t); if (y < haut) return 0; return (x % 2) ? 1 : 2; }
-    const dx = (x - 12) / 11, dy = (y - 34) / (12 + v % 2 * 2); const d = dx * dx + dy * dy; if (d > 1 || y > 34) return 0; if (x >= 10 && x <= 14 && y >= 28) return 4;
+    if (v % 3 === 1) { const t = (x - 3) / 18; if (t < 0 || t > 1 || y > 34.5) return 0; const haut = 34 - 14 * (1 - t); if (y < haut) return 0; return (Math.floor(x) % 2) ? 1 : 2; }
+    const dx = (x - 12) / 11, dy = (y - 34) / (12 + v % 2 * 2); const d = dx * dx + dy * dy; if (d > 1 || y > 34.5) return 0; if (x >= 10 && x < 14 && y >= 28) return 4;
     if (v % 3 === 2) return -dx - dy > 0.2 ? 3 : 2;
-    return ((x + y * 2) % 5 === 0) ? 1 : (-dx - dy > 0.2 ? 3 : 2);
+    return ((Math.floor(x) + Math.floor(y) * 2) % 5 === 0) ? 1 : (-dx - dy > 0.2 ? 3 : 2);
   }, v % 3 === 2 ? ['#6a5040', '#8a6a50', '#aa8a68', '#1a120c'] : ['#5a4128', '#7a5a34', '#9a7a48', '#1a120c'], '#2a1d14');
-  // 9 feu
-  masque(9, v, (x, y) => { if (y >= 33 && y <= 34 && x >= 8 && x <= 15) return 4; const dx = Math.abs(x - 11.5), h = 34 - y; if (h < 0 || h > 12) return 0; if (dx < (12 - h) * 0.45 + (R() < 0.2 ? 1 : 0)) return h > 8 ? 1 : h > 4 ? 2 : 3; return 0; }, ['#ffd66b', '#f39a3c', '#d9542a', '#5a3a24'], null);
+  masque(9, v, (x, y) => { if (y >= 33 && y < 35 && x >= 8 && x < 16) return 4; const dx = Math.abs(x - 12), h = 34 - y; if (h < 0 || h > 12) return 0; if (dx < (12 - h) * 0.45 + Math.sin(y * 3 + v) * 0.4) return h > 8 ? 1 : h > 4 ? 2 : 3; return 0; }, ['#ffd66b', '#f39a3c', '#d9542a', '#5a3a24'], null);
 }
 
 // ---------- WebGL ----------
@@ -351,7 +354,7 @@ void main(){
 const spriteVS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec2 aQ; layout(location=1) in vec2 aKV;
-uniform sampler2D uH; uniform int uN; uniform float uEsp, uExag, uPortee, uSeuil, uMasqueR; uniform mat4 uVP; uniform vec3 uDroite; uniform vec3 uCam; uniform vec2 uCamp, uCible;
+uniform sampler2D uH; uniform int uN; uniform float uEsp, uExag, uPortee, uSeuil, uMasqueR, uHautTampon; uniform mat4 uVP; uniform vec3 uDroite; uniform vec3 uCam; uniform vec2 uCamp, uCible;
 out vec2 vUV; out vec3 vPos; out vec3 vTeinte;
 ${BRUIT}
 const float HAUT[10] = float[10](14.0, 18.0, 15.0, 3.6, 2.6, 1.0, 2.6, 2.6, 6.0, 1.8);
@@ -391,7 +394,15 @@ void main(){
   float hh = HAUT[k] * echelle, ww = hh * 24.0 / 36.0;
   vPos = base + uDroite * (c.x - 0.5) * ww + vec3(0.0, 1.0, 0.0) * c.y * hh;
   gl_Position = uVP * vec4(vPos, 1.0);
-  vUV = (vec2(float(COL[k]), float(var)) + vec2(miroir ? 1.0 - c.x : c.x, 1.0 - c.y)) / vec2(${COLS}.0, ${ROWS}.0);
+  // Niveau de la planche : celui dont un texel vaut à peu près un pixel du tampon.
+  vec4 p0 = uVP * vec4(base, 1.0), p1 = uVP * vec4(base + vec3(0.0, hh, 0.0), 1.0);
+  float hpx = abs(p1.y / p1.w - p0.y / p0.w) * 0.5 * uHautTampon;
+  int lv = hpx < 27.0 ? 0 : hpx < 54.0 ? 1 : hpx < 108.0 ? 2 : 3;
+  float sc = ${tabGL(NIVEAUX)}[lv];
+  float oy = ${tabGL(NIV_Y)}[lv];
+  vec2 cell = vec2(${CW}.0, ${CH}.0) * sc;
+  vec2 uv = vec2(miroir ? 1.0 - c.x : c.x, 1.0 - c.y);
+  vUV = (vec2(float(COL[k]) * cell.x, oy + float(var) * cell.y) + uv * cell) / vec2(${AW}.0, ${AH}.0);
 }`;
 const spriteFS = `#version 300 es
 precision highp float;
@@ -432,7 +443,7 @@ function texR8UI(data, n) { const t = gl.createTexture(); gl.bindTexture(gl.TEXT
 function filtre() { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
 function texR8(data, n) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, data); filtre(); return t; }
 const tHP = texR32F(hP, nP), tBP = texR8UI(bP, nP), tHL = texR32F(hL, nL), tBL = texR8UI(bL, nL), tCP = texR8(cP, nP), tCL = texR8(cL, nL);
-const tPlanche = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tPlanche); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, planche); filtre();
+const tPlanche = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tPlanche); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, AW, AH, 0, gl.RGBA, gl.UNSIGNED_BYTE, planche.data); filtre();
 
 // Grilles d'indices : un sommet sur `s` de la texture.
 function grilleIndices(n, s) {
@@ -484,8 +495,8 @@ function regard(e, c) {
 // ---------- Caméra et réglages ----------
 const VUES = { large: { dist: 22000, tang: 0.62 }, moyenne: { dist: 1400, tang: 0.6 }, loupe: { dist: 45, tang: 0.42 } };
 const cam = { cible: [camp[0], camp[1]], lacet: 0.8, tangage: 0.6, dist: 1400 };
-const reg = { riche: true, pas: 1, portee: 100000, px: 2, relief: 1, ortho: false, tourne: false };
-if (window.E3D_LEGER) Object.assign(reg, { pas: 4, portee: 300, px: 4 }); // vérification en rendu logiciel
+const reg = { riche: true, pas: 1, portee: 100000, px: 1, relief: 1, ortho: false, tourne: false };
+if (window.E3D_LEGER) Object.assign(reg, { pas: 4, portee: 300, px: 1 }); // vérification en rendu logiciel
 const CIEL = [0.42, 0.52, 0.62];
 const SOLEIL = (() => { const v = [-0.45, 0.75, -0.5]; const l = Math.hypot(...v); return v.map(x => x / l); })();
 let sale = true;
@@ -576,7 +587,8 @@ function image(dt) {
   const droite = [Math.cos(cam.lacet), 0, -Math.sin(cam.lacet)];
   const brume = 1 / Math.max(6000, cam.dist * 4);
   const tanH = Math.tan(fov / 2), NPX = 7;
-  const seuil = reg.ortho ? (14 * h / (2 * cam.dist * tanH) >= NPX ? 1e9 : 0) : 14 * h / (NPX * 2 * tanH);
+  // Distance où un arbre de 14 m fait NPX pixels ; au-delà (ou au-delà de la portée choisie), la texture des houppiers.
+  const seuil = Math.min(reg.portee, reg.ortho ? (14 * h / (2 * cam.dist * tanH) >= NPX ? 1e9 : 0) : 14 * h / (NPX * 2 * tanH));
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   gl.viewport(0, 0, w, h);
@@ -603,7 +615,7 @@ function image(dt) {
   gl.disable(gl.CULL_FACE);
   gl.useProgram(progS.p); const s = progS.u;
   gl.uniformMatrix4fv(s.uVP, false, vp); gl.uniform3fv(s.uDroite, droite); gl.uniform3fv(s.uCam, oeil); gl.uniform3fv(s.uCiel, CIEL); gl.uniform1f(s.uBrume, brume);
-  gl.uniform1f(s.uEsp, espP); gl.uniform1f(s.uExag, ex); gl.uniform1i(s.uN, nP); gl.uniform1f(s.uPortee, reg.portee); gl.uniform2f(s.uCamp, camp[0], camp[1]); gl.uniform1f(s.uSeuil, seuil); gl.uniform2f(s.uCible, cam.cible[0], cam.cible[1]);
+  gl.uniform1f(s.uEsp, espP); gl.uniform1f(s.uExag, ex); gl.uniform1i(s.uN, nP); gl.uniform1f(s.uPortee, reg.portee); gl.uniform2f(s.uCamp, camp[0], camp[1]); gl.uniform1f(s.uHautTampon, h); gl.uniform1f(s.uSeuil, seuil); gl.uniform2f(s.uCible, cam.cible[0], cam.cible[1]);
   gl.uniform1f(s.uMasqueR, cam.dist < 250 ? 8 + 0.15 * cam.dist : 0); // les arbres entre l'œil et la cible s'effacent, de près seulement
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHP); gl.uniform1i(s.uH, 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tPlanche); gl.uniform1i(s.uPlanche, 2);
@@ -626,6 +638,7 @@ function boucle(maint) {
   const clav = clavier(Math.min(dt, 50));
   const anime = reg.tourne || banc || clav;
   if (anime) { cam.lacet += dt * 0.00045; sale = true; }
+  if (banc && (document.hidden || dt > 500)) { banc = null; $('bBanc').disabled = false; $('resultat').textContent = 'Banc interrompu : la page est passée en arrière-plan ou s’est figée. Le relancer en gardant la page au premier plan.'; }
   if (sale) {
     image(dt); sale = false;
     if (dt < 1000) { dts.push(dt); if (dts.length > 120) dts.shift(); }
@@ -649,7 +662,7 @@ function boucle(maint) {
 function finBanc() {
   const r = banc.res; banc = null; $('bBanc').disabled = false; $('bCopie').disabled = false; $('bCopie').textContent = 'Copier le résultat';
   const portee = reg.portee >= 100000 ? 'tous' : reg.portee === 0 ? 'aucun' : reg.portee + ' m';
-  texteResultat = `E3D v3, banc du ${new Date().toLocaleString('fr-FR')}\n` +
+  texteResultat = `E3D v4, banc du ${new Date().toLocaleString('fr-FR')}\n` +
     `carte : ${carte()}\nécran : ${canvas.width}×${canvas.height} (dpr ${(window.devicePixelRatio || 1).toFixed(2)}), pixel ×${reg.px}\n` +
     `réglages : sol ${reg.riche ? 'riche' : 'simple'}, maillage ${[0, 4, 8, 0, 16][reg.pas]} m, arbres ${portee}, relief ×${reg.relief}, ${reg.ortho ? 'isométrique' : 'perspective'}\n` +
     `objets : ${(nDecor + nExtra).toLocaleString('fr-FR')}, triangles : ${Math.round(nbTri).toLocaleString('fr-FR')}\n` +

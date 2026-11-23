@@ -198,3 +198,37 @@ tous les arbres, maillage 4 m, relief vrai, perspective ; 772 911 objets.
   houppiers dessinés au loin, seulement leur trame), pour mesurer le coût du sol.
 - Diversité purement dessinée, tirée de la position : rien n'est simulé (une essence n'a ici
   aucune propriété). Dans le cadrage, l'essence viendra des traits de la flore (§14).
+
+### PC de l'utilisateur, bancs 4 et 5 (2026-11-23, 12 h 22 et 12 h 28, version 3)
+Grand écran (2 509 × 1 153, dpr 1,25), pixel ×2, tous les arbres, maillage 4 m, relief ×4.
+
+| sol | vue | médiane (images/s) | pire 5 % (ms) | images en 8 s |
+|---|---|---|---|---|
+| riche | large | 72 | 27,8 | 568 |
+| riche | moyenne | 72 | 27,9 | 529 |
+| riche | loupe | 72 | 27,9 | 513 |
+| simple | — | **invalide** | 1 000 à 32 000 | 42, 2, 1 |
+
+- Le banc « simple » s'est figé : des images de 1 à 32 s, c'est la page passée en
+  arrière-plan (le navigateur suspend l'animation). Inexploitable ; la version 4 interrompt
+  le banc et le dit quand cela arrive.
+- Sol riche, version 3 : pire 5 % ≈ 28 ms, contre ≈ 35 ms pour la version 2 au banc 3, alors
+  que la version 3 fait plus de travail. **L'écart entre deux bancs du même régime est donc de
+  l'ordre de 7 ms** : un seul banc ne départage pas deux variantes ; il en faudra au moins
+  deux par variante, à la suite, page au premier plan.
+- Seuil du PC (pire 5 % < 25 ms) **non tenu sur le grand écran** (≈ 28 ms), tenu sur l'écran
+  du portable (banc 2).
+
+Retours de l'utilisateur : « c'est mieux, mais on sent qu'il y a une fonction mathématique là
+dedans » (les peuplements en taches de bruit ; à reprendre avec le moteur du serveur, quand la
+flore portera ses essences) ; l'isométrique actuel est **beaucoup plus net** que la 3D : il
+faut du **pixel art « haute résolution »**.
+
+## Version 4 (2026-11-23)
+- **Sprites à plusieurs résolutions** : chaque forme est décrite en coordonnées continues et
+  redessinée pixel par pixel à quatre niveaux (12 × 18 à 96 × 144 pixels par case), contour
+  d'un pixel compris ; la carte choisit le niveau dont un texel vaut à peu près un pixel du
+  tampon. C'est le principe de l'isométrique actuel (un sprite généré par taille de tuile).
+- **Pixel ×1** ajouté et choisi par défaut (le tampon à la résolution de l'écran en pixels CSS).
+- Les houppiers dessinés commencent à la portée choisie quand elle est plus courte que le seuil.
+- Le banc s'interrompt si la page passe en arrière-plan.
