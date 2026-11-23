@@ -1159,11 +1159,32 @@ cartes LIS/OTD n'ont pas pu être lus.
 - À sourcer encore : la densité d'éclairs par climat (cartes LIS/OTD), les feux de
   foudre par biome, l'exogamie.
 
-**Où reprendre** : (1) les mesures sans construction des §19 points 1 et 2 (rayon du
-globe, coût ventilé), demandées à la session sim pour la fin de son chantier
-(`docs/domaines/interface/PROTOCOLE.md`, P11) ; la densité d'éclairs par climat, les feux de foudre par biome
-et l'exogamie restent à sourcer (§20.1) ; (2) compilation au propre des §6 à §20 et de `IMAGINAIRE.md`, sans
-chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
+## 21. Rôles pour la remise en ordre (décision de l'utilisateur, 2026-11-23)
+
+P11 est faite (session sim, `docs/domaines/interface/REPONSE-SIM.md`) : M1
+`docs/domaines/monde/chantiers/GLOBE.md`, M2 `docs/domaines/performance/chantiers/COUT.md`.
+En bref : la largeur des biomes ne suit pas le rayon (7 à 42 km partout) ; le coût par
+humain-heure (1,3 à 2,0 ms) croît avec la population.
+
+Partage **provisoire**, pour la remise en ordre seulement ; le partage définitif des
+sessions (§9, question 9) se fixe après le plan de phases, quand J0 aura tracé les
+frontières des modèles.
+- **Session web** : la compilation au propre du cadrage (§6 à §21 et `IMAGINAIRE.md`),
+  dans un fichier neuf `docs/CADRAGE-COMPILE.md`, sans chevauchement ni oubli. Elle ne
+  touche pas l'inventaire.
+- **Session sim** : l'inventaire de l'existant, dans `docs/INVENTAIRE.md` : chaque modèle
+  (monde, flore, faune, humain et corps, technique, feu, climat, serveur), son niveau de
+  détail, ce qu'il a validé (avec la mesure et le commit), son coût (M2), ce qu'on garde,
+  remplace ou met de côté au regard du cadrage ; les chantiers gelés, chacun avec son
+  état et sa branche ; les rouges connus ; la dette. Elle ne touche pas au cadrage.
+- **Ensemble**, une fois les deux rendus faits : le plan de phases (J0 à J3).
+- **Git** : `main` avance jusqu'à `web` par avance rapide (depuis `~/Cairn`) au début ;
+  chaque session commite ensuite sur sa branche, la session web se rebase sur `main`
+  avant de rendre.
+
+**Où reprendre** : (1) P11 faite (§21) ; la densité d'éclairs par climat, les feux de foudre par biome
+et l'exogamie restent à sourcer (§20.1) ; (2) compilation au propre des §6 à §21 et de `IMAGINAIRE.md` (session web, §21), sans
+chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer (session sim, §21) ;
 (4) plan de phases et priorités (J0 à J3) ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
 que les deux sessions aient mis en commun.
