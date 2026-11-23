@@ -153,3 +153,13 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   toute la documentation en **une seule page** qui tient dans l'écran, où seuls les textes
   défilent ; le graphe doit rentrer dans la page ; **pas de texte d'explication au-dessus
   des graphes**.
+- 2026-11-23 (cadrage de la plateforme, réponses transmises par la session sim) : le suivi vit en
+  **`/suivi/`** dans le même site, servi par cairn-server, **privé** (l'utilisateur seul, sur la
+  machine et par Tailscale ; jamais sur le serveur public ; la documentation des modèles reste
+  publique). Premier écran : **la feuille de route d'abord** (J0 à J3 : état, critère, dernier chiffre
+  avec son commit), puis les questions en attente (lecture seule), puis les derniers événements. Coût de
+  J0 en barres empilées par commit, verdict de T0 en une ligne par graine ; pages de J1 : frise des
+  chemins, courbe contre les deux nuls, tableau des critères ; journal en liste filtrable, séries sur un
+  onglet à part ; lisible sur téléphone ; maquette en données fictives marquées comme telles ; trois
+  pistes pour le premier écran (A cartes, B feuille de route verticale, C journal d'abord) puis fusion,
+  la feuille de route restant en tête. J1 : le second classeur est l'utilisateur, κ ≥ 0,6.

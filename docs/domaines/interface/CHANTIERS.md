@@ -29,7 +29,7 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **AFF** consommer le moins possible sans perte de fonction ni de qualité : **AFF-1** ne redessiner que si l'image change, **AFF-3** cuisson ×1,8, **AFF-4** décor avec son sol et plus de chasse des blocs visibles, **AFF-5** sol assemblé gardé (machine de référence : sol ÷ 15, 9 → 100 images/s en marche, rien à l'arrêt) ; reste : les arbres un par un au zoom de la loupe, le direct — [chantiers/AFF.md](chantiers/AFF.md)
 - ✔ **TEC** l'arbre technologique du monde observé, depuis la vue : découvertes, oublis, **ce qui est à portée de chaque clan**, bandeau des découvertes — [chantiers/TEC.md](chantiers/TEC.md)
 - ✔ **DOC-6** documentation en une page qui tient dans l'écran (seuls les textes défilent), arbre des techniques de gauche à droite à liens droits, texte d'explication retiré du dessus des graphes
-- ○ **SUI** suivi des chantiers sur le site : en cours, avant, après, suites logiques
+- ▶ **SUI** le suivi (`/suivi/`, privé) : feuille de route, questions en attente, journal, pages de J0 et J1 ; maquette en cours — [chantiers/SUI.md](chantiers/SUI.md)
 - ○ **DOC-5** bacs à sable
 - ▶ **PRO** demande groupée de protocole — [PROTOCOLE.md](PROTOCOLE.md) (réponse sim reçue ; **P8** fuite et mère du nourrisson, **P9** coût d'un tick, cible 50 ms natif : envoyées le 2026-11-19, nuit)
 - ✔ **E3D** essai d'une vue 3D pixel-art, vrai terrain et arbres en nombre réel, banc intégré, jugé sur les machines de l'utilisateur (cadrage §22-23) ; **E3D-R** le rendu sur un relief réel (Gavarnie) — [chantiers/E3D.md](chantiers/E3D.md)
