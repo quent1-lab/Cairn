@@ -31,3 +31,27 @@ PLAN-WEB §1.2). **Aucun chiffre de fabrication d'outils séparé n'a été trou
 - **Non trouvé** : Hadza (sauf Woodburn cité par Sahlins, « moins de deux heures par jour »), Aché, BaYaka,
   Batek, Tsimane, Hiwi. Pistes : Kraft et al. 2021 (*Science*, Hadza et Tsimane), Bhui et al. (« Work time and
   market integration », huit populations), Hill 1983, Hurtado et al. 1985.
+
+## J1 — le seuil de différence perçue, fraction de Weber (2026-11-23, sourceur)
+Question : le plus petit écart relatif perçu entre deux efforts, deux charges, deux textures, deux
+températures, deux durées (seuil des signatures distinctes, PLAN-WEB §1.3). **Presque tout est de seconde
+main** ; Jones 1986 (*Psychological Bulletin* 100:29-42), Ross et Brodie, Gescheider : références confirmées,
+valeurs non lues. Pages bloquées : Springer (authentification), Scholarpedia, thèse de Brodie (Stirling, tableaux
+non lus : https://dspace.stir.ac.uk/bitstream/1893/32355/1/Brodie-thesis.pdf).
+- **Force tangentielle au bout de l'index : 0,16**, **lu en entier** (https://pmc.ncbi.nlm.nih.gov/articles/PMC6730021/) :
+  8 sujets de 20 à 25 ans, doigt immobilisé, force passive, choix forcé à deux alternatives (d′ = 1,35) ;
+  étalons 1 N et 1,6 N, seuils 0,163 N et 0,252 N.
+- **Force active du doigt : ≈ 7 %** (poussée active, retour d'information, d′ = 1), de seconde main, auteurs non
+  confirmés (https://typeset.io/pdf/manual-discrimination-of-force-using-active-finger-motion-2samyvtca7.pdf).
+  Force de préhension maximale : non trouvé.
+- **Poids soulevé : ≈ 2 %** (arXiv 1805.01631, sans référence nommée ; arXiv 2107.07477, 0,1 kg sur 5 kg) ;
+  Weber, cité par Brodie et Ross 1984 (*Perception & Psychophysics* 36:477-481) : ≈ 1/3 au toucher seul, ≈ 1/14
+  (7 %) avec la kinesthésie ; Waller 1891 : ≈ 1/7 en soulevant (auto-essai). Tout de seconde main.
+- **Rugosité : 0,17** (7 personnes, 6 textures, comparaison par paires ; figure de
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC6148298/), de seconde main ; friction dynamique 0,18-0,20, sources
+  non identifiées.
+- **Température au toucher** : fraction de Weber non trouvée ; seuil de discrimination < 1 °C aux doigts et à la
+  main (Stevens et Choo 1998, de seconde main) ; seuil au froid ≈ moitié de celui au chaud.
+- **Durée** : 5 à 7 % entre 200 ms et 2 s (Getty 1975, *Perception & Psychophysics* 18, deux sujets, intervalles
+  auditifs ; de seconde main), la fraction remonte au-delà d'environ 2 s ; durées de plusieurs secondes à une
+  minute : non trouvé.
