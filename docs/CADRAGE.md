@@ -1115,10 +1115,54 @@ Contradicteur sur les §6 à §18 et `IMAGINAIRE.md`. Chaque point, puis ma rép
    découvre par niveaux (s'en approcher, en tirer parti, l'entretenir, le transporter,
    l'allumer).
 
+### 20.1 Sources : réseau de mariages et feux naturels (sourceur, 2026-11-23)
+Seconde main pour la plupart ; Wobst 1974, MacCluer & Dyke 1976, Christian 2003 et les
+cartes LIS/OTD n'ont pas pu être lus.
+
+**Réseau de mariages, viabilité**
+- Wobst 1974, taille minimale d'équilibre : 79 à 332 personnes (40 runs de 400 ans) ;
+  bande « maximale » 175 à 475. Débattu (Gamble 2000). Cité par White 2017, JASSS 20(4):9.
+- Birdsell, tribu dialectale australienne : ≈ 500 personnes, des groupes sous 200
+  courants ; « abstraction statistique » selon son auteur. Débattu.
+- White 2017 (simulation) : population viable (95 % de survie sur 400 ans) de 40 à 140
+  personnes selon les règles de mariage et la mortalité, ≈ 150 dans les cas sévères.
+  Isolé (un modèle).
+- Hill et al. 2011, Science 331:1286 : 32 sociétés, plus de 5 000 individus ; bande
+  moyenne ≈ 28 adultes, la plupart non apparentés. Solide.
+- Part des mariages hors de la bande, distance entre conjoints : non trouvé.
+
+**Feux naturels**
+- La foudre est la seule source naturelle constante ; volcans trop rares, combustion
+  spontanée sans source (Bowman et al. 2011, qualitatif).
+- Densité d'éclairs : 20 à 50 / km² / an dans les régions les plus orageuses (Afrique et
+  Amérique centrales) ; tempéré et boréal non trouvés.
+- Part des impacts qui allument un feu : de ≈ 0,02 % (gros feux boréaux, ESSD 2025) à
+  0,2-1,75 % selon la région et la définition. Écart d'un ordre de grandeur, débattu.
+- Canada : ≈ 8 000 feux par an, 45 % de foudre, 81 % de la surface brûlée (statistique
+  officielle). Alaska : 93 % de la surface brûlée due à la foudre (1990-1996).
+- Feux de foudre par 1 000 km² et par an selon le biome, saisonnalité : non trouvé
+  (Tasmanie : maximum en été).
+
+**Ce que cela implique (R)**
+- **270 personnes sont dans la fourchette, pas dessous** : la viabilité simulée va de
+  40 à 150, le réseau de Wobst de 175 à 475, la tribu de Birdsell vers 500. Le point 11
+  du §19 est nuancé : le monde de développement se teste aux deux bouts (≈ 150 et
+  ≈ 500 personnes, règle 11 B2), et l'extinction par manque de partenaires est une
+  grandeur à mesurer, pas un risque à supposer.
+- **Le feu naturel est assez fréquent pour être rencontré.** Ordre de grandeur, calculé
+  et non mesuré : 3 600 feux de foudre par an au Canada sur ≈ 3,5 millions de km² de
+  forêt (surface à sourcer) font ≈ 1 feu par 1 000 km² et par an. Une bande qui parcourt
+  quelques centaines de km² en verrait un toutes les quelques années, plus souvent en
+  savane sèche. La découverte vécue du feu (§20, point 4) n'a donc pas besoin d'être
+  facilitée ; il faut seulement que le monde produise la foudre et le feu à leur
+  fréquence, selon le climat et la saison.
+- À sourcer encore : la densité d'éclairs par climat (cartes LIS/OTD), les feux de
+  foudre par biome, l'exogamie.
+
 **Où reprendre** : (1) les mesures sans construction des §19 points 1 et 2 (rayon du
 globe, coût ventilé), demandées à la session sim pour la fin de son chantier
-(`docs/domaines/interface/PROTOCOLE.md`, P11) ; la taille du réseau de mariages et les
-feux naturels à sourcer ; (2) compilation au propre des §6 à §20 et de `IMAGINAIRE.md`, sans
+(`docs/domaines/interface/PROTOCOLE.md`, P11) ; la densité d'éclairs par climat, les feux de foudre par biome
+et l'exogamie restent à sourcer (§20.1) ; (2) compilation au propre des §6 à §20 et de `IMAGINAIRE.md`, sans
 chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer ;
 (4) plan de phases et priorités (J0 à J3) ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
