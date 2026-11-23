@@ -42,6 +42,11 @@ un pas coûterait ~0,5-0,8 s, soit 4 500-7 200 heures simulées par heure réell
 jour réel** sur cette machine. La part « humains » est donc la cible de J0 (ventiler) avant d'être celle de
 PERF.
 
+**Mis à jour par P12** (`COUT.md`, Pi calme, VM = Pi × 2,4) : à 500 humains, un pas coûte 0,4-2,2 s (VM), soit ≈ 4 à 25
+ans simulés par jour réel ; le coût humain croît avec **humains × troupeaux** (recherche linéaire du troupeau le plus
+proche), pas avec la taille du camp. La nature éveillée coûte 27-63 µs par km²-heure (VM) : le globe éveillé
+(340 000 km²) demanderait ≥ 19 s par pas ; la nature dort donc loin des humains.
+
 ## 2. Les modèles
 
 ### 2.1 Monde (`worldgen`, `chunk`, `world`, `tile`)

@@ -175,7 +175,7 @@ les deux machines). Régime visé à côté de chaque mesure : globe de 300 km, 
   par maille, loin des humains et des regards** (le champ de CHA-5 le fait déjà). Non mesurés : une flore active
   partout, le réveil d'une maille dormante.
 - **M2b, les humains** (même fichier) : 4 seeds, 40 / 160 / 500, été et hiver. **0,7-1,6 ms par humain-heure (VM) à 40,
-  0,8-2,0 à 160, 0,75-3,3 à 500** ; un pas à 500 humains : 0,17-0,94 s (Pi), 0,4-2,2 s (VM), soit ≈ 4 à 20 ans
+  0,8-2,0 à 160, 0,75-3,3 à 500** ; un pas à 500 humains : 0,17-0,94 s (Pi), 0,4-2,2 s (VM), soit ≈ 4 à 25 ans
   simulés par jour réel sur la VM. **La sur-linéarité vient du nombre de troupeaux, pas du camp** : 500 humains dans
   un seul camp (seed 1337) coûtent comme 40 ; lu dans le code, `closest_herd` et `nearest_herd` parcourent tous les
   troupeaux pour chaque humain (coût humains × troupeaux : un index spatial, à J0 ou PERF). L'hiver coûte 5 à 25 % de
