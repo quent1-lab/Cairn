@@ -299,3 +299,40 @@ Même rendu que la version 5, trois optimisations et les constructions en volume
 - Vérifié sur la VM en rendu logiciel : trois vues, aucune erreur (un premier passage
   n'affichait aucun sprite : tampon non lié avant `vertexAttribPointer`, corrigé).
 - Ce qui n'est pas fait : humains et bêtes orientés sur huit directions (R de l'exigence).
+
+### PC de l'utilisateur, bancs 8 et 9 (2026-11-23, 12 h 47 et 12 h 49, version 6, pixel ×1)
+Grand écran (2 509 × 1 153, dpr 1,25 ; **l'écran rafraîchit à 144 Hz**, d'où des médianes de
+72 ou 144), tous les arbres, maillage 4 m, relief vrai, perspective.
+
+| sol | vue | médiane | pire 5 % (ms) | images en 8 s | triangles | objets dessinés |
+|---|---|---|---|---|---|---|
+| riche | large | 144 | 7,3 | 1 099 | 171 k | 0 |
+| riche | moyenne | 48 | 41,7 | 407 | 2 109 k | 760 k |
+| riche | loupe | 72 | 27,8 | 595 | 1 440 k | 420 k |
+| simple | large | 144 | 7,1 | 1 153 | 171 k | 0 |
+| simple | moyenne | 72 | 35,0 | 459 | 2 096 k | 742 k |
+| simple | loupe | 140 | 27,8 | 651 | 1 440 k | 505 k |
+
+- **Vue large : seuil tenu très largement** (7 ms, la cadence d'un écran à 144 Hz) ; avant
+  (version 4) : 42 ms. Les blocs et les niveaux de détail font leur travail quand le terrain
+  est loin.
+- **Vue moyenne et loupe : seuil non tenu** (28 à 42 ms). Les compteurs disent pourquoi : en
+  pixel ×1, le critère « une maille fait au plus 4 pixels » garde le terrain à 4 m sur
+  presque toute la région (2,1 millions de triangles), et le seuil « un arbre fait au moins
+  7 pixels » envoie les arbres jusqu'à ≈ 2,9 km (760 000 objets en vue moyenne, 420 000 à la
+  loupe, qui regarde vers l'horizon). Les deux critères ont été posés pour le pixel ×2-×3.
+- **Leviers identifiés, non mesurés** : rendre les deux critères relatifs au pixel (maille de
+  8 pixels, arbre d'au moins 14 à 16 pixels avant de passer à la texture des houppiers).
+
+## Clôture de l'essai (2026-11-23)
+L'utilisateur : « j'aime bien, c'est mieux ; ça suffira pour l'instant ». **Essai clos.**
+- Le rendu 3D pixel-art (version 6) plaît : netteté du pixel ×1, diversité, village en
+  volumes fixes.
+- Coût : tenu sur le téléphone (×3) et sur l'écran du portable (×2) ; en ×1 sur le grand
+  écran, tenu en vue large, pas en vue moyenne ni à la loupe ; les deux critères à rendre
+  relatifs au pixel sont la suite évidente, à mesurer quand la vue sera construite.
+- Décision de rendu (3D ou non) : à écrire au plan de phases ; cet essai en donne les
+  chiffres.
+- Ce que l'essai n'a pas couvert : le relief marqué (le monde n'en a pas, voir la version 2),
+  les bêtes et les humains en mouvement, le globe, la simulation dans le même onglet, la
+  batterie sur une longue séance.

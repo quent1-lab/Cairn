@@ -32,4 +32,4 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ○ **SUI** suivi des chantiers sur le site : en cours, avant, après, suites logiques
 - ○ **DOC-5** bacs à sable
 - ▶ **PRO** demande groupée de protocole — [PROTOCOLE.md](PROTOCOLE.md) (réponse sim reçue ; **P8** fuite et mère du nourrisson, **P9** coût d'un tick, cible 50 ms natif : envoyées le 2026-11-19, nuit)
-- ▶ **E3D** essai d'une vue 3D pixel-art, vrai terrain et arbres en nombre réel, banc intégré, jugé sur les machines de l'utilisateur (cadrage §22-23) — [chantiers/E3D.md](chantiers/E3D.md)
+- ✔ **E3D** essai d'une vue 3D pixel-art, vrai terrain et arbres en nombre réel, banc intégré, jugé sur les machines de l'utilisateur (cadrage §22-23) — [chantiers/E3D.md](chantiers/E3D.md)
