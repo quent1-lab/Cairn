@@ -15,7 +15,7 @@ Suivre les étapes **dans l'ordre**. Cocher en écrivant dans le fichier du chan
 pas la réponse. Les sorties brutes des bancs restent dans `out/`.
 
 ## 0. Avant tout
-- Relire « Où reprendre » (CLAUDE.md) et l'ordre (`docs/CODE.md` §5.1-5.2).
+- Relire « Où reprendre » (CLAUDE.md) et l'ordre (`docs/PLAN.md` §8).
 - Relire la fin du fichier du chantier (`grep -n "^## "`, puis la plage utile) et le
   `CONTEXTE.md` du domaine (décisions de l'utilisateur), son `RESULTATS.md` (acquis
   négatifs à ne pas retenter). Archives (`docs/archives/JOURNAL.md`, `docs/archives/ETAT.md`) : `grep`.

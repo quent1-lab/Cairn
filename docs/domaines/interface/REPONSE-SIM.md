@@ -66,7 +66,7 @@ empreinte), puis un chemin `peek` sans effet de bord. Petit ; proposé à l'util
 
 ## P6 et P7 — relief fin, lisières, trouées et ruisseaux dans le monde : reçus, chantiers de la session sim
 Ils changent le monde simulé (nourriture, eau, marche, températures) : chaque banc de référence serait à remesurer, et
-les chantiers en cours (FRD, SOM) mesurent dans le monde actuel. Ils entrent au registre (`docs/CODE.md` §5.1) comme un
+les chantiers en cours (FRD, SOM) mesurent dans le monde actuel. Ils entrent au registre (`docs/archives/REGISTRE-2026-11.md`) comme un
 chantier de worldgen par la porte B (phénomène réel et sourcé : vos chiffres de chenaux et de trouées en sont l'entrée),
 **après FRD et SOM**, sauf décision contraire de l'utilisateur. D'ici là, le décor de la vue garde son bruit.
 

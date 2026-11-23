@@ -15,8 +15,8 @@ Index : `docs/domaines/README.md`.
 | consigner une décision de l'utilisateur | `<domaine>/CONTEXTE.md` § Décisions (datée) **et** le fichier du chantier |
 | acter un résultat validé ou une réfutation | `<domaine>/RESULTATS.md` (régime affiché) |
 | dater un jalon | `<domaine>/HISTORIQUE.md` |
-| changer l'état d'un jalon | `<domaine>/CHANTIERS.md` et `docs/CODE.md` §5.1 |
-| changer l'ordre global | `docs/CODE.md` §5.2 et « Où reprendre » de CLAUDE.md |
+| changer l'état d'un jalon | `<domaine>/CHANTIERS.md` (et le jalon qu'il sert dans `docs/PLAN.md`) |
+| changer l'ordre global | `docs/PLAN.md` §8 et « Où reprendre » de CLAUDE.md |
 | décrire ce que fait un module | `docs/CODE.md` (carte globale) et `<domaine>/CONTEXTE.md` § Modules |
 | garder une sortie brute de banc | `out/<chantier>/` (non suivi par git, jamais de conclusion) |
 
@@ -34,7 +34,7 @@ deux domaines, le plus en amont de la carte.
 ## Ouvrir un chantier
 1. Code : préfixe du domaine (MAR, CHA, MOR, ENE, MEM…) + numéro de jalon.
 2. Créer `chantiers/<CODE>.md` : titre, date, décision qui l'ouvre, lecture du code.
-3. Ajouter la ligne dans `<domaine>/CHANTIERS.md` et `docs/CODE.md` §5.1.
+3. Ajouter la ligne dans `<domaine>/CHANTIERS.md` (et le jalon qu'il sert dans `docs/PLAN.md`).
 
 ## Ouvrir un domaine ou un sous-domaine
 Copier la structure (les cinq fichiers et `chantiers/`) d'un domaine voisin, vider leur

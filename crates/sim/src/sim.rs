@@ -4502,7 +4502,7 @@ mod tests {
     /// (+20 %) passait par un tirage : mesuré avant MAR-2/MAR-4, le rapport
     /// allait de 1,02 à 1,59 selon la seed (1,19 en tout) ; après, de 1,03 à
     /// 1,30 (1,12) — toujours dans le même sens, mais l'écart est faible :
-    /// voir le défaut CUR du registre (`docs/CODE.md` §5.1).
+    /// voir le défaut CUR du registre (`docs/archives/REGISTRE-2026-11.md`).
     #[test]
     fn les_curieux_explorent_plus_loin() {
         for seed in [42u64, 7, 1337, 2024] {

@@ -1,6 +1,6 @@
 # ANO — le climat varie d'une année à l'autre
 
-Ouvert le 2026-11-16, suite de l'ordre (`docs/CODE.md` §5.2, après REP). Type B (mécanisme
+Ouvert le 2026-11-16, suite de l'ordre (`docs/PLAN.md` §8, après REP). Type B (mécanisme
 absent par construction, règle 11). Voisins : faune (HIV, NEI, CHA-5), flore (POU), monde (PLU).
 
 ## 1. Lecture (code au commit 7ae9049)

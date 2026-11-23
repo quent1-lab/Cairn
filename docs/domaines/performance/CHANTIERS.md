@@ -1,7 +1,7 @@
 # Chantiers — Performance — débit, mémoire, chunks
 
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
-décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/CODE.md` §5.2.
+décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
 Codes de ce domaine : PERF, D7
 

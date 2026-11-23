@@ -28,7 +28,7 @@ variante et son régime (scène, seeds, horizon, machine).
    en gardant sa structure, son style et son ton ; aucune dépendance nouvelle. Mettre à jour sa
    date.
 4. Vérifier : liens relatifs valides, aucun chiffre sans commit, aucun état contradictoire entre
-   `CHANTIERS.md`, `docs/CODE.md` §5 et « Où reprendre ».
+   `CHANTIERS.md`, `docs/PLAN.md` et « Où reprendre ».
 
 Interdits : modifier le code (`crates/`), les tests, `CLAUDE.md`, `docs/archives/JOURNAL.md` (archive),
 `docs/archives/ETAT.md` (archive) ; lancer `cargo` ou un banc ; commiter ; trancher une question ouverte
