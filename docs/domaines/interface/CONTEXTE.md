@@ -163,3 +163,6 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   onglet à part ; lisible sur téléphone ; maquette en données fictives marquées comme telles ; trois
   pistes pour le premier écran (A cartes, B feuille de route verticale, C journal d'abord) puis fusion,
   la feuille de route restant en tête. J1 : le second classeur est l'utilisateur, κ ≥ 0,6.
+- 2026-11-23 : premier écran du suivi : **piste B** (feuille de route verticale) **avec la bande de C** quand on
+  descend dans le journal. Les maquettes se montrent par la VM sur Tailscale (port 8091) : la machine de
+  travail de l'utilisateur n'a pas le même compte Claude que la VM, les artefacts n'y sont pas lisibles.

@@ -24,5 +24,9 @@ et J1 (`PLAN-WEB.md` §2, `docs/PLAN.md` §3). Mode fonctionnalité (`cadrage`).
 
 ## Étapes
 - [x] Pistes A, B, C du premier écran (`maquettes/sui-pistes.html`, page privée https://claude.ai/artifact/JgoGfRMrC8EUadJy8W8WCH), envoyées à l'utilisateur par la session sim (2026-11-23).
-- [ ] Fusion du premier écran.
+- [x] **Choix de l'utilisateur (2026-11-23)** : la piste **B** (feuille de route verticale) avec la **bande de
+  C** (les quatre jalons en une bande) quand on descend dans le journal. La maquette est servie par la VM sur
+  Tailscale (`http://100.81.241.91:8091/`), l'artefact n'étant pas lisible depuis la machine de travail
+  (autre compte Claude).
+- [x] Fusion du premier écran (`maquettes/sui-ecran.html`, servie sur `http://100.81.241.91:8091/sui-ecran.html`), vérifiée dans Chromium (bureau 1280 px, téléphone 400 px, aucun débord, aucune erreur).
 - [ ] Pages de J0 (coût, T0), de J1 (chemins, critères) et du journal.
