@@ -23,6 +23,6 @@ et J1 (`PLAN-WEB.md` §2, `docs/PLAN.md` §3). Mode fonctionnalité (`cadrage`).
    une fusion ; **la feuille de route reste en tête** dans les trois.
 
 ## Étapes
-- [ ] Pistes A, B, C du premier écran (`maquettes/sui-pistes.html`), montrées à l'utilisateur.
+- [x] Pistes A, B, C du premier écran (`maquettes/sui-pistes.html`, page privée https://claude.ai/artifact/JgoGfRMrC8EUadJy8W8WCH), envoyées à l'utilisateur par la session sim (2026-11-23).
 - [ ] Fusion du premier écran.
 - [ ] Pages de J0 (coût, T0), de J1 (chemins, critères) et du journal.

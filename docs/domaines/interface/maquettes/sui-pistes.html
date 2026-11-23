@@ -1,0 +1,290 @@
+<title>Cairn, suivi : trois pistes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;600&display=swap">
+<style>
+/* Premier écran du suivi (/suivi/, privé), trois pistes. Style retenu (STYLE.md) : sombre seulement,
+   coins crénelés, Pixelify pour les titres et les chiffres en avant, Inter pour le reste.
+   Mise en page : chaque piste est un cadre de page complet ; la feuille de route est en tête dans les trois. */
+:root {
+  --fond: #12151c; --surface: #1b202b; --surface-2: #232a37; --texte: #e6e9ee; --texte-doux: #949eb0;
+  --bordure: #2c3442; --accent: #e7a94b; --accent-texte: #1d1406; --lichen: #8dbf6a; --eau: #5a9bd8;
+  --encours: #d9a441; --fini: #6cc28e; --ombre-etat: #b48ad6; --rouge: #d96a5a;
+  --titre: "Pixelify Sans", Inter, system-ui, sans-serif; --corps: Inter, system-ui, sans-serif;
+  color-scheme: dark;
+}
+body { background: #0d1014; color: var(--texte); font: 15px/1.5 var(--corps);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+.page { max-width: 1120px; margin: 0 auto; display: grid; gap: 36px; }
+h1, h2, h3, h4 { font-family: var(--titre); font-weight: 600; margin: 0; text-wrap: balance; }
+.intro h1 { font-size: 22px; margin-bottom: 6px; }
+.intro p { margin: 0; color: var(--texte-doux); max-width: 76ch; }
+.intro nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.intro nav a { color: var(--texte); background: var(--surface); padding: 6px 12px; text-decoration: none; font-size: 14px; }
+.intro nav a:focus-visible, .maq a:focus-visible, .maq button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.piste-tete { display: grid; gap: 4px; margin-bottom: 12px; }
+.piste-tete h2 { font-size: 20px; color: var(--accent); }
+.piste-tete p { margin: 0; color: var(--texte-doux); max-width: 80ch; font-size: 14px; }
+.fictif { display: inline-block; font-size: 12px; color: var(--ombre-etat); background: var(--surface-2); padding: 1px 8px; margin-left: 6px; vertical-align: 2px; font-family: var(--corps); font-weight: 500; }
+.cren { clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+
+/* Cadre de page commun */
+.maq { background: var(--fond); }
+.maq > nav { display: flex; align-items: center; gap: 22px; padding: 12px 20px; background: var(--surface); flex-wrap: wrap; }
+.maq > nav a { color: var(--texte-doux); text-decoration: none; font-size: 14px; }
+.maq > nav a[aria-current] { color: var(--texte); border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
+.maq > nav .marque { margin-right: auto; font: 600 20px var(--titre); color: var(--accent); }
+.maq > nav .prive { font-size: 12px; color: var(--texte-doux); }
+.corps { padding: 18px 20px 22px; display: grid; gap: 20px; }
+.section-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.section-tete h3 { font-size: 18px; }
+.section-tete .sous { color: var(--texte-doux); font-size: 13px; }
+
+/* Éléments communs */
+.etat { font-size: 12px; padding: 2px 8px; background: var(--surface-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.etat::before { content: ""; width: 6px; height: 6px; background: currentColor; }
+.etat.fini { color: var(--fini); } .etat.encours { color: var(--encours); } .etat.afaire { color: var(--texte-doux); } .etat.attente { color: var(--ombre-etat); }
+.seg { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 8px; }
+.seg i { display: block; background: var(--bordure); }
+.seg i.on { background: var(--encours); } .seg.fini i.on { background: var(--fini); }
+.qui { font-size: 12px; color: var(--texte-doux); }
+.chiffre { font: 600 19px var(--titre); font-variant-numeric: tabular-nums; }
+.commit { font: 12px ui-monospace, "SFMono-Regular", Menlo, monospace; color: var(--eau); }
+.critere { font-size: 13px; color: var(--texte-doux); }
+.critere b { color: var(--texte); font-weight: 500; }
+.q { background: var(--surface); padding: 12px 14px; display: grid; gap: 6px; }
+.q .q-tete { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.q h4 { font: 600 15px var(--corps); }
+.q p { margin: 0; font-size: 14px; color: var(--texte-doux); }
+.q .reco { color: var(--texte); }
+.q .reco::before { content: "Recommandé : "; color: var(--accent); font-weight: 600; }
+.ev { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 12px; font-size: 14px; padding: 8px 0; border-top: 1px solid var(--bordure); }
+.ev:first-child { border-top: 0; }
+.ev time { color: var(--texte-doux); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.ev .ev-corps { min-width: 0; display: grid; gap: 2px; }
+.ev .type { font-size: 12px; color: var(--lichen); }
+.ev .type.rouge { color: var(--rouge); } .ev .type.decision { color: var(--accent); }
+.ev .ev-detail { color: var(--texte-doux); font-size: 13px; }
+.liste-ev { background: var(--surface); padding: 6px 14px; }
+
+/* ——— Piste A : cartes ——— */
+.a-route { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .a-route { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .a-route { grid-template-columns: 1fr; } }
+.a-carte { background: var(--surface); padding: 14px; display: grid; gap: 10px; align-content: start; }
+.a-carte.actif { outline: 2px solid var(--accent); outline-offset: -2px; }
+.a-carte .a-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.a-carte h4 { font-size: 22px; }
+.a-carte .nom { font-size: 14px; }
+.a-carte .dernier { display: grid; gap: 2px; background: var(--surface-2); padding: 8px 10px; }
+.a-carte .dernier small { color: var(--texte-doux); font-size: 12px; }
+.a-paralleles { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.a-paralleles span.p { background: var(--surface); padding: 6px 10px; display: inline-flex; gap: 8px; align-items: center; }
+.a-bas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }
+@media (max-width: 780px) { .a-bas { grid-template-columns: 1fr; } }
+.a-bas .col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+/* ——— Piste B : feuille de route verticale ——— */
+.b-grille { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .b-grille { grid-template-columns: 1fr; } }
+.b-route { list-style: none; margin: 0; padding: 0; display: grid; position: relative; }
+.b-route li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 14px; }
+.b-route li::before { content: ""; position: absolute; left: 9px; top: 18px; bottom: 0; width: 2px; background: var(--bordure); }
+.b-route li:last-child::before { display: none; }
+.b-route .noeud { width: 12px; height: 12px; margin: 5px 0 0 4px; background: var(--bordure); position: relative; z-index: 1; }
+.b-route .fini .noeud { background: var(--fini); } .b-route .encours .noeud { background: var(--encours); }
+.b-route .etape { display: grid; gap: 4px; min-width: 0; }
+.b-route .etape-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.b-route .etape-tete strong { font-weight: 600; }
+.b-route .jalon strong { font: 600 18px var(--titre); }
+.b-route .detail { background: var(--surface); padding: 10px 12px; display: grid; gap: 8px; margin-top: 4px; }
+.b-route .detail .ligne { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.b-cote { display: grid; gap: 16px; align-content: start; min-width: 0; }
+
+/* ——— Piste C : journal d'abord ——— */
+.c-bande { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+@media (max-width: 560px) { .c-bande { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.c-bande div { background: var(--surface); padding: 8px 10px; display: grid; gap: 4px; }
+.c-bande div.actif { box-shadow: inset 0 -3px 0 var(--encours); }
+.c-bande b { font: 600 16px var(--titre); }
+.c-bande small { font-size: 12px; color: var(--texte-doux); }
+.c-questions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--surface-2); padding: 8px 12px; font-size: 14px; }
+.c-questions b { color: var(--accent); font-weight: 600; }
+.c-questions a { color: var(--texte); text-decoration: none; border-bottom: 1px dotted var(--texte-doux); }
+.c-filtres { display: flex; flex-wrap: wrap; gap: 6px; }
+.c-filtres button { font: 13px var(--corps); color: var(--texte-doux); background: var(--surface); border: 0; padding: 4px 10px; cursor: pointer; }
+.c-filtres button[aria-pressed="true"] { background: var(--accent); color: var(--accent-texte); font-weight: 600; }
+.c-journal .ev { grid-template-columns: 92px 110px minmax(0, 1fr) auto; align-items: baseline; }
+.c-journal .ev .commit { text-align: right; }
+@media (max-width: 640px) { .c-journal .ev { grid-template-columns: 80px minmax(0, 1fr); } .c-journal .ev .type, .c-journal .ev .commit { grid-column: 2; text-align: left; } }
+.note { color: var(--texte-doux); font-size: 14px; margin: 0; max-width: 80ch; }
+</style>
+
+<div class="page">
+  <header class="intro">
+    <h1>Le suivi : trois pistes pour le premier écran</h1>
+    <p>L'écran que tu vois en ouvrant <code>/suivi/</code>, privé (sur la machine et par Tailscale). Dans les trois pistes, la feuille de route vient d'abord, puis les questions qui attendent ta décision, puis les derniers événements du journal. Les jalons et leur ordre viennent de PLAN.md ; <strong>les chiffres, commits et événements marqués « fictif » sont inventés</strong>, J0 et J1 n'ayant pas tourné. Seul le retrait du mode local est réel.</p>
+    <nav aria-label="Pistes"><a class="cren" href="#piste-a">A · cartes</a><a class="cren" href="#piste-b">B · feuille de route verticale</a><a class="cren" href="#piste-c">C · journal d'abord</a></nav>
+  </header>
+
+  <!-- ============================== PISTE A ============================== -->
+  <section id="piste-a">
+    <div class="piste-tete">
+      <h2>A · Les jalons en cartes</h2>
+      <p>Une carte par jalon, côte à côte, le jalon en cours entouré. Les travaux qui tournent en parallèle (session web) passent sur une ligne sous les cartes. En bas, les questions à gauche, le journal à droite.</p>
+    </div>
+    <div class="maq cren">
+      <nav><a class="marque" href="#piste-a">Cairn</a><a href="#piste-a">Mondes</a><a href="#piste-a">Documentation</a><a href="#piste-a" aria-current="page">Suivi</a><span class="prive">privé</span></nav>
+      <div class="corps">
+        <div class="section-tete"><h3>Feuille de route</h3><span class="sous">plan validé le 23 novembre 2026</span></div>
+        <div class="a-route">
+          <article class="a-carte actif cren">
+            <div class="a-tete"><h4>J0</h4><span class="etat encours">en cours</span></div>
+            <div class="nom">Découper le pas de la simulation, sans changer un bit</div>
+            <div class="qui">session sim · étape 2 sur 5 <span class="fictif">fictif</span></div>
+            <div class="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="critere">Critère : <b>T0 identique au bit près</b>, à chaque étape</div>
+            <div class="dernier"><span class="chiffre">8 sur 8</span><small>graines identiques à T0 · <span class="commit">4c1e9a2</span> <span class="fictif">fictif</span></small></div>
+          </article>
+          <article class="a-carte cren">
+            <div class="a-tete"><h4>J1</h4><span class="etat afaire">à faire</span></div>
+            <div class="nom">Bac à sable de la technique, hors du monde</div>
+            <div class="qui">session web · après l'architecture</div>
+            <div class="seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="critere">Critère : <b>C1 à C9 tenus</b>, contre deux modèles nuls, sur au moins 4 graines</div>
+            <div class="dernier"><span class="chiffre">6 sources</span><small>sur 6 cherchées, peu de chiffres lus · <span class="commit">7a5abbf</span></small></div>
+          </article>
+          <article class="a-carte cren">
+            <div class="a-tete"><h4>J2</h4><span class="etat afaire">à faire</span></div>
+            <div class="nom">Le globe : 300 km de rayon, 365 jours</div>
+            <div class="qui">session sim (monde) · web (vues, 3D)</div>
+            <div class="seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="critere">Critère : <b>à écrire avant J2</b> (coût d'un pas, taille des taches de biome)</div>
+            <div class="dernier"><span class="chiffre">≥ 19 s</span><small>par pas si toute la nature restait éveillée (M3)</small></div>
+          </article>
+          <article class="a-carte cren">
+            <div class="a-tete"><h4>J3</h4><span class="etat afaire">à faire</span></div>
+            <div class="nom">Des bandes avec bagage, qui apprennent et oublient</div>
+            <div class="qui">session sim · web (fiche, affichage)</div>
+            <div class="seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="critere">Critère : <b>événements techniques par jour réel</b>, mesurés</div>
+            <div class="dernier"><span class="chiffre">—</span><small>rien de mesuré</small></div>
+          </article>
+        </div>
+        <div class="a-paralleles">
+          <span class="p cren"><span class="etat fini">fait</span>Retrait du mode local · WASM 2,47 → 0,68 Mo · <span class="commit">f23e794</span></span>
+          <span class="p cren"><span class="etat encours">en cours</span>Maquette de la plateforme</span>
+          <span class="p cren"><span class="etat afaire">à faire</span>3D-a, mesure au pixel ×1</span>
+          <span class="p cren"><span class="etat afaire">à faire</span>Architecture (d)</span>
+        </div>
+        <div class="a-bas">
+          <div class="col">
+            <div class="section-tete"><h3>À décider</h3><span class="sous">3 questions</span></div>
+            <article class="q cren"><div class="q-tete"><h4>Le ménage du dépôt</h4><span class="qui">PLAN §11</span></div><p>Le périmètre proposé : archives, branches, fichiers à regrouper.</p><p class="reco">valider le périmètre tel quel</p></article>
+            <article class="q cren"><div class="q-tete"><h4>J1 : seuils restants</h4><span class="qui">PLAN-WEB §1.4</span></div><p>Bornes du plan des constantes, définition du modèle nul.</p><p class="reco">×0,5 et ×2 pour une constante sans source</p></article>
+            <article class="q cren"><div class="q-tete"><h4>3D-a : la mesure</h4><span class="qui">E3D</span></div><p>Le banc à lancer sur le grand écran, en vue moyenne.</p><p class="reco">10 minutes, dès que la maquette est prête</p></article>
+          </div>
+          <div class="col">
+            <div class="section-tete"><h3>Derniers événements</h3><span class="sous">journal</span></div>
+            <div class="liste-ev cren">
+              <div class="ev"><time>23 nov. 21:40</time><div class="ev-corps"><span class="type decision">décision</span><span>Le suivi vit en /suivi/, privé</span></div></div>
+              <div class="ev"><time>23 nov. 20:30</time><div class="ev-corps"><span class="type">chantier clos</span><span>LOC, retrait du mode local</span><span class="ev-detail">WASM −73 % · Chromium sans erreur · <span class="commit">f23e794</span></span></div></div>
+              <div class="ev"><time>23 nov. 18:05</time><div class="ev-corps"><span class="type">banc fini <span class="fictif">fictif</span></span><span>T0, étape 1 de J0</span><span class="ev-detail">8 graines · Pi · 3 h 12 · identique · <span class="commit">4c1e9a2</span></span></div></div>
+              <div class="ev"><time>23 nov. 16:20</time><div class="ev-corps"><span class="type rouge">test rouge <span class="fictif">fictif</span></span><span>la_chasse_nourrit…</span><span class="ev-detail">connu depuis VEN-3b</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== PISTE B ============================== -->
+  <section id="piste-b">
+    <div class="piste-tete">
+      <h2>B · La feuille de route verticale</h2>
+      <p>Toutes les étapes du plan dans leur ordre, sur un fil : jalons en grand, travaux parallèles en petit. L'étape en cours s'ouvre sur son critère et son dernier chiffre. Questions et journal dans une colonne à droite (dessous sur téléphone).</p>
+    </div>
+    <div class="maq cren">
+      <nav><a class="marque" href="#piste-b">Cairn</a><a href="#piste-b">Mondes</a><a href="#piste-b">Documentation</a><a href="#piste-b" aria-current="page">Suivi</a><span class="prive">privé</span></nav>
+      <div class="corps b-grille">
+        <div>
+          <div class="section-tete"><h3>Feuille de route</h3><span class="sous">dans l'ordre du plan</span></div>
+          <ol class="b-route">
+            <li class="fini"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>Plan de phases</strong><span class="etat fini">validé</span><span class="qui">23 nov.</span></div></div></li>
+            <li class="fini"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>Retrait du mode local</strong><span class="etat fini">fait</span><span class="qui">web · <span class="commit">f23e794</span></span></div><div class="critere">WASM 2,47 → 0,68 Mo</div></div></li>
+            <li class="encours jalon"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>J0</strong><span class="etat encours">en cours</span><span class="qui">sim · étape 2 sur 5 <span class="fictif">fictif</span></span></div>
+              <div>Découper le pas de la simulation, sans changer un bit</div>
+              <div class="detail cren">
+                <div class="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="ligne"><span class="critere">Critère : <b>T0 identique au bit près</b></span><span><span class="chiffre">8 / 8</span> graines <span class="commit">4c1e9a2</span></span></div>
+                <div class="ligne"><span class="critere">Étape en cours : casser les cycles entre modules</span><span class="qui">1 cycle sur 3 cassé <span class="fictif">fictif</span></span></div>
+              </div></div></li>
+            <li class="encours"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>Maquette de la plateforme</strong><span class="etat encours">en cours</span><span class="qui">web</span></div></div></li>
+            <li><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>3D-a, pixel ×1</strong><span class="etat afaire">à faire</span><span class="qui">web</span></div><div class="critere">Critère : <b>médiane ≥ 55 images/s, pire 5 % &lt; 25 ms</b></div></div></li>
+            <li><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>Architecture (d)</strong><span class="etat afaire">à faire</span><span class="qui">sim et web, après J0</span></div></div></li>
+            <li class="jalon"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>J1</strong><span class="etat afaire">à faire</span><span class="qui">web</span></div><div class="critere">Bac à sable de la technique · <b>C1 à C9</b> contre deux nuls</div></div></li>
+            <li class="jalon"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>J2</strong><span class="etat afaire">à faire</span><span class="qui">sim, web</span></div><div class="critere">Le globe · critère <b>à écrire avant</b></div></div></li>
+            <li class="jalon"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>J3</strong><span class="etat afaire">à faire</span><span class="qui">sim, web</span></div><div class="critere">Bandes avec bagage · <b>événements techniques par jour réel</b></div></div></li>
+          </ol>
+        </div>
+        <aside class="b-cote">
+          <div class="section-tete"><h3>À décider</h3><span class="sous">3</span></div>
+          <article class="q cren"><div class="q-tete"><h4>Le ménage du dépôt</h4><span class="qui">PLAN §11</span></div><p class="reco">valider le périmètre tel quel</p></article>
+          <article class="q cren"><div class="q-tete"><h4>J1 : seuils restants</h4><span class="qui">PLAN-WEB §1.4</span></div><p class="reco">×0,5 et ×2 sans source</p></article>
+          <article class="q cren"><div class="q-tete"><h4>3D-a : la mesure</h4><span class="qui">E3D</span></div><p class="reco">10 minutes sur le grand écran</p></article>
+          <div class="section-tete"><h3>Journal</h3><span class="sous">derniers</span></div>
+          <div class="liste-ev cren">
+            <div class="ev"><time>21:40</time><div class="ev-corps"><span class="type decision">décision</span><span>Suivi en /suivi/, privé</span></div></div>
+            <div class="ev"><time>20:30</time><div class="ev-corps"><span class="type">chantier clos</span><span>LOC · <span class="commit">f23e794</span></span></div></div>
+            <div class="ev"><time>18:05</time><div class="ev-corps"><span class="type">banc fini <span class="fictif">fictif</span></span><span>T0 · identique</span></div></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== PISTE C ============================== -->
+  <section id="piste-c">
+    <div class="piste-tete">
+      <h2>C · Le journal d'abord</h2>
+      <p>La feuille de route tient en une bande de quatre jalons, toujours en tête ; une ligne rappelle les questions en attente ; le reste de l'écran est le journal, filtrable. Pour qui revient voir ce qui s'est passé depuis la dernière fois.</p>
+    </div>
+    <div class="maq cren">
+      <nav><a class="marque" href="#piste-c">Cairn</a><a href="#piste-c">Mondes</a><a href="#piste-c">Documentation</a><a href="#piste-c" aria-current="page">Suivi</a><span class="prive">privé</span></nav>
+      <div class="corps">
+        <div class="c-bande">
+          <div class="actif cren"><b>J0 · en cours</b><small>T0 : 8 / 8 graines · étape 2 sur 5 <span class="fictif">fictif</span></small></div>
+          <div class="cren"><b>J1 · à faire</b><small>C1 à C9 · après l'architecture</small></div>
+          <div class="cren"><b>J2 · à faire</b><small>le globe · critère à écrire</small></div>
+          <div class="cren"><b>J3 · à faire</b><small>bandes avec bagage</small></div>
+        </div>
+        <div class="c-questions cren"><b>3 questions à décider</b><a href="#piste-c">ménage du dépôt</a>·<a href="#piste-c">seuils de J1</a>·<a href="#piste-c">mesure 3D-a</a></div>
+        <div class="section-tete"><h3>Journal</h3>
+          <div class="c-filtres" role="group" aria-label="Filtrer le journal">
+            <button type="button" aria-pressed="true">tout</button><button type="button" aria-pressed="false">bancs</button><button type="button" aria-pressed="false">tests</button><button type="button" aria-pressed="false">chantiers</button><button type="button" aria-pressed="false">décisions</button>
+          </div>
+        </div>
+        <div class="liste-ev c-journal cren">
+          <div class="ev"><time>23 nov. 21:40</time><span class="type decision">décision</span><span>Le suivi vit en /suivi/, privé ; feuille de route d'abord</span><span class="commit">—</span></div>
+          <div class="ev"><time>23 nov. 21:05</time><span class="type">sources</span><span>Six sources de J1 consignées (temps libre, Weber, matériaux, force, aire, feux)</span><span class="commit">7a5abbf</span></div>
+          <div class="ev"><time>23 nov. 20:30</time><span class="type">chantier clos</span><span>LOC : WASM 2,47 → 0,68 Mo, Chromium sans erreur</span><span class="commit">f23e794</span></div>
+          <div class="ev"><time>23 nov. 18:05</time><span class="type">banc fini</span><span>T0 après l'étape 1 de J0 : 8 graines identiques, Pi, 3 h 12 <span class="fictif">fictif</span></span><span class="commit">4c1e9a2</span></div>
+          <div class="ev"><time>23 nov. 14:50</time><span class="type">banc lancé</span><span>T0 après l'étape 1 de J0 <span class="fictif">fictif</span></span><span class="commit">4c1e9a2</span></div>
+          <div class="ev"><time>23 nov. 12:10</time><span class="type rouge">test rouge</span><span>la_chasse_nourrit… (connu depuis VEN-3b) <span class="fictif">fictif</span></span><span class="commit">9d02f11</span></div>
+          <div class="ev"><time>23 nov. 10:30</time><span class="type decision">décision</span><span>3D pixel-art retenue ; l'isométrique devient un angle de caméra</span><span class="commit">1e72c26</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">Ensuite, après ton choix : la fusion du premier écran, puis les pages de J0 (coût par modèle, témoin T0), de J1 (chemins, critères) et du journal complet avec ses courbes.</p>
+</div>
+
+<script>
+// Piste C : les filtres du journal changent d'état (maquette : la liste ne se filtre pas).
+document.querySelectorAll('.c-filtres button').forEach((b) => {
+  b.addEventListener('click', () => {
+    b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+});
+</script>
