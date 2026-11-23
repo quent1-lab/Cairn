@@ -938,6 +938,75 @@ traite, même simulés simplement. **Rien dans l'architecture ne doit les bloque
 - **Distinguer les niveaux d'un même savoir**, comme dans le réel : entretenir un feu
   trouvé, puis le transporter, puis savoir l'allumer.
 
+### 18.2 La période : ce que disent les sources (sourceur, 2026-11-23)
+Seconde main (extraits de recherche), aucune page lue en entier ; « non trouvé » veut
+dire introuvable, pas absent. Trois candidates : (A) ≈ 400-300 ka, (B) ≈ 100-50 ka,
+(C) ≈ 45-40 ka.
+
+**Le feu, par niveau**
+| Niveau | Date, site | Solidité | Source |
+|---|---|---|---|
+| Occasionnel | ≈ 1 Ma, Wonderwerk ; ≈ 790 ka, Gesher Benot Ya'aqov | débattu | Goren-Inbar 2004, Science 304:725 |
+| Habituel (Europe) | ≈ 400-300 ka (141 sites candidats) | débattu (Sandgathe 2011 : bien plus tard) | Roebroeks & Villa 2011, PNAS |
+| Produit | ≈ 400 ka, Barnham (pyrite, bifaces éclatés au feu) | isolé, un site, sans reste humain | Davis et al., Nature, déc. 2025 |
+| Produit par les Néandertaliens | micro-usure de bifaces MTA (Sorensen 2018) ; MnO₂ à Pech de l'Azé I (Heyes 2016) | débattu | Sci Rep 8:10065 ; Sci Rep 6:22159 |
+| Contre | Pech IV, Roc de Marsal : longues occupations sans feu ; feu entretenu, pris à la foudre | critiqué (Combe Grenal) | Dibble et al. 2017 |
+
+**Premières attestations** (date, site, solidité)
+- Épieux de bois : 337-300 ka, Schöningen, solide (Leder 2024, PNAS).
+- Levallois : ≈ 400 ka, Kapthurin, solide.
+- Brai de bouleau (emmanchement) : ≥ 191 ka, Campitello, isolé.
+- Outils en os : alènes 76-71 ka (Blombos) ; pointes néandertaliennes ≈ 50 ka (Abric
+  Romaní), 80-70 ka à Mezmaiskaya contesté.
+- Parure : ≥ 142 ka, Bizmoune (Maroc, 33 perles) ; ≈ 115 ka, Contrebandiers.
+- Sépulture : ≈ 100 ka, Qafzeh, probable.
+- Stockage : moelle conservée jusqu'à 9 semaines, Qesem ≈ 420-200 ka, un site.
+- Coquillages : ≈ 164 ka, Pinnacle Point ; exploitation côtière organisée ≈ 100 ka.
+- Vêtements : poux de corps, divergence 170 ka (83-229) ; raclette à peaux ≈ 200 ka
+  (Neumark-Nord) ; cordelette néandertalienne 52-41 ka.
+- Arc ou propulsion mécanique : ≈ 54 ka, Mandrin ; ≥ 60-71 ka en Afrique, débattu.
+- Aiguille à chas : 49-44 ka, Strashnaya ; Denisova ≈ 50 ka contesté.
+- Art figuratif : ≥ 51 ka, Sulawesi ; Lion-Man 41-39 ka.
+- Poterie : 20-19 ka, Xianrendong. Chien : ≈ 14 ka, Bonn-Oberkassel.
+- Propulseur : non trouvé.
+
+**Groupes et densités**
+- Bande résidentielle des chasseurs-cueilleurs actuels : médiane 27, moyenne 41,
+  13 à 250 (263 cas ; Marlowe 2005).
+- Densité ethnographique (Binford 2001, seconde main) : moyenne ≈ 12, médiane
+  ≈ 4 personnes / 100 km².
+- Aurignacien, Europe occidentale et centrale : ≈ 1 500 personnes (800-3 300) ;
+  Paléolithique européen ≈ 0,13 / 100 km² (Schmidt & Zimmermann 2019).
+- Néandertaliens, population totale : 5 000 à 70 000 (Bocquet-Appel & Degioanni 2013).
+- Sapiens ≥ 10 fois plus denses que les Néandertaliens en Périgord (Mellars & French
+  2011, critiqué).
+
+**Rythme** : aucun chiffre trouvé sur l'intervalle entre innovations ni sur la durée
+des industries. **Savoirs perdus** : Tasmanie, outils en os disparus vers 3,5 ka
+(Henrich 2004, contesté par Vaesen 2016) ; aucun cas néandertalien.
+
+**Ce que cela implique (R, à débattre)**
+- **Le feu est le meilleur exemple de « niveaux d'un même savoir »** (§18.1) : en (B),
+  savoir l'allumer est réellement débattu. Une bande qui entretient le feu sans savoir
+  l'allumer, et le perd, est un départ fondé. Les bagages peuvent différer d'une bande
+  à l'autre sans rien inventer.
+- **Le rythme réel est lent.** De (B) à (C), il y a ≈ 50 000 ans pour l'aiguille, l'art
+  figuratif, peut-être l'arc. À un tick par heure, 50 000 ans font ≈ 440 millions de
+  ticks. Trois issues, qui ne s'excluent pas :
+  1. **sauter le temps** (§18, point 3 ; `IMAGINAIRE.md` §2.4) : le monde avance par pas longs quand rien ne se
+     passe, ce qui demande des modèles agrégés pour les longues durées ;
+  2. **laisser le rythme émerger** et le constater : si le modèle invente cent fois plus
+     vite que le réel, c'est un écart de modèle (règle 10 : le réel valide, il ne
+     règle pas), pas une constante à corriger ;
+  3. **partir plus tard** (C), où les innovations suivantes (arc, chien, poterie,
+     agriculture) s'enchaînent en ≈ 30 000 ans, et plus vite vers la fin.
+- **Les densités fixent la taille du monde** (§7.2). Dix bandes de 27 personnes, à la
+  densité médiane ethnographique (4 / 100 km²), occupent ≈ 6 800 km², soit un carré de
+  ≈ 80 km de côté. À la densité paléolithique européenne, il faudrait trente fois plus.
+  Le monde de développement et le monde cible se chiffrent à partir de là.
+- **La perte des savoirs** a besoin de petites populations : la Tasmanie ne donne pas
+  la sienne. Le phénomène est réel mais son seuil n'est pas sourcé.
+
 Exercice d'imagination (2026-11-22) : `docs/IMAGINAIRE.md` (pistes, risques, questions de vision), à verser dans la compilation.
 
 **Où reprendre** : (1) contre-lecture du cadrage par le contradicteur (skill
