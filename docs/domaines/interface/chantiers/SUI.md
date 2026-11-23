@@ -30,4 +30,10 @@ et J1 (`PLAN-WEB.md` §2, `docs/PLAN.md` §3). Mode fonctionnalité (`cadrage`).
   (autre compte Claude).
 - [x] Fusion du premier écran (`maquettes/sui-ecran.html`, servie sur `http://100.81.241.91:8091/sui-ecran.html`), vérifiée dans Chromium (bureau 1280 px, téléphone 400 px, aucun débord, aucune erreur).
 - [x] **Premier écran validé par l'utilisateur (2026-11-23).**
-- [ ] Pages de J0 (coût, T0), de J1 (chemins, critères) et du journal (`maquettes/sui-pages.html`).
+- [x] Pages de J0 (témoin T0, coût par modèle), de J1 (critères, chemins, courbe contre les deux nuls) et
+  du journal (événements filtrables, séries) : `maquettes/sui-pages.html`, servie sur
+  `http://100.81.241.91:8091/sui-pages.html`, liée depuis le premier écran. Vérifiée dans Chromium (bureau
+  1280 px, téléphone 400 px, aucun débord, aucune erreur). Palette des séries validée sur `--surface`
+  (sept teintes, script du skill `dataviz`) ; **choix fait à ma place** : le coût de J0 donne une couleur
+  aux sept modèles les plus chers et regroupe les sept autres en gris (au-delà de sept à huit teintes, les
+  couleurs ne se distinguent plus) ; le tableau dessous les donne tous.
