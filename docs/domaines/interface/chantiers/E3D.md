@@ -92,3 +92,19 @@ relief ×4**, maillage 4 m, perspective ; 809 445 objets, 2,6 millions de triang
   défaut les montrent tous). Le pixel ×2 coûte plus que le ×3 par défaut ; les 809 000 objets
   passent quand même dans le vertex shader (le tri par distance s'y fait). Reste : le banc
   avec tous les arbres, le téléphone, le jugement du rendu en mouvement.
+
+### PC de l'utilisateur, banc 2 (2026-11-23, 11 h 52) : le régime du seuil, tous les arbres
+Mêmes machine et réglages que le banc 1, **arbres : tous**.
+
+| vue | médiane (images/s) | pire 5 % (ms) | images en 8 s | moyenne (images/s) |
+|---|---|---|---|---|
+| large | 90 | 22,2 | 685 | ≈ 86 |
+| moyenne | 90 | 22,2 | 605 | ≈ 76 |
+| loupe | 90 | 22,2 | 643 | ≈ 80 |
+
+- **Seuil du PC tenu** aux trois vues (médiane ≥ 55, pire 5 % < 25 ms), mais **de peu** : en
+  vue moyenne, environ une image sur six en saute une (moyenne ≈ 76 contre 90). Pixel ×2,
+  plus exigeant que le ×3 par défaut ; carte graphique intégrée.
+- Marge connue si besoin, non essayée : ne pas envoyer au vertex shader les arbres hors de
+  portée (tri par blocs côté processeur), arbres lointains en texture.
+- Reste : le téléphone, le jugement du rendu en mouvement.
