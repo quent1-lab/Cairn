@@ -54,7 +54,7 @@ impl Sim {
             let work = demography::work_capacity(demo.age_years(time.tick))
                 * (1.0 - WOUND_WORK_PENALTY * wound.0);
             let outcome = execute(
-                &mut self.world,
+                &mut crate::vue::Geste::new(&mut self.world),
                 &mut self.routes,
                 &mut path_budget,
                 *id,
@@ -272,7 +272,7 @@ pub(super) fn meat_hunger(species: fauna::Species) -> f32 {
 /// gibier ce tick.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn execute(
-    world: &mut World,
+    world: &mut crate::vue::Geste<'_>,
     routes: &mut BTreeMap<u64, Route>,
     path_budget: &mut PathBudget,
     id: AgentId,
@@ -328,7 +328,7 @@ pub(super) fn execute(
         let target = (prey.pos.0.floor() as i64, prey.pos.1.floor() as i64);
         if pos.distance_tiles(target) > HUNT_REACH_TILES {
             behavior.activity = Activity::Walking;
-            if advance(world, routes, path_budget, id, pos, target) == Move::Stuck {
+            if advance(world.worldgen(), routes, path_budget, id, pos, target) == Move::Stuck {
                 behavior.task = None;
             }
             return None;
@@ -394,7 +394,7 @@ pub(super) fn execute(
         let target = (prey.pos.0.floor() as i64, prey.pos.1.floor() as i64);
         if pos.distance_tiles(target) > HUNT_REACH_TILES {
             behavior.activity = Activity::Walking;
-            if advance(world, routes, path_budget, id, pos, target) == Move::Stuck {
+            if advance(world.worldgen(), routes, path_budget, id, pos, target) == Move::Stuck {
                 behavior.task = None;
             }
             return None;
@@ -423,7 +423,7 @@ pub(super) fn execute(
         let target = (cheptel.pos.0.floor() as i64, cheptel.pos.1.floor() as i64);
         if pos.distance_tiles(target) > HUNT_REACH_TILES {
             behavior.activity = Activity::Walking;
-            if advance(world, routes, path_budget, id, pos, target) == Move::Stuck {
+            if advance(world.worldgen(), routes, path_budget, id, pos, target) == Move::Stuck {
                 behavior.task = None;
             }
             return None;
@@ -476,7 +476,7 @@ pub(super) fn execute(
         let tt = (tpos.0.floor() as i64, tpos.1.floor() as i64);
         if pos.distance_tiles(tt) > HUNT_REACH_TILES {
             behavior.activity = Activity::Walking;
-            if advance(world, routes, path_budget, id, pos, tt) == Move::Stuck {
+            if advance(world.worldgen(), routes, path_budget, id, pos, tt) == Move::Stuck {
                 behavior.task = None;
             }
             return None;
@@ -498,7 +498,7 @@ pub(super) fn execute(
     // Phase trajet : la cible est trop loin, on marche (budget d'une heure).
     if pos.distance_tiles(task.target) > ARRIVAL_TILES {
         behavior.activity = Activity::Walking;
-        if advance(world, routes, path_budget, id, pos, task.target) == Move::Stuck {
+        if advance(world.worldgen(), routes, path_budget, id, pos, task.target) == Move::Stuck {
             behavior.task = None; // vraiment cerné : on re-délibérera
             behavior.stuck_on = Some(task.target);
         }
@@ -760,7 +760,7 @@ pub struct Walk {
 /// Le cas courant — terrain ouvert — ne touche jamais l'A* : on ne paie le
 /// pathfinding que là où la géographie l'exige.
 pub(super) fn advance(
-    world: &mut World,
+    world: &cairn_worldgen::WorldGen,
     routes: &mut BTreeMap<u64, Route>,
     path_budget: &mut PathBudget,
     id: AgentId,
@@ -781,7 +781,7 @@ pub(super) fn advance(
 }
 
 pub(super) fn advance_inner(
-    world: &mut World,
+    world: &cairn_worldgen::WorldGen,
     routes: &mut BTreeMap<u64, Route>,
     path_budget: &mut PathBudget,
     id: AgentId,
@@ -791,7 +791,7 @@ pub(super) fn advance_inner(
     // 1. Un trajet en cours vers cette même cible ? On le suit.
     if let Some(route) = routes.get_mut(&id.0) {
         if route.goal == target {
-            let outcome = follow_route(world.worldgen(), route, pos, target);
+            let outcome = follow_route(world, route, pos, target);
             if outcome != Move::Stuck {
                 return outcome;
             }
@@ -802,7 +802,7 @@ pub(super) fn advance_inner(
     }
 
     // 2. Ligne droite.
-    match walk_line(world.worldgen(), pos, target) {
+    match walk_line(world, pos, target) {
         Move::Stuck => {}
         moved => return moved,
     }
@@ -813,11 +813,11 @@ pub(super) fn advance_inner(
         return Move::Deferred; // pas ce tick — on retentera, la tâche est gardée
     }
     path_budget.left -= 1;
-    let is_land = |x: i64, y: i64| world.worldgen().elevation(x, y) > 0.0;
+    let is_land = |x: i64, y: i64| world.elevation(x, y) > 0.0;
     match pathfind::astar(pos.tile(), target, is_land, pathfind::NODE_BUDGET) {
         Some(waypoints) if !waypoints.is_empty() => {
             let mut route = Route { goal: target, waypoints, cursor: 0 };
-            let outcome = follow_route(world.worldgen(), &mut route, pos, target);
+            let outcome = follow_route(world, &mut route, pos, target);
             routes.insert(id.0, route);
             outcome
         }

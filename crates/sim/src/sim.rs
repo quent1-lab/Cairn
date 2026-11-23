@@ -1244,7 +1244,7 @@ mod tests {
             for h in 0..4 {
                 let mut behavior = Behavior { task: Some(Task { kind: TaskKind::Forage, target }), ..Behavior::default() };
                 execute(
-                    &mut sim.world, &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
+                    &mut crate::vue::Geste::new(&mut sim.world), &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
                     AgentId(0), &mut pos, &mut phys, &mut behavior, &[], &[], &[], 1.0, &traits,
                     &mut Skills::default(), clan, &mut BTreeMap::new(), &mut carrying,
                     &mut Prestige::default(), &mut Vec::new(), &mut Vec::new(), &mut Vec::new(),
@@ -2061,7 +2061,7 @@ mod tests {
         let mut routed = false;
         for _ in 0..8 {
             let mut budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
-            advance(&mut sim.world, &mut routes, &mut budget, id, &mut pos, target);
+            advance(sim.world.worldgen(), &mut routes, &mut budget, id, &mut pos, target);
             routed |= routes.contains_key(&id.0);
         }
         assert!(routed, "un trajet A* d'évitement doit être créé");
@@ -3151,7 +3151,7 @@ mod tests {
         let mut shares = Vec::new();
         let tick = tick_de_prise(&sim, AgentId(0), skills.hunting);
         let kill = execute(
-            &mut sim.world,
+            &mut crate::vue::Geste::new(&mut sim.world),
             &mut routes,
             &mut budget,
             AgentId(0),
@@ -3232,7 +3232,7 @@ mod tests {
             let tick = tick_de_prise(&sim, AgentId(9_999), Skills::default().hunting);
             let mut shares = Vec::new();
             execute(
-                &mut sim.world, &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
+                &mut crate::vue::Geste::new(&mut sim.world), &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
                 AgentId(9_999), &mut pos, &mut phys, &mut behavior, &[herd], &[], &[], 1.0,
                 &traits, &mut Skills::default(), None, &mut BTreeMap::new(),
                 &mut Carrying::default(), &mut Prestige::default(), &mut Vec::new(),
@@ -3435,7 +3435,7 @@ mod tests {
         let mut run = |task: Option<Task>, phys: &mut Physiology, carrying: &mut Carrying, pos: &mut Position| {
             let mut behavior = Behavior { task, ..Behavior::default() };
             execute(
-                &mut sim.world, &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
+                &mut crate::vue::Geste::new(&mut sim.world), &mut BTreeMap::new(), &mut PathBudget::new(PATH_REQUESTS_PER_TICK),
                 AgentId(0), pos, phys, &mut behavior, &[herd], &[], &[], 1.0, &traits,
                 &mut Skills::default(), None, &mut BTreeMap::new(), carrying,
                 &mut Prestige::default(), &mut Vec::new(), &mut Vec::new(), &mut Vec::new(),
@@ -3683,7 +3683,7 @@ mod tests {
         let mut empty = PathBudget::new(0);
         // On marche d'abord jusqu'à la rive ; c'est là que l'A* serait demandé.
         for _ in 0..10 {
-            let m = advance(&mut sim.world, &mut routes, &mut empty, AgentId(1), &mut pos, b);
+            let m = advance(sim.world.worldgen(), &mut routes, &mut empty, AgentId(1), &mut pos, b);
             assert_ne!(m, Move::Stuck, "faute de budget, on attend : ce n'est pas un chemin bloqué");
         }
         assert!(empty.denied >= 1, "arrivé à la rive, la demande de trajet est refusée et comptée");
@@ -3703,7 +3703,7 @@ mod tests {
         let mut walked = 0.0;
         for _ in 0..3 {
             let before = (pos.x, pos.y);
-            let m = advance(&mut sim.world, &mut routes, &mut budget, AgentId(1), &mut pos, b);
+            let m = advance(sim.world.worldgen(), &mut routes, &mut budget, AgentId(1), &mut pos, b);
             walked += (pos.x - before.0).hypot(pos.y - before.1);
             if m == Move::Arrived {
                 return;
@@ -3944,7 +3944,7 @@ mod tests {
         let mut structures: Vec<Structure> = Vec::new();
 
         execute(
-            &mut sim.world,
+            &mut crate::vue::Geste::new(&mut sim.world),
             &mut routes,
             &mut budget,
             AgentId(0),
@@ -4040,7 +4040,7 @@ mod tests {
         let mut structures: Vec<Structure> = Vec::new();
 
         execute(
-            &mut sim.world,
+            &mut crate::vue::Geste::new(&mut sim.world),
             &mut routes,
             &mut budget,
             AgentId(0),
@@ -4106,7 +4106,7 @@ mod tests {
         let mut structures: Vec<Structure> = Vec::new();
 
         execute(
-            &mut sim.world,
+            &mut crate::vue::Geste::new(&mut sim.world),
             &mut routes,
             &mut budget,
             AgentId(0),
@@ -4149,7 +4149,7 @@ mod tests {
         };
         let stock_intermediaire = clan_stock[&clan_id];
         execute(
-            &mut sim.world,
+            &mut crate::vue::Geste::new(&mut sim.world),
             &mut routes,
             &mut budget,
             AgentId(1),
@@ -4209,7 +4209,7 @@ mod tests {
         let mut structures: Vec<Structure> = Vec::new();
 
         execute(
-            &mut sim.world, &mut routes, &mut budget, AgentId(0), &mut pos, &mut phys,
+            &mut crate::vue::Geste::new(&mut sim.world), &mut routes, &mut budget, AgentId(0), &mut pos, &mut phys,
             &mut behavior, &[], &[], &[], 1.0, &traits, &mut skills, None, &mut clan_stock,
             &mut carrying, &mut prestige, &mut structures, &mut Vec::new(), &mut Vec::new(),
             &mut Vec::new(), &mut crate::yields::Yields::default(), 0, 1.0,
@@ -4357,7 +4357,7 @@ mod tests {
         let mut structures: Vec<Structure> = Vec::new();
 
         execute(
-            &mut sim.world, &mut routes, &mut budget, AgentId(0), &mut pos, &mut phys,
+            &mut crate::vue::Geste::new(&mut sim.world), &mut routes, &mut budget, AgentId(0), &mut pos, &mut phys,
             &mut behavior, &[cheptel], &[], &[], 1.0, &traits, &mut skills, Some(clan_id),
             &mut clan_stock, &mut carrying, &mut prestige, &mut structures, &mut Vec::new(),
             &mut Vec::new(), &mut Vec::new(), &mut crate::yields::Yields::default(), 0, 1.0,

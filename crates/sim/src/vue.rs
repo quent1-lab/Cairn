@@ -45,3 +45,40 @@ impl<'a> Terrain<'a> {
         self.world.seed()
     }
 }
+
+/// La terre telle qu'un humain la touche en agissant (`sim::execution`) : ce qu'il voit
+/// sous ses pas, ce qu'il cueille, broute ou cultive, et le relief où il marche.
+pub struct Geste<'a> {
+    world: &'a mut World,
+}
+
+impl<'a> Geste<'a> {
+    pub fn new(world: &'a mut World) -> Self {
+        Geste { world }
+    }
+
+    /// La tuile `(x, y)` (la charge si son chunk n'est pas résident).
+    pub fn tile(&mut self, x: i64, y: i64) -> Tile {
+        self.world.tile(x, y)
+    }
+
+    /// La tuile `(x, y)` à modifier (récolte, culture) ; marque son chunk sale.
+    pub fn tile_mut(&mut self, x: i64, y: i64) -> &mut Tile {
+        self.world.tile_mut(x, y)
+    }
+
+    /// Cueillir jusqu'à `want` kcal dans la maille de `pos` ; rend ce qui a été pris.
+    pub fn gather(&mut self, pos: (f64, f64), tick: u64, want: f64) -> f64 {
+        self.world.gather(pos, tick, want)
+    }
+
+    /// Le terrain de base (fonction pure de la seed) : la marche s'y calcule.
+    pub fn worldgen(&self) -> &cairn_worldgen::WorldGen {
+        self.world.worldgen()
+    }
+
+    /// La seed du monde, d'où dérivent les tirages.
+    pub fn seed(&self) -> WorldSeed {
+        self.world.seed()
+    }
+}
