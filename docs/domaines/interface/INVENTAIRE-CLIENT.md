@@ -93,7 +93,11 @@ le G.
 - **Mettre de côté** : le mode local, où la simulation tourne dans l'onglet. Il a servi tant que le serveur
   n'existait pas. Il coûte des à-coups et lit l'ECS en direct, ce qui lie le client à l'intérieur de `sim`.
   Il pourrait servir les bacs à sable plus tard. **Question pour le plan de phases** : le garder (et ce qu'il
-  lit à J0) ou le retirer.
+  lit à J0) ou le retirer. Réponse de l'utilisateur (2026-11-23) : cela dépend de ce qui est prévu et de son
+  utilité ; garder ce mode oblige à porter la simulation deux fois. **R** : le retirer au plan de phases.
+  Le serveur porte le monde ; les bacs à sable (J1) tournent en natif ou sur le serveur et se montrent par
+  la plateforme ; les rendus PNG natifs (`preview`, `client_render`) restent pour vérifier le dessin sans
+  navigateur. Le client ne dépend plus alors que du protocole, des fonctions pures et de `worldgen`.
 
 ## 5. Ce que cet inventaire a pu manquer
 
