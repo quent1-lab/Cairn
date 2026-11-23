@@ -89,3 +89,29 @@ seconde main** (extraits). Pages bloquées : PMC (reCAPTCHA), cameo.mfa.org, DoI
   extrait) ; Kozowyk 2017 : une méthode en fosse n'atteint pas la température (non lu).
 - **Ocre** : goéthite → hématite au-dessus de 300 °C (MDPI) ; chauffe à 750-850 °C pour la couleur (Babine
   Lake). Dureté, densité : non trouvé.
+
+## J1 — le budget de force et de temps par tâche (2026-11-23, sourceur ; Walker et Hill lu)
+Question : force et durée disponibles pour les tâches du corps (PLAN-WEB §1.2). **Presque rien de chiffré** sur
+la coupe, la percussion et la taille ; PMC et Springer bloqués, plusieurs PDF illisibles par l'outil du sourceur.
+- **Force de préhension des Aché**, **lu** : Walker et Hill 2003, *American Journal of Human Biology*
+  (https://www.unm.edu/~robwal/phys.pdf), Kuetuvy (Paraguay), décembre 2000, dynamomètre Smedley III, main la
+  plus forte ; moyennes du tableau 2 (unité non écrite dans le tableau, en kg d'après le rapport au poids
+  corporel) :
+  - femmes : 15-19 ans 28,9 (n 18) ; 20-29 ans 26,6 (18) ; 30-39 ans 28,2 (27) ; 40-49 ans 27,8 (18) ;
+    50-59 ans 23,6 (19) ; 60 ans et plus 25,5 (4) ; rapport au poids 0,47-0,52 ;
+  - hommes : 15-19 ans 38,6 (26) ; 20-29 ans 41,3 (40) ; 30-39 ans 37,9 (38) ; 40-49 ans 37,4 (21) ;
+    50-59 ans 33,1 (21) ; 60 ans et plus 31,0 (6) ; rapport au poids 0,54-0,68 ; maximum vers 25 ans.
+- Préhension des Hadza : 78 hommes, 50 femmes (Sayre, Pontzer, Raichlen et al. 2020, *Phil. Trans. B*,
+  PMC7540945), valeurs non lues (données sur figshare). Population de référence, de seconde main : 47,8 kg
+  (hommes) et 29,7 kg (femmes) à 30-39 ans (revue de 2,4 millions d'adultes, lien non donné).
+- **Couper une peau ou une viande** : non trouvé en valeur. Pistes : force de coupe d'éclats d'obsidienne et de
+  chert sur tissu de porc, cellule de charge (thèse, mountainscholar.org) ; une usure abrasive augmente de 38 %
+  la force d'amorce et de 70 % le travail de coupe (Kent, kar.kent.ac.uk/id/document/570229).
+- **Casser un os pour la moelle** : non trouvé ; protocole avec percuteur de quartzite d'environ 2 kg et
+  nombre de coups mesuré (PMC8555848, PMC6544204, non lus).
+- **Percuteur de taille** : non trouvé (pistes : Springer 10.1007/s10816-024-09639-8 ; PMC12074805).
+- **Charge portée** : non trouvé en kg. Distances journalières des Hadza (GPS, de seconde main) : environ 8 miles
+  (hommes) et près de 5 miles (femmes) ; attribution à Nature Human Behaviour s41562-020-01002-7 non confirmée.
+- **Durées** : éviscérer un cerf avec des outils en obsidienne, 40 min, boucher expérimenté (Hester et al. 1972,
+  de seconde main) ; le temps de désarticulation baisse avec la masse et la longueur de tranchant de l'éclat
+  (Merritt et Peters 2019, sans valeur). Taille d'un éclat ou d'un biface : non trouvé.
