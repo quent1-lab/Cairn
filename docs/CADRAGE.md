@@ -1182,9 +1182,19 @@ frontières des modèles.
   chaque session commite ensuite sur sa branche, la session web se rebase sur `main`
   avant de rendre.
 
+**Retour de l'inventaire** (session sim, 2026-11-23, `docs/INVENTAIRE.md`), points à
+traiter dans la compilation, non tranchés :
+1. Le code compte 360 jours par an, le cadrage dit 365 (§6.2).
+2. Le cerveau lit le monde en direct (`nearest_spring`, `edible_kcal`, `tile`) : la
+   perception du §15.2 n'existe qu'en partie (la vue et le vent, pour le gibier).
+3. Avec des vêtements dans le bagage (§19 point 6, §20 point 3), la prémisse de FRD
+   (« humain nu ») tombe ; FB-2 reste sur la branche `fb2`.
+4. Ordre de grandeur calculé, non mesuré : à 270 humains, ≈ 0,5 à 0,8 s par pas, soit
+   ≈ 12 à 20 ans simulés par jour réel sur la VM.
+
 **Où reprendre** : (1) P11 faite (§21) ; la densité d'éclairs par climat, les feux de foudre par biome
 et l'exogamie restent à sourcer (§20.1) ; (2) compilation au propre des §6 à §21 et de `IMAGINAIRE.md` (session web, §21), sans
-chevauchement ni oubli ; (3) inventaire de l'existant, à garder ou à remplacer (session sim, §21) ;
+chevauchement ni oubli ; (3) inventaire fait (`docs/INVENTAIRE.md`, retour ci-dessus) ;
 (4) plan de phases et priorités (J0 à J3) ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
 que les deux sessions aient mis en commun.
