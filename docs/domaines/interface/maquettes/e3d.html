@@ -61,6 +61,11 @@ button:focus-visible { outline: 2px solid var(--eau); outline-offset: 2px; }
       <button id="bTourne" class="cren" aria-pressed="false">Tourner</button>
     </div>
   </div>
+  <div class="groupe"><span>Sol</span>
+    <div class="boutons" role="group" aria-label="Détail du sol">
+      <button class="cren" data-sol="riche">Riche</button><button class="cren" data-sol="simple">Simple</button>
+    </div>
+  </div>
   <div class="groupe"><span>Maillage du terrain</span>
     <div class="boutons" role="group" aria-label="Maillage">
       <button class="cren" data-pas="1">4 m</button><button class="cren" data-pas="2">8 m</button><button class="cren" data-pas="4">16 m</button>
@@ -115,7 +120,7 @@ const nDecor = decor.byteLength / 6;
 
 // Quelques humains, une hutte et un feu au camp (centre de la région).
 const camp = [tailleP / 2, tailleP / 2];
-const extras = [[0, 0, 6, 0], [7, 2, 7, 0], [4, 5, 5, 0], [5, 6, 5, 1], [9, 4, 5, 0], [6, -3, 5, 1], [-4, 3, 6, 1]];
+const extras = [[0, 0, 6, 0], [7, 2, 7, 0], [-9, -2, 6, 1], [4, 5, 5, 0], [5, 6, 5, 1], [9, 4, 5, 2], [6, -3, 5, 3], [-4, 3, 6, 2], [2, 9, 5, 4], [-2, 7, 5, 5]];
 const nExtra = extras.length;
 const inst = new Uint8Array((nDecor + nExtra) * 6);
 inst.set(new Uint8Array(decor));
@@ -136,14 +141,14 @@ function hauteurSol(x, z) {
 }
 
 // ---------- Planche de sprites pixel (générée ici) ----------
-const CW = 24, CH = 36, COLS = 10, ROWS = 3;
+const CW = 24, CH = 36, COLS = 10, ROWS = 8;
 const planche = document.createElement('canvas');
 planche.width = CW * COLS; planche.height = CH * ROWS;
 const pc = planche.getContext('2d');
 function px(cx, cy, x, y, c) { pc.fillStyle = c; pc.fillRect(cx * CW + x, cy * CH + y, 1, 1); }
 function rng(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function masque(col, row, inside, tons, contour) {
-  // inside(x, y) -> 0 dehors, sinon un ton ; contour sombre d'un pixel.
+  // inside(x, y) -> 0 dehors, sinon l'indice d'un ton ; contour sombre d'un pixel.
   const m = [];
   for (let y = 0; y < CH; y++) { m[y] = []; for (let x = 0; x < CW; x++) m[y][x] = inside(x, y); }
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
@@ -153,60 +158,102 @@ function masque(col, row, inside, tons, contour) {
     if (voisin && contour) px(col, row, x, y, contour);
   }
 }
-function houppier(cx, cy, r, ombre) {
+// Un houppier fait de masses ; lumière venant d'en haut à gauche ; `trous` le rend épars ; `points` y sème fleurs ou fruits.
+function houppier(masses, R, trous = 0, points = 0) {
   return (x, y) => {
-    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
-    if (d > r) return 0;
-    const l = (-dx - dy) / (r * 1.4) + (ombre || 0);
-    return l > 0.35 ? 3 : l > -0.25 ? 2 : 1;
+    let best = 0;
+    for (const [bx, by, br] of masses) {
+      const dx = x - bx, dy = (y - by) * 1.1, d = Math.hypot(dx, dy);
+      if (d > br) continue;
+      const l = (-dx - dy) / (br * 1.4) + (Math.sin(x * 2.1 + y * 1.3) * 0.12);
+      best = Math.max(best, l > 0.35 ? 3 : l > -0.25 ? 2 : 1);
+    }
+    if (best && trous && ((x * 7 + y * 13) % 11) / 11 < trous) return 0;
+    if (best >= 2 && points && ((x * 5 + y * 3 + x * y) % 17) === 0) return 6;
+    return best;
   };
 }
+const tronc = (x, y, x0, y0, y1, l = 2) => x >= x0 && x < x0 + l && y >= y0 && y < y1;
+// Les essences des feuillus : (masses, couleurs, tronc, particularités).
+const FEUILLUS = [
+  { nom: 'chêne', m: [[12, 11, 9], [6, 15, 6], [18, 15, 6]], t: ['#2f5a33', '#40763f', '#5f9a52'], tr: ['#6b4a2e', '#4e3420'], y0: 17 },
+  { nom: 'peuplier', m: [[12, 8, 5], [12, 14, 5], [12, 20, 4]], t: ['#2d5236', '#3c6a42', '#58894f'], tr: ['#6b5a44', '#4e4232'], y0: 23 },
+  { nom: 'bouleau', m: [[12, 10, 7], [8, 16, 5], [16, 15, 5]], t: ['#5a7a3a', '#7a9a48', '#a6c05e'], tr: ['#e8e4da', '#3a3a3a'], y0: 18, trous: 0.18 },
+  { nom: 'hêtre', m: [[12, 13, 10], [4, 17, 6], [20, 17, 6]], t: ['#24502e', '#336a38', '#4c8a48'], tr: ['#8a8a82', '#5a5a54'], y0: 20 },
+  { nom: 'jeune', m: [[12, 20, 5], [10, 23, 3], [14, 23, 3]], t: ['#3a6a30', '#4f8a3a', '#78b050'], tr: ['#7a5a3a', '#5a4028'], y0: 24, l: 1 },
+  { nom: 'sec', m: [], t: ['#6a5a48', '#7e6c56', '#9a8670'], tr: ['#6a5a48', '#4a3e30'], y0: 8 },
+  { nom: 'fruitier', m: [[12, 15, 7], [7, 18, 5], [17, 18, 5]], t: ['#35603a', '#4a7c44', '#6a9a56'], tr: ['#6b4a2e', '#4e3420'], y0: 21, points: '#c8433a' },
+  { nom: 'tilleul', m: [[12, 10, 8], [7, 16, 6], [17, 16, 6], [12, 18, 6]], t: ['#1f4430', '#2c5a3c', '#3f7448'], tr: ['#5a4430', '#3e2e20'], y0: 21 },
+];
 for (let v = 0; v < ROWS; v++) {
   const R = rng(17 + v * 31);
-  // 0 feuillu : tronc puis trois masses
-  const blobs = [[12, 12 + v, 8 + (v % 2)], [8 - v % 2, 16, 6], [16, 16 - v % 2, 6]];
+  const e = FEUILLUS[v];
+  // 0 feuillus : une essence par rangée
   masque(0, v, (x, y) => {
-    if (x >= 11 && x <= 12 && y >= 18 && y < 35) return x === 11 ? 4 : 5;
-    let best = 0;
-    for (const [bx, by, br] of blobs) { const t = houppier(bx, by, br)(x, y); if (t) best = Math.max(best, t); }
-    return best;
-  }, ['#2f5a33', '#40763f', '#5f9a52', '#6b4a2e', '#4e3420'], '#1c2a1d');
-  // 1 conifère : étages en triangle
+    if (e.nom === 'sec') {
+      if (tronc(x, y, 11, 8, 35)) return 4;
+      const br = [[11, 14, -1], [12, 12, 1], [11, 19, -1], [12, 17, 1], [11, 24, -1]];
+      for (const [bx, by, s] of br) { const t = (x - bx) * s; if (t > 0 && t < 7 && Math.abs((y - by) + t * 0.7) < 0.8) return 5; }
+      return 0;
+    }
+    if (tronc(x, y, 11, e.y0, 35, e.l || 2)) return e.nom === 'bouleau' && (y % 4 === 0) ? 5 : 4;
+    return houppier(e.m, R, e.trous || 0, e.points ? 1 : 0)(x, y);
+  }, [...e.t, e.tr[0], e.tr[1], e.points || '#fff'], '#1c2a1d');
+  // 1 conifères : étages, hauteur et largeur variables
+  const larg = 0.45 + (v % 4) * 0.08, etages = 3 + (v % 3);
   masque(1, v, (x, y) => {
     if (x >= 11 && x <= 12 && y >= 30 && y < 35) return 4;
-    for (let k = 0; k < 4; k++) {
-      const top = 3 + k * 6 + v % 2, base = top + 9;
-      if (y >= top && y < base) { const half = (y - top) * (0.55 + k * 0.08); if (Math.abs(x - 11.5) <= half) return x < 11.5 - half * 0.3 ? 3 : x < 11.5 + half * 0.4 ? 2 : 1; }
+    for (let k = 0; k < etages; k++) {
+      const top = 3 + v % 3 + k * (26 / etages), base = top + 30 / etages + 2;
+      if (y >= top && y < base) { const half = (y - top) * (larg + k * 0.07); if (Math.abs(x - 11.5) <= half) return x < 11.5 - half * 0.3 ? 3 : x < 11.5 + half * 0.4 ? 2 : 1; }
     }
     return 0;
-  }, ['#1f3d2c', '#2d5640', '#3f6b4a', '#4e3420'], '#141f19');
-  // 2 tropical : stipe courbe et palmes
+  }, v % 2 ? ['#1f3d2c', '#2d5640', '#3f6b4a', '#4e3420'] : ['#22402a', '#30583a', '#46764c', '#5a3e26'], '#141f19');
+  // 2 tropicaux : stipe courbe et palmes
   masque(2, v, (x, y) => {
-    const tx = 12 + Math.round(Math.sin((35 - y) / 9) * (1 + v));
+    const tx = 12 + Math.round(Math.sin((35 - y) / 9) * (1 + v % 3));
     if (y >= 12 && y < 35 && (x === tx || x === tx + 1)) return 4;
     const dx = x - 12, dy = y - 10;
-    for (let a = 0; a < 6; a++) {
-      const ang = a * Math.PI / 3 + v * 0.3, ux = Math.cos(ang), uy = Math.sin(ang) * 0.6 + 0.3;
+    for (let a = 0; a < 5 + v % 3; a++) {
+      const ang = a * Math.PI * 2 / (5 + v % 3) + v * 0.3, ux = Math.cos(ang), uy = Math.sin(ang) * 0.6 + 0.3;
       const t = dx * ux + dy * uy, d = Math.abs(dx * uy - dy * ux);
-      if (t > 0 && t < 10 && d < 1.6 - t * 0.1) return t < 4 ? 3 : 2;
+      if (t > 0 && t < 9 + v % 3 && d < 1.6 - t * 0.1) return t < 4 ? 3 : 2;
     }
     return 0;
   }, ['#1e5a2e', '#2f7a3c', '#4c9a4a', '#7a5a34'], '#12301a');
-  // 3 buisson : masse basse
-  masque(3, v, houppier(12, 28 - v, 6 + v % 2), ['#3a5a30', '#4f7a3e', '#6f9a52'], '#1d2a18');
-  // 4 rocher
-  masque(4, v, (x, y) => { const dx = (x - 12) / (7 + v), dy = (y - 31) / 4.5; const d = dx * dx + dy * dy; if (d > 1 || y > 34) return 0; return -dx - dy > 0.3 ? 3 : -dx - dy > -0.4 ? 2 : 1; }, ['#5a5e66', '#7d828a', '#a3a7ad'], '#2a2d33');
-  // 7 humain (variante : peau, vêtement de peau)
-  const peau = ['#c8956a', '#8d5a3a', '#e0b48a'][v], peaux = ['#7a5a3a', '#6b4a2e', '#8a6a44'][v];
+  // 3 buissons : tailles, baies, fleurs, fougères
+  const fleur = [null, '#c8433a', '#f0f0e0', null, '#e6c84a', '#8a5ac8', null, '#c8433a'][v];
+  const bt = v === 3 ? ['#2a4a28', '#3a6234', '#4f7e44'] : v === 6 ? ['#4a6a2e', '#62883a', '#86a84a'] : ['#3a5a30', '#4f7a3e', '#6f9a52'];
+  masque(3, v, v === 6
+    ? (x, y) => { const dx = x - 12, h = 35 - y; for (let a = -3; a <= 3; a++) { if (Math.abs(dx - a * h * 0.35) < 0.8 && h < 12 - Math.abs(a)) return h > 7 ? 3 : 2; } return 0; }
+    : houppier([[12, 29 - v % 3, 5 + v % 3], [8, 31, 3 + v % 2], [16, 31, 3]], R, 0, fleur ? 1 : 0),
+    [...bt, '#000', '#000', fleur || '#fff'], '#1d2a18');
+  // 4 rochers : formes et teintes
+  const rt = [['#5a5e66', '#7d828a', '#a3a7ad'], ['#6a5e4e', '#8a7c66', '#aa9c84'], ['#4e5a52', '#6a7a6e', '#8a9a8a']][v % 3];
+  masque(4, v, (x, y) => {
+    const dx = (x - 12) / (5 + v % 4), dy = (y - 31) / (3 + v % 3); const d = dx * dx + dy * dy + Math.sin(x * 1.7 + v) * 0.08;
+    if (d > 1 || y > 34) return 0; if (v % 3 === 2 && dy < -0.5 && (x + y) % 3 === 0) return 4;
+    return -dx - dy > 0.3 ? 3 : -dx - dy > -0.4 ? 2 : 1;
+  }, [...rt, '#5a7a3a'], '#2a2d33');
+  // 7 humains : peau et chevelure tirées (illustration des traits héréditaires)
+  const peau = ['#c8956a', '#8d5a3a', '#e0b48a', '#a8704a', '#6a4028', '#d8a47a', '#b88458', '#7a4a30'][v];
+  const chev = ['#2a1d14', '#1a120c', '#6a4a28', '#2a1d14', '#0e0a08', '#a8783a', '#4a3020', '#1a120c'][v];
+  const peaux = ['#7a5a3a', '#6b4a2e', '#8a6a44', '#5a4a3a', '#7a6248', '#6a5a40', '#8a5a3a', '#5a4030'][v];
   masque(7, v, (x, y) => {
-    if (y >= 15 && y <= 19 && x >= 10 && x <= 13) return 1;           // tête
-    if (y >= 14 && y <= 15 && x >= 10 && x <= 13) return 4;           // cheveux
-    if (y >= 20 && y <= 28 && x >= 9 && x <= 14) return 2;            // peau de bête
-    if (y >= 29 && y <= 34 && (x === 10 || x === 11 || x === 12 || x === 13)) return x < 12 ? 1 : 3;
+    if (y >= 15 && y <= 19 && x >= 10 && x <= 13) return 1;
+    if (y >= 13 && y <= 15 && x >= 10 && x <= 13) return 4;
+    if (v % 2 && y >= 16 && y <= 21 && x === 14) return 4;
+    if (y >= 20 && y <= 28 && x >= 9 && x <= 14) return 2;
+    if (y >= 29 && y <= 34 && x >= 10 && x <= 13) return x < 12 ? 1 : 3;
     return 0;
-  }, [peau, peaux, '#5a3a24', '#2a1d14'], '#1a120c');
-  // 8 hutte : dôme de branches
-  masque(8, v, (x, y) => { const dx = (x - 12) / 11, dy = (y - 34) / 12; const d = dx * dx + dy * dy; if (d > 1 || y > 34) return 0; if (x >= 10 && x <= 14 && y >= 28) return 4; return ((x + y * 2) % 5 === 0) ? 1 : (-dx - dy > 0.2 ? 3 : 2); }, ['#5a4128', '#7a5a34', '#9a7a48', '#1a120c'], '#2a1d14');
+  }, [peau, peaux, '#5a3a24', chev], '#1a120c');
+  // 8 abris : dôme de branches, pare-vent, hutte couverte de peaux
+  masque(8, v, (x, y) => {
+    if (v % 3 === 1) { const t = (x - 3) / 18; if (t < 0 || t > 1 || y > 34) return 0; const haut = 34 - 14 * (1 - t); if (y < haut) return 0; return (x % 2) ? 1 : 2; }
+    const dx = (x - 12) / 11, dy = (y - 34) / (12 + v % 2 * 2); const d = dx * dx + dy * dy; if (d > 1 || y > 34) return 0; if (x >= 10 && x <= 14 && y >= 28) return 4;
+    if (v % 3 === 2) return -dx - dy > 0.2 ? 3 : 2;
+    return ((x + y * 2) % 5 === 0) ? 1 : (-dx - dy > 0.2 ? 3 : 2);
+  }, v % 3 === 2 ? ['#6a5040', '#8a6a50', '#aa8a68', '#1a120c'] : ['#5a4128', '#7a5a34', '#9a7a48', '#1a120c'], '#2a1d14');
   // 9 feu
   masque(9, v, (x, y) => { if (y >= 33 && y <= 34 && x >= 8 && x <= 15) return 4; const dx = Math.abs(x - 11.5), h = 34 - y; if (h < 0 || h > 12) return 0; if (dx < (12 - h) * 0.45 + (R() < 0.2 ? 1 : 0)) return h > 8 ? 1 : h > 4 ? 2 : 3; return 0; }, ['#ffd66b', '#f39a3c', '#d9542a', '#5a3a24'], null);
 }
@@ -246,7 +293,7 @@ void main(){
 const terrainFS = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vPos; in vec3 vCol; in float vH; in float vCan; flat in int vBiome;
-uniform vec3 uSoleil; uniform int uDecoupe; uniform vec4 uZone; uniform float uSeuil;
+uniform vec3 uSoleil; uniform int uDecoupe; uniform vec4 uZone; uniform float uSeuil; uniform int uRiche;
 ${BROUILLARD}
 ${BAYER}
 ${BRUIT}
@@ -265,13 +312,14 @@ void main(){
     // Mètres par pixel : un motif plus fin que deux pixels scintille, on le remplace par sa moyenne.
     float mpp = max(length(fwidth(vPos.xz)), 1e-3);
     float d2 = clamp(31.0 / mpp / 3.0 - 1.0, 0.0, 1.0), d3 = clamp(7.0 / mpp / 3.0 - 1.0, 0.0, 1.0);
-    float n1 = vn(vPos.xz / 140.0), n2 = mix(0.5, vn(vPos.xz / 31.0), d2), n3 = mix(0.5, vn(vPos.xz / 7.0), d3);
+    float n1 = 0.5, n2 = 0.5, n3 = 0.5;
+    if (uRiche == 1) { n1 = vn(vPos.xz / 140.0); n2 = mix(0.5, vn(vPos.xz / 31.0), d2); n3 = mix(0.5, vn(vPos.xz / 7.0), d3); }
     c = vCol * (0.9 + 0.12*n1 + 0.08*n2 + 0.05*n3);
     c.r += (n1 - 0.5) * 0.05; c.b -= (n2 - 0.5) * 0.03;
     // Au-delà du seuil des sprites, les houppiers deviennent une texture (fondu tramé).
     float loin = smoothstep(uSeuil * 0.8, uSeuil * 1.2, dist);
     float detail = clamp(6.5 / mpp / 2.5 - 1.0, 0.0, 1.0);
-    if (vCan > 0.02 && loin > b && detail < 0.5) {
+    if (vCan > 0.02 && loin > b && (detail < 0.5 || uRiche == 0)) {
       // Trop loin pour voir un houppier : la forêt devient une trame de sa densité.
       vec3 f = vBiome == 4 ? vec3(0.16,0.31,0.22) : vec3(0.22,0.41,0.23);
       if (fract(b + n1 * 0.37) < min(1.0, vCan * 1.3)) c = f * (0.9 + 0.2 * n1);
@@ -283,8 +331,16 @@ void main(){
         vec3 f1 = vec3(0.18,0.35,0.20), f2 = vec3(0.25,0.46,0.25), f3 = vec3(0.37,0.60,0.32);
         if (vBiome == 4) { f1 = vec3(0.12,0.24,0.17); f2 = vec3(0.18,0.34,0.25); f3 = vec3(0.25,0.42,0.29); }
         c = lum > 0.04 ? f3 : lum > -0.05 ? f2 : f1;
+        // Peuplements : hêtraie plus sombre, boulaie plus claire, comme les sprites.
+        float st = vn(vPos.xz / 110.0 + 17.0);
+        if (vBiome != 4) c *= st < 0.3 ? vec3(0.85, 0.9, 0.9) : (st >= 0.62 && st < 0.78) ? vec3(1.2, 1.18, 0.95) : vec3(1.0);
         if (m > 0.19 + vCan * 0.9) c = vec3(0.11, 0.17, 0.11);
       }
+    }
+    // Fleurs des prés, de tout près seulement.
+    if (uRiche == 1 && mpp < 0.45 && (vBiome == 7 || vBiome == 6) && vCan < 0.3) {
+      float fl = h21(floor(vPos.xz / 0.5));
+      if (fl > 0.985) c = fract(fl * 977.0) < 0.4 ? vec3(0.92, 0.9, 0.8) : fract(fl * 977.0) < 0.7 ? vec3(0.9, 0.78, 0.3) : vec3(0.62, 0.45, 0.8);
     }
     float l = clamp(dot(normalize(vN), uSoleil), 0.0, 1.0);
     c *= 0.55 + 0.55 * l;
@@ -296,7 +352,8 @@ const spriteVS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec2 aQ; layout(location=1) in vec2 aKV;
 uniform sampler2D uH; uniform int uN; uniform float uEsp, uExag, uPortee, uSeuil, uMasqueR; uniform mat4 uVP; uniform vec3 uDroite; uniform vec3 uCam; uniform vec2 uCamp, uCible;
-out vec2 vUV; out vec3 vPos;
+out vec2 vUV; out vec3 vPos; out vec3 vTeinte;
+${BRUIT}
 const float HAUT[10] = float[10](14.0, 18.0, 15.0, 3.6, 2.6, 1.0, 2.6, 2.6, 6.0, 1.8);
 const int COL[10] = int[10](0,1,2,3,4,4,4,7,8,9);
 void main(){
@@ -309,7 +366,20 @@ void main(){
   float d = distance(base, uCam);
   // Seuil propre à chaque objet : les petits disparaissent plus tôt, et le passage est étalé.
   float hs = fract(sin(dot(aQ, vec2(12.9898, 78.233))) * 43758.5453);
-  float seuil = uSeuil * HAUT[k] / 14.0 * (0.8 + 0.4 * hs);
+  float h2 = fract(sin(dot(aQ, vec2(39.3468, 11.135))) * 43758.5453);
+  float h3 = fract(sin(dot(aQ, vec2(73.156, 52.235))) * 24634.6345);
+  // Essence des feuillus : des peuplements (bruit de ~110 m), quelques jeunes, fruitiers et arbres secs.
+  int var;
+  if (k == 0) {
+    float st = vn(wp / 110.0 + 17.0);
+    var = st < 0.3 ? 3 : st < 0.48 ? 0 : st < 0.62 ? 7 : st < 0.78 ? 2 : 1;
+    if (h2 < 0.10) var = 4; else if (h2 < 0.125) var = 6; else if (h2 < 0.14) var = 5;
+  } else if (k >= 7) var = v; else var = int(h2 * 8.0);
+  float echelle = k >= 7 ? 1.0 : (k == 0 && var == 4) ? 0.6 : 0.78 + 0.44 * h3;
+  bool miroir = fract(h3 * 7.13) < 0.5;
+  float tt = fract(h3 * 3.1) - 0.5;
+  vTeinte = vec3(0.9 + 0.2 * fract(h2 * 13.7)) * vec3(1.0 + tt * 0.1, 1.0, 1.0 - tt * 0.1);
+  float seuil = uSeuil * HAUT[k] * echelle / 14.0 * (0.8 + 0.4 * hs);
   // Arbres qui cachent la cible quand on regarde de près (choix de dessin).
   bool cache = false;
   if (uMasqueR > 0.0) {
@@ -318,17 +388,17 @@ void main(){
   }
   if (!camp && (d > uPortee || d > seuil || distance(wp, uCamp) < 22.0 || cache)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  float hh = HAUT[k], ww = hh * 24.0 / 36.0;
+  float hh = HAUT[k] * echelle, ww = hh * 24.0 / 36.0;
   vPos = base + uDroite * (c.x - 0.5) * ww + vec3(0.0, 1.0, 0.0) * c.y * hh;
   gl_Position = uVP * vec4(vPos, 1.0);
-  vUV = (vec2(float(COL[k]), float(v)) + vec2(c.x, 1.0 - c.y)) / vec2(${COLS}.0, ${ROWS}.0);
+  vUV = (vec2(float(COL[k]), float(var)) + vec2(miroir ? 1.0 - c.x : c.x, 1.0 - c.y)) / vec2(${COLS}.0, ${ROWS}.0);
 }`;
 const spriteFS = `#version 300 es
 precision highp float;
-in vec2 vUV; in vec3 vPos; uniform sampler2D uPlanche;
+in vec2 vUV; in vec3 vPos; in vec3 vTeinte; uniform sampler2D uPlanche;
 ${BROUILLARD}
 out vec4 o;
-void main(){ vec4 t = texture(uPlanche, vUV); if (t.a < 0.5) discard; o = vec4(brume(t.rgb, vPos), 1.0); }`;
+void main(){ vec4 t = texture(uPlanche, vUV); if (t.a < 0.5) discard; o = vec4(brume(t.rgb * vTeinte, vPos), 1.0); }`;
 const compoVS = `#version 300 es
 out vec2 vUV; void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUV = p; gl_Position = vec4(p*2.0-1.0, 0.0, 1.0); }`;
 const compoFS = `#version 300 es
@@ -414,7 +484,7 @@ function regard(e, c) {
 // ---------- Caméra et réglages ----------
 const VUES = { large: { dist: 22000, tang: 0.62 }, moyenne: { dist: 1400, tang: 0.6 }, loupe: { dist: 45, tang: 0.42 } };
 const cam = { cible: [camp[0], camp[1]], lacet: 0.8, tangage: 0.6, dist: 1400 };
-const reg = { pas: 1, portee: 100000, px: 2, relief: 1, ortho: false, tourne: false };
+const reg = { riche: true, pas: 1, portee: 100000, px: 2, relief: 1, ortho: false, tourne: false };
 if (window.E3D_LEGER) Object.assign(reg, { pas: 4, portee: 300, px: 4 }); // vérification en rendu logiciel
 const CIEL = [0.42, 0.52, 0.62];
 const SOLEIL = (() => { const v = [-0.45, 0.75, -0.5]; const l = Math.hypot(...v); return v.map(x => x / l); })();
@@ -423,6 +493,7 @@ let sale = true;
 function choix(attr, val) { document.querySelectorAll(`[data-${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val)))); }
 function vue(nom) { const v = VUES[nom]; cam.dist = v.dist; cam.tangage = v.tang; cam.cible = [camp[0], camp[1]]; choix('vue', nom); sale = true; }
 document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => vue(b.dataset.vue));
+document.querySelectorAll('[data-sol]').forEach(b => b.onclick = () => { reg.riche = b.dataset.sol === 'riche'; choix('sol', b.dataset.sol); sale = true; });
 document.querySelectorAll('[data-pas]').forEach(b => b.onclick = () => { reg.pas = +b.dataset.pas; choix('pas', reg.pas); sale = true; });
 document.querySelectorAll('[data-portee]').forEach(b => b.onclick = () => { reg.portee = +b.dataset.portee; choix('portee', reg.portee); sale = true; });
 document.querySelectorAll('[data-px]').forEach(b => b.onclick = () => { reg.px = +b.dataset.px; choix('px', reg.px); sale = true; });
@@ -430,7 +501,7 @@ document.querySelectorAll('[data-relief]').forEach(b => b.onclick = () => { reg.
 $('bProj').onclick = () => { reg.ortho = !reg.ortho; $('bProj').setAttribute('aria-pressed', String(reg.ortho)); if (reg.ortho) { cam.lacet = Math.PI / 4; cam.tangage = 0.52; } sale = true; };
 $('bTourne').onclick = () => { reg.tourne = !reg.tourne; $('bTourne').setAttribute('aria-pressed', String(reg.tourne)); };
 $('replier').onclick = () => { const p = $('panneau'); p.classList.toggle('replie'); const r = p.classList.contains('replie'); $('replier').textContent = r ? 'Ouvrir' : 'Replier'; $('replier').setAttribute('aria-expanded', String(!r)); };
-choix('pas', reg.pas); choix('portee', reg.portee); choix('px', reg.px); choix('relief', 1); choix('vue', 'moyenne');
+choix('sol', 'riche'); choix('pas', reg.pas); choix('portee', reg.portee); choix('px', reg.px); choix('relief', 1); choix('vue', 'moyenne');
 
 // Gestes : souris, glisser = se déplacer, clic droit (ou Ctrl, Maj) + glisser = tourner et
 // incliner, molette = zoomer ; toucher, un doigt = se déplacer, deux doigts = zoomer,
@@ -515,7 +586,7 @@ function image(dt) {
   // Terrain : lointain (percé sur la région proche), puis proche.
   gl.useProgram(progT.p); const u = progT.u;
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, SOLEIL); gl.uniform3fv(u.uCam, oeil); gl.uniform3fv(u.uCiel, CIEL); gl.uniform1f(u.uBrume, brume); gl.uniform1f(u.uExag, ex);
-  gl.uniform1i(u.uH, 0); gl.uniform1i(u.uB, 1); gl.uniform1i(u.uC, 3); gl.uniform1f(u.uSeuil, seuil);
+  gl.uniform1i(u.uH, 0); gl.uniform1i(u.uB, 1); gl.uniform1i(u.uC, 3); gl.uniform1f(u.uSeuil, seuil); gl.uniform1i(u.uRiche, reg.riche ? 1 : 0);
   gl.bindVertexArray(vaoT);
   const marge = espL;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tHL); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBL); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tCL);
@@ -578,9 +649,9 @@ function boucle(maint) {
 function finBanc() {
   const r = banc.res; banc = null; $('bBanc').disabled = false; $('bCopie').disabled = false; $('bCopie').textContent = 'Copier le résultat';
   const portee = reg.portee >= 100000 ? 'tous' : reg.portee === 0 ? 'aucun' : reg.portee + ' m';
-  texteResultat = `E3D, banc du ${new Date().toLocaleString('fr-FR')}\n` +
+  texteResultat = `E3D v3, banc du ${new Date().toLocaleString('fr-FR')}\n` +
     `carte : ${carte()}\nécran : ${canvas.width}×${canvas.height} (dpr ${(window.devicePixelRatio || 1).toFixed(2)}), pixel ×${reg.px}\n` +
-    `réglages : maillage ${[0, 4, 8, 0, 16][reg.pas]} m, arbres ${portee}, relief ×${reg.relief}, ${reg.ortho ? 'isométrique' : 'perspective'}\n` +
+    `réglages : sol ${reg.riche ? 'riche' : 'simple'}, maillage ${[0, 4, 8, 0, 16][reg.pas]} m, arbres ${portee}, relief ×${reg.relief}, ${reg.ortho ? 'isométrique' : 'perspective'}\n` +
     `objets : ${(nDecor + nExtra).toLocaleString('fr-FR')}, triangles : ${Math.round(nbTri).toLocaleString('fr-FR')}\n` +
     r.map(x => `${x.vue.padEnd(8)} médiane ${x.ips.toFixed(0)} images/s, pire 5 % ${x.p95.toFixed(1).replace('.', ',')} ms (${x.n} images)`).join('\n');
   $('resultat').textContent = texteResultat;

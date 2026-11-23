@@ -166,3 +166,35 @@ aucune image sautée. Reste le troisième critère : le jugement du rendu par l'
 - Style : prés et taches à trois échelles, fondu tramé entre biomes, eau selon la
   profondeur avec un liseré, ciel en dégradé tramé ; pixel ×2 par défaut.
 - Vérifié sur la VM en rendu logiciel : trois vues, aucune erreur.
+
+### PC de l'utilisateur, banc 3 (2026-11-23, 12 h 13, version 2)
+Intel HD Graphics, **écran 2 509 × 1 153 (dpr 1,25)** (le banc 1-2 : 1 591 × 849, dpr 1), pixel ×2,
+tous les arbres, maillage 4 m, relief vrai, perspective ; 772 911 objets.
+
+| vue | médiane (images/s) | pire 5 % (ms) | images en 8 s |
+|---|---|---|---|
+| large | 72 | 34,8 | 510 |
+| moyenne | 72 | 34,8 | 486 |
+| loupe | 72 | 35,0 | 479 |
+
+- **Seuil du PC non tenu** dans ce régime : pire 5 % ≈ 35 ms (seuil 25), ≈ 60 images/s en
+  moyenne.
+- **Deux choses ont changé à la fois** : l'écran (tampon basse résolution ×1,37, composition
+  à pleine résolution ×2,1) et le rendu (version 2 : bruits du sol, houppiers au loin). Le
+  banc ne dit pas laquelle coûte. D'où le réglage « Sol : riche / simple » de la version 3,
+  qui isole le coût du sol sur le même écran.
+- Retour de l'utilisateur : « il manque la diversité dans l'affichage des éléments ».
+
+## Version 3 (2026-11-23)
+- **Diversité** (cadrage §14 : la simulation garde des types fonctionnels, l'affichage les
+  décline en essences) : huit essences de feuillus (chêne, peuplier, bouleau, hêtre, jeune,
+  sec, fruitier, tilleul), réparties en peuplements par un bruit de ~110 m, avec quelques
+  jeunes, fruitiers et arbres secs isolés ; huit variantes de buissons (baies, fleurs,
+  fougère), de rochers (dont moussus), de conifères, de palmiers ; par objet, une taille
+  (×0,78 à ×1,22), un miroir et une teinte tirés de sa position. Au camp : dix humains de
+  peau et de chevelure différentes, hutte de branches, hutte de peaux, pare-vent. Au loin, la
+  texture des houppiers prend la teinte du peuplement. Des fleurs dans les prés, de tout près.
+- **Réglage « Sol »** : riche (version 2 et plus) ou simple (sans les bruits du sol ni les
+  houppiers dessinés au loin, seulement leur trame), pour mesurer le coût du sol.
+- Diversité purement dessinée, tirée de la position : rien n'est simulé (une essence n'a ici
+  aucune propriété). Dans le cadrage, l'essence viendra des traits de la flore (§14).
