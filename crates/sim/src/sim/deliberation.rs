@@ -76,7 +76,7 @@ impl Sim {
                         returns: yields.weights(),
                     };
                     behavior.task = brain::decide(
-                        &mut self.world,
+                        &mut crate::vue::Terrain::new(&mut self.world),
                         time,
                         ctx,
                         mem,

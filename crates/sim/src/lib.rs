@@ -58,6 +58,7 @@ pub mod heat_shadow;
 pub mod circadian;
 pub mod weather;
 pub mod tile;
+pub mod vue;
 pub mod world;
 pub mod yields;
 

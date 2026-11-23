@@ -27,7 +27,7 @@ use crate::fauna::{HerdView, PackView};
 use crate::memory::{Memory, cell_of};
 use crate::salt;
 use crate::social::{self, ClanId, ClanRelations, ClanView, RESIDENCE_RADIUS_TILES};
-use crate::world::World;
+use crate::vue::Terrain;
 
 /// Un agent re-délibère toutes les 4 h (et dès qu'il n'a plus de tâche).
 /// Décalé par agent : les délibérations s'étalent sur les ticks.
@@ -165,7 +165,7 @@ pub struct AgentCtx<'a> {
 /// s'apprend) : délibérer, c'est déjà mémoriser.
 #[allow(clippy::too_many_arguments)]
 pub fn decide(
-    world: &mut World,
+    world: &mut Terrain<'_>,
     time: SimTime,
     agent: AgentCtx<'_>,
     mem: &mut Memory,
@@ -222,7 +222,7 @@ pub fn decide(
 /// comme le fait déjà le rendu — aucune mutation de l'état simulé.
 #[allow(clippy::too_many_arguments)]
 fn build_candidates(
-    world: &mut World,
+    world: &mut Terrain<'_>,
     time: SimTime,
     agent: &AgentCtx<'_>,
     mem: &Memory,
@@ -410,7 +410,7 @@ fn build_candidates(
         while d <= max_d {
             let pf = (home.0 + dx * d, home.1 + dy * d);
             let p = (pf.0.floor() as i64, pf.1.floor() as i64);
-            if world.worldgen().elevation(p.0, p.1) <= 0.0 {
+            if world.elevation(p.0, p.1) <= 0.0 {
                 break; // eau : on s'arrête à la dernière terre
             }
             if dist((pos.x, pos.y), pf) + dist(pf, home) > walkable {
@@ -772,7 +772,7 @@ fn build_candidates(
                 });
             if watered
                 && !mem.knows_cell(cell_of(target))
-                && world.worldgen().elevation(target.0, target.1) > 0.0
+                && world.elevation(target.0, target.1) > 0.0
             {
                 unknown.push(target);
             }
@@ -823,7 +823,7 @@ fn build_candidates(
     let mut d = 40.0;
     while d <= leg {
         let p = ((pos.x + dx * d).floor() as i64, (pos.y + dy * d).floor() as i64);
-        if world.worldgen().elevation(p.0, p.1) <= 0.0 {
+        if world.elevation(p.0, p.1) <= 0.0 {
             break; // eau : on s'arrête à la dernière terre trouvée
         }
         wander_target = p;
@@ -893,7 +893,7 @@ pub struct Motivation {
 /// l'affichage : `decide` reste seul juge des tâches réelles.
 #[allow(clippy::too_many_arguments)]
 pub fn inspect(
-    world: &mut World,
+    world: &mut Terrain<'_>,
     time: SimTime,
     agent: &AgentCtx<'_>,
     mem: &Memory,
@@ -966,7 +966,7 @@ const LEAN_SHARE: f32 = 0.3;
 
 /// Ce que la maille de `pos` offre de comestible à chacun de ceux qui y
 /// vivent, rapporté à une semaine de nourriture : 1 = de quoi tenir, 0 = rien.
-fn edible_share(world: &mut World, pos: (f64, f64), tick: u64, humans: &[HumanView]) -> f32 {
+fn edible_share(world: &mut Terrain<'_>, pos: (f64, f64), tick: u64, humans: &[HumanView]) -> f32 {
     const WEEK_KCAL: f64 = 7.0 * 2_500.0;
     let zone = crate::fauna::range_zone(pos);
     let here = humans.iter().filter(|h| crate::fauna::range_zone(h.pos) == zone).count().max(1);
@@ -996,7 +996,7 @@ fn familiarity_weight(mem: &Memory, center: (f64, f64), side: f64) -> f32 {
 
 /// La tuile la plus fournie en biomasse autour de `from` (échantillonnage en
 /// grille, ordre de parcours fixe → déterministe). Renvoie (tuile, biomasse).
-fn best_forage(world: &mut World, from: (i64, i64)) -> ((i64, i64), u8) {
+fn best_forage(world: &mut Terrain<'_>, from: (i64, i64)) -> ((i64, i64), u8) {
     let mut best = (from, 0u8);
     let mut best_d2 = i64::MAX;
     let mut dy = -FORAGE_RADIUS;
@@ -1021,7 +1021,7 @@ fn best_forage(world: &mut World, from: (i64, i64)) -> ((i64, i64), u8) {
 }
 
 /// La tuile forestière la plus proche (couvert = abri passif contre le froid).
-fn nearest_forest(world: &mut World, from: (i64, i64)) -> Option<(i64, i64)> {
+fn nearest_forest(world: &mut Terrain<'_>, from: (i64, i64)) -> Option<(i64, i64)> {
     let mut best: Option<(i64, (i64, i64))> = None;
     let mut dy = -SHELTER_RADIUS;
     while dy <= SHELTER_RADIUS {

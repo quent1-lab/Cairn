@@ -871,7 +871,7 @@ impl Sim {
             returns,
         };
         Some(brain::inspect(
-            &mut self.world, time, &ctx, &mem, current, &herds, &packs, &humans, &clan_views,
+            &mut crate::vue::Terrain::new(&mut self.world), time, &ctx, &mem, current, &herds, &packs, &humans, &clan_views,
             &self.clan_relations,
             &self.shrines,
         ))
