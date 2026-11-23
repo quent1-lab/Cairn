@@ -5,8 +5,9 @@
 //! maladie, tâche, mémoire, savoirs, compétences, traits, expositions), chaque troupeau et chaque
 //! meute (position, état complet), les clans, les structures, la Chronique. Chaque composante est
 //! prise par sa forme `Debug` (un flottant s'y écrit au plus court qui se relit au bit près) et
-//! hachée en FNV-1a 64. Les tuiles ne sont pas hachées : les lire chargerait des chunks et
-//! changerait le monde (D7) ; elles entrent par leurs effets sur les êtres.
+//! hachée en FNV-1a 64. La terre entre par son état mutable (biomasse et fertilité des tuiles
+//! marquées et des instantanés d'éviction, `World::mutable_land`), lu sans charger de chunk :
+//! charger changerait le monde (D7). J0, 2026-11-23 : colonne `terre` ajoutée.
 //!
 //! Lecture seule. Le 5ᵉ argument `sonde` change l'ordre d'éviction (`World::evict_order_probe`) :
 //! le témoin doit alors échouer dès qu'une éviction a lieu.
@@ -107,6 +108,14 @@ fn society(sim: &Sim) -> u64 {
     h.0
 }
 
+/// L'état mutable de la terre (biomasse et fertilité des tuiles marquées et des
+/// instantanés d'éviction), lu sans charger de chunk (`World::mutable_land`).
+fn land(sim: &Sim) -> u64 {
+    let mut h = Fnv::new();
+    sim.world.mutable_land(&mut |c, lx, ly, b, s| h.eat(&(c.x, c.y, lx, ly, b, s)));
+    h.0
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(42);
@@ -125,16 +134,17 @@ fn main() {
         sim
     };
     sim.world.evict_order_probe = probe;
-    println!("jour,humains,faune,societe,n_humains,n_faune,chunks,evictions");
+    println!("jour,humains,faune,societe,terre,n_humains,n_faune,chunks,evictions");
     for day in 1..=days {
         for _ in 0..TICKS_PER_DAY {
             sim.step();
         }
         println!(
-            "{day},{:016x},{:016x},{:016x},{},{},{},{}",
+            "{day},{:016x},{:016x},{:016x},{:016x},{},{},{},{}",
             humans(&sim),
             fauna(&sim),
             society(&sim),
+            land(&sim),
             sim.agents.len(),
             sim.fauna.len(),
             sim.world.loaded(),

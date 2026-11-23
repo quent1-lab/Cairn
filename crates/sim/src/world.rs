@@ -580,6 +580,25 @@ impl World {
         c
     }
 
+    /// L'état mutable de la terre, pour le témoin T0 de J0 : `(chunk, lx, ly, biomasse,
+    /// fertilité)` de chaque tuile marquée des chunks sales résidents, puis de chaque
+    /// instantané d'éviction. Lecture seule, sans charger ni toucher aucun chunk (l'ordre
+    /// LRU ne bouge pas) ; ordre déterministe (`BTreeSet`, `BTreeMap`).
+    pub fn mutable_land(&self, f: &mut dyn FnMut(ChunkCoord, u8, u8, u8, u8)) {
+        for coord in &self.dirty {
+            let Some(chunk) = self.chunks.get(coord) else { continue };
+            for &(lx, ly) in chunk.touched() {
+                let t = chunk.tile_ready(lx as usize, ly as usize);
+                f(*coord, lx, ly, t.biomass, t.soil_fertility);
+            }
+        }
+        for (coord, delta) in &self.deltas {
+            for &(lx, ly, b, s) in &delta.tiles {
+                f(*coord, lx, ly, b, s);
+            }
+        }
+    }
+
     /// Évince les chunks les moins récemment accédés jusqu'à revenir sous la
     /// capacité. `keep` (celui qu'on vient de charger) n'est jamais évincé.
     ///
