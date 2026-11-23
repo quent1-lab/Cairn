@@ -135,7 +135,35 @@ d'échelle**. La session web révise `PLAN-WEB.md` §1 en conséquence, après l
    les matériaux ?).
 Ajoutés comme grandeurs rapportées : part et persistance des **croyances fausses** ; **variance entre graines** contre
 variance entre milieux ; **transmission** (un savoir se répand-il ou reste-t-il chez son inventeur).
-Deuxième tour : à faire sur la version révisée de `PLAN-WEB.md` §1.
+Deuxième tour (2026-11-23, sur `5a4e0c0`) : les points 2, 6 et 7 (C1) sont repris ; 1, 4, 5 et 8 surtout renommés
+(la circularité revient par une autre porte) ; 3 abandonné (« ni toujours les mêmes » n'a plus de verdict). Tous
+**retenus**, la session web révise `PLAN-WEB.md` §1 :
+1. C1b gagné d'avance (le nul sans croyance ne retient rien) — le nul garde croyances, rétention et transmission ; seul
+   le choix de l'essai est au hasard ; jugé sur l'aire de la courbe découvertes/essais sur 25 ans.
+2. La recette passe dans le lien besoin → loi ; plus aucun verdict sur le risque central — chaque tâche s'évalue par
+   toutes les lois qui s'appliquent ; **verdict** : au moins un besoin servi par deux chemins aux lois différentes, sur
+   au moins 4 graines.
+3. C2 réussit par construction (matériaux presque doublons, seuil de Weber) — référence = rapport mesuré sur le nul ;
+   matériaux ajoutés à profils distincts ; S(t) rapportée.
+4. C6 redevient circulaire (les lois s'écrivent pour passer les faits) — faits coupés en deux ; une moitié **scellée chez
+   la session sim**, ouverte à la mesure seulement.
+5. C8 ne vérifie que la fidélité du code — la session sim écrit la prédiction de C8a **depuis la physique réelle, avant
+   de relire la crate**.
+6. C4 filtre sur l'issue ; le poids des besoins par milieu serait une formule d'usage — Jaccard sur toutes les
+   signatures ; « garder la chaleur » sort d'un déficit thermique du corps, pas d'un coefficient.
+7. Les feux naturels cachent une constante (aire parcourue par la bande) — aire de bande et feux par biome sourcés
+   avant le code.
+8. Deux bouts de chaque constante libre sans plan d'expérience — un facteur à la fois autour du centre, bornes écrites
+   avant (×0,5 et ×2 pour une libre sans source).
+Axes retenus : chaque loi validée en fonction pure contre des mesures expérimentales avant tout banc ; un second nul
+« glouton » (par besoin, sans croyances ni transmission) ; balayage continu de chaque propriété pour trouver les portes
+cachées (un saut = une recette).
+
+**Avant de commencer J1** : sources (heures libres, fraction de Weber, faits d'archéologie expérimentale, propriétés des
+matériaux, budget de force par tâche, aire de bande, feux par biome) ; types à l'étape d'architecture, donc après J0 ;
+nul figé ; plan des constantes libres ; machine qui fait foi ; **second classeur à décider** (le sourceur ne peut pas
+classer : son rôle exclut l'interprétation), avec un seuil d'accord (κ) et la conduite si l'accord est faible ; seuils
+restants validés par l'utilisateur. Pas de troisième tour (règle de deux tours).
 
 ## 6. J2 — le globe (session sim ; vues : session web)
 
