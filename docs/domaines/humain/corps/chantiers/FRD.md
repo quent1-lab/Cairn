@@ -2191,3 +2191,19 @@ Froid : nuits sous 32 °C 96-100 % partout ; sensation saturée 98-100 % ; tâch
 - **Seuil écrit avant** : P1 ne tient pas pour 7 et 2024 et P3 casse : la conduite ne prend pas comme prévu, et sa cause
   est en amont : **le cerveau ne peut lire la peau d'un corps que la santé ne suit pas**. Le corps et la santé doivent être
   cohérents (FB-3, ou une règle de domaine) avant que la conduite lise la peau ; c'était l'axe du pré-mortem.
+
+## Débat (2026-11-23, contre-lecture de FB-2) — réponses
+1. *42 et 1337 ont un corps cohérent avec la santé (0,1-0,7 % des nuits sous 32 °C) et sur-allouent autant (9-9,5 h au
+   feu, subsistance −50 %, sommeil 6,2 h).* **Retenu, décisif** : la lecture « le cerveau ne peut lire la peau d'un corps
+   que la santé ne suit pas » est **retirée** comme cause de P2-P3.
+2. *Rester au feu (1,2 × pull) bat toujours le sommeil au foyer (≤ 1 × pull) : structurel.* **Retenu** : c'est un défaut
+   de ma conception du score (pente copiée de l'abri), à trancher par une question de vision (veiller ou dormir au feu).
+3. *`exit_chill` est un cliquet : appris au départ de l'aube (pic ~1), il garde pull ≈ 1 toute la nuit, même au chaud ;
+   d'où les mêmes heures au feu aux saturations 5, 8, 10.* **Retenu** : une mémoire qui oublie.
+4. *La saturation du signal cutané peut être physiologique (peau froide, noyau normal) ; non relevée dans le témoin.*
+   **Retenu** : croisement saturation × noyau à relever.
+5-7. *P1 de 7 et 2024 hors du feu ? Engagements du pré-mortem non rendus ; d'où vient la subsistance perdue ?* **Retenu** :
+   trace heure par heure d'adultes (`chill`, `exit_chill`, scores en tête, tâche, noyau, distance au foyer) avant toute
+   correction ; prédiction : `exit_chill` > 0,8 sur plus de 80 % des heures au feu, et `StayAtFire` en tête de plus de
+   90 % des délibérations nocturnes, aussi à 42 et 1337.
+8. *La conclusion repose sur 2 seeds.* **Retenu.**
