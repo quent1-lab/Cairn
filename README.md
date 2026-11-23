@@ -68,4 +68,4 @@ cargo run --release -p cairn-client --example client_render -- 42    # rendu du 
 
 Le client web se construit avec `crates/client/build.sh`, qui demande la cible `wasm32-unknown-unknown` et `wasm-bindgen-cli` ; la marche à suivre est dans [crates/client/README.md](crates/client/README.md).
 
-Les bancs d'analyse (`chronicle`, `derive`, `diagnose`, `eviction`) et leurs arguments sont décrits dans [CLAUDE.md](CLAUDE.md), qui tient aussi l'état courant du travail. Ce fichier sert de contexte à l'assistant avec lequel le projet est développé ; je le laisse public parce qu'il documente les règles et la méthode mieux que tout résumé.
+Les bancs d'analyse (`chronicle`, `derive`, `diagnose`…) et leurs arguments sont décrits dans [docs/COMMANDES.md](docs/COMMANDES.md) ; le plan en cours est dans [docs/PLAN.md](docs/PLAN.md). Ce fichier sert de contexte à l'assistant avec lequel le projet est développé ; je le laisse public parce qu'il documente les règles et la méthode mieux que tout résumé.
