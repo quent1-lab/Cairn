@@ -29,4 +29,5 @@ et J1 (`PLAN-WEB.md` §2, `docs/PLAN.md` §3). Mode fonctionnalité (`cadrage`).
   Tailscale (`http://100.81.241.91:8091/`), l'artefact n'étant pas lisible depuis la machine de travail
   (autre compte Claude).
 - [x] Fusion du premier écran (`maquettes/sui-ecran.html`, servie sur `http://100.81.241.91:8091/sui-ecran.html`), vérifiée dans Chromium (bureau 1280 px, téléphone 400 px, aucun débord, aucune erreur).
-- [ ] Pages de J0 (coût, T0), de J1 (chemins, critères) et du journal.
+- [x] **Premier écran validé par l'utilisateur (2026-11-23).**
+- [ ] Pages de J0 (coût, T0), de J1 (chemins, critères) et du journal (`maquettes/sui-pages.html`).
