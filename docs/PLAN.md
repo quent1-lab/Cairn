@@ -104,6 +104,38 @@ plateforme ; il crée le maillon qui manque au graphe (l'**essai**, qui peut éc
 - Entrée à sourcer avant : les heures hors subsistance des chasseurs-cueilleurs (sinon les deux bouts ne veulent rien
   dire).
 
+### 5.1 Débat (2026-11-23, contre-lecture des critères C1-C8)
+
+Contradicteur sur `PLAN-WEB.md` §1. Conclusion : **les seuils absolus ne tiennent pas** (posés, ou hors du régime de
+leur référence) et **plusieurs critères ne peuvent pas échouer** ; J1 se juge **contre un modèle nul et par des lois
+d'échelle**. La session web révise `PLAN-WEB.md` §1 en conséquence, après le retrait du mode local.
+1. C7 et C8 passent avec des recettes écrites sur les propriétés ; « un tranchant, c'est un bord dur et fin » est une
+   liste d'usages — **retenu** : C8 devient une **épreuve à l'aveugle** (un matériau inventé, issue prédite par écrit
+   avant la run, par la physique) ; on compte **lois écrites / signatures distinctes** (proche de 1 = recettes).
+2. Rien ne regarde le choix de l'essai — **retenu** : un **modèle nul** (recherche au hasard, même physique, même nombre
+   d'essais), témoin permanent ; tout critère se lit contre lui (part A1, essais avant la première découverte).
+3. C3 : deux permutations d'un arbre fixe passent ; un bon modèle peut converger (l'Oldowayen) — **retenu** : diversité
+   des ensembles et diversité des ordres mesurées séparément ; la convergence est un résultat possible, pas un échec.
+4. Le classeur ne peut pas être figé avant le code sans dessiner les lois — **retenu** : classement **à l'aveugle** de
+   signatures anonymisées par la session sim et le sourceur, deux classeurs indépendants, accord mesuré ; la session
+   qui code les lois ne classe pas.
+5. C6 circulaire (X jugé contre la même physique) — **retenu** : X jugé contre **5 à 10 faits d'archéologie
+   expérimentale**, sourcés et écrits avant.
+6. Les « deux bouts » sont vides tant que d'autres constantes libres sont fixes (coût d'un essai, bruit
+   d'observation, seuil de confiance 0,5, gain minimal) — **retenu** : inventaire des constantes avec leur statut
+   (sourcée, physique, libre) ; deux bouts sur chaque libre, au moins C1 en fonction du seuil de confiance.
+7. C1 compte des trivialités (tout bord vaut mieux que rien) ; C2 : la saturation peut venir de l'espace fini —
+   **retenu** : C1 ne compte que les découvertes au-delà de la matière brute ; C2 devient une **loi d'échelle**
+   (10 → 20 matériaux : le nombre de signatures suit-il les combinaisons ou les besoins ?), avec un seuil de différence
+   perçue à sourcer.
+8. Seuils posés (3, 60, 2, 90 %/50 %, 6 sur 8) ; C5 hors régime (D.5) ; C4 lit le mode de 8 triplets — **retenu** :
+   pas de seuil sans référence (règle 7 gardée : même sens sur au moins 4 graines) ; C5 devient une grandeur rapportée
+   contre le modèle nul ; C4 devient une contre-épreuve (échanger les matériaux de deux milieux : les chemins suivent-ils
+   les matériaux ?).
+Ajoutés comme grandeurs rapportées : part et persistance des **croyances fausses** ; **variance entre graines** contre
+variance entre milieux ; **transmission** (un savoir se répand-il ou reste-t-il chez son inventeur).
+Deuxième tour : à faire sur la version révisée de `PLAN-WEB.md` §1.
+
 ## 6. J2 — le globe (session sim ; vues : session web)
 
 - Globe de **300 km de rayon**, ≈ 30 % de terres (≈ 340 000 km²), **365 jours** par an, durée du jour selon la
