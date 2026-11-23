@@ -136,3 +136,28 @@ et des feux, PLAN-WEB §1.2). Pages bloquées : Nature, PMC (reCAPTCHA), core.ac
   (territoire d'une population, pas d'une bande ; PMC3896191, extrait).
 - **Rayon autour du camp** : non trouvé en km ; femmes hadza à environ une heure de marche du camp, deux heures ou
   plus selon la saison (qualitatif, de seconde main).
+
+## J1 — les feux naturels par biome (2026-11-23, sourceur)
+Question : fréquence des feux de foudre par biome (rencontre du feu, D.4, PLAN-WEB §1.2). Rien lu en entier ;
+tout de seconde main. Bloqués : Nature Geoscience (PDF trop gros), Fire Ecology, NASA GHRC, PMC (Balch 2017).
+Déjà sourcé ailleurs : Canada, 0,5-1,5 éclair au sol par km² et par an l'été, ≈ 1 à 1,3 feu de foudre par
+1 000 km² et par an (ordre de grandeur calculé ; `docs/CADRAGE.md` §20.2).
+- **Feux de foudre par 1 000 km² et par an, par biome** : non trouvé. Pistes : Fire Ecology 2019 (Pacific
+  Northwest, 1992-2015, densité par 100 km² et par an, figure 8 non lue,
+  https://fireecology.springeropen.com/articles/10.1186/s42408-019-0061-9) ; Coogan et al. 2020 (Canada
+  1959-2018, densité la plus forte dans le Boreal Shield West, WF19129).
+- **Part de la foudre** : Canada 56 % des allumages en 2023, 53 % en 2024, 89 % de l'aire brûlée en 1995-2024
+  (Ressources naturelles Canada, extrait fragmentaire) ; Canada, revue de 2020 : environ la moitié des feux, la
+  plupart de l'aire brûlée ; aire brûlée moyenne 1,96 Mha/an en 1959-2015 (Hanes 2019, cité). États-Unis
+  (FPA-FOD, 21 ans) : 16 % des feux, 56 % de l'aire brûlée (cité par MDPI fire 6/7/262). Amazonie brésilienne
+  2019-2024 : 0,2-0,4 % des feux. Nature Geoscience 2023 (s41561-023-01322-z) : la foudre domine en forêt
+  tempérée et boréale, les feux humains en savane (qualitatif).
+- **Intervalle de retour** (Archibald et al. 2013, *PNAS*, pyromes, via la synthèse du JRC) : forêt boréale
+  ≈ 200-300 ans (charbons, cernes) ; prairies « tous les quelques ans », sans valeur ; forêt tempérée : non
+  trouvé ; l'intervalle tiré des satellites n'est fiable que sous 50 ans.
+- **Aire brûlée par biome** (Giglio 2013, GFED4) : non lue ; tendance mondiale −4,3 Mha/an sur 2000-2012.
+- **Saison, durée d'un feu** : non trouvé ; aux États-Unis la saison des feux humains est trois fois plus
+  longue que celle de la foudre (Balch 2017, cité).
+- **Éclairs** : maximum mondial 80 éclairs/km²/an (Rwanda, OTD, Christian et al. 2003) ; 160 dans l'est du
+  bassin du Congo (Cecil et al. 2014, *Atmos. Res.* 135-136:404-414, cité). Tempéré, Sibérie, savane en
+  valeurs régionales : non trouvé.
