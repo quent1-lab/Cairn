@@ -6,8 +6,10 @@ Compilation au propre de la révision du cadrage : `docs/CADRAGE.md` §1 à §21
 source dans `CADRAGE.md` ; [IMA §2.1] vers `IMAGINAIRE.md`.
 
 - Les parties A à H ne contiennent que des **décisions signées** de l'utilisateur et des
-  **recommandations validées** (les §6 à §16 ont été signés comme base, [§16.3] ; les
-  décisions des §18 et §20 s'y ajoutent).
+  **recommandations validées** : les §6 à §16 ont été signés comme base [§16.3], et les
+  décisions des §18, §20 et §22 s'y ajoutent. Les analyses des §13 et §14 (B.5, C.3 à C.5)
+  sont signées comme base ; leur détail se fixe à l'étape (d) ou à l'ouverture du chantier.
+- La partie **J** dit quelle décision prime quand deux se remplacent.
 - La partie **I** rassemble ce qui reste ouvert : les questions de vision, les
   recommandations pas encore validées, ce qui reste à sourcer, les mesures à faire.
 - L'inventaire de l'existant n'est pas ici : il est dans `docs/INVENTAIRE.md` (session
@@ -246,7 +248,9 @@ exigences d'architecture est à valider à l'étape (d) (I.2).
 - **Une physique naïve des matériaux** : des propriétés (dureté, fracture, plasticité
   humide, température de cuisson, combustibilité, imperméabilité, fibre) et des
   transformations qui suivent des lois (chauffer, mouiller, frapper, frotter, tresser,
-  sécher). L'usage d'un objet s'évalue par ses propriétés.
+  sécher). L'usage d'un objet s'évalue par ses propriétés. Écrire la liste des usages
+  (« contenant = creux et imperméable ») ramènerait les recettes par une autre porte : d'où
+  viennent les usages reste ouvert (I.2).
 - **Le risque central** : que le combinatoire redevienne des recettes. C'est la partie la
   plus difficile et la plus centrale ; elle se construit petite (5 à 10 matériaux,
   5 gestes), se mesure, et ne doit produire ni rien ni n'importe quoi.
@@ -257,8 +261,9 @@ exigences d'architecture est à valider à l'étape (d) (I.2).
   cohérent.
 - **Période : le Paléolithique moyen.**
 - **Des humains génériques**, sans référence à une espèce. Le **bagage appartient à la
-  bande** et se tire dans la fourchette sourcée de la période (feu entretenu, vêtements
-  simples, outils taillés) ; les bandes diffèrent entre elles.
+  bande** et se tire dans la fourchette sourcée de la période (vêtements simples, outils
+  taillés, et pour certaines bandes l'entretien d'un feu trouvé, jamais son allumage : D.4) ;
+  les bandes diffèrent entre elles.
 - **Chaque humain doit apprendre** ce bagage : on voit l'apprentissage chez l'individu et
   l'évolution chez les clans (nouveaux gestes, meilleurs outils, essais ratés, savoirs
   perdus).
@@ -299,8 +304,8 @@ que le clan sait faire et des matériaux qu'il a [§14].
 ### E.2 Monde public et mondes de développement [§18.4]
 - **Un monde public** tourne sur une version du code ; le développement se fait sur des
   **mondes de développement**.
-- À chaque grosse mise à jour, le monde public est **mis en pause** avec son ancienne
-  version (on peut toujours l'ouvrir) et **un nouveau monde** démarre sur la nouvelle.
+- Comment le monde public passe d'une version à l'autre (pause et nouveau monde, ou
+  sauvegarde migrée) n'est pas encore signé (I.1, question 3).
 
 ### E.3 Si toutes les bandes meurent [§18.5]
 Le monde continue, on regarde la nature reprendre le dessus, et on propose d'arrêter le
@@ -451,7 +456,14 @@ La VM de développement actuelle ; la Pi pour les bancs et les essais ; **à ter
   sessions aient mis en commun ; tous les chantiers restent gelés jusqu'à la fin de la
   révision [§6.5, §12.8].
 
-### H.8 Les sessions [§8, §21]
+### H.8 Le BRIEF [§22]
+On repart du BRIEF et on le modifie, en disant clairement ce qui a changé. Il en change
+notamment : le monde infini → un globe fini ; 1 000 à 5 000 humains simulés individuellement
+→ aucun plafond de population, des villages de 200 au plus à l'horizon proche, sans calcul de
+masse pour l'instant ; l'arbre de 8 techniques → le système combinatoire ; l'horizon du bronze
+→ un horizon ouvert ; les six phases → J0 à J3 ; la divinité en phase 6 → après tout le reste.
+
+### H.9 Les sessions [§8, §21]
 - Partage **provisoire** pour la remise en ordre : la session web compile le cadrage, la
   session sim fait l'inventaire, le plan de phases se fait ensemble.
 - Ensuite, deux sessions sur la simulation, chacune avec sa spécialité ; la session web
@@ -463,35 +475,34 @@ La VM de développement actuelle ; la Pi pour les bancs et les essais ; **à ter
 ## I. Ce qui reste ouvert
 
 ### I.1 Questions de vision (à l'utilisateur)
-1. **La taille du globe** [§19.13] : un petit globe compressé, ou une région d'un globe à
-   l'échelle terrestre ? La mesure M1 est faite (`docs/domaines/monde/chantiers/GLOBE.md`) :
-   la largeur des bandes de biome **ne suit pas le rayon** (médiane 7 à 42 km à tous les
-   rayons) ; ce qui change, c'est le gradient de latitude (sur 30 km nord-sud : ≈ 7 °C à
-   150 km de rayon, 3,5 à 300, 1,8 à 600, 0,4 au défaut) ; et la bande de latitude d'un
-   petit globe ne coupe qu'une lanière des continents (2 à 45 % de terres selon la seed).
-2. **L'année : 360 ou 365 jours** ? Le cadrage dit 365 [§6.2] ; le code compte 360
-   (`crates/core/src/time.rs`, 12 mois de 30 jours). J0 étant à comportement constant, le
-   passage à 365 viendrait après.
-3. **La fréquence des versions publiques** [§19.14] : avec un rythme lent, un monde public
-   qui repart à chaque grosse version n'atteindra peut-être jamais une époque nouvelle.
-   **R** : rarement ; une version qui garde le format des instantanés reprend le monde en
-   cours (ce qui nuance E.2).
-4. **Jusqu'où remonter le temps** [§19.15] : la taille d'un instantané × la cadence = le
-   disque du VPS. **R** : à décider après la mesure de la taille d'un instantané (I.4).
-5. **Le style de rendu** [§15.3, §16.1] : pixel-art à quatre angles fixes, 3D libre
-   stylisée (volumes simples, palette du `STYLE.md`), ou un mélange (globe et aérien en 3D,
-   rapproché en sprites) ? Une caméra libre qui tourne autour d'un point demande la 3D.
-   À trancher à l'étape (c), maquette à l'appui. Lié : comment mieux intégrer la loupe
-   [§6.4].
-6. **L'organisation des sessions** [§9 Q9, §10.10, §19.10] : quel découpage (monde d'un
-   côté, humains et technique de l'autre ; ou modèles d'un côté, architecture et outils de
-   l'autre), plusieurs sessions ou une session avec des sous-agents. Limite connue : deux
-   sessions sur 2 vCPU ne doublent pas le débit.
-7. **Le BRIEF** : le cadrage en change plusieurs points (monde infini → globe fini ;
-   1 000 à 5 000 humains → villages de 200 au plus pour l'instant ; arbre de 8 techniques
-   → système combinatoire ; horizon bronze → ouvert ; six phases → J0 à J3 ; divinité en
-   phase 6 → après tout le reste). Réécrit-on le BRIEF, ou ce fichier devient-il la
-   référence à sa place ?
+1. **La taille du globe** [§19.13] : un petit globe entier, ou une région d'une planète grande
+   comme la Terre ? Maquette : `docs/domaines/interface/maquettes/globe-taille.html`
+   (https://claude.ai/artifact/3VcXuCeb6AarJMTmz8h7yY). À surface simulée égale, le coût est
+   le même ; ce qui change, c'est la pente de température (sur 30 km vers le nord : ≈ 7 °C à
+   150 km de rayon, 3,5 à 300, 1,8 à 600, mesuré ; ≈ 0,2 °C pour la Terre, calculé), les
+   saisons, la vue orbitale, ce qu'il y a autour (rien, ou une planète non simulée) et la façon
+   de faire grandir le monde. La largeur des taches de biome (7 à 42 km) ne dépend pas du rayon
+   dans le générateur actuel, dont l'humidité et le relief sont à échelle fixe [§22.2, 3].
+2. **L'année** : 365 jours. **R** [§22.1] : au passage au globe (J2), quand le monde change de
+   toute façon ; coût ≈ une journée, plus la revalidation des modèles saisonniers.
+   À confirmer.
+3. **Les versions publiques** : une version fixe et des sauvegardes migrées [§22, 3] ; un
+   nouveau monde seulement quand la migration est impossible (le passage au globe) [§22.1].
+   Cet hybride est à signer. Il suppose les instantanés qui font foi (I.2) ; la loupe ne
+   rejoue plus au bit près à travers une migration.
+4. **L'horloge de Skeldon** : l'inventaire la garde branchée ; le cadrage range les modèles
+   fins (couches thermiques, horloge) à part, comme référence [§9.4, §10.7]. Lequel ?
+5. **Le rendu 3D** : une 3D stylisée pixel-art est souhaitée si son coût est acceptable. **R**
+   [§22.1, §22.2 point 15] : un essai court hors du client, avec le vrai terrain, les arbres
+   et les objets en nombre réel, une caméra qui tourne, jugé sur les machines de
+   l'utilisateur (seuils : cadence de l'écran sur le PC, 30 images/s sur le téléphone).
+   L'isométrique deviendrait un angle de la caméra 3D. Lancer l'essai ?
+6. **Les sessions** : deux sessions, l'une sur la simulation, l'autre sur autre chose [§22].
+   **R** [§22.1] : la session sim fait J0 puis le globe ; la session web fait J1 (la
+   technique, hors du monde), la plateforme et l'essai 3D. Mais J1 est du code de
+   simulation, hors du territoire web, et fixerait ses types (matériau, geste, croyance,
+   besoin) avant l'architecture (d) [§22.2, 14]. J1 à la session web, et alors après (d) ou
+   avec des types écrits à deux ?
 
 ### I.2 Recommandations à valider
 - **Abris et constructions** [§17], à l'étape (d) : un abri est une **fonction** (des lieux
@@ -545,21 +556,29 @@ La VM de développement actuelle ; la Pi pour les bancs et les essais ; **à ter
 - Les cartes de référence du terrain : distribution des pentes, taille des taches de
   forêt [§11.4].
 
-### I.4 Mesures à faire
-- **Le coût à la population du monde de développement** : à 270 humains, ≈ 0,5 à 0,8 s
-  par pas, soit ≈ 12 à 20 ans simulés par jour réel sur la VM, est **calculé, pas
-  mesuré** (retour de l'inventaire). M2 (`COUT.md` : 1,3 à 2,0 ms par humain-heure,
-  croissant avec la population ; 2,5 à 4,2 µs par bête-heure ; 25 à 57 µs par km²-heure)
-  a été relevé sur une machine chargée et une seule saison.
-- **Le monde cible**, à déduire du coût mesuré et du VPS [§7.2].
-- **La taille d'un instantané** (pour I.1, question 4).
-- **Le coût de la perception, canal par canal**, et la cadence de chacun [§15.2].
-- **La part du code qui lit déjà une perception** : selon l'inventaire, le cerveau lit le
-  monde en direct (`nearest_spring`, `edible_kcal`, `tile`) ; la perception n'existe
-  qu'en partie (la vue et le vent, pour le gibier).
+### I.4 Mesures et travaux à faire
+À côté de chaque mesure, écrire le régime visé (surface réelle du monde, nature partout ou
+sous périmètre) [§22.2].
+- **Le graphe des modèles** (entrées, sorties, maillon, constantes, types lus par le client),
+  avant le plan de phases : l'inventaire ne l'a pas [§22.2, 5]. Territoire de la session sim.
+- **Le coût de la nature hors périmètre** : banc `cout` avec le champ éveillé sur 100, 1 000
+  et 10 000 km² [§22.2, 1]. M2 a mesuré 25 à 57 µs par km²-heure sur 123 à 258 km² chargés ;
+  étendu à 85 000 km², ce serait dix fois le coût des humains.
+- **Le coût des humains** dans le bon régime : machine calme, 4 seeds, 40, 160 et 500 humains
+  répartis entre plusieurs foyers, été et hiver [§22.2, 12]. M2 (1,3 à 2,0 ms par
+  humain-heure) vient de 2 seeds, une saison, une machine chargée, 160 humains au même foyer ;
+  l'estimation de 12 à 20 ans par jour réel à 270 humains est calculée.
+- **Le monde cible**, à déduire de ces deux coûts et du VPS [§7.2].
+- **Le globe** : les aires des taches de biome en 2D et la durée du jour selon la latitude,
+  une fois les échelles du générateur rendues fonction du rayon [§22.2, 3].
+- **La taille d'un instantané**, pour décider jusqu'où remonter le temps [§19.15, §22].
+- **Le témoin de J0** : scène, horizon, seeds, empreinte journalière, et le voir échouer quand
+  on change l'ordre d'éviction des chunks [§22.2, 6].
+- **Le coût de la perception, canal par canal**, et la cadence de chacun [§15.2]. Selon
+  l'inventaire, le cerveau lit le monde en direct (`nearest_spring`, `edible_kcal`, `tile`) ;
+  la perception n'existe qu'en partie (la vue et le vent, pour le gibier).
 - **L'extinction par manque de partenaires** à ≈ 150 et ≈ 500 personnes (I.2).
-- **Le rejeu entre machines** : la Pi rejoue-t-elle le monde de la VM au bit près
-  (I.2) ?
+- **Le rejeu entre machines** : la Pi rejoue-t-elle le monde de la VM au bit près (I.2) ?
 - **L'expérience n° 1** : le nombre d'événements techniques par jour réel, dès que la
   technique tourne (A.3).
 
@@ -576,3 +595,19 @@ La VM de développement actuelle ; la Pi pour les bancs et les essais ; **à ter
 | Trop de paramètres générés à calibrer | Valider par des lois générales (allométrie, densités par biome) |
 | Les bacs à sable deviennent des scénarios scriptés | Propriétés tirées du réel en fourchettes, sur des distributions de cas |
 | La plateforme livrée avant le monde | Elle commence par ce qui sert J0 et J1 [§19.10] |
+
+---
+
+## J. Décisions qui se remplacent
+
+| Sujet | Remplacée | Prime |
+|---|---|---|
+| Forme du monde | un continent entouré d'océan [§9.2] | plusieurs terres sur un globe [§10.4] |
+| Premier jalon | un seul jalon : petit globe, bandes, technique minimale [§12.7] | J0 à J3 [§20.2] |
+| Période de départ | Paléolithique moyen tardif ou début du supérieur, à choisir [§18.1] | Paléolithique moyen [§20.4] |
+| Feu au départ | « feu entretenu ou allumé » dans le bagage [§20.3] | aucune bande ne sait l'allumer, certaines l'entretiennent [§20.4] |
+| Rythme de l'innovation | « laisser le rythme émerger » et le comparer au réel [§18.2] | écart assumé, mesuré en événements par jour réel [§19.3, §20.1] |
+| Monde de développement | dix bandes de 27 personnes [§18.2] | dimensionné sur le réseau de mariages, testé à ≈ 150 et ≈ 500 (à valider, I.2) [§20.1] |
+| Versions publiques | pause et nouveau monde à chaque grosse version [§18.4] | version fixe et migration, à signer (I.1, question 3) [§22] |
+| Apprentissage de Rust | une finalité du projet [§9.1] | n'est plus un but [§10.1] |
+| Le BRIEF | référence obligatoire | modifié en le disant (H.8) [§22] |

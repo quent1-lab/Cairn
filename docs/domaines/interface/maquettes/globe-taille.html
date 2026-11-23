@@ -1,0 +1,277 @@
+<title>Taille du globe de Cairn</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@600&display=swap">
+<style>
+/* Maquette explicative : un globe réglable à gauche, ses chiffres à droite, puis la comparaison des deux options. Style Cairn (STYLE.md), sombre seulement. */
+:root {
+  --fond: #12151c; --surface: #1b202b; --surface-2: #232a37; --texte: #e6e9ee;
+  --texte-doux: #949eb0; --bordure: #2c3442; --accent: #e7a94b; --accent-texte: #1d1406;
+  --lichen: #8dbf6a; --eau: #5a9bd8;
+  --titre: "Pixelify Sans", Inter, system-ui, sans-serif;
+  --corps: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html { background: var(--fond); }
+body { background: var(--fond); color: var(--texte); font: 400 15px/1.55 var(--corps);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 40px; }
+.page { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--titre); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 26px; }
+h2 { font-size: 22px; }
+h3 { font-size: 16px; }
+p { margin: 0; max-width: 68ch; }
+.doux { color: var(--texte-doux); }
+.petit { font-size: 13px; }
+.cren { clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+.entete { display: grid; gap: 8px; }
+.labo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; background: var(--surface); padding: 20px; }
+@media (max-width: 780px) { .labo { grid-template-columns: minmax(0, 1fr); } }
+.scene { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; justify-items: center; }
+canvas#globe { width: min(100%, 360px); aspect-ratio: 1; image-rendering: pixelated; display: block; }
+canvas#lat { width: 26px; height: 300px; image-rendering: pixelated; display: block; }
+.latbox { display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--texte-doux); }
+.reglages { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: 500 13px var(--corps); color: var(--texte); background: var(--surface-2); border: 0; padding: 8px 12px; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-texte); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--eau); outline-offset: 2px; }
+label { font-size: 13px; color: var(--texte-doux); display: grid; gap: 6px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 440px) { .chiffres { grid-template-columns: minmax(0, 1fr); } }
+.chiffre { background: var(--surface-2); padding: 10px 12px; display: grid; gap: 2px; }
+.chiffre b { font: 600 19px var(--corps); font-variant-numeric: tabular-nums; }
+.chiffre span { font-size: 12px; color: var(--texte-doux); }
+.verdict { border-left: 3px solid var(--lichen); padding: 8px 12px; background: var(--surface-2); font-size: 14px; }
+.table { overflow-x: auto; background: var(--surface); padding: 4px 0; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--bordure); }
+thead th { font: 600 15px var(--titre); }
+thead th small { display: block; font: 400 12px var(--corps); color: var(--texte-doux); }
+tbody th { font-weight: 500; color: var(--texte-doux); width: 22%; }
+tr.pareil td { color: var(--lichen); }
+.notes { display: grid; gap: 10px; background: var(--surface); padding: 16px 20px; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--texte-doux); }
+.leg i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+</style>
+
+<div class="page">
+  <header class="entete">
+    <h1>Quelle taille pour le globe ?</h1>
+    <p>Dans les deux options, on simule <b>la même surface de terres</b> : le coût de calcul est donc le même. La différence porte sur la taille de la planète autour. Une petite planète tient tout entière dans cette surface. Sur une planète grande comme la Terre, on n'en simule qu'une région. Le réglage du rayon fait passer de l'une à l'autre.</p>
+  </header>
+
+  <section class="labo cren" aria-label="Globe réglable">
+    <div class="scene">
+      <canvas id="globe" width="180" height="180" aria-label="Le globe vu de l'espace ; la zone simulée est entourée"></canvas>
+      <div class="latbox">
+        <span>pôle N</span>
+        <canvas id="lat" width="6" height="90" aria-label="Les latitudes couvertes par la zone simulée"></canvas>
+        <span>pôle S</span>
+      </div>
+      <div class="leg" style="grid-column: 1 / -1">
+        <span><i style="background:#e7a94b"></i>zone simulée</span>
+        <span><i style="background:#4b5260"></i>hors simulation</span>
+        <span><i style="background:#dfe6ee"></i>glace</span>
+        <span><i style="background:#3f6b4a"></i>forêt froide</span>
+        <span><i style="background:#5f9a52"></i>tempéré</span>
+        <span><i style="background:#c9a15a"></i>chaud et sec</span>
+      </div>
+    </div>
+
+    <div class="reglages">
+      <div class="boutons" role="group" aria-label="Rayons types">
+        <button id="p150" class="cren" data-r="150">Petit globe, 150 km</button>
+        <button id="p300" class="cren" data-r="300">Petit globe, 300 km</button>
+        <button id="p600" class="cren" data-r="600">Kerbin, 600 km</button>
+        <button id="pterre" class="cren" data-r="6371">Terre, 6 371 km</button>
+      </div>
+      <label for="rayon">Rayon de la planète : <b id="rTxt" style="color:var(--texte)"></b>
+        <input id="rayon" type="range" min="0" max="1000" step="1">
+      </label>
+      <div class="boutons" role="group" aria-label="Surface de terres simulée">
+        <button id="s85" class="cren" data-s="85000">85 000 km² de terres simulées</button>
+        <button id="s340" class="cren" data-s="340000">340 000 km²</button>
+      </div>
+      <div class="chiffres">
+        <div class="chiffre cren"><b id="cPart"></b><span>de la planète simulée</span></div>
+        <div class="chiffre cren"><b id="cPole"></b><span>de l'équateur au pôle</span></div>
+        <div class="chiffre cren"><b id="cT30"></b><span>d'écart de température moyenne sur 30 km vers le nord</span></div>
+        <div class="chiffre cren"><b id="cLat"></b><span>de latitude couverts par la zone simulée</span></div>
+      </div>
+      <p class="verdict" id="verdict"></p>
+      <p class="petit doux">Hypothèse de la maquette : 30 % de terres. La température suit le profil du générateur, environ 55 °C de l'équateur au pôle : sa pente a été mesurée à 150, 300 et 600 km de rayon (M1, <code>GLOBE.md</code>) ; au-delà, elle est calculée. Le dessin des terres est indicatif.</p>
+    </div>
+  </section>
+
+  <section style="display:grid; gap:12px">
+    <h2>Les deux options, à surface égale</h2>
+    <div class="table cren">
+      <table>
+        <thead><tr><th></th>
+          <th>Un petit globe entier<small>rayon de 300 km, 340 000 km² de terres, toutes simulées</small></th>
+          <th>Une région de la Terre<small>rayon de 6 371 km, les mêmes 340 000 km² simulés, le reste non</small></th></tr></thead>
+        <tbody>
+          <tr><th>Vue orbitale</th><td>Le globe entier, plusieurs terres, les zones peuplées se voient.</td><td>Une petite tache sur une planète presque vide.</td></tr>
+          <tr><th>Autour du monde simulé</th><td>Rien : toute la planète est simulée, il n'y a aucun bord.</td><td>Le reste n'est pas simulé : un océan qu'on ne traverse jamais, ou des terres qu'on ne peut pas atteindre. Le bord revient sous une autre forme.</td></tr>
+          <tr><th>Climats</th><td>Tous, de l'équateur aux pôles, à 470 km l'un de l'autre.</td><td>Un ou deux : la région couvre quelques degrés de latitude.</td></tr>
+          <tr><th>Sur 30 km vers le nord</th><td>≈ 3,5 °C de moins (≈ 7 °C avec un rayon de 150 km).</td><td>≈ 0,2 °C de moins, comme sur Terre.</td></tr>
+          <tr><th>Les sources terrestres</th><td>La pente de température est ≈ 20 fois plus raide que sur Terre (≈ 40 fois avec un rayon de 150 km) : aucune source n'est dans ce régime.</td><td>Elles s'appliquent telles quelles.</td></tr>
+          <tr><th>Saisons et durée du jour</th><td>Très différentes d'une terre à l'autre.</td><td>Presque les mêmes partout dans la région.</td></tr>
+          <tr><th>La navigation</th><td>Elle mène à d'autres terres proches.</td><td>Elle ne mène ailleurs que si l'on simule d'autres régions.</td></tr>
+          <tr><th>Faire grandir le monde</th><td>Il faut un nouveau monde, avec un rayon plus grand.</td><td>On ajoute des régions sur la même planète.</td></tr>
+          <tr class="pareil"><th>Taille des taches de biome</th><td colspan="2">La même : 7 à 42 km, quel que soit le rayon (mesure M1). L'humidité et le relief les découpent, pas la latitude.</td></tr>
+          <tr class="pareil"><th>Coût de calcul</th><td colspan="2">Le même : il suit la surface simulée, pas le rayon.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="notes cren">
+    <h3>Ce qu'il faut garder en tête</h3>
+    <ul>
+      <li>Entre les deux, il y a les rayons moyens. Kerbin, la planète de Kerbal Space Program, a 600 km de rayon et la pesanteur de la Terre. La pente de température y est ≈ 10 fois plus raide que sur Terre, et il faudrait 1,4 million de km² de terres pour la simuler tout entière.</li>
+      <li>Avec un petit globe, les continents du générateur actuel (≈ 3 000 km) sont plus grands que la planète. Il faudrait les réduire à l'échelle, sinon le globe sort presque tout en mer ou presque tout en terre (2 à 45 % de terres selon la seed, M1).</li>
+      <li>Une région de la Terre peut être un archipel entouré d'océan. L'océan sert alors de bord naturel, mais la vue orbitale montre surtout de l'eau.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(() => {
+  const G = document.getElementById('globe'), g = G.getContext('2d');
+  const L = document.getElementById('lat'), l = L.getContext('2d');
+  const N = G.width, RPX = N / 2 - 4, C = N / 2;
+  const TERRES = 0.30;
+  const etat = { R: 300, S: 340000, t: 0 };
+  const lent = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Rayon sur une échelle logarithmique de 150 à 6 371 km.
+  const RMIN = 150, RMAX = 6371;
+  const versR = v => RMIN * Math.pow(RMAX / RMIN, v / 1000);
+  const versV = r => Math.round(1000 * Math.log(r / RMIN) / Math.log(RMAX / RMIN));
+
+  // Bruit de valeur 3D sur la sphère : des terres qui ne dépendent pas du rayon.
+  const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; h ^= h >>> 16; return (h >>> 0) / 4294967295; };
+  const lisse = t => t * t * (3 - 2 * t);
+  function bruit(x, y, z) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const xf = lisse(x - xi), yf = lisse(y - yi), zf = lisse(z - zi);
+    let s = 0;
+    for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) for (let dz = 0; dz < 2; dz++) {
+      const w = (dx ? xf : 1 - xf) * (dy ? yf : 1 - yf) * (dz ? zf : 1 - zf);
+      s += w * hash(xi + dx, yi + dy, zi + dz);
+    }
+    return s;
+  }
+  const fbm = (x, y, z) => 0.55 * bruit(2.2 * x, 2.2 * y, 2.2 * z) + 0.3 * bruit(5 * x + 7, 5 * y, 5 * z) + 0.15 * bruit(11 * x, 11 * y + 3, 11 * z);
+
+  // Centre de la zone simulée quand elle ne couvre pas tout : 45° N.
+  const LAT0 = 45 * Math.PI / 180, LON0 = 0;
+  const c0 = [Math.cos(LAT0) * Math.sin(LON0), Math.sin(LAT0), Math.cos(LAT0) * Math.cos(LON0)];
+
+  function chiffres() {
+    const surfPlanete = 4 * Math.PI * etat.R * etat.R;
+    const part = Math.min(1, etat.S / (TERRES * surfPlanete));
+    // Calotte de même surface que la zone (terres et mers) : 2πR²(1 − cos θ).
+    const theta = part >= 1 ? Math.PI : Math.acos(Math.max(-1, 1 - (etat.S / TERRES) / (2 * Math.PI * etat.R * etat.R)));
+    return { part, theta };
+  }
+
+  function couleur(lat, n, terre, dim, bord) {
+    const T = 30 - 55 * Math.pow(Math.abs(lat) / (Math.PI / 2), 2) + (n - 0.5) * 8;
+    let c;
+    if (terre) c = T < -12 ? [223, 230, 238] : T < -3 ? [154, 165, 138] : T < 6 ? [63, 107, 74] : T < 17 ? [95, 154, 82] : T < 23 ? [168, 164, 86] : [201, 161, 90];
+    else c = T < -14 ? [200, 212, 224] : [38, 72, 112];
+    if (dim) { const m = (c[0] + c[1] + c[2]) / 3; c = c.map(v => 0.28 * v + 0.12 * m + 22); }
+    if (bord) c = [231, 169, 75];
+    return c;
+  }
+
+  function dessine() {
+    const { part, theta } = chiffres();
+    const img = g.createImageData(N, N), d = img.data;
+    const tout = part >= 1;
+    const vue = LON0 + (tout ? etat.t * 0.25 : 0.5 * Math.sin(etat.t * 0.35));
+    const incl = 0.38; // regard un peu depuis le nord
+    const ci = Math.cos(incl), si = Math.sin(incl), cv = Math.cos(vue), sv = Math.sin(vue);
+    const cosT = Math.cos(theta), anneau = Math.max(0.6 / RPX, theta * 0.08);
+    const minBord = 3.2 / RPX; // la zone reste visible même minuscule
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const nx = (x + 0.5 - C) / RPX, ny = (C - y - 0.5) / RPX, r2 = nx * nx + ny * ny;
+      const i = 4 * (y * N + x);
+      if (r2 > 1) { d[i] = 18; d[i + 1] = 21; d[i + 2] = 28; d[i + 3] = 255; continue; }
+      const nz = Math.sqrt(1 - r2);
+      // Basculer vers le nord, puis tourner en longitude.
+      const y1 = ny * ci + nz * si, z1 = -ny * si + nz * ci;
+      const px = nx * cv + z1 * sv, pz = -nx * sv + z1 * cv, py = y1;
+      const lat = Math.asin(py);
+      const dot = px * c0[0] + py * c0[1] + pz * c0[2];
+      const dans = tout || dot >= cosT;
+      let n = fbm(px + 3, py + 3, pz + 3);
+      if (!tout && dot >= Math.cos(Math.max(theta, minBord) * 0.9)) n += 0.12; // un archipel dans la zone
+      const terre = n > 0.56;
+      const ang = Math.acos(Math.min(1, Math.max(-1, dot)));
+      const thetaVu = Math.max(theta, minBord);
+      const bord = !tout && Math.abs(ang - thetaVu) < Math.max(anneau, 1.1 / RPX);
+      const c = couleur(lat, n, terre, !dans && !(theta < minBord && ang < minBord), bord);
+      const ombre = 0.55 + 0.45 * Math.max(0, nx * -0.35 + ny * 0.35 + nz * 0.87);
+      d[i] = c[0] * ombre; d[i + 1] = c[1] * ombre; d[i + 2] = c[2] * ombre; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+
+    // Barre des latitudes : la bande couverte par la zone simulée.
+    const H = L.height, W = L.width, li = l.createImageData(W, H), ld = li.data;
+    const latMin = tout ? -90 : (LAT0 - theta) * 180 / Math.PI, latMax = tout ? 90 : (LAT0 + theta) * 180 / Math.PI;
+    for (let y = 0; y < H; y++) {
+      const latDeg = 90 - 180 * (y + 0.5) / H, lat = latDeg * Math.PI / 180;
+      const dansB = latDeg >= latMin - 1 && latDeg <= latMax + 1;
+      const c = couleur(lat, 0.5, true, !dansB, false);
+      for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x), cadre = dansB && (x === 0 || x === W - 1);
+        const cc = cadre ? [231, 169, 75] : c;
+        ld[i] = cc[0]; ld[i + 1] = cc[1]; ld[i + 2] = cc[2]; ld[i + 3] = 255;
+      }
+    }
+    l.putImageData(li, 0, 0);
+  }
+
+  const fr = (v, dec = 0) => v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/ | /g, ' ');
+
+  function texte() {
+    const { part, theta } = chiffres();
+    const R = etat.R;
+    document.getElementById('rTxt').textContent = fr(R) + ' km';
+    document.getElementById('cPart').textContent = part >= 1 ? 'toute' : part >= 0.01 ? fr(100 * part, part >= 0.1 ? 0 : 1) + ' %' : fr(100 * part, 2) + ' %';
+    document.getElementById('cPole').textContent = fr(Math.PI * R / 2) + ' km';
+    const t30 = 30 * 110 / (Math.PI * R);
+    document.getElementById('cT30').textContent = fr(t30, t30 < 1 ? 2 : 1) + ' °C';
+    const latCouv = part >= 1 ? 180 : 2 * theta * 180 / Math.PI;
+    document.getElementById('cLat').textContent = part >= 1 ? 'tous' : fr(latCouv, latCouv < 10 ? 1 : 0) + '°';
+    const rapport = (110 / (Math.PI * R)) / (110 / (Math.PI * 6371));
+    let v;
+    if (part >= 1) v = `Toute la planète est simulée : aucun bord, tous les climats. Mais la température change ${fr(rapport)} fois plus vite vers le nord que sur Terre.`;
+    else if (R > 3000) v = `On simule une région de la planète. Le climat change comme sur Terre, mais la région n'en couvre que ${fr(latCouv, 1)}° de latitude : un ou deux climats. Le reste du globe n'est pas simulé.`;
+    else v = `Entre les deux : ${fr(100 * part, 0)} % de la planète est simulée, et le reste ne l'est pas. La température change ${fr(rapport)} fois plus vite que sur Terre.`;
+    document.getElementById('verdict').textContent = v;
+    document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.r - R) < 1 ? 'true' : 'false'));
+    document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === etat.S ? 'true' : 'false'));
+  }
+
+  const slider = document.getElementById('rayon');
+  function regle(R) { etat.R = R; slider.value = versV(R); texte(); dessine(); }
+  slider.addEventListener('input', () => { etat.R = Math.round(versR(+slider.value)); texte(); dessine(); });
+  document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => regle(+b.dataset.r)));
+  document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { etat.S = +b.dataset.s; texte(); dessine(); }));
+
+  regle(300);
+  if (!lent) {
+    let avant = performance.now();
+    const boucle = maint => { if (maint - avant > 90) { etat.t += (maint - avant) / 1000; avant = maint; dessine(); } requestAnimationFrame(boucle); };
+    requestAnimationFrame(boucle);
+  }
+})();
+</script>

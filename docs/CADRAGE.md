@@ -1192,9 +1192,145 @@ traiter dans la compilation, non tranchés :
 4. Ordre de grandeur calculé, non mesuré : à 270 humains, ≈ 0,5 à 0,8 s par pas, soit
    ≈ 12 à 20 ans simulés par jour réel sur la VM.
 
+## 22. Réponses de l'utilisateur sur la compilation (2026-11-23)
+
+Questions posées en partie I.1 de `docs/CADRAGE-COMPILE.md`.
+1. **Taille du globe** : la question n'est pas claire ; une maquette est demandée
+   (`docs/domaines/interface/maquettes/globe-taille.html`, publiée :
+   https://claude.ai/artifact/3VcXuCeb6AarJMTmz8h7yY).
+2. **L'année** : 365 jours si ce n'est pas trop coûteux, sinon 12 mois de 30 jours.
+3. **Versions publiques** : une version fixe, et des sauvegardes migrées d'une version à
+   l'autre, pour ne pas redémarrer le monde à chaque fois.
+4. **Remonter le temps** : à mesurer.
+5. **Le rendu** : une 3D stylisée serait la plus agréable pour se promener, dans le même
+   style pixel-art, à condition d'en connaître le coût.
+6. **Les sessions** : deux sessions marchent bien (l'une sur la simulation, l'autre sur
+   autre chose) ; une symbiose est possible malgré les 2 cœurs. Avis demandé.
+7. **Le BRIEF** : on part du BRIEF et on le modifie, en disant clairement ce qui a changé.
+8. Un tour de contradicteur sur la compilation et sur les réponses de la session sim
+   (`INVENTAIRE.md`, P11 : `GLOBE.md`, `COUT.md`).
+
+### 22.1 Analyse (R, à valider)
+**L'année (point 2)**, lu dans le code (`web`, `4244847`). Le code n'a pas de mois : les
+« 12 mois de 30 jours » ne sont qu'un commentaire de `crates/core/src/time.rs`. Tout passe
+par `DAYS_PER_YEAR` (360), sauf des littéraux `360` dans 26 fichiers, surtout des tests et
+des bancs (`fauna.rs`, `anomaly.rs`, `disease.rs`, `gathering.rs`, `memory.rs`,
+`energy.rs`, `climate.rs`, `sim.rs`), et des conversions `365 / 360` dans les tests de la
+faune. S'y ajoutent les dérivés : le solstice au jour 180, le départ au jour 135, des
+fenêtres de jours, `HERD_OBS_DAYS` (43 occurrences de 90, 135, 165, 180, 225 dans 8 fichiers
+de `sim`, à trier). Passer à 365 demande donc une journée plutôt que quelques heures. Le vrai coût est ailleurs : le monde change (il n'est plus le même au bit près), et
+les modèles saisonniers validés (phénologie, rut, mise bas, jours de pousse) se revalident.
+**R** : 365 jours, au moment où le monde change de toute façon, avec le globe (J2) : le coût
+de revalidation est alors déjà payé, et les sources s'appliquent sans conversion. Pas
+pendant J0, qui doit garder le même monde au bit près.
+
+**Les versions (point 3)**. **R** : une version publique fixe sur de longues périodes. À une
+mise à jour : instantané, migration, reprise. Conséquences à tenir :
+- l'état du monde se sauvegarde dans un format versionné, et chaque changement de format
+  vient avec sa migration et un test (un instantané migré reprend, ses invariants tiennent) ;
+- une migration doit donner une valeur de départ à tout état nouveau (par exemple des
+  croyances vides pour tous) : un régime transitoire est à prévoir, et il se voit ;
+- l'histoire ne se rejoue plus depuis le début à travers une migration : le rejeu et les
+  mondes « et si » partent des instantanés pris après elle ;
+- un changement trop profond (le passage du monde plat au globe) ne se migre pas : un
+  nouveau monde démarre, et l'ancien reste consultable.
+
+**Le rendu 3D (point 5)**. Le client actuel : 8 500 lignes en canvas 2D (`iso_view.rs`
+1 700, `figures.rs` 800, `decor.rs`, `buildings.rs`), aucune dépendance de rendu. Le canvas
+2D a été gardé (`chantiers/ISO.md`) parce qu'il tenait la cadence de l'écran ; WebGL2 (par
+`web-sys`, sans nouvelle crate, plutôt que `wgpu`, pour la taille du WASM) était le plan de
+repli. Une 3D « pixel-art » se fait d'une manière connue : rendre la scène en basse
+résolution (par exemple au quart), puis l'agrandir sans lissage ; une palette limitée
+(celle de `STYLE.md`) appliquée dans le shader ; un contour tiré des écarts de profondeur
+et de normale ; les humains, les bêtes et les arbres en sprites face à la caméra, ce qui
+réutilise les dessins actuels. Ordre de grandeur, **estimé et non mesuré** : 2 000 à 4 000
+lignes de client pour le terrain en maillage avec ses niveaux de détail, le globe, la caméra
+libre et les sprites ; l'isométrique deviendrait un angle de la caméra 3D (les trois vues restent). Deux
+limites : la VM n'a pas de carte graphique, donc la 3D ne se juge que sur la machine de
+l'utilisateur (le rendu PNG natif ne vérifie plus ce que voit le navigateur) ; et un
+téléphone d'entrée de gamme peut ne pas suivre. **R** : un essai court avant de décider,
+hors du code du client : une page qui rend le vrai terrain de `worldgen` (une carte des
+hauteurs exportée) en 3D basse résolution avec une caméra qui tourne autour d'un point, et
+qui affiche ses images par seconde. 300 à 500 lignes, jugée sur les machines de
+l'utilisateur (style et cadence). Seuil à écrire avant : la cadence de l'écran sur la
+machine de référence, et au moins 30 images/s sur le téléphone de l'utilisateur, caméra en
+mouvement, arbres et objets compris (§22.2, point 15).
+
+**Les sessions (point 6)**. Ce qui se partage mal sur 2 cœurs, ce sont les travaux lourds
+(compilation `--release`, construction WASM, bancs) ; `~/CHARGE_LOURDE` les fait déjà
+passer un par un, et les bancs vont sur la Pi. La symbiose tient si les deux sessions n'ont
+pas le même profil de charge et ne se bloquent pas l'une l'autre. **R**, à confirmer au plan
+de phases :
+- **session sim, « le monde et ses modèles »** : J0 (la découpe de `Sim::step` à
+  comportement constant, le coût ventilé), puis le globe dans `worldgen` (J2), puis les
+  modèles ; ses bancs tournent sur la Pi ;
+- **session web, « la technique et le regard »** : J1, le bac à sable de la technique
+  combinatoire, est hors du monde par définition : une crate neuve, sans toucher
+  `crates/sim`, qui peut avancer en même temps que J0 ; puis la plateforme (d'abord ce qui
+  montre J0 et J1), l'essai 3D, les vues du globe.
+- La technique, cœur du projet, a ainsi une session à elle dès le départ (D1 du §2.3).
+  Le point de jonction est J3, où le bac à sable entre dans le monde découpé : c'est là que
+  les deux travaux se rejoignent, par une frontière de modèle que J0 aura tracée.
+
+### 22.2 Débat (2026-11-23, contre-lecture de la compilation et des réponses de la sim)
+Contradicteur sur `CADRAGE-COMPILE.md`, §6 à §22, `IMAGINAIRE.md`, `INVENTAIRE.md`, P11
+(`GLOBE.md`, `COUT.md`). Chaque point, puis ma réponse.
+1. **Le coût de la nature hors périmètre** : M2 mesure 25-57 µs par km²-heure sur 123-258 km²
+   chargés autour des humains ; sur 85 000 km² de terres avec une nature active partout,
+   cela ferait 2 à 5 s par pas, dix fois les humains. — **Retenu.** Mesure à faire avant de
+   dimensionner : le banc `cout` avec le champ éveillé sur 100, 1 000 et 10 000 km².
+2. **Le défaut n'est pas la Terre** : 4 000 km de l'équateur au pôle contre ≈ 10 000 ;
+   l'option « région de la Terre » n'a pas été mesurée. — **Retenu.** La compilation et la
+   maquette donnent la valeur de la Terre comme calculée (profil du générateur, R = 6 371 km),
+   pas mesurée. L'analogie « Paris-Copenhague » de `GLOBE.md` est à revoir par la session sim.
+3. **M1 mesure le générateur, pas un globe** : humidité et relief à échelle fixe, donc des
+   bandes qui ne pouvaient pas suivre R ; photopériode et saisons non mesurées. — **Retenu.**
+   La question de la taille porte d'abord sur la pente de température et sur les saisons ;
+   mesures : aires des taches en 2D et durée du jour selon la latitude.
+4. **L'horloge de Skeldon** : l'inventaire la garde branchée ; la compilation la range parmi
+   les modèles fins gardés à part (§9.4, §10.7). — **Retenu**, question à l'utilisateur.
+5. **L'inventaire n'a ni maillon ni graphe « qui lit qui »**, ni constantes par modèle, ni
+   types de sim lus par le client. — **Retenu.** À faire avant le plan de phases (le cas 1 de
+   §11.3 suppose ce graphe) ; c'est le territoire de la session sim.
+6. **Le témoin de J0** : une découpe peut changer l'ordre de chargement des chunks et faire
+   diverger le monde sans changer le comportement ; un témoin court peut ne jamais évincer.
+   — **Retenu** pour le critère de J0 : figer le témoin (scène, horizon, seeds, empreinte
+   journalière) et le voir échouer quand on change l'ordre d'éviction.
+7. **Les versions sont devenues un hybride** (pause et nouveau monde au §18.4 ; version fixe
+   et migration au §22 ; nouveau monde pour le passage au globe au §22.1). — **Retenu**, à
+   faire signer.
+8. **La migration suppose les instantanés qui font foi** (§19.9, ouvert), et la loupe ne
+   rejoue plus au bit près à travers une migration. — **Retenu** : les deux décisions vont
+   ensemble.
+9. **Plafond implicite** : « 1 000 à 5 000 humains → villages de 200 au plus » confond la
+   taille d'un village et la population du monde. — **Retenu**, corrigé.
+10. **Deux contradictions** : « l'usage s'évalue par les propriétés » (IMA §2.2) contre §19.8 ;
+    « feu entretenu » pour toutes les bandes (D.3) contre « certaines, par tirage » (§20.4).
+    — **Retenu**, corrigé : §20.4 prime sur §20.3 pour le feu.
+11. **L'en-tête de la compilation** : les §13 et §14 sont signés comme base, le détail reste
+    à l'étape (d). — **Retenu**, corrigé.
+12. **La portée de M2** : 2 seeds, une saison, une charge de 1,9 à 2,8 sur 2 vCPU, 160 humains
+    au même foyer ; et 270 n'est plus le bon point (on vise 150 et 500). — **Retenu.**
+    Mesure : machine calme, 4 seeds, 40, 160 et 500 humains répartis entre plusieurs foyers,
+    été et hiver.
+13. **L'estimation de l'année** oubliait les dérivés (solstice au jour 180, jour 135…). —
+    **Retenu**, corrigé au §22.1 ; la conclusion (365 jours au passage au globe) ne change pas.
+14. **J1 côté web en parallèle de J0** : J1 fixerait seul ses types avant l'architecture (d),
+    et c'est du code de simulation, hors du territoire web. — **Retenu**, question à
+    l'utilisateur.
+15. **L'essai 3D** : une carte des hauteurs n'atteint pas le goulot connu (les arbres un par
+    un, les objets de §13) ; la 3D pixel-art scintille en mouvement ; aucun téléphone n'est
+    nommé ; « l'isométrique remplacé » contredit les trois vues. — **Retenu.** L'essai porte le
+    terrain **et** les arbres et objets en nombre réel, se juge caméra en mouvement, sur les
+    machines de l'utilisateur ; l'isométrique devient un angle de la caméra 3D, les trois vues
+    restent.
+Axes retenus : écrire à côté de chaque mesure de cadrage le régime cible (surface réelle,
+nature partout ou sous périmètre) ; rendre le graphe des modèles avant le plan de phases ;
+un tableau des décisions qui se remplacent dans la compilation.
+
 **Où reprendre** : (1) P11 faite (§21) ; la densité d'éclairs par climat, les feux de foudre par biome
 et l'exogamie restent à sourcer (§20.1) ; (2) compilation faite (`docs/CADRAGE-COMPILE.md`, session web ; questions ouvertes en
 partie I) ; (3) inventaire fait (`docs/INVENTAIRE.md`, retour ci-dessus) ;
-(4) plan de phases et priorités (J0 à J3) ; puis maquette de la plateforme,
+(4) réponses sur la compilation au §22 ; contradicteur sur la compilation et les réponses de la sim ; puis plan de phases et priorités (J0 à J3), BRIEF modifié en le disant ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
 que les deux sessions aient mis en commun.
