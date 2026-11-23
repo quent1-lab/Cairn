@@ -1,0 +1,578 @@
+# Cairn — le cadrage compilé (2026-11-23)
+
+Compilation au propre de la révision du cadrage : `docs/CADRAGE.md` §1 à §21 et
+`docs/IMAGINAIRE.md`. Ce fichier dit **ce qui est décidé**, sans l'historique des échanges
+(il reste dans `CADRAGE.md`). Les renvois entre crochets, comme [§12.5], pointent vers la
+source dans `CADRAGE.md` ; [IMA §2.1] vers `IMAGINAIRE.md`.
+
+- Les parties A à H ne contiennent que des **décisions signées** de l'utilisateur et des
+  **recommandations validées** (les §6 à §16 ont été signés comme base, [§16.3] ; les
+  décisions des §18 et §20 s'y ajoutent).
+- La partie **I** rassemble ce qui reste ouvert : les questions de vision, les
+  recommandations pas encore validées, ce qui reste à sourcer, les mesures à faire.
+- L'inventaire de l'existant n'est pas ici : il est dans `docs/INVENTAIRE.md` (session
+  sim). Le plan de phases se fera à partir des deux fichiers.
+- Les données sourcées (la période, le réseau de mariages, les feux naturels) restent dans
+  `CADRAGE.md` §18.2 et §20.1 ; on n'en garde ici que ce qui fonde une décision.
+
+---
+
+## A. Pourquoi la révision, et ce qu'elle vise
+
+### A.1 Le diagnostic retenu [§2, accepté au §6.1]
+- **D1, la profondeur ne suit plus l'objectif** : des sous-modèles au niveau de la
+  recherche (corps à 85 nœuds, horloge de Skeldon) pendant que l'innovation, le cœur du
+  projet, se réduit à 8 techniques tirées au dé. Aucun modèle n'a de budget de fidélité.
+- **D2, les chantiers s'ouvrent en cascade**, sans date limite ni critère de fin posé à
+  l'ouverture.
+- **D3, le plan du BRIEF ne pilote plus** : abandonné sans être révisé.
+- **D4, l'échelle n'a jamais été chiffrée** : aucun budget de calcul posé en amont.
+- **D5, le monde infini est déjà contourné** (boîtes de banc, périmètre de simulation,
+  rejeu des mailles non regardées).
+- Dans le code : `Sim::step` fait tout (786 lignes, aucune frontière de modèle) ; des
+  modules qui mêlent plusieurs modèles (`fauna.rs`, `social.rs`) ; ≈ 356 constantes dans
+  le code ; 23 bancs faits à la main sans harnais commun ; l'instrumentation cousue dans
+  les modèles (features de comptage) ; des tests rouges qui ne déclenchent plus rien.
+- Dans la documentation : des règles bonnes mais empilées, qui disent comment mesurer et
+  pas quoi construire ; l'état d'avancement recopié en cinq endroits qui divergent ; des
+  fichiers de chantier devenus des journaux.
+
+### A.2 Ce qu'on garde de l'existant [§2.2]
+Le déterminisme (rejeu au bit près), la génération du monde pure et physique, le
+découpage en crates, la méthode de mesure, les sources notées, les modèles en fonction
+pure (`circadian.rs`, `thermal.rs`, `layers.rs`), le client (isométrique, loupe, rejeu).
+Le détail, modèle par modèle, est dans `docs/INVENTAIRE.md`.
+
+### A.3 Le but [§6.1, §10.1-3, §12.5-6]
+- **Se recentrer et faire avancer la simulation.**
+- **Finalité** : d'abord le plaisir de regarder le monde, puis le portfolio.
+  L'apprentissage de Rust n'est plus un but ; l'utilisateur n'écrit pas de code.
+- **Les expériences, dans l'ordre** :
+  1. voir les techniques naître et se répandre ;
+  2. suivre un humain à la vitesse humaine (la loupe) ;
+  3. intervenir en dieu ;
+  4. lire des siècles de Chronique (3 et 4 peuvent s'inverser).
+- **L'expérience n° 1 se mesure** en événements techniques (adoption, transmission,
+  perte, variante, invention) **par jour réel** [§20.1].
+- **Horizon ouvert**, sans fin prévue, avec des jalons ; on ne s'arrête pas au bronze.
+  Ce qui intéresse : voir des humains, à partir de règles et sans rien de scripté,
+  structurer un monde social, des villes, un écosystème complexe.
+- **Horizon proche** : des villages et des clans d'une centaine de personnes, 200 au
+  plus, dispersés. Pas de calcul des humains en masse pour l'instant, mais **rien ne doit
+  empêcher une ville d'émerger**, ni un calcul de masse plus tard.
+- **Multijoueur** (à terme, une planète, chaque joueur agit sur son clan et regarde les
+  autres) : on ne le construit pas, on ne l'empêche pas.
+- **Divinité** : elle passe après tout le reste. Elle reste le point d'aboutissement, et
+  sera recadrée quand le reste sera solide.
+
+### A.4 Les règles de fond, inchangées
+Émergence stricte, déterminisme, mécanismes et non résultats (règle 10), la nature reste
+la nature, les valeurs naissent de l'usage. Elles s'appliquent à tout ce qui suit.
+
+---
+
+## B. Le monde
+
+### B.1 Physique, biologie, géographie [§6.2, §7.1]
+- **Physique et biologie de la Terre** : gravité, jour de 24 h, année de 365 jours,
+  humains, animaux, plantes. Les lois (manger, marcher, avoir froid, se reproduire,
+  chasser) restent terrestres et sourcées, sans conversion.
+- **Géographie inventée**, qui ne ressemble à aucun lieu de la Terre. La différence avec
+  notre histoire vient de **l'agencement** (terres, reliefs, biomes voisins, gisements
+  proches ou non), par émergence.
+- **Validation par analogue** : chaque région se compare à une région terrestre de même
+  biome et de même climat (même régime, règle 11 A2). La table de conversion devient une
+  **table des analogues** : biome, climat, valeur terrestre sourcée, valeur mesurée chez
+  nous.
+
+### B.2 La forme : un globe [§10.4, §11.1, §12.4]
+- **Plusieurs terres séparées par des mers ou des océans, sur un globe** fini et sans
+  bord. La navigation devient une technique à découvrir, et l'isolement des terres est
+  réel.
+- **Cube-sphère** : six faces de grilles carrées projetées sur la sphère ; localement,
+  tuiles et mailles carrées ; latitude réelle (climat, durée du jour, saisons, inclinaison
+  de l'axe choisie par nous). Les coutures entre faces se traitent une fois dans
+  `worldgen`.
+- **Le rayon est un paramètre** de la géographie (précédent : Kerbin, 600 km, pesanteur
+  terrestre). Sa valeur reste ouverte (I.1, question 1).
+
+### B.3 Dimensionner sans brider [§7.2, §12.5]
+- **Aucun plafond d'humains** (règle 10). Dans un monde fini, c'est le monde qui borne la
+  population, par ses ressources. Le réglage qui compte est **la surface du monde**.
+- **Tout s'exprime par unité** : densités et ressources au km², coût par humain-heure,
+  par bête-heure et par km²-heure. Faire grandir le monde = changer un paramètre, avec un
+  coût qui suit selon un rapport mesuré.
+- **Deux tailles** : un **monde de développement**, petit, pour des bancs courts sur la VM
+  et la Pi ; un **monde cible**, calculé à partir du coût mesuré et de la machine (VPS).
+  C'est le même générateur à une autre surface.
+
+### B.4 Le terrain [§9.2, §11.4, §12.2, §17]
+- Le terrain reste une **fonction pure de la seed**, à toutes les résolutions. L'état qui
+  change se stocke **à la maille qui suffit à chaque modèle**, pas toujours à la tuile de
+  2 m.
+- **Réaliste aux bonnes dimensions** : de vraies montagnes, falaises, plages, forêts. La
+  grande échelle actuelle est juste ; ce qui manque, c'est la **mosaïque** entre 2 m et
+  quelques kilomètres (sols, exposition des pentes, drainage, lisières, clairières,
+  ripisylves, falaises, plages, éboulis).
+- **Un générateur à plusieurs échelles**, avec des formes de relief réelles (falaises,
+  vallées glaciaires ou fluviales, côtes), mesuré contre des cartes réelles (distribution
+  des pentes, taille des taches de forêt).
+- **Les rivières, les plans d'eau et le détail à hauteur d'homme** en font partie.
+- **Des abris naturels** : grottes, abris sous roche, surplombs, fourrés denses, creux à
+  l'abri du vent [§17].
+- **La mer** : côtes, ressources marines (coquillages, poisson), marées, à anticiper dans
+  le terrain et la faune [IMA §2.12].
+
+### B.5 Les ressources et les traces [§9.2, §13]
+- Les gisements sont des **stocks finis**, épuisables. La végétation et la faune se
+  renouvellent selon leur dynamique.
+- **Un état agrégé dans la simulation, un rendu individuel déterministe.** La simulation
+  garde, maille par maille, des **fractions et des stocks** : arbres abattus (par essence
+  et par âge), pierre prélevée par roche, humidité de surface, part brûlée et âge de la
+  brûlure (cendres, repousse), usure des sols (sentiers, abords des camps), dépôts
+  (déchets, os, éclats).
+- **L'affichage en déduit chaque objet** de façon déterministe : si 30 % des arbres
+  d'une maille sont abattus, ce sont toujours les mêmes 30 %, dans un ordre tiré de la
+  seed et du lieu. Toutes les vues et tous les observateurs voient la même souche.
+- **Ce sont des contraintes réelles**, pas du décor : le bois qui s'épuise autour d'un
+  village pousse à aller plus loin, à changer de matériau, à inventer. La récolte fournit
+  aux techniques leurs matériaux à propriétés.
+- Le monde fini permet de sauvegarder l'état de chaque maille.
+- La résolution de chaque état, sa dynamique de retour et son coût se fixent à
+  l'ouverture du chantier concerné [§15].
+
+### B.6 Le climat [§18.6]
+- **Le climat dérive.** Il est influencé par les humains et les animaux, et à terme par un
+  environnement astronomique (le soleil et ses états, une lune). C'est un modèle à part.
+- À l'échelle paléolithique, l'effet humain est surtout **local** (feux, déboisement,
+  microclimat) : l'architecture permet ce couplage sans le grossir.
+- La lune apporte les marées et la lumière des nuits (chasse, prédateurs).
+
+### B.7 Le feu naturel [§20.4]
+Le monde produit des **feux naturels à leur fréquence réelle** : la foudre selon le climat
+et la saison (la seule source naturelle constante, §20.1). Ni facilité ni retenue : la
+découverte du feu se vit dans le monde (D.4).
+
+---
+
+## C. Le vivant
+
+### C.1 Un même schéma pour tout le vivant et le milieu [§15.2, §16.2]
+- Chaque tick suit la chaîne **`perception → mémoire et croyances → décision → action`**.
+- **La perception** est une structure de données construite à partir du monde, canal
+  par canal : thermique (air, vent, pluie, rayonnement, sol), vue (selon la lumière, le
+  couvert, le relief), ouïe, odorat (selon le vent), social (qui est là, ce qu'il fait, ce
+  qu'il dit), corps (faim, soif, froid, douleur, fatigue).
+- **Le cerveau ne lit jamais le monde directement**, seulement sa perception, sa mémoire
+  et son état. Rien n'échappe au modèle (toute influence passe par un canal déclaré),
+  rien n'est omniscient.
+- **L'attention** fait partie du modèle : tout arrive à la porte, tout n'est pas traité.
+- **Chaque canal a sa cadence**, à mesurer (la vue et l'odorat sont les plus chers).
+- **Le principe s'étend aux animaux, aux plantes et au milieu** : un arbre reçoit
+  lumière, eau, chaleur, blessure, feu ; un sol reçoit pluie, piétinement, cendres. Chaque
+  modèle est une unité `perception → état et mémoire → réaction`, et les sorties des uns
+  sont les entrées des autres, par des canaux déclarés.
+- Une perception étant une donnée, les bacs à sable fabriquent des milliers de
+  perceptions de test et vérifient les réactions **sans faire tourner un monde**.
+
+### C.2 L'humain [§9.4, §10.7, §14, §18.1, IMA §2.1, §2.8, §2.10]
+- **Le corps** : un modèle plus large, **validé en ordre de grandeur** (froid, faim, soif,
+  fatigue, maladie). Les modèles fins (couches thermiques, horloge) sont **gardés à
+  part**, servent de référence dans les bacs à sable, et pourront être réintégrés.
+- **Des croyances plutôt que des savoirs** : une affirmation, une confiance, une origine.
+  Les croyances fausses, partielles ou superstitieuses se transmettent aussi ; elles font
+  diverger les traditions et préparent la matière du culte.
+- **Apprendre, c'est être enseigné** : on imite, on montre, on pratique à deux, on
+  raconte. Le canal social porte ce que les autres font et disent ; la diffusion suit des
+  chemins observables (mariages, échanges, voisinage).
+- **L'habileté grandit avec la pratique** ; un savoir porté par trop peu de gens peut se
+  perdre.
+- **La trace des décisions** : ce qui a été perçu, les options pesées, leur score, ce
+  qui a gagné. La fiche montre le raisonnement (critère du BRIEF, et meilleur outil
+  contre les bugs). Une plante ou un troupeau peuvent avoir la même trace.
+- **Des traits héréditaires** (apparence, tempérament, aptitudes), transmis avec
+  mutation : les lignées se voient.
+
+### C.3 La faune [§10.6, §14]
+- **Par troupeaux, avec individualité** : un troupeau réagit à son environnement, diffère
+  de son voisin ; une bête peut le quitter ; il peut y avoir des conflits internes. Le
+  petit gibier peut être un stock par maille.
+- **Des espèces générées**, pas une liste terrestre, à partir de traits fonctionnels
+  (masse, régime, vie en groupe ou seule, heures d'activité, milieu, défense). Leurs
+  grandeurs découlent des **lois allométriques** (Kleiber, domaine vital, Damuth,
+  gestation, vitesse) : une espèce inventée se valide contre les lois terrestres sans
+  sourcer chaque espèce.
+- **Plusieurs espèces par biome**, tirées d'un réservoir régional. La simulation
+  regroupe ce qui joue le même rôle.
+
+### C.4 La flore [§14]
+La simulation travaille par **types fonctionnels** (caduc, conifère, arbuste, herbacée,
+plante à fruits, à graines, à tubercules), en fractions par maille (B.5). L'affichage les
+décline en essences générées. Les propriétés utiles à la technique (dureté du bois, fibre,
+résine, comestibilité, toxicité) sont des traits de l'essence.
+
+### C.5 Traits et apparence [§14]
+**Les mêmes traits gouvernent le comportement et l'apparence.** Ce qu'on voit est
+toujours la conséquence de ce qui est simulé. La diversité coûte peu si la simulation
+travaille sur les traits et les rôles et que l'affichage génère le détail localement, de
+façon déterministe. Le nombre de traits, la taille des réservoirs et les validations se
+fixent à l'ouverture du chantier concerné [§15].
+
+### C.6 Abris, constructions, établissements, élevage [§17]
+Exigence de l'utilisateur : une logique de placement, d'interaction et d'évolution des
+constructions ; d'abord des abris, des cabanes, des grottes ; l'élevage et la traite à
+venir. **Rien dans l'architecture ne doit les bloquer.** L'analyse qui en tire des
+exigences d'architecture est à valider à l'étape (d) (I.2).
+
+---
+
+## D. La technique, colonne vertébrale
+
+### D.1 La boucle [§3.3, §9.3]
+`contrainte → pression → idée → essai → adoption → transmission → oubli`
+- Les modèles du monde **fournissent** des contraintes et des possibilités (matières
+  vues, gestes pratiqués, manques ressentis). Chacun déclare le **maillon** qu'il nourrit.
+- La technique **modifie en retour** ces modèles (le feu change le coût du froid, la
+  poterie le stockage…).
+- La technique avance **en même temps** que le reste du monde, à chaque jalon.
+
+### D.2 Un système combinatoire [§10.5, §18.1, IMA §2.2]
+- **Des matériaux à propriétés, des gestes qui les transforment, des techniques qui en
+  sortent sans avoir été listées.** Pas d'arbre : chaque partie peut suivre un chemin
+  différent.
+- Une découverte est un **essai** qui peut échouer : on tente, on obtient un résultat, on
+  retient (sous forme de croyance, C.2). Un savoir se décline en geste, outil, matériau
+  ou connaissance.
+- **Une physique naïve des matériaux** : des propriétés (dureté, fracture, plasticité
+  humide, température de cuisson, combustibilité, imperméabilité, fibre) et des
+  transformations qui suivent des lois (chauffer, mouiller, frapper, frotter, tresser,
+  sécher). L'usage d'un objet s'évalue par ses propriétés.
+- **Le risque central** : que le combinatoire redevienne des recettes. C'est la partie la
+  plus difficile et la plus centrale ; elle se construit petite (5 à 10 matériaux,
+  5 gestes), se mesure, et ne doit produire ni rien ni n'importe quoi.
+- **Les critères s'écrivent avant** (J1, [§20.2]).
+
+### D.3 Le départ : période, bagage, apprentissage [§10.8, §18.2, §18.1, §20.3-4]
+- **Plusieurs bandes lâchées en même temps**, ou un état de départ tiré au hasard mais
+  cohérent.
+- **Période : le Paléolithique moyen.**
+- **Des humains génériques**, sans référence à une espèce. Le **bagage appartient à la
+  bande** et se tire dans la fourchette sourcée de la période (feu entretenu, vêtements
+  simples, outils taillés) ; les bandes diffèrent entre elles.
+- **Chaque humain doit apprendre** ce bagage : on voit l'apprentissage chez l'individu et
+  l'évolution chez les clans (nouveaux gestes, meilleurs outils, essais ratés, savoirs
+  perdus).
+- **Un même savoir a des niveaux**, comme dans le réel.
+
+### D.4 Le feu : un écart assumé [§20.4]
+- **Au départ, aucune bande ne sait allumer le feu.** Certaines (tirage) savent entretenir
+  un feu trouvé. Dans le réel, l'usage habituel du feu précède la période : c'est un
+  **décalage voulu, nommé comme tel**.
+- Le feu **se découvre par niveaux** : s'en approcher, en tirer parti, l'entretenir, le
+  transporter, l'allumer.
+- Il naît des feux naturels à leur fréquence réelle (B.7).
+
+### D.5 Le rythme de l'innovation : un écart assumé [§19.3, §20.1]
+Le monde **peut inventer plus vite que la Terre**. L'écart est **nommé et mesuré**, jamais
+obtenu par une constante réglée (règle 10). Le rythme archéologique (10⁴ à 10⁵ personnes,
+premières attestations biaisées par la conservation) n'est pas dans le régime d'un monde
+de quelques centaines d'humains : il ne sert pas de cible.
+
+### D.6 La culture visible [§18.1, IMA §2.7]
+Un **style par clan** (motifs, parures, couleurs, formes, disposition des huttes, rites
+funéraires) qui dérive par transmission et par mélange ; **une langue par clan** pour les
+noms de personnes et de lieux, qui dérive. Les clans se reconnaissent d'un coup d'œil et
+leurs contacts se lisent sur leurs objets. Les vêtements, outils et parures viennent de ce
+que le clan sait faire et des matériaux qu'il a [§14].
+
+---
+
+## E. Le temps, la persistance, les mondes
+
+### E.1 La vitesse du monde et celle du regard [§6.4, §7.3, §18.3]
+- **Le monde** tourne aussi vite que la machine le permet, ou à une vitesse choisie.
+- **Le regard** peut suivre un humain à la vitesse humaine, en différé, grâce au rejeu,
+  sans ralentir le monde. La loupe est gardée.
+- Il faut pouvoir **faire des bonds dans le temps, ralentir pour observer, revenir en
+  arrière**.
+
+### E.2 Monde public et mondes de développement [§18.4]
+- **Un monde public** tourne sur une version du code ; le développement se fait sur des
+  **mondes de développement**.
+- À chaque grosse mise à jour, le monde public est **mis en pause** avec son ancienne
+  version (on peut toujours l'ouvrir) et **un nouveau monde** démarre sur la nouvelle.
+
+### E.3 Si toutes les bandes meurent [§18.5]
+Le monde continue, on regarde la nature reprendre le dessus, et on propose d'arrêter le
+monde.
+
+### E.4 Les mondes « et si » [§18.7]
+Acceptés comme mode de jeu et comme outil de débogage : revenir à un instant passé,
+changer une seule chose, comparer les deux histoires. **Exigence : des instantanés
+réguliers du monde.**
+
+---
+
+## F. L'affichage et la plateforme
+
+### F.1 Les vues [§10.4, §15.3, §16.1]
+- **Trois vues** : **orbitale** (le globe de loin, les zones peuplées ; tourner autour, s'y
+  déplacer, relief visible, éventuellement faux relief), **aérienne** à plat,
+  **isométrique** assez large (dézoomer loin, voir le relief, tourner autour d'un point,
+  caméra plus libre).
+- Chaque vue a un zoom borné ; on passe de l'une à l'autre par des touches ou des boutons.
+- **Le détail d'un humain** : un zoom plus proche, ou une vue rapprochée dans sa fiche
+  (une petite scène centrée sur lui).
+- **Le style de rendu se tranche plus tard** ; d'ici là, on garde ce qui existe (I.1).
+
+### F.2 Ce que l'affichage montre en plus [§18.1, IMA §2.9, §4]
+- **Le son** : vent, pluie, oiseaux selon le biome et l'heure, feu, voix au campement,
+  tiré de l'état simulé.
+- **Les modes** : la **frise** pour remonter le temps et les mondes « et si » ; le **globe
+  en accéléré** (feux, forêts qui reculent, sentiers qui deviennent des chemins, une
+  technique qui se répand) ; **le monde vu par un clan** (sa carte mentale, ses noms de
+  lieux, base du futur multijoueur) ; **« pendant ton absence »** (les moments forts depuis
+  la dernière visite) ; **le laboratoire** (les bacs à sable ouverts sur la plateforme) ;
+  **la galerie des mondes** (plusieurs seeds côte à côte) ; **l'arbre généalogique
+  vivant** ; **les extraits** (exporter une animation ou une image).
+
+### F.3 Une seule plateforme [§6.6, §3.5, §11.5]
+- **Servie par le serveur de Cairn**, dans le style de `docs/domaines/STYLE.md`, avec deux
+  côtés :
+  - **le monde** : gestionnaire de mondes, documentation, accès au monde ;
+  - **le suivi** : modèles, chantiers, ordre, interactions, validations.
+- **Une source unique et structurée** (une donnée par modèle, chantier et jalon), d'où
+  l'on tire les vues : carte des modèles (entrées, sorties, niveau, validation, maillon),
+  feuille de route (jalons, critère, dernier chiffre avec son commit), tableau des
+  chantiers (état, qui, ce qui bloque quoi), table des analogues, validations des bacs à
+  sable.
+- **L'utilisateur intervient depuis la plateforme** : il voit l'avancement, valide,
+  répond et lance les chantiers, par une **file de décisions** (valider une porte,
+  trancher une question de vision, accepter une clôture).
+- Elle commence par ce qui sert J0 et J1 [§19.10].
+- Une maquette précède sa construction (étape c).
+
+### F.4 Le journal statistique [§15.1]
+- **Un journal d'événements en ajout seul**, structuré (date, type, chantier, commit,
+  variante, données) : chantier ouvert, bloqué, clos ; essai ; banc lancé ou fini (seeds,
+  régime, durée, verdict) ; test vert ou rouge ; décision de l'utilisateur.
+- **Écrit par le harnais et les bancs**, pas à la main : chaque chiffre porte son commit
+  et sa variante.
+- **Les séries des simulations** (populations, morts par cause, techniques connues, coût
+  d'un tick…) enregistrées à la cadence de chaque phénomène, en courbes sur la plateforme.
+- **Un détecteur d'inédit** : premières fois, records, valeurs hors distribution. C'est
+  aussi la matière de « pendant ton absence » et de la future Chronique.
+
+---
+
+## G. L'architecture : les exigences
+
+Ce que l'architecture (étape d) doit tenir. Les choix techniques eux-mêmes se font à
+l'étape (d).
+1. **Des frontières de modèle** : sortir de `Sim::step` les sous-systèmes, chacun avec
+   une interface explicite `perception → état et mémoire → réaction`, et
+   l'ordonnancement en une liste lisible [§3.4, §16.2].
+2. **Des paramètres en données** : un fichier par modèle (valeur, unité, fourchette,
+   source). Une variante est un fichier, pas un binaire [§3.4].
+3. **Un harnais de scénarios unique** : un cas = un contexte × des variantes × des seeds,
+   avec des **propriétés attendues écrites avant**, vérifiées sur des distributions,
+   jamais une suite d'actions. Un modèle se valide seul en quelques secondes ; les bancs
+   longs restent pour l'intégration [§3.4].
+4. **Un niveau de détail par famille de modèles** (agrégé, statistique, individuel,
+   physique). On ne monte d'un niveau que si une mesure montre que le niveau inférieur
+   fausse une décision humaine ou technique [§9.4].
+5. **Le déterminisme** gardé dans toute la refonte [§2.2].
+6. **Des instantanés réguliers** du monde (E.4).
+7. **L'état par maille** à la résolution qui suffit, rendu individuel déterministe (B.5).
+8. **Les constructions et l'élevage non bloqués** (C.6) ; **une ville doit pouvoir
+   émerger** ; un calcul des humains en masse doit rester possible plus tard, sans perdre
+   le déterminisme ni l'émergence — c'est la question d'architecture la plus difficile,
+   elle n'a pas à être résolue maintenant [§11.2, §12.5].
+9. **Le couplage climat ← humains et animaux** possible sans être grossi (B.6).
+10. **Le multijoueur non empêché** (A.3).
+
+---
+
+## H. La méthode et l'organisation
+
+### H.1 Un chantier [§9.7, §10.11, §3.6]
+- **Un document court** : objectif, maillon servi, jalon auquel il contribue, budget de
+  temps, critère de fin écrit à l'ouverture, décision prise. Le journal brut va à part.
+- **La porte** de la règle 11 gagne une condition : *le chantier sert-il le jalon en
+  cours ?*
+- **Un seul chantier ouvert par session.** Un voisin découvert va au registre.
+- **Budget dépassé** : on garde ce qu'on a, on écrit la limite, on clôt ou on demande.
+- **Chaque jalon produit une démo montrable** sur la plateforme.
+
+### H.2 Quand un chantier bloque sur un manque [§11.3, §12.1]
+1. **Manque prévisible** (une dépendance que l'inventaire aurait dû montrer) : erreur de
+   plan. On suspend le chantier (état écrit), on corrige le plan du jalon, l'utilisateur
+   valide le nouvel ordre.
+2. **Manque réel, au service du même jalon** : le chantier passe à « bloqué par X », avec
+   ce qu'il sait ; X passe la porte et devient le chantier ouvert ; quand X est fini, on
+   revient de droit au chantier bloqué.
+3. **Manque hors du jalon** : on clôt en écrivant la limite (« vrai sous l'hypothèse X,
+   non modélisé ») ; X va au registre sans être ouvert.
+- **Profondeur 1** : un chantier bloqué attend un seul chantier. Si X bloque à son tour,
+  on arrête et on demande.
+
+### H.3 Les tests [§11.3, §12.1]
+Une fusion qui fait passer au rouge un test vert est bloquée. Un test rouge parce qu'il
+attend un mécanisme absent est **marqué « attend X »** avec le code du chantier, visible
+dans le suivi, sans bloquer.
+
+### H.4 La documentation [§3.6, §2.5]
+- Un **noyau de règles court et hiérarchisé**, les règles payées cher rangées par thème.
+- `JOURNAL.md`, `ETAT.md`, `CARTE.md` et les gros fichiers de chantier deviennent des
+  archives explicites.
+- Le paragraphe « Où reprendre » est **remplacé par la vue de suivi**.
+
+### H.5 L'autonomie, en deux temps [§11.5, §12.3]
+1. D'abord **la méthode tenue par la structure** : ses règles vivent dans les données du
+   suivi, que les sessions lisent et écrivent, et non dans la mémoire de Claude.
+2. Ensuite **l'autonomie** : la file de décisions de la plateforme (F.3).
+
+### H.6 Les machines [§6.3]
+La VM de développement actuelle ; la Pi pour les bancs et les essais ; **à terme un VPS à
+2 cœurs et 8 Go** pour le serveur 24/7.
+
+### H.7 Les étapes et le premier jalon [§7.4, §8, §20.2, §21]
+- **Étapes** : (a) le cadrage (ce fichier) ; (b) l'inventaire (`docs/INVENTAIRE.md`) ;
+  puis le **plan de phases** (ce qu'on garde, ce qu'on remplace, les priorités), fait par
+  les deux sessions ensemble ; (c) la maquette de la plateforme ; (d) l'architecture
+  cible ; (e) la migration en jalons courts, chacun montrable.
+- **Le premier jalon est découpé** :
+  - **J0** : découpe de `Sim::step` en frontières de modèle **à comportement constant**
+    (même monde au bit près, sur le monde plat actuel) et coût ventilé par modèle ;
+  - **J1** : bac à sable de la technique combinatoire, hors monde, critères écrits avant ;
+  - **J2** : le globe ;
+  - **J3** : des bandes avec bagage, apprentissage et perte, visibles sur la plateforme.
+- **Rien ne se construit** avant que la session sim ait fini son chantier et que les deux
+  sessions aient mis en commun ; tous les chantiers restent gelés jusqu'à la fin de la
+  révision [§6.5, §12.8].
+
+### H.8 Les sessions [§8, §21]
+- Partage **provisoire** pour la remise en ordre : la session web compile le cadrage, la
+  session sim fait l'inventaire, le plan de phases se fait ensemble.
+- Ensuite, deux sessions sur la simulation, chacune avec sa spécialité ; la session web
+  change de spécialité. Le découpage définitif se fixe **après le plan de phases**, quand
+  J0 aura tracé les frontières des modèles, et avec le coût mesuré.
+
+---
+
+## I. Ce qui reste ouvert
+
+### I.1 Questions de vision (à l'utilisateur)
+1. **La taille du globe** [§19.13] : un petit globe compressé, ou une région d'un globe à
+   l'échelle terrestre ? La mesure M1 est faite (`docs/domaines/monde/chantiers/GLOBE.md`) :
+   la largeur des bandes de biome **ne suit pas le rayon** (médiane 7 à 42 km à tous les
+   rayons) ; ce qui change, c'est le gradient de latitude (sur 30 km nord-sud : ≈ 7 °C à
+   150 km de rayon, 3,5 à 300, 1,8 à 600, 0,4 au défaut) ; et la bande de latitude d'un
+   petit globe ne coupe qu'une lanière des continents (2 à 45 % de terres selon la seed).
+2. **L'année : 360 ou 365 jours** ? Le cadrage dit 365 [§6.2] ; le code compte 360
+   (`crates/core/src/time.rs`, 12 mois de 30 jours). J0 étant à comportement constant, le
+   passage à 365 viendrait après.
+3. **La fréquence des versions publiques** [§19.14] : avec un rythme lent, un monde public
+   qui repart à chaque grosse version n'atteindra peut-être jamais une époque nouvelle.
+   **R** : rarement ; une version qui garde le format des instantanés reprend le monde en
+   cours (ce qui nuance E.2).
+4. **Jusqu'où remonter le temps** [§19.15] : la taille d'un instantané × la cadence = le
+   disque du VPS. **R** : à décider après la mesure de la taille d'un instantané (I.4).
+5. **Le style de rendu** [§15.3, §16.1] : pixel-art à quatre angles fixes, 3D libre
+   stylisée (volumes simples, palette du `STYLE.md`), ou un mélange (globe et aérien en 3D,
+   rapproché en sprites) ? Une caméra libre qui tourne autour d'un point demande la 3D.
+   À trancher à l'étape (c), maquette à l'appui. Lié : comment mieux intégrer la loupe
+   [§6.4].
+6. **L'organisation des sessions** [§9 Q9, §10.10, §19.10] : quel découpage (monde d'un
+   côté, humains et technique de l'autre ; ou modèles d'un côté, architecture et outils de
+   l'autre), plusieurs sessions ou une session avec des sous-agents. Limite connue : deux
+   sessions sur 2 vCPU ne doublent pas le débit.
+7. **Le BRIEF** : le cadrage en change plusieurs points (monde infini → globe fini ;
+   1 000 à 5 000 humains → villages de 200 au plus pour l'instant ; arbre de 8 techniques
+   → système combinatoire ; horizon bronze → ouvert ; six phases → J0 à J3 ; divinité en
+   phase 6 → après tout le reste). Réécrit-on le BRIEF, ou ce fichier devient-il la
+   référence à sa place ?
+
+### I.2 Recommandations à valider
+- **Abris et constructions** [§17], à l'étape (d) : un abri est une **fonction** (des lieux
+  qui portent des propriétés : protection contre pluie, vent, froid, prédateurs ;
+  capacité, durée de vie, entretien), pas un type de bâtiment ; l'humain cherche des
+  propriétés, et une hutte n'apparaît que lorsqu'un savoir permet de les fabriquer ;
+  l'emplacement naît de la décision (eau, bois, pente, vent, soleil, inondation, parenté,
+  défense, abris déjà là), validé contre l'ethnographie et l'archéologie ; une
+  construction vit (usure, réparation, agrandissement, abandon, traces) ; elle est perçue
+  par les humains et les animaux ; l'élevage est une **relation** (tolérer, nourrir,
+  approcher, parquer, traire, abattre) qui peut mener à la domestication par sélection de
+  traits. Exigences : constructions = objets à propriétés ; abris naturels et construits
+  partagent ces propriétés ; emplacement choisi par un agent ; liens entre constructions
+  mesurables ; liens d'usage et de propriété entre constructions, humains, clans et
+  animaux ; aucune borne à la taille d'un établissement.
+- **Le milieu n'est pas un agent** [§19.7] : pour le milieu, percevoir veut dire recevoir
+  les entrées d'un champ mis à jour par maille, à sa propre cadence ; seuls les êtres
+  mobiles sont des agents (précise C.1).
+- **Les usages viennent des besoins du corps** (porter, couper, se chauffer), pas d'une
+  liste d'objets ; les critères de J1 : nombre de chemins distincts sur au moins 4 seeds,
+  part des découvertes attestées en préhistoire, avec des seuils écrits avant [§19.8].
+- **Le déterminisme entre machines** [§19.9] : Pi (ARM), VM et VPS (x86) ne rejouent pas
+  forcément le même monde. Décision à prendre tôt (étape d) : discipline des flottants, ou
+  instantanés qui font foi et rejeu sur la machine qui les a produits.
+- **Le temps à plusieurs cadences** [IMA §2.4, §18.2] : chaque modèle avance à son rythme
+  et se réveille sur un événement (un dormeur, une forêt, un troupeau au repos par pas
+  longs) ; des modèles agrégés pour les longues durées. C'est ce qui rendrait possibles
+  les bonds dans le temps (E.1) et les siècles.
+- **Le monde de développement** se dimensionne sur la **viabilité d'un réseau de
+  mariages**, pas sur la bande, et se teste aux deux bouts : ≈ 150 et ≈ 500 personnes
+  (règle 11 B2) ; l'extinction par manque de partenaires est une grandeur à mesurer, pas
+  un risque à supposer [§19.11, §20.1].
+- **Le sort des chantiers gelés** dans le plan de phases : avec des vêtements dans le
+  bagage (D.3), la prémisse de FRD (« humain nu ») tombe ; FB-2 reste sur la branche
+  `fb2` (retour de l'inventaire).
+
+### I.3 À sourcer
+- Densité d'éclairs par climat, tempéré et boréal compris (cartes LIS/OTD) [§20.1].
+- Feux de foudre par 1 000 km² et par an selon le biome, et leur saisonnalité ; la
+  surface forestière du Canada qui sert au calcul de l'ordre de grandeur [§20.1].
+- L'exogamie : part des mariages hors de la bande, distance entre conjoints [§20.1] ;
+  lire Wobst 1974, MacCluer & Dyke 1976, Christian 2003 [§20.1].
+- La taille des cellules de circulation atmosphérique (≈ 1 000 km avancé, non sourcé)
+  [§19.1].
+- Le seuil de population sous lequel un savoir se perd [§18.2].
+- Le rythme réel : intervalle entre innovations, durée des industries (non trouvé)
+  [§18.2] ; le propulseur (non trouvé).
+- Les validations du vivant : richesse en espèces par biome [§14].
+- Les formes d'établissement : distances entre huttes, orientation, taille et plan des
+  campements, puis des villages [§17].
+- Les cartes de référence du terrain : distribution des pentes, taille des taches de
+  forêt [§11.4].
+
+### I.4 Mesures à faire
+- **Le coût à la population du monde de développement** : à 270 humains, ≈ 0,5 à 0,8 s
+  par pas, soit ≈ 12 à 20 ans simulés par jour réel sur la VM, est **calculé, pas
+  mesuré** (retour de l'inventaire). M2 (`COUT.md` : 1,3 à 2,0 ms par humain-heure,
+  croissant avec la population ; 2,5 à 4,2 µs par bête-heure ; 25 à 57 µs par km²-heure)
+  a été relevé sur une machine chargée et une seule saison.
+- **Le monde cible**, à déduire du coût mesuré et du VPS [§7.2].
+- **La taille d'un instantané** (pour I.1, question 4).
+- **Le coût de la perception, canal par canal**, et la cadence de chacun [§15.2].
+- **La part du code qui lit déjà une perception** : selon l'inventaire, le cerveau lit le
+  monde en direct (`nearest_spring`, `edible_kcal`, `tile`) ; la perception n'existe
+  qu'en partie (la vue et le vent, pour le gibier).
+- **L'extinction par manque de partenaires** à ≈ 150 et ≈ 500 personnes (I.2).
+- **Le rejeu entre machines** : la Pi rejoue-t-elle le monde de la VM au bit près
+  (I.2) ?
+- **L'expérience n° 1** : le nombre d'événements techniques par jour réel, dès que la
+  technique tourne (A.3).
+
+### I.5 Risques connus [IMA §3]
+| Risque | Parade envisagée |
+|---|---|
+| Le combinatoire ne produit rien, ou n'importe quoi | Commencer minuscule, mesurer diversité et plausibilité sur beaucoup de seeds, valider en ordre de grandeur contre la préhistoire |
+| Rien ne se passe à l'écran | Temps à plusieurs cadences, accélération quand le monde est calme, détecteur d'inédits et frise |
+| Le coût de la perception explose | Cadence par canal, regroupement (troupeaux, types de plantes), perception de ce qui a changé seulement |
+| La refonte dure sans rien de visible | Un jalon, une démo ; garder client, serveur, rejeu, génération ; migrer modèle par modèle |
+| Le globe ne se teste pas sur la VM (pas de carte graphique) | Vues 3D testées sur la machine de l'utilisateur ; rendus PNG hors ligne sur la VM |
+| L'autonomie fait dériver | Méthode tenue par les données du suivi, budget par jalon, file de décisions |
+| Monde persistant contre code qui change | Politique d'époques (E.2) avant le serveur 24/7 |
+| Trop de paramètres générés à calibrer | Valider par des lois générales (allométrie, densités par biome) |
+| Les bacs à sable deviennent des scénarios scriptés | Propriétés tirées du réel en fourchettes, sur des distributions de cas |
+| La plateforme livrée avant le monde | Elle commence par ce qui sert J0 et J1 [§19.10] |

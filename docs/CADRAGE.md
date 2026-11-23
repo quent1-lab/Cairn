@@ -1193,8 +1193,8 @@ traiter dans la compilation, non tranchés :
    ≈ 12 à 20 ans simulés par jour réel sur la VM.
 
 **Où reprendre** : (1) P11 faite (§21) ; la densité d'éclairs par climat, les feux de foudre par biome
-et l'exogamie restent à sourcer (§20.1) ; (2) compilation au propre des §6 à §21 et de `IMAGINAIRE.md` (session web, §21), sans
-chevauchement ni oubli ; (3) inventaire fait (`docs/INVENTAIRE.md`, retour ci-dessus) ;
+et l'exogamie restent à sourcer (§20.1) ; (2) compilation faite (`docs/CADRAGE-COMPILE.md`, session web ; questions ouvertes en
+partie I) ; (3) inventaire fait (`docs/INVENTAIRE.md`, retour ci-dessus) ;
 (4) plan de phases et priorités (J0 à J3) ; puis maquette de la plateforme,
 architecture et migration. Rien ne se construit avant que la session sim ait fini et
 que les deux sessions aient mis en commun.
