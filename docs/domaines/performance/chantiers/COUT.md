@@ -78,3 +78,53 @@ j305-325) ; 20 jours de mise en route, 20 mesurés.
   capacité du store est dépassée : évictions et coût de génération des chunks visibles.
 - **Ce qui réfuterait** : 160 humains en 4 foyers à plus de 1,5 × le coût par humain-heure de 40 en 1 foyer : la
   sur-linéarité ne vient pas du camp mais d'une boucle globale (toutes les paires d'humains, tous les troupeaux).
+
+## P12 — mesuré (Pi, 2026-11-23 ; binaires `out/bin/p12/` de `571945f` ; sorties `out/p12/` sur la Pi)
+Pi calme, un banc à la fois. **Étalonnage** (M2 rejoué : seeds 42 et 7, 40 humains, été, 30 + 60 jours) : 34,8 et
+46,3 ms par pas sur la Pi contre 83,6 et 110,0 sur la VM : **VM = Pi × 2,4** (humains ×2,6-2,8, faune ×2,1). Les deux
+machines donnent les **mêmes moyennes** (11 211 et 15 623 bêtes, 123 et 138 km² chargés) : un indice, pas une preuve,
+que la trajectoire est la même sur ARM et x86 pour cette scène (cadrage §19.9).
+
+### M2b — les humains (Pi ; tempéré, 20 + 20 jours ; été = départ j135, hiver = départ j285)
+| humains (foyers distincts 42 / 7 / 1337 / 2024) | ms par pas, été | ms par pas, hiver | µs par humain-heure, été | hiver |
+|---|---|---|---|---|
+| 40 (1 / 1 / 1 / 1) | 44 / 48 / 22 / 42 | 31 / 52 / 21 / 42 | 683 / 598 / 345 / 602 | 440 / 515 / 290 / 508 |
+| 160 (3 / 3 / 1 / 4) | 169 / 195 / 74 / 192 | 136 / 197 / 67 / 174 | 740 / 824 / 357 / 792 | 599 / 782 / 339 / 678 |
+| 500 (10 / 6 / 1 / 12) | 750 / 936 / 228 / 764 | 602 / 791 / 168 / 694 | 1 128 / 1 374 / 398 / 1 149 | 878 / 1 115 / 313 / 980 |
+
+- **Défaut du banc** : la recherche de foyer (`find_home`, anneaux de 20 km) renvoie parfois le même foyer à deux points
+  de la grille ; seed 1337 a **un seul foyer** partout (500 humains au même camp). Les foyers distincts sont donnés.
+- À 500 humains, le store est **plein** (16 384 chunks, 268 km²) sur 6 runs sur 8 : la surface parcourue dépasse la
+  capacité de la référence.
+- **Prédiction « ±25 % de 40 »** : à 160, 160/40 = 1,08 / 1,38 / 1,04 / 1,32 en été : **tenue sur 2 seeds sur 4**, le seuil
+  de réfutation (1,5) n'est pas franchi ; à 500 : 1,65 / 2,30 / 1,15 / 1,91 : **réfutée** sur 3 seeds sur 4.
+- **La cause n'est pas le camp** : seed 1337, 500 humains dans **un seul** camp, garde le coût de 40 (398 contre
+  345 µs). Ce qui suit le coût, c'est le **nombre de troupeaux** de la zone chargée : l'exécution par humain va de
+  0,17-0,23 ms (1 300-3 000 troupeaux) à 0,95-1,18 ms (21 000-26 500 troupeaux), sur les 24 runs. Lu dans le code :
+  `closest_herd` (exécution, `sim.rs`) et `nearest_herd` (délibération, `brain.rs`) parcourent **tous** les
+  troupeaux pour chaque humain : coût en humains × troupeaux. Les troupeaux se multiplient ici avec les foyers parce
+  que `populate` en pose autour de chacun.
+- **Prédiction « l'hiver coûte +10 à +40 % »** : **réfutée** : l'hiver coûte **5 à 25 % de moins** (sauf seed 7 à 40, +9 %).
+- **En VM** (×2,4) : **0,7-1,6 ms par humain-heure à 40, 0,8-2,0 à 160, 0,75-3,3 à 500** ; un pas à 500 humains,
+  0,4-2,2 s.
+
+### M3 — la nature éveillée, sans humains (Pi ; été, 10 + 20 jours)
+| carré | terre peuplée | troupeaux | ms par pas | µs par km²-heure | µs par troupeau-heure |
+|---|---|---|---|---|---|
+| 10 km (42 / 7) | 97 / 110 km² | 347 / 389 | 1,07 / 1,26 | 11,1 / 11,4 | 3,1 / 3,2 |
+| 31,6 km | 950 / 992 km² | 3 349 / 3 548 | 14,7 / 16,3 | 15,5 / 16,5 | 4,4 / 4,6 |
+| 100 km | 9 101 / 10 100 km² | 31 253 / 37 045 | 207 / 266 | **22,7 / 26,3** | 6,5 / 7,1 |
+
+- Tout le coût est la **faune** (la phase des troupeaux : 191 ms sur 207 à 100 km) ; flore, météo et feu ne coûtent
+  rien ici, parce qu'ils n'existent que près des humains (météo, feu) ou sur les tuiles touchées (repousse) : les
+  troupeaux sans humains ne chargent que 50 à 4 540 chunks.
+- **En VM** (×2,4) : **27 à 63 µs par km²-heure** : **prédiction tenue** (30-150, bas de fourchette).
+- **Sur-linéaire** : ×2,1-2,3 par km² de 100 à 10 000 km², à densité de troupeaux constante (~3,5 par km²) : le coût
+  par troupeau monte (3,1 → 7,1 µs), comme les recherches de voisins (fusion, prédation). Prédit ×1,5-5 par les
+  évictions : **la cause prédite est réfutée** (aucune éviction) ; l'ampleur est dans la fourchette.
+- **Seuil de décision (10 µs, écrit avant) : franchi.** Les ≈ 340 000 km² du globe éveillés coûteraient au moins
+  **7,7 s par pas sur la Pi, 19 s sur la VM** (à 22,7 µs, sans compter la sur-linéarité) : **la nature doit dormir,
+  agrégée par maille, loin des humains et des regards** ; c'est ce que fait déjà le champ de CHA-5.
+- **Ce que j'ai pu manquer** : une saison, 20 jours, deux seeds ; une flore qui vivrait partout (§13, §14) n'est pas
+  mesurée, ni le coût d'une maille **dormante** rejouée au réveil (le chemin qui coûtera sur le globe) ; à 500
+  humains, le coût humain × troupeaux mêle la scène (`populate` pose des troupeaux par foyer) et le code.

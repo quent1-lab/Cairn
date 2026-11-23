@@ -161,3 +161,32 @@ seul à côté). **Sans** la diffusion du serveur (instantanés, sérialisation)
   84-110 ms par pas (humains 55-62 %, faune 34-41 %, flore-sol-climat 4 %, feu ~0) ; à 160, 302-419 ms. **1,3-2,0 ms par
   humain-heure** (croît avec la population : exécution ×5 et échanges ×10 pour ×4 humains), **2,5-4,2 µs par bête-heure**,
   **25-57 µs par km²-heure chargé**. Machine chargée (serveur de test 8090 en marche) : haut de fourchette ; une seule saison.
+
+# P12 — faite (2026-11-23, sans changement de comportement ; chantiers gelés)
+Bancs sur la Pi (calme, un à la fois), binaires de `571945f` ; VM = Pi × 2,4 (étalonnage : M2 rejoué, mêmes moyennes sur
+les deux machines). Régime visé à côté de chaque mesure : globe de 300 km, ≈ 340 000 km² de terres.
+- **G, le graphe des modèles** : `docs/INVENTAIRE.md` §6 (lit, produit, maillon, constantes ; types de `sim` lus par le
+  client, le serveur et le protocole). Ce qu'il montre : **aucun modèle ne nourrit l'essai** (une idée réussit toujours) ;
+  la pression est un agrégat de clan qui ne vient pas du corps ; sept modèles lisent le store en direct ; `sim.rs` est
+  lu par 19 modules. Décisions §23 reportées dans l'inventaire.
+- **M3, la nature éveillée** (`docs/domaines/performance/chantiers/COUT.md`) : 100, 1 000, 10 000 km² sans humains :
+  **11 → 16 → 23-26 µs par km²-heure (Pi), 27-63 (VM)**, sur-linéaire (le coût par troupeau monte avec leur nombre).
+  Les 340 000 km² éveillés : **≥ 7,7 s par pas (Pi), ≥ 19 s (VM)**. Seuil écrit avant franchi : **la nature dort, agrégée
+  par maille, loin des humains et des regards** (le champ de CHA-5 le fait déjà). Non mesurés : une flore active
+  partout, le réveil d'une maille dormante.
+- **M2b, les humains** (même fichier) : 4 seeds, 40 / 160 / 500, été et hiver. **0,7-1,6 ms par humain-heure (VM) à 40,
+  0,8-2,0 à 160, 0,75-3,3 à 500** ; un pas à 500 humains : 0,17-0,94 s (Pi), 0,4-2,2 s (VM), soit ≈ 4 à 20 ans
+  simulés par jour réel sur la VM. **La sur-linéarité vient du nombre de troupeaux, pas du camp** : 500 humains dans
+  un seul camp (seed 1337) coûtent comme 40 ; lu dans le code, `closest_herd` et `nearest_herd` parcourent tous les
+  troupeaux pour chaque humain (coût humains × troupeaux : un index spatial, à J0 ou PERF). L'hiver coûte 5 à 25 % de
+  **moins** (prédit plus). Limites : la recherche de foyer a fusionné des foyers (seed 1337 : un seul) ; à 500, le store
+  est plein (268 km²).
+- **M1b, le globe de 300 km** (`docs/domaines/monde/chantiers/GLOBE.md`) : la tache de biome où tombe un point de terre
+  fait **17 000 à 92 000 km²** (prédit 500-5 000 : réfuté) ; le générateur fait des bandes de latitude longues d'un
+  continent : quelques taches par biome pour tout le globe, aucune mosaïque. Analogie « Paris-Copenhague » retirée ;
+  le défaut (4 000 km de l'équateur au pôle) n'est pas la Terre (≈ 10 000 km).
+- **T0, le témoin de J0** (`docs/domaines/performance/chantiers/T0.md`, banc `temoin_j0`) : empreinte journalière ; deux
+  exécutions identiques ; la scène de référence n'évince rien en 60 jours (aveugle à l'ordre d'éviction) ; à 1 024
+  chunks, changer l'ordre d'éviction fait diverger l'empreinte au **jour 7**. Témoin retenu : scène de référence
+  (4 seeds × 2 scènes, 90 jours) **et** la même à 1 024 chunks (30 jours), figés au début de J0 sur la machine qui les
+  rejouera.

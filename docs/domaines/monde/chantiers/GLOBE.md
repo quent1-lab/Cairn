@@ -88,3 +88,28 @@ l'**aire vue d'un point** (médiane pondérée par l'aire : la tache où tombe u
 - **Ce qui réfuterait** : une aire vue d'un point sous 100 km² (le biome serait déjà une mosaïque) ou au-dessus de
   50 000 km² à R = 300 (un biome couvrirait la moitié d'un continent de ce globe).
 - **Régime visé** : ≈ 340 000 km² de terres. Une tache de 500-5 000 km² y tiendrait 70 à 700 fois.
+
+## M1b — mesuré (Pi, 2026-11-23 ; `globe2d` de `571945f` ; `out/p12/m1b.csv` sur la Pi)
+Régime : fenêtre de 2 000 km (x) × 471 km (y), une tuile par km ; R = 300 de l'équateur au pôle, défaut autour de
+y = 2 100 km ; seeds 42, 7, 1337, 2024.
+
+| | seed 42 | 7 | 1337 | 2024 |
+|---|---|---|---|---|
+| R = 300 : terres de la fenêtre | 16 % | 6 % | 70 % | 8 % |
+| R = 300 : aire vue d'un point (km²) | **17 087** | **17 640** | **92 450** | **23 109** |
+| R = 300 : plus grande tache (km²) | 71 470 | 22 363 | 148 067 | 35 047 |
+| défaut : aire vue d'un point (km²) | 105 450 | 269 699 | 110 218 | 115 815 |
+
+- Biomes dominants à R = 300 (part des terres de la fenêtre, plus grande tache) : 42 savane 48 % (71 470 km²), forêt
+  tempérée 19 % (17 087) ; 1337 glacier 23 % (148 067), prairie 16 % (105 630), savane 24 % (92 450) ; 2024 forêt
+  tropicale 60 % (35 047).
+- **Prédiction réfutée, d'un ordre de grandeur** : l'aire vue d'un point est de **17 000 à 92 000 km²** (prédit 500 à
+  5 000) ; elle dépasse le seuil de réfutation (50 000 km²) sur une seed sur quatre. Au défaut, 105 000 à 270 000 km².
+- **Lecture** : à R = 300, le générateur fait des **bandes de latitude** larges de quelques dizaines de km (M1) mais
+  **longues d'un continent** (l'humidité et le relief sont à l'échelle de 3 000 km) ; une tache est donc une bande
+  est-ouest de 10⁴ à 10⁵ km². Sur les ≈ 340 000 km² de terres visées, cela ferait **quelques taches par biome pour tout
+  le globe**, et aucune mosaïque sous le biome (§11.4). C'est le témoin d'avant le changement d'échelle.
+- **Ce que j'ai pu manquer** : la fenêtre (2 000 km) dépasse le tour du globe à R = 300 (2π·R ≈ 1 885 km) : le générateur
+  est plan en x, les plus grandes taches peuvent être coupées par le bord ou au contraire plus longues qu'un tour ;
+  l'aire vue d'un point n'en dépend presque pas (elle est sous la largeur de la fenêtre × la largeur d'une bande). Une
+  tuile par km fusionne les fragments de moins de 1 km². La forme (allongement) n'est pas mesurée.
