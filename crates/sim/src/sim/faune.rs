@@ -1,0 +1,175 @@
+//! Pas 4a à 4d : meutes, prises, menaces, troupeaux (J0, découpe de `Sim::step`).
+
+use super::*;
+
+impl Sim {
+    pub(super) fn pas_meutes(&mut self, time: SimTime, photo: &Photo) -> MeutesIssue {
+        let herds = &photo.herds;
+        let (pred_kills, dead_packs, pack_fissions) =
+            fauna::update_packs(
+                &mut self.fauna,
+                &self.world,
+                &herds,
+                &mut self.fauna_stats,
+                &mut self.fauna_flows.hunt,
+                &mut self.rangeland,
+                &self.climate,
+                time,
+                self.world.seed(),
+            );
+        (pred_kills, dead_packs, pack_fissions)
+    }
+
+    pub(super) fn pas_prises(&mut self, mut kills: Vec<Kill>, meutes: MeutesIssue) {
+        let (pred_kills, dead_packs, pack_fissions) = meutes;
+        self.fauna_flows.hunted += kills.iter().map(|k| f64::from(k.head)).sum::<f64>();
+        self.fauna_flows.predation += pred_kills.iter().map(|k| f64::from(k.head)).sum::<f64>();
+        let heads_before = self.fauna_census().0;
+        kills.extend(pred_kills);
+        fauna::apply_kills(&mut self.fauna, &kills);
+        self.fauna_flows.taken += f64::from(heads_before - self.fauna_census().0);
+        for entity in dead_packs {
+            let _ = self.fauna.despawn(entity);
+        }
+        // Les meutes filles naissent après coup : `update_packs` emprunte
+        // l'ECS, et `spawn_pack_species` y écrit (même patron que la fission
+        // des troupeaux).
+        // Les dispersants (CAP 3.3) partent avec les réserves de leur meute.
+        for f in pack_fissions {
+            let id = self.spawn_pack_species(f.pos.0, f.pos.1, f.population, f.species);
+            for (_, (fid, p)) in self.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
+                if *fid == id {
+                    p.condition = f.condition;
+                }
+            }
+        }
+    }
+
+    pub(super) fn pas_menaces(&mut self) -> Vec<(f64, f64)> {
+        let mut threats: Vec<(f64, f64)> = self
+            .fauna
+            .query::<(&Pack, &Position)>()
+            .iter()
+            .map(|(_, (_, pos))| (pos.x, pos.y))
+            .collect();
+        threats.extend(
+            self.agents
+                .query::<&Position>()
+                .iter()
+                .map(|(_, pos)| (pos.x, pos.y)),
+        );
+        threats
+    }
+
+    pub(super) fn pas_troupeaux(&mut self, time: SimTime, photo: &Photo, threats: &[(f64, f64)]) {
+        let humans = &photo.humans;
+        // Les chunks que les troupeaux font régénérer : le coût du store qu'ils
+        // paient, à séparer de leur coût propre (chantier du coût d'un troupeau).
+        #[cfg(feature = "profile")]
+        let generated_before = self.world.generated;
+        let seed = self.world.seed();
+        // Le bord de la faune (D′) suit les humains : il n'existe que dans un
+        // monde ouvert et habité.
+        let fence_humans: Vec<(f64, f64)> = if self.allow_fauna_immigration {
+            humans.iter().map(|h| h.pos).collect()
+        } else {
+            Vec::new()
+        };
+        let fence = (!fence_humans.is_empty()).then_some((fence_humans.as_slice(), self.fauna_reach));
+        let heads_before = self.fauna_census().0;
+        // Les positions humaines seules (pas les meutes) : c'est la présence
+        // d'un observateur qui décide de la finesse, pas celle d'un prédateur.
+        let (dead_herds, fissions, life) = fauna::update_herds(
+            &mut self.fauna,
+            &mut self.world,
+            &self.climate,
+            time,
+            seed,
+            &threats,
+            &mut self.fauna_stats,
+            &mut self.rangeland,
+            fence,
+        );
+        #[cfg(feature = "profile")]
+        self.prof.count("4d regen", self.world.generated - generated_before);
+        // Le bilan (CHA-5) : ce que la démographie a ajouté, fissions remises
+        // (la mère a cédé la moitié, la fille naît plus bas) ; les restes des
+        // troupeaux condamnés sortent avec eux.
+        let born = self.fauna_census().0 + fissions.iter().map(|f| f.2.population).sum::<f32>() - heads_before;
+        self.fauna_flows.growth += f64::from(born);
+        self.fauna_flows.life.add(&life);
+        for &entity in &dead_herds {
+            if let Ok(h) = self.fauna.get::<&Herd>(entity) {
+                self.fauna_flows.dissolved += f64::from(h.population);
+            }
+        }
+        for entity in dead_herds {
+            let _ = self.fauna.despawn(entity);
+        }
+        for (x, y, daughter) in fissions {
+            self.spawn_herd_from(x, y, daughter);
+        }
+        // La boîte des bancs (CAP 3.3) : rien de sauvage n'en sort.
+        if let Some((c, r)) = self.fauna_box {
+            let clamp = |p: &mut Position| {
+                let (dx, dy) = (p.x - c.0, p.y - c.1);
+                let d = dx.hypot(dy);
+                if d > r {
+                    p.x = c.0 + dx / d * r;
+                    p.y = c.1 + dy / d * r;
+                }
+            };
+            for (_, (h, p)) in self.fauna.query_mut::<(&Herd, &mut Position)>() {
+                if h.anchor.is_none() {
+                    clamp(p);
+                }
+            }
+            for (_, (_, p)) in self.fauna.query_mut::<(&Pack, &mut Position)>() {
+                clamp(p);
+            }
+        }
+        // Les troupeaux laissent leur piste (CHA-2).
+        fauna::lay_trails(&self.fauna, &mut self.herd_trails, time.tick);
+        // La fusion, pendant de la scission (chantier de dérive, E ; GRP-1b) :
+        // chaque heure, deux groupes sauvages de même espèce qui se voient se
+        // rejoignent — voir `fauna::merge_plan`.
+        {
+            let views: Vec<(hecs::Entity, fauna::MergeView)> = self
+                .fauna
+                .query::<(&FaunaId, &Herd, &Position)>()
+                .iter()
+                .map(|(e, (id, h, p))| {
+                    let wild = h.anchor.is_none() && h.tameness <= 0.0;
+                    (e, (id.0, (p.x, p.y), h.population, h.species, wild))
+                })
+                .collect();
+            let plan_input: Vec<fauna::MergeView> = views.iter().map(|(_, v)| *v).collect();
+            for (absorber, absorbed) in fauna::merge_plan(&plan_input) {
+                let gained = views[absorbed].1.2;
+                let other = self.fauna.get::<&Herd>(views[absorbed].0).map(|h| *h).ok();
+                if let (Ok(mut h), Some(o)) = (self.fauna.get::<&mut Herd>(views[absorber].0), other) {
+                    // Les réserves se mêlent à proportion des têtes (CAP 3.1a,
+                    // REP-2) ; classes et naissances à venir s'additionnent.
+                    // L'effectif absorbé est celui de l'instantané du plan.
+                    h.absorb(&Herd { population: gained, ..o });
+                }
+                let _ = self.fauna.despawn(views[absorbed].0);
+            }
+        }
+        // Recensement de densité (M1-faune) : une fois par jour, après prises,
+        // naissances et fissions — l'état que la veille comparera demain.
+        #[cfg(feature = "fauna-stats")]
+        if time.tick.is_multiple_of(TICKS_PER_DAY) {
+            let census: Vec<fauna::CensusHerd> = self
+                .fauna
+                .query::<(&fauna::FaunaId, &Herd, &Position)>()
+                .iter()
+                .map(|(_, (id, h, pos))| {
+                    let fleeing = h.state == fauna::HerdState::Fleeing;
+                    (id.0, (pos.x, pos.y), h.population, h.satiation, fleeing)
+                })
+                .collect();
+            self.fauna_stats.crowd_census(&census);
+        }
+    }
+}

@@ -1104,814 +1104,90 @@ impl Sim {
         (herbivores, predators, herds, packs)
     }
 
-    /// Un tick : une heure de monde.
+    /// Un tick : une heure de monde. La liste des pas, dans l'ordre (J0 : chaque pas vit dans
+    /// `sim/<pas>.rs`) ; les commentaires de chaque pas sont dans son fichier.
     pub fn step(&mut self) {
         let time = self.time;
 
-        // 0. Instantanés : l'état de la faune et des humains tel qu'il est
+        // 0. Instantanés : la faune et les humains tels qu'au début du tick ;
+        // tout le monde délibère sur la même photo.
         let _ph = phase(); // 0 instantanes
-        // *au début* du tick. Tout le monde délibère sur la même photo.
-        // Le territoire de chaque clan (voir `social::detect_clans`) est
-        // recalculé une fois par jour ; on n'en prend ici qu'une lecture.
-        let herds = self.herd_views();
-        let packs = self.pack_views();
-        let humans = self.human_views();
-        let clan_views: BTreeMap<ClanId, ClanView> = self
-            .clans
-            .iter()
-            .map(|c| (c.id, ClanView { home: c.home, stock: c.stock, desired: c.desired, members: c.members.len(), heading: c.camp.heading.map(|h| h.0) }))
-            .collect();
-
-        // L'id de l'agriculture, résolu une seule fois : sert à déballer un
-        // `knows_agriculture: bool` par agent pour la délibération (`brain`
-        // reste ainsi découplé de l'arbre technologique).
-        let agriculture = self.tech_tree.id_of("agriculture");
-
-        // Les lieux sacrés, copiés avant la boucle : `query_mut` emprunte `self`
-        // mutablement, et un sanctuaire est un point — le clone est négligeable.
-        let shrines = self.shrines.clone();
-
+        let photo = self.pas_instantanes();
         self.end("0 instantanes", _ph);
-        // 1. Délibération — bucketée : l'agent i ne repense sa tâche qu'aux
+        // 1. Délibération (bucketée).
         let _ph = phase(); // 1 deliberation
-        // ticks (tick + i) % période == 0, ou dès qu'il n'a plus de tâche.
-        // Les nourrissons ne délibèrent pas : ils sont portés.
-        for (_, (id, pos, phys, traits, demo, kin, membership, carrying, knowledge, faith, behavior, mem, wound, yields)) in self
-            .agents
-            .query_mut::<(
-                &AgentId,
-                &Position,
-                &Physiology,
-                &Traits,
-                &Demographics,
-                &Kinship,
-                &ClanMembership,
-                &Carrying,
-                &Knowledge,
-                &crate::faith::Faith,
-                &mut Behavior,
-                &mut Memory,
-                &Wound,
-                &crate::yields::Yields,
-            )>()
-        {
-            if demo.is_infant(time.tick) {
-                continue;
-            }
-            // Une marche qui a buté apprend : la cible est mise de côté (seules
-            // les sources sont concernées pour l'instant, voir `brain`).
-            if let Some(stuck) = behavior.stuck_on.take()
-                && mem.springs.contains(&stuck)
-            {
-                mem.block(stuck, time.tick + crate::memory::BLOCKED_SPRING_TICKS);
-            }
-            // Un dormeur ne délibère pas (SOM-0) : son sommeil finit à la récupération
-            // ou sur une urgence qui réveille (`TaskKind::Sleep`), qui rendent la main.
-            let asleep = behavior.task.is_some_and(|t| t.kind == TaskKind::Sleep);
-            let due = behavior.task.is_none()
-                || (!asleep && (time.tick.wrapping_add(id.0)) % DELIBERATION_PERIOD == 0);
-            if due {
-                // Un envoyé en expédition file vers son étape (aller/retour),
-                // hors délibération normale — c'est ce qui le fait résister au
-                // rappel du clan. Sauf si un besoin vital presse : alors il
-                // délibère comme les autres pour survivre, puis reprend la route
-                // au prochain passage.
-                let expedition_wp = self.expeditions.get(&id.0).and_then(|exp| {
-                    let distress = phys.thirst > 0.7
-                        || phys.hunger > 0.7
-                        || phys.cold > 0.5
-                        || phys.drowsiness() > 0.8;
-                    (!distress).then(|| commerce::waypoint(exp))
-                });
-                if let Some(target) = expedition_wp {
-                    behavior.task = Some(crate::agent::Task { kind: TaskKind::Expedition, target });
-                } else {
-                    let current = behavior.task.map(|t| t.kind);
-                    let ctx = AgentCtx {
-                        id: *id,
-                        pos,
-                        phys,
-                        traits,
-                        demo,
-                        kin,
-                        clan: membership.0,
-                        carrying: carrying.0,
-                        knows_agriculture: agriculture.is_some_and(|a| knowledge.has(a)),
-                        fervor: faith.fervor,
-                        wound: wound.0,
-                        light: self.climate.light(pos.tile().1, time),
-                        cover_sight: crate::fauna::sight_tiles(self.world.tile(pos.tile().0, pos.tile().1).biome),
-                        daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
-                        returns: yields.weights(),
-                    };
-                    behavior.task = brain::decide(
-                        &mut self.world,
-                        time,
-                        ctx,
-                        mem,
-                        current,
-                        &herds,
-                        &packs,
-                        &humans,
-                        &clan_views,
-                        &self.clan_relations,
-                        &shrines,
-                    );
-                }
-            }
-        }
-
+        self.pas_deliberation(time, &photo);
         self.end("1 deliberation", _ph);
-        // 2. Exécution des tâches. Les chasses réussies sont collectées : on
+        // 2. Exécution des tâches ; les prises sont gardées pour le pas 4b.
         let _ph = phase(); // 2 execution
-        // n'entame pas le gibier pendant que les autres délibèrent dessus.
-        // `path_budget` borne le nombre d'A* lancés ce tick (agents bloqués
-        // par l'eau). `clan_stock` est une copie de travail des réserves —
-        // dépôts (chasse) et retraits (`EatFromStock`) s'y accumulent au fil
-        // des agents, reportée sur `self.clans` une fois la boucle finie.
-        let mut kills: Vec<Kill> = Vec::new();
-        let mut path_budget = PathBudget::new(PATH_REQUESTS_PER_TICK);
-        let mut clan_stock: BTreeMap<ClanId, f32> =
-            self.clans.iter().map(|c| (c.id, c.stock)).collect();
-        // Copie de travail des structures : `Build` y pousse la structure
-        // achevée (financée par `clan_stock`), reportée sur `self` en fin de
-        // boucle. Clairsemé — quelques éléments par clan, clone négligeable.
-        let mut structures = self.structures.clone();
-        let mut engagements: Vec<Engagement> = Vec::new();
-        let mut clashes: Vec<Clash> = Vec::new();
-        let mut shares: Vec<Share> = Vec::new();
-        for (
-            _,
-            (id, pos, phys, traits, demo, behavior, mem, agent_skills, membership, carrying, prestige, wound, ledger),
-        ) in self.agents.query_mut::<(
-            &AgentId,
-            &mut Position,
-            &mut Physiology,
-            &Traits,
-            &Demographics,
-            &mut Behavior,
-            &mut Memory,
-            &mut Skills,
-            &ClanMembership,
-            &mut Carrying,
-            &mut Prestige,
-            &Wound,
-            &mut crate::yields::Yields,
-        )>() {
-            ledger.forget_hour();
-            if demo.is_infant(time.tick) {
-                continue;
-            }
-            // L'heure se compte à l'activité qu'on mène en l'entamant (MAR-6).
-            let pursuit = behavior.task.and_then(|t| crate::yields::Pursuit::of(t.kind));
-            // La capacité de travail porte l'âge (un enfant cueille mal) **et**
-            // la plaie (un blessé peine à tout — §3.1) : c'est là que
-            // « improductif » se paie. Le savoir-faire, lui, vit dans `Skills`.
-            let before = (pos.x, pos.y);
-            let kcal_before = ledger.kcal;
-            let sight = crate::climate::sight(self.climate.light(pos.tile().1, time));
-            let work = demography::work_capacity(demo.age_years(time.tick))
-                * (1.0 - WOUND_WORK_PENALTY * wound.0);
-            let outcome = execute(
-                &mut self.world,
-                &mut self.routes,
-                &mut path_budget,
-                *id,
-                pos,
-                phys,
-                behavior,
-                &herds,
-                &packs,
-                &humans,
-                work,
-                traits,
-                agent_skills,
-                membership.0,
-                &mut clan_stock,
-                carrying,
-                prestige,
-                &mut structures,
-                &mut engagements,
-                &mut clashes,
-                &mut shares,
-                ledger,
-                time.tick,
-                sight,
-                &self.clan_relations,
-            );
-            // Ce que l'heure a coûté de plus que le repos au camp : la marche,
-            // la cueillette ou l'approche, selon ce qu'on a fait.
-            if let Some(p) = pursuit {
-                let body = crate::energy::Body::of(demo.age_years(time.tick), demo.sex);
-                let extra = crate::energy::activity_factor(behavior.activity)
-                    - crate::energy::activity_factor(Activity::Idle);
-                ledger.spend_hour(p, f64::from(extra * body.bmr_day / 24.0));
-            }
-            // La viande portée se gâte comme une réserve sans technique.
-            if carrying.0 > 0.0 {
-                carrying.0 *= (-1.0 / (FRESH_KEEP_DAYS * TICKS_PER_DAY as f64)).exp() as f32;
-            }
-            // Une piste croisée en marchant (CHA-2) : un adulte qui la remarque —
-            // il faut y voir — la suit jusqu'à où le troupeau est passé en
-            // dernier ; c'est ce qui fait retrouver le gibier au matin.
-            if behavior.activity == Activity::Walking
-                && demo.is_adult(time.tick)
-                && sight >= fauna::TRAIL_SIGHT
-                && let Some((spot, at)) =
-                    fauna::crossed_trail(&self.herd_trails, before, (pos.x, pos.y), fauna::TRAIL_READ_TILES)
-                && mem.game.is_none_or(|(_, seen)| seen < at)
-            {
-                mem.game = Some(((spot.0.floor() as i64, spot.1.floor() as i64), at));
-            }
-            // Où que la tâche l'ait mené, l'agent note où il a mis les pieds.
-            mem.note_visit(pos.tile());
-            // MEM-1 : et ce que le lieu a été pour lui cette heure.
-            let gained = [0, 1].map(|i| ledger.kcal[i] - kcal_before[i]);
-            mem.live_hour(
-                (pos.x, pos.y),
-                time.tick,
-                pursuit,
-                gained,
-                (sight >= fauna::TRAIL_SIGHT).then(|| self.world.tile(pos.tile().0, pos.tile().1).biomass),
-                behavior.activity == Activity::Drinking,
-                behavior.activity == Activity::Sleeping,
-            );
-            if behavior.activity == Activity::Sleeping {
-                mem.lodge = Some(pos.tile()); // le gîte d'où partira la sortie de demain
-            }
-            if let Some(kill) = outcome {
-                kills.push(kill);
-            }
-        }
-        // Dénouement des affrontements du tick : les meutes encaissent la somme
-        // des coups, leur riposte se partage en plaies (mortelles à 1).
-        combat::resolve(self, &engagements);
-        // Puis les raids inter-clans : coups mutuels, butin, morts par violence.
-        combat::observe_clashes(self, &clashes);
-        combat::resolve_clashes(self, &clashes);
-        // Puis les parts de viande offertes autour des prises.
-        resolve_shares(self, &shares);
-        self.hunted_head += kills.iter().map(|k| k.head).sum::<f32>();
-        self.last_walks = std::mem::take(&mut path_budget.walks);
-        self.path_calls += u64::from(PATH_REQUESTS_PER_TICK - path_budget.left);
-        self.path_denied += u64::from(path_budget.denied);
-        structures.sort_by_key(|s| (s.clan.0, s.kind));
-        self.structures = structures;
-        // Report des dépôts/retraits de la boucle, et une heure de
-        // pourrissement : la réserve se gâte (`FRESH_KEEP_DAYS`), moins vite
-        // à l'abri d'un grenier. On
-        // efface aussi le désir déjà satisfait ce tick, pour ne pas faire
-        // marcher inutilement d'autres membres vers un chantier déjà achevé
-        // (le prochain `structures::plan` de minuit le referait de toute
-        // façon, mais autant couper court tout de suite).
-        // Part des membres de chaque clan qui savent conserver.
-        let mut preserving: BTreeMap<ClanId, (u32, u32)> = BTreeMap::new();
-        let preservation = self.tech_tree.id_of("preservation");
-        for (_, (membership, knowledge)) in self.agents.query::<(&ClanMembership, &Knowledge)>().iter() {
-            if let Some(clan_id) = membership.0 {
-                let e = preserving.entry(clan_id).or_insert((0, 0));
-                e.1 += 1;
-                if preservation.is_some_and(|t| knowledge.has(t)) {
-                    e.0 += 1;
-                }
-            }
-        }
-        for clan in &mut self.clans {
-            if let Some(&stock) = clan_stock.get(&clan.id) {
-                let (knowers, members) = preserving.get(&clan.id).copied().unwrap_or((0, 0));
-                let share = f64::from(knowers) / f64::from(members.max(1));
-                let keep_days = (FRESH_KEEP_DAYS + (PRESERVED_KEEP_DAYS - FRESH_KEEP_DAYS) * share)
-                    * f64::from(structures::granary_keep_factor(clan.id, &self.structures));
-                let keep = (-1.0 / (keep_days * cairn_core::TICKS_PER_DAY as f64)).exp();
-                clan.stock = (f64::from(stock.max(0.0)) * keep) as f32;
-            }
-            if let Some(kind) = clan.desired
-                && self.structures.iter().any(|s| s.clan == clan.id && s.kind == kind)
-            {
-                clan.desired = None;
-            }
-        }
-
+        let kills = self.pas_execution(time, &photo);
         self.end("2 execution", _ph);
-        // 2 ter. Expéditions : maintenant que les positions sont à jour, un
+        // 2 ter. Expéditions (voir `crate::commerce`).
         let _ph = phase(); // 2t expeditions
-        // envoyé arrivé près de l'étain y est exposé et fait demi-tour ; rentré
-        // au foyer, sa quête s'achève (voir `crate::commerce`).
         commerce::advance(self);
-
         self.end("2t expeditions", _ph);
         // 2 bis. Les nourrissons : portés par leur mère, allaités par elle.
         let _ph = phase(); // 2b nourrissons
         demography::nurse_infants(self);
-
         self.end("2b nourrissons", _ph);
-        // 3. Physiologie et morts. On collecte d'abord (on ne peut pas
+        // 3. Physiologie et morts.
         let _ph = phase(); // 3 physiologie
-        // retirer une entité pendant qu'on itère dessus), on retire après.
-        // Instantané des huttes : un membre à portée d'une hutte de son clan
-        // gagne une chaleur passive (voir `structures`), sans s'arrêter pour
-        // s'abriter — c'est ce qui rend un foyer fixe survivable au froid.
-        let huts: Vec<(f64, f64, ClanId)> = self
-            .structures
-            .iter()
-            .filter(|s| s.kind == StructureKind::Hut)
-            .map(|s| (s.pos.0, s.pos.1, s.clan))
-            .collect();
-        let disease_seed = self.world.seed().derive(crate::salt::DISEASE) ^ splitmix64(time.tick);
-        // Les nourrissons portés : leur masse alourdit la marche de qui les
-        // porte (la mère, ou celle qui l'a recueilli).
-        let mut carried_kg: BTreeMap<u64, f32> = BTreeMap::new();
-        for (_, (id, demo, kin)) in self.agents.query::<(&AgentId, &Demographics, &Kinship)>().iter() {
-            if demo.is_infant(time.tick)
-                && let Some(carer) = self.fosters.get(&id.0).copied().or(kin.mother)
-            {
-                *carried_kg.entry(carer.0).or_insert(0.0) +=
-                    energy::body_mass_kg(demo.age_years(time.tick), demo.sex);
-            }
-        }
-        // Ombres thermiques (observation seule) : le foyer du clan de qui connaît le feu (FRD-feu-1).
-        let hearths: BTreeMap<u64, (u64, (f64, f64))> = if self.heat_shadows.is_empty() {
-            BTreeMap::new()
-        } else {
-            let homes: BTreeMap<ClanId, (f64, f64)> = self.clans.iter().map(|c| (c.id, c.home)).collect();
-            let fire = self.tech_tree.id_of("fire_mastery");
-            self.agents
-                .query::<(&AgentId, &ClanMembership, &Knowledge)>()
-                .iter()
-                .filter_map(|(_, (id, m, k))| {
-                    let clan = m.0?;
-                    let home = *homes.get(&clan)?;
-                    (fire.is_some_and(|f| k.has(f))).then_some((id.0, (clan.0, home)))
-                })
-                .collect()
-        };
-        let mut dead = Vec::new();
-        let mut sheltered = 0u64;
-        for (entity, (id, pos, phys, traits, demo, behavior, membership, exposures, wound, illness, carrying)) in
-            self.agents.query_mut::<(
-                &AgentId,
-                &Position,
-                &mut Physiology,
-                &Traits,
-                &Demographics,
-                &Behavior,
-                &ClanMembership,
-                &mut Exposures,
-                &mut Wound,
-                &mut Illness,
-                &Carrying,
-            )>()
-        {
-            let (x, y) = pos.tile();
-            let tile = self.world.tile(x, y);
-            // L'agent voit ce qui l'entoure : on enregistre le gisement et la
-            // matière de la tuile qu'on vient de lire pour la physiologie —
-            // aucune lecture de tuile supplémentaire (voir `exposure`).
-            exposures.note_tile(&tile);
-            let mut felt = self.climate.instant(&tile, x, y, time);
-            if matches!(
-                tile.biome,
-                cairn_worldgen::Biome::TemperateForest
-                    | cairn_worldgen::Biome::TropicalForest
-                    | cairn_worldgen::Biome::Taiga
-            ) {
-                felt += FOREST_BONUS_C;
-            }
-            if behavior.activity == Activity::Sheltering {
-                felt += SHELTER_BONUS_C;
-                sheltered += 1;
-            }
-            felt += structures::hut_warmth((pos.x, pos.y), membership.0, &huts);
-            // La dépense de l'heure : le corps, ce qu'il fait, ce qu'il porte,
-            // le froid, la fièvre, la grossesse (voir `energy`).
-            let age = demo.age_years(time.tick);
-            let body = energy::Body::of(age, demo.sex);
-            phys.scale = body.scale();
-            phys.reserve_target = body.reserve_target(age, demo.sex);
-            let load_kg = carried_kg.get(&id.0).copied().unwrap_or(0.0) + carrying.0 * energy::KG_PER_MEAT_POINT;
-            let fever = illness.active.iter().flatten().map(|i| i.severity).fold(0.0f32, f32::max);
-            let mut kcal = body.hourly_kcal(behavior.activity, felt, load_kg, fever);
-            if let Some(pregnancy) = demo.pregnancy {
-                let days_left = pregnancy.due_tick.saturating_sub(time.tick) as f64 / TICKS_PER_DAY as f64;
-                kcal += energy::pregnancy_kcal_day(demography::GESTATION_DAYS as f64 - days_left) / 24.0;
-            }
-            phys.drift(felt, behavior.activity, traits.endurance, kcal);
-            // SOM-2 : l'horloge avance sous la lumière reçue — celle du ciel, atténuée
-            // sous les arbres ou sous un toit — ; l'activité dit si l'on dort.
-            phys.circadian = age >= 12.0;
-            let shaded = matches!(
-                tile.biome,
-                cairn_worldgen::Biome::TemperateForest | cairn_worldgen::Biome::TropicalForest | cairn_worldgen::Biome::Taiga
-            ) || behavior.activity == Activity::Sheltering
-                || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
-            let sky = crate::circadian::outdoor_lux(self.climate.sun_elevation_deg(y, time));
-            phys.clock.hour_forced(if shaded { sky * self.shade_light } else { sky }, behavior.activity == Activity::Sleeping);
-            if !self.heat_shadows.is_empty() {
-                let elevation = self.climate.sun_elevation_deg(y, time);
-                let roofed = behavior.activity == Activity::Sheltering
-                    || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
-                let lived = crate::heat_shadow::Lived {
-                    air_c: self.climate.instant(&tile, x, y, time),
-                    wind_ms: 0.1,
-                    rain: crate::weather::shift_at((pos.x, pos.y), &self.weather) > 0.0,
-                    sun_elevation_deg: elevation,
-                    roofed,
-                    activity: behavior.activity,
-                    mass_kg: f64::from(body.mass_kg),
-                    bmr_day: f64::from(body.bmr_day),
-                    adult: demo.is_adult(time.tick),
-                    hearth: hearths.get(&id.0).map(|&(clan, home)| (clan, pos.distance_tiles((home.0.floor() as i64, home.1.floor() as i64)))),
-                };
-                let climate = &self.climate;
-                let future = |k: u64| {
-                    let t = SimTime { tick: time.tick + k };
-                    (climate.instant(&tile, x, y, t), climate.sun_elevation_deg(y, t))
-                };
-                for shadow in self.heat_shadows.iter_mut() {
-                    shadow.hour(id.0, time.tick, lived, &future);
-                }
-            }
-            // La plaie se referme lentement, quoi qu'il arrive (§3.1) — elle
-            // handicape le temps de guérir, et peut s'infecter (plus bas).
-            wound.0 = (wound.0 - WOUND_HEAL_PER_TICK).max(0.0);
-            // La maladie : boire à une eau souillée, avoir froid, être blessé peuvent
-            // infecter ; toute
-            // infection en cours ronge la santé selon la lutte de l'heure.
-            if behavior.activity == Activity::Drinking {
-                let risk = self.water_soil.drink((pos.x, pos.y), time.tick);
-                let mut rng = Pcg32::new(disease_seed, id.0);
-                if rng.next_f64() < risk {
-                    illness.infect(disease::Route::Gut, time.tick, &mut rng);
-                }
-            }
-            {
-                let mut rng = Pcg32::new(disease_seed ^ disease::Route::Lung as u64, id.0);
-                if rng.next_f64() < disease::lung_onset_risk(phys.cold) {
-                    illness.infect(disease::Route::Lung, time.tick, &mut rng);
-                }
-            }
-            if wound.0 > 0.0 {
-                let mut rng = Pcg32::new(disease_seed ^ disease::Route::Wound as u64, id.0);
-                if rng.next_f64() < disease::wound_infection_risk(wound.0) {
-                    illness.infect(disease::Route::Wound, time.tick, &mut rng);
-                }
-            }
-            let defense = disease::defense(age, illness.milk, phys.hunger, phys.cold);
-            illness.nursed = illness.milk;
-            illness.milk = false;
-            let sick = illness.course(defense, time.tick);
-            if sick > 0.0 {
-                // La cause retenue reste la plus mordante de l'heure.
-                if sick > phys.need_bite() {
-                    phys.last_damage = Some(DeathCause::Disease);
-                }
-                phys.health = (phys.health - sick).max(0.0);
-                phys.wear_disease(sick);
-            }
-            if phys.is_dead() {
-                let cause = phys.cause_of_death();
-                // Le sexe part avec le corps : on le note ici, sans quoi la
-                // Chronique ne saurait plus nommer le défunt (voir `chronicle`).
-                dead.push((entity, *id, cause, (x, y), demo.sex));
-            }
-        }
-        self.shelter_ticks += sheltered;
-        for (entity, agent, cause, pos, sex) in dead {
-            // Le despawn est hors itération : l'emprunt de la requête est
-            // rendu, l'ordre de retrait suit l'ordre de collecte.
-            let _ = self.agents.despawn(entity);
-            self.routes.remove(&agent.0); // pas de trajet fantôme d'un mort
-            self.expeditions.remove(&agent.0); // une expédition meurt avec son envoyé
-            // Une mort ordinaire est une statistique ; la mort de celui qui
-            // menait un clan est une succession — et donc un fait de Chronique.
-            if let Some(clan) = self.clans.iter().find(|c| c.chief == agent).map(|c| c.id) {
-                self.record(pos, EventKind::ChiefFallen { clan, agent, sex, cause });
-            }
-            self.deaths.push(DeathRecord { tick: time.tick, agent, cause, pos });
-        }
-
-        for shadow in self.heat_shadows.iter_mut() {
-            shadow.end_hour(time.tick);
-        }
+        self.pas_physiologie(time);
         self.end("3 physiologie", _ph);
-        // 3 bis. Démographie quotidienne à minuit : naissances, conceptions,
-        // sénescence. Puis entretien du graphe social et détection des
-        // clans (Phase 4) : le graphe doit voir la population du jour, pas
-        // celle d'hier (un mort ne doit pas peser sur la cohésion).
-        // L'insight (Phase 5 ; IDH, horaire) : chaque adulte éveillé, au confort,
-        // dans un clan sous pression (mesurée chaque jour), peut découvrir une tech
-        // dont les prérequis sont réunis.
-        let _pa = phase();
-        tech::insight(self);
-        self.end("d insight", _pa);
-        if time.tick.is_multiple_of(TICKS_PER_DAY) {
-            let _pa = phase();
-            demography::daily(self);
-            disease::daily(self);
-            let _pa = phase();
-            self.end("d demographie", _pa);
-            social::daily(self);
-            self.end("d social", _pa);
-            // La pression du jour (Phase 5) : besoin des clans et de leur
-            // tension fraîche (posée par `social::daily`), lue plus tard par
-            // le moteur d'insight. Mesure pure, ne déclenche rien encore.
-            let _pa = phase();
-            pressure::measure(self);
-            self.end("d pression", _pa);
-            // L'oubli (Phase 5) : constate quelles techs n'ont plus aucun
-            // porteur vivant aujourd'hui (les morts du jour sont déjà passées,
-            // étape 3) et les journalise — « l'humanité peut régresser ».
-            let _pa = phase();
-            tech::forget(self);
-            self.end("d oubli", _pa);
-            // Commerce (Phase 5) : un clan du cuivre sans étain dépêche un
-            // envoyé le chercher au loin — la route qui, seule, mène au bronze.
-            let _pa = phase();
-            commerce::dispatch(self);
-            self.end("d commerce", _pa);
-            // Après que les clans du jour sont connus : réattribuer les
-            // structures à qui contrôle leur tuile (et ruiner les abandonnées),
-            // mesurer ce que chaque clan désire bâtir.
-            structures::maintain(self, time.tick / TICKS_PER_DAY);
-            let _pa = phase();
-            structures::plan(self);
-            self.end("d structures", _pa);
-            // Puis lever le camp des bandes dont le pays rend moins que
-            // l'habitude (MAR-6b) : c'est ce foyer que la délibération du
-            // lendemain lira.
-            crate::camp::daily(self);
-            // Domestication (Phase 5) : les foyers étant fixés, apprivoiser (ou
-            // refaroucher) les troupeaux domesticables selon la proximité d'un
-            // clan et la protection contre les prédateurs — le cheptel émerge de
-            // l'éleveur, sans tech ni règle « possède ce troupeau ».
-            crate::pastoral::daily(self);
-            // Les feux de forêt (Phase 5) : font vivre les foyers (brûlent le
-            // fourrage, exposent au feu les agents proches) et tentent un
-            // nouveau départ. Ambivalent : la biomasse détruite nourrit la
-            // pression de famine de demain.
-            // La météo (Phase 6) : averses et sécheresses passagères. **Avant** le
-            // feu, qui lit son décalage d'humidité pour savoir si la brousse
-            // peut s'enflammer — un sol détrempé ne prend pas.
-            // La Foi (Phase 6) : la ferveur s'émousse, et ce qu'il en reste produit
-            // la ressource du joueur. Cesser d'agir, c'est être oublié.
-            let _pa = phase();
-            crate::faith::daily(self);
-            let _pa = phase();
-            self.end("d foi", _pa);
-            crate::weather::daily(self);
-            let _pa = phase();
-            self.end("d meteo", _pa);
-            fire::daily(self);
-            self.end("d feu", _pa);
-        }
-
-        // 3 ter. Échange de savoirs et renforcement des liens sociaux toutes
+        // 3 bis. L'idée de l'heure, puis les passes du jour à minuit.
+        self.pas_jour(time);
+        // 3 ter. Rencontres toutes les 4 h.
         let _ph = phase(); // 3t echanges
-        // les 4 h : un instantané quotidien raterait les croisements de la
-        // journée (on se parle en se rencontrant, pas à minuit pile). Les
-        // enfants héritent ainsi des sources — et du clan — de leurs
-        // parents simplement en vivant à leurs côtés.
-        if time.tick.is_multiple_of(4) {
-            memory::exchange_knowledge(self);
-            social::encounter(self);
-            // Diffusion culturelle (Phase 5) : une tech passe d'un agent à un
-            // voisin à portée, quel que soit son clan — même passe de
-            // rencontre que les liens sociaux et l'échange de sources.
-            tech::diffuse(self);
-            // Et la croyance se transmet dans la même passe de rencontre que les
-            // savoirs — pour la même raison : on convainc un voisin, parfois.
-            crate::faith::preach(self);
-        }
-
+        self.pas_rencontres(time);
         self.end("3t echanges", _ph);
-        // 4. Faune. Les meutes chassent d'abord (sur l'instantané), puis
+        // 4. Faune : meutes, prises, menaces, troupeaux.
         let _ph = phase(); // 4a meutes
-        // toutes les prises — prédation et chasse humaine — sont appliquées
-        // avant que les troupeaux ne fassent leurs petits : un troupeau
-        // décimé ne doit pas engendrer comme s'il était intact.
-        let (pred_kills, dead_packs, pack_fissions) =
-            fauna::update_packs(
-                &mut self.fauna,
-                &self.world,
-                &herds,
-                &mut self.fauna_stats,
-                &mut self.fauna_flows.hunt,
-                &mut self.rangeland,
-                &self.climate,
-                time,
-                self.world.seed(),
-            );
+        let meutes = self.pas_meutes(time, &photo);
         self.end("4a meutes", _ph);
         let _ph = phase(); // 4b prises
-        self.fauna_flows.hunted += kills.iter().map(|k| f64::from(k.head)).sum::<f64>();
-        self.fauna_flows.predation += pred_kills.iter().map(|k| f64::from(k.head)).sum::<f64>();
-        let heads_before = self.fauna_census().0;
-        kills.extend(pred_kills);
-        fauna::apply_kills(&mut self.fauna, &kills);
-        self.fauna_flows.taken += f64::from(heads_before - self.fauna_census().0);
-        for entity in dead_packs {
-            let _ = self.fauna.despawn(entity);
-        }
-        // Les meutes filles naissent après coup : `update_packs` emprunte
-        // l'ECS, et `spawn_pack_species` y écrit (même patron que la fission
-        // des troupeaux).
-        // Les dispersants (CAP 3.3) partent avec les réserves de leur meute.
-        for f in pack_fissions {
-            let id = self.spawn_pack_species(f.pos.0, f.pos.1, f.population, f.species);
-            for (_, (fid, p)) in self.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
-                if *fid == id {
-                    p.condition = f.condition;
-                }
-            }
-        }
-
+        self.pas_prises(kills, meutes);
         self.end("4b prises", _ph);
         let _ph = phase(); // 4c menaces
-        // Ce qui fait fuir un troupeau : les prédateurs et les hommes.
-        let mut threats: Vec<(f64, f64)> = self
-            .fauna
-            .query::<(&Pack, &Position)>()
-            .iter()
-            .map(|(_, (_, pos))| (pos.x, pos.y))
-            .collect();
-        threats.extend(
-            self.agents
-                .query::<&Position>()
-                .iter()
-                .map(|(_, pos)| (pos.x, pos.y)),
-        );
-
+        let threats = self.pas_menaces();
         self.end("4c menaces", _ph);
         let _ph = phase(); // 4d troupeaux
-        // Les chunks que les troupeaux font régénérer : le coût du store qu'ils
-        // paient, à séparer de leur coût propre (chantier du coût d'un troupeau).
-        #[cfg(feature = "profile")]
-        let generated_before = self.world.generated;
-        let seed = self.world.seed();
-        // Le bord de la faune (D′) suit les humains : il n'existe que dans un
-        // monde ouvert et habité.
-        let fence_humans: Vec<(f64, f64)> = if self.allow_fauna_immigration {
-            humans.iter().map(|h| h.pos).collect()
-        } else {
-            Vec::new()
-        };
-        let fence = (!fence_humans.is_empty()).then_some((fence_humans.as_slice(), self.fauna_reach));
-        let heads_before = self.fauna_census().0;
-        // Les positions humaines seules (pas les meutes) : c'est la présence
-        // d'un observateur qui décide de la finesse, pas celle d'un prédateur.
-        let (dead_herds, fissions, life) = fauna::update_herds(
-            &mut self.fauna,
-            &mut self.world,
-            &self.climate,
-            time,
-            seed,
-            &threats,
-            &mut self.fauna_stats,
-            &mut self.rangeland,
-            fence,
-        );
-        #[cfg(feature = "profile")]
-        self.prof.count("4d regen", self.world.generated - generated_before);
-        // Le bilan (CHA-5) : ce que la démographie a ajouté, fissions remises
-        // (la mère a cédé la moitié, la fille naît plus bas) ; les restes des
-        // troupeaux condamnés sortent avec eux.
-        let born = self.fauna_census().0 + fissions.iter().map(|f| f.2.population).sum::<f32>() - heads_before;
-        self.fauna_flows.growth += f64::from(born);
-        self.fauna_flows.life.add(&life);
-        for &entity in &dead_herds {
-            if let Ok(h) = self.fauna.get::<&Herd>(entity) {
-                self.fauna_flows.dissolved += f64::from(h.population);
-            }
-        }
-        for entity in dead_herds {
-            let _ = self.fauna.despawn(entity);
-        }
-        for (x, y, daughter) in fissions {
-            self.spawn_herd_from(x, y, daughter);
-        }
-        // La boîte des bancs (CAP 3.3) : rien de sauvage n'en sort.
-        if let Some((c, r)) = self.fauna_box {
-            let clamp = |p: &mut Position| {
-                let (dx, dy) = (p.x - c.0, p.y - c.1);
-                let d = dx.hypot(dy);
-                if d > r {
-                    p.x = c.0 + dx / d * r;
-                    p.y = c.1 + dy / d * r;
-                }
-            };
-            for (_, (h, p)) in self.fauna.query_mut::<(&Herd, &mut Position)>() {
-                if h.anchor.is_none() {
-                    clamp(p);
-                }
-            }
-            for (_, (_, p)) in self.fauna.query_mut::<(&Pack, &mut Position)>() {
-                clamp(p);
-            }
-        }
-        // Les troupeaux laissent leur piste (CHA-2).
-        fauna::lay_trails(&self.fauna, &mut self.herd_trails, time.tick);
-        // La fusion, pendant de la scission (chantier de dérive, E ; GRP-1b) :
-        // chaque heure, deux groupes sauvages de même espèce qui se voient se
-        // rejoignent — voir `fauna::merge_plan`.
-        {
-            let views: Vec<(hecs::Entity, fauna::MergeView)> = self
-                .fauna
-                .query::<(&FaunaId, &Herd, &Position)>()
-                .iter()
-                .map(|(e, (id, h, p))| {
-                    let wild = h.anchor.is_none() && h.tameness <= 0.0;
-                    (e, (id.0, (p.x, p.y), h.population, h.species, wild))
-                })
-                .collect();
-            let plan_input: Vec<fauna::MergeView> = views.iter().map(|(_, v)| *v).collect();
-            for (absorber, absorbed) in fauna::merge_plan(&plan_input) {
-                let gained = views[absorbed].1.2;
-                let other = self.fauna.get::<&Herd>(views[absorbed].0).map(|h| *h).ok();
-                if let (Ok(mut h), Some(o)) = (self.fauna.get::<&mut Herd>(views[absorber].0), other) {
-                    // Les réserves se mêlent à proportion des têtes (CAP 3.1a,
-                    // REP-2) ; classes et naissances à venir s'additionnent.
-                    // L'effectif absorbé est celui de l'instantané du plan.
-                    h.absorb(&Herd { population: gained, ..o });
-                }
-                let _ = self.fauna.despawn(views[absorbed].0);
-            }
-        }
-        // Recensement de densité (M1-faune) : une fois par jour, après prises,
-        // naissances et fissions — l'état que la veille comparera demain.
-        #[cfg(feature = "fauna-stats")]
-        if time.tick.is_multiple_of(TICKS_PER_DAY) {
-            let census: Vec<fauna::CensusHerd> = self
-                .fauna
-                .query::<(&fauna::FaunaId, &Herd, &Position)>()
-                .iter()
-                .map(|(_, (id, h, pos))| {
-                    let fleeing = h.state == fauna::HerdState::Fleeing;
-                    (id.0, (pos.x, pos.y), h.population, h.satiation, fleeing)
-                })
-                .collect();
-            self.fauna_stats.crowd_census(&census);
-        }
-
+        self.pas_troupeaux(time, &photo, &threats);
         self.end("4d troupeaux", _ph);
-        // 4 bis. Le champ de gibier (CHA-5), quotidien : les mailles laissées
-        // loin des humains s'endorment, celles qu'ils approchent se réveillent
-        // — le gibier d'un pays revient de ce pays, pas de nulle part. Puis
-        // l'immigration des prédateurs. Gardé par `allow_fauna_immigration`.
+        // 4 bis. Le champ de gibier et l'immigration des meutes.
         let _ph = phase(); // 4b immigration
-        if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
-            let human_positions: Vec<(f64, f64)> = humans.iter().map(|h| h.pos).collect();
-            if !human_positions.is_empty() {
-                self.field_pass(&human_positions, seed, time);
-            }
-            let herd_positions: Vec<(f64, f64)> = self
-                .fauna
-                .query::<(&Herd, &Position)>()
-                .iter()
-                .map(|(_, (_, pos))| (pos.x, pos.y))
-                .collect();
-            // Symétrique : sans réensemencement des meutes, une extinction de
-            // prédateurs (boom-bust de Lotka-Volterra) est définitive et le
-            // gibier explose sans frein (mesuré sur un run long — voir
-            // `fauna`). Les prédateurs suivent leur proie : ancrés sur un
-            // troupeau, pas sur un humain.
-            let pack_positions: Vec<(f64, f64)> = self
-                .fauna
-                .query::<(&Pack, &Position)>()
-                .iter()
-                .map(|(_, (_, pos))| (pos.x, pos.y))
-                .collect();
-            if let Some((x, y)) = fauna::daily_predator_immigration(
-                &herd_positions,
-                &pack_positions,
-                &mut self.world,
-                seed,
-                time,
-            ) {
-                self.spawn_pack(x, y, fauna::PACK_START);
-                self.fauna_flows.predators_immigrated += f64::from(fauna::PACK_START);
-            }
-        }
-
+        self.pas_champ(time, &photo);
         self.end("4b immigration", _ph);
         // 5. Écologie quotidienne, à minuit.
         let _ph = phase(); // 5 ecologie
-        if time.tick.is_multiple_of(TICKS_PER_DAY) {
-            let eco_humans: Vec<(f64, f64)> =
-                self.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).collect();
-            ecology::daily_regrowth(
-                &mut self.world,
-                &self.climate,
-                time,
-                &self.weather,
-                &eco_humans,
-                self.fauna_lod_period,
-            );
-        }
+        self.pas_ecologie(time);
 
         self.time.tick += 1;
         self.end("5 ecologie", _ph);
     }
 }
+
+/// Ce que rend le pas des meutes (4a) au pas des prises (4b) : prises, meutes mortes, filles.
+type MeutesIssue = (Vec<Kill>, Vec<hecs::Entity>, Vec<fauna::PackFission>);
+
+/// Les instantanés du début de tick (pas 0), lus par les pas suivants.
+pub(crate) struct Photo {
+    herds: Vec<HerdView>,
+    packs: Vec<PackView>,
+    humans: Vec<HumanView>,
+    clan_views: BTreeMap<ClanId, ClanView>,
+    agriculture: Option<TechId>,
+    shrines: Vec<crate::cult::Shrine>,
+}
+
+mod champ;
+mod deliberation;
+mod ecologie;
+mod execution;
+mod faune;
+mod instantanes;
+mod jour;
+mod physiologie;
+mod rencontres;
 
 /// Avance la tâche courante d'un agent : marche vers la cible (en contournant
 /// l'eau si besoin), puis agit. `work` est la capacité de travail liée à
