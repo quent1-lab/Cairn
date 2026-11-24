@@ -950,7 +950,7 @@ impl Sim {
         self.end("4d troupeaux", _ph);
         // 4 bis. Le champ de gibier et l'immigration des meutes.
         let _ph = phase(); // 4b immigration
-        self.pas_champ(time, &photo);
+        self.pas_champ(time);
         self.end("4b immigration", _ph);
         // 5. Écologie quotidienne, à minuit.
         let _ph = phase(); // 5 ecologie
@@ -1614,22 +1614,35 @@ mod tests {
     }
 
     /// CHA-5, le champ par maille : **le gibier laissé au loin n'est pas
-    /// effacé**. Deux mondes identiques, l'un avec 30 cerfs de plus à 20 km du
-    /// seul humain ; dix jours après, l'humain vient à 3 km de leur maille.
-    /// L'écart des têtes de cette maille entre les deux mondes vaut les 30
-    /// bêtes, moins dix jours de mortalité (moins de 5 %). Sur `main` avant le
+    /// effacé**. Deux mondes identiques, l'un avec 30 cerfs de plus dans une
+    /// maille à 20 km du seul humain ; dix jours après, l'humain vient à 3 km de leur maille.
+    /// L'écart des têtes que rendent les mailles réveillées (`woke`) entre les
+    /// deux mondes vaut ce que le champ seul fait de la maille avec et sans les
+    /// 30 cerfs en dix jours (rejouée directement, hors de la simulation) ; il
+    /// n'est pas de 30 moins une mortalité de fond : 30 cerfs de plus dans une
+    /// maille de 4 km² se partagent son fourrage d'hiver. Sur `main` avant le
     /// champ, le troupeau était retiré de la simulation : écart nul.
+    /// (AGR, la passe avant les troupeaux : on lit `woke` au réveil, car les
+    /// troupeaux réveillés vivent ensuite le tick, et une fusion porte des
+    /// têtes d'une maille à sa voisine.)
     #[test]
     fn le_gibier_laisse_au_loin_revient_quand_les_humains_reviennent() {
         let run = |extra: bool| -> f32 {
             let (mut sim, home) = scenario_setup(5, 1, 0);
             sim.allow_fauna_immigration = true;
             let (fx, fy) = land_near(&mut sim, home, cairn_core::km_to_tiles(20.0));
-            let zone = crate::fauna::range_zone((fx, fy));
             if extra {
-                // Des bêtes seules : rien ne se scinde ni ne fusionne hors de la maille.
-                for k in 0..30 {
-                    sim.spawn_herd_species(fx + f64::from(k % 6) * 3.0, fy + f64::from(k / 6) * 3.0, 1.0, crate::fauna::Species::Deer);
+                // Trente cerfs déposés dans la maille au soir du jour 0, comme
+                // des égarés au premier minuit. Déposés au champ et non nés
+                // vivants : trente troupeaux vivants de plus décaleraient les
+                // identifiants de tous les suivants, donc leurs tirages, et le
+                // monde autour de l'humain divergerait (des égarés de plus ou
+                // de moins dans les mailles qui se réveillent).
+                let zone = crate::fauna::range_zone((fx, fy));
+                let seed = sim.world.seed();
+                for _ in 0..30 {
+                    let deer = Herd::new(1.0, crate::fauna::Species::Deer);
+                    sim.fauna_field.deposit(sim.world.worldgen(), &sim.climate, &mut sim.rangeland, seed, zone, &deer, 0);
                 }
             }
             for _ in 0..10 * TICKS_PER_DAY {
@@ -1642,22 +1655,34 @@ mod tests {
                 p.y = hy;
             }
             // Un tour : celui de la passe quotidienne, qui réveille la maille.
+            sim.fauna_flows = Default::default();
             sim.step();
-            sim.fauna
-                .query::<(&Herd, &Position)>()
-                .iter()
-                .filter(|(_, (_, p))| {
-                    // La maille et ses voisines : les bêtes ont pu passer la limite le premier jour.
-                    let z = crate::fauna::range_zone((p.x, p.y));
-                    (z.0 - zone.0).abs() <= 1 && (z.1 - zone.1).abs() <= 1
-                })
-                .map(|(_, (h, _))| h.population)
-                .sum()
+            sim.fauna_flows.woke as f32
         };
         let gap = run(true) - run(false);
+        // Le champ seul : la maille créée au jour 0, les 30 cerfs déposés au
+        // premier minuit, rejouée jusqu'à la veille du réveil (jour 9).
+        let (mut sim, home) = scenario_setup(5, 1, 0);
+        let (fx, fy) = land_near(&mut sim, home, cairn_core::km_to_tiles(20.0));
+        let zone = crate::fauna::range_zone((fx, fy));
+        let (wg, climate, seed) = (sim.world.worldgen(), &sim.climate, sim.world.seed());
+        let heads = |extra: bool| -> f32 {
+            let mut f = crate::field::FaunaField::default();
+            let mut r = crate::fauna::Rangeland::default();
+            f.replay_through(wg, climate, &mut r, seed, zone, 0);
+            if extra {
+                for _ in 0..30 {
+                    f.deposit(wg, climate, &mut r, seed, zone, &Herd::new(1.0, crate::fauna::Species::Deer), 0);
+                }
+            }
+            f.replay_through(wg, climate, &mut r, seed, zone, 9);
+            f.dormant(zone).expect("maille").herds.iter().map(|h| h.population).sum()
+        };
+        let expected = heads(true) - heads(false);
+        assert!(expected > 20.0, "le champ seul perd {:.1} des 30 cerfs en dix jours", 30.0 - expected);
         assert!(
-            (28.5..=30.5).contains(&gap),
-            "la maille laissée au loin rend {gap:.1} têtes de ses 30 cerfs : le gibier hors de vue est effacé"
+            (gap - expected).abs() <= 0.5,
+            "la maille laissée au loin rend {gap:.1} têtes de plus, le champ seul en garde {expected:.1} : le gibier hors de vue n'est pas rendu"
         );
     }
 

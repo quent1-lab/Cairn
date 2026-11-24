@@ -49,8 +49,7 @@ impl Sim {
         }
     }
 
-    pub(super) fn pas_champ(&mut self, time: SimTime, photo: &Photo) {
-        let humans = &photo.humans;
+    pub(super) fn pas_champ(&mut self, time: SimTime) {
         let seed = self.world.seed();
         if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
             // Le domaine fini (AGR-1b) : chaque maille dormante vit jusqu'à la
