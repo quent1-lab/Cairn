@@ -451,5 +451,9 @@ deux seuils changent ; tout le reste est la version 6.
   (28 à 42 ms, médiane 72 : écran plus rapide que 60 Hz). Ce n'est pas l'écran du seuil (2 509 × 1 153, dpr 1,25) :
   le tampon a 1,8 × plus de pixels, mais l'écran plafonne à 60 Hz et cache la marge. Lecture possible, non
   prouvée : la carte et le pilote de ce poste ne sont pas ceux du grand écran, ou le pire 5 % du grand écran venait
-  d'images au-delà de 60 Hz qui ratent leur créneau. **Le banc du grand écran reste à faire** ; le serveur 8092
-  reste ouvert pour lui.
+  d'images au-delà de 60 Hz qui ratent leur créneau.
+- **Verdict** (2026-11-24) : l'utilisateur n'a plus accès au grand écran ; l'écran de référence devient celui-ci
+  (2 880 × 1 800, 1,8 × plus de pixels, donc plus exigeant au remplissage). **Seuil tenu, pixel ×1 partout**, par
+  la v6 comme par 3D-a. 3D-a reste le réglage par défaut : même cadence, 45 % de triangles en moins en vue moyenne,
+  donc plus de marge sous le plafond de 60 Hz (marge non mesurée : le banc ne lit que l'intervalle entre images).
+  Le grand écran n'est pas tranché ; ce n'est plus le régime de l'utilisateur. Serveur 8092 arrêté.
