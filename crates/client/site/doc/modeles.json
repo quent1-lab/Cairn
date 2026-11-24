@@ -1084,12 +1084,14 @@
       "etat": "branche",
       "fichiers": [
         "crates/sim/src/sim.rs",
+        "crates/sim/src/sim/execution.rs",
+        "crates/sim/src/vue.rs",
         "crates/sim/src/pathfind.rs",
         "crates/sim/src/combat.rs",
         "crates/sim/src/structures.rs"
       ],
       "fonctions": [
-        "sim::follow_route",
+        "sim/execution::follow_route",
         "combat::resolve_clashes"
       ],
       "x": 680,
@@ -1115,7 +1117,7 @@
             "y": 110,
             "resume": "Jusqu'à 4 km par heure, par pas de 16 m. La marche s'arrête net devant l'eau ; pour la contourner, un chemin est calculé, avec un budget de calculs par heure pour tout le monde.",
             "fonctions": [
-              "sim::follow_route"
+              "sim/execution::follow_route"
             ]
           },
           {
