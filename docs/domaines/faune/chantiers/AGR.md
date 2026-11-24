@@ -187,3 +187,14 @@ au jour 365 (toutes les saisons) ; sans loups, sans échanges entre mailles (le 
   réel (J2) aura d'autres proportions de mailles à gibier.
 - **La surface individuelle** vient de runs d'une bande ; 10 à 20 bandes est une hypothèse.
 - **Contre-lecture** : reportée à la fin d'AGR-1 (le premier jalon qui change le modèle).
+
+## AGR-0d — le champ seul sur 100 ans (pré-mortem point 5) : prédictions (écrites avant)
+Banc `cout_champ` (`35e2402`), carré de 40 km (400 mailles), 36 500 jours, tempéré et froid × seeds 42, 7, 1337, 2024 ;
+sans loups ni échanges entre mailles (le modèle d'aujourd'hui) ; grandeur : la part des mailles à gibier au jour 0 qui
+n'en ont plus, année par année.
+- Tempéré : **moins de 2 %** de mailles vidées à 100 ans (gibier tenu par le fourrage, comptes de dizaines de têtes).
+- Froid : **0 à 20 %** (comptes de quelques têtes en taïga limitante, A0 : −7 à −24 % sur 7-9 têtes en 2 ans).
+- La vidange, si elle existe, **ne se retourne jamais** (aucune recolonisation, par construction) : la courbe est
+  monotone.
+- **Seuil** : 5 % de mailles vidées dans une scène suffit à mettre la dispersion et la recolonisation **en tête** des
+  échanges entre mailles.
