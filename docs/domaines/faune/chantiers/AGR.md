@@ -446,3 +446,75 @@ après un tirage. Prédiction : **0 disparu jusqu'au jour 225** sur les 8 scène
   qu'il ne touche aucun être vivant près d'eux ; c'est le premier test à écrire dans FNA.
 - **Le plus petit troupeau dormant a 2,7 têtes** et décroît lentement (−0,09 en 225 jours) : sur 50 ans, des
   extinctions viendront sans feu ni loups ; la run longue les comptera (`extinctions_champ` donne la date des premières).
+
+## Run longue au bord (contre-lecture d'AGR-1, points 4, 5, 7) : plan et prédictions (écrites avant)
+**Régime** : `longue`, scène de référence dans son domaine de 200 km (une île centrée sur le foyer), seeds 42, 7, 1337,
+2024 × tempéré et froid, départ jour 135, **50 ans**, Pi (4 runs à la fois, ≈ 12 h comme L50-H ; le rejeu du domaine
+ajoute ≈ 10 min par run). Instruments ajoutés (observation seule, T0 identique exigé avant de lancer) :
+- **A. Les camps et le bord** : le domaine écrit en tête du journal ; distance de chaque camp au bord (Tchebychev au
+  carré, lue dans `*.camps.csv`), par an : plus petite distance, part des nuits à moins de 10 km.
+- **B. Les sommeils** (point 7) : par an, mailles qui passent de vivantes à dormantes, et le plus grand nombre de sommeils
+  d'une même maille ; le jour perdu par sommeil en découle (têtes-jours sautées ≈ têtes endormies × 1 jour).
+- **C. Les extinctions dormantes** (`extinctions_champ`, ici dans la run) : couples (maille, espèce) disparus d'une
+  maille restée dormante, par an.
+- **D. Les meutes tirées en mer** (point 4) : tirages d'immigration de meute qui passent la chance du jour, et parmi eux
+  ceux tombés hors des terres (au-delà du bord), par an.
+- **E. Le gibier contre la côte** (point 5) : têtes par km² de maille à gibier, dormantes et vivantes, par bande de
+  distance au bord (0-10, 10-30, 30-100 km), une fois par an.
+
+Prédictions :
+1. **A** : L50-H (code de `bcb8ca5`) : un camp à plus de 100 km du premier sur 1 run sur 8 (tempéré 2024, 183 km). Le
+   code a changé depuis et le système est chaotique : **1 à 3 runs sur 8** ont un camp à moins de 5 km du bord en 50 ans,
+   plus souvent en tempéré qu'en froid ; **aucune** n'y passe plus de 10 % de ses nuits. Réfuté si 0 ou plus de 4.
+2. **B** : une maille se réveille et s'endort quand une bande passe ; **moins de 50 sommeils par an et par run** en
+   moyenne, et aucune maille au-delà de 12 par an (une par mois). Le jour perdu pèse alors moins de 0,1 % des
+   têtes-jours. Réfuté si une maille dépasse 50 sommeils par an (un battement au seuil de réveil).
+3. **C** : sans feu ni loups dans les mailles dormantes, l'effectif minimal décroît de 0,09 tête en 225 jours
+   (`extinctions_champ`) ; **0 à 10 extinctions dormantes par run sur 50 ans**. Réfuté au-delà de 100 (une dérive
+   démographique, pas des cas isolés).
+4. **D** : un tirage tombe à 1-4 km (`PREDATOR_IMMIGRATION_*`) d'un troupeau **vivant**, donc près des humains : hors
+   des terres seulement quand une bande campe à moins de 4 km + sa portée du bord. **0 tirage en mer** dans les runs
+   sans camp au bord ; quelques-uns au plus dans les autres.
+5. **E** : les mailles dormantes n'échangent rien entre elles ; la densité par bande ne dépend que des biomes : **pas
+   d'effet de bord** sur les dormantes (écart entre bandes du même ordre que l'écart entre biomes). Près des bandes au
+   bord, des troupeaux vivants bloqués par la falaise : non prédit, à lire.
+
+## Débat (2026-11-24, pré-mortem de la run longue au bord)
+1. **Aucun seuil de décision** : 12 h pour un constat. — **Retenu** : chaque instrument dit ce qu'il déclenche (plus
+   bas, « Seuils ») ; un instrument sans conséquence est retiré.
+2. **La run ne garde pas ce dont FNA aura besoin** (le combustible : fourrage de chaque maille, broutée sans loups ; le
+   feu actuel près des humains n'est pas compté). — **Retenu** : instantané annuel de chaque maille du domaine (fourrage
+   au jour du relevé, minimum et maximum de l'année, têtes par espèce) dans `*.domaine.csv` ; feux comptés (départs,
+   tuiles brûlées, premier clan qui l'a). La run devient le témoin de FNA.
+3. **A mesure une distance, pas un effet.** — **Retenu en suite conditionnelle** : pour les runs qui approchent le bord,
+   une run jumelle sans mer rejouée jusqu'au premier jour où elles diffèrent (le premier effet du bord, compteur exact).
+   Le domaine sans mer demande un réglage d'observation ; écrit quand une run approche.
+4. **B estime par une formule un défaut connu**, et oublie le dépôt. Lu dans le code : `pas_troupeaux` (4d) passe avant
+   `pas_champ` (4 bis) ; une maille endormie au premier tick du jour T est datée du soir de T, ses troupeaux n'ont vécu
+   que ce premier tick : **23 ticks sur 24 sautés à chaque sommeil**, et de même pour l'égaré déposé (maille rejouée
+   jusqu'au soir de T avant qu'il la rejoigne). — **Retenu** : test rouge puis correction, commit séparé, **avant** la
+   run (elle sert de témoin au code corrigé). `zones_near` hors du domaine (mailles en mer réveillées) : compté.
+5. **T0 (90 jours) ne prouve pas que les relevés annuels sont passifs.** — **Retenu** : une seed, 2 ans, avec et sans
+   instruments, colonnes quotidiennes comparées avant le lancement.
+6. **E est vrai par construction pour les dormantes ; la bande 0-10 km mêle quatre côtés de climats différents.** —
+   **Retenu** : E retiré (se recalcule depuis l'instantané du point 2) ; reste les troupeaux vivants à moins de 2 km
+   du bord, avec une prédiction.
+7. **D part d'un rayon faux (0,5-2 km, pas 1-4) et n'a pas de dénominateur.** — **Retenu** : tirages, refus en mer, refus
+   sur un lac ou un autre sol, refus pour une meute trop proche. Que la mer arrête ou non les meutes venues d'ailleurs :
+   question de vision pour le chantier des loups (déjà notée).
+8. **Arrêts prématurés, départ en phase, C extrapolé d'une demi-saison.** — **Retenu** : raison d'arrêt dans le tableau,
+   run arrêtée = incomplète ; C en cumul et en pente, et l'autre bout (densité maximale par maille sans prédateurs).
+- **Accessoire** : `replay_domain` ne tourne que si `allow_fauna_immigration` (`champ.rs:40`) : un banc sans immigration
+  fige le domaine sans le dire. — **Retenu comme limite écrite** (la scène de référence l'a).
+
+## Le jour sauté au sommeil et au dépôt (point 4) — corrigé
+- **Test rouge** `une_maille_endormie_ou_un_egare_depose_ne_saute_pas_de_jour` (`sim/champ.rs`) : maille endormie datée
+  du jour 138 au lieu de 137 (le jour T de la passe). **Correction** : la passe du champ (sommeils, dépôts, réveils,
+  `pas_relais`) tourne au premier tick du jour **avant** `pas_troupeaux` ; une maille endormie ou qui reçoit un égaré est
+  datée du soir de T − 1 (fourrage pris à T − 1, maille rejouée jusqu'à T − 1 avant le dépôt) ; une maille réveillée
+  rend des troupeaux qui vivent le tick entier (avant : un tick perdu). Test vert.
+- **Prédiction pour T0 (écrite avant)** : T0 **diffère** sur au moins 6 scènes sur 8, d'abord dans `faune` ou `domaine`,
+  au premier jour où une maille s'endort, se réveille ou reçoit un égaré (dès le jour 1 là où un réveil a lieu au
+  premier minuit : les troupeaux réveillés vivent désormais le premier tick) ; `humains` suit, jamais avant `faune`.
+  Réfuté si T0 reste identique (la passe n'aurait pas bougé) ou si `humains` diffère avant `faune`. T0 refigé au commit
+  de la correction.

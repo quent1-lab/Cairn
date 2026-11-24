@@ -942,6 +942,9 @@ impl Sim {
         let _ph = phase(); // 4c menaces
         let threats = self.pas_menaces();
         self.end("4c menaces", _ph);
+        // 4 quater. Le relais du champ (sommeils, dépôts, réveils), avant que
+        // les troupeaux vivent le premier tick du jour.
+        self.pas_relais(time, &photo);
         let _ph = phase(); // 4d troupeaux
         self.pas_troupeaux(time, &photo, &threats);
         self.end("4d troupeaux", _ph);

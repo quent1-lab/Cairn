@@ -456,11 +456,12 @@ impl FaunaField {
         self.dormant.iter()
     }
 
-    /// Endort une maille vivante au jour `today` : ses troupeaux sauvages
-    /// deviennent un compte par espèce, son fourrage passe au champ.
-    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: f32, today: u64) {
+    /// Endort une maille vivante dont les troupeaux sauvages et le fourrage
+    /// ont vécu jusqu'au soir du jour `through` (la veille du jour où la passe
+    /// tourne) : ils deviennent un compte par espèce.
+    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: f32, through: u64) {
         self.live.remove(&zone);
-        let mut d = Dormant { day: today, stock, herds: Vec::new() };
+        let mut d = Dormant { day: through, stock, herds: Vec::new() };
         for h in herds {
             deposit_into(&mut d, h);
         }
@@ -468,8 +469,9 @@ impl FaunaField {
     }
 
     /// Dépose dans une maille non vivante un troupeau qui s'y trouve (un
-    /// égaré hors des mailles vivantes) : la maille est d'abord rejouée
-    /// jusqu'à `today`.
+    /// égaré hors des mailles vivantes), au premier tick du jour `today` :
+    /// la maille est d'abord rejouée jusqu'au soir de la veille, jusqu'où
+    /// l'égaré a vécu.
     #[allow(clippy::too_many_arguments)]
     pub fn deposit(
         &mut self,
@@ -482,7 +484,7 @@ impl FaunaField {
         today: u64,
     ) {
         debug_assert!(!self.is_live(zone));
-        let mut d = self.dormant_through(worldgen, climate, range, seed, zone, today);
+        let mut d = self.dormant_through(worldgen, climate, range, seed, zone, today.saturating_sub(1));
         deposit_into(&mut d, herd);
         self.dormant.insert(zone, d);
     }

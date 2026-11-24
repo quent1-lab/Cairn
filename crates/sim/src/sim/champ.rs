@@ -34,14 +34,25 @@ impl Sim {
         self.fauna_field.set_domain(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, domain);
     }
 
+    /// La passe du champ, au premier tick du jour, **avant** que les troupeaux
+    /// vivent ce tick (`pas_troupeaux`) : une maille qui s'endort ou reçoit un
+    /// égaré est datée du soir de la veille, jusqu'où ses troupeaux ont vécu,
+    /// et une maille réveillée rend des troupeaux qui vivent le tick entier
+    /// (pré-mortem de la run au bord, AGR, point 4 : passée après, la passe
+    /// sautait 23 ticks sur 24 à chaque sommeil et à chaque dépôt).
+    pub(super) fn pas_relais(&mut self, time: SimTime, photo: &Photo) {
+        if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
+            let human_positions: Vec<(f64, f64)> = photo.humans.iter().map(|h| h.pos).collect();
+            if !human_positions.is_empty() {
+                self.field_pass(&human_positions, self.world.seed(), time);
+            }
+        }
+    }
+
     pub(super) fn pas_champ(&mut self, time: SimTime, photo: &Photo) {
         let humans = &photo.humans;
         let seed = self.world.seed();
         if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
-            let human_positions: Vec<(f64, f64)> = humans.iter().map(|h| h.pos).collect();
-            if !human_positions.is_empty() {
-                self.field_pass(&human_positions, seed, time);
-            }
             // Le domaine fini (AGR-1b) : chaque maille dormante vit jusqu'à la
             // veille, qu'un humain approche ou non (le réveil l'y aurait menée).
             let today = time.tick / TICKS_PER_DAY;
@@ -119,8 +130,8 @@ impl Sim {
                 h
             }).collect();
             self.fauna_flows.slept += herds.iter().map(|h| f64::from(h.population)).sum::<f64>();
-            let stock = self.rangeland.take_stock(self.world.worldgen(), &self.climate, z, today);
-            self.fauna_field.sleep(z, &herds, stock, today);
+            let stock = self.rangeland.take_stock(self.world.worldgen(), &self.climate, z, today.saturating_sub(1));
+            self.fauna_field.sleep(z, &herds, stock, today.saturating_sub(1));
         }
         for (z, herds) in leaving {
             if fauna::nearest_human_d2(zone_center(z), humans) <= sleep_r2 {
@@ -151,6 +162,63 @@ impl Sim {
                     self.spawn_herd_from(at.0, at.1, g);
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pré-mortem de la run au bord (AGR, point 4) : la passe du champ tourne
+    /// au premier tick du jour T ; une maille qui s'endort, ou qui reçoit un
+    /// égaré, doit être datée du soir de **T − 1** : ses troupeaux n'ont vécu
+    /// que jusque-là, et le rejeu du lendemain leur fait vivre le jour T. Datée
+    /// du soir de T, elle saute un jour de démographie et de broutage à chaque
+    /// sommeil et à chaque dépôt.
+    #[test]
+    fn une_maille_endormie_ou_un_egare_depose_ne_saute_pas_de_jour() {
+        let (mut sim, home, _) = crate::scenario::reference_in(42, false, 135, 10);
+        for _ in 0..TICKS_PER_DAY * 2 + TICKS_PER_DAY / 2 {
+            sim.step();
+        }
+        while !(sim.time.tick + 1).is_multiple_of(TICKS_PER_DAY) {
+            sim.step();
+        }
+        // Dernier tick du jour : les mailles vivantes qui portent du gibier
+        // sauvage, et une maille du domaine qui dort, où l'on pose un égaré.
+        let sleeping: BTreeSet<(i64, i64)> = sim
+            .fauna
+            .query::<(&Herd, &Position)>()
+            .iter()
+            .filter(|(_, (h, _))| h.anchor.is_none())
+            .map(|(_, (_, p))| fauna::range_zone((p.x, p.y)))
+            .filter(|&z| sim.fauna_field.is_live(z))
+            .collect();
+        assert!(!sleeping.is_empty(), "aucune maille vivante avec du gibier : le test ne verrait rien");
+        let domain = sim.fauna_field.domain().expect("domaine");
+        // Une maille qui dort : dans le domaine s'il en reste, sinon juste
+        // au-delà (même chemin de dépôt ; 20 km de domaine sont vite tous
+        // réveillés par les allées et venues).
+        let stray = domain
+            .zones()
+            .chain((0..domain.side).map(|k| (domain.min.0 - 2, domain.min.1 + k)))
+            .find(|&z| !sim.fauna_field.is_live(z))
+            .expect("une maille dormante");
+        let at = crate::field::zone_center(stray);
+        sim.spawn_herd(at.0, at.1, 20.0);
+        // Les humains partent au loin, hors du domaine : à minuit, leurs
+        // mailles s'endorment et l'égaré est déposé.
+        let far = (home.0 as f64 + 100_000.0, home.1 as f64);
+        for (_, p) in sim.agents.query_mut::<&mut Position>() {
+            (p.x, p.y) = far;
+        }
+        sim.step();
+        let today = sim.time.tick / TICKS_PER_DAY;
+        sim.step();
+        for z in sleeping.iter().chain([&stray]) {
+            let d = sim.fauna_field.dormant(*z).expect("maille endormie");
+            assert_eq!(d.day, today - 1, "maille {z:?} datée du jour {}, jour T = {today}", d.day);
         }
     }
 }
