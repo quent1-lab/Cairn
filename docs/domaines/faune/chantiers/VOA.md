@@ -102,3 +102,31 @@ contiguës (`partition_point`) au lieu de 9 recherches dans l'arbre ; aucune all
   100 km² ; la sur-linéarité de la fusion tombe sous ×1,8.
 - **Ce qui réfuterait** : la fusion au-dessus de 1 500 ns à 10 000 km² : son coût n'est pas dans les cases mais dans
   les entités (collecte des vues, `get` et `despawn` de `hecs` à chaque fusion).
+
+### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-0d8dc28` ; sorties `out/voa/voa1-*`)
+- **Rejeu** : mêmes moyennes qu'en VOA-0 aux trois tailles (1 073 / 347 ; 10 536 / 3 349 ; 101 010 / 31 232 ;
+  seed 7 : 111 814 / 37 147) ; test `le_plan_par_cases_est_celui_de_toutes_les_paires` (200 tirages contre toutes
+  les paires), vu échouer quand la tranche oublie la colonne de droite.
+- **Fusion** (ns par troupeau-heure) : 100 km² 820 → **614** (prédit 400-700 : tenu) ; 1 000 km² 1 290 → 853 ;
+  10 000 km² 2 370 → **1 204** (seed 7 : 2 470 → 1 238 ; prédit 600-1 200 : **au bord haut**, seuil de réfutation
+  1 500 non franchi). Sur-linéarité ×1,96 (prédit < ×1,8 : réfuté de peu) : ce qui reste croît encore avec l'aire
+  (tri des 31 000 troupeaux, collecte des vues, `get` et `despawn` de `hecs`).
+- **Le pas** à 10 000 km² : 24,0 → **19,8 µs par km²-heure** (seed 7 : 27,5 → 22,8), −17 %.
+
+## VOA-2 — le pays d'un troupeau dans une table hachée
+
+Lu dans le code : `World::ground` (le sol d'un troupeau, une tuile de baseline par chunk de 128 m) cache ses tuiles dans
+un `BTreeMap<ChunkCoord, Tile>` ; un troupeau le lit **deux fois par heure** (demande de sa maille, puis son tour).
+À 10 000 km², l'arbre tient des centaines de milliers de chunks : chaque lecture descend plusieurs nœuds hors du cache.
+
+**Changement** (au bit près) : une table hachée à hachage fixe (`cairn_core::hash::MixHashMap`, `splitmix64` par mot,
+maison : ≈ 60 lignes, règle 2), consultée seulement (`get`, `insert`, `clear` au même seuil) ; jamais itérée (règle 4).
+Le hachage Fx de rustc a été essayé et écarté avant toute mesure : il confond 60 000 coordonnées sur 160 000 d'une
+grille (test `une_grille_ne_se_tasse_pas`).
+
+### Prédictions (écrites avant)
+- **Rejeu** : la table est un cache d'une fonction pure ; mêmes moyennes du banc qu'en VOA-1.
+- **Coût** (Pi, ns par troupeau-heure, 10 000 km²) : pays 530 → **100-200** ; demande et satiété 1 060 → **700-900**
+  (sa lecture du pays) ; à 100 km², pays 130 → 60-120. La sur-linéarité du pays tombe sous ×2.
+- **Ce qui réfuterait** : le pays au-dessus de 300 ns à 10 000 km² : le coût est dans l'accès à la tuile (mémoire), pas
+  dans l'arbre.
