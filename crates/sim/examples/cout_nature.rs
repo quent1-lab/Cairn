@@ -9,7 +9,7 @@
 //!
 //! Lecture seule : rien de ce qu'il relève ne touche la trajectoire.
 //!
-//! `cargo run --release -p cairn-sim --features profile --example cout_nature -- [seed] [côté km] [jours de mise en route] [jours mesurés] [jour de départ]`
+//! `cargo run --release -p cairn-sim --features profile --example cout_nature -- [seed] [côté km] [jours de mise en route] [jours mesurés] [jour de départ] [km² par meute]`
 
 use cairn_core::Portable;
 
@@ -24,6 +24,8 @@ fn main() {
     let warm_days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(10);
     let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(20);
     let start_day: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(135);
+    // km² par meute (M3 : 200 ; L50 à l'équilibre en forêt : 50 à 65).
+    let km2_per_pack: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(200.0);
 
     let mut sim = Sim::new(WorldSeed(seed), scenario::REFERENCE_CAPACITY);
     scenario::start_on_day(&mut sim, start_day);
@@ -49,7 +51,7 @@ fn main() {
         gy += pas;
     }
     sim.fauna_box = Some((center, span / std::f64::consts::PI.sqrt()));
-    let n_packs = (side_km * side_km / 200.0).round().max(1.0) as usize;
+    let n_packs = (side_km * side_km / km2_per_pack).round().max(1.0) as usize;
     for k in 0..n_packs {
         let r = 0.45 * span * ((k as f64 + 0.5) / n_packs as f64).sqrt();
         let a = k as f64 * 2.399_963;
@@ -74,15 +76,27 @@ fn main() {
     }
     let evicted0 = sim.world.evicted;
     let (mut wall_ns, mut beast_h, mut herd_h, mut chunk_h) = (0u128, 0f64, 0f64, 0f64);
+    // VOA, contre-lecture point 1 : la part des troupeaux-heures sans meute à moins de R
+    // (2, 5, 10, 15 km) — ceux qu'une cadence pourrait endormir. Observation seule.
+    const QUIET_KM: [f64; 4] = [2.0, 5.0, 10.0, 15.0];
+    let mut quiet = [0f64; 4];
     let ticks = days * TICKS_PER_DAY;
     for _ in 0..ticks {
         let t0 = std::time::Instant::now();
         sim.step();
         wall_ns += t0.elapsed().as_nanos();
         let mut herds = 0.0;
-        for (_, h) in sim.fauna.query::<&Herd>().iter() {
+        let packs: Vec<(f64, f64)> =
+            sim.fauna.query::<(&Pack, &cairn_sim::Position)>().iter().map(|(_, (_, p))| (p.x, p.y)).collect();
+        for (_, (h, p)) in sim.fauna.query::<(&Herd, &cairn_sim::Position)>().iter() {
             beast_h += f64::from(h.population);
             herds += 1.0;
+            let d2 = packs.iter().map(|q| (q.0 - p.x) * (q.0 - p.x) + (q.1 - p.y) * (q.1 - p.y)).fold(f64::INFINITY, f64::min);
+            for (k, r) in QUIET_KM.iter().enumerate() {
+                if d2 > km_to_tiles(*r) * km_to_tiles(*r) {
+                    quiet[k] += 1.0;
+                }
+            }
         }
         for (_, p) in sim.fauna.query::<&Pack>().iter() {
             beast_h += f64::from(p.population);
@@ -102,6 +116,13 @@ fn main() {
         sim.world.evicted - evicted0
     );
     println!("ms par pas (horloge) : {ms:.2} · µs par km²-heure de terre peuplée : {:.1}", ms * 1000.0 / land_km2.max(1e-9));
+    println!(
+        "troupeaux-heures sans meute à moins de 2 / 5 / 10 / 15 km : {:.1} / {:.1} / {:.1} / {:.1} %",
+        quiet[0] / herd_h.max(1e-9) * 100.0,
+        quiet[1] / herd_h.max(1e-9) * 100.0,
+        quiet[2] / herd_h.max(1e-9) * 100.0,
+        quiet[3] / herd_h.max(1e-9) * 100.0
+    );
     #[cfg(feature = "profile")]
     {
         let model = |name: &str| -> &'static str {
