@@ -198,3 +198,21 @@ n'en ont plus, année par année.
   monotone.
 - **Seuil** : 5 % de mailles vidées dans une scène suffit à mettre la dispersion et la recolonisation **en tête** des
   échanges entre mailles.
+
+## AGR-0d — mesuré (Pi, `35e2402`, binaire `out/bin/agr/cout_champ-35e2402`, sorties `out/agr/c100-*.txt` ; 4 runs en parallèle)
+| scène · seed | mailles à gibier, jour 0 → an 100 | têtes /km² de mailles à gibier : an 1 / 10 / 25 / 50 / 100 |
+|---|---|---|
+| tempéré 42 / 7 / 1337 / 2024 | 396 / 400 / 215 / 400 → **inchangé** | 42 → 71 / 40 → 47 / 40 → 79 / 42 → 52 au pic (an 50) ; an 100 : 53 / 40 / 58 / 44 |
+| froid 42 / 7 / 1337 / 2024 | 400 / 400 / 137 / 400 → **inchangé** | 11 → 41 / 11 → 42 / 9 → 31 / 11 → 35 au pic (an 50) ; an 100 : 35 / 36 / 29 / 32 |
+
+- **Prédictions** : tempéré < 2 % tenu (0 %, 4/4) ; froid 0-20 % tenu par le bas (0 %, 4/4). **Seuil non franchi** :
+  sans loups, aucune maille ne se vide en 100 ans ; la recolonisation n'est pas urgente **pour ce modèle**.
+- **Ce que la grandeur ne voit pas** : le compte est par maille, pas par espèce (une espèce peut disparaître d'une
+  maille où une autre reste) ; les loups, quand ils viendront, sont justement ce qui peut vider une maille.
+- **Densités de l'agrégat sans loups** (an 50) : tempéré 47-79 têtes /km², froid 31-42 ; L50 avec loups (individuel,
+  décennie 5) : forêt 19-67, taïga 9-30. L'agrégat est au haut de la fourchette ou au-dessus : indication pour AGR-1,
+  pas une mesure de l'écart (scènes différentes : boîte de forêt contre carré autour d'un foyer).
+- **Constaté sans prédiction** : creux communs aux 8 runs aux ans 25 et 100 (relevés à la même date de l'année), pics
+  aux ans 50 et 75 ; non expliqué (climat d'une année à l'autre ? à lire si cela compte).
+- **Coût** : 2,5 à 5,4 µs par maille-jour sur 100 ans (4 runs en parallèle sur la Pi), contre 1,5-3,0 seul : la
+  contention, ou des comptes plus grands ; l'ordre de grandeur tient (globe ≈ 10-20 ms par pas).
