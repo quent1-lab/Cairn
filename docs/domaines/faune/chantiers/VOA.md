@@ -229,6 +229,13 @@ génération vérifiée à la lecture.
 - **Coût** (poste `4a meutes`, ns par troupeau-heure) : 10 000 km² 203 → **40-120** ; 100 km² 72 → **5-30** (retour
   vers les 9 de VOA-0). **Réfuté** si plus de 150 à 10 000 km² : le tri de l'index n'était pas le prix fixe.
 
+### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-35c88f8` ; sorties `out/voa/voa4b-*`)
+- **Rejeu** : mêmes moyennes ; T0 au bit près avec VOA-5b (ci-dessous).
+- **Meutes** (ns par troupeau-heure) : 100 km² 72 → **12** (prédit 5-30 : tenu) ; 10 000 km² 203 → **180** (seed 7 :
+  272 → 251 ; prédit 40-120 : **réfuté**). L'index se construit encore presque chaque heure (une meute affamée suffit) :
+  le tri des 31 000 troupeaux reste le prix fixe (≈ 5 ms sur 5,6). Piste : ne ranger que les troupeaux des cases
+  voisines d'une meute (un passage sans tri, une table des ≈ 9 × 50 cases) ; gain attendu ≈ 100 ns, pas fait.
+
 ## VOA-5b — l'index des menaces seulement quand elles sont nombreuses
 
 **Changement** (au bit près) : sous 64 menaces, `nearest_threat` parcourt toute la liste ; au-delà, l'index de VOA-5.
@@ -238,3 +245,39 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 - **Rejeu** : T0 au bit près, mêmes moyennes du banc.
 - **Coût** (poste « menace », 10 000 km², 50 meutes : le chemin de la liste) : 274 → **200-230** (le niveau de VOA-0).
   Le gain de l'index ne se verra que sur un banc à plus de 64 menaces, pas mesuré ici.
+
+### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-b3f558c` ; sorties `out/voa/voa5b-*`)
+- **Rejeu** : **T0 au bit près** (`verif.sh b3f558c` : 9 sur 9) ; mêmes moyennes du banc ; 378 + 13 tests verts.
+- **Menace** : 10 000 km² 268 → **225** (seed 7 : 279 → 247 ; prédit 200-230 : tenu sur 42, de peu au-dessus sur 7).
+- **La marche** (VOA-0b) : 840 ns, dont **la saison 315** (`Climate::grows` : saison, anomalie du jour par une table
+  `HashMap` à SipHash, deux cosinus) et le pas lui-même ≈ 525 (`try_move` relit l'altitude du `worldgen`).
+
+## Bilan des leviers au bit près (VOA-1 à VOA-5b)
+
+**Coût réel, sans instrument** (Pi, 10 000 km², binaires sans `profile` : `out/bin/voa/cout_nature-c757ebb-np` et
+`-b3f558c-np`, sorties `out/voa/np-*`) :
+
+| seed | avant (`c757ebb`) | après (`b3f558c`) | gain |
+|---|---|---|---|
+| 42 | 22,0 µs/km²-h (200 ms par pas) | **13,1** (119 ms) | ×1,68 |
+| 7 | 25,4 (257 ms) | **14,4** (145 ms) | ×1,76 |
+
+- **Rejeu** : T0 au bit près à chaque vérification (9 sur 9, `64b63bf` et `b3f558c`), moyennes du banc identiques à
+  chaque levier, suite verte.
+- **Cible** (CADRAGE §27.2) : ≤ 4 µs/km²-h sur la Pi. **Non atteinte : il manque ×3,3 à ×3,6.**
+- **Ce qui est gagné au-delà du chiffre** : les deux termes en aire² (meutes × troupeaux, troupeaux × menaces) sont
+  devenus linéaires ; sur le globe (34 fois le plus grand carré), ils auraient pesé ≈ 12 et ≈ 7 µs par troupeau-heure.
+- **Ce qui reste** (profil, 10 000 km², ns par troupeau-heure ≈ 3 900) : fusion 1 200, marche 840 (saison 315),
+  demande et satiété 770, pays 265, pistes 275, menace 225, vie 190, meutes 180, le reste ≈ 400 (dont l'instrument).
+  L'essentiel est **plat** : le même à 100 km² (≈ 2 900). Un troupeau-heure coûte ≈ 3 µs quoi qu'on range.
+- **Plafond estimé des leviers au bit près restants** (déduit, non mesuré) : meutes sans tri, saison mise en cache par
+  maille, pays gardé par le troupeau, fusion sans recopie : peut-être 1 000 à 1 500 ns de moins, soit **×2,2 à ×2,8**
+  au total contre ×7 demandés.
+
+### Ce que j'ai pu manquer
+- **La densité du banc** : la cible est en µs par km², mais le coût suit les **troupeaux** ; M3 pose 3,4 troupeaux par
+  km² de terre peuplée. La densité moyenne du globe (déserts, glaces, toundra, montagnes) naîtra des biomes avec J2 et
+  peut être plusieurs fois plus basse : la même nature coûterait alors plusieurs fois moins par km² de terre.
+- **La mémoire** : ≈ 1,2 million de troupeaux sur le globe à cette densité, leurs pistes (≈ 1,1 Ko chacun) ≈ 1,3 Go.
+- **Une saison** (été), 20 jours, deux seeds ; le coût de l'hiver (migrations du renne) n'est pas mesuré.
+- **Le banc n'a que 50 meutes et aucun humain** : le chemin « index » des menaces (VOA-5) n'est pas mesuré.
