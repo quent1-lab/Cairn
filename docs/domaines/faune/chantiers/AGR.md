@@ -346,3 +346,25 @@ mer profonde (−0,5) : océan, `WATER` sans `FRESH_WATER`, infranchissable, non
   immigration des meutes) voit la mer : à expliquer avant tout.
 - **Ce qu'AGR-1c ne mesure pas** : les bandes au bord, qui n'arrivent qu'après des années (tempéré 2024 : 183 km en
   50 ans) ; à lire dans la prochaine run longue.
+
+## AGR-1c — mesuré (Pi, `2e19d9e`)
+- **T0 identique 9/9** (`out/j0/v_2e19d9e/verdict.txt`) : prédiction tenue. Tests verts : `hors_des_terres_la_mer_dedans_le_meme_terrain`
+  (worldgen ; il échoue, 40 points sur 40 hors des terres restés terre, quand le masque est neutralisé) et
+  `au_dela_du_domaine_la_mer` (la scène de référence : au-delà du bord, ni franchissable ni potable).
+- Une meute immigrée tirée en mer est refusée (`is_valid_pack_site` : tuile franchissable), comme un tirage dans un lac.
+
+## AGR-1 — ce que j'ai pu manquer
+- **Le bord n'est pas encore vécu** : T0 dure 90 jours ; aucune bande, aucun troupeau n'approche la côte. Ce que font
+  les humains et les troupeaux contre une côte droite (fuite bloquée, chemins, camps) ne se lira que dans la prochaine
+  run longue (tempéré 2024 : 183 km en 50 ans).
+- **Le client ne voit pas la mer** : il refait le terrain depuis la seed (`protocol::Hello` ne porte que la seed) ; il
+  montre de la terre là où la simulation a la mer. Il faut ajouter les terres au protocole (partagé : question à
+  l'utilisateur), puis la session web les lit.
+- **Un défaut voisin, lu sans être mesuré** : une maille endormie au jour T est datée du soir de T (`FaunaField::sleep`)
+  alors que ses troupeaux n'ont vécu que jusqu'à la veille : la démographie d'un jour est sautée à chaque sommeil. Un jour
+  par sommeil est petit ; à vérifier si les mailles du bord des bandes s'endorment souvent.
+- **Les bancs hors de la scène de référence** (`cout`, `contact`, `cout_nature`, tout `populate` sans `reference`)
+  restent sur le plan infini et le champ paresseux.
+- **Le coût de départ** : ≈ 30 s sur la Pi, ≈ 1 min 10 sur la VM pour chaque scène (acceptation : 8 scènes ; serveur :
+  au démarrage). Le reste est la lecture des biomes (humidité remontée au vent) ; un cache sur disque par seed est
+  possible si cela gêne.
