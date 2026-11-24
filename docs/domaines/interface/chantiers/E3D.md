@@ -435,3 +435,21 @@ deux seuils changent ; tout le reste est la version 6.
   tampon en portrait a plus de lignes que celui du grand écran, d'où des comptes proches de la v6 au PC). Pas de
   passage v6 au téléphone, et ce n'est pas le régime de la décision : **le banc du grand écran reste à faire**
   (l'utilisateur, le 2026-11-24).
+- **PC de l'utilisateur, v6 puis 3D-a dans la même séance** (2026-11-24, 8 h 40-8 h 42) : Intel HD Graphics
+  (ANGLE, Direct3D 11), tampon **2 880 × 1 800** (dpr 2,00, soit 1 440 × 900 px CSS), pixel ×1, sol riche, maillage
+  4 m, tous les arbres, relief vrai, perspective ; 772 917 objets.
+
+  | vue | v6 : médiane / pire 5 % | 3D-a : médiane / pire 5 % | v6 : k tri. / k obj. | 3D-a : k tri. / k obj. |
+  |---|---|---|---|---|
+  | large | 60 / 16,7 ms | 60 / 16,7 ms | 165 / 0 | 142 / 0 |
+  | moyenne | 60 / 16,7 ms | 60 / 16,7 ms | 2 067 / 743 | 1 144 / 657 |
+  | loupe | 60 / 16,7 ms | 60 / 16,7 ms | 1 449 / 505 | 962 / 505 |
+
+  Seuil tenu par **les deux réglages** : la cadence de l'écran (60 Hz), aucune image sautée. Les comptes 3D-a
+  retrouvent ceux de la VM (−45 % de triangles en vue moyenne, −12 % d'objets ; loupe : −34 %, objets inchangés).
+  **Le banc ne départage rien** : la v6 tient elle aussi, alors qu'elle échouait au pixel ×1 sur le grand écran
+  (28 à 42 ms, médiane 72 : écran plus rapide que 60 Hz). Ce n'est pas l'écran du seuil (2 509 × 1 153, dpr 1,25) :
+  le tampon a 1,8 × plus de pixels, mais l'écran plafonne à 60 Hz et cache la marge. Lecture possible, non
+  prouvée : la carte et le pilote de ce poste ne sont pas ceux du grand écran, ou le pire 5 % du grand écran venait
+  d'images au-delà de 60 Hz qui ratent leur créneau. **Le banc du grand écran reste à faire** ; le serveur 8092
+  reste ouvert pour lui.
