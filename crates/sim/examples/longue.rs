@@ -75,13 +75,19 @@ fn main() {
     }
     scenario::start_on_day(&mut sim, start_day);
     let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
-    // Le domaine fini de la scène (AGR-1b), centré sur le premier foyer.
-    sim.set_domain(home);
     let mut homes = vec![home];
     if second_km > 0.0 {
         let point = (home.0 + km_to_tiles(second_km) as i64, home.1);
         let second = scenario::reference_home(&mut sim, cold, point);
         homes.push(second);
+    }
+    // Le domaine fini de la scène (AGR-1b), centré sur le premier foyer, posé
+    // après la recherche des foyers (sinon le second se cherche sur l'île).
+    sim.set_domain(home);
+    if let Some(&second) = homes.get(1)
+        && !sim.world.worldgen().land().is_some_and(|l| l.contains(second.0, second.1))
+    {
+        panic!("second foyer hors du domaine (au-delà de 100 km du premier) : il serait en mer");
     }
     // L'origine de chacun : 0 et 1 les deux foyers, 2 un enfant de parents
     // d'origines différentes (la rencontre des foyers, 2026-10-18).

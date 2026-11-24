@@ -576,6 +576,11 @@ impl Rangeland {
         kg
     }
 
+    /// Rien n'a encore été lu ni brouté (AGR-1c : les terres se posent avant).
+    pub fn is_untouched(&self) -> bool {
+        self.production.is_empty() && self.pastures.is_empty() && self.stocks.is_empty() && self.biomes.is_empty()
+    }
+
     /// Tailles des trois caches (observation de la mémoire).
     pub fn debug_lens(&self) -> [usize; 3] {
         [self.production.len(), self.pastures.len(), self.stocks.len()]

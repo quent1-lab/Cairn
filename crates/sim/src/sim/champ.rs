@@ -18,6 +18,11 @@ impl Sim {
         let zone = fauna::range_zone((center.0 as f64, center.1 as f64));
         let domain = crate::field::Domain::around(zone, side);
         // Hors du domaine, la mer (AGR-1c) : posée avant que le champ lise le sol.
+        // Un pâturage ou une maille lus avant garderaient la terre en mer.
+        assert!(
+            self.rangeland.is_untouched() && self.fauna_field.is_empty(),
+            "le domaine se pose avant toute lecture du pâturage ou du champ"
+        );
         let t = fauna::RANGE_ZONE_TILES as i64;
         self.world.set_land(cairn_worldgen::Land {
             x0: domain.min.0 * t,
