@@ -172,3 +172,92 @@ le même sens sur 4 seeds ; sinon retour à la glibc.
 3. **Coût à trajectoire égale** (Pi calme ; `cout` 40 humains, 1 foyer, été, 20 + 20 jours, 4 seeds ; `cout_nature`
    31,6 km, été, 10 + 20 jours, seeds 42 et 7) : (T(double-libm) − T(double-glibc)) ÷ T(glibc) **entre −3 % et +3 %**
    sur chaque run ; refus au-delà de +5 % en moyenne.
+
+## Mesuré
+### Coût, premier relevé (Pi, 2026-11-24 matin ; binaires de `a8e4b8d` ; sorties `out/det2/cout/` sur la Pi) — **instrument faussé**
+ms par pas ; glibc = `math-glibc`, gg = `+ math-double-glibc`, gl = `+ math-double-libm`, libm = la façade seule.
+| run | glibc | gg | gl | libm | (gl − gg) ÷ glibc |
+|---|---|---|---|---|---|
+| `cout` 40 h, seed 42 | 43,3 | 53,3 | 61,4 | 45,6 | +18,7 % |
+| seed 7 | 47,8 | 59,5 | 68,4 | 50,3 | +18,6 % |
+| seed 1337 | 22,1 | 27,7 | 32,3 | 26,7 | +20,8 % |
+| seed 2024 | 41,3 | 52,5 | 61,6 | 52,6 | +22,0 % |
+| `cout_nature` 31,6 km, seed 42 | 15,4 | 16,3 | 16,3 | 15,6 | 0 % |
+| seed 7 | 16,5 | 17,5 | 17,7 | 16,7 | +1,2 % |
+- Les trois binaires glibc suivent bien la même trajectoire (mêmes bêtes, mêmes chunks au chiffre près) ; l'écart
+  gl − gg est presque tout dans l'exécution des humains.
+- **Deux compteurs en désaccord** (règle 5) : à trajectoire égale +19 à +22 %, en trajectoire réelle +5 % (seeds 42 et 7)
+  à +21-27 % (1337, 2024, autres troupeaux).
+- **Où** (`math-compte`, `a6a16bb`, VM, seed 42, 40 humains, trajectoire glibc) : **1,85 million d'appels par pas**,
+  dont `hypot_p` 0,95 M (`fauna.rs:1899`, 0,92 M) et `powi_p` 0,85 M, presque tous des carrés de distance
+  (`fauna.rs:3043` 311 k, `fauna.rs:1676` 258 k, `brain.rs:940` 172 k, `memory.rs:309` 47 k) ; `exp`, `ln`, `powf` :
+  moins de 5 000 par pas. Le calcul jeté passait l'exposant par `black_box` : la boucle de `puissance_entiere` n'était
+  plus déroulée, alors que dans le vrai binaire `powi_p(2)` se réduit à `x*x` (mêmes bits que `powi(2)`). **Le relevé
+  mesure l'instrument** ; corrigé dans `fa3a28e` (exposant laissé constant), second relevé à suivre.
+
+### Témoins (Pi et VM, 2026-11-24 ; Pi : binaires de `a8e4b8d`, `out/det2/` ; VM : `15d36c8`, même code, `out/det2/vm/`)
+rustc 1.98.1 (48a229cea) sur les deux ; glibc 2.41 (Pi, aarch64) et 2.39 (VM, x86_64).
+- **Préd. 0, tenue** : sous `math-glibc`, T0 sur la Pi est identique aux empreintes figées de J0, **9 runs sur 9** : le
+  renommage et la façade ne changent rien d'autre que les fonctions appelées.
+- **Préd. 2, tenue** : avec la façade, les 9 runs diffèrent de l'ancien T0 dès le jour 1 (humains au jour 1, faune au
+  jour 2 ; la terre reste égale les premiers jours).
+- **Préd. 1** : **T0 (9 runs) et `cap_nature` (42, forêt, 1 an) identiques entre la VM et la Pi, 10 sur 10** (comparés
+  avec `cmp`). Les deux runs de 365 jours : à suivre.
+
+### Distributions (`acceptation 1 135 42,7,1337,2024 4`, Pi ; avant `3741197`, après `a8e4b8d` ; `out/det2/acc_*.txt`)
+- **Préd. 4, tenue** : sur **K = 45** grandeurs (chaque nombre d'une cellule, dont une quinzaine constantes dans les deux
+  bancs), **aucune ne bouge dans le même sens sur les 8 runs**. Deux bougent sur les 4 seeds d'une scène :
+  kcal/j des moins de 3 ans en tempéré (+0,4 %, 7 hausses et une égalité sur 8) et kcal/j des hommes en froid
+  (−0,4 %) ; le hasard en donne environ 4 sur 30 grandeurs qui varient. Tout le reste dans le bruit des seeds
+  (survie 49,5 → 50,5 en tempéré, 67 → 70,5 en froid ; morts de maladie en froid 3 → 1,25 ; absorptions 1 → 0,25).
+- La base nulle (glibc VM contre Pi) n'a pas tourné : 8 runs d'un an à 1 fil sur la VM partagée, plusieurs heures ;
+  le test des signes suffit au seuil écrit.
+- **Préd. 1, complète** : les deux runs de 365 jours (42 tempéré, 42 froid, hiver compris) identiques entre la VM et la
+  Pi : **12 sur 12, tenue**.
+
+### Coût, second relevé (Pi, 2026-11-24, 10 h 40-11 h 40 ; binaires de `fa3a28e` ; `out/det2/cout2/` sur la Pi)
+| run | glibc | gg | gl | libm | (gl − gg) ÷ glibc | libm ÷ glibc (trajectoire réelle) |
+|---|---|---|---|---|---|---|
+| `cout` 40 h, seed 42 | 43,3 | 51,6 | 58,9 | 45,6 | **+16,9 %** | +5,3 % |
+| seed 7 | 47,2 | 56,4 | 64,3 | 50,3 | **+16,7 %** | +6,6 % |
+| seed 1337 | 22,3 | 26,5 | 30,8 | 26,7 | **+19,3 %** | +19,7 % |
+| seed 2024 | 41,6 | 50,1 | 59,2 | 53,5 | **+21,9 %** | +28,6 % |
+| `cout_nature` 31,6 km, seed 42 | 15,4 | 16,3 | 16,1 | 15,7 | −1,3 % | +1,9 % |
+| seed 7 | 16,5 | 17,3 | 17,2 | 16,4 | −0,6 % | −0,6 % |
+- **Préd. 3, réfutée** pour les humains : +17 à +22 % à trajectoire égale, au-delà du seuil de +5 % ; tenue pour la
+  faune seule (M3, −1 à 0 %). Corriger l'exposant de `powi_p` n'a retiré que ≈ 1 ms sur 8 : le biais était réel mais
+  petit. Les deux compteurs concordent maintenant en sens et en ordre de grandeur : la trajectoire réelle donne, sur la
+  phase des humains, +7 % (42), +24 % (7), +28 % (1337), +24 % (2024), avec d'autres troupeaux.
+- **D'où** : les appels autres que `hypot` et `powi` pèsent moins de 0,3 ms par pas (`exp`, `powf`, `sin`… : quelques
+  milliers d'appels) ; `powi_p(2)` se déroule en `x*x` dans les deux binaires. Le surcoût est donc `hypot`, dont
+  0,92 million d'appels par pas viennent d'**un seul lieu** : `segment_distance` (`fauna.rs:1899`), appelé par
+  `crossed_trail` (le pisteur : la marche d'un humain croise-t-elle une piste fraîche ?), pour tous les segments de
+  toutes les pistes proches, à chaque pas de marche. ≈ 7,5 ns de plus par appel sur la Pi pour `libm::hypot` que pour
+  celui de la glibc 2.41, alors que le programme isolé de DET les donnait égaux (14 ns) : la plage des entrées, ou
+  l'appel hors ligne, diffère dans le monde.
+- **Ce qui la réfuterait encore** : rien ne la sauve sur la Pi telle quelle. Le relevé sur la VM (x86_64, où `libm::hypot`
+  était plus rapide en isolé : 26 ns contre 37) est en cours.
+
+### Coût sur la VM (x86_64, 2026-11-24, 11 h 50-13 h ; binaires de `fa3a28e` ; `out/det2/vmcout/`, machine partagée, un passage)
+| `cout` 40 h | glibc | gg | gl | libm | (gl − gg) ÷ glibc | libm ÷ glibc |
+|---|---|---|---|---|---|---|
+| seed 42 | 94,1 | 121,9 | 118,7 | 90,8 | −3,4 % | −3,5 % |
+| seed 7 | 105,6 | 141,2 | 134,3 | 101,1 | −6,5 % | −4,3 % |
+| seed 1337 | 46,2 | 58,0 | 63,5 | 47,2 | +11,9 % | +2,2 % |
+| seed 2024 | 96,0 | 122,2 | 122,6 | 102,7 | +0,4 % | +7,0 % |
+- Sur x86_64, la façade **ne coûte rien en moyenne** (+0,6 % à trajectoire égale, −6,5 à +11,9 % selon le run ; le
+  bruit de la VM partagée est de cet ordre) : `libm::hypot` y est plus rapide que celui de la glibc 2.39, comme en DET.
+  Le surcoût est propre à la Pi (aarch64, glibc 2.41, dont `hypot` est plus rapide que celui de `libm`).
+
+## Conclusion (en attente de la décision de l'utilisateur)
+- **Le rejeu entre machines tient** : 12 témoins sur 12 identiques entre la VM et la Pi (T0, 1 an, nature seule).
+- **Les distributions ne bougent pas** (aucun critère sur 8/8).
+- **Le coût dépasse le seuil sur la Pi** (+17 à +22 % par pas avec 40 humains ; rien sur la faune seule), **pas sur la
+  VM** (≈ 0). Il vient presque tout de `hypot` dans `segment_distance` (le pistage, 0,92 M d'appels par pas), qui
+  compare une distance à une portée : une comparaison des carrés (sans racine) supprimerait ces appels quelle que soit
+  la bibliothèque (changement de coût séparé, à mesurer à part ; il change des bits à la frontière de la portée).
+- La condition écrite (+5 % au plus sur la Pi) est réfutée ; la décision revient à l'utilisateur.
+
+**Ce que j'ai pu manquer** : le relevé VM est un seul passage sur une machine partagée ; le coût à 160 et 500 humains
+(M2b) n'est pas mesuré (le pistage croît avec humains × pistes) ; pourquoi `libm::hypot` est plus lent dans le monde
+qu'en isolé sur la Pi n'est pas expliqué ; le client WASM n'est pas vérifié (empreinte du terrain sous node, §9).
