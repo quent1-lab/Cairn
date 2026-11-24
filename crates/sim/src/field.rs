@@ -166,7 +166,7 @@ pub fn split(herd: &Herd) -> Vec<Herd> {
 
 /// Ce que mange une espèce dans la maille : la moyenne de son facteur
 /// d'habitat sur les échantillons qui portent du fourrage.
-fn habitat(worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64), species: Species) -> f32 {
+pub fn habitat(worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64), species: Species) -> f32 {
     let (mut sum, mut n) = (0.0f32, 0u32);
     for (_, x, y) in samples(zone) {
         let biome = worldgen.biome(x, y);
@@ -316,6 +316,30 @@ impl FaunaField {
         };
         Self::replay(&mut self.flows, worldgen, climate, range, seed, zone, &mut d, through);
         d
+    }
+
+    /// Observation (AGR-0, le coût du champ) : rejoue la maille dormante
+    /// `zone` jusqu'au soir du jour `through` (créée au jour 0 si on ne l'a
+    /// jamais vue) et la garde dormante. Le même chemin que le réveil et le
+    /// dépôt ; la simulation ne l'appelle pas.
+    #[allow(clippy::too_many_arguments)]
+    pub fn replay_through(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        zone: (i64, i64),
+        through: u64,
+    ) {
+        debug_assert!(!self.is_live(zone));
+        let d = self.dormant_through(worldgen, climate, range, seed, zone, through);
+        self.dormant.insert(zone, d);
+    }
+
+    /// La maille dormante `zone`, telle qu'à son dernier rejeu (observation).
+    pub fn dormant(&self, zone: (i64, i64)) -> Option<&Dormant> {
+        self.dormant.get(&zone)
     }
 
     /// Endort une maille vivante au jour `today` : ses troupeaux sauvages
