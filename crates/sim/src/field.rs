@@ -85,7 +85,29 @@ pub struct FieldFlows {
 pub struct FaunaField {
     live: BTreeSet<(i64, i64)>,
     dormant: BTreeMap<(i64, i64), Dormant>,
+    /// Le facteur d'habitat de chaque espèce dans chaque maille, pur du monde
+    /// (AGR-0c) : lu une fois. Sans ce cache, un rejeu lisait seize biomes au
+    /// monde (≈ 2,8 ms sur la Pi), mille fois le prix d'un jour de démographie.
+    habitats: BTreeMap<(i64, i64), Vec<(Species, f32)>>,
     pub flows: FieldFlows,
+}
+
+/// Le facteur d'habitat de `species` dans `zone`, lu au monde la première fois.
+fn habitat_cached(
+    cache: &mut BTreeMap<(i64, i64), Vec<(Species, f32)>>,
+    worldgen: &cairn_worldgen::WorldGen,
+    zone: (i64, i64),
+    species: Species,
+) -> f32 {
+    let known = cache.entry(zone).or_default();
+    match known.iter().find(|(s, _)| *s == species) {
+        Some(&(_, f)) => f,
+        None => {
+            let f = habitat(worldgen, zone, species);
+            known.push((species, f));
+            f
+        }
+    }
 }
 
 /// Centre d'une maille, en tuiles.
@@ -234,6 +256,7 @@ impl FaunaField {
     #[allow(clippy::too_many_arguments)]
     fn replay(
         flows: &mut FieldFlows,
+        habitats: &mut BTreeMap<(i64, i64), Vec<(Species, f32)>>,
         worldgen: &cairn_worldgen::WorldGen,
         climate: &Climate,
         range: &mut Rangeland,
@@ -246,7 +269,7 @@ impl FaunaField {
             return;
         }
         let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
-        let hab: Vec<f32> = d.herds.iter().map(|h| habitat(worldgen, zone, h.species)).collect();
+        let hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, zone, h.species)).collect();
         for day in d.day + 1..=through {
             d.stock = range.grow_day(worldgen, climate, zone, d.stock, day);
             if d.herds.is_empty() {
@@ -314,7 +337,7 @@ impl FaunaField {
             Some(d) => d,
             None => self.create(worldgen, climate, range, seed, zone),
         };
-        Self::replay(&mut self.flows, worldgen, climate, range, seed, zone, &mut d, through);
+        Self::replay(&mut self.flows, &mut self.habitats, worldgen, climate, range, seed, zone, &mut d, through);
         d
     }
 
