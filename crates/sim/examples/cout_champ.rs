@@ -5,8 +5,8 @@
 //! 1. la **création** des mailles au jour 0 (le sol lu une fois, le compte de départ) ;
 //! 2. le **rejeu quotidien** de toutes les mailles, jour après jour (ce que coûterait une nature
 //!    agrégée vivante, CADRAGE §29), avec la distribution des temps par jour ;
-//! 3. la **décomposition** du jour de rejeu : le facteur d'habitat (lu au monde à chaque rejeu), la
-//!    pousse et la saison (cache du pâturage), la démographie par différence ;
+//! 3. la **décomposition** du jour de rejeu : la pousse et la saison (cache du pâturage), la
+//!    démographie par différence ; pour mémoire, le facteur d'habitat lu au monde (en cache depuis AGR-0c) ;
 //! 4. le **réveil** d'une maille jamais vue, rejouée paresseusement de 0 à D jours (champ et pâturage
 //!    neufs), pour D = 1, 30, 365, 3 650.
 //! Plus, gratuit : les mailles avec gibier au jour 0 et au dernier jour (l'extinction sans retour,
@@ -124,8 +124,8 @@ fn main() {
     let grow_us = t.elapsed().as_secs_f64() * 1e6 / (n * dec_days as f64);
     let rejeu_dec_us = per_day_ms[..dec_days as usize].iter().sum::<f64>() * 1e3 / (n * dec_days as f64);
     println!(
-        "décomposition (jours 1-{dec_days}, µs par maille-jour) : rejeu {rejeu_dec_us:.2} · habitat {hab_us:.2} · pousse et saison {grow_us:.2} · démographie et reste (différence) {:.2} [{}]",
-        rejeu_dec_us - hab_us - grow_us,
+        "décomposition (jours 1-{dec_days}, µs par maille-jour) : rejeu {rejeu_dec_us:.2} · pousse et saison {grow_us:.2} · démographie et reste (différence) {:.2} · pour mémoire, habitat lu au monde sans cache {hab_us:.2} [{}]",
+        rejeu_dec_us - grow_us,
         sink.is_finite()
     );
 

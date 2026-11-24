@@ -117,3 +117,17 @@ Sur la crainte de l'utilisateur. Références vérifiées dans le code (`field.r
 3. **Les échanges entre mailles**, un chantier chacun, ordre à proposer à l'utilisateur après AGR-1 : dispersion et
    recolonisation, migration du renne, feu naturel (voisin déjà faux dans les deux voies), loups (mesure du point 4).
 4. **Le rendu tiré de la densité** : message à la session web quand l'état des mailles est servi.
+
+## AGR-0 — premier essai (Pi, `9df093c`, binaire `out/bin/agr/cout_champ-9df093c` ; seed 42, carré de 20 km, 100 mailles, jours 1-30 depuis le jour 0, hiver)
+| | µs par maille-jour |
+|---|---|
+| rejeu quotidien | **2 811** |
+| dont facteur d'habitat (16 biomes lus au monde à chaque rejeu) | **2 807** (≈ 175 µs par biome) |
+| dont pousse et saison (pâturage en cache) | 0,5 |
+| dont démographie et reste (différence) | 3,3 |
+- **Réveil d'une maille jamais vue** : 8,7 ms à 1 et 30 jours (la création : sol, pâturage, habitat), 9,8 ms à
+  365 jours, **29 ms à 3 650 jours** (max 117) : ≈ 5,5 µs par jour rejoué au-delà de la création.
+- **Lecture** : la prédiction « 3 à 20 µs par maille-jour » tient **pour le modèle** (≈ 3,8) ; elle est réfutée pour
+  le rejeu tel qu'écrit, que domine la lecture du monde (pré-mortem point 3). Rejouées chaque jour sans cache, les
+  85 000 mailles coûteraient 239 s par jour simulé (10 s par pas) ; le facteur d'habitat est pur de la maille et de
+  l'espèce : **le mettre en cache** est un levier au bit près, à faire seul (AGR-0c), avant la série complète.
