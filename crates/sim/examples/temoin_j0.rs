@@ -116,6 +116,53 @@ fn land(sim: &Sim) -> u64 {
     h.0
 }
 
+/// Une ligne par composant haché (humains) et par clan ou structure (société).
+fn dump_state(sim: &Sim) {
+    use cairn_sim::agent::{Behavior, Physiology};
+    let mut rows: BTreeMap<u64, Vec<String>> = BTreeMap::new();
+    for (e, (id, pos)) in sim.agents.query::<(&AgentId, &Position)>().iter() {
+        let r = sim.agents.entity(e).unwrap();
+        let mut v = vec![format!("pos {pos:?}")];
+        if let Some(c) = r.get::<&Physiology>() {
+            v.push(format!("physio {:?}", &*c));
+        }
+        if let Some(c) = r.get::<&Behavior>() {
+            v.push(format!("behavior {:?}", &*c));
+        }
+        if let Some(c) = r.get::<&cairn_sim::memory::Memory>() {
+            v.push(format!("memory {:?}", &*c));
+        }
+        if let Some(c) = r.get::<&cairn_sim::tech::Knowledge>() {
+            v.push(format!("knowledge {:?}", &*c));
+        }
+        if let Some(c) = r.get::<&cairn_sim::skills::Skills>() {
+            v.push(format!("skills {:?}", &*c));
+        }
+        if let Some(c) = r.get::<&cairn_sim::demography::Traits>() {
+            v.push(format!("traits {:?}", &*c));
+        }
+        if let Some(c) = r.get::<&cairn_sim::exposure::Exposures>() {
+            v.push(format!("exposures {:?}", &*c));
+        }
+        if let Some(c) = r.get::<&cairn_sim::disease::Illness>() {
+            v.push(format!("illness {:?}", &*c));
+        }
+        rows.insert(id.0, v);
+    }
+    for (id, v) in rows {
+        for l in v {
+            eprintln!("humain {id} {l}");
+        }
+    }
+    for (i, c) in sim.clans.iter().enumerate() {
+        eprintln!("clan {i} {c:?}");
+    }
+    for (i, s) in sim.structures.iter().enumerate() {
+        eprintln!("structure {i} {s:?}");
+    }
+    eprintln!("chronique {}", sim.chronicle.len());
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(42);
@@ -134,6 +181,9 @@ fn main() {
         sim
     };
     sim.world.evict_order_probe = probe;
+    // `TEMOIN_DUMP=<jour>` : écrit sur stderr, ce jour-là, la forme `Debug` de ce que
+    // hachent les colonnes humains et société, pour situer un écart entre deux machines (DET).
+    let dump: Option<u64> = std::env::var("TEMOIN_DUMP").ok().and_then(|s| s.parse().ok());
     println!("jour,humains,faune,societe,terre,n_humains,n_faune,chunks,evictions");
     for day in 1..=days {
         for _ in 0..TICKS_PER_DAY {
@@ -150,5 +200,8 @@ fn main() {
             sim.world.loaded(),
             sim.world.evicted
         );
+        if dump == Some(day) {
+            dump_state(&sim);
+        }
     }
 }
