@@ -216,3 +216,31 @@ n'en ont plus, année par année.
   aux ans 50 et 75 ; non expliqué (climat d'une année à l'autre ? à lire si cela compte).
 - **Coût** : 2,5 à 5,4 µs par maille-jour sur 100 ans (4 runs en parallèle sur la Pi), contre 1,5-3,0 seul : la
   contention, ou des comptes plus grands ; l'ordre de grandeur tient (globe ≈ 10-20 ms par pas).
+
+## Débat (2026-11-24, contre-lecture d'AGR-0, second tour)
+1. **Le globe à 5-10 ms par pas est extrapolé** de 2 500 à 85 000 mailles (caches en `BTreeMap` sans borne, mémoire non
+   relevée ; 2,5-5,4 µs en parallèle contre 1,5-3,0 seul, cause non tranchée). — **Retenu** : `cout_champ` à 580 km
+   (85 000 mailles), 30 jours, pic de mémoire résidente.
+2. **« 20 bandes, 0,4-1,2 s » est sous-estimé trois fois** (surfaces d'avant CAMP, bandes alors bloquées ; densité du
+   banc ; 20 bandes supposé), et le pas entier avec 500 humains touche le budget. — **Retenu** : la conclusion devient
+   « le champ agrégé tient la cible ; le pas entier, probable, non mesuré » ; relire les mailles vivantes sur des runs
+   postérieurs à CAMP.
+3. **Le banc n'imprime pas le chiffre de la table** (moyenne avec le jour 1 ; « hors jour 1 » recalculé à la main). —
+   **Retenu** : le banc imprimera les deux.
+4. **AGR-0d ne pouvait presque pas voir de vidange** (comptes de 30-80 têtes /km², loin des 7-9 de la discrétisation ;
+   compte par maille ; ni toundra ni lisière de désert). — **Retenu** : la conclusion se restreint à « ce modèle sans
+   loups ne se vide pas » ; grandeur par espèce et par maille, aux deux bouts, avec les loups.
+5. **Les creux communs aux ans 25 et 100 ont une autre explication** : les 8 runs partent du même état sans structure
+   d'âge (écho de cohorte en phase). — **Retenu, sans urgence** : fourrage annuel d'une maille sur 100 ans et départ
+   décalé de 180 jours sur 2 seeds.
+6. **Sur un plan infini, l'ensemble des mailles créées dépend du chemin des humains** : tout échange entre mailles
+   aurait un bord fixé par qui est passé où (BRIEF §2.5, règle 10). Les deux options posées à l'utilisateur le
+   gardent. — **Retenu** : troisième option, **un domaine fini fixé sans les humains** (le « monde de développement »
+   du BRIEF §2.2), créé au jour 0 et rejoué chaque jour, bords fermés ; plus de chemin paresseux ; J2 n'en change que
+   la forme. Posée à l'utilisateur.
+7. **Le feu naturel** : une chance globale par jour (0,1), placée près d'un humain tiré au hasard (`fire.rs:61`,
+   `fire.rs:230-244`) ; avec 20 bandes, chacune voit vingt fois moins de feux. Défaut actuel, hors d'AGR. — **Retenu** :
+   à corriger seul, en chantier à part ; posé à l'utilisateur.
+8. **L'ordre des échanges se règle par contraintes** : la recolonisation au plus tard avec les loups ; les loups avant
+   le rendu tiré de la densité (sinon le spectateur voit 47-79 têtes /km² au loin) ; la migration du renne en dernier.
+   — **Retenu**.
