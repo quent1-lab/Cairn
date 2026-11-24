@@ -5,7 +5,7 @@
 partie G. Pour chaque point : la recommandation, pourquoi, ce qui la réfuterait, ce qui reste à mesurer, et la
 question qui revient à l'utilisateur s'il y en a une. **Rien n'est décidé tant que l'utilisateur n'a pas validé.**
 
-État : **projet**. Prochaine étape : contre-lecture par le contradicteur (`## Débat`), puis l'utilisateur.
+État : **projet, contredit** (`## Débat`). Prochaine étape : l'utilisateur (questions Q1 et Q2, validation).
 
 ---
 
@@ -43,10 +43,11 @@ Besoin détaillé par la session web : `PLAN-WEB.md` §1.5. Ce qui est **commun*
 
 | Type | Contenu | Où |
 |---|---|---|
-| `Materiau` | identifiant opaque + propriétés physiques, chacune avec unité et fourchette : dureté (Mohs), ténacité, masse volumique, rigidité, eau contenue, combustibilité, température de transformation | `matiere` ; valeurs en données (§4) |
+| `Materiau` | identifiant opaque + **table ouverte** de propriétés physiques (identifiant, unité, fourchette), avec une variation par gisement : dureté, ténacité, isotropie de la cassure, résistance en traction, plasticité, masse volumique, rigidité, eau contenue, combustibilité, température de transformation, valeur nutritive, toxicité | `matiere` ; valeurs en données (§4) |
 | `Objet` | un ou plusieurs matériaux, une forme naïve (arête : angle et longueur ; pointe ; creux ; longueur ; masse), un état (humide, sec, chauffé, durci), une usure | `matiere` |
-| `Geste` | frapper, frotter, chauffer, mouiller ou sécher, lier : une **fonction** (objets, maîtrise, hasard) → objets, qui suit une loi des propriétés | `matiere` (la loi) |
-| `Besoin` | couper, percer, porter, se chauffer, frapper, se couvrir : une **mesure de performance** physique d'un objet pour un usage | `matiere` (la mesure) |
+| `Geste` | des **primitives physiques** (choc, pression, frottement, rotation, apport de chaleur, immersion, liaison) : une **fonction** (objets, maîtrise, hasard) → objets, qui suit une loi des propriétés ; « frapper », « lier » ne sont que des noms d'affichage de combinaisons | `matiere` (la loi) |
+| `Besoin` | couper, percer, porter, se chauffer, frapper, se couvrir : la performance d'un objet se mesure par **sa conséquence pour le corps** (kcal récupérées par heure, chaleur perdue, charge portée), jamais par une note posée sur l'objet (règle 10) | `matiere` (la mesure) |
+| `Abri` (réservé, J3) | un **lieu à propriétés** (protection de la pluie, du vent, du froid, des prédateurs ; capacité ; durée) que partagent l'abri naturel (grotte, §6) et l'abri construit (I.2) | `matiere` |
 | `Croyance` | sujet (une **signature de propriétés**, jamais un nom), affirmation, confiance, origine | `matiere` |
 | `Essai`, `Transmission` | qui, quel geste, sur quoi, résultat observé (bruité) ; voir faire, être montré, entendre | crate de J1 ; vont dans `matiere` à J3 si le monde les reprend tels quels |
 
@@ -60,6 +61,8 @@ Choix qui comptent :
 4. Le vocabulaire du vivant partagé par plusieurs modules (`AgentId`, `Position`, `Sex`, `ClanId` : J0 étape 3) reste
    dans `sim` jusqu'à J3 ; il ne descend dans `core` que si `matiere` ou J1 en a besoin.
 
+**Contre-épreuve à ajouter aux critères de J1** (avec la session web) : retirer les noms des gestes ne change aucun
+bit ; une technique attestée apparaît encore quand les gestes ne sont que des primitives.
 **Ce qui réfuterait** : J1 a besoin de types que le monde ne pourra pas reprendre (une bande sans positions, des
 essais sans durée) : alors `matiere` ne garde que les matériaux et les lois, et les objets naissent à J3.
 **Question à l'utilisateur** : (Q1) un objet porté a-t-il une identité (recommandé), ou n'est-il qu'une sorte
@@ -81,22 +84,30 @@ d'objet comptée dans un inventaire ?
   pour les autres.
 
 ### Recommandation : la discipline des flottants, et des instantanés qui font foi quand même
-- **Une façade `cairn_core::math`** (`hypot`, `sin`, `cos`, `exp`, `ln`, `powf`, `atan2`…) qui appelle la crate
-  `libm` ; **les méthodes de `f64` sont interdites** dans `core`, `worldgen`, `sim` et `matiere` par la règle
-  `disallowed_methods` de clippy (un oubli casse la vérification, il ne passe pas en silence). Dépendance justifiée
+- **Une façade `cairn_core::math`** (`hypot`, `sin`, `cos`, `exp`, `ln`, `powf`, `atan2`…, en `f64` **et en `f32`**)
+  qui appelle la crate `libm`, **à une version épinglée** (`=0.2.x` : une montée peut changer des bits) ; **les
+  méthodes transcendantes de `f64` et de `f32` sont interdites** dans `core`, `worldgen`, `sim` et `matiere` par la
+  règle `disallowed_methods` de clippy (un oubli casse la vérification, il ne passe pas en silence). Les `f32` aussi :
+  `tan`, `atan2`, `asin`, `acos` en `f32` diffèrent entre les deux glibc (mesuré, DET) ; la crate `libm` en `f32`
+  rend les mêmes bits. Dépendance justifiée
   (règle 2) : écrire ces dix fonctions juste et vérifiées dépasse de loin les 50 lignes.
-- **Ce que ça change** : tous les bits du monde (nouveau témoin T0, figé après le changement, sur la Pi) ; le
-  comportement, non (les valeurs diffèrent d'une unité au dernier chiffre sur 1 à 18 % des appels). Un changement à
-  lui seul, sous la règle 4.
+- **Ce que ça change** : tous les bits du monde (nouveau témoin T0, figé après le changement, sur la Pi). Le monde
+  suit une autre trajectoire ; **que ses distributions ne bougent pas est une prédiction, pas un fait** : `acceptation`
+  sur 4 seeds avant et après, distributions comparées. Le coût se mesure là où `exp` et `powf` pèsent : T0 **et** la
+  scène M3 à 1 000 km² (la faune), sur la Pi. Un changement à lui seul, sous la règle 4.
 - **Ce que ça donne** : un monde produit sur la VM, la Pi ou un VPS se rejoue partout ; la Pi peut vérifier ce que la VM
   a produit ; le client WASM rejoue avec la même bibliothèque (à vérifier) ; le serveur public n'est pas lié à une
   machine.
 - **Les instantanés font foi quand même** (§3) : la migration (E.2) et les mondes « et si » (E.4) les demandent, et
   une montée de Rust ou de LLVM peut encore changer un bit (constantes précalculées). Chaque instantané porte la
-  version du compilateur ; T0 se rejoue sur les deux machines à chaque montée.
+  version du compilateur et celle de `libm` ; T0 **et un témoin de la nature seule** (M3 réduit : la faune n'a
+  divergé dans aucun run de DET, T0 la voit mal) se rejouent sur les deux machines à chaque montée.
 - **Ce qui la réfuterait** : T0 rejoué sur la VM et la Pi après la façade **diverge encore** (une autre cause :
   contraction en FMA, constantes repliées autrement selon la cible) et on ne la trouve pas ; ou le pas coûte **plus de
-  5 %** de plus sur T0 (`exp`, `powf` plus lents) ; alors on garde la glibc et le rejeu sur la machine qui a produit.
+  5 %** de plus sur T0 ou sur M3 ; ou les distributions d'`acceptation` bougent dans le même sens sur 4 seeds (alors
+  un seuil du modèle tient à un bit, défaut à lire avant tout). Si la façade échoue, on garde la glibc et le rejeu sur
+  la machine qui a produit. Repli si une montée de `libm` casse le rejeu : des fonctions correctement arrondies
+  (même résultat quelle que soit l'implémentation), coût à mesurer.
 - **L'autre voie**, rejeter : garder la glibc et ne rejouer que sur la machine productrice. Elle lie chaque monde à une
   machine et à une version de glibc (une mise à jour d'Ubuntu suffit à casser le rejeu), et la Pi ne peut plus
   vérifier les mondes de la VM.
@@ -105,19 +116,24 @@ d'objet comptée dans un inventaire ?
 
 ## 3. Les instantanés
 
-- **Contenu** : en-tête (version du format, commit, empreinte des paramètres, seed, pas, machine) ; les composants de
+- **Contenu** : en-tête (version du format, commit, version de Rust et de `libm`, empreinte des paramètres, seed,
+  pas, machine) ; les composants de
   l'ECS ; **la terre mutable** des chunks (le terrain pur se régénère de la seed, comme aujourd'hui) ; **l'état du
   store** : chunks résidents, ordre LRU, instantanés d'éviction (D7 : l'ordre d'éviction change le monde, un
   instantané qui l'oublie ne rejoue pas) ; l'état du hasard s'il en a un hors de la seed.
 - **Format** : `postcard` (déjà dans le projet pour le fil), compressé si la mesure le demande.
 - **Le test qui fait foi** (deux compteurs, règle 5) : un monde arrêté au jour N, sauvé, rechargé, rejoue les
-  empreintes de T0 du jour N+1 au jour 90 **au bit près** que le monde non interrompu. Risque nommé : l'ECS (`hecs`)
+  empreintes de T0 du jour N+1 au jour 90 **au bit près** que le monde non interrompu ; **à trois jours au moins**
+  choisis pour l'état en vol : un jour d'éviction (petite capacité), un feu en cours, une gestation. Risque nommé : l'ECS (`hecs`)
   restauré doit itérer ses entités dans le même ordre ; sinon tout diverge au premier pas.
 - **Cadence et rétention** : un instantané par jour simulé, aminci avec l'âge (un par jour sur un mois, un par mois
-  sur un an, un par an ensuite). La taille décide jusqu'où on remonte : **à mesurer** sur T0 (40 humains, 90 jours,
-  ≈ 7 350 chunks chargés).
+  sur un an, un par an ensuite). La taille décide jusqu'où on remonte : **à mesurer par maille chargée et par être**
+  sur T0, puis rapportée au globe (T0 ne couvre que ≈ 120 km²).
 - **Migration** (E.2) : un numéro de version et une chaîne de fonctions vN → vN+1, chacune avec son test (l'instantané
   migré reprend, ses invariants tiennent).
+- **Les mondes « et si » d'avant une migration** (E.4) : changer une chose dans un instantané ancien demande le
+  binaire de son époque. On garde **un binaire par version publique** (quelques Mo) ; sinon, « et si » ne remonte pas
+  au-delà de la dernière migration.
 
 **Ce qui réfuterait** : un instantané de plus de quelques dizaines de Mo à la scène de référence (alors l'état par
 maille passe à une résolution plus grossière loin des humains, exigence G.7) ; ou un rejeu après rechargement qui
@@ -133,6 +149,10 @@ diverge sans qu'on trouve l'état oublié.
   chaque valeur avec unité, fourchette et source ; chargé au démarrage dans une structure typée par modèle. **Une
   variante est un fichier qui ne contient que les valeurs changées.** L'empreinte des paramètres va dans l'en-tête des
   instantanés et dans chaque enregistrement du journal.
+- **Chaque constante a une nature, écrite avant de passer en données** (règle 10) : **physique ou physiologique**
+  (une entrée sourcée, qui va dans le fichier avec sa fourchette) ou **comportementale** (un taux, une densité, une
+  portée qui devrait naître de l'usage : elle est marquée comme dette, et une variante qui la règle pour atteindre un
+  critère est refusée). Sans ce tri, une variante en un fichier rendrait le calibrage trivial.
 - **Migration progressive** : un modèle sort ses constantes quand on le touche, sous T0. Piège à surveiller : une
   constante devenue variable peut changer un bit (le compilateur précalcule `powf`, `exp` d'une constante avec sa
   propre bibliothèque, différente de celle de la machine à l'exécution). T0 le verra.
@@ -164,15 +184,24 @@ Un pas simule une heure. Le coût permis à la nature dépend de la vitesse à l
 | 10 ans par jour réel | 0,99 s | 0,33 s → 0,97 µs/km²-h | ×30 à ×65 |
 | 100 ans par jour réel | 0,099 s | 33 ms → 0,1 µs/km²-h | ×300 à ×650 |
 
-**Question à l'utilisateur** : (Q2) à quelle vitesse le monde public doit-il tourner quand rien ne se passe à l'écran
-(années simulées par jour réel) ? Les bonds dans le temps (E.1) et les siècles de la technique demandent plutôt le
-haut du tableau.
+Lecture prudente du tableau : le coût croît plus vite que l'aire (M3), donc pour le globe c'est **au moins le haut**
+de chaque fourchette ; la densité de M3 est posée par le banc (sur le globe elle naîtra du modèle, par biome) ; les
+µs VM sont ceux de la Pi × 2,4, convertis. Et **les humains pèsent autant** : 500 humains coûtent déjà 0,23 à 0,94 s
+par pas sur la Pi (M2b, J0), 0,5 à 2,2 s sur la VM — plus que tout le budget de 10 ans par jour.
+
+**Question à l'utilisateur** : (Q2) quel couple **(vitesse du monde public, nombre d'humains)** viser quand rien ne
+se passe à l'écran ? Par exemple 1 an par jour réel avec quelques centaines d'humains, ou 10 ans par jour avec
+quelques dizaines. Quelle que soit la réponse, **les bonds dans le temps et les siècles demandent des modèles
+agrégés** (I.2) pour les humains comme pour la nature : la voie A ne dispense pas d'en construire un jour.
 
 ### Les deux voies, à mesurer avant de trancher (préférence de l'utilisateur : la première, CADRAGE §26)
 - **A. La même nature partout, moins chère** : les leviers connus sont un index spatial des troupeaux (supprime la
   sur-linéarité, ×2) et une **cadence propre à la faune** (un troupeau au repos, sans prédateur ni humain proche, ne
   pas qu'une heure sur six, et se réveille sur un événement : exigence « temps à plusieurs cadences », I.2). Gain
-  attendu ×10 à ×20 : suffit pour 1 an par jour, pas pour 10.
+  attendu ×10 à ×20 : **déduit, à mesurer** ; il suffirait pour 1 an par jour, pas pour 10. **La cadence change le
+  modèle, pas seulement le coût** (taux de rencontre proie-prédateur) et le réveil sur un événement demande une
+  recherche de voisins (ce qui rend le coût sur-linéaire) : la mesure porte sur le coût **et** les effectifs, 4 seeds,
+  avec et sans meutes, ce levier seul.
 - **B. Agrégée loin des humains** : une densité par maille et par espèce, qui évolue par jour avec ses ressources et
   ses prédateurs (coût de l'ordre de la microseconde par maille-jour, ≈ 0,01 µs par km²-heure) ; elle s'individualise
   quand un humain approche (troupeaux tirés de la densité, déterministes) et se ré-agrège quand il part. Coûts à
@@ -229,6 +258,14 @@ point d'une série ; JSON Lines en ajout seul ; événements suivis par git, sé
   mathématique de Rust pour WASM, différente des deux glibc. La loupe tient au bit près aujourd'hui (P10) parce que la
   marche n'utilise que `sqrt` et un test de signe sur l'altitude ; tout ce que le client rejouera de plus (la 3D, le
   décor) hérite de la décision du §2.
+- **Le WASM est une machine 32 bits** : tout `usize` qui entre dans un hachage ou un tirage change de largeur. Si la
+  marche, J1 ou le laboratoire (F.2) tournent dans le navigateur, un test qui hache une marche et un run de J1 se
+  passe en WASM (node ou wasmtime) et se compare au natif, avant de s'y fier.
+- **Le climat couplé aux humains et aux animaux** (G.9) : rien à construire maintenant ; ce qui le rend possible est
+  que le climat lise ses entrées par maille (flux de chaleur, fumées, broutage), comme le milieu (I.2), et pas les
+  êtres un par un.
+- **La perception** (G.1) n'a pas d'interface ici : les emprunts explicites du §0 en sont la couture, et le coût
+  humains × troupeaux (M2b) sera son premier canal à mesurer.
 - **Les humains en masse** (G.8) ne sont pas traités : la question la plus difficile, pas à résoudre maintenant ; la
   voie B du §5 (agréger puis individualiser) en serait un premier essai sur la faune.
 - **Le multijoueur** (G.10) n'est empêché par rien ici, à condition que les gestes des joueurs entrent dans le monde
@@ -236,5 +273,26 @@ point d'une série ; JSON Lines en ajout seul ; événements suivis par git, sé
 - **Le coût de la perception** (I.4) n'est pas mesuré ; il pèsera sur le budget du §5 dès que les humains percevront
   au lieu de lire le monde.
 
-## Débat
-*(à venir : contradicteur, deux tours au plus)*
+## Débat (2026-11-24, contre-lecture, premier tour)
+1. La façade laisse les `f32` sans garde. — **Retenu, mesuré** : `tan`, `atan2`, `asin`, `acos` en `f32` diffèrent
+   entre les deux glibc, la crate `libm` en `f32` non (DET) ; la façade et la règle clippy couvrent les `f32` (§2).
+2. « Le comportement, non » est déduit ; le coût pèsera sur la faune, pas sur T0. — **Retenu** : `acceptation` 4 seeds
+   avant et après, coût sur T0 et M3 à 1 000 km² ; version de `libm` épinglée (§2). La prédiction 2 de DET supposait
+   un `worldgen` plein de fonctions transcendantes : faux, il n'en a qu'une (`wind.rs`) ; `core` en a deux dans le
+   tirage gaussien (`rng.rs`) — corrigé dans DET.
+3. Q2 isole la nature ; le tableau minore le facteur. — **Retenu** : Q2 devient un couple (vitesse, humains) ; le haut
+   des fourchettes vaut pour le globe ; les bonds dans le temps demandent des modèles agrégés quoi qu'il arrive (§5).
+4. La cadence de la faune change le modèle. — **Retenu** : la mesure de la voie A porte sur les effectifs aussi (§5).
+5. Listes fermées dans les types de J1 ; la performance d'un besoin fixerait la valeur d'un objet. — **Retenu** :
+   propriétés en table ouverte, gestes en primitives physiques, performance par la conséquence pour le corps,
+   contre-épreuve des gestes sans nom (§1). À reprendre avec la session web avant le code de J1.
+6. Instantanés incohérents et sous-testés. — **Retenu** : versions de Rust et `libm` dans l'en-tête, trois jours de
+   rechargement, taille par maille, un binaire par version publique (§3).
+7. G.9, la perception (G.1) et les abris non couverts. — **Retenu** : `Abri` réservé au §1 ; G.9 et la perception
+   nommés au §9 (rien à construire maintenant).
+8. Le WASM est 32 bits. — **Retenu** au §9, comme vérification avant de faire tourner du modèle dans le navigateur.
+- Axes : nature de chaque constante avant de la passer en données — **retenu** (§4) ; témoin de la nature seule —
+  **retenu** (§2) ; fonctions correctement arrondies — **gardé en repli** (§2), pas avant qu'une montée de `libm`
+  casse le rejeu.
+
+Pas de second tour : aucun point ne renverse une recommandation ; tous en précisent la mesure.

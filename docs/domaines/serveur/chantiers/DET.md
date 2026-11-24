@@ -75,3 +75,9 @@ montrer (T0 rejoué sur les deux machines après le changement). Une libm portab
 **Ce que j'ai pu manquer** : l'identité de la crate `libm` entre machines est montrée sur un programme isolé, pas sur
 le monde ; le compilateur peut contracter ou précalculer autrement selon la cible (constantes repliées par LLVM). Seul
 T0 rejoué sur les deux machines après le changement le prouvera. Le client WASM n'est pas mesuré.
+La prédiction 2 supposait le terrain plein de fonctions transcendantes : faux (relevé du contradicteur) ; `worldgen` n'en
+a qu'une (`wind.rs`), `core` deux dans le tirage gaussien (`rng.rs`). C'est sans doute pourquoi la terre ne diverge pas.
+
+### Les fonctions `f32` (après la contre-lecture, même programme isolé)
+glibc VM contre Pi : `tan`, `atan2`, `asin`, `acos` **diffèrent** ; `hypot`, `sin`, `cos`, `exp`, `ln`, `powf`
+identiques. Crate `libm` (`tanf`, `atan2f`…) : les 10 identiques. La façade doit donc couvrir les `f32` aussi.
