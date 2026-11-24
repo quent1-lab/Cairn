@@ -18,3 +18,7 @@ l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 
 ## Décisions de l'utilisateur
 - 2026-10-24 : SRV-1 avant MAR-6d — « voir le monde dans le navigateur » ; sans persistance.
+- 2026-11-24 (DET-2) : la condition « les distributions d'`acceptation` ne bougent pas dans le même sens sur 4 seeds »
+  (`docs/CADRAGE.md` §27.1) se lit ainsi : un critère n'alerte que s'il bouge dans le même sens sur les 4 seeds
+  **des deux scènes** (8 runs sur 8, une égalité rompt la série) ; une alerte se relance sur 4 autres seeds, avant et
+  après, avant de conclure.
