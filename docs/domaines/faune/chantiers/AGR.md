@@ -566,3 +566,12 @@ les autres.
   têtes réveillées : 25,5 avec le nouvel ordre, −325 avec l'ancien). Réécrit (`134e8cc`) : les cerfs déposés au champ
   au jour 0, l'écart des têtes réveillées (`woke`) comparé au champ seul rejoué hors de la simulation (30,0 en dix jours
   d'hiver, à 0,5 près). Suite `cairn-sim` verte en release (382).
+
+## Run longue au bord — lancée (Pi, `512b57f`, binaire `out/bin/bord/longue-512b57f`, sorties `out/bord/`)
+- **T0 identique 9/9** à `512b57f` contre T0 figé à `41e60f2` (`out/j0/v_512b57f`) : compteurs de meutes passifs.
+- **Essai d'un an** (tempéré 42, `out/bord/essai.*`, 0,1 h) : domaine x [700 000, 800 000) y [1 000 000, 1 100 000) ;
+  camp le plus proche du bord à 77 km ; **537 sommeils sur 380 mailles, au plus 4 par maille** (la prédiction B « moins
+  de 50 par an » est déjà réfutée d'un facteur 10 ; aucun battement : seuil de B non atteint) ; 1 extinction dormante ;
+  22 tirages de meute (0 en mer, 3 sur un sol infranchissable, 8 près d'une meute) ; **0 feu de l'an**, à vérifier sur
+  les autres runs (relevé muet ou feux absents en tempéré 42 la première année).
+- 8 runs de 50 ans lancées le 2026-11-25 à 00 h 55 (heure de Paris), 4 à la fois.
