@@ -20,6 +20,28 @@ pub struct WorldGenConfig {
     pub geology: GeologyConfig,
 }
 
+/// **Les terres d'un monde de développement** (AGR-1c, CADRAGE §31) : un
+/// rectangle de tuiles `[x0, x1) × [y0, y1)` hors duquel il n'y a que la
+/// mer. La mer est un **bord**, pas un climat : l'humidité lit l'altitude
+/// brute et ne la voit pas ; l'intérieur garde son terrain au bit près.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Land {
+    pub x0: i64,
+    pub y0: i64,
+    pub x1: i64,
+    pub y1: i64,
+}
+
+impl Land {
+    pub fn contains(&self, x: i64, y: i64) -> bool {
+        (self.x0..self.x1).contains(&x) && (self.y0..self.y1).contains(&y)
+    }
+}
+
+/// L'élévation de la mer hors des terres : une mer profonde (océan, pas
+/// côte : `Biome::classify` met la côte au-dessus de −0,08).
+pub const SEA_ELEVATION: f64 = -0.5;
+
 pub struct WorldGen {
     pub altitude: AltitudeField,
     pub temperature: TemperatureField,
@@ -27,6 +49,9 @@ pub struct WorldGen {
     pub geology: Geology,
     humidity_cfg: HumidityConfig,
     seed: WorldSeed,
+    /// Les terres, s'il y a un bord (monde de développement) ; sans lui, le
+    /// plan est infini.
+    land: Option<Land>,
 }
 
 impl WorldGen {
@@ -42,6 +67,7 @@ impl WorldGen {
             geology: Geology::with_config(seed, cfg.geology),
             humidity_cfg: cfg.humidity,
             seed,
+            land: None,
         }
     }
 
@@ -51,8 +77,24 @@ impl WorldGen {
         self.seed
     }
 
-    /// Élévation normalisée : [-1, 0) océan, (0, 1] terres.
+    /// Pose les terres (AGR-1c) : hors d'elles, la mer.
+    pub fn set_land(&mut self, land: Land) {
+        self.land = Some(land);
+    }
+
+    /// Les terres, s'il y a un bord.
+    pub fn land(&self) -> Option<Land> {
+        self.land
+    }
+
+    /// Élévation normalisée : [-1, 0) océan, (0, 1] terres. Hors des terres
+    /// d'un monde de développement, la mer ([`SEA_ELEVATION`]).
     pub fn elevation(&self, x: i64, y: i64) -> f64 {
+        if let Some(land) = self.land
+            && !land.contains(x, y)
+        {
+            return SEA_ELEVATION;
+        }
         self.altitude.elevation(x, y)
     }
 
@@ -91,6 +133,29 @@ impl WorldGen {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// AGR-1c : hors des terres, la mer ; dedans, le terrain au bit près du
+    /// plan infini, humidité comprise (la mer est un bord, pas un climat).
+    #[test]
+    fn hors_des_terres_la_mer_dedans_le_meme_terrain() {
+        let plain = WorldGen::new(WorldSeed(42));
+        let mut island = WorldGen::new(WorldSeed(42));
+        let land = Land { x0: 750_000, y0: 1_050_000, x1: 760_000, y1: 1_060_000 };
+        island.set_land(land);
+        let mut dry_outside = 0;
+        for k in 0..40i64 {
+            // Un point dedans, un point dehors à 500 tuiles du bord.
+            let (xi, yi) = (land.x0 + k * 250, land.y0 + (k * 97) % 10_000);
+            assert_eq!(island.elevation(xi, yi).to_bits(), plain.elevation(xi, yi).to_bits());
+            assert_eq!(island.biome(xi, yi), plain.biome(xi, yi));
+            assert_eq!(island.humidity(xi, yi).to_bits(), plain.humidity(xi, yi).to_bits());
+            let (xo, yo) = (land.x1 + 500, land.y0 + k * 250);
+            if island.elevation(xo, yo) > 0.0 || island.biome(xo, yo) != Biome::Ocean {
+                dry_outside += 1;
+            }
+        }
+        assert_eq!(dry_outside, 0, "{dry_outside} points hors des terres ne sont pas la mer");
+    }
 
     #[test]
     fn humidite_deterministe_et_bornee() {

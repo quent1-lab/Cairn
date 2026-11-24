@@ -289,6 +289,22 @@ impl World {
         &self.worldgen
     }
 
+    /// Pose les terres d'un monde de développement (AGR-1c) : hors d'elles,
+    /// la mer. Avant toute tuile matérialisée ou modifiée ; les caches purs
+    /// qui ont pu lire au-delà (sources, sol, cueillette) sont vidés et se
+    /// recalculent sur le nouveau baseline. L'humidité ne change pas (la mer
+    /// est un bord, pas un climat) : son cache reste.
+    pub fn set_land(&mut self, land: cairn_worldgen::Land) {
+        assert!(
+            self.chunks.is_empty() && self.dirty.is_empty() && self.deltas.is_empty(),
+            "les terres se posent avant toute tuile matérialisée"
+        );
+        self.worldgen.set_land(land);
+        self.springs.clear();
+        self.ground_cache.clear();
+        self.gathering = crate::gathering::Gathering::default();
+    }
+
     /// Nourriture végétale offerte aujourd'hui par la maille de `pos`, en kcal.
     pub fn edible_kcal(&mut self, pos: (f64, f64), tick: u64) -> f64 {
         let climate = crate::climate::Climate::new(self.worldgen.temperature.latitude(), self.worldgen.seed());

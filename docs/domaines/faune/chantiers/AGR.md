@@ -333,3 +333,16 @@ Le chemin paresseux reste (mailles hors domaine, mondes sans domaine) ; aucune m
   plus le rattrapage du jour de départ (135 jours × 10 000 mailles × 1,4-3,5 µs ≈ 2-5 s), puis ≈ 1 ms par pas.
 - **Tests de la bibliothèque** : en débogage, la création de 10 000 mailles dépassait 14 min pour un seul test ; ils
   prennent un domaine de 10 × 10 mailles (`scenario::reference_in`), même chemin de code.
+
+## AGR-1c — prédictions (écrites avant)
+Changement : `WorldGen` reçoit un rectangle de terres (le domaine, en tuiles) ; au-dehors, l'élévation est celle d'une
+mer profonde (−0,5) : océan, `WATER` sans `FRESH_WATER`, infranchissable, non potable. L'humidité lit l'altitude brute
+(`AltitudeField`), pas `WorldGen::elevation` : **la mer est un bord, pas un climat** (CADRAGE §31.5). Posé par
+`Sim::set_domain`, avant toute tuile matérialisée (les caches purs de sources et de sol sont vidés).
+- **Test rouge** : une tuile hors du domaine est de l'océan ; dedans, élévation, biome et humidité au bit près du monde
+  sans domaine.
+- **T0 identique 9/9** : en 90 jours, aucune bande ni aucun troupeau n'approche à moins de 8 km d'un bord à 100 km du
+  foyer (L50-H : 30 à 183 km en **50 ans**). Une différence voudrait dire qu'un cache ou une lecture lointaine (sources,
+  immigration des meutes) voit la mer : à expliquer avant tout.
+- **Ce qu'AGR-1c ne mesure pas** : les bandes au bord, qui n'arrivent qu'après des années (tempéré 2024 : 183 km en
+  50 ans) ; à lire dans la prochaine run longue.

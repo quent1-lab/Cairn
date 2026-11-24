@@ -25,7 +25,7 @@ pub use fbm::Fbm;
 pub use geology::{Deposit, Geology, GeologyConfig, RockType};
 pub use humidity::HumidityConfig;
 pub use hydrology::{FREEZE_FLOWING_C, FREEZE_STILL_C, Hydrology, HydrologyConfig, Region, Water};
-pub use pipeline::{WorldGen, WorldGenConfig};
+pub use pipeline::{Land, SEA_ELEVATION, WorldGen, WorldGenConfig};
 pub use temperature::{TemperatureConfig, TemperatureField};
 pub use wind::{WindConfig, WindField};
 

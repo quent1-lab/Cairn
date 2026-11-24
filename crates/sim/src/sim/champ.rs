@@ -7,7 +7,7 @@ use super::*;
 impl Sim {
     /// Pose le domaine fini de la scène (AGR-1b, CADRAGE §31) : le carré de
     /// `field::DOMAIN_SIDE_ZONES` mailles centré sur la maille de `center`
-    /// (tuiles), toutes nées au jour 0.
+    /// (tuiles), toutes nées au jour 0 ; au-delà, la mer (AGR-1c).
     pub fn set_domain(&mut self, center: (i64, i64)) {
         self.set_domain_sized(center, crate::field::DOMAIN_SIDE_ZONES);
     }
@@ -17,6 +17,14 @@ impl Sim {
     pub fn set_domain_sized(&mut self, center: (i64, i64), side: i64) {
         let zone = fauna::range_zone((center.0 as f64, center.1 as f64));
         let domain = crate::field::Domain::around(zone, side);
+        // Hors du domaine, la mer (AGR-1c) : posée avant que le champ lise le sol.
+        let t = fauna::RANGE_ZONE_TILES as i64;
+        self.world.set_land(cairn_worldgen::Land {
+            x0: domain.min.0 * t,
+            y0: domain.min.1 * t,
+            x1: (domain.min.0 + domain.side) * t,
+            y1: (domain.min.1 + domain.side) * t,
+        });
         let seed = self.world.seed();
         self.fauna_field.set_domain(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, domain);
     }

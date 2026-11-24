@@ -265,6 +265,22 @@ mod tests {
     /// Le domaine des tests (débogage) : 10 × 10 mailles, 20 km.
     const TEST_DOMAIN: i64 = 10;
 
+    /// AGR-1c : la scène de référence est une île ; au-delà du bord, l'eau
+    /// n'est ni franchissable ni potable, en deçà rien n'a changé.
+    #[test]
+    fn au_dela_du_domaine_la_mer() {
+        let (mut sim, home, _) = reference_in(42, false, 135, TEST_DOMAIN);
+        let land = sim.world.worldgen().land().expect("un bord");
+        assert!(land.contains(home.0, home.1));
+        for k in 0..20 {
+            let (x, y) = (land.x1 + 10 + k * 37, home.1 + k * 53);
+            let t = sim.world.peek_tile(x, y);
+            assert!(!t.is_walkable() && !t.has_fresh_water(), "({x}, {y}) : {t:?}");
+        }
+        let plain = cairn_worldgen::WorldGen::new(cairn_core::WorldSeed(42));
+        assert_eq!(sim.world.worldgen().elevation(home.0, home.1).to_bits(), plain.elevation(home.0, home.1).to_bits());
+    }
+
     /// La scène de référence pose **quatre** meutes de `PACK_START` (CAP,
     /// 2026-11-02) : `populate` les posait déjà, et `reference_packs` en
     /// rajoutait quatre aux mêmes points — 40 prédateurs pour un territoire
