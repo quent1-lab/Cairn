@@ -120,7 +120,7 @@ pub struct World {
     humidity_cache: BTreeMap<(i64, i64), f64>,
     /// Le sol à l'échelle d'un troupeau (CHA-5, coût) : la tuile de baseline
     /// au centre de chaque chunk, voir [`ground`](World::ground).
-    ground_cache: BTreeMap<ChunkCoord, Tile>,
+    ground_cache: cairn_core::hash::MixHashMap<ChunkCoord, Tile>,
     /// Nourriture végétale des humains, maille par maille (défaut D10) : un
     /// état de la terre, à une échelle plus grossière que la tuile.
     gathering: crate::gathering::Gathering,
@@ -202,7 +202,7 @@ impl World {
             springs_computed: 0,
             gathering: Default::default(),
             humidity_cache: BTreeMap::new(),
-            ground_cache: BTreeMap::new(),
+            ground_cache: Default::default(),
             clock: 0,
             capacity: capacity.max(1),
             generated: 0,

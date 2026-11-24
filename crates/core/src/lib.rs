@@ -1,6 +1,7 @@
 //! Types fondamentaux partagés par tous les crates de Cairn :
 //! seed du monde, RNG déterministe, et plus tard IDs, coordonnées, config.
 
+pub mod hash;
 pub mod math;
 pub mod rng;
 pub mod scale;
