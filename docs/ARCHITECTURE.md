@@ -258,7 +258,10 @@ point d'une série ; JSON Lines en ajout seul ; événements suivis par git, sé
 - **Le client WASM est une troisième machine** : il régénère le terrain et rejoue la marche avec la bibliothèque
   mathématique de Rust pour WASM, différente des deux glibc. La loupe tient au bit près aujourd'hui (P10) parce que la
   marche n'utilise que `sqrt` et un test de signe sur l'altitude ; tout ce que le client rejouera de plus (la 3D, le
-  décor) hérite de la décision du §2.
+  décor) hérite de la décision du §2. Le terrain que le client régénère passe déjà par une fonction transcendante
+  (`worldgen/src/wind.rs:62`, `sin` de l'enveloppe du vent) : il peut différer au bit près de celui du serveur (non
+  mesuré) ; la façade le règle. **Vérification retenue** (proposée par la session web, après la façade) : l'empreinte
+  du terrain d'une seed et d'une marche, calculée en WASM sous node, comparée au natif.
 - **Le WASM est une machine 32 bits** : tout `usize` qui entre dans un hachage ou un tirage change de largeur. Si la
   marche, J1 ou le laboratoire (F.2) tournent dans le navigateur, un test qui hache une marche et un run de J1 se
   passe en WASM (node ou wasmtime) et se compare au natif, avant de s'y fier.
