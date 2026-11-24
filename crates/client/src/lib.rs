@@ -31,7 +31,6 @@ use wasm_bindgen::prelude::*;
 const MIN_SCALE: f64 = 0.0004;
 const MAX_SCALE: f64 = 32.0;
 
-// Sous la feature `empreinte` (REJ, node sans fenêtre), pas de démarrage.
 /// Le monde que décrit le `Hello` du serveur : la même génération que lui
 /// (`Sim::new`, configuration par défaut), et ses terres s'il a un bord
 /// (AGR-1, CADRAGE §31.6) : au-delà, la mer de la simulation, que la seed
@@ -44,6 +43,7 @@ pub fn world_of(hello: &cairn_protocol::Hello) -> cairn_worldgen::WorldGen {
     wg
 }
 
+// Sous la feature `empreinte` (REJ, node sans fenêtre), pas de démarrage.
 #[cfg_attr(not(feature = "empreinte"), wasm_bindgen(start))]
 pub fn start() -> Result<(), JsValue> {
     console_error_panic_hook::set_once();
