@@ -26,6 +26,14 @@ use cairn_sim::{Sim, scenario};
 /// Mailles de 4 km² du globe visé (≈ 340 000 km², BRIEF : 300 km de rayon).
 const GLOBE_ZONES: f64 = 85_000.0;
 
+/// Pic de mémoire résidente du processus (`VmHWM`, ko ; 0 si illisible).
+fn vm_hwm_kb() -> u64 {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|s| s.lines().find(|l| l.starts_with("VmHWM")).and_then(|l| l.split_whitespace().nth(1)?.parse().ok()))
+        .unwrap_or(0)
+}
+
 fn quantile(v: &[f64], q: f64) -> f64 {
     let mut s = v.to_vec();
     s.sort_by(|a, b| a.total_cmp(b));
@@ -55,10 +63,9 @@ fn main() {
     // 1. Création (jour 0).
     let mut range = Rangeland::default();
     let mut champ = FaunaField::default();
+    // Depuis AGR-1b, par le chemin de la simulation : le domaine fini (mêmes mailles que le carré).
     let t = Instant::now();
-    for &z in &zones {
-        champ.replay_through(wg, climate, &mut range, ws, z, 0);
-    }
+    champ.set_domain(wg, climate, &mut range, ws, field::Domain::around(hz, n_side));
     let create_ns = t.elapsed().as_nanos() as f64;
     let with_game = |c: &FaunaField| zones.iter().filter(|&&z| c.dormant(z).is_some_and(|d| !d.herds.is_empty())).count();
     let game0 = with_game(&champ);
@@ -71,15 +78,13 @@ fn main() {
         zones.len(),
         game0
     );
-    println!("création : {:.1} µs par maille", create_ns / n / 1e3);
+    println!("création : {:.1} µs par maille, {:.1} s en tout · pic résident {} ko", create_ns / n / 1e3, create_ns / 1e9, vm_hwm_kb());
 
     // 2. Rejeu quotidien de toutes les mailles.
     let mut per_day_ms = Vec::with_capacity(days as usize);
     for day in 1..=days {
         let t = Instant::now();
-        for &z in &zones {
-            champ.replay_through(wg, climate, &mut range, ws, z, day);
-        }
+        champ.replay_domain(wg, climate, &mut range, ws, day);
         per_day_ms.push(t.elapsed().as_secs_f64() * 1e3);
         if day % if days > 3650 { 365 } else { 30 } == 0 || day == days {
             println!("jour {day} : {:.0} têtes, {} mailles avec gibier", heads(&champ), with_game(&champ));
@@ -94,6 +99,17 @@ fn main() {
         quantile(&per_day_ms, 0.99),
         quantile(&per_day_ms, 1.0)
     );
+    // Contre-lecture d'AGR-0, point 3 : le jour 1 remplit le cache d'habitat ; la moyenne sans lui.
+    if days > 1 {
+        let rest = &per_day_ms[1..];
+        let m = rest.iter().sum::<f64>() / rest.len() as f64;
+        println!(
+            "hors jour 1 : {:.2} µs par maille-jour, jour moyen {m:.1} ms · jour 1 {:.1} ms · pic résident {} ko",
+            m * 1e3 / n,
+            per_day_ms[0],
+            vm_hwm_kb()
+        );
+    }
     println!(
         "ramené au globe ({GLOBE_ZONES:.0} mailles) : {globe_day_ms:.0} ms par jour simulé, {:.1} ms par pas si étalé sur {TICKS_PER_DAY} pas ; jour max {:.0} ms",
         globe_day_ms / TICKS_PER_DAY as f64,

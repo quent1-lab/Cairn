@@ -5,6 +5,22 @@ use cairn_core::Portable;
 use super::*;
 
 impl Sim {
+    /// Pose le domaine fini de la scène (AGR-1b, CADRAGE §31) : le carré de
+    /// `field::DOMAIN_SIDE_ZONES` mailles centré sur la maille de `center`
+    /// (tuiles), toutes nées au jour 0.
+    pub fn set_domain(&mut self, center: (i64, i64)) {
+        self.set_domain_sized(center, crate::field::DOMAIN_SIDE_ZONES);
+    }
+
+    /// Comme [`set_domain`](Self::set_domain), avec un côté de `side` mailles
+    /// (tests).
+    pub fn set_domain_sized(&mut self, center: (i64, i64), side: i64) {
+        let zone = fauna::range_zone((center.0 as f64, center.1 as f64));
+        let domain = crate::field::Domain::around(zone, side);
+        let seed = self.world.seed();
+        self.fauna_field.set_domain(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, domain);
+    }
+
     pub(super) fn pas_champ(&mut self, time: SimTime, photo: &Photo) {
         let humans = &photo.humans;
         let seed = self.world.seed();
@@ -13,6 +29,16 @@ impl Sim {
             if !human_positions.is_empty() {
                 self.field_pass(&human_positions, seed, time);
             }
+            // Le domaine fini (AGR-1b) : chaque maille dormante vit jusqu'à la
+            // veille, qu'un humain approche ou non (le réveil l'y aurait menée).
+            let today = time.tick / TICKS_PER_DAY;
+            self.fauna_field.replay_domain(
+                self.world.worldgen(),
+                &self.climate,
+                &mut self.rangeland,
+                seed,
+                today.saturating_sub(1),
+            );
             let herd_positions: Vec<(f64, f64)> = self
                 .fauna
                 .query::<(&Herd, &Position)>()

@@ -292,3 +292,24 @@ La mer est un bord, pas un climat : l'intérieur garde le terrain d'aujourd'hui 
    l'intérieur ? L'humidité remonte le vent sur ≈ 160 km (`humidity.rs`) en lisant l'altitude : une mer posée dans
    l'altitude rend l'île plus humide jusqu'au cœur du domaine (réel, mais tout le terrain et peut-être le foyer changent) ;
    posée seulement dans la classification (eau, biome), elle ne change rien à l'intérieur (un bord, pas un climat).
+
+## AGR-1b — prédictions (écrites avant)
+Changement : un domaine de 100 × 100 mailles (200 km) centré sur la maille du foyer, posé par `scenario::reference` ;
+toutes ses mailles créées au jour 0, rejouées chaque jour jusqu'à la veille (au début du jour, après la passe du champ).
+Le chemin paresseux reste (mailles hors domaine, mondes sans domaine) ; aucune mer encore (AGR-1c).
+- **Au bit près** : un rejeu ne dépend que de l'état de la maille et du jour ; le réveil rejoue jusqu'à la veille, le
+  dépôt jusqu'au jour. **T0 identique 9/9** (le témoin hache humains, troupeaux et meutes vivants ; une maille réveillée
+  dans les 90 jours y entre). Réfuté par une seule différence.
+- **Création du domaine** (Pi, après AGR-1a) : 25 à 35 s pour 10 000 mailles (2,5 à 3,5 ms par maille). Réfuté si > 60 s.
+- **Rejeu quotidien** : 15 à 30 ms par jour simulé sur la Pi (1,5 à 3 µs par maille-jour, AGR-0), soit ≤ 1,3 ms par pas.
+  Réfuté si > 100 ms par jour.
+- **Mémoire** du champ et de ses caches pour 10 000 mailles : < 20 Mo. Réfuté si > 50 Mo (pic résident relevé).
+- **Seuil** : T0 identique et coûts dans les fourchettes → AGR-1c (la mer). Une différence de T0 → chercher la cause
+  avant tout (le rejeu dépendrait du moment).
+
+## AGR-1a — mesuré (Pi, `8fedc25` contre `35e2402`, `out/agr1/a-*.txt` ; seeds 42 et 7, carré de 40 km, 400 mailles, 30 jours)
+- **T0 identique 9/9** (`out/j0/v_8fedc25/verdict.txt`).
+- **Création** : 5,9 → **3,1 ms par maille** ; le premier jour de rejeu (qui remplissait le cache d'habitat) : 95-108 →
+  2,3-2,6 µs par maille-jour en moyenne sur 30 jours. Création et premier jour ensemble : ≈ 8,7 → **3,1 ms** (÷ 2,8) ;
+  prédiction (2,5-3,5 ms) **tenue**. Le reste est la lecture des 16 biomes (≈ 2,8 ms) : un domaine de 10 000 mailles
+  coûtera ≈ 31 s sur la Pi au départ.

@@ -64,6 +64,40 @@ const SAMPLE_KM2: f32 = 4.0 / (SAMPLES * SAMPLES) as f32;
 
 const DT_DAYS: f32 = 1.0 / TICKS_PER_DAY as f32;
 
+/// Côté du domaine d'une scène, en mailles de 2 km : 200 km (décision de
+/// l'utilisateur, CADRAGE §31).
+pub const DOMAIN_SIDE_ZONES: i64 = 100;
+
+/// **Le domaine fini** (AGR-1, CADRAGE §30-31) : un carré de mailles fixé
+/// sans les humains (centré sur le foyer de la scène, choisi par la seed).
+/// Toutes ses mailles naissent au jour 0 et vivent chaque jour, qu'un humain
+/// passe ou non : l'ensemble des mailles ne dépend plus du chemin des humains.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Domain {
+    /// La maille du coin bas-gauche.
+    pub min: (i64, i64),
+    /// Côté, en mailles.
+    pub side: i64,
+}
+
+impl Domain {
+    /// Le carré de `side` mailles autour de la maille `center` (la maille du
+    /// centre est la `side / 2`-ième de chaque côté).
+    pub fn around(center: (i64, i64), side: i64) -> Self {
+        Domain { min: (center.0 - side / 2, center.1 - side / 2), side }
+    }
+
+    pub fn contains(&self, zone: (i64, i64)) -> bool {
+        (self.min.0..self.min.0 + self.side).contains(&zone.0) && (self.min.1..self.min.1 + self.side).contains(&zone.1)
+    }
+
+    /// Ses mailles, ligne par ligne.
+    pub fn zones(self) -> impl Iterator<Item = (i64, i64)> {
+        let (min, side) = (self.min, self.side);
+        (0..side * side).map(move |k| (min.0 + k % side, min.1 + k / side))
+    }
+}
+
 /// Une maille dormante : son fourrage sur pied et ses têtes, par espèce, au
 /// soir du jour `day`.
 #[derive(Debug, Clone)]
@@ -89,6 +123,9 @@ pub struct FaunaField {
     /// (AGR-0c) : lu une fois. Sans ce cache, un rejeu lisait seize biomes au
     /// monde (≈ 2,8 ms sur la Pi), mille fois le prix d'un jour de démographie.
     habitats: BTreeMap<(i64, i64), Vec<(Species, f32)>>,
+    /// Le domaine fini, s'il y en a un (AGR-1b) ; sans lui, le champ reste
+    /// paresseux (une maille naît à la première visite).
+    domain: Option<Domain>,
     pub flows: FieldFlows,
 }
 
@@ -349,6 +386,51 @@ impl FaunaField {
         self.dormant.insert(zone, d);
     }
 
+    /// Le domaine fini, s'il y en a un.
+    pub fn domain(&self) -> Option<Domain> {
+        self.domain
+    }
+
+    /// Pose le domaine fini (AGR-1b) : toutes ses mailles naissent au soir du
+    /// jour 0 (une maille déjà connue garde son état). Au plus une fois.
+    pub fn set_domain(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        domain: Domain,
+    ) {
+        assert!(self.domain.is_none(), "le domaine se pose une fois");
+        self.domain = Some(domain);
+        for z in domain.zones() {
+            if !self.is_live(z) && !self.dormant.contains_key(&z) {
+                let d = self.create(worldgen, climate, range, seed, z);
+                self.dormant.insert(z, d);
+            }
+        }
+    }
+
+    /// Fait vivre chaque maille dormante du domaine jusqu'au soir du jour
+    /// `through` (AGR-1b) : la même fonction que le réveil, appelée chaque
+    /// jour au lieu d'à la visite. Aucun tirage ne dépend du moment du rejeu :
+    /// la trajectoire d'une maille est la même.
+    pub fn replay_domain(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        through: u64,
+    ) {
+        let Some(domain) = self.domain else { return };
+        for z in domain.zones() {
+            if let Some(d) = self.dormant.get_mut(&z) {
+                Self::replay(&mut self.flows, &mut self.habitats, worldgen, climate, range, seed, z, d, through);
+            }
+        }
+    }
+
     /// La maille dormante `zone`, telle qu'à son dernier rejeu (observation).
     pub fn dormant(&self, zone: (i64, i64)) -> Option<&Dormant> {
         self.dormant.get(&zone)
@@ -469,3 +551,42 @@ mod place_sur_la_terre {
     }
 }
 
+
+#[cfg(test)]
+mod domaine_fini {
+    use super::*;
+
+    /// AGR-1b : une maille du domaine que personne ne visite vit chaque jour,
+    /// et son état est **au bit près** celui d'une maille rejouée d'un coup à
+    /// la visite (le chemin paresseux) : aucun tirage ne dépend du moment du
+    /// rejeu.
+    #[test]
+    fn le_domaine_vit_chaque_jour_au_bit_pres_du_rejeu_paresseux() {
+        let sim = crate::Sim::new(WorldSeed(42), 64);
+        let (wg, climate, seed) = (sim.world.worldgen(), &sim.climate, WorldSeed(42));
+        let home = crate::scenario::reference_seed_point();
+        let center = crate::fauna::range_zone((home.0 as f64, home.1 as f64));
+        let domain = Domain::around(center, 3);
+        let days = 40;
+
+        let mut daily = FaunaField::default();
+        let mut range_d = Rangeland::default();
+        daily.set_domain(wg, climate, &mut range_d, seed, domain);
+        for day in 1..=days {
+            daily.replay_domain(wg, climate, &mut range_d, seed, day);
+        }
+
+        let mut lazy = FaunaField::default();
+        let mut range_l = Rangeland::default();
+        let mut game = 0;
+        for z in domain.zones() {
+            lazy.replay_through(wg, climate, &mut range_l, seed, z, days);
+            let (a, b) = (daily.dormant(z).expect("maille du domaine"), lazy.dormant(z).unwrap());
+            assert_eq!(a.day, days, "maille {z:?} pas à jour");
+            assert_eq!(a.stock.to_bits(), b.stock.to_bits(), "fourrage de {z:?}");
+            assert_eq!(format!("{:?}", a.herds), format!("{:?}", b.herds), "têtes de {z:?}");
+            game += a.herds.len();
+        }
+        assert!(game > 0, "aucun gibier dans le domaine d'essai : le test ne verrait rien");
+    }
+}

@@ -177,6 +177,7 @@ fn main() {
         let mut sim = Sim::new(WorldSeed(seed), capacity);
         scenario::start_on_day(&mut sim, 135);
         let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
+        sim.set_domain(home);
         scenario::populate(&mut sim, home, scenario::reference_agents(cold), 2);
         sim
     };

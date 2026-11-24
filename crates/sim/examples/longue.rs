@@ -75,6 +75,8 @@ fn main() {
     }
     scenario::start_on_day(&mut sim, start_day);
     let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
+    // Le domaine fini de la scène (AGR-1b), centré sur le premier foyer.
+    sim.set_domain(home);
     let mut homes = vec![home];
     if second_km > 0.0 {
         let point = (home.0 + km_to_tiles(second_km) as i64, home.1);

@@ -1023,7 +1023,7 @@ mod tests {
     /// trajet nouveau (la scène des bancs, 20 jours).
     #[test]
     fn la_marche_d_une_heure_se_rejoue_au_bit_pres() {
-        let (mut sim, _, _) = crate::scenario::reference(42, false, 135);
+        let (mut sim, _, _) = crate::scenario::reference_in(42, false, 135, 10);
         let (mut same, mut differ, mut skipped) = (0u32, 0u32, 0u32);
         for _ in 0..20 * TICKS_PER_DAY {
             // Les tâches qui poursuivent une cible mobile (gibier, meute, cheptel, rival) ne
@@ -1071,7 +1071,7 @@ mod tests {
     /// (la scène des bancs, 20 jours).
     #[test]
     fn les_marches_du_pas_se_rejouent_au_bit_pres() {
-        let (mut sim, _, _) = crate::scenario::reference(42, false, 135);
+        let (mut sim, _, _) = crate::scenario::reference_in(42, false, 135, 10);
         let (mut same, mut differ) = (0u32, 0u32);
         for _ in 0..20 * TICKS_PER_DAY {
             sim.step();

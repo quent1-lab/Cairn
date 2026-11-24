@@ -239,11 +239,20 @@ pub fn reference_home(sim: &mut Sim, cold: bool, around: (i64, i64)) -> (i64, i6
 /// **La scène de référence** : celle du banc d'acceptation, que les autres
 /// bancs et le serveur reprennent pour que ce qu'on regarde soit ce qu'on a
 /// mesuré. Une seule définition : la changer ici la change partout.
+/// Le domaine fini de la scène (200 km, AGR-1b) est posé avant les humains.
 /// Renvoie le monde, le foyer et le nombre de fondateurs posés.
 pub fn reference(seed: u64, cold: bool, start_day: u64) -> (Sim, (i64, i64), usize) {
+    reference_in(seed, cold, start_day, crate::field::DOMAIN_SIDE_ZONES)
+}
+
+/// La scène de référence dans un domaine de `side` mailles de côté : les
+/// tests de la bibliothèque, en mode débogage, n'en créent pas 10 000.
+pub fn reference_in(seed: u64, cold: bool, start_day: u64, side: i64) -> (Sim, (i64, i64), usize) {
     let mut sim = Sim::new(cairn_core::WorldSeed(seed), REFERENCE_CAPACITY);
     start_on_day(&mut sim, start_day);
     let home = reference_home(&mut sim, cold, reference_seed_point());
+    // Le domaine fini (AGR-1b) : fixé par le foyer, avant tout humain.
+    sim.set_domain_sized(home, side);
     let placed = populate(&mut sim, home, reference_agents(cold), 2);
     (sim, home, placed)
 }
@@ -253,13 +262,16 @@ mod tests {
     use super::*;
     use crate::fauna::Pack;
 
+    /// Le domaine des tests (débogage) : 10 × 10 mailles, 20 km.
+    const TEST_DOMAIN: i64 = 10;
+
     /// La scène de référence pose **quatre** meutes de `PACK_START` (CAP,
     /// 2026-11-02) : `populate` les posait déjà, et `reference_packs` en
     /// rajoutait quatre aux mêmes points — 40 prédateurs pour un territoire
     /// qui en porte une dizaine.
     #[test]
     fn la_scene_de_reference_pose_quatre_meutes() {
-        let (sim, _, _) = reference(42, false, 135);
+        let (sim, _, _) = reference_in(42, false, 135, TEST_DOMAIN);
         let packs: Vec<f32> = sim.fauna.query::<&Pack>().iter().map(|(_, p)| p.population).collect();
         let predators: f32 = packs.iter().sum();
         assert!(
