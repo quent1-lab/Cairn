@@ -3165,6 +3165,19 @@ mod tests {
         // Une portée à un dix-millionième de la distance ne bascule jamais ; seule une portée égale à
         // la distance à l'arrondi près le peut (une chance sur ≈ 10¹⁶ dans le monde).
         assert_eq!(bascules, 0, "{bascules} bascules sur 600 000 comparaisons");
+        // Les distances exactes sur des demi-tuiles (contre-lecture de DET-3) : la portée de
+        // 7,5 tuiles est atteinte au bit près par (7,5 ; 0) et (4,5 ; 6) ; les deux tests concordent.
+        let exacts = [
+            ((-10.0, 0.0), (10.0, 0.0), (-5.0, 7.5), (5.0, 7.5)),
+            ((0.0, 0.0), (0.0, -10.0), (4.5, 6.0), (4.5, 16.0)),
+            ((0.0, 0.0), (0.0, -10.0), (-4.5, -16.0), (-4.5, -26.0)),
+        ];
+        assert_eq!(TRAIL_READ_TILES, 7.5);
+        for (p1, p2, q1, q2) in exacts {
+            let (d, d2) = (segment_distance(p1, p2, q1, q2), segment_distance2(p1, p2, q1, q2));
+            assert_eq!((d, d2), (7.5, 56.25));
+            assert_eq!(d <= TRAIL_READ_TILES, d2 <= TRAIL_READ_TILES * TRAIL_READ_TILES);
+        }
     }
 
     /// CHA-2 : une marche qui coupe la piste fraîche d'un troupeau la remarque

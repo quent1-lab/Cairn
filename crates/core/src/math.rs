@@ -285,16 +285,41 @@ mod tests {
     #[test]
     #[cfg(not(feature = "math-glibc"))]
     fn bits_figes() {
-        let cas: [(f64, u64); 6] = [
+        let cas: [(f64, u64); 14] = [
             (1.234_567f64.exp_p(), 0x400b_7ec0_328d_9ebe),
             (0.731f64.sin_p(), 0x3fe5_5d19_0883_2d68),
             (2.5f64.ln_p(), 0x3fed_5240_f0e0_e078),
             (1.7f64.powf_p(0.37), 0x3ff3_788d_1216_5aaa),
             (1234.5f64.hypot_p(2270.25), 0x40a4_3060_0708_966d),
             (0.937f64.powi_p(13), 0x3fdb_7748_a00f_3569),
+            (0.731f64.cos_p(), 0x3fe7_d300_ae1a_f326),
+            (0.731f64.sin_cos_p().0, 0x3fe5_5d19_0883_2d68),
+            (0.731f64.sin_cos_p().1, 0x3fe7_d300_ae1a_f326),
+            (0.731f64.tan_p(), 0x3fec_b1ee_2f1d_05fe),
+            (0.371f64.asin_p(), 0x3fd8_5352_b9a6_9ed6),
+            (0.371f64.acos_p(), 0x3ff3_0d26_a5da_8563),
+            (0.37f64.atan2_p(-1.3), 0x4006_ea1a_f86a_22fc),
+            (1.7f64.powi_p(-5), 0x3fb2_07ad_13f3_a938),
         ];
         for (i, (v, bits)) in cas.into_iter().enumerate() {
-            assert_eq!(v.to_bits(), bits, "cas {i} : {v} ({:#x})", v.to_bits());
+            assert_eq!(v.to_bits(), bits, "f64, cas {i} : {v} ({:#x})", v.to_bits());
+        }
+        let cas32: [(f32, u32); 12] = [
+            (1.234_567f32.exp_p(), 0x405b_f602),
+            (0.731f32.sin_p(), 0x3f2a_e8c8),
+            (0.731f32.cos_p(), 0x3f3e_9805),
+            (0.731f32.tan_p(), 0x3f65_8f72),
+            (0.371f32.asin_p(), 0x3ec2_9a95),
+            (0.371f32.acos_p(), 0x3f98_6935),
+            (0.37f32.atan2_p(-1.3), 0x4037_50d8),
+            (2.5f32.ln_p(), 0x3f6a_9208),
+            (1.7f32.powf_p(0.37), 0x3f9b_c469),
+            (1234.5f32.hypot_p(2270.25), 0x4521_8300),
+            (0.937f32.powi_p(13), 0x3edb_ba41),
+            ((-3.2f32 / 0.7).exp_p(), 0x3c29_7668),
+        ];
+        for (i, (v, bits)) in cas32.into_iter().enumerate() {
+            assert_eq!(v.to_bits(), bits, "f32, cas {i} : {v} ({:#x})", v.to_bits());
         }
     }
 }
