@@ -2853,10 +2853,23 @@ pub fn update_packs(
     };
     // Les troupeaux par case et par entité (VOA-4) : une meute ne perçoit
     // rien au-delà de son odorat, et ne cherche sa proie tenue que par son
-    // entité ; elle ne parcourt plus tous les troupeaux du monde.
-    let near = CellIndex::new(PACK_SMELL_TILES, herds.iter().map(|h| h.pos));
-    let by_entity: cairn_core::hash::MixHashMap<hecs::Entity, usize> =
-        herds.iter().enumerate().map(|(i, h)| (h.entity, i)).collect();
+    // entité ; elle ne parcourt plus tous les troupeaux du monde. L'index par
+    // cases ne se construit qu'à la première meute qui cherche une proie
+    // (VOA-4b) ; les entités se rangent par leur place dans `hecs` (un
+    // tableau, pas une table hachée), la génération vérifiée à la lecture.
+    let near: std::cell::OnceCell<CellIndex> = std::cell::OnceCell::new();
+    let mut slots: Vec<u32> = Vec::new();
+    for (i, h) in herds.iter().enumerate() {
+        let slot = h.entity.id() as usize;
+        if slot >= slots.len() {
+            slots.resize(slot + 1, u32::MAX);
+        }
+        slots[slot] = i as u32;
+    }
+    let by_entity = |e: hecs::Entity| -> Option<&HerdView> {
+        let i = *slots.get(e.id() as usize)? as usize;
+        herds.get(i).filter(|h| h.entity == e)
+    };
     // Les troupeaux à bout de souffle, pour le partage des acquisitions.
     let winded: std::collections::BTreeSet<hecs::Entity> =
         fauna.query::<&Herd>().iter().filter(|(_, h)| h.flee_ticks > 0).map(|(e, _)| e).collect();
@@ -2894,16 +2907,15 @@ pub fn update_packs(
         //   la carcasse finie. Un loup qui digère ne chasse pas. —
         let mut meat_kg = 0.0f32;
         // La rencontre est finie quand la proie qui a échappé est hors d'odorat.
-        pack.tested = pack.tested.filter(|t| {
-            by_entity.get(t).is_some_and(|&i| {
-                let h = &herds[i];
+        pack.tested = pack.tested.filter(|&t| {
+            by_entity(t).is_some_and(|h| {
                 (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2) <= PACK_SMELL_TILES * PACK_SMELL_TILES
             })
         });
         if pack.stomach <= 0.0 && pack.meat <= 0.0 {
             let home = pack.home.unwrap_or((pos.x, pos.y));
             let held = pack.quarry.and_then(|q| {
-                by_entity.get(&q).map(|&i| &herds[i]).filter(|h| owns(entity, home, h.pos)).and_then(|h| {
+                by_entity(q).filter(|h| owns(entity, home, h.pos)).and_then(|h| {
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
                     (d2 <= PACK_GIVE_UP_TILES * PACK_GIVE_UP_TILES).then_some((d2, h))
                 })
@@ -2922,6 +2934,7 @@ pub fn update_packs(
                 // (`perceives` ne voit rien au-delà de l'odorat). À distance
                 // égale, le premier de la liste, comme en la parcourant.
                 let mut best: Option<(f64, usize)> = None;
+                let near = near.get_or_init(|| CellIndex::new(PACK_SMELL_TILES, herds.iter().map(|h| h.pos)));
                 for i in near.around(here) {
                     let h = &herds[i];
                     if !owns(entity, home, h.pos) || pack.tested == Some(h.entity) {

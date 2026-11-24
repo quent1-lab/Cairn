@@ -184,6 +184,14 @@ parcours d'avant.
 - **Ce qui réfuterait** : plus de 150 ns à 10 000 km² : le coût est ailleurs (le domaine `owns`, qui parcourt toutes
   les meutes pour chaque candidat, les prises, la marche des meutes).
 
+### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-1f77f40` ; sorties `out/voa/voa4-*`)
+- **Rejeu** : mêmes moyennes du banc ; T0 au bit près avec VOA-5 (ci-dessous).
+- **Meutes** (ns par troupeau-heure) : 10 000 km² 370 → **203** (seed 7 : 740 → 272) ; prédit 20-80 : **réfuté** (seuil
+  150 franchi). À 100 et 1 000 km², le poste **monte** (9 → 72 ; 127 → 184). La cause n'est pas celle que la
+  réfutation nommait (le domaine, les prises) : c'est **l'index lui-même**, reconstruit chaque heure pour tous les
+  troupeaux (un tri et une table hachée de 31 000 entrées, ≈ 6 ms), que les quelques meutes affamées ne remboursent
+  pas. Le terme quadratique est parti (le coût est linéaire en troupeaux), mais son prix fixe est trop haut.
+
 ## VOA-5 — le troupeau ne parcourt plus toutes les menaces
 
 Lu dans le code : `nearest_threat` parcourt, pour chaque troupeau et chaque heure, toutes les menaces du monde (meutes
@@ -200,3 +208,23 @@ de toute la liste (400 tirages, vent et calme, couvert ou non), vu échouer avec
   lieu (`wind_toward` : le vent du `worldgen`, un `atan2`, un `cos`, un `sin`), plat ; la croissance avec l'aire tombe
   sous ×1,3.
 - **Ce qui réfuterait** : plus de 190 ns à 10 000 km² : le coût n'était pas le parcours des menaces.
+
+### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-64b63bf` ; sorties `out/voa/voa5-*`)
+- **Rejeu** : **T0 au bit près** (`verif.sh 64b63bf` : 9 empreintes sur 9 identiques, avec humains et meutes, pour VOA-1
+  à VOA-5 ensemble) ; mêmes moyennes du banc ; 378 + 13 tests verts en release sur la Pi.
+- **Menace** (ns par troupeau-heure) : 10 000 km² 214 → **274** (seed 7 : 236 → 284) : **réfuté, et dans le mauvais
+  sens**. Avec 50 menaces, les parcourir coûte ≈ 2 ns chacune ; l'index (trois recherches dichotomiques et un
+  itérateur par troupeau) coûte plus. Il ne paie qu'au-delà de quelques dizaines de menaces — le globe en aura
+  ≈ 1 700, plus les humains.
+- **Le pas** à 10 000 km² : 15,8 → 15,2 (VOA-4) → 15,5 µs par km²-heure (VOA-5) (seed 7 : 18,4 → 16,7 → 16,9).
+
+## VOA-4b — l'index des meutes au besoin, les entités sans table hachée
+
+**Changement** (au bit près) : l'index par cases des troupeaux n'est construit qu'à la première meute qui cherche une
+proie dans l'heure ; la table entité → rang devient un tableau indexé par la place de l'entité dans `hecs`, la
+génération vérifiée à la lecture.
+
+### Prédictions (écrites avant)
+- **Rejeu** : T0 au bit près, mêmes moyennes du banc.
+- **Coût** (poste `4a meutes`, ns par troupeau-heure) : 10 000 km² 203 → **40-120** ; 100 km² 72 → **5-30** (retour
+  vers les 9 de VOA-0). **Réfuté** si plus de 150 à 10 000 km² : le tri de l'index n'était pas le prix fixe.
