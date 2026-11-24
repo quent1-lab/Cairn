@@ -228,3 +228,13 @@ génération vérifiée à la lecture.
 - **Rejeu** : T0 au bit près, mêmes moyennes du banc.
 - **Coût** (poste `4a meutes`, ns par troupeau-heure) : 10 000 km² 203 → **40-120** ; 100 km² 72 → **5-30** (retour
   vers les 9 de VOA-0). **Réfuté** si plus de 150 à 10 000 km² : le tri de l'index n'était pas le prix fixe.
+
+## VOA-5b — l'index des menaces seulement quand elles sont nombreuses
+
+**Changement** (au bit près) : sous 64 menaces, `nearest_threat` parcourt toute la liste ; au-delà, l'index de VOA-5.
+Constante de coût seulement (les deux chemins rendent la même menace ; le test les compare à chaque cas).
+
+### Prédictions (écrites avant)
+- **Rejeu** : T0 au bit près, mêmes moyennes du banc.
+- **Coût** (poste « menace », 10 000 km², 50 meutes : le chemin de la liste) : 274 → **200-230** (le niveau de VOA-0).
+  Le gain de l'index ne se verra que sur un banc à plus de 64 menaces, pas mesuré ici.

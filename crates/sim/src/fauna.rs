@@ -1664,28 +1664,41 @@ fn perceives(obs: (f64, f64), target: (f64, f64), scent: f64, sight: f64, wind: 
 /// la gazelle) : la case de l'index des menaces (VOA-5).
 pub(crate) const THREAT_REACH_MAX_TILES: f64 = km_to_tiles(1.0);
 
+/// En deçà de ce nombre de menaces, les parcourir toutes coûte moins que
+/// l'index (VOA-5b : ≈ 2 ns par menace contre ≈ 100 ns par recherche dans
+/// l'index, mesuré à 50 menaces). Le résultat est le même des deux façons :
+/// une constante de coût, sans effet sur le monde.
+pub(crate) const THREAT_INDEX_MIN: usize = 64;
+
 /// La menace la plus proche dans `threats` que le troupeau perçoit : par
 /// l'odorat dans le `radius` de l'espèce (la gazelle loin, l'aurochs non) si
 /// elle est au vent, par la vue sous le couvert (`sight`) sinon (VEN-2).
-/// Départage déterministe par distance puis par ordre de la liste. `near`
-/// indexe `threats` par cases d'au moins `radius` (VOA-5) : rien n'est perçu
-/// au-delà de `radius`, seules les cases voisines comptent.
+/// Départage déterministe par distance puis par ordre de la liste. `near`,
+/// s'il est donné, indexe `threats` par cases d'au moins `radius` (VOA-5) :
+/// rien n'est perçu au-delà de `radius`, seules les cases voisines comptent ;
+/// sans lui, toute la liste est parcourue (peu de menaces, VOA-5b).
 fn nearest_threat(
     pos: (f64, f64),
     threats: &[(f64, f64)],
-    near: &CellIndex,
+    near: Option<&CellIndex>,
     radius: f64,
     sight: f64,
     wind: Option<(f64, f64)>,
 ) -> Option<(f64, f64)> {
-    debug_assert!(radius <= near.r, "portée d'alerte {radius} au-delà de la case de l'index {}", near.r);
     let mut best: Option<(f64, usize)> = None;
-    for i in near.around(pos) {
+    let mut consider = |i: usize| {
         let t = threats[i];
         let d2 = (pos.0 - t.0).powi_p(2) + (pos.1 - t.1).powi_p(2);
         if perceives(pos, t, radius, sight, wind) && best.is_none_or(|(bd, bi)| d2 < bd || (d2 == bd && i < bi)) {
             best = Some((d2, i));
         }
+    };
+    match near {
+        Some(near) => {
+            debug_assert!(radius <= near.r, "portée d'alerte {radius} au-delà de la case de l'index {}", near.r);
+            near.around(pos).for_each(&mut consider);
+        }
+        None => (0..threats.len()).for_each(&mut consider),
     }
     best.map(|(_, i)| threats[i])
 }
@@ -1952,8 +1965,10 @@ pub fn update_herds(
     let mut doomed = Vec::new();
     let mut fissions = Vec::new();
     let mut life = LifeFlows::default();
-    // Les menaces par cases de la plus grande portée d'alerte (VOA-5).
-    let near_threats = CellIndex::new(THREAT_REACH_MAX_TILES, threats.iter().copied());
+    // Les menaces par cases de la plus grande portée d'alerte (VOA-5), quand
+    // elles sont assez nombreuses pour que l'index paie (VOA-5b).
+    let near_threats = (threats.len() >= THREAT_INDEX_MIN)
+        .then(|| CellIndex::new(THREAT_REACH_MAX_TILES, threats.iter().copied()));
     #[cfg(feature = "profile")]
     let mut prof = [0u64; 4];
     #[cfg(feature = "profile")]
@@ -2045,7 +2060,7 @@ pub fn update_herds(
         let t0 = std::time::Instant::now();
         let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, start).toward;
         let threat =
-            nearest_threat((pos.x, pos.y), threats, &near_threats, herd.species.flee_radius(), sight_tiles(here_tile.biome), wind);
+            nearest_threat((pos.x, pos.y), threats, near_threats.as_ref(), herd.species.flee_radius(), sight_tiles(here_tile.biome), wind);
         #[cfg(feature = "profile")]
         {
             prof[0] += t0.elapsed().as_nanos() as u64;
@@ -4359,10 +4374,13 @@ mod tests {
         assert!(dir.0.is_finite() && dir.1.is_finite());
     }
 
-    /// La menace la plus proche, l'index construit pour l'occasion.
+    /// La menace la plus proche, par l'index construit pour l'occasion et par toute la
+    /// liste : les deux chemins doivent dire la même chose (VOA-5b).
     fn menace(pos: (f64, f64), threats: &[(f64, f64)], radius: f64, sight: f64, wind: Option<(f64, f64)>) -> Option<(f64, f64)> {
         let near = super::CellIndex::new(super::THREAT_REACH_MAX_TILES, threats.iter().copied());
-        nearest_threat(pos, threats, &near, radius, sight, wind)
+        let by_index = nearest_threat(pos, threats, Some(&near), radius, sight, wind);
+        assert_eq!(by_index, nearest_threat(pos, threats, None, radius, sight, wind), "index et liste divergent");
+        by_index
     }
 
     #[test]
