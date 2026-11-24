@@ -131,3 +131,59 @@ Sur la crainte de l'utilisateur. Références vérifiées dans le code (`field.r
   le rejeu tel qu'écrit, que domine la lecture du monde (pré-mortem point 3). Rejouées chaque jour sans cache, les
   85 000 mailles coûteraient 239 s par jour simulé (10 s par pas) ; le facteur d'habitat est pur de la maille et de
   l'espèce : **le mettre en cache** est un levier au bit près, à faire seul (AGR-0c), avant la série complète.
+
+## AGR-0b — la surface individuelle par bande, lue dans les sorties existantes (L50-H, Pi, code de `bcb8ca5`, `out/l50h/*.err`, lignes `MEM`, un relevé par mois sur 50 ans)
+Une bande au départ (devenue un ou plusieurs clans), tempéré et froid × seeds 42, 7, 1337, 2024 ; mêmes rayons de réveil
+et de sommeil qu'aujourd'hui.
+
+| run | mailles vivantes : moyenne | min | max |
+|---|---|---|---|
+| froid 1337 / 2024 / 42 / 7 | 160 / 184 / 182 / 240 | 115-121 | 207 / 320 / 304 / 428 |
+| tempéré 1337 / 2024 / 42 / 7 | 187 / 173 / **441** / 157 | 117-164 | 485 / 235 / **685** / 207 |
+
+- **Prédiction réfutée dans sa lettre** : ≈ 70 mailles à l'arrêt, ≈ 200 en marche, réfuté au-delà de 400. Le minimum
+  est déjà de 115-164 mailles (460-660 km² : la bande ne reste pas sur un point) ; la moyenne 157-441 (630-1 760 km²) ;
+  tempéré 42 dépasse 400 en moyenne et atteint 685 (2 740 km² ; plusieurs clans écartés, à vérifier).
+- **Coût** à 13-14 µs/km²-h (VOA, densité du banc, Pi) : **8 à 25 ms par pas et par bande en moyenne, jusqu'à 38 ms** ;
+  20 bandes : 0,17-0,5 s sur la Pi, **≈ 0,4-1,2 s sur la VM en moyenne**, sous les 3,3 s, avec une marge qui fond à la
+  densité de l'équilibre (point 7 : ×1,2-2,5 en troupeaux) et si les clans se dispersent.
+- **Hypothèse non mesurée** : « quelques centaines d'humains » = 10 à 20 bandes séparées ; des bandes voisines partagent
+  leurs mailles (le coût baisse).
+
+## AGR-0c — le facteur d'habitat en cache (`26bd256`)
+Pur de la maille et de l'espèce, lu une fois. **T0 identique 9/9** (`out/j0/v_26bd256/verdict.txt`, Pi).
+
+## AGR-0 — mesuré (Pi, `c868a63`, binaire `out/bin/agr/cout_champ-c868a63`, sorties `out/agr/s1-*.txt`)
+Carré de 100 km autour du foyer tempéré de référence (2 500 mailles), toutes dormantes, rejouées chaque jour du jour 1
+au jour 365 (toutes les saisons) ; sans loups, sans échanges entre mailles (le modèle d'aujourd'hui).
+
+| seed | mailles avec gibier | jour 1 (le cache d'habitat se remplit) | jour ordinaire : médiane / p99 | µs par maille-jour (hors jour 1) | globe (85 000 mailles) |
+|---|---|---|---|---|---|
+| 42 | 2 338 | 6,6 s | 5,6 / 6,1 ms | **2,3** | 192 ms par jour · **8,0 ms par pas** |
+| 7 | 2 500 | 9,8 s | 7,3 / 7,6 ms | **3,0** | 251 ms · **10,4 ms** |
+| 1337 | 1 231 | 3,5 s | 3,8 / 4,2 ms | **1,5** (3,1 par maille à gibier) | 129 ms · **5,4 ms** |
+| 2024 | 2 500 | 7,2 s | 6,2 / 6,3 ms | **2,5** | 210 ms · **8,7 ms** |
+
+- **Rejeu quotidien** : 1,5 à 3,0 µs par maille-jour, ≈ 3 par maille qui porte du gibier, presque tout en démographie
+  (pousse et saison 0,6). Le jour ordinaire est plat (p99 ≈ médiane + 8 %) : pas de pic aux naissances. Le globe
+  rejoué chaque jour coûte **5 à 10 ms par pas sur la Pi** (≈ 0,3 % du budget de 3,3 s sur la VM), ou 0,13-0,25 s
+  d'un coup s'il est rejoué sur un seul pas. Prédiction (3 à 20 µs, 11 à 70 ms par pas) : **réfutée par le bas**.
+- **Une fois par monde** : créer les mailles et lire leur habitat, ≈ 8,7 ms par maille, **≈ 12 min pour le globe sur
+  la Pi** (la lecture du monde : `worldgen.biome` ≈ 175 µs). À faire à la création du monde ou à garder dans
+  l'instantané.
+- **Réveil paresseux** d'une maille jamais vue : 8,7 ms (création) + ≈ 2,6 à 5 µs par jour rejoué ; 19 à 26 ms à
+  10 ans (max 117 ms). Sur un monde de 100 ans : ≈ 0,1-0,2 s par maille, ≈ 1-4 s par jour pour une bande qui avance.
+  **Le rejeu quotidien supprime ce pic** et coûte moins que lui dès qu'une bande réveille quelques mailles par jour :
+  la vision (CADRAGE §29) et le coût vont dans le même sens.
+- **Effectifs sur un an** (gratuit, sans loups ni échanges) : aucune maille vidée (4/4) ; têtes du carré −3 à +5 %.
+  Un an ne dit rien de l'extinction maille par maille (point 5) : à mesurer sur 100 ans en AGR-1.
+- **Seuil** (écrit avant) : a et b tiennent ; **la voie B tient la cible de coût** : nature agrégée du globe ≈ 10-25 ms
+  par pas sur la VM, nature individuelle de 20 bandes ≈ 0,4-1,2 s (AGR-0b) ; les humains restent l'autre poste.
+
+### Ce que j'ai pu manquer
+- **Les échanges entre mailles ne sont pas là** : dispersion, migration, feu, loups ajouteront leur coût au rejeu
+  quotidien ; une dispersion vers 4 voisines est de l'ordre d'une démographie, les loups agrégés inconnus.
+- **Un seul carré tempéré** autour du foyer de référence ; taïga, toundra, steppe, désert non distingués ; le globe
+  réel (J2) aura d'autres proportions de mailles à gibier.
+- **La surface individuelle** vient de runs d'une bande ; 10 à 20 bandes est une hypothèse.
+- **Contre-lecture** : reportée à la fin d'AGR-1 (le premier jalon qui change le modèle).
