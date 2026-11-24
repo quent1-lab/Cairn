@@ -244,3 +244,16 @@ n'en ont plus, année par année.
 8. **L'ordre des échanges se règle par contraintes** : la recolonisation au plus tard avec les loups ; les loups avant
    le rendu tiré de la densité (sinon le spectateur voit 47-79 têtes /km² au loin) ; la migration du renne en dernier.
    — **Retenu**.
+
+## Décisions de l'utilisateur (2026-11-24, après la contre-lecture)
+1. **Un domaine fini fixe avant J2** : un monde de développement à bords fermés, fixé sans les humains, toutes ses
+   mailles créées au jour 0 et rejouées chaque jour ; plus de chemin paresseux ; J2 n'en changera que la forme.
+   AGR-1 devient ce domaine.
+2. **Le feu naturel** : un chantier séparé (FNA, domaine `monde`), après AGR-1, sur le domaine fini.
+
+## Ordre révisé (2026-11-24, soir)
+1. **AGR-1, le domaine fini** : sa règle (taille, forme, où), la création au jour 0, le rejeu quotidien, les bords
+   fermés ; le banc à la taille du domaine (points 1 et 3 : 85 000 mailles, mémoire, jour 1 séparé).
+2. **FNA**, le feu naturel par surface, climat et saison.
+3. **Les loups loin des humains**, avec la recolonisation au plus tard en même temps ; puis le rendu tiré de la
+   densité (session web) ; la migration du renne en dernier (contre-lecture, point 8).

@@ -1508,3 +1508,9 @@ rattrapé à la demande, sans échange entre mailles ni prédateurs.
    la simulation (session web).
 3. Le banc de nature individuelle à 100 000 km² est abandonné : ce régime n'existera pas.
 
+## 30. Décisions de l'utilisateur après la contre-lecture d'AGR-0 (2026-11-24)
+
+1. **Avant J2, un domaine fini fixé sans les humains** : un monde de développement à bords fermés (BRIEF §2.2), toutes
+   ses mailles créées au jour 0 et rejouées chaque jour ; sur le plan infini, l'ensemble des mailles dépendait du
+   chemin des humains. J2 n'en changera que la forme.
+2. **Le feu naturel** (une chance globale par jour, placée près d'un humain) : chantier séparé, FNA, après AGR-1.
