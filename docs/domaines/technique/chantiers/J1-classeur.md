@@ -16,8 +16,8 @@ Remplace la règle du 2026-11-23 (la session sim et l'utilisateur, chacun sur to
   avant que l'agent tourne.
 - **L'utilisateur relit ensuite** les classes de l'agent. Une correction garde la classe de
   l'agent à côté de la sienne ; les deux sont rapportées.
-- La session web, qui écrit les lois, ne classe pas ; le sourceur non plus. La session sim n'est
-  plus comptée comme classeur (elle le confirme avec l'utilisateur).
+- La session web, qui écrit les lois, ne classe pas ; le sourceur non plus. La session sim ne classe
+  plus (confirmé par l'utilisateur, 2026-11-24).
 
 **L'agent** reçoit seulement ce guide (§1 à §4, et §5 une fois la moitié scellée ouverte) et un
 fichier de fiches ; il ne lit ni la crate, ni le registre des lois, ni `J1.md`. Il tourne en

@@ -24,3 +24,5 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      calcule avant de soumettre les chiffres.
   4. **Classement** : l'utilisateur classe une partie des fiches (ou des groupes) ; un
      sous-agent classe toutes les fiches ; l'utilisateur relit (`chantiers/J1-classeur.md` §0).
+  5. **Prédiction de C8a** (le matériau inventé) : écrite par l'utilisateur. La session sim ne
+     classe plus les fiches.
