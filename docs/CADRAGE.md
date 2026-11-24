@@ -1496,3 +1496,15 @@ la cadence ≈ 3 % à la densité de meutes de l'équilibre, la faune individuel
 1. **La voie B** : la nature est **agrégée par maille loin des humains** et **individuelle près d'eux** (ARCHITECTURE
    §5). D'abord les mesures : le coût du réveil d'une maille, l'écart entre nature agrégée et nature individuelle sur la
    même surface. Les leviers au bit près de VOA restent sur `main`.
+
+## 29. Décision de l'utilisateur sur la nature loin des humains (2026-11-24)
+
+Sur le pré-mortem d'AGR (`docs/domaines/faune/chantiers/AGR.md`) : la maille dormante de CHA-5 n'est qu'un compte
+rattrapé à la demande, sans échange entre mailles ni prédateurs.
+1. **Une nature agrégée vivante** : toutes les mailles du globe rejouées chaque jour ; les échanges entre mailles
+   (dispersion, migration, feu naturel, loups) se construisent un par un, chacun en chantier séparé. L'individuel
+   reste près des humains.
+2. **Le regard** : loin des humains, des bêtes tirées de la densité de la maille, les mêmes pour tous, sans effet sur
+   la simulation (session web).
+3. Le banc de nature individuelle à 100 000 km² est abandonné : ce régime n'existera pas.
+
