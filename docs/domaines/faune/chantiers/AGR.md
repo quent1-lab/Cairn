@@ -391,3 +391,9 @@ mer profonde (−0,5) : océan, `WATER` sans `FRESH_WATER`, infranchissable, non
 7. **Le jour perdu à chaque sommeil.** — **Retenu** : compté dans la run longue (sommeils par maille et par an).
 - **Avant FNA** : un état de végétation par maille sur tout le domaine (au moins la date du dernier brûlis), sinon un
   feu loin des humains ne laisse pas de trace. — **Retenu pour le cadrage de FNA.**
+
+## Correctif du point 1 — mesuré (Pi, `add0029`)
+- **T0 identique 9/9** (`out/j0/v_add0029/verdict.txt`) : prédiction (« diffère sur au moins une scène ») **réfutée**.
+  Aucune maille réveillée dans les 90 jours n'avait perdu une espèce pendant son rattrapage : dans ce régime (forêt et
+  taïga près du foyer, 11 têtes /km² au jour 0, 135 jours), l'extinction en cours de lot est rare. Le défaut est prouvé
+  par le test, son effet sur T0 est nul ; il comptera avec le feu (FNA) et les loups, qui tueront des troupeaux.
