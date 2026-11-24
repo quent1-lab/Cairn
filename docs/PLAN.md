@@ -88,6 +88,8 @@ Une fois écrite, l'architecture passe au **contradicteur** avant d'aller à l'u
    sur la VM (calcul depuis M3). **Préférence de l'utilisateur : une nature bien moins chère, éveillée partout**
    (CADRAGE §26) ; on mesure la viabilité des deux voies (moins chère partout ; agrégée loin des humains, avec le coût
    du réveil d'une maille) avant de trancher.
+   **Tranché le 2026-11-24 (CADRAGE §28)** : la voie A mesurée (VOA, `docs/domaines/faune/chantiers/VOA.md`) n'atteint
+   pas la cible ; **voie B**.
 6. **Le terrain en volumes** (G11) : falaises, surplombs, grottes, en plus de l'altitude.
 7. **Le portage de la 3D** : WebGL2 depuis Rust par `web-sys`, ou moteur JavaScript nourri par le WASM
    (`PLAN-WEB.md` §4.1).

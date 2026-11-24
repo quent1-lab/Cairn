@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP, MBA, et la maladie de la faune (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP, MBA, VOA, AGR, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de l'ancien registre global, `docs/archives/REGISTRE-2026-11.md`, 2026-10-16) | Fichier |
 |---|---|---|
@@ -24,3 +24,5 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | L50 | ✔ clos le 2026-11-13 : 50 ans sans humains, loups et gibier persistent 8/8 (forêt et taïga × 4 seeds), gibier tenu par une faim de fin d'hiver (15-20 % des adultes par an) ; boîte ×4 (forêt 42 et 7, 15 ans) : 0,056 loup/km² sur les deux seeds (−51 % et −31 % contre la boîte de 1 024 km²), la densité de L50 vient pour une bonne part de la boîte ; L50-H : 7/8 humains vivants, piège du camp corrigé par CAMP ; pistes ouvertes : reproduction du cerf selon sa condition (REP, clos le 2026-11-15), nombre de meutes, gibier plus bas dans la grande boîte, deux compteurs de chasse | chantiers/L50.md |
 | REP | ✔ **clos** (2026-11-15) : REP-2 (deux réserves, mères suitées), REP-3 (ration du faon), REP-3a (ingestion de la mère, k = 0,65) sur `main` ; la faim de tous les adultes ne bouge pas (somme nulle), la régulation de Rùm par la reproduction n'est pas reproduite ; pistes : REP-3b (le lait suit l'ingestion, le faon paie), réserve par mère | chantiers/REP.md |
 | MBA | ○ la date de mise bas (ouvert au registre le 2026-11-16 depuis POU-1) : la mise bas du cerf et de la meute a lieu au passage de la saison moyenne à 5 °C ; le cerf réel met bas fin mai-juin, au fort de la pousse ; avec POU-1 les 30 jours qui suivent ne produisent plus que 4,8 % de la NPP (13 % avant, seed 7). Pistes : photopériode ou pic de pousse moyen, dates réelles par espèce à sourcer | chantiers/MBA.md |
+| VOA | ✔ clos le 2026-11-24 (coût de la nature, voie A du globe) : leviers au bit près (fusion, pays, pistes, meutes, menaces) ×1,7 sur le pas à 10 000 km² (22,0-25,4 → 13,1-14,4 µs/km²-h, Pi, sans instrument) contre ×7 demandé ; cadence ≈ 3 % à la densité de meutes de l'équilibre (acquis négatif, aucun biais à mesurer) ; mémoire : la nature individuelle du globe ne tient pas dans 2,9 Go ; **voie B choisie** (décision de l'utilisateur, `docs/CADRAGE.md` §28) | chantiers/VOA.md |
+| AGR | ○ la voie B de la nature (décision de l'utilisateur, `docs/CADRAGE.md` §28, 2026-11-24) : nature agrégée par maille loin des humains, individuelle près d'eux ; d'abord un banc VOA à 100 000 km² (> 64 meutes), le coût du réveil d'une maille, l'écart agrégé / individuel sur la même surface | (à ouvrir) |

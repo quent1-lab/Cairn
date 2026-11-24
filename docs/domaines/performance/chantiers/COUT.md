@@ -1,5 +1,7 @@
 # COUT — le coût d'un pas ventilé par modèle (P11, M2 ; demande de la session web, cadrage §19 point 2)
 
+> **Depuis VOA (2026-11-24)** : les chiffres de M3 (coût de la nature éveillée) sont l'« avant » ; après les leviers au bit près de VOA, la nature à 10 000 km² coûte 13,1-14,4 µs/km²-h sans instrument sur la Pi (M3 : 22,7-26,3). Voir [../../faune/chantiers/VOA.md](../../faune/chantiers/VOA.md) et [../../faune/RESULTATS.md](../../faune/RESULTATS.md).
+
 Mesure sans construction (chantiers gelés, 2026-11-23). Banc `cout` (`--features profile`) : scène de référence
 (`scenario::reference_home`, départ j135), N humains posés, 30 jours de mise en route (le démarrage est le plus cher,
 P9), puis **60 jours mesurés** ; profil par phase regroupé par modèle : **humains** (instantanés, délibération,

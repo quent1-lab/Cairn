@@ -12,7 +12,7 @@ Codes de ce domaine : PERF, D7, COUT, T0, J0
   parole échange 256 sources par paire). Pistes : retirer de `touched` une tuile revenue au
   baseline ; ne transmettre que les sources plus récentes que ce que sait l'autre. Détail :
   `docs/domaines/humain/deplacement/chantiers/MAR.md` (MAR-6d, étape 4).
-- ✔ **COUT** (P11 M2, P12 M2b-M3, 2026-11-23) : coût d'un pas par modèle, de la nature éveillée, des humains en foyers. `chantiers/COUT.md`
+- ✔ **COUT** (P11 M2, P12 M2b-M3, 2026-11-23) : coût d'un pas par modèle, de la nature éveillée, des humains en foyers. `chantiers/COUT.md` ; les chiffres de M3 sont l'« avant » de VOA ([faune](../faune/chantiers/VOA.md), 2026-11-24)
 - ✔ **T0** (P12, figé le 2026-11-23 avec la terre) : le témoin de J0, 9 empreintes rejouées au bit près. `chantiers/T0.md`, `chantiers/J0.md`
 - ✔ **DET-3** (2026-11-24) : le pistage sans racine, −13 à −16 % par pas sur la Pi ; domaine `serveur`, résultat dans `RESULTATS.md`. `../serveur/chantiers/DET.md`
 - ✔ **J0** (2026-11-23/24) : `Sim::step` découpé en pas, à comportement constant ; résultat dans `RESULTATS.md`. `chantiers/J0.md`

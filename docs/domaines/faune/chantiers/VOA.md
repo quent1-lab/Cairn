@@ -81,8 +81,9 @@ les imprime en ns par troupeau-heure. Régime : celui de M3 (Pi, été j135, 10 
   sur la Pi font **≈ 1 200 ns par troupeau-heure**. Même ramené partout à son coût de 100 km² (3 400 ns), le troupeau
   reste ×2,8 trop cher : les leviers au bit près doivent aussi baisser le coût **plat** (fusion de base 820, marche
   800, demande de base 590) ; s'ils n'y suffisent pas, la cadence revient sur la table.
-- **Ce que j'ai pu manquer** : la **mémoire** — les pistes gardent 48 positions par troupeau (≈ 1,1 Ko) : sur le globe
-  (≈ 1,2 million de troupeaux à cette densité) ≈ 1,3 Go pour les seules pistes, que personne ne lit loin des humains ;
+- **Ce que j'ai pu manquer** : la **mémoire** — les pistes gardent 48 positions par troupeau (≈ 1,1 Ko ; ≈ 1,5 Ko avec la
+  réserve du `VecDeque`, voir la mesure après la contre-lecture) : sur le globe (≈ 1,2 million de troupeaux à cette
+  densité) ≈ 1,3 à 2 Go pour les seules pistes, que personne ne lit loin des humains ;
   la densité du banc est posée (sur le globe elle viendra des biomes) ; une saison, 20 jours.
 
 ## VOA-1 — la fusion sans `BTreeMap` de cases
@@ -120,7 +121,7 @@ un `BTreeMap<ChunkCoord, Tile>` ; un troupeau le lit **deux fois par heure** (de
 À 10 000 km², l'arbre tient des centaines de milliers de chunks : chaque lecture descend plusieurs nœuds hors du cache.
 
 **Changement** (au bit près) : une table hachée à hachage fixe (`cairn_core::hash::MixHashMap`, `splitmix64` par mot,
-maison : ≈ 60 lignes, règle 2), consultée seulement (`get`, `insert`, `clear` au même seuil) ; jamais itérée (règle 4).
+maison : ≈ 70 lignes hors tests, règle 2), consultée seulement (`get`, `insert`, `clear` au même seuil) ; jamais itérée (règle 4).
 Le hachage Fx de rustc a été essayé et écarté avant toute mesure : il confond 60 000 coordonnées sur 160 000 d'une
 grille (test `une_grille_ne_se_tasse_pas`).
 
@@ -238,7 +239,8 @@ génération vérifiée à la lecture.
 
 ## VOA-5b — l'index des menaces seulement quand elles sont nombreuses
 
-**Changement** (au bit près) : sous 64 menaces, `nearest_threat` parcourt toute la liste ; au-delà, l'index de VOA-5.
+**Changement** (au bit près) : sous 64 menaces, `nearest_threat` parcourt toute la liste ; à partir de 64, l'index de
+VOA-5.
 Constante de coût seulement (les deux chemins rendent la même menace ; le test les compare à chaque cas).
 
 ### Prédictions (écrites avant)
@@ -249,7 +251,7 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 ### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-b3f558c` ; sorties `out/voa/voa5b-*`)
 - **Rejeu** : **T0 au bit près** (`verif.sh b3f558c` : 9 sur 9) ; mêmes moyennes du banc ; 378 + 13 tests verts.
 - **Menace** : 10 000 km² 268 → **225** (seed 7 : 279 → 247 ; prédit 200-230 : tenu sur 42, de peu au-dessus sur 7).
-- **La marche** (VOA-0b) : 840 ns, dont **la saison 315** (`Climate::grows` : saison, anomalie du jour par une table
+- **La marche** (VOA-0b, `e1585a5` : instrument seul, sans prédiction, qui sépare la saison dans la marche) : 840 ns, dont **la saison 315** (`Climate::grows` : saison, anomalie du jour par une table
   `HashMap` à SipHash, deux cosinus) et le pas lui-même ≈ 525 (`try_move` relit l'altitude du `worldgen`).
 
 ## Bilan des leviers au bit près (VOA-1 à VOA-5b)
@@ -267,7 +269,7 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 - **Cible** (CADRAGE §27.2) : ≤ 4 µs/km²-h sur la Pi. **Non atteinte : il manque ×3,3 à ×3,6.**
 - **Ce qui est gagné au-delà du chiffre** : les deux termes en aire² (meutes × troupeaux, troupeaux × menaces) sont
   devenus linéaires ; sur le globe (34 fois le plus grand carré), ils auraient pesé ≈ 12 et ≈ 7 µs par troupeau-heure.
-- **Ce qui reste** (profil, 10 000 km², ns par troupeau-heure : la somme des postes fait ≈ 4 350, le pas profilé 4 500 ; corrigé après la contre-lecture, j'avais écrit ≈ 3 900) : fusion 1 200, marche 840 (saison 315),
+- **Ce qui reste** (profil, 10 000 km², ns par troupeau-heure : la somme des postes fait ≈ 4 350, le pas profilé 4 500) : fusion 1 200, marche 840 (saison 315),
   demande et satiété 770, pays 265, pistes 275, menace 225, vie 190, meutes 180, le reste ≈ 400 (dont l'instrument).
   L'essentiel est **plat** : le même à 100 km² (≈ 2 900). Un troupeau-heure coûte ≈ 3 µs quoi qu'on range.
 - **Plafond estimé des leviers au bit près restants** (déduit, non mesuré) : meutes sans tri, saison mise en cache par
@@ -278,7 +280,7 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 - **La densité du banc** : la cible est en µs par km², mais le coût suit les **troupeaux** ; M3 pose 3,4 troupeaux par
   km² de terre peuplée. La densité moyenne du globe (déserts, glaces, toundra, montagnes) naîtra des biomes avec J2 et
   peut être plusieurs fois plus basse : la même nature coûterait alors plusieurs fois moins par km² de terre.
-- **La mémoire** : ≈ 1,2 million de troupeaux sur le globe à cette densité, leurs pistes (≈ 1,1 Ko chacun) ≈ 1,3 Go.
+- **La mémoire** : ≈ 1,2 million de troupeaux sur le globe à cette densité ; leurs pistes ≈ 2 Go (mesure plus bas).
 - **Une saison** (été), 20 jours, deux seeds ; le coût de l'hiver (migrations du renne) n'est pas mesuré.
 - **Le banc n'a que 50 meutes et aucun humain** : le chemin « index » des menaces (VOA-5) n'est pas mesuré.
 
@@ -318,7 +320,7 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 
 | | seed 42 | seed 7 |
 |---|---|---|
-| sans instrument, 200 km²/meute | 119,5 ms · **13,1 µs/km²-h** | 144,9 ms · **14,3** |
+| sans instrument, 200 km²/meute (rejeu du bilan, `f4a689b`) | 119,5 ms · **13,1 µs/km²-h** | 144,9 ms · **14,3** (bilan : 14,4) |
 | profilé, 200 km²/meute | 140,9 ms (+18 %) | 170,2 ms (+17 %) |
 | sans instrument, 60 km²/meute | 132,1 ms · 14,5 | 166,0 ms · 16,4 |
 | troupeaux-heures sans meute à < 2 / 5 / 10 / 15 km (200 km²/meute) | 94,6 / 67,1 / **24,3** / 9,9 % | 94,5 / 65,9 / **23,3** / 6,9 % |
@@ -346,5 +348,5 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 - **Acquis, au bit près, sur `main`** : fusion par vecteur trié (VOA-1), pays dans une table hachée à hachage fixe
   (VOA-2, `cairn_core::hash`), pistes en vecteur trié (VOA-3), meutes et menaces par index de cases (VOA-4, 4b, 5, 5b).
   T0 identique, suite verte. Ils servent aussi la nature qui restera individuelle près des humains.
-- **Selon la décision de l'utilisateur** (CADRAGE §27.2 et ARCHITECTURE §5 : « si elle n'atteint pas le budget,
-  construire B ») : la suite est la voie B, à confirmer.
+- **Voie B choisie** (décision de l'utilisateur, `docs/CADRAGE.md` §28, 2026-11-24). Mesure préalable retenue du
+  débat (point 6) : un banc à 100 000 km² avec plus de 64 meutes, avant toute conclusion chiffrée sur le globe.
