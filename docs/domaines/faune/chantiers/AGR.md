@@ -313,3 +313,23 @@ Le chemin paresseux reste (mailles hors domaine, mondes sans domaine) ; aucune m
   2,3-2,6 µs par maille-jour en moyenne sur 30 jours. Création et premier jour ensemble : ≈ 8,7 → **3,1 ms** (÷ 2,8) ;
   prédiction (2,5-3,5 ms) **tenue**. Le reste est la lecture des 16 biomes (≈ 2,8 ms) : un domaine de 10 000 mailles
   coûtera ≈ 31 s sur la Pi au départ.
+
+## AGR-1b — mesuré (Pi, `e0444d1`, binaire `out/bin/agr/cout_champ-e0444d1`, sorties `out/agr1/b-*.txt` ; domaine de 200 km, 10 000 mailles, 60 jours, runs l'un après l'autre)
+- **T0 identique 9/9** (`out/j0/v_e0444d1/verdict.txt`) ; tests `se_rejoue_au_bit_pres` (2) et `domaine_fini` verts en
+  release. Le test `domaine_fini` échoue quand le rejeu quotidien est neutralisé (maille non à jour).
+
+| scène · seed | mailles à gibier | création | jour de rejeu (moyenne / p99 / max) | µs par maille-jour | pic résident du processus |
+|---|---|---|---|---|---|
+| tempéré 42 | 8 873 | 30,5 s | 22,7 / 23,0 / 25,1 ms | 2,27 | 10,3 Mo |
+| tempéré 7 | 10 000 | 30,5 s | 35,3 / 35,7 / 38,9 ms | 3,53 | 11,0 Mo |
+| tempéré 1337 | 4 342 | 30,3 s | 14,1 / 14,3 / 15,3 ms | 1,41 | 7,5 Mo |
+| tempéré 2024 | 9 473 | 30,5 s | 24,6 / 24,9 / 27,5 ms | 2,46 | 10,6 Mo |
+| froid 42 | 10 000 | 30,4 s | 30,0 / 30,4 / 33,3 ms | 3,00 | 11,0 Mo |
+
+- **Prédictions** : création 25-35 s **tenue** (30,3-30,5 s) ; rejeu 15-30 ms par jour **tenu en ordre de grandeur**
+  (14-35 ms, sous le seuil de réfutation de 100 ms ; ≤ 1,5 ms par pas) ; mémoire < 20 Mo **tenue** (pic de tout le
+  processus ≤ 11 Mo). Le jour 1 ne coûte plus que 10 % de plus (le cache d'habitat se remplit de biomes déjà lus).
+- **Ce que coûte le domaine à une scène** : ≈ 30 s au départ sur la Pi (≈ 1 min 10 sur la VM, conversion ×2,1-2,4),
+  plus le rattrapage du jour de départ (135 jours × 10 000 mailles × 1,4-3,5 µs ≈ 2-5 s), puis ≈ 1 ms par pas.
+- **Tests de la bibliothèque** : en débogage, la création de 10 000 mailles dépassait 14 min pour un seul test ; ils
+  prennent un domaine de 10 × 10 mailles (`scenario::reference_in`), même chemin de code.
