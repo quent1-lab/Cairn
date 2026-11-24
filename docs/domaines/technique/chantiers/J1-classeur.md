@@ -1,4 +1,6 @@
-# J1 — le classeur de l'observateur (version 1, 2026-11-24, avant le code)
+# J1 — le classeur de l'observateur (version 2, 2026-11-24, avant le code)
+
+Version 2 après le premier tour de contre-lecture (`J1.md` §5, point 6).
 
 Ce guide sert à ranger à l'aveugle les découvertes du bac à sable (`J1.md`) en quatre classes.
 **Le modèle ne le lit jamais.** Il est écrit avant le code et figé par son commit ; une révision
@@ -8,9 +10,21 @@ Classeurs : **la session sim** et **l'utilisateur** (décision de l'utilisateur,
 `docs/domaines/interface/CONTEXTE.md`). La session web, qui écrit les lois, ne classe pas. Le
 sourceur ne classe pas (son rôle exclut l'interprétation) ; il fournit la table du §4.
 
+**Indépendance** : chaque classeur range seul, sans voir les classes de l'autre et sans en
+parler avant que les deux classements soient commités. L'utilisateur range dans une page du
+suivi (ou un fichier) qui ne montre que les fiches. La session sim aura relu la crate avant les
+mesures : elle connaît les lois. C'est un biais connu, écrit ici ; l'utilisateur ne les connaît
+pas.
+
 ## 1. Ce que le classeur reçoit
-Une **fiche par signature**, tirée au hasard et anonymisée : ni la run, ni la graine, ni le milieu,
-ni le modèle (le modèle ou l'un des deux nuls). Les fiches des trois sources sont mêlées.
+Une **fiche par signature**, anonymisée : ni la run, ni la graine, ni le milieu, ni le modèle (le
+modèle ou l'un des deux nuls). **Tirage stratifié** : autant de fiches de chaque source (modèle,
+N-H, N-G), au moins **30 par source**, tirées au hasard dans chacune, puis mêlées. Un tirage
+proportionnel donnerait environ une fiche du modèle pour quarante fiches nulles.
+
+**L'aveugle se vérifie** : pour chaque fiche, le classeur devine aussi la source (modèle ou nul).
+On rapporte sa justesse contre le hasard ; si elle le dépasse nettement (test binomial,
+p < 0,05), l'aveugle est cassé, et C5 se lit avec cette réserve.
 
 | Champ | Exemple (fictif) |
 |---|---|
@@ -19,6 +33,7 @@ ni le modèle (le modèle ou l'un des deux nuls). Les fiches des trois sources s
 | Suite de gestes, en primitives et nom d'affichage | choc (frapper) × 3, angle d'arête obtenu 35° |
 | Forme et état de l'objet | arête 40 mm, masse 60 g, sec |
 | Performance | 4,1 fois la meilleure matière brute du milieu (main nue : 1) |
+| Pas non essentiels | les gestes dont l'ablation fait perdre moins d'une fraction de Weber (calculé par le harnais) |
 
 Les noms d'affichage ne servent qu'au classeur : le modèle n'en a pas (contre-épreuve C7).
 
@@ -30,9 +45,10 @@ On applique les questions **dans cet ordre** ; la première qui répond oui donn
    liste) : un objet qui obtiendrait un effet qu'un fait mesuré déclare impossible avec ce
    matériau et ce geste. Une fiche X l'est **même si la technique est attestée** : c'est alors
    la performance ou le chemin qui contredit le fait.
-2. **A1 — attestée au Paléolithique moyen ou avant.** Une entrée du §4 datée de **45 ka ou plus**
-   (attestation la plus ancienne jugée solide par sa source) a le même besoin, la même **famille
-   de geste** et la même **famille de matériau** (§3).
+2. **A1 — attestée au Paléolithique moyen ou avant.** Une entrée du §4 dont **l'attestation
+   solide la plus ancienne** a **45 ka ou plus** a le même besoin, la même **famille de geste** et
+   la même **famille de matériau** (§3). Une attestation débattue ou isolée plus ancienne ne
+   change pas la classe ; la fiche est marquée « plus ancienne débattue » et rapportée à part.
 3. **A2 — attestée plus tard dans la préhistoire.** Même règle, entrée datée de moins de 45 ka et
    avant les métaux.
 4. **P — plausible, non attestée.** Aucune entrée ne correspond et aucun fait n'est contredit. Le
@@ -54,15 +70,17 @@ matériau. Ces familles sont celles de l'observateur ; le modèle ne les connaî
 
 - **Gestes** : percussion (choc, y compris retouche) · abrasion (frottement, polissage, raclage) ·
   chauffe (apport de chaleur, y compris durcissement, cuisson, distillation) · eau (mouiller,
-  sécher, tremper) · liaison (ligature, tressage, collage, emmanchement) · combinaison (une
-  entrée qui exige plusieurs familles correspond à une fiche qui contient au moins celles-là).
+  sécher, tremper) · liaison (ligature, tressage, collage, emmanchement). Une entrée qui exige
+  plusieurs familles correspond à une fiche qui les contient toutes, **à condition que ses autres
+  pas soient non essentiels** (leur ablation fait perdre moins d'une fraction de Weber) : une suite
+  de douze gestes qui contient une percussion n'est pas un éclat tranchant.
 - **Matériaux** : roche à cassure conchoïdale (silex, obsidienne, quartzite fin) · roche dure
   tenace (galet, basalte) · bois (vert ou sec) · os, bois de cervidé, ivoire · peau, tendon ·
   fibre végétale, écorce · argile · résine, goudron · colorant minéral (ocre) · coquille.
-- **Besoins** : ceux du modèle (séparer une peau ou une chair, percer une peau, transporter de
-  l'eau ou des graines, garder la chaleur, briser un os pour la moelle, se couvrir). Une entrée
-  de la table porte le besoin que la source lui prête ; si la source n'en prête aucun, elle ne
-  sert pas au classement.
+- **Besoins** : ceux de la première version de J1 (seulement ceux dont le juge est sourcé,
+  `J1.md` §2 bis). Une entrée de la table porte le besoin que la source lui prête ; si la source
+  n'en prête aucun (« selon l'usage »), l'entrée ne sert pas au classement tant que son besoin
+  n'est pas sourcé.
 
 ## 4. La table des attestations
 Sourcée (passe 4 du sourceur, de seconde main) et **à relire par la session sim avant le
@@ -74,24 +92,24 @@ sont complétées avant le classement ou retirées.
 | éclat tranchant par percussion | séparer une chair | percussion · conchoïdale | Ledi-Geraru 2,61-2,58 Ma, solide (Lomekwi 3,3 Ma débattu) | A1 |
 | os brisé au percuteur | briser un os | percussion · roche tenace | à sourcer (Oldowayen supposé) | A1 si confirmé |
 | raclage d'une peau | se couvrir | abrasion · conchoïdale | Neumark-Nord ≈ 200 ka (`CADRAGE.md` §18.2) | A1 |
-| emmanchement au brai | selon l'usage | chauffe + liaison · résine, bois, conchoïdale | Campitello ≥ 191 ka, isolé (§18.2) | A1 |
-| colle composite (ocre et gomme) | selon l'usage | liaison · résine, ocre | Sibudu ≈ 61-70 ka, solide | A1 |
+| emmanchement au brai | à sourcer (sinon retirée) | chauffe + liaison · résine, bois, conchoïdale | Campitello ≥ 191 ka, isolé (§18.2) ; plus ancienne solide à sourcer | A1 si une attestation solide ≥ 45 ka |
+| colle composite (ocre et gomme) | à sourcer (sinon retirée) | liaison · résine, ocre | Sibudu ≈ 61-70 ka, solide | A1 |
 | traitement thermique de la pierre | séparer une chair | chauffe + percussion · conchoïdale | Pinnacle Point ≈ 164 ka débattu, ≈ 72 ka solide | A1 |
 | litière végétale | garder la chaleur | liaison · fibre | Sibudu 77 ka, solide | A1 |
-| feu entretenu | garder la chaleur | chauffe · bois | ≈ 400-300 ka, débattu (§18.2) | A1 |
+| feu entretenu | garder la chaleur | chauffe · bois | ≈ 400-300 ka, débattu (§18.2) ; **plus ancienne solide à sourcer** | A1 si une attestation solide ≥ 45 ka |
 | alène en os | percer une peau | abrasion · os | Blombos 76-71 ka (§18.2) | A1 |
-| aiguille | se couvrir | abrasion · os | Denisova ≈ 50 ka, isolée ; Strashnaya 44-19 ka | au seuil |
+| aiguille | se couvrir | abrasion · os | Strashnaya 44-19 ka ; Denisova ≈ 50 ka, isolée | A2, marquée « plus ancienne débattue » |
 | cordelette | transporter, se couvrir | liaison · fibre | Abri du Maras 52-41 ka (§18.2, à vérifier) | au seuil |
 | contenant en coquille d'œuf | transporter de l'eau | percussion · coquille | non confirmé (Diepkloof ≈ 60 ka : coquilles gravées) | à sourcer |
 | vannerie | transporter des graines | liaison · fibre | Pavlov I ≈ 26 ka, solide | A2 |
-| argile cuite | (selon l'usage) | chauffe · argile | Dolní Věstonice ≈ 26-27 ka, solide | A2 |
+| argile cuite | à sourcer (sinon retirée) | chauffe · argile | Dolní Věstonice ≈ 26-27 ka, solide | A2 |
 | poterie | transporter de l'eau | chauffe · argile | Xianrendong 20-19 ka, solide | A2 |
 
 Hors des besoins de J1 (aucune fiche ne leur correspondra) : épieu (Schöningen 337-300 ka),
 bâton à fouir (Poggetti Vecchi > 170 ka), pointe emmanchée.
 
-Une entrée dont la date chevauche 45 ka se range par sa **médiane**, et la fiche est cochée
-« au seuil » (rapportée à part).
+Une entrée dont l'attestation solide chevauche 45 ka (une fourchette qui contient 45 ka) se range
+par la **médiane de cette fourchette**, et la fiche est cochée « au seuil » (rapportée à part).
 
 ## 5. Les faits d'archéologie expérimentale
 Deux moitiés (`PLAN-WEB.md` §1.3, deuxième tour point 4) :
@@ -102,9 +120,10 @@ Deux moitiés (`PLAN-WEB.md` §1.3, deuxième tour point 4) :
   ouverte (listés dans `J1.md` §2), sans quoi elle ne serait pas indépendante.
 
 ## 6. L'accord entre les deux classeurs
-- **Mesure** : κ de Cohen sur les quatre classes, sur au moins **60 fiches** tirées au hasard
-  (sous 60, l'intervalle de κ est trop large pour trancher entre 0,4 et 0,8 ; à rapporter avec son
-  intervalle à 95 %).
+- **Mesure** : κ de Cohen sur les quatre classes, sur le tirage stratifié (au moins 90 fiches),
+  rapporté avec son intervalle à 95 %, **et l'accord par classe** (accord spécifique : la part des
+  fiches rangées dans une classe par l'un que l'autre range aussi). κ ne dit rien de X, dont la
+  prévalence est presque nulle : X se lit fiche par fiche.
 - **Seuil** : **κ ≥ 0,6** (« accord substantiel », échelle de Landis et Koch 1977 ; décision de
   l'utilisateur, 2026-11-23).
 - **Si κ ≥ 0,6** : les fiches en désaccord sont rapportées à part ; C5 se lit sur les fiches en
@@ -124,6 +143,8 @@ Deux moitiés (`PLAN-WEB.md` §1.3, deuxième tour point 4) :
   des questions : seulement préciser une famille ou une entrée.
 
 ## 7. Ce que ce guide a pu manquer
+- **La couverture de la moitié scellée** : si aucune fiche ne touche un fait scellé, X = 0 ne dit
+  rien. On rapporte le nombre de fiches confrontables ; à zéro, C6 n'a pas de verdict.
 - **La session web l'écrit** et écrira aussi les lois : la table du §4 lui dit ce qui est attesté,
   donc ce qu'un « bon » modèle devrait trouver. Garde-fou : C5 (part A1 + A2) est une grandeur
   rapportée, pas un verdict ; seul X juge, et X se juge sur la moitié scellée.
