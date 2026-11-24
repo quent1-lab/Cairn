@@ -131,6 +131,18 @@ grille (test `une_grille_ne_se_tasse_pas`).
 - **Ce qui réfuterait** : le pays au-dessus de 300 ns à 10 000 km² : le coût est dans l'accès à la tuile (mémoire), pas
   dans l'arbre.
 
+### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-f1393dc` ; sorties `out/voa/voa2-*`)
+- **Rejeu** : mêmes moyennes qu'en VOA-1 aux trois tailles et sur seed 7 ; suite `cairn-core` et `cairn-sim` en
+  release sur la Pi : 374 + 13 tests verts.
+- **Pays** (ns par troupeau-heure) : 100 km² 129 → **63** (prédit 60-120 : tenu) ; 10 000 km² 506 → **269** (seed 7 :
+  525 → 264 ; prédit 100-200 : **manqué**, sans franchir le seuil de réfutation de 300). Sur-linéarité ×4,3 (prédit
+  < ×2 : **réfuté**) : la table hachée garde le coût qui croît avec l'aire, celui de **l'accès mémoire** à une table de
+  centaines de milliers de tuiles ; l'arbre n'en était que la moitié.
+- **Demande et satiété** : 1 060 → **774** (seed 7 : 746 ; prédit 700-900 : tenu).
+- **Le pas** à 10 000 km² : 19,8 → **17,7 µs par km²-heure** (seed 7 : 22,8 → 20,4).
+- Piste pour plus tard : le troupeau qui garde la tuile de son chunk (il change de chunk une heure sur deux ou trois)
+  ne lirait plus la table qu'à ce moment-là.
+
 ## VOA-3 — les pistes dans un vecteur trié
 
 Lu dans le code : `lay_trails` consulte chaque heure un `BTreeMap<FaunaId, VecDeque>` troupeau par troupeau, remplit un
