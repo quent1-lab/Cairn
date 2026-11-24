@@ -52,3 +52,13 @@ Cuisson en WASM ≈ 1,3 à 4 fois le natif (17,7 contre ~10,6 ms à 4 px ; 3,5 c
 à 16 px). Le cache plafonne à 160 Mo (les blocs des vues précédentes y restent).
 **À mesurer sur la machine de référence** (portable à GPU intégré, 1920×1080) avant de
 trancher canvas 2D ou WebGL2 (seuil : 30 images/s).
+
+## REJ — le WASM rejoue au bit près du natif (2026-11-24, `main` c757ebb, instrument 2f8d481)
+
+`crates/client/rejeu.sh`, natif x86_64 contre `wasm32-unknown-unknown` sous node 20.19.5,
+release. Terrain des seeds 42, 1, 2, 3 (36 864 points chacune, 23 500 à 27 400 à terre, 10 ou
+11 biomes ; altitude, température, humidité de la grille, biome direct et sur la grille, roche,
+gisement, biomasse, soleil) : **36 empreintes sur 36 identiques**. Marche et loupe (seed 42,
+1 024 trajets, 3 072 heures jugées) : identiques. Témoin : la bibliothèque standard diffère sur
+9 fonctions sur 9, la façade `Portable` est identique sur 9 / 9. Inchangé après le passage de la
+loupe à `hypot_p`. Détail : [chantiers/REJ.md](chantiers/REJ.md).

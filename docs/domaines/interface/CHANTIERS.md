@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. Tenu par la session web.
 
-Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV, LOC
+Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV, LOC, REJ
 
 - ✔ **IHM-0** audit et découpage de l'interface — [chantiers/IHM.md](chantiers/IHM.md)
 Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque chantier
@@ -36,4 +36,4 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **INV** inventaire du client et du serveur pour la remise en ordre : types de `sim` lus, ce que J0 à J3 cassent, verdicts — [INVENTAIRE-CLIENT.md](INVENTAIRE-CLIENT.md)
 - ✔ **LOC** retrait du mode local : le client n'a plus que l'observateur ; WASM 2,47 → 0,68 Mo ; gestes divins sans interface jusqu'à JEU — [chantiers/LOC.md](chantiers/LOC.md)
 - ✔ **3D-a** seuils de détail relatifs au pixel (maquette `e3d-a.html`) : seuil tenu au pixel ×1 sur l'écran de l'utilisateur (2 880 × 1 800) et au téléphone, v6 comme 3D-a (plafond de 60 Hz) ; 3D-a reste par défaut (−45 % de triangles) ; grand écran non tranché, plus accessible ; serveurs arrêtés — [chantiers/E3D.md](chantiers/E3D.md)
-- ⏸ **REJ** rejeu WASM contre natif (`docs/ARCHITECTURE.md` §9, commit 3741197) : hachage du terrain d'une seed et d'une marche, calculé en WASM sous node et comparé au natif ; **attend la façade `cairn_core::math` dans main** (la session sim prévient). Fait connu : `worldgen/src/wind.rs:62` appelle `.sin()` sur le chemin du terrain.
+- ✔ **REJ** rejeu WASM contre natif (`docs/ARCHITECTURE.md` §9) : terrain (4 seeds, toute la planète, 9 couches) et marche identiques au bit près, témoin de la bibliothèque standard différent sur 9 fonctions sur 9 ; la loupe passe par `hypot_p` ; `crates/client/rejeu.sh` — [chantiers/REJ.md](chantiers/REJ.md)
