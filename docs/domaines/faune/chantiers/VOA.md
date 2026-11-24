@@ -158,3 +158,21 @@ apprivoisements contre l'arbre d'avant), vu échouer quand les pistes des dispar
 - **Coût** (Pi, ns par troupeau-heure, poste `4d.4`) : 10 000 km² 810 → **200-400** ; 100 km² 270 → **100-200**. Ce qui
   reste : une écriture dans la piste de chaque troupeau, à une adresse du tas qui n'est pas dans le cache.
 - **Ce qui réfuterait** : plus de 450 ns à 10 000 km² : le coût est l'accès aux pistes (1,1 Ko par troupeau), pas l'arbre.
+
+## VOA-4 — la meute ne parcourt plus tous les troupeaux
+
+Lu dans le code : `update_packs` parcourt, pour chaque meute, **tous** les troupeaux du monde trois fois (la proie
+testée encore à portée d'odorat, la proie tenue, la plus proche perçue) ; le coût est en meutes × troupeaux, donc en
+aire² à densité égale : 10 → 130 → 360 ns par troupeau-heure de 100 à 10 000 km², et ×34 de plus sur le globe.
+
+**Changement** (au bit près) : un index des troupeaux par cases de la portée d'odorat (`CellIndex`, le vecteur trié de
+VOA-1 rendu réutilisable) pour la proie la plus proche (`perceives` ne voit rien au-delà de l'odorat), et une table
+entité → rang pour la proie testée et la proie tenue. Départage à distance égale par le rang dans la liste, comme le
+parcours d'avant.
+
+### Prédictions (écrites avant)
+- **Rejeu** : T0 au bit près (`verif.sh`, avec humains et meutes), mêmes moyennes du banc.
+- **Coût** (Pi, poste `4a meutes`, ns par troupeau-heure) : 10 000 km² 360 → **20-80** ; 1 000 km² 130 → **15-50** ; la
+  croissance avec l'aire disparaît (moins de ×2 de 1 000 à 10 000 km²).
+- **Ce qui réfuterait** : plus de 150 ns à 10 000 km² : le coût est ailleurs (le domaine `owns`, qui parcourt toutes
+  les meutes pour chaque candidat, les prises, la marche des meutes).

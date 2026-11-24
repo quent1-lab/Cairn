@@ -2315,6 +2315,37 @@ pub static HERD_DETAIL: [std::sync::atomic::AtomicU64; 4] = [
     std::sync::atomic::AtomicU64::new(0),
 ];
 
+/// Un index de points par cases carrées de côté `r` (VOA-4) : un vecteur trié
+/// par (ligne, colonne) de case, où les trois cases voisines d'une ligne sont
+/// contiguës. [`around`](CellIndex::around) rend **tous** les points à moins de
+/// `r` d'une position (et d'autres, plus loin) : un filtre exact par la
+/// distance suit toujours.
+pub(crate) struct CellIndex {
+    r: f64,
+    cells: Vec<((i64, i64), usize)>,
+}
+
+impl CellIndex {
+    /// Les points, indexés par leur rang dans l'itérateur.
+    pub(crate) fn new(r: f64, points: impl Iterator<Item = (f64, f64)>) -> Self {
+        let key = |p: (f64, f64)| ((p.1 / r).floor() as i64, (p.0 / r).floor() as i64);
+        let mut cells: Vec<((i64, i64), usize)> = points.enumerate().map(|(i, p)| (key(p), i)).collect();
+        cells.sort_unstable();
+        Self { r, cells }
+    }
+
+    /// Les rangs des points des neuf cases autour de `p`, dans un ordre qui n'est
+    /// pas celui des rangs : un départage par le rang reste à faire.
+    pub(crate) fn around(&self, p: (f64, f64)) -> impl Iterator<Item = usize> + '_ {
+        let (cy, cx) = ((p.1 / self.r).floor() as i64, (p.0 / self.r).floor() as i64);
+        (cy - 1..=cy + 1).flat_map(move |row| {
+            let lo = self.cells.partition_point(|&(k, _)| k < (row, cx - 1));
+            let hi = self.cells.partition_point(|&(k, _)| k <= (row, cx + 1));
+            self.cells[lo..hi].iter().map(|&(_, i)| i)
+        })
+    }
+}
+
 /// Un troupeau tel que le voit la passe de fusion : (identifiant stable,
 /// position, effectif, espèce, sauvage). « Sauvage » = ni ancré à un foyer ni
 /// en cours d'apprivoisement : le cheptel appartient à un clan, et fondre un
@@ -2803,6 +2834,12 @@ pub fn update_packs(
         let d2 = (home.0 - h.0).powi_p(2) + (home.1 - h.1).powi_p(2);
         homes.iter().all(|&(e, o)| e == me || (o.0 - h.0).powi_p(2) + (o.1 - h.1).powi_p(2) >= d2)
     };
+    // Les troupeaux par case et par entité (VOA-4) : une meute ne perçoit
+    // rien au-delà de son odorat, et ne cherche sa proie tenue que par son
+    // entité ; elle ne parcourt plus tous les troupeaux du monde.
+    let near = CellIndex::new(PACK_SMELL_TILES, herds.iter().map(|h| h.pos));
+    let by_entity: cairn_core::hash::MixHashMap<hecs::Entity, usize> =
+        herds.iter().enumerate().map(|(i, h)| (h.entity, i)).collect();
     // Les troupeaux à bout de souffle, pour le partage des acquisitions.
     let winded: std::collections::BTreeSet<hecs::Entity> =
         fauna.query::<&Herd>().iter().filter(|(_, h)| h.flee_ticks > 0).map(|(e, _)| e).collect();
@@ -2840,15 +2877,16 @@ pub fn update_packs(
         //   la carcasse finie. Un loup qui digère ne chasse pas. —
         let mut meat_kg = 0.0f32;
         // La rencontre est finie quand la proie qui a échappé est hors d'odorat.
-        pack.tested = pack.tested.filter(|&t| {
-            herds.iter().any(|h| {
-                h.entity == t && (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2) <= PACK_SMELL_TILES * PACK_SMELL_TILES
+        pack.tested = pack.tested.filter(|t| {
+            by_entity.get(t).is_some_and(|&i| {
+                let h = &herds[i];
+                (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2) <= PACK_SMELL_TILES * PACK_SMELL_TILES
             })
         });
         if pack.stomach <= 0.0 && pack.meat <= 0.0 {
             let home = pack.home.unwrap_or((pos.x, pos.y));
             let held = pack.quarry.and_then(|q| {
-                herds.iter().find(|h| h.entity == q && owns(entity, home, h.pos)).and_then(|h| {
+                by_entity.get(&q).map(|&i| &herds[i]).filter(|h| owns(entity, home, h.pos)).and_then(|h| {
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
                     (d2 <= PACK_GIVE_UP_TILES * PACK_GIVE_UP_TILES).then_some((d2, h))
                 })
@@ -2863,14 +2901,23 @@ pub fn update_packs(
                 let here = (pos.x, pos.y);
                 let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward;
                 let sight = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64));
-                let mut best: Option<(f64, &HerdView)> = None;
-                for h in herds.iter().filter(|h| owns(entity, home, h.pos) && pack.tested != Some(h.entity)) {
+                // Seuls les troupeaux des cases voisines peuvent être perçus
+                // (`perceives` ne voit rien au-delà de l'odorat). À distance
+                // égale, le premier de la liste, comme en la parcourant.
+                let mut best: Option<(f64, usize)> = None;
+                for i in near.around(here) {
+                    let h = &herds[i];
+                    if !owns(entity, home, h.pos) || pack.tested == Some(h.entity) {
+                        continue;
+                    }
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
-                    if perceives(here, h.pos, PACK_SMELL_TILES, sight, wind) && best.is_none_or(|(bd, _)| d2 < bd) {
-                        best = Some((d2, h));
+                    if perceives(here, h.pos, PACK_SMELL_TILES, sight, wind)
+                        && best.is_none_or(|(bd, bi)| d2 < bd || (d2 == bd && i < bi))
+                    {
+                        best = Some((d2, i));
                     }
                 }
-                best
+                best.map(|(d2, i)| (d2, &herds[i]))
             });
             hunt.hungry += 1;
             match (held.is_some(), nearest) {
@@ -4673,5 +4720,35 @@ mod pistes_triees {
         }
         assert!(ours.len() > 20, "{} pistes : le test ne dit rien", ours.len());
         assert!(ours.iter().any(|(_, t)| t.len() == TRAIL_HOURS as usize), "aucune piste pleine");
+    }
+}
+
+#[cfg(test)]
+mod index_par_cases {
+    use super::CellIndex;
+    use cairn_core::Pcg32;
+
+    /// `around` rend tous les points à moins de `r` (bord compris), chacun une fois :
+    /// points tirés sur une grille de pas r/4 (bords de cases, coordonnées négatives).
+    #[test]
+    fn around_rend_tous_les_points_a_portee() {
+        let r = 200.0;
+        let mut rng = Pcg32::new(5, 1);
+        let pts: Vec<(f64, f64)> = (0..2000)
+            .map(|_| (f64::from(rng.next_u32() % 64) * 50.0 - 1600.0, f64::from(rng.next_u32() % 64) * 50.0 - 1600.0))
+            .collect();
+        let index = CellIndex::new(r, pts.iter().copied());
+        for (k, &p) in pts.iter().enumerate().step_by(7) {
+            let mut got: Vec<usize> = index.around(p).collect();
+            got.sort_unstable();
+            let n = got.len();
+            got.dedup();
+            assert_eq!(n, got.len(), "point {k} : un rang rendu deux fois");
+            let want: Vec<usize> = (0..pts.len())
+                .filter(|&i| (pts[i].0 - p.0) * (pts[i].0 - p.0) + (pts[i].1 - p.1) * (pts[i].1 - p.1) <= r * r)
+                .collect();
+            assert!(want.iter().all(|i| got.binary_search(i).is_ok()), "point {k} : un voisin manque");
+            assert!(want.len() > 1, "point {k} : aucun voisin, le test ne dit rien");
+        }
     }
 }
