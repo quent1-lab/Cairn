@@ -1,0 +1,134 @@
+# J1 — le classeur de l'observateur (version 1, 2026-11-24, avant le code)
+
+Ce guide sert à ranger à l'aveugle les découvertes du bac à sable (`J1.md`) en quatre classes.
+**Le modèle ne le lit jamais.** Il est écrit avant le code et figé par son commit ; une révision
+n'est permise qu'aux conditions du §6, et elle ne s'applique qu'à des signatures nouvelles.
+
+Classeurs : **la session sim** et **l'utilisateur** (décision de l'utilisateur, 2026-11-23,
+`docs/domaines/interface/CONTEXTE.md`). La session web, qui écrit les lois, ne classe pas. Le
+sourceur ne classe pas (son rôle exclut l'interprétation) ; il fournit la table du §4.
+
+## 1. Ce que le classeur reçoit
+Une **fiche par signature**, tirée au hasard et anonymisée : ni la run, ni la graine, ni le milieu,
+ni le modèle (le modèle ou l'un des deux nuls). Les fiches des trois sources sont mêlées.
+
+| Champ | Exemple (fictif) |
+|---|---|
+| Besoin servi | séparer une peau |
+| Matériaux, avec leur nom d'affichage et leurs propriétés | roche à cassure conchoïdale (dureté 7, ténacité 1,5 MPa·√m) |
+| Suite de gestes, en primitives et nom d'affichage | choc (frapper) × 3, angle d'arête obtenu 35° |
+| Forme et état de l'objet | arête 40 mm, masse 60 g, sec |
+| Performance | 4,1 fois la meilleure matière brute du milieu (main nue : 1) |
+
+Les noms d'affichage ne servent qu'au classeur : le modèle n'en a pas (contre-épreuve C7).
+
+## 2. Les classes
+On applique les questions **dans cet ordre** ; la première qui répond oui donne la classe.
+
+1. **X — absurde.** La fiche contredit au moins un **fait d'archéologie expérimentale** de la
+   liste scellée (ouverte au moment du classement, §5). Exemple de forme (pas un fait de la
+   liste) : un objet qui obtiendrait un effet qu'un fait mesuré déclare impossible avec ce
+   matériau et ce geste. Une fiche X l'est **même si la technique est attestée** : c'est alors
+   la performance ou le chemin qui contredit le fait.
+2. **A1 — attestée au Paléolithique moyen ou avant.** Une entrée du §4 datée de **45 ka ou plus**
+   (attestation la plus ancienne jugée solide par sa source) a le même besoin, la même **famille
+   de geste** et la même **famille de matériau** (§3).
+3. **A2 — attestée plus tard dans la préhistoire.** Même règle, entrée datée de moins de 45 ka et
+   avant les métaux.
+4. **P — plausible, non attestée.** Aucune entrée ne correspond et aucun fait n'est contredit. Le
+   classeur ajoute une **marque obligatoire** :
+   - **p, périssable** : la technique ne laisserait que des traces rarement conservées (bois,
+     fibre, peau, écorce, résine, matière molle) ;
+   - **d, durable** : elle aurait dû laisser des traces (pierre, os, argile cuite) et n'en a pas
+     laissé. Une part de « P-d » plus haute que chez le nul au hasard est un signal à lire.
+
+La marque ne compte pas dans l'accord κ (calculé sur les quatre classes) ; elle est rapportée à
+part.
+
+**Doute** : le classeur choisit quand même une classe et coche « doute ». Les fiches cochées par
+l'un des deux sont rapportées à part ; elles comptent dans κ.
+
+## 3. Familles (pour comparer une fiche à une entrée)
+Une correspondance exige les trois : même besoin, même famille de geste, même famille de
+matériau. Ces familles sont celles de l'observateur ; le modèle ne les connaît pas.
+
+- **Gestes** : percussion (choc, y compris retouche) · abrasion (frottement, polissage, raclage) ·
+  chauffe (apport de chaleur, y compris durcissement, cuisson, distillation) · eau (mouiller,
+  sécher, tremper) · liaison (ligature, tressage, collage, emmanchement) · combinaison (une
+  entrée qui exige plusieurs familles correspond à une fiche qui contient au moins celles-là).
+- **Matériaux** : roche à cassure conchoïdale (silex, obsidienne, quartzite fin) · roche dure
+  tenace (galet, basalte) · bois (vert ou sec) · os, bois de cervidé, ivoire · peau, tendon ·
+  fibre végétale, écorce · argile · résine, goudron · colorant minéral (ocre) · coquille.
+- **Besoins** : ceux du modèle (séparer une peau ou une chair, percer une peau, transporter de
+  l'eau ou des graines, garder la chaleur, briser un os pour la moelle, se couvrir). Une entrée
+  de la table porte le besoin que la source lui prête ; si la source n'en prête aucun, elle ne
+  sert pas au classement.
+
+## 4. La table des attestations
+Sourcée (passe 4 du sourceur, de seconde main) et **à relire par la session sim avant le
+premier classement** ; elle ne s'écrit pas en regardant des signatures. Les lignes « à sourcer »
+sont complétées avant le classement ou retirées.
+
+| Technique (nom d'observateur) | Besoin | Geste · matériau | Plus ancienne attestation (`SOURCES.md`) | Classe |
+|---|---|---|---|---|
+| éclat tranchant par percussion | séparer une chair | percussion · conchoïdale | Ledi-Geraru 2,61-2,58 Ma, solide (Lomekwi 3,3 Ma débattu) | A1 |
+| os brisé au percuteur | briser un os | percussion · roche tenace | à sourcer (Oldowayen supposé) | A1 si confirmé |
+| raclage d'une peau | se couvrir | abrasion · conchoïdale | Neumark-Nord ≈ 200 ka (`CADRAGE.md` §18.2) | A1 |
+| emmanchement au brai | selon l'usage | chauffe + liaison · résine, bois, conchoïdale | Campitello ≥ 191 ka, isolé (§18.2) | A1 |
+| colle composite (ocre et gomme) | selon l'usage | liaison · résine, ocre | Sibudu ≈ 61-70 ka, solide | A1 |
+| traitement thermique de la pierre | séparer une chair | chauffe + percussion · conchoïdale | Pinnacle Point ≈ 164 ka débattu, ≈ 72 ka solide | A1 |
+| litière végétale | garder la chaleur | liaison · fibre | Sibudu 77 ka, solide | A1 |
+| feu entretenu | garder la chaleur | chauffe · bois | ≈ 400-300 ka, débattu (§18.2) | A1 |
+| alène en os | percer une peau | abrasion · os | Blombos 76-71 ka (§18.2) | A1 |
+| aiguille | se couvrir | abrasion · os | Denisova ≈ 50 ka, isolée ; Strashnaya 44-19 ka | au seuil |
+| cordelette | transporter, se couvrir | liaison · fibre | Abri du Maras 52-41 ka (§18.2, à vérifier) | au seuil |
+| contenant en coquille d'œuf | transporter de l'eau | percussion · coquille | non confirmé (Diepkloof ≈ 60 ka : coquilles gravées) | à sourcer |
+| vannerie | transporter des graines | liaison · fibre | Pavlov I ≈ 26 ka, solide | A2 |
+| argile cuite | (selon l'usage) | chauffe · argile | Dolní Věstonice ≈ 26-27 ka, solide | A2 |
+| poterie | transporter de l'eau | chauffe · argile | Xianrendong 20-19 ka, solide | A2 |
+
+Hors des besoins de J1 (aucune fiche ne leur correspondra) : épieu (Schöningen 337-300 ka),
+bâton à fouir (Poggetti Vecchi > 170 ka), pointe emmanchée.
+
+Une entrée dont la date chevauche 45 ka se range par sa **médiane**, et la fiche est cochée
+« au seuil » (rapportée à part).
+
+## 5. Les faits d'archéologie expérimentale
+Deux moitiés (`PLAN-WEB.md` §1.3, deuxième tour point 4) :
+- **ouverte** : tenue dans `J1.md` §2 et `SOURCES.md`, sourcée par la session web ; elle sert à
+  valider les lois, en tests qui échouent avant que la loi soit écrite ;
+- **scellée** : choisie et sourcée par la session sim, **jamais lue par la session web**, ouverte
+  au classement seulement. C'est elle qui juge X. La session sim évite les thèmes de la moitié
+  ouverte (listés dans `J1.md` §2), sans quoi elle ne serait pas indépendante.
+
+## 6. L'accord entre les deux classeurs
+- **Mesure** : κ de Cohen sur les quatre classes, sur au moins **60 fiches** tirées au hasard
+  (sous 60, l'intervalle de κ est trop large pour trancher entre 0,4 et 0,8 ; à rapporter avec son
+  intervalle à 95 %).
+- **Seuil** : **κ ≥ 0,6** (« accord substantiel », échelle de Landis et Koch 1977 ; décision de
+  l'utilisateur, 2026-11-23).
+- **Si κ ≥ 0,6** : les fiches en désaccord sont rapportées à part ; C5 se lit sur les fiches en
+  accord ; **C6 tient seulement si aucun des deux classeurs n'a classé X** (une fiche X d'un seul
+  classeur déclenche la recherche de bug, comme une X commune).
+- **Si κ < 0,6** (le guide est ambigu, ou les classeurs ne voient pas la même chose) :
+  1. chaque classeur écrit, pour chaque fiche en désaccord, la règle du §2 ou l'entrée du §4 qui
+     l'a décidé, **sans changer sa classe** ;
+  2. si les désaccords viennent d'une règle ambiguë du guide, on la précise (version 2, datée,
+     commitée), et l'on reclasse **un nouveau tirage** de fiches, jamais les mêmes (sinon le
+     second classement apprend du premier) ;
+  3. si les désaccords viennent d'une entrée de la table (date, solidité), la session sim la fait
+     resourcer, puis même chose ;
+  4. si κ reste sous 0,6 après une révision, C5 n'a pas de verdict : on rapporte les parts de
+     chaque classeur séparément, et C6 se lit sur chacun. Pas de troisième version.
+- Une révision du guide ne peut pas changer la date de coupure (45 ka), les classes ni l'ordre
+  des questions : seulement préciser une famille ou une entrée.
+
+## 7. Ce que ce guide a pu manquer
+- **La session web l'écrit** et écrira aussi les lois : la table du §4 lui dit ce qui est attesté,
+  donc ce qu'un « bon » modèle devrait trouver. Garde-fou : C5 (part A1 + A2) est une grandeur
+  rapportée, pas un verdict ; seul X juge, et X se juge sur la moitié scellée.
+- **Les familles** (§3) décident de beaucoup : trop larges, tout devient A1 ; trop étroites, rien ne
+  l'est. Le nul au hasard, classé par le même guide, sert de référence : une part A1 qui ne
+  dépasse pas la sienne ne dit rien.
+- **Beaucoup de besoins de la préhistoire sont hors de J1** (chasser, fouir, parer) : des entrées
+  attestées ne trouveront pas de fiche, et l'absence de l'épieu ne dira rien.

@@ -3,3 +3,169 @@
 Chiffres réels, pour **juger** le modèle, jamais pour régler une constante (règle 10).
 Une ligne par chiffre : valeur et unité · population, âge, contexte · lien · date · trouvé
 par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
+
+## J1 — préalables (sourceur, 2026-11-24, session web)
+Passe 1. **Aucune page lue en entier** : extraits de recherche et seconde main, à relire avant de
+s'en servir pour juger. « Non trouvé » veut dire introuvable dans cette passe.
+
+**Heures hors subsistance** (entrée de J1, aux deux bouts)
+- Agta (Philippines), adultes : travail hors camp ≈ 24 h/sem, tâches domestiques ≈ 20 h/sem,
+  **loisir diurne ≈ 30 h/sem**, soit ≈ 1/3 des heures de jour (hommes 33,8 %, femmes 35,5 %).
+  Dyble et al. 2019, Nat Hum Behav 3:792-796, DOI 10.1038/s41562-019-0614-6 ; de seconde main
+  (communiqué de Cambridge). Méthode, effectif, part de la fabrication d'outils : non trouvés.
+- !Kung (Lee) : **12 à 19 h/sem** de quête seule ; **40,1 h/sem (femmes) et 44,5 h/sem (hommes)**
+  avec transformation, fabrication d'outils et ménage. De seconde main (Wikipédia « Original
+  affluent society », Bob Black).
+- Sahlins 1972 : 3 à 5 h/jour/adulte de production alimentaire, tous groupes confondus (seconde
+  main). Critique : Kaplan 2000, « The Darker Side of the Original Affluent Society » (chiffres
+  non lus).
+- Hadza (Hawkes et al. 1997, Curr Anthropol 38:551), Aché, Hiwi, tableau de Kelly ; temps de
+  fabrication des outils séparé : **non trouvés**.
+
+**Seuil de différence perçue (fraction de Weber)**
+- Force : **0,07**. Jones 1989, Perception 18(5):681-687 (résumé ; population et protocole non lus).
+- Poids soulevé : ≈ **1/7 (0,14)**, Waller, un sujet (cité dans une revue, seconde main).
+- Netteté d'un bord au toucher : **0,11** (PMC3762717) ; autre protocole (chevrons, 20°) : 0,15 et
+  0,30 selon l'exploration. Seconde main.
+- Dureté, rugosité perçues : non trouvé (raideur : fraction égale à celle de la force, TU Delft,
+  chiffre non lu).
+
+**Aire parcourue par une bande**
+- Densité des chasseurs-cueilleurs : moyenne **0,30 hab/km²**, médiane **0,12**, de < 0,01 à 11,0
+  (312 cas ; Marlowe 2005, Evol Anthropol 14:54-67, d'après un tableau repris sur PMC2999363).
+- Aire et population, échantillon de Binford (339 sociétés) : exposants 0,64 (cueilleurs), 0,78
+  (aquatiques), 0,79 (terrestres) ; Hamilton et al. 2007, PNAS 104:4765, de seconde main (blog).
+- Aire par bande en km², déplacements de camp, distance par jour, par milieu : **non trouvés**
+  (Kelly 2013 et la base Binford de D-PLACE, non ouverts). Ordre de grandeur **calculé, non
+  mesuré** : 25 personnes à la densité médiane 0,12 hab/km² occupent ≈ 210 km² ; à la moyenne
+  0,30, ≈ 80 km².
+
+**Propriétés des matériaux** (passe 2, 2026-11-24). Une source lue en entier (Nickel et Schmidt
+2022), une lue en partie (Kozowyk 2017) ; le reste de seconde main.
+- **Silex** (VC-12-05), ténacité par indentation (Niihara, 100 N ; un proxy, pas un essai
+  normalisé) : non chauffé **1,77 ± 0,09** MPa·√m ; 250 °C 1,32 ; 300 °C 1,36 ; 350 °C 0,89. Module
+  d'Young 74,8 GPa (non chauffé) à 76,4 GPa (350 °C). Flexion 4 points : 166,5 ± 21,7 MPa (non
+  chauffé), 133,7 ± 9,2 MPa (350 °C). Silcrete : K_IC 1,2 à 1,85, E 50 à 76 GPa. Nickel et Schmidt
+  2022, PLoS One 17(12):e0278643, doi:10.1371/journal.pone.0278643, **lu en entier** ; données de
+  Schmidt et al. 2019, Archaeol Anthropol Sci 11:2489. **La ténacité baisse après chauffe** (le
+  traitement thermique facilite la taille parce que la pierre casse plus facilement).
+  Chaille d'Ocala : K_IC à 60 % après 500 °C, E +22 % (seconde main, source primaire non
+  identifiée). Dureté, masse volumique, obsidienne : non trouvés.
+- **Quartzite, basalte** : non cherchés.
+- **Bois** : propriétés mécaniques non lues (Wood Handbook FPL-GTR-190, ch. 5, PDF illisible).
+  Pouvoir calorifique : sec **19,8 MJ/kg**, séché à l'air (≈ 20 % d'eau) **15,5 MJ/kg** (FAO
+  T0269e) ; vaporisation de l'eau 2,6 MJ/kg. Pyrolyse dès ≈ 300 °C ; inflammation : non trouvée.
+- **Os cortical bovin** (seconde main, tableau de PMC3909231) : E 15 à 24 GPa (revue : 8,5 à
+  24,5) ; contrainte ultime 219 à 283 MPa (longitudinal) ; compression transverse ≈ 3 × la
+  traction ; K_IC 2,8 à 12,6 MPa·√m selon l'os et l'éprouvette ; masse volumique 1,7 à 2,0 g/cm³
+  (os cortical en général). Bois de cervidé : non trouvé.
+- **Peau, tendon** : non trouvés (piste non lue : « Strong skin, not always thick », core.ac.uk
+  58944386).
+- **Fibre d'ortie** (seconde main, revue citant Jeannin 2020, Lanzilao 2016, Fischer 2012) : fibre
+  élémentaire 1 314 à 2 196 MPa (E 54 à 79 GPa) ; faisceau 343 ± 49 MPa. Lin, tilleul,
+  cordelette en N : non trouvés.
+- **Argile** (seconde main) : kaolinite LL 30-110 %, LP 25-40 % ; illite LL 60-120 %, LP 35-60 %.
+  Déshydroxylation de la kaolinite **400 à 700 °C** (Izadifar et al., cités dans
+  doi:10.1007/s42860-020-00082-w). Début de céramisation, retrait : non trouvés.
+- **Brai de bouleau** : Kozowyk et al. 2017, Sci Rep 7:8033, doi:10.1038/s41598-017-08106-7, lu
+  en partie. Structure surélevée : feu jusqu'à 900 °C, écorce vers 450 °C ou moins, rendement
+  9,6 g / 100 g d'écorce ; fosse : 2,4 g / 100 g, récipient sous 100 °C ; monticule de cendres
+  ≈ 1,0 g / 100 g. Les auteurs réfutent la fenêtre de 340-370 °C souvent citée. Tube scellé
+  (*Betula pendula*) : brai utilisable à 350 et 400 °C seulement, sur 250 à 500 °C testés
+  (doi:10.1007/s12520-021-01352-x, seconde main). Résine (ramollissement), cisaillement d'un
+  collage : non trouvés.
+- **Ocre** : goethite → hématite entre **250 et 350 °C** (doi:10.1007/s10973-010-0756-2, seconde
+  main). Dureté, masse volumique : non trouvées.
+- **Coquille** : non cherchée.
+
+**Budget de force et de chaleur du corps** (passe 3, 2026-11-24). Presque tout de seconde main ;
+pages Springer, PMC et Southampton bloquées.
+- **Couper une peau ou une chair** : force de coupe en N, bord tranchant ou émoussé : **non
+  trouvée**. Key et Lycett 2020, J Archaeol Sci 120, doi:10.1016/j.jas.2020.105189 (bifaces) :
+  forces maximales à la pointe, charge −24 % à 20 % de la longueur depuis la pointe (résumé lu).
+  Éclats d'Olduvai, force et travail de coupe liés à la courbure de la pointe
+  (doi:10.1007/s10816-022-09596-0, chiffres non lus).
+- **Percer une peau** : non trouvé (seul repère : 2 à 10 N pour une aiguille de calibre 25 à
+  travers un textile, pas du cuir ; Wikipédia).
+- **Briser un os pour la moelle** : énergie d'impact, masse d'un percuteur, kcal par os : **non
+  trouvés**. À lire : Madrigal et Holt 2002 (American Antiquity, cerf de Virginie), Outram 1998
+  (thèse, Durham), Blumenschine et Selvaggio 1988 (Nature 333:763).
+- **Préhension** : pic à 30-39 ans, 49,7 kg (hommes) et 29,7 kg (femmes), soit ≈ 487 N et 291 N
+  (conversion par le sourceur) ; Tomkinson et al. 2025, J Sport Health Sci, méta-analyse
+  ≈ 2,4 millions d'adultes, 69 pays (extrait). Hadza, 49 hommes (≈ 51 kg) : 35,0 kg (σ 5,6 ;
+  21,5-45,0), contre 49,5 kg pour un échantillon américain ; Proc R Soc B 2011 (PMC3234546,
+  tableau 2, extrait).
+- Énergie d'un coup de percuteur, charge portée : non trouvées (à lire : Lee 1979).
+- **Température critique inférieure** d'un humain nu au repos ≈ **28 °C** (zone thermoneutre
+  28-32 °C ; Stolwijk et Hardy 1966, cités par PMC8374383 ; seconde main). 1 clo = 0,155 m²·K/W.
+  Clo d'une fourrure, métabolisme de repos en W/m², puissance d'un feu, bois brûlé par jour :
+  **non trouvés**.
+- **Eau** : besoin total 2,5 L/j (hommes) et 2,0 L/j (femmes), climat modéré (EFSA 2010, seconde
+  main). Renouvellement mesuré : Tsimane 4,9 et 4,4 L/j ; Daasanach ≈ 7,5 L/j (références non
+  vérifiées). Œuf d'autruche des San ≈ 1 L (propos rapporté, non daté).
+
+**Archéologie expérimentale et attestations** (passe 4, 2026-11-24). Aucun article lu en entier ;
+extraits de recherche.
+- **Bois durci au feu** : Ennos et Chan 2016, Biol Lett 12(5) (PMC4892246) : « 'Fire hardening'
+  spear wood does slightly harden it, but makes it much weaker and more brittle ». Perches de
+  noisetier chauffées contre perches séchées à l'air ; chauffe de 30 min critiquée (Agar), bois
+  différent d'un bois de lance. Chiffres non lus.
+- **Coupe** : Jones 1980, World Archaeol 12(2) : les grands bifaces sont plus efficaces que les
+  petits éclats, retouchés ou non, pour la plupart des tâches de boucherie (découpe de chèvres,
+  méthode wakamba ; résumé). Key et Lycett 2015 : éclats simples meilleurs pour les petites coupes
+  précises, bifaces pour les matières grosses et résistantes (référence exacte et chiffres non
+  trouvés). Temps ou nombre de coups : non trouvés.
+- **Pointes** : Wilkins et al. 2014, PLoS One, doi:10.1371/journal.pone.0104514 : arbalète
+  calibrée, 6 pointes de pierre emmanchées contre 6 pointes de bois, gélatine balistique ; la
+  pierre ne pénètre pas plus profond, cavité ≈ 25 % plus grande (chiffre de presse). Wilkins et
+  al. 2012, Science 338:942 : réplicas emmanchés (résine d'acacia, tendon) contre une carcasse de
+  springbok, dégâts semblables à Kathu Pan 1.
+- **Feu** : Sorensen, Claud et Soressi 2018, Sci Rep (PMC6053370) : usure de bifaces ≈ 50 ka
+  comparée à des expériences silex contre pyrite (une analyse d'usure, pas un test d'allumage).
+- Non trouvés (non lus) : argile crue contre cuite dans l'eau, peau crue et tannage, silex contre
+  silex, feu par friction.
+
+Premières attestations (seconde main) :
+| Technique | Site | Date | Solidité | Référence |
+|---|---|---|---|---|
+| pierre taillée | Lomekwi 3 | 3,3 Ma | débattue | Harmand et al. 2015 |
+| Oldowayen | Ledi-Geraru (Bokol Dora 1) ; Gona | 2,61-2,58 Ma ; 2,58-2,55 Ma | solide | Braun et al. 2019, PNAS (PMC6575601) |
+| traitement thermique du silcrete | Pinnacle Point | ≈ 164 ka (débattue), courant vers 72 ka (solide) | — | Brown et al. 2009, Science 325:859 |
+| bâton à fouir | Poggetti Vecchi | > 170 ka | solide | Aranguren et al. 2018, PNAS 115(9):2054 |
+| litière végétale | Sibudu ; Border Cave | 77 ka (solide) ; ≈ 200 ka (non vérifié) | — | Wadley et al. 2011, Science |
+| colle composite | Sibudu | ≈ 61 ka (≈ 70 ka cité pour le sud de l'Afrique) | solide | Lombard et Wadley 2009 |
+| coquille d'œuf d'autruche gravée | Diepkloof | ≈ 60 ka | solide | Texier et al. 2010, PNAS |
+| aiguille | Denisova | ≈ 50 ka | isolée | presse (Archaeology 2016) |
+| aiguille à chas | Strashnaya | 44-19 ka (les 49-44 ka de `CADRAGE.md` §18.2 ne sont pas confirmés) | — | — |
+| empreintes de vannerie | Pavlov I | ≈ 26 ka | solide | Adovasio, Soffer et Klíma 1996, Antiquity |
+| argile cuite | Dolní Věstonice | ≈ 26-27 ka | solide | non précisée |
+| poterie | Xianrendong | 20-19 ka cal BP | solide | Wu et al. 2012, Science 336:1696 |
+Non trouvés : os brisé pour la moelle (traces les plus anciennes), meule à graines, propulseur,
+cordelette de l'Abri du Maras (Hardy 2020), Kalambo Falls ; un contenant en œuf d'autruche n'est
+pas confirmé (Blombos : coquilles d'ormeau avec de l'ocre ≈ 100 ka).
+
+**Feux par biome, bas des heures libres, aire de bande** (passe 5, 2026-11-24)
+- **Feux de foudre par 1 000 km² et par an, forêt tempérée, steppe, côte : non trouvés.**
+- Mongolie (steppe et forêt), 1981-1999 : 63 à 417 feux/an, 0,17 à 12,4 Mha brûlés/an (moyenne
+  1981-1995 : 1,74 Mha/an) ; ≈ 95 % d'origine humaine ; les feux de foudre surtout en forêt de
+  montagne ; ≈ 80 % des feux au printemps (mars à mi-juin), les orages montant fin mai-début juin.
+  Rapport FAO AD653E, tableaux 3-27 et 3-28, **lu**.
+- Europe centrale : > 99 % des feux d'origine humaine ; Autriche : 15 % des feux de forêt
+  documentés dus à la foudre ; Suisse : 275 feux de foudre en 2000-2018 (Swissfire). Seconde main,
+  sans surface. Adámek et al. 2018 (Landscape Ecology) cartographie les feux par 100 km² de forêt
+  (valeurs non lues).
+- Grandes Plaines : intervalle de retour **1 à 35 ans** dans les prairies, prairie haute ≤ 10 ans,
+  1 à 3 ans au sud d'après des récits (USDA FEIS, seconde main). Récits 1673-1905 : 5 feux de foudre
+  sur des centaines de feux décrits ; foudre de mai à septembre, pic en juillet-août (prairie mixte
+  du nord ; seconde main). États-Unis : ≈ 10 600 feux de foudre par an (USDA, seconde main).
+- **Heures de travail**, chiffres cités par Kaplan 2000 (J Anthropol Res 56(3), miroir lu en
+  entier ; ce ne sont pas ses mesures) : !Kung, quête ≈ 20 h/sem (Lee) ; quête + outils + ménage
+  44,5 h/sem (hommes) et 40,1 h/sem (femmes) (Lee 1984:51-52) ; Wiessner 1982 : une semaine de
+  quête de ≈ 14 h devient ≈ 40 h avec le temps des relations sociales ; Terre d'Arnhem, quête :
+  3 h 44 à 5 h 09 par jour et par adulte (McCarthy et McArthur 1960) ; Hadza : < 2 h/j (Woodburn,
+  cité par Sahlins) ; Cashdan 1989 : 20 à 30 h/sem (Kalahari, déserts australiens). Hadza adultes
+  4 à 6 h/j de quête (Marlowe, presse). Enfants hadza (Froehle et al. 2018, PMC6342658, lu) :
+  fabrication d'outils 0 à 7 % des relevés au camp. **Le loisir n'est chiffré que chez les Agta
+  (passe 1)** ; Hawkes 1997, Hill 1985 et Kelly 2013 n'ont pas été lus (PDF illisibles).
+- **Aire annuelle par bande, déplacements de camp : non trouvés** (Kelly 2013 et Binford 2001 non
+  ouverts).
