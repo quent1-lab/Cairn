@@ -412,3 +412,18 @@ seule (deux accesseurs, aucun calcul).
   voie, et l'on compte les extinctions du rattrapage (troupeaux à 0 tête) pour savoir si c'est elle ou le régime.
 - **Seuil** : 9/9 au commit de la colonne et au moins une scène qui diffère entre `add0029^` et `add0029` → T0 est figé
   à nouveau avec la colonne (l'ancien gardé dans `out/j0/t0_avant_domaine`).
+
+## T0 voit tout le domaine — mesuré (Pi, `eeee7f1` ; `add0029^` et `add0029` avec la colonne, `out/j0/dom_*`)
+- **Au commit de la colonne : 9/9 identiques** sur les neuf premières colonnes (`out/j0/v_eeee7f1`) : prédiction tenue.
+- **`add0029^` contre `add0029` : `domaine` identique sur 9/9, tous les jours** ; neuf premières colonnes identiques aussi.
+  Prédiction (« au moins 4 scènes sur 8 ») **réfutée**. Lecture du code : l'ancien code gardait le mort jusqu'à la fin
+  du rejeu, et un rejeu quotidien est un lot d'un jour ; la différence existe donc **dès qu'un troupeau dormant
+  s'éteint, quel que soit le jour**, pas seulement au rattrapage. Ou bien aucune extinction n'a lieu dans le domaine
+  sur 225 jours, ou bien la colonne est aveugle.
+
+### Compteur indépendant : prédictions (écrites avant)
+`extinctions_champ` : le même domaine (même foyer), rejoué seul jour par jour depuis le jour 0, sans humains ; troupeaux
+dormants, couples (maille, espèce) disparus, plus petit effectif. Un troupeau ne meurt que sous `HERD_MIN` = 1 tête,
+après un tirage. Prédiction : **0 disparu jusqu'au jour 225** sur les 8 scènes, plus petit effectif au-dessus de
+10 têtes. Réfuté par un seul disparu avant le jour 225 dans une maille restée dormante : la colonne serait alors aveugle,
+à chercher avant de figer T0.
