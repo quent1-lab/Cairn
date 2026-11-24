@@ -32,7 +32,7 @@ use cairn_core::{Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
 use crate::climate::Climate;
 use crate::fauna::{
     FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES, Rangeland, SITE_HEADS,
-    Species, Spring, accessible_forage_g_m2_yr, herd_life_tick,
+    Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, herd_life_tick,
 };
 use crate::salt;
 
@@ -92,10 +92,12 @@ pub struct FaunaField {
     pub flows: FieldFlows,
 }
 
-/// Le facteur d'habitat de `species` dans `zone`, lu au monde la première fois.
+/// Le facteur d'habitat de `species` dans `zone`, calculé la première fois
+/// sur les biomes d'échantillon de la maille (`Rangeland::zone_biomes`).
 fn habitat_cached(
     cache: &mut BTreeMap<(i64, i64), Vec<(Species, f32)>>,
     worldgen: &cairn_worldgen::WorldGen,
+    range: &mut Rangeland,
     zone: (i64, i64),
     species: Species,
 ) -> f32 {
@@ -103,7 +105,7 @@ fn habitat_cached(
     match known.iter().find(|(s, _)| *s == species) {
         Some(&(_, f)) => f,
         None => {
-            let f = habitat(worldgen, zone, species);
+            let f = habitat(&range.zone_biomes(worldgen, zone), species);
             known.push((species, f));
             f
         }
@@ -145,17 +147,6 @@ pub fn land_spot(zone: (i64, i64), rng: &mut Pcg32, mut walkable: impl FnMut(i64
     })
 }
 
-/// Les points d'échantillon d'une maille (tuiles).
-fn samples(zone: (i64, i64)) -> impl Iterator<Item = (usize, i64, i64)> {
-    let step = RANGE_ZONE_TILES / SAMPLES as f64;
-    (0..SAMPLES * SAMPLES).map(move |k| {
-        let (i, j) = (k % SAMPLES, k / SAMPLES);
-        let x = (zone.0 as f64 * RANGE_ZONE_TILES + (i as f64 + 0.5) * step) as i64;
-        let y = (zone.1 as f64 * RANGE_ZONE_TILES + (j as f64 + 0.5) * step) as i64;
-        (k as usize, x, y)
-    })
-}
-
 fn zone_rng(seed: WorldSeed, zone: (i64, i64), a: u64, b: u64) -> Pcg32 {
     let h = splitmix64(zone.0 as u64 ^ splitmix64(zone.1 as u64 ^ splitmix64(a ^ splitmix64(b))));
     Pcg32::new(seed.derive(salt::FIELD) ^ h, 0)
@@ -188,10 +179,9 @@ pub fn split(herd: &Herd) -> Vec<Herd> {
 
 /// Ce que mange une espèce dans la maille : la moyenne de son facteur
 /// d'habitat sur les échantillons qui portent du fourrage.
-pub fn habitat(worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64), species: Species) -> f32 {
+pub fn habitat(biomes: &[cairn_worldgen::Biome; ZONE_SAMPLES], species: Species) -> f32 {
     let (mut sum, mut n) = (0.0f32, 0u32);
-    for (_, x, y) in samples(zone) {
-        let biome = worldgen.biome(x, y);
+    for &biome in biomes {
         if accessible_forage_g_m2_yr(biome) > 0.0 {
             sum += species.habitat_factor(biome);
             n += 1;
@@ -233,8 +223,7 @@ impl FaunaField {
         zone: (i64, i64),
     ) -> Dormant {
         let mut herds: Vec<Herd> = Vec::new();
-        for (k, x, y) in samples(zone) {
-            let biome = worldgen.biome(x, y);
+        for (k, &biome) in range.zone_biomes(worldgen, zone).iter().enumerate() {
             if accessible_forage_g_m2_yr(biome) <= 0.0 {
                 continue;
             }
@@ -269,7 +258,7 @@ impl FaunaField {
             return;
         }
         let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
-        let hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, zone, h.species)).collect();
+        let hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, range, zone, h.species)).collect();
         for day in d.day + 1..=through {
             d.stock = range.grow_day(worldgen, climate, zone, d.stock, day);
             if d.herds.is_empty() {

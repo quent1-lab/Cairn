@@ -347,6 +347,24 @@ pub struct Rangeland {
     /// Le fourrage sur pied de chaque maille broutée, et le dernier jour
     /// intégré.
     stocks: std::collections::BTreeMap<(i64, i64), (f32, u64)>,
+    /// Les seize biomes d'échantillon de chaque maille, purs du worldgen
+    /// (AGR-1a) : la production, le pâturage et le champ (création, habitat)
+    /// lisent les mêmes points ; lus une fois au lieu de trois (≈ 175 µs la
+    /// lecture sur la Pi).
+    biomes: std::collections::BTreeMap<(i64, i64), [Biome; ZONE_SAMPLES]>,
+}
+
+/// Échantillons d'une maille (4 × 4).
+pub const ZONE_SAMPLES: usize = (RANGE_ZONE_SAMPLES * RANGE_ZONE_SAMPLES) as usize;
+
+/// Le point d'échantillon `k` de la maille `zone` (tuiles) : ligne `k / 4`,
+/// colonne `k % 4`, un tous les 500 m, au milieu de son carré.
+pub fn zone_sample(zone: (i64, i64), k: usize) -> (i64, i64) {
+    let step = RANGE_ZONE_TILES / RANGE_ZONE_SAMPLES as f64;
+    let (i, j) = (k as i64 % RANGE_ZONE_SAMPLES, k as i64 / RANGE_ZONE_SAMPLES);
+    let x = (zone.0 as f64 * RANGE_ZONE_TILES + (i as f64 + 0.5) * step) as i64;
+    let y = (zone.1 as f64 * RANGE_ZONE_TILES + (j as f64 + 0.5) * step) as i64;
+    (x, y)
 }
 
 /// Production saisonnière d'une maille : kg MS par jour de croissance, et ce
@@ -371,36 +389,42 @@ struct Pasture {
 const FORAGE_PERSISTENCE_DAYS: f32 = 300.0;
 
 impl Rangeland {
-    pub fn production(&mut self, worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64)) -> f32 {
-        *self.production.entry(zone).or_insert_with(|| {
-            let step = RANGE_ZONE_TILES / RANGE_ZONE_SAMPLES as f64;
-            let mut sum = 0.0f32;
-            for j in 0..RANGE_ZONE_SAMPLES {
-                for i in 0..RANGE_ZONE_SAMPLES {
-                    let x = zone.0 as f64 * RANGE_ZONE_TILES + (i as f64 + 0.5) * step;
-                    let y = zone.1 as f64 * RANGE_ZONE_TILES + (j as f64 + 0.5) * step;
-                    sum += accessible_forage_g_m2_yr(worldgen.biome(x as i64, y as i64));
-                }
-            }
-            let mean = sum / (RANGE_ZONE_SAMPLES * RANGE_ZONE_SAMPLES) as f32;
-            mean * G_M2_YR_TO_KG_KM2_DAY * RANGE_ZONE_KM2
+    /// Les seize biomes d'échantillon de `zone`, dans l'ordre de
+    /// [`zone_sample`], lus au worldgen la première fois.
+    pub fn zone_biomes(&mut self, worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64)) -> [Biome; ZONE_SAMPLES] {
+        *self.biomes.entry(zone).or_insert_with(|| {
+            std::array::from_fn(|k| {
+                let (x, y) = zone_sample(zone, k);
+                worldgen.biome(x, y)
+            })
         })
     }
 
+    pub fn production(&mut self, worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64)) -> f32 {
+        if let Some(&p) = self.production.get(&zone) {
+            return p;
+        }
+        let biomes = self.zone_biomes(worldgen, zone);
+        let sum = biomes.iter().fold(0.0f32, |a, &b| a + accessible_forage_g_m2_yr(b));
+        let mean = sum / ZONE_SAMPLES as f32;
+        let p = mean * G_M2_YR_TO_KG_KM2_DAY * RANGE_ZONE_KM2;
+        self.production.insert(zone, p);
+        p
+    }
+
     fn pasture(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> Pasture {
-        *self.pastures.entry(zone).or_insert_with(|| {
-            let step = RANGE_ZONE_TILES / RANGE_ZONE_SAMPLES as f64;
+        if let Some(&p) = self.pastures.get(&zone) {
+            return p;
+        }
+        let biomes = self.zone_biomes(worldgen, zone);
+        let p = {
             let (mut g_m2_yr, mut temp, mut land) = (0.0f32, 0.0f64, 0u32);
-            for j in 0..RANGE_ZONE_SAMPLES {
-                for i in 0..RANGE_ZONE_SAMPLES {
-                    let x = (zone.0 as f64 * RANGE_ZONE_TILES + (i as f64 + 0.5) * step) as i64;
-                    let y = (zone.1 as f64 * RANGE_ZONE_TILES + (j as f64 + 0.5) * step) as i64;
-                    let biome = worldgen.biome(x, y);
-                    g_m2_yr += accessible_forage_g_m2_yr(biome);
-                    if accessible_forage_g_m2_yr(biome) > 0.0 {
-                        temp += worldgen.mean_temperature(x, y, worldgen.elevation(x, y));
-                        land += 1;
-                    }
+            for (k, &biome) in biomes.iter().enumerate() {
+                g_m2_yr += accessible_forage_g_m2_yr(biome);
+                if accessible_forage_g_m2_yr(biome) > 0.0 {
+                    let (x, y) = zone_sample(zone, k);
+                    temp += worldgen.mean_temperature(x, y, worldgen.elevation(x, y));
+                    land += 1;
                 }
             }
             let n = (RANGE_ZONE_SAMPLES * RANGE_ZONE_SAMPLES) as f32;
@@ -417,7 +441,9 @@ impl Rangeland {
             // g/m²/an → kg/km²/an (×1 000), sur 4 km², répartis sur les jours qui poussent.
             let per_weight = if w > 0.0 { (f64::from(g_m2_yr / n * 1000.0 * RANGE_ZONE_KM2) / w) as f32 } else { 0.0 };
             Pasture { per_weight, growing_days, mean_temp, x, y }
-        })
+        };
+        self.pastures.insert(zone, p);
+        p
     }
 
     /// Le fourrage sur pied de `zone` au jour `today` : il croît les jours de

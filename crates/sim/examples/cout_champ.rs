@@ -111,7 +111,11 @@ fn main() {
     for _ in 1..=dec_days {
         for (&z, sp) in zones.iter().zip(&species) {
             for &s in sp {
-                sink += field::habitat(wg, z, s);
+                let biomes = std::array::from_fn(|k| {
+                    let (x, y) = fauna::zone_sample(z, k);
+                    wg.biome(x, y)
+                });
+                sink += field::habitat(&biomes, s);
             }
         }
     }
