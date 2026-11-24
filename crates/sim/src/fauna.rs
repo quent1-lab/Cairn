@@ -389,6 +389,12 @@ struct Pasture {
 const FORAGE_PERSISTENCE_DAYS: f32 = 300.0;
 
 impl Rangeland {
+    /// Le fourrage sur pied de chaque maille broutée et son dernier jour
+    /// intégré, dans l'ordre des mailles (observation : le témoin T0).
+    pub fn stocks(&self) -> impl Iterator<Item = (&(i64, i64), &(f32, u64))> {
+        self.stocks.iter()
+    }
+
     /// Les seize biomes d'échantillon de `zone`, dans l'ordre de
     /// [`zone_sample`], lus au worldgen la première fois.
     pub fn zone_biomes(&mut self, worldgen: &cairn_worldgen::WorldGen, zone: (i64, i64)) -> [Biome; ZONE_SAMPLES] {

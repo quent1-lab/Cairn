@@ -8,6 +8,10 @@
 //! hachée en FNV-1a 64. La terre entre par son état mutable (biomasse et fertilité des tuiles
 //! marquées et des instantanés d'éviction, `World::mutable_land`), lu sans charger de chunk :
 //! charger changerait le monde (D7). J0, 2026-11-23 : colonne `terre` ajoutée.
+//! AGR-1, 2026-11-24 : colonne `domaine`, en dernier (les neuf premières se comparent à
+//! l'ancien témoin) : chaque maille dormante du domaine fini (date, fourrage, troupeaux),
+//! les mailles vivantes, le fourrage sur pied et le bilan du champ. Sans elle, T0 ne voyait
+//! que le vivant près des humains ; une extinction dans une maille loin d'eux lui échappait.
 //!
 //! Lecture seule. Le 5ᵉ argument `sonde` change l'ordre d'éviction (`World::evict_order_probe`) :
 //! le témoin doit alors échouer dès qu'une éviction a lieu.
@@ -116,6 +120,27 @@ fn land(sim: &Sim) -> u64 {
     h.0
 }
 
+/// Tout le domaine de la nature agrégée (AGR-1) : les mailles dormantes
+/// (dernier jour rejoué, fourrage, troupeaux), la liste des mailles vivantes
+/// (leurs troupeaux sont dans `faune`), le fourrage sur pied de chaque maille
+/// broutée et le bilan du champ.
+fn domain(sim: &Sim) -> u64 {
+    let f = &sim.fauna_field;
+    let mut h = Fnv::new();
+    h.eat(&f.domain());
+    for (z, d) in f.dormant_zones() {
+        h.eat(&(z, d));
+    }
+    for z in f.live_zones() {
+        h.eat(z);
+    }
+    for s in sim.rangeland.stocks() {
+        h.eat(&s);
+    }
+    h.eat(&f.flows);
+    h.0
+}
+
 /// Une ligne par composant haché (humains) et par clan ou structure (société).
 fn dump_state(sim: &Sim) {
     use cairn_sim::agent::{Behavior, Physiology};
@@ -185,13 +210,13 @@ fn main() {
     // `TEMOIN_DUMP=<jour>` : écrit sur stderr, ce jour-là, la forme `Debug` de ce que
     // hachent les colonnes humains et société, pour situer un écart entre deux machines (DET).
     let dump: Option<u64> = std::env::var("TEMOIN_DUMP").ok().and_then(|s| s.parse().ok());
-    println!("jour,humains,faune,societe,terre,n_humains,n_faune,chunks,evictions");
+    println!("jour,humains,faune,societe,terre,n_humains,n_faune,chunks,evictions,domaine");
     for day in 1..=days {
         for _ in 0..TICKS_PER_DAY {
             sim.step();
         }
         println!(
-            "{day},{:016x},{:016x},{:016x},{:016x},{},{},{},{}",
+            "{day},{:016x},{:016x},{:016x},{:016x},{},{},{},{},{:016x}",
             humans(&sim),
             fauna(&sim),
             society(&sim),
@@ -199,7 +224,8 @@ fn main() {
             sim.agents.len(),
             sim.fauna.len(),
             sim.world.loaded(),
-            sim.world.evicted
+            sim.world.evicted,
+            domain(&sim)
         );
         if dump == Some(day) {
             dump_state(&sim);

@@ -450,6 +450,12 @@ impl FaunaField {
         self.dormant.get(&zone)
     }
 
+    /// Toutes les mailles dormantes, dans l'ordre des mailles (observation :
+    /// le témoin T0 hache tout le domaine).
+    pub fn dormant_zones(&self) -> impl Iterator<Item = (&(i64, i64), &Dormant)> {
+        self.dormant.iter()
+    }
+
     /// Endort une maille vivante au jour `today` : ses troupeaux sauvages
     /// deviennent un compte par espèce, son fourrage passe au champ.
     pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: f32, today: u64) {
