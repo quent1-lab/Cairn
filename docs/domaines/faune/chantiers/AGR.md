@@ -397,3 +397,18 @@ mer profonde (−0,5) : océan, `WATER` sans `FRESH_WATER`, infranchissable, non
   Aucune maille réveillée dans les 90 jours n'avait perdu une espèce pendant son rattrapage : dans ce régime (forêt et
   taïga près du foyer, 11 têtes /km² au jour 0, 135 jours), l'extinction en cours de lot est rare. Le défaut est prouvé
   par le test, son effet sur T0 est nul ; il comptera avec le feu (FNA) et les loups, qui tueront des troupeaux.
+
+## T0 voit tout le domaine (contre-lecture d'AGR-1, point 2) : prédictions (écrites avant)
+Colonne `domaine`, ajoutée en dernier au témoin (`temoin_j0`) : chaque maille dormante (dernier jour rejoué, fourrage,
+troupeaux), la liste des mailles vivantes, le fourrage sur pied (`Rangeland::stocks`) et le bilan du champ. Lecture
+seule (deux accesseurs, aucun calcul).
+- **Au commit de la colonne** : les neuf premières colonnes identiques à T0 sur 9/9 (la colonne ne fait que lire).
+  Réfuté par une seule différence : une lecture qui remplit un cache.
+- **La colonne casse sans le correctif du point 1** : la colonne ajoutée sur `add0029^` (troupeau éteint gardé jusqu'à
+  la fin du lot) et sur `add0029` (corrigé). Le seul lot long est le rattrapage 0 → 135 du premier jour (ensuite, un
+  lot d'un jour). Prédiction : `domaine` diffère **dès le jour 1** sur **au moins 4 scènes sur 8** (10 000 mailles,
+  hiver et printemps, petites populations en toundra et en lisière de domaine), et les neuf premières colonnes restent
+  identiques entre les deux. Réfuté si 0 scène sur 8 diffère : la colonne n'est alors pas montrée sensible par cette
+  voie, et l'on compte les extinctions du rattrapage (troupeaux à 0 tête) pour savoir si c'est elle ou le régime.
+- **Seuil** : 9/9 au commit de la colonne et au moins une scène qui diffère entre `add0029^` et `add0029` → T0 est figé
+  à nouveau avec la colonne (l'ancien gardé dans `out/j0/t0_avant_domaine`).
