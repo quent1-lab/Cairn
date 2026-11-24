@@ -68,6 +68,9 @@ fn main() {
     #[cfg(feature = "profile")]
     {
         sim.prof = Default::default();
+        for a in fauna::HERD_PROF.iter().chain(fauna::HERD_DETAIL.iter()) {
+            a.store(0, std::sync::atomic::Ordering::Relaxed);
+        }
     }
     let evicted0 = sim.world.evicted;
     let (mut wall_ns, mut beast_h, mut herd_h, mut chunk_h) = (0u128, 0f64, 0f64, 0f64);
@@ -114,6 +117,12 @@ fn main() {
         println!("phase,ms_par_pas,modele");
         for (name, (nanos, _)) in &sim.prof.rows {
             let v = *nanos as f64 / n / 1e6;
+            // Le détail de la phase des troupeaux (« 4d.x ») est déjà dans
+            // « 4d troupeaux » : affiché, pas additionné.
+            if name.starts_with("4d.") {
+                println!("{name},{v:.3},detail");
+                continue;
+            }
             timed += v;
             *by.entry(model(name)).or_insert(0.0) += v;
             println!("{name},{v:.3},{}", model(name));
@@ -133,6 +142,14 @@ fn main() {
             per("faune") * 1000.0 / (herd_h / n).max(1e-9),
             ms * 1000.0 / land_km2.max(1e-9),
             per("flore-sol-climat") * 1000.0 / (chunk_h / n * km2_per_chunk).max(1e-9)
+        );
+        // Le tour d'un troupeau (`update_herds`), en ns par troupeau-heure.
+        let per_herd = |a: &std::sync::atomic::AtomicU64| a.load(std::sync::atomic::Ordering::Relaxed) as f64 / herd_h.max(1e-9);
+        let p = fauna::HERD_PROF.each_ref().map(per_herd);
+        let d = fauna::HERD_DETAIL.each_ref().map(per_herd);
+        println!(
+            "troupeau-heure (ns) : menace {:.0} · choix de pâture {:.0} · broutage {:.0} · demande et satiété {:.0} · pays {:.0} · marche {:.0} · vie {:.0} · domaine vital {:.0}",
+            p[0], p[1], p[2], p[3], d[0], d[1], d[2], d[3]
         );
     }
 }

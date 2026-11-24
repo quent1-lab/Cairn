@@ -78,9 +78,15 @@ impl Sim {
             Vec::new()
         };
         let fence = (!fence_humans.is_empty()).then_some((fence_humans.as_slice(), self.fauna_reach));
+        #[cfg(feature = "profile")]
+        let t_sub = std::time::Instant::now();
         let heads_before = self.fauna_census().0;
+        #[cfg(feature = "profile")]
+        self.prof.add("4d.1 recensement", t_sub.elapsed());
         // Les positions humaines seules (pas les meutes) : c'est la présence
         // d'un observateur qui décide de la finesse, pas celle d'un prédateur.
+        #[cfg(feature = "profile")]
+        let t_sub_maj = std::time::Instant::now();
         let (dead_herds, fissions, life) = fauna::update_herds(
             &mut self.fauna,
             &mut self.world,
@@ -93,10 +99,14 @@ impl Sim {
             fence,
         );
         #[cfg(feature = "profile")]
+        self.prof.add("4d.2 maj", t_sub_maj.elapsed());
+        #[cfg(feature = "profile")]
         self.prof.count("4d regen", self.world.generated - generated_before);
         // Le bilan (CHA-5) : ce que la démographie a ajouté, fissions remises
         // (la mère a cédé la moitié, la fille naît plus bas) ; les restes des
         // troupeaux condamnés sortent avec eux.
+        #[cfg(feature = "profile")]
+        let t_sub = std::time::Instant::now();
         let born = self.fauna_census().0 + fissions.iter().map(|f| f.2.population).sum::<f32>() - heads_before;
         self.fauna_flows.growth += f64::from(born);
         self.fauna_flows.life.add(&life);
@@ -130,8 +140,16 @@ impl Sim {
                 clamp(p);
             }
         }
+        #[cfg(feature = "profile")]
+        self.prof.add("4d.3 bilan, boite", t_sub.elapsed());
+        #[cfg(feature = "profile")]
+        let t_sub = std::time::Instant::now();
         // Les troupeaux laissent leur piste (CHA-2).
         fauna::lay_trails(&self.fauna, &mut self.herd_trails, time.tick);
+        #[cfg(feature = "profile")]
+        self.prof.add("4d.4 pistes", t_sub.elapsed());
+        #[cfg(feature = "profile")]
+        let t_sub = std::time::Instant::now();
         // La fusion, pendant de la scission (chantier de dérive, E ; GRP-1b) :
         // chaque heure, deux groupes sauvages de même espèce qui se voient se
         // rejoignent — voir `fauna::merge_plan`.
@@ -158,6 +176,8 @@ impl Sim {
                 let _ = self.fauna.despawn(views[absorbed].0);
             }
         }
+        #[cfg(feature = "profile")]
+        self.prof.add("4d.5 fusion", t_sub.elapsed());
         // Recensement de densité (M1-faune) : une fois par jour, après prises,
         // naissances et fissions — l'état que la veille comparera demain.
         #[cfg(feature = "fauna-stats")]

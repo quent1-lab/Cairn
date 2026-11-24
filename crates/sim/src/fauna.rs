@@ -1932,6 +1932,8 @@ pub fn update_herds(
     let mut life = LifeFlows::default();
     #[cfg(feature = "profile")]
     let mut prof = [0u64; 4];
+    #[cfg(feature = "profile")]
+    let mut detail = [0u64; 4];
 
     // La demande de chaque maille, sur l'état du début du tour : toutes les
     // têtes qui y paissent, chacune à ce qu'elle peut manger.
@@ -2005,7 +2007,13 @@ pub fn update_herds(
         let start = (pos.x, pos.y);
         // Le pays où il est, à son échelle (CHA-5, coût) : biome et
         // température du chunk de 128 m, pas la tuile de 2 m.
+        #[cfg(feature = "profile")]
+        let t0 = std::time::Instant::now();
         let here_tile = world.ground(start.0.floor() as i64, start.1.floor() as i64);
+        #[cfg(feature = "profile")]
+        {
+            detail[0] += t0.elapsed().as_nanos() as u64;
+        }
 
         // — Fuite : elle prime sur tout le reste, y compris la faim — mais
         //   seulement si la bête a encore du souffle.
@@ -2083,6 +2091,8 @@ pub fn update_herds(
                 );
             }
 
+            #[cfg(feature = "profile")]
+            let t_walk = std::time::Instant::now();
             let winter = !climate.grows(&here_tile, pos.x.floor() as i64, pos.y.floor() as i64, time);
             if let Some(anchor) = herd.anchor {
                 // — Cheptel ancré (domestication) : il **reste au foyer**. Trop
@@ -2141,6 +2151,10 @@ pub fn update_herds(
                     try_move(world, pos, (dx / len, dy / len), GRAZE_STEP_TILES.min(len));
                 }
             }
+            #[cfg(feature = "profile")]
+            {
+                detail[1] += t_walk.elapsed().as_nanos() as u64;
+            }
         }
 
         // — Le bord de la faune (D′) : un troupeau sauvage ne franchit pas le
@@ -2156,7 +2170,13 @@ pub fn update_herds(
 
         // Domaine vital : chemin parcouru contre déplacement net, après que le
         // troupeau a bougé (fuite, pâture ou migration confondues).
+        #[cfg(feature = "profile")]
+        let t0 = std::time::Instant::now();
         stats.herd_step(id.0, (pos.x, pos.y), time.tick / cairn_core::TICKS_PER_DAY);
+        #[cfg(feature = "profile")]
+        {
+            detail[3] += t0.elapsed().as_nanos() as u64;
+        }
 
         // — Le pays : la part de ration que sa maille offre, **que le troupeau
         //   ait brouté ou fui** (un fuyard chronique qui y échappait montait à
@@ -2181,6 +2201,8 @@ pub fn update_herds(
         // — Démographie : la nourriture remplit ou vide les réserves, les
         //   réserves commandent (CAP 3.1a), la saison ouvre les naissances
         //   (CAP 3.2). —
+        #[cfg(feature = "profile")]
+        let t_life = std::time::Instant::now();
         let pd = photo_day(climate, start.1 as i64, time.tick / cairn_core::TICKS_PER_DAY);
         life.add(&herd_life_tick(herd, herd.satiation, spring, pd));
         // Sous une bête (GRP-1c) : la mortalité continue a ôté une fraction de
@@ -2235,9 +2257,17 @@ pub fn update_herds(
             let at = fission_spot((pos.x, pos.y), angle, d, |x, y| wg.elevation(x, y) > 0.0);
             fissions.push((at.0, at.1, daughter));
         }
+        #[cfg(feature = "profile")]
+        {
+            detail[2] += t_life.elapsed().as_nanos() as u64;
+        }
     }
     #[cfg(feature = "profile")]
     for (acc, ns) in HERD_PROF.iter().zip(prof) {
+        acc.fetch_add(ns, std::sync::atomic::Ordering::Relaxed);
+    }
+    #[cfg(feature = "profile")]
+    for (acc, ns) in HERD_DETAIL.iter().zip(detail) {
         acc.fetch_add(ns, std::sync::atomic::Ordering::Relaxed);
     }
     (doomed, fissions, life)
@@ -2253,6 +2283,19 @@ pub fn update_herds(
 /// de `Sim`, et la simulation est mono-fil.
 #[cfg(feature = "profile")]
 pub static HERD_PROF: [std::sync::atomic::AtomicU64; 4] = [
+    std::sync::atomic::AtomicU64::new(0),
+    std::sync::atomic::AtomicU64::new(0),
+    std::sync::atomic::AtomicU64::new(0),
+    std::sync::atomic::AtomicU64::new(0),
+];
+
+/// Suite du chronométrage de [`update_herds`] (voie A de la nature, coût d'un
+/// troupeau-heure), sous `profile` : nanosecondes cumulées de la lecture du
+/// pays (`World::ground`), de la marche (saison, pas de pâture ou de
+/// migration, `try_move`), de la vie (photopériode, démographie, scission) et
+/// du relevé du domaine vital (`herd_step`).
+#[cfg(feature = "profile")]
+pub static HERD_DETAIL: [std::sync::atomic::AtomicU64; 4] = [
     std::sync::atomic::AtomicU64::new(0),
     std::sync::atomic::AtomicU64::new(0),
     std::sync::atomic::AtomicU64::new(0),
