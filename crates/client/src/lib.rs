@@ -12,6 +12,7 @@
 mod live;
 pub mod buildings;
 pub mod decor;
+pub mod empreinte;
 pub mod figures;
 pub mod humid;
 pub mod iso;
@@ -30,7 +31,8 @@ use wasm_bindgen::prelude::*;
 const MIN_SCALE: f64 = 0.0004;
 const MAX_SCALE: f64 = 32.0;
 
-#[wasm_bindgen(start)]
+// Sous la feature `empreinte` (REJ, node sans fenêtre), pas de démarrage.
+#[cfg_attr(not(feature = "empreinte"), wasm_bindgen(start))]
 pub fn start() -> Result<(), JsValue> {
     console_error_panic_hook::set_once();
     // L'adresse du serveur : `?server=hôte:port`, sinon celui qui a servi la

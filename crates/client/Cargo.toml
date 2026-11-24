@@ -6,6 +6,10 @@ edition.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# REJ : exporte `empreinte_rapport` pour comparer le WASM au natif (absent du bundle servi).
+empreinte = []
+
 [dependencies]
 cairn-core.workspace = true
 cairn-worldgen.workspace = true
