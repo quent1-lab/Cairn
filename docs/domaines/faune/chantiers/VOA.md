@@ -176,3 +176,20 @@ parcours d'avant.
   croissance avec l'aire disparaît (moins de ×2 de 1 000 à 10 000 km²).
 - **Ce qui réfuterait** : plus de 150 ns à 10 000 km² : le coût est ailleurs (le domaine `owns`, qui parcourt toutes
   les meutes pour chaque candidat, les prises, la marche des meutes).
+
+## VOA-5 — le troupeau ne parcourt plus toutes les menaces
+
+Lu dans le code : `nearest_threat` parcourt, pour chaque troupeau et chaque heure, toutes les menaces du monde (meutes
+et humains) : coût en troupeaux × menaces, en aire² à densité égale (130 → 220 ns de 100 à 10 000 km² ; 1 700 meutes
+et quelques centaines d'humains sur le globe).
+
+**Changement** (au bit près) : les menaces indexées par cases de la plus grande portée d'alerte (1 km, la gazelle ;
+test que toutes les espèces sont dessous), départage par le rang dans la liste. Test d'équivalence contre le parcours
+de toute la liste (400 tirages, vent et calme, couvert ou non), vu échouer avec une case trop petite.
+
+### Prédictions (écrites avant)
+- **Rejeu** : T0 au bit près, mêmes moyennes du banc.
+- **Coût** (Pi, poste « menace », ns par troupeau-heure) : 10 000 km² 214 → **120-170** ; ce qui reste est le vent du
+  lieu (`wind_toward` : le vent du `worldgen`, un `atan2`, un `cos`, un `sin`), plat ; la croissance avec l'aire tombe
+  sous ×1,3.
+- **Ce qui réfuterait** : plus de 190 ns à 10 000 km² : le coût n'était pas le parcours des menaces.

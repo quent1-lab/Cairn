@@ -1660,25 +1660,34 @@ fn perceives(obs: (f64, f64), target: (f64, f64), scent: f64, sight: f64, wind: 
     wind.is_some_and(|w| (dx * w.0 + dy * w.1) >= SCENT_CONE_COS * d2.sqrt())
 }
 
+/// La plus grande portée d'alerte des herbivores ([`Species::flee_radius`],
+/// la gazelle) : la case de l'index des menaces (VOA-5).
+pub(crate) const THREAT_REACH_MAX_TILES: f64 = km_to_tiles(1.0);
+
 /// La menace la plus proche dans `threats` que le troupeau perçoit : par
 /// l'odorat dans le `radius` de l'espèce (la gazelle loin, l'aurochs non) si
 /// elle est au vent, par la vue sous le couvert (`sight`) sinon (VEN-2).
-/// Départage déterministe par distance puis par ordre de la liste.
+/// Départage déterministe par distance puis par ordre de la liste. `near`
+/// indexe `threats` par cases d'au moins `radius` (VOA-5) : rien n'est perçu
+/// au-delà de `radius`, seules les cases voisines comptent.
 fn nearest_threat(
     pos: (f64, f64),
     threats: &[(f64, f64)],
+    near: &CellIndex,
     radius: f64,
     sight: f64,
     wind: Option<(f64, f64)>,
 ) -> Option<(f64, f64)> {
-    let mut best: Option<(f64, (f64, f64))> = None;
-    for &t in threats {
+    debug_assert!(radius <= near.r, "portée d'alerte {radius} au-delà de la case de l'index {}", near.r);
+    let mut best: Option<(f64, usize)> = None;
+    for i in near.around(pos) {
+        let t = threats[i];
         let d2 = (pos.0 - t.0).powi_p(2) + (pos.1 - t.1).powi_p(2);
-        if perceives(pos, t, radius, sight, wind) && best.is_none_or(|(bd, _)| d2 < bd) {
-            best = Some((d2, t));
+        if perceives(pos, t, radius, sight, wind) && best.is_none_or(|(bd, bi)| d2 < bd || (d2 == bd && i < bi)) {
+            best = Some((d2, i));
         }
     }
-    best.map(|(_, t)| t)
+    best.map(|(_, i)| threats[i])
 }
 
 /// Où naît la fille d'une scission : à `d` tuiles de la mère dans la direction
@@ -1943,6 +1952,8 @@ pub fn update_herds(
     let mut doomed = Vec::new();
     let mut fissions = Vec::new();
     let mut life = LifeFlows::default();
+    // Les menaces par cases de la plus grande portée d'alerte (VOA-5).
+    let near_threats = CellIndex::new(THREAT_REACH_MAX_TILES, threats.iter().copied());
     #[cfg(feature = "profile")]
     let mut prof = [0u64; 4];
     #[cfg(feature = "profile")]
@@ -2034,7 +2045,7 @@ pub fn update_herds(
         let t0 = std::time::Instant::now();
         let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, start).toward;
         let threat =
-            nearest_threat((pos.x, pos.y), threats, herd.species.flee_radius(), sight_tiles(here_tile.biome), wind);
+            nearest_threat((pos.x, pos.y), threats, &near_threats, herd.species.flee_radius(), sight_tiles(here_tile.biome), wind);
         #[cfg(feature = "profile")]
         {
             prof[0] += t0.elapsed().as_nanos() as u64;
@@ -4329,14 +4340,59 @@ mod tests {
         assert!(dir.0.is_finite() && dir.1.is_finite());
     }
 
+    /// La menace la plus proche, l'index construit pour l'occasion.
+    fn menace(pos: (f64, f64), threats: &[(f64, f64)], radius: f64, sight: f64, wind: Option<(f64, f64)>) -> Option<(f64, f64)> {
+        let near = super::CellIndex::new(super::THREAT_REACH_MAX_TILES, threats.iter().copied());
+        nearest_threat(pos, threats, &near, radius, sight, wind)
+    }
+
     #[test]
     fn la_menace_hors_de_portee_n_alarme_pas() {
         let loin = FLEE_RADIUS_TILES + 10.0;
-        assert!(nearest_threat((0.0, 0.0), &[(loin, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).is_none());
-        assert!(nearest_threat((0.0, 0.0), &[(10.0, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).is_some());
+        assert!(menace((0.0, 0.0), &[(loin, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).is_none());
+        assert!(menace((0.0, 0.0), &[(10.0, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).is_some());
         // La plus proche gagne.
-        let t = nearest_threat((0.0, 0.0), &[(200.0, 0.0), (10.0, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).unwrap();
+        let t = menace((0.0, 0.0), &[(200.0, 0.0), (10.0, 0.0)], FLEE_RADIUS_TILES, f64::INFINITY, None).unwrap();
         assert_eq!(t, (10.0, 0.0));
+    }
+
+    /// Aucune espèce ne s'alarme au-delà de la case de l'index des menaces (VOA-5).
+    #[test]
+    fn la_case_des_menaces_couvre_toutes_les_portees() {
+        for sp in [Species::Deer, Species::Aurochs, Species::Gazelle, Species::Reindeer, Species::Wolf, Species::CaveLion] {
+            assert!(sp.flee_radius() <= super::THREAT_REACH_MAX_TILES, "{sp:?}");
+        }
+    }
+
+    /// La menace par l'index est celle du parcours de toute la liste (VOA-5) : menaces sur
+    /// une grille (ex æquo de distance, bords de cases), vent ou calme, couvert ou non.
+    #[test]
+    fn la_menace_par_cases_est_celle_de_toute_la_liste() {
+        let toute_la_liste = |pos: (f64, f64), threats: &[(f64, f64)], radius: f64, sight: f64, wind: Option<(f64, f64)>| {
+            let mut best: Option<(f64, (f64, f64))> = None;
+            for &t in threats {
+                let d2 = (pos.0 - t.0).powi_p(2) + (pos.1 - t.1).powi_p(2);
+                if super::perceives(pos, t, radius, sight, wind) && best.is_none_or(|(bd, _)| d2 < bd) {
+                    best = Some((d2, t));
+                }
+            }
+            best.map(|(_, t)| t)
+        };
+        let mut rng = Pcg32::new(9, 2);
+        let mut seen = 0;
+        for case in 0..400 {
+            let threats: Vec<(f64, f64)> = (0..(rng.next_u32() % 60))
+                .map(|_| (f64::from(rng.next_u32() % 40) * 100.0 - 2000.0, f64::from(rng.next_u32() % 40) * 100.0 - 2000.0))
+                .collect();
+            let pos = (f64::from(rng.next_u32() % 40) * 100.0 - 2000.0, f64::from(rng.next_u32() % 40) * 100.0 - 2000.0);
+            let radius = [Species::Deer, Species::Aurochs, Species::Gazelle, Species::Reindeer][(rng.next_u32() % 4) as usize].flee_radius();
+            let sight = if case % 2 == 0 { f64::INFINITY } else { 150.0 };
+            let wind = [None, Some((1.0, 0.0)), Some((0.0, -1.0))][(rng.next_u32() % 3) as usize];
+            let got = menace(pos, &threats, radius, sight, wind);
+            assert_eq!(got, toute_la_liste(pos, &threats, radius, sight, wind), "cas {case}");
+            seen += usize::from(got.is_some());
+        }
+        assert!(seen > 50, "{seen} menaces trouvées : le test ne dit rien");
     }
 
     // — Diversité d'espèces —
