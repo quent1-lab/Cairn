@@ -235,7 +235,7 @@ mod tests {
         // La scène des bancs : un humain seul sur une carte vide ne bouge pas.
         // Huit suivis, un par observateur : un seul peut dormir 33 h de suite
         // ou presque, et le test ne vérifierait rien.
-        let (mut sim, _, _) = cairn_sim::scenario::reference(42, false, 135);
+        let (mut sim, _, _) = cairn_sim::scenario::reference_in(42, false, 135, 10);
         let mut ids: Vec<u64> = sim.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).collect();
         ids.sort_unstable();
         ids.truncate(8);

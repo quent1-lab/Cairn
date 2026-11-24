@@ -258,8 +258,8 @@ mod tests {
     /// l'heure demandée ; la garder ne change rien au monde.
     #[test]
     fn la_fiche_du_suivi_se_sert_a_l_heure_regardee_sans_toucher_au_monde() {
-        let (mut seen, _, _) = cairn_sim::scenario::reference(42, false, 135);
-        let (mut alone, _, _) = cairn_sim::scenario::reference(42, false, 135);
+        let (mut seen, _, _) = cairn_sim::scenario::reference_in(42, false, 135, 10);
+        let (mut alone, _, _) = cairn_sim::scenario::reference_in(42, false, 135, 10);
         let who = seen.agents.query::<&AgentId>().iter().map(|(_, id)| id.0).min().expect("un humain");
         let req = Requests::default();
         let followed = BTreeSet::from([who]);
