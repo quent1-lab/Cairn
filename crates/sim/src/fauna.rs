@@ -1957,7 +1957,7 @@ pub fn update_herds(
     #[cfg(feature = "profile")]
     let mut prof = [0u64; 4];
     #[cfg(feature = "profile")]
-    let mut detail = [0u64; 4];
+    let mut detail = [0u64; 5];
 
     // La demande de chaque maille, sur l'état du début du tour : toutes les
     // têtes qui y paissent, chacune à ce qu'elle peut manger.
@@ -2118,6 +2118,10 @@ pub fn update_herds(
             #[cfg(feature = "profile")]
             let t_walk = std::time::Instant::now();
             let winter = !climate.grows(&here_tile, pos.x.floor() as i64, pos.y.floor() as i64, time);
+            #[cfg(feature = "profile")]
+            {
+                detail[4] += t_walk.elapsed().as_nanos() as u64;
+            }
             if let Some(anchor) = herd.anchor {
                 // — Cheptel ancré (domestication) : il **reste au foyer**. Trop
                 //   loin → il y revient ; sinon il broute sur place. Il ne migre
@@ -2316,10 +2320,12 @@ pub static HERD_PROF: [std::sync::atomic::AtomicU64; 4] = [
 /// Suite du chronométrage de [`update_herds`] (voie A de la nature, coût d'un
 /// troupeau-heure), sous `profile` : nanosecondes cumulées de la lecture du
 /// pays (`World::ground`), de la marche (saison, pas de pâture ou de
-/// migration, `try_move`), de la vie (photopériode, démographie, scission) et
-/// du relevé du domaine vital (`herd_step`).
+/// migration, `try_move`), de la vie (photopériode, démographie, scission),
+/// du relevé du domaine vital (`herd_step`) et, dans la marche, de la saison
+/// seule (`Climate::grows`).
 #[cfg(feature = "profile")]
-pub static HERD_DETAIL: [std::sync::atomic::AtomicU64; 4] = [
+pub static HERD_DETAIL: [std::sync::atomic::AtomicU64; 5] = [
+    std::sync::atomic::AtomicU64::new(0),
     std::sync::atomic::AtomicU64::new(0),
     std::sync::atomic::AtomicU64::new(0),
     std::sync::atomic::AtomicU64::new(0),

@@ -148,8 +148,8 @@ fn main() {
         let p = fauna::HERD_PROF.each_ref().map(per_herd);
         let d = fauna::HERD_DETAIL.each_ref().map(per_herd);
         println!(
-            "troupeau-heure (ns) : menace {:.0} · choix de pâture {:.0} · broutage {:.0} · demande et satiété {:.0} · pays {:.0} · marche {:.0} · vie {:.0} · domaine vital {:.0}",
-            p[0], p[1], p[2], p[3], d[0], d[1], d[2], d[3]
+            "troupeau-heure (ns) : menace {:.0} · choix de pâture {:.0} · broutage {:.0} · demande et satiété {:.0} · pays {:.0} · marche {:.0} (dont saison {:.0}) · vie {:.0} · domaine vital {:.0}",
+            p[0], p[1], p[2], p[3], d[0], d[1], d[4], d[2], d[3]
         );
     }
 }
