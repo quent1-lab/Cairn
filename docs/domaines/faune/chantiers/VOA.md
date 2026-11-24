@@ -130,3 +130,19 @@ grille (test `une_grille_ne_se_tasse_pas`).
   (sa lecture du pays) ; à 100 km², pays 130 → 60-120. La sur-linéarité du pays tombe sous ×2.
 - **Ce qui réfuterait** : le pays au-dessus de 300 ns à 10 000 km² : le coût est dans l'accès à la tuile (mémoire), pas
   dans l'arbre.
+
+## VOA-3 — les pistes dans un vecteur trié
+
+Lu dans le code : `lay_trails` consulte chaque heure un `BTreeMap<FaunaId, VecDeque>` troupeau par troupeau, remplit un
+`BTreeSet` des vivants et balaie l'arbre pour effacer les disparus.
+
+**Changement** (au bit près) : les pistes deviennent un vecteur trié par identifiant, refait chaque heure par fusion
+avec la liste triée des troupeaux sauvages (les pistes des disparus tombent au passage). `crossed_trail` les lit dans
+le même ordre. Test `les_pistes_triees_sont_celles_de_l_arbre` (150 heures de naissances, morts, déplacements et
+apprivoisements contre l'arbre d'avant), vu échouer quand les pistes des disparus ne tombent plus.
+
+### Prédictions (écrites avant)
+- **Rejeu** : mêmes moyennes du banc qu'en VOA-2.
+- **Coût** (Pi, ns par troupeau-heure, poste `4d.4`) : 10 000 km² 810 → **200-400** ; 100 km² 270 → **100-200**. Ce qui
+  reste : une écriture dans la piste de chaque troupeau, à une adresse du tas qui n'est pas dans le cache.
+- **Ce qui réfuterait** : plus de 450 ns à 10 000 km² : le coût est l'accès aux pistes (1,1 Ko par troupeau), pas l'arbre.

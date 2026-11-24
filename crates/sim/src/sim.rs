@@ -470,7 +470,7 @@ impl Sim {
             deaths: Vec::new(),
             births: Vec::new(),
             fosters: BTreeMap::new(),
-            herd_trails: BTreeMap::new(),
+            herd_trails: Vec::new(),
             hunted_head: 0.0,
             camp_moves: Vec::new(),
             camp_nights: Vec::new(),

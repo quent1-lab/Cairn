@@ -442,7 +442,7 @@ fn main() {
         {
             let flows = std::mem::take(&mut sim.fauna_flows);
             if day % 30 == 0 {
-                let trail_pts: usize = sim.herd_trails.values().map(|t| t.len()).sum();
+                let trail_pts: usize = sim.herd_trails.iter().map(|(_, t)| t.len()).sum();
                 let mut m = [0usize; 5];
                 for (_, mem) in sim.agents.query::<&cairn_sim::Memory>().iter() {
                     m[0] += mem.springs.len();

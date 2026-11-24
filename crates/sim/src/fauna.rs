@@ -1842,26 +1842,39 @@ pub const TRAIL_READ_TILES: f64 = km_to_tiles(0.015);
 /// grandeur, choix : la moitié de la vue de jour.
 pub const TRAIL_SIGHT: f32 = 0.5;
 
+/// Une piste : les positions d'un troupeau, une par heure, de la plus vieille
+/// à la plus récente.
+pub type Trail = std::collections::VecDeque<((f64, f64), u64)>;
+
 /// Les pistes des troupeaux sauvages : une position par heure, sur
-/// [`TRAIL_HOURS`]. Clé : `FaunaId` (ordre stable).
-pub type HerdTrails = std::collections::BTreeMap<u64, std::collections::VecDeque<((f64, f64), u64)>>;
+/// [`TRAIL_HOURS`], **triées par `FaunaId`** (ordre stable ; VOA-3 : un
+/// vecteur trié refait chaque heure par fusion avec la liste des vivants, au
+/// lieu d'un arbre consulté troupeau par troupeau, au même contenu).
+pub type HerdTrails = Vec<(u64, Trail)>;
 
 /// Une heure de pistes : chaque troupeau sauvage laisse sa trace ; les traces
 /// trop vieilles s'effacent ; les troupeaux disparus aussi.
 pub fn lay_trails(fauna: &hecs::World, trails: &mut HerdTrails, tick: u64) {
-    let mut alive = std::collections::BTreeSet::new();
-    for (_, (id, herd, pos)) in fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
-        if herd.anchor.is_some() {
-            continue; // le cheptel gardé n'est pas du gibier qu'on piste
-        }
-        alive.insert(id.0);
-        let t = trails.entry(id.0).or_default();
-        t.push_back(((pos.x, pos.y), tick));
+    // Le cheptel gardé n'est pas du gibier qu'on piste.
+    let mut now: Vec<(u64, (f64, f64))> = fauna
+        .query::<(&FaunaId, &Herd, &Position)>()
+        .iter()
+        .filter(|(_, (_, herd, _))| herd.anchor.is_none())
+        .map(|(_, (id, _, pos))| (id.0, (pos.x, pos.y)))
+        .collect();
+    now.sort_unstable_by_key(|&(id, _)| id);
+    let mut old = std::mem::take(trails).into_iter().peekable();
+    trails.reserve(now.len());
+    for (id, pos) in now {
+        // Les pistes des troupeaux disparus (identifiants sautés) s'effacent.
+        while old.next_if(|(o, _)| *o < id).is_some() {}
+        let mut t = old.next_if(|(o, _)| *o == id).map(|(_, t)| t).unwrap_or_default();
+        t.push_back((pos, tick));
         while t.front().is_some_and(|(_, at)| tick.saturating_sub(*at) >= TRAIL_HOURS) {
             t.pop_front();
         }
+        trails.push((id, t));
     }
-    trails.retain(|id, _| alive.contains(id));
 }
 
 /// La marche de `from` à `to` croise-t-elle une piste fraîche ? Renvoie le
@@ -1871,7 +1884,7 @@ pub fn crossed_trail(trails: &HerdTrails, from: (f64, f64), to: (f64, f64), reac
     let (mx, my) = ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
     let half = ((to.0 - from.0).hypot_p(to.1 - from.1)) / 2.0;
     let mut best: Option<((f64, f64), u64)> = None;
-    for t in trails.values() {
+    for (_, t) in trails {
         let Some(&newest) = t.back() else { continue };
         // Tri grossier : une piste de deux jours s'étend sur quelques km.
         if (newest.0.0 - mx).hypot_p(newest.0.1 - my) > half + km_to_tiles(12.0) {
@@ -3230,9 +3243,9 @@ mod tests {
     /// de plus de deux jours s'est effacée.
     #[test]
     fn on_remarque_la_piste_qu_on_croise() {
-        let mut trails: HerdTrails = std::collections::BTreeMap::new();
+        let mut trails: HerdTrails = Vec::new();
         let trail: std::collections::VecDeque<_> = (0..10u64).map(|h| (((h * 40) as f64, 0.0), 100 + h)).collect();
-        trails.insert(1, trail);
+        trails.push((1, trail));
         let found = crossed_trail(&trails, (200.0, -500.0), (200.0, 500.0), TRAIL_READ_TILES);
         assert_eq!(found, Some(((360.0, 0.0), 109)), "la piste mène à son point le plus récent");
         assert_eq!(crossed_trail(&trails, (0.0, 50.0), (400.0, 50.0), TRAIL_READ_TILES), None);
@@ -3243,7 +3256,8 @@ mod tests {
         for h in 0..(TRAIL_HOURS + 5) {
             lay_trails(&fauna, &mut trails, h);
         }
-        assert_eq!(trails[&2].len() as u64, TRAIL_HOURS, "les traces de plus de deux jours s'effacent");
+        assert_eq!(trails[0].0, 2);
+        assert_eq!(trails[0].1.len() as u64, TRAIL_HOURS, "les traces de plus de deux jours s'effacent");
     }
 
     /// Une maille de taïga à saisons près du point de référence (seed 42).
@@ -4592,5 +4606,72 @@ mod fusion_par_cases {
             assert!(!plan.is_empty(), "seed {seed} : aucun appariement, le test ne dit rien");
             assert_eq!(plan, toutes_les_paires(&herds), "seed {seed}");
         }
+    }
+}
+
+#[cfg(test)]
+mod pistes_triees {
+    use super::{FaunaId, Herd, HerdTrails, Species, TRAIL_HOURS, Trail, lay_trails};
+    use crate::Position;
+    use cairn_core::Pcg32;
+
+    /// La référence : l'arbre consulté troupeau par troupeau (avant VOA-3).
+    fn reference(fauna: &hecs::World, trails: &mut std::collections::BTreeMap<u64, Trail>, tick: u64) {
+        let mut alive = std::collections::BTreeSet::new();
+        for (_, (id, herd, pos)) in fauna.query::<(&FaunaId, &Herd, &Position)>().iter() {
+            if herd.anchor.is_some() {
+                continue;
+            }
+            alive.insert(id.0);
+            let t = trails.entry(id.0).or_default();
+            t.push_back(((pos.x, pos.y), tick));
+            while t.front().is_some_and(|(_, at)| tick.saturating_sub(*at) >= TRAIL_HOURS) {
+                t.pop_front();
+            }
+        }
+        trails.retain(|id, _| alive.contains(id));
+    }
+
+    /// Sur 150 heures de naissances, de morts (les places de `hecs` se réutilisent : l'ordre
+    /// d'itération n'est plus celui des identifiants), de déplacements et de troupeaux
+    /// apprivoisés, les pistes triées sont celles de l'arbre, piste par piste et dans l'ordre.
+    #[test]
+    fn les_pistes_triees_sont_celles_de_l_arbre() {
+        let mut rng = Pcg32::new(11, 3);
+        let mut fauna = hecs::World::new();
+        let mut next_id = 0u64;
+        let mut ours: HerdTrails = Vec::new();
+        let mut theirs = std::collections::BTreeMap::new();
+        for tick in 0..150u64 {
+            for _ in 0..(rng.next_u32() % 6) {
+                let mut h = Herd::new(5.0, Species::Deer);
+                if rng.next_u32().is_multiple_of(7) {
+                    h.anchor = Some((0.0, 0.0));
+                }
+                let p = Position { x: f64::from(rng.next_u32() % 1000), y: f64::from(rng.next_u32() % 1000) };
+                fauna.spawn((FaunaId(next_id), h, p));
+                next_id += 1;
+            }
+            let all: Vec<hecs::Entity> = fauna.iter().map(|e| e.entity()).collect();
+            for e in all {
+                match rng.next_u32() % 40 {
+                    0 => {
+                        let _ = fauna.despawn(e);
+                    }
+                    1..=8 => {
+                        if let Ok(mut p) = fauna.get::<&mut Position>(e) {
+                            p.x += 7.0;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            lay_trails(&fauna, &mut ours, tick);
+            reference(&fauna, &mut theirs, tick);
+            let theirs_v: HerdTrails = theirs.iter().map(|(k, v)| (*k, v.clone())).collect();
+            assert_eq!(ours, theirs_v, "heure {tick}");
+        }
+        assert!(ours.len() > 20, "{} pistes : le test ne dit rien", ours.len());
+        assert!(ours.iter().any(|(_, t)| t.len() == TRAIL_HOURS as usize), "aucune piste pleine");
     }
 }
