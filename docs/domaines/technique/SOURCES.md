@@ -169,3 +169,28 @@ pas confirmé (Blombos : coquilles d'ormeau avec de l'ocre ≈ 100 ka).
   (passe 1)** ; Hawkes 1997, Hill 1985 et Kelly 2013 n'ont pas été lus (PDF illisibles).
 - **Aire annuelle par bande, déplacements de camp : non trouvés** (Kelly 2013 et Binford 2001 non
   ouverts).
+
+**Les juges des besoins** (passe 6, 2026-11-24). **Aucun des sept chiffres demandés n'est obtenu en
+valeur** ; références repérées, presque toutes de seconde main.
+- **Coupe d'une peau** : non trouvée. Pistes non lues : thèse Smith (UCF 2013, ténacité de la peau
+  au scalpel n° 11, core.ac.uk 236292503) ; peau de porcelet, couteau à lame lisse, ≈ 1 900 g de
+  « pression » pour trancher (doi:10.1007/s00414-020-02270-8, extrait, unité ambiguë).
+- **Perforation** : non trouvée. Ni Annaidh et al., « A combined experimental and numerical study
+  of stab-penetration forces », arXiv 2008.13757 (résumé lu, texte non lu).
+- **Os** (éprouvettes, pas d'os entier) : énergie d'impact Izod **18 790 ± 7 355 J/m²**, traction au
+  choc 126,3 ± 33,1 MPa, cortex de fémur bovin (portail UWS, « Dynamic properties of cortical bone
+  tissue: Izod tests », extrait) ; flexion 3 points : rigidité 10,7 ± 1,4 GPa, résistance
+  217 ± 16 MPa, −40 % entaillé (Libonati et Vergani 2014, Procedia Eng 74, extrait). Os entier
+  (cerf, porc, mouton) : PMC11200541, non lu.
+- **Isolation** : clo d'une fourrure non trouvé. Mannequin NEMO (NRC Canada 2021) : l'ensemble
+  autochtone a le clo le plus haut, chiffre non lu ; parka en duvet 11,15 clo (table citée par
+  Wikipédia, pas de la fourrure). ISO 8996:2021 (métabolisme en W) non lue.
+- **Feu** : fraction rayonnée moyenne 0,32 pour des feux de laboratoire d'herbe et de sapin
+  (Kremens et al. 2012, extrait) ; poêles fermés 2,3-3,6 kg/h (pas un feu ouvert). Puissance d'un
+  feu de camp : non trouvée.
+- **Temps de fabrication chez l'adulte** : non trouvé. Kraft et al. 2021, Science,
+  doi:10.1126/science.abf0130 (Hadza, Tsimane), tableau S2 du supplément non lu.
+- **Taille** : Dibble et Rezek 2009, J Archaeol Sci 36(9):1945-1954 (titre confirmé, texte non
+  lu) : de seconde main, la masse de l'éclat dépend surtout de l'angle de chasse extérieur et de
+  l'épaisseur du talon (modèle EPA-PD) ; un coup plus incliné donne des éclats plus petits.
+  Coefficients non lus.
