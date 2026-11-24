@@ -368,3 +368,26 @@ mer profonde (−0,5) : océan, `WATER` sans `FRESH_WATER`, infranchissable, non
 - **Le coût de départ** : ≈ 30 s sur la Pi, ≈ 1 min 10 sur la VM pour chaque scène (acceptation : 8 scènes ; serveur :
   au démarrage). Le reste est la lecture des biomes (humidité remontée au vent) ; un cache sur disque par seed est
   possible si cela gêne.
+
+## Débat (2026-11-24, contre-lecture d'AGR-1)
+1. **« Au bit près » faux en cas d'extinction** : dans un rejeu, le troupeau mort restait dans la maille jusqu'à la fin du
+   lot (il mangeait par ses jeunes, `forage_heads`, et décalait le rang des tirages suivants). — **Retenu, confirmé** :
+   test `une_extinction_en_cours_de_rejeu_ne_depend_pas_du_lot` rouge (fourrage 108 390,62 d'un coup contre 108 388,55
+   jour par jour) ; corrigé : le mort quitte la maille au tick de sa mort, comme un troupeau vivant (`update_herds`).
+   Prédiction écrite avant T0 : T0 diffère sur au moins une scène sur 8, jamais avant le jour 135, et d'abord dans la
+   colonne faune (une maille réveillée dont une espèce s'est éteinte pendant le rattrapage 0 → 134).
+2. **T0 ne voit que le vivant sur 90 jours.** — **Retenu** : le test ci-dessus couvre extinction et lot ; un hachage de
+   tout le domaine dans T0 est à ajouter avant FNA (le feu multipliera les extinctions).
+3. **Des caches non protégés** (`Rangeland`, habitats) **et le second foyer de `longue` cherché après la mer.** —
+   **Retenu** : `set_land` vérifie que `Rangeland` est vide ; `longue` pose le domaine après avoir cherché ses foyers.
+4. **Une falaise, pas une côte** (−0,5 : océan sans bande `Coast`) ; **l'immigration des meutes** perd ses tirages
+   tombés en mer. — **Retenu comme limite écrite** ; à compter dans la prochaine run longue (tirages refusés selon la
+   distance à la côte). Sur une île, d'où viennent les meutes : question pour le chantier des loups.
+5. **Le bord comptera** : surface à gibier de 4 342 à 10 000 mailles selon la seed (×2,3), densité contre une côte. —
+   **Retenu** : run longue de 50 ans, 4 seeds × 2 scènes, distance des camps à la côte et densité par km² de terre.
+6. **Coûts hors régime** (60 jours d'hiver, rattrapage de 135 jours estimé) et **tests du serveur** qui créent le
+   domaine complet en débogage (`hub.rs:238`, `inspect.rs:261`). — **Retenu** : `cout_champ` sur les jours 135-500 ; la
+   session web passe ses tests sur `scenario::reference_in` (son territoire).
+7. **Le jour perdu à chaque sommeil.** — **Retenu** : compté dans la run longue (sommeils par maille et par an).
+- **Avant FNA** : un état de végétation par maille sur tout le domaine (au moins la date du dernier brûlis), sinon un
+  feu loin des humains ne laisse pas de trace. — **Retenu pour le cadrage de FNA.**

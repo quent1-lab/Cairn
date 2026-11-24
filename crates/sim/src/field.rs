@@ -295,7 +295,7 @@ impl FaunaField {
             return;
         }
         let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
-        let hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, range, zone, h.species)).collect();
+        let mut hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, range, zone, h.species)).collect();
         for day in d.day + 1..=through {
             d.stock = range.grow_day(worldgen, climate, zone, d.stock, day);
             if d.herds.is_empty() {
@@ -339,6 +339,20 @@ impl FaunaField {
                             h.population = 0.0;
                         }
                     }
+                }
+                // Un troupeau éteint quitte la maille à l'instant, comme un
+                // troupeau vivant (`update_herds` le retire au tick de sa
+                // mort) : il ne mange plus par ses jeunes, et le rang des
+                // suivants (leur tirage) ne dépend pas de la longueur du rejeu
+                // (contre-lecture d'AGR-1, point 1).
+                if d.herds.iter().any(|h| h.population <= 0.0) {
+                    let alive: Vec<bool> = d.herds.iter().map(|h| h.population > 0.0).collect();
+                    let mut k = 0;
+                    hab.retain(|_| {
+                        k += 1;
+                        alive[k - 1]
+                    });
+                    d.herds.retain(|h| h.population > 0.0);
                 }
             }
         }
@@ -588,5 +602,40 @@ mod domaine_fini {
             game += a.herds.len();
         }
         assert!(game > 0, "aucun gibier dans le domaine d'essai : le test ne verrait rien");
+    }
+
+    /// Contre-lecture d'AGR-1, point 1 : un troupeau qui s'éteint en cours de
+    /// rejeu doit quitter la maille **à l'instant**, comme un troupeau vivant
+    /// (`update_herds` le despawn au tick de sa mort). Sinon il mange encore
+    /// par ses jeunes et décale le rang (donc le tirage) des suivants jusqu'à
+    /// la fin du lot, et le rejeu d'un coup diffère du rejeu jour par jour.
+    #[test]
+    fn une_extinction_en_cours_de_rejeu_ne_depend_pas_du_lot() {
+        let sim = crate::Sim::new(WorldSeed(42), 64);
+        let (wg, climate, seed) = (sim.world.worldgen(), &sim.climate, WorldSeed(42));
+        let home = crate::scenario::reference_seed_point();
+        let zone = crate::fauna::range_zone((home.0 as f64, home.1 as f64));
+        let start = |range: &mut Rangeland| {
+            // Une fraction de bête : elle meurt au premier tick avec 95 % de chance.
+            let mut deer = Herd::new(0.05, Species::Deer);
+            deer.young = 0.03;
+            Dormant {
+                day: 0,
+                stock: range.initial_stock(wg, climate, zone, 0),
+                herds: vec![deer, Herd::new(30.0, Species::Aurochs), Herd::new(0.9, Species::Gazelle)],
+            }
+        };
+        let days = 60;
+        let (mut range_l, mut range_d) = (Rangeland::default(), Rangeland::default());
+        let (mut flows, mut hab_l, mut hab_d) = (FieldFlows::default(), BTreeMap::new(), BTreeMap::new());
+        let mut lazy = start(&mut range_l);
+        FaunaField::replay(&mut flows, &mut hab_l, wg, climate, &mut range_l, seed, zone, &mut lazy, days);
+        let mut daily = start(&mut range_d);
+        for day in 1..=days {
+            FaunaField::replay(&mut flows, &mut hab_d, wg, climate, &mut range_d, seed, zone, &mut daily, day);
+        }
+        assert!(lazy.herds.iter().all(|h| h.species != Species::Deer), "le cerf seul n'est pas mort : le test ne verrait rien");
+        assert_eq!(lazy.stock.to_bits(), daily.stock.to_bits(), "fourrage : {} d'un coup, {} jour par jour", lazy.stock, daily.stock);
+        assert_eq!(format!("{:?}", lazy.herds), format!("{:?}", daily.herds));
     }
 }
