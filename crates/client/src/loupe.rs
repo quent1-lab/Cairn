@@ -15,6 +15,9 @@
 
 use std::collections::BTreeMap;
 
+// La marche rejouée et son jugement passent par la façade (REJ) : la même
+// `hypot` en WASM et en natif.
+use cairn_core::Portable;
 use cairn_protocol::{TrailTick, WorldSnapshot};
 use cairn_worldgen::WorldGen;
 
@@ -220,11 +223,11 @@ pub fn hour_path(wg: &WorldGen, a: &TrailTick, b: &TrailTick) -> (Hour, Vec<(f64
     // la bête du moment pour une poursuite), partie de la position de `a`.
     let Some(target) = b.target else {
         // Pas de marche : immobile (exact), ou déplacé sans marcher (porté) : dessin.
-        let still = (b.x - a.x).hypot(b.y - a.y) < 1e-9;
+        let still = (b.x - a.x).hypot_p(b.y - a.y) < 1e-9;
         return (if still { Hour::Replayed } else { Hour::Drawn }, line);
     };
     let end = cairn_sim::walk_hour(wg, (a.x, a.y), target, &b.steps);
-    if (end.0 - b.x).hypot(end.1 - b.y) > CONCORD_TILES {
+    if (end.0 - b.x).hypot_p(end.1 - b.y) > CONCORD_TILES {
         return (Hour::Differ, line);
     }
     // Le trajet : départ, étapes (centre des tuiles), but ; coupé là où la
@@ -257,18 +260,18 @@ fn dist_to_segment(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
     let l2 = dx * dx + dy * dy;
     let t = if l2 > 0.0 { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
-    (p.0 - a.0 - t * dx).hypot(p.1 - a.1 - t * dy)
+    (p.0 - a.0 - t * dx).hypot_p(p.1 - a.1 - t * dy)
 }
 
 fn length(pts: &[(f64, f64)]) -> f64 {
-    pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum()
+    pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot_p(w[1].1 - w[0].1)).sum()
 }
 
 /// Le point à la distance `d` (tuiles) le long d'une ligne brisée ; au-delà,
 /// son bout. La marche va à vitesse constante (4 km/h) et s'arrête arrivée.
 pub fn along(pts: &[(f64, f64)], mut d: f64) -> (f64, f64) {
     for w in pts.windows(2) {
-        let l = (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
+        let l = (w[1].0 - w[0].0).hypot_p(w[1].1 - w[0].1);
         if d <= l && l > 0.0 {
             let t = d / l;
             return (w[0].0 + (w[1].0 - w[0].0) * t, w[0].1 + (w[1].1 - w[0].1) * t);
