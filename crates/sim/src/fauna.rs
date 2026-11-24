@@ -20,6 +20,8 @@
 //! - les prédateurs suivent les proies et s'effondrent quand elles manquent ;
 //! - un troupeau trop nombreux **fissionne**, un troupeau décimé disparaît.
 
+use cairn_core::Portable;
+
 use cairn_core::{Pcg32, SimTime, WorldSeed, km_to_tiles, splitmix64};
 use cairn_worldgen::Biome;
 
@@ -202,7 +204,7 @@ impl Lactation {
         let t = days.clamp(0.0, self.weaning_days);
         let mass = self.calf_birth_kg + self.calf_gain_kg_day * t;
         let weaned = t / self.weaning_days;
-        (self.calf_intake_scale * (mass / DEER_ADULT_KG).powf(0.75) * weaned).min(1.0)
+        (self.calf_intake_scale * (mass / DEER_ADULT_KG).powf_p(0.75) * weaned).min(1.0)
     }
 }
 
@@ -429,7 +431,7 @@ impl Rangeland {
         today: u64,
     ) -> &mut (f32, u64) {
         let p = self.pasture(worldgen, climate, zone);
-        let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp();
+        let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
         let stock = self.stocks.entry(zone).or_insert((f32::NAN, today));
         // Première visite, ou plus d'un an sans visite : la maille porte une
         // année de pousse sans broutage, rejouée sur les 360 jours qui
@@ -456,7 +458,7 @@ impl Rangeland {
     /// `day`), pour le rejeu d'une maille dormante (CHA-5).
     pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: f32, day: u64) -> f32 {
         let p = self.pasture(worldgen, climate, zone);
-        grow_one_day(climate, &p, (-1.0 / FORAGE_PERSISTENCE_DAYS).exp(), kg, day as i64)
+        grow_one_day(climate, &p, (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p(), kg, day as i64)
     }
 
     /// Retire le fourrage sur pied de `zone`, avancé jusqu'à `today` : la
@@ -567,7 +569,7 @@ impl Rangeland {
 /// `today` (`today − 359 ..= today` ; avant le jour 0, le temps qu'il faisait
 /// existe : l'anomalie et la saison se lisent sur des jours négatifs).
 fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
-    let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp();
+    let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
     let mut kg = 0.0f32;
     for d in today as i64 - 359..=today as i64 {
         kg = grow_one_day(climate, p, keep, kg, d);
@@ -1282,7 +1284,7 @@ pub fn nursing_condition_step(condition: f32, food: f32, upkeep: f32, milk: f32)
 /// ([`DEER_APPETITE_DROP`]).
 pub fn appetite(drop: f32, photo_day: u32) -> f32 {
     let phase = std::f32::consts::TAU * photo_day as f32 / cairn_core::DAYS_PER_YEAR as f32;
-    1.0 - drop * (1.0 - phase.cos()) / 2.0
+    1.0 - drop * (1.0 - phase.cos_p()) / 2.0
 }
 
 /// Ce qui entre dans le bilan (HIV-1b) : la part de ration trouvée, au plus
@@ -1671,7 +1673,7 @@ fn nearest_threat(
 ) -> Option<(f64, f64)> {
     let mut best: Option<(f64, (f64, f64))> = None;
     for &t in threats {
-        let d2 = (pos.0 - t.0).powi(2) + (pos.1 - t.1).powi(2);
+        let d2 = (pos.0 - t.0).powi_p(2) + (pos.1 - t.1).powi_p(2);
         if perceives(pos, t, radius, sight, wind) && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, t));
         }
@@ -1687,7 +1689,7 @@ fn nearest_threat(
 pub(crate) fn fission_spot(pos: (f64, f64), angle: f64, d: f64, land: impl Fn(i64, i64) -> bool) -> (f64, f64) {
     for turn in [0.0f64, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0] {
         let a = angle + turn.to_radians();
-        let p = (pos.0 + a.cos() * d, pos.1 + a.sin() * d);
+        let p = (pos.0 + a.cos_p() * d, pos.1 + a.sin_p() * d);
         if land(p.0.floor() as i64, p.1.floor() as i64) {
             return p;
         }
@@ -1714,7 +1716,7 @@ fn try_move(world: &World, pos: &mut Position, dir: (f64, f64), step: f64) {
 /// restait sur la rive jusqu'à mourir de faim (seed 1337, forêt).
 pub(crate) fn pursue(worldgen: &cairn_worldgen::WorldGen, pos: &mut Position, dir: (f64, f64), step: f64) {
     for turn in [0.0f64, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0] {
-        let (s, c) = turn.to_radians().sin_cos();
+        let (s, c) = turn.to_radians().sin_cos_p();
         let d = (dir.0 * c - dir.1 * s, dir.0 * s + dir.1 * c);
         let next = (pos.x + d.0 * step, pos.y + d.1 * step);
         if worldgen.elevation(next.0.floor() as i64, next.1.floor() as i64) > 0.0 {
@@ -1867,12 +1869,12 @@ pub fn lay_trails(fauna: &hecs::World, trails: &mut HerdTrails, tick: u64) {
 /// pisteur suit la trace : il apprend où le troupeau est passé en dernier.
 pub fn crossed_trail(trails: &HerdTrails, from: (f64, f64), to: (f64, f64), reach: f64) -> Option<((f64, f64), u64)> {
     let (mx, my) = ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
-    let half = ((to.0 - from.0).hypot(to.1 - from.1)) / 2.0;
+    let half = ((to.0 - from.0).hypot_p(to.1 - from.1)) / 2.0;
     let mut best: Option<((f64, f64), u64)> = None;
     for t in trails.values() {
         let Some(&newest) = t.back() else { continue };
         // Tri grossier : une piste de deux jours s'étend sur quelques km.
-        if (newest.0.0 - mx).hypot(newest.0.1 - my) > half + km_to_tiles(12.0) {
+        if (newest.0.0 - mx).hypot_p(newest.0.1 - my) > half + km_to_tiles(12.0) {
             continue;
         }
         let crosses = t.iter().zip(t.iter().skip(1)).any(|(a, b)| segment_distance(from, to, a.0, b.0) <= reach);
@@ -1894,7 +1896,7 @@ fn segment_distance(p1: (f64, f64), p2: (f64, f64), q1: (f64, f64), q2: (f64, f6
         let (abx, aby) = (b.0 - a.0, b.1 - a.1);
         let len2 = abx * abx + aby * aby;
         let t = if len2 > 0.0 { (((p.0 - a.0) * abx + (p.1 - a.1) * aby) / len2).clamp(0.0, 1.0) } else { 0.0 };
-        (p.0 - a.0 - t * abx).hypot(p.1 - a.1 - t * aby)
+        (p.0 - a.0 - t * abx).hypot_p(p.1 - a.1 - t * aby)
     };
     point_seg(p1, q1, q2).min(point_seg(p2, q1, q2)).min(point_seg(q1, p1, p2)).min(point_seg(q2, p1, p2))
 }
@@ -2085,7 +2087,7 @@ pub fn update_herds(
                 //   troupeau apprivoisé « suit » les gens au lieu de partir avec
                 //   les saisons — sans règle « reste ici ».
                 herd.state = HerdState::Grazing;
-                let d = ((anchor.0 - pos.x).powi(2) + (anchor.1 - pos.y).powi(2)).sqrt();
+                let d = ((anchor.0 - pos.x).powi_p(2) + (anchor.1 - pos.y).powi_p(2)).sqrt();
                 if d > HERD_LEASH_TILES {
                     try_move(world, pos, away_from(anchor, (pos.x, pos.y)), GRAZE_STEP_TILES);
                 } else {
@@ -2302,7 +2304,7 @@ pub fn merge_plan(herds: &[MergeView]) -> Vec<(usize, usize)> {
                 if j == i || taken[j] || sp_j != sp_i {
                     continue;
                 }
-                let d2 = (pos_i.0 - pos_j.0).powi(2) + (pos_i.1 - pos_j.1).powi(2);
+                let d2 = (pos_i.0 - pos_j.0).powi_p(2) + (pos_i.1 - pos_j.1).powi_p(2);
                 if d2 < r * r && best.is_none_or(|(bd, bid, _)| d2 < bd || (d2 == bd && id_j < bid)) {
                     best = Some((d2, id_j, j));
                 }
@@ -2546,7 +2548,7 @@ impl FaunaStats {
         );
         let mut local = 0.0f32;
         for h in herds {
-            let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
             if d2 <= sense2 {
                 local += h.population;
             }
@@ -2582,10 +2584,10 @@ impl FaunaStats {
             path: 0.0,
             start_day: day,
         });
-        t.path += (pos.0 - t.last.0).hypot(pos.1 - t.last.1);
+        t.path += (pos.0 - t.last.0).hypot_p(pos.1 - t.last.1);
         t.last = pos;
         if day.saturating_sub(t.start_day) >= RANGE_WINDOW_DAYS {
-            let net = (pos.0 - t.window_start.0).hypot(pos.1 - t.window_start.1);
+            let net = (pos.0 - t.window_start.0).hypot_p(pos.1 - t.window_start.1);
             self.windows.push((t.path, net));
             *t = Track { window_start: pos, last: pos, path: 0.0, start_day: day };
         }
@@ -2611,7 +2613,7 @@ impl FaunaStats {
         for &(id, pos, pop, sat, fleeing) in herds {
             let heads: f32 = herds
                 .iter()
-                .filter(|h| (h.1.0 - pos.0).powi(2) + (h.1.1 - pos.1).powi(2) <= r2)
+                .filter(|h| (h.1.0 - pos.0).powi_p(2) + (h.1.1 - pos.1).powi_p(2) <= r2)
                 .map(|h| h.2)
                 .sum();
             let i = CROWD_EDGES.iter().position(|&e| heads < e).unwrap_or(7);
@@ -2642,7 +2644,7 @@ impl FaunaStats {
             if let Some(&(prev, _)) = self.census_prev.get(&id)
                 && prev > 0.0
             {
-                let r = f64::from(pop / prev).ln();
+                let r = f64::from(pop / prev).ln_p();
                 c.realized_n += 1;
                 c.realized_sum += r;
                 c.realized_w += f64::from(prev) * r;
@@ -2736,8 +2738,8 @@ pub fn update_packs(
     // Le troupeau `h` est-il sur le domaine de la meute `me` (plus proche de
     // son centre que de tout autre) ?
     let owns = |me: hecs::Entity, home: (f64, f64), h: (f64, f64)| -> bool {
-        let d2 = (home.0 - h.0).powi(2) + (home.1 - h.1).powi(2);
-        homes.iter().all(|&(e, o)| e == me || (o.0 - h.0).powi(2) + (o.1 - h.1).powi(2) >= d2)
+        let d2 = (home.0 - h.0).powi_p(2) + (home.1 - h.1).powi_p(2);
+        homes.iter().all(|&(e, o)| e == me || (o.0 - h.0).powi_p(2) + (o.1 - h.1).powi_p(2) >= d2)
     };
     // Les troupeaux à bout de souffle, pour le partage des acquisitions.
     let winded: std::collections::BTreeSet<hecs::Entity> =
@@ -2778,14 +2780,14 @@ pub fn update_packs(
         // La rencontre est finie quand la proie qui a échappé est hors d'odorat.
         pack.tested = pack.tested.filter(|&t| {
             herds.iter().any(|h| {
-                h.entity == t && (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2) <= PACK_SMELL_TILES * PACK_SMELL_TILES
+                h.entity == t && (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2) <= PACK_SMELL_TILES * PACK_SMELL_TILES
             })
         });
         if pack.stomach <= 0.0 && pack.meat <= 0.0 {
             let home = pack.home.unwrap_or((pos.x, pos.y));
             let held = pack.quarry.and_then(|q| {
                 herds.iter().find(|h| h.entity == q && owns(entity, home, h.pos)).and_then(|h| {
-                    let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+                    let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
                     (d2 <= PACK_GIVE_UP_TILES * PACK_GIVE_UP_TILES).then_some((d2, h))
                 })
             });
@@ -2801,7 +2803,7 @@ pub fn update_packs(
                 let sight = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64));
                 let mut best: Option<(f64, &HerdView)> = None;
                 for h in herds.iter().filter(|h| owns(entity, home, h.pos) && pack.tested != Some(h.entity)) {
-                    let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+                    let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
                     if perceives(here, h.pos, PACK_SMELL_TILES, sight, wind) && best.is_none_or(|(bd, _)| d2 < bd) {
                         best = Some((d2, h));
                     }
@@ -2824,12 +2826,12 @@ pub fn update_packs(
                 //   deviennent rares quand le gibier l'est. —
                 let mut rng = Pcg32::new(tick_seed, id.0 ^ 0x5EED_0F_A11);
                 let (hx, hy) = (home.0 - pos.x, home.1 - pos.y);
-                pack.heading = if hx.hypot(hy) > PREDATOR_TERRITORY_TILES {
-                    hy.atan2(hx) as f32
+                pack.heading = if hx.hypot_p(hy) > PREDATOR_TERRITORY_TILES {
+                    hy.atan2_p(hx) as f32
                 } else {
                     pack.heading + (rng.next_f32() - 0.5) * std::f32::consts::FRAC_PI_3
                 };
-                let dir = (f64::from(pack.heading.cos()), f64::from(pack.heading.sin()));
+                let dir = (f64::from(pack.heading.cos_p()), f64::from(pack.heading.sin_p()));
                 pursue(world.worldgen(), pos, dir, PACK_ROAM_STEP_TILES);
             }
             if let Some((d2, herd)) = nearest {
@@ -2901,7 +2903,7 @@ pub fn update_packs(
             let frac = (pos.x * 0.37 + pos.y * 0.61).rem_euclid(1.0);
             let d = km_to_tiles(16.0 + 24.0 * frac);
             fissions.push(PackFission {
-                pos: (pos.x + angle.cos() * d, pos.y + angle.sin() * d),
+                pos: (pos.x + angle.cos_p() * d, pos.y + angle.sin_p() * d),
                 population: dispersers,
                 species: pack.species,
                 condition: pack.condition,
@@ -3038,7 +3040,7 @@ pub const FAUNA_ABANDON_TILES: f64 = 2.0 * FAUNA_PERIMETER_TILES;
 pub fn nearest_human_d2(pos: (f64, f64), humans: &[(f64, f64)]) -> f64 {
     humans
         .iter()
-        .map(|h| (h.0 - pos.0).powi(2) + (h.1 - pos.1).powi(2))
+        .map(|h| (h.0 - pos.0).powi_p(2) + (h.1 - pos.1).powi_p(2))
         .fold(f64::INFINITY, f64::min)
 }
 
@@ -3088,7 +3090,7 @@ fn is_valid_pack_site(candidate: (f64, f64), tile: &crate::Tile, packs: &[(f64, 
         return false;
     }
     !packs.iter().any(|&(px, py)| {
-        let d2 = (px - candidate.0).powi(2) + (py - candidate.1).powi(2);
+        let d2 = (px - candidate.0).powi_p(2) + (py - candidate.1).powi_p(2);
         d2 < PREDATOR_IMMIGRATION_MIN_PACK_DISTANCE_TILES * PREDATOR_IMMIGRATION_MIN_PACK_DISTANCE_TILES
     })
 }
@@ -3112,7 +3114,7 @@ pub fn daily_predator_immigration(
     let angle = rng.next_f64() * std::f64::consts::TAU;
     let r = PREDATOR_IMMIGRATION_MIN_RADIUS_TILES
         + rng.next_f64() * (PREDATOR_IMMIGRATION_MAX_RADIUS_TILES - PREDATOR_IMMIGRATION_MIN_RADIUS_TILES);
-    let candidate = (anchor.0 + angle.cos() * r, anchor.1 + angle.sin() * r);
+    let candidate = (anchor.0 + angle.cos_p() * r, anchor.1 + angle.sin_p() * r);
     let tile = world.tile(candidate.0.floor() as i64, candidate.1.floor() as i64);
     is_valid_pack_site(candidate, &tile, packs).then_some(candidate)
 }
@@ -3209,7 +3211,7 @@ mod tests {
             let mut land = Rangeland::default();
             let a = land.peek_stock(wg, climate, zone, SimTime { tick: day * 24 });
             let p = land.pasture(wg, climate, zone);
-            let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp();
+            let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
             let mut b = 0.0f32;
             for d in day as i64 - 359..=day as i64 {
                 b = grow_one_day(climate, &p, keep, b, d);
@@ -3672,7 +3674,7 @@ mod tests {
         let (nes, adultes) = naissances_du_second_cycle(Spring::Continuous);
         // Au second rut (jour 460), les adultes ne sont que les survivants
         // des 100 de départ (3 %/an) : aucun faon n'a mûri.
-        let survivants = 100.0 * (1.0f32 - 0.03).powf(460.0 / 360.0);
+        let survivants = 100.0 * (1.0f32 - 0.03).powf_p(460.0 / 360.0);
         assert!(
             nes > 0.0 && adultes <= survivants * 1.01,
             "maille sans saison : {adultes:.1} adultes au second rut pour {survivants:.1} survivants de départ"
@@ -3949,7 +3951,7 @@ mod tests {
         'cherche: for r in 0..200i64 {
             for k in 0..(8 * r.max(1)) {
                 let a = k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU;
-                let (x, y) = (h.0 as f64 + 0.5 + a.cos() * r as f64 * 40.0, h.1 as f64 + 0.5 + a.sin() * r as f64 * 40.0);
+                let (x, y) = (h.0 as f64 + 0.5 + a.cos_p() * r as f64 * 40.0, h.1 as f64 + 0.5 + a.sin_p() * r as f64 * 40.0);
                 let t = sim.world.tile(x.floor() as i64, y.floor() as i64);
                 if t.is_walkable() && matches!(t.biome, Biome::TemperateForest | Biome::Taiga | Biome::TropicalForest) {
                     found = Some((x, y));
@@ -4060,7 +4062,7 @@ mod tests {
         for _ in 0..48 {
             hunt_once(&mut sim, &herds);
             let p = sim.fauna.get::<&Position>(a).map(|p| (p.x, p.y)).unwrap();
-            max_km = max_km.max(cairn_core::tiles_to_km((p.0 - pa.0).hypot(p.1 - pa.1)));
+            max_km = max_km.max(cairn_core::tiles_to_km((p.0 - pa.0).hypot_p(p.1 - pa.1)));
         }
         assert!(max_km <= 9.0, "la meute s'est éloignée de {max_km:.1} km de son centre en deux jours");
     }
@@ -4151,7 +4153,7 @@ mod tests {
         let mut pos = Position { x, y };
         pursue(wg, &mut pos, (1.0, 0.0), step);
         assert!(
-            (pos.x - x).hypot(pos.y - y) > 0.5 * step,
+            (pos.x - x).hypot_p(pos.y - y) > 0.5 * step,
             "la meute n'a pas bougé : l'eau droit devant l'arrête"
         );
     }

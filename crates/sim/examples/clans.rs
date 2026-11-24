@@ -18,6 +18,8 @@
 //!
 //! Usage : `cargo run --release -p cairn-sim --example clans -- [années] [jour_de_départ] [seeds] [fils]`
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use cairn_core::TICKS_PER_DAY;
@@ -240,7 +242,7 @@ fn classify(
     let pts: Vec<(f64, f64)> = component.iter().filter_map(|id| pos.get(id).copied()).collect();
     let n = pts.len().max(1) as f64;
     let (cx, cy) = pts.iter().fold((0.0, 0.0), |(sx, sy), &(x, y)| (sx + x / n, sy + y / n));
-    let frac = pts.iter().filter(|&&(x, y)| (x - cx).hypot(y - cy) <= RESIDENCE_RADIUS_TILES).count() as f64 / n;
+    let frac = pts.iter().filter(|&&(x, y)| (x - cx).hypot_p(y - cy) <= RESIDENCE_RADIUS_TILES).count() as f64 / n;
     if frac < 0.7 {
         r.scattered_frac += frac;
         r.scattered_ratio.push(component.len() as f64 / members.len() as f64);
@@ -254,7 +256,7 @@ fn resident_fraction(ids: &[u64], pos: &BTreeMap<u64, (f64, f64)>) -> f64 {
     let pts: Vec<(f64, f64)> = ids.iter().filter_map(|id| pos.get(id).copied()).collect();
     let n = pts.len().max(1) as f64;
     let (cx, cy) = pts.iter().fold((0.0, 0.0), |(sx, sy), &(x, y)| (sx + x / n, sy + y / n));
-    pts.iter().filter(|&&(x, y)| (x - cx).hypot(y - cy) <= RESIDENCE_RADIUS_TILES).count() as f64 / n
+    pts.iter().filter(|&&(x, y)| (x - cx).hypot_p(y - cy) <= RESIDENCE_RADIUS_TILES).count() as f64 / n
 }
 
 fn median(v: &[f64]) -> f64 {

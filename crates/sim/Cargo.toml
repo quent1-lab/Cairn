@@ -36,3 +36,6 @@ rayon.workspace = true
 [[example]]
 name = "nourriture"
 required-features = ["food-stats"]
+
+[lints.clippy]
+disallowed_methods = "deny"

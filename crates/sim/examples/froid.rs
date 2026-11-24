@@ -20,6 +20,8 @@
 //! dort. Air calme. Grandeur : la rectale. Sortie en plus : `<préfixe>.passages.csv`.
 //! Trace : `FROID_TRACE="id,ombre,jour_début,jour_fin"`.
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 use std::io::Write;
 
@@ -273,7 +275,7 @@ fn main() {
                     .iter()
                 {
                     let clan = m.0.map(|c| c.0);
-                    let dist = clan.and_then(|c| homes.get(&c)).map_or(f64::NAN, |h| ((pos.x - h.0).powi(2) + (pos.y - h.1).powi(2)).sqrt() * 2.0);
+                    let dist = clan.and_then(|c| homes.get(&c)).map_or(f64::NAN, |h| ((pos.x - h.0).powi_p(2) + (pos.y - h.1).powi_p(2)).sqrt() * 2.0);
                     fiches.insert(
                         id.0,
                         (format!("{:?}", demo.sex), demo.pregnancy.is_some(), clan, dist, y.kcal, y.hours, phys.reserves_kcal, phys.hunger, (demo.age_years(tick)) as u64),
@@ -945,7 +947,7 @@ impl Bois {
             let n = ((std::f64::consts::TAU * r / step).ceil() as usize).max(1);
             for i in 0..n {
                 let a = std::f64::consts::TAU * i as f64 / n as f64;
-                let (x, y) = (camp.0 + (r * a.cos()) as i64, camp.1 + (r * a.sin()) as i64);
+                let (x, y) = (camp.0 + (r * a.cos_p()) as i64, camp.1 + (r * a.sin_p()) as i64);
                 if matches!(sim.world.peek_tile(x, y).biome, Biome::TemperateForest | Biome::TropicalForest | Biome::Taiga | Biome::Savanna) {
                     return r * cairn_core::scale::TILE_METERS;
                 }

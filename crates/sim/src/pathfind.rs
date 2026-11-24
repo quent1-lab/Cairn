@@ -18,6 +18,8 @@
 //! par `(f, cellule)` — ordre total, ex æquo départagés par les coordonnées —,
 //! `BTreeMap`/`BTreeSet` partout.
 
+use cairn_core::Portable;
+
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
@@ -44,7 +46,7 @@ const NEIGHBORS: [(i64, i64); 8] = [
 /// toutes les 2 tuiles.)
 fn segment_on_land(a: (i64, i64), b: (i64, i64), is_land: &impl Fn(i64, i64) -> bool) -> bool {
     let (dx, dy) = ((b.0 - a.0) as f64, (b.1 - a.1) as f64);
-    let n = (dx.hypot(dy) / 2.0).ceil() as i64;
+    let n = (dx.hypot_p(dy) / 2.0).ceil() as i64;
     (0..=n).all(|k| {
         let t = k as f64 / n.max(1) as f64;
         is_land((a.0 as f64 + 0.5 + dx * t).floor() as i64, (a.1 as f64 + 0.5 + dy * t).floor() as i64)
@@ -314,7 +316,7 @@ mod tests {
         let path = astar(start, (100, 8), is_land, NODE_BUDGET).expect("un chemin existe");
         let first = path[0];
         let (dx, dy) = ((first.0 - start.0) as f64, (first.1 - start.1) as f64);
-        let n = dx.hypot(dy).ceil() as i64;
+        let n = dx.hypot_p(dy).ceil() as i64;
         let clear = (0..=n).all(|k| {
             let t = k as f64 / n.max(1) as f64;
             is_land((start.0 as f64 + dx * t).floor() as i64, (start.1 as f64 + dy * t).floor() as i64)

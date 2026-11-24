@@ -23,6 +23,8 @@
 //! la leçon de l'éviction (D7), où une forme fermée prise au jour du
 //! rechargement faussait la saison.
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 
 use cairn_core::{SimTime, TICKS_PER_DAY};
@@ -137,7 +139,7 @@ impl Gathering {
         if today.saturating_sub(stock.day) > 360 {
             *stock = Stock { kcal: 0.0, day: today - 360 };
         }
-        let keep = (-1.0 / PERSISTENCE_DAYS).exp();
+        let keep = (-1.0 / PERSISTENCE_DAYS).exp_p();
         while stock.day < today {
             stock.day += 1;
             stock.kcal *= keep;

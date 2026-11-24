@@ -67,6 +67,8 @@
 //! Défauts : seed 42, 240 jours, 150 troupeaux, 12 meutes, 20 agents,
 //! 4096 chunks.
 
+use cairn_core::Portable;
+
 use std::io::Write;
 use std::time::Instant;
 
@@ -241,8 +243,8 @@ fn main() {
         let angle = i as f64 * 0.9;
         let r = km_to_tiles(2.0 + (i % 5) as f64);
         let (x, y) = (
-            home.0 + (angle.cos() * r) as i64,
-            home.1 + (angle.sin() * r) as i64,
+            home.0 + (angle.cos_p() * r) as i64,
+            home.1 + (angle.sin_p() * r) as i64,
         );
         if sim.world.tile(x, y).is_walkable() {
             sim.spawn_pack(x as f64, y as f64, fauna::PACK_START);
@@ -920,7 +922,7 @@ fn herd_density(sim: &Sim, herds: usize) -> f64 {
     cy /= n;
     let mut sum2 = 0.0;
     for (_, (_, pos)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
-        sum2 += (pos.x - cx).powi(2) + (pos.y - cy).powi(2);
+        sum2 += (pos.x - cx).powi_p(2) + (pos.y - cy).powi_p(2);
     }
     let rms_km = tiles_to_km((sum2 / n).sqrt());
     // Un rayon nul (tous au même point) donnerait une densité infinie ; on
@@ -948,7 +950,7 @@ fn herd_extent(sim: &Sim) -> (usize, f64) {
         .collect();
     let n = pos.len() as f64;
     let c = (pos.iter().map(|p| p.0).sum::<f64>() / n, pos.iter().map(|p| p.1).sum::<f64>() / n);
-    let mut d: Vec<f64> = pos.iter().map(|p| (p.0 - c.0).hypot(p.1 - c.1)).collect();
+    let mut d: Vec<f64> = pos.iter().map(|p| (p.0 - c.0).hypot_p(p.1 - c.1)).collect();
     d.sort_by(|a, b| a.total_cmp(b));
     (zones.len(), tiles_to_km(d[d.len() / 2]))
 }
@@ -971,7 +973,7 @@ fn herds_by_distance(sim: &Sim) -> [usize; 5] {
     for (_, (_, pos)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
         let d2 = humans
             .iter()
-            .map(|h| (h.0 - pos.x).powi(2) + (h.1 - pos.y).powi(2))
+            .map(|h| (h.0 - pos.x).powi_p(2) + (h.1 - pos.y).powi_p(2))
             .fold(f64::INFINITY, f64::min);
         let km = tiles_to_km(d2.sqrt());
         let i = if km <= 2.0 {
@@ -1013,7 +1015,7 @@ fn spread(sim: &Sim) -> f64 {
     cy /= n;
     let mut sum = 0.0;
     for (_, pos) in sim.agents.query::<&Position>().iter() {
-        sum += ((pos.x - cx).powi(2) + (pos.y - cy).powi(2)).sqrt();
+        sum += ((pos.x - cx).powi_p(2) + (pos.y - cy).powi_p(2)).sqrt();
     }
     tiles_to_km(sum / n)
 }

@@ -10,6 +10,8 @@
 //!
 //! `cargo run --release -p cairn-sim --features profile --example cout -- [seed] [tempere|froid] [humains] [jours de mise en route] [jours mesurés] [foyers] [jour de départ]`
 
+use cairn_core::Portable;
+
 use cairn_core::TICKS_PER_DAY;
 use cairn_sim::fauna::{Herd, Pack};
 use cairn_sim::{AgentId, scenario};
@@ -65,7 +67,7 @@ fn main() {
         chunk_h += sim.world.loaded() as f64;
     }
     let n = ticks as f64;
-    let km2_per_chunk = (64.0 * cairn_core::scale::TILE_METERS / 1000.0).powi(2);
+    let km2_per_chunk = (64.0 * cairn_core::scale::TILE_METERS / 1000.0).powi_p(2);
     println!(
         "# P11 M2 · seed {seed} · {} · jour {start_day} · foyers {homes_n} {homes:?} · humains posés {placed} · mise en route {warm_days} j · mesure {days} j · moyennes : humains {:.1}, bêtes {:.0} ({:.1} troupeaux), chunks {:.0} ({:.0} km²)",
         if cold { "froid" } else { "tempéré" },

@@ -28,6 +28,8 @@
 //! même type partagent leur jeu de composants (une seule archétype), l'ordre
 //! est l'ordre d'apparition, et les retraits sont eux-mêmes ordonnés.
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use cairn_core::{Pcg32, SimTime, TICKS_PER_DAY, WorldSeed, splitmix64};
@@ -657,7 +659,7 @@ impl Sim {
         let mut k = 1.0f64;
         while left > 0.0 {
             let angle = k * 2.399_963;
-            ids.push(self.spawn_herd_species(x + angle.cos() * 25.0, y + angle.sin() * 25.0, left.min(fauna::HERD_START), species));
+            ids.push(self.spawn_herd_species(x + angle.cos_p() * 25.0, y + angle.sin_p() * 25.0, left.min(fauna::HERD_START), species));
             left -= fauna::HERD_START;
             k += 1.0;
         }
@@ -1130,7 +1132,7 @@ mod tests {
             .query::<(&Herd, &Position)>()
             .iter()
             .filter(|(_, (_, p))| {
-                (p.x - center.0 as f64).hypot(p.y - center.1 as f64) < r
+                (p.x - center.0 as f64).hypot_p(p.y - center.1 as f64) < r
             })
             .map(|(_, (h, _))| h.population)
             .sum()
@@ -1161,8 +1163,8 @@ mod tests {
         for i in 0..herds {
             let angle = i as f64 * 1.7;
             sim.spawn_heads(
-                home.0 as f64 + angle.cos() * 300.0,
-                home.1 as f64 + angle.sin() * 300.0,
+                home.0 as f64 + angle.cos_p() * 300.0,
+                home.1 as f64 + angle.sin_p() * 300.0,
                 fauna::SITE_HEADS,
             );
         }
@@ -1194,8 +1196,8 @@ mod tests {
         for i in 0..herds {
             let angle = i as f64 * 1.7;
             sim.spawn_heads(
-                home.0 as f64 + angle.cos() * 300.0,
-                home.1 as f64 + angle.sin() * 300.0,
+                home.0 as f64 + angle.cos_p() * 300.0,
+                home.1 as f64 + angle.sin_p() * 300.0,
                 fauna::SITE_HEADS,
             );
         }
@@ -1317,7 +1319,7 @@ mod tests {
             (camp, sim.clans[0].camp.heading.map_or(sim.clans[0].home, |h| h.0))
         };
         let (avant, apres) = foyer_apres(true);
-        let parti = cairn_core::tiles_to_km((apres.0 - avant.0).hypot(apres.1 - avant.1));
+        let parti = cairn_core::tiles_to_km((apres.0 - avant.0).hypot_p(apres.1 - avant.1));
         assert!(parti > 4.5, "le pays rend le dixième de l'habitude, et le camp n'a bougé que de {parti:.1} km");
         let (avant, apres) = foyer_apres(false);
         assert_eq!(avant, apres, "un camp qui rend comme d'habitude ne se lève pas");
@@ -1521,7 +1523,7 @@ mod tests {
             .query::<(&Position, &ClanMembership)>()
             .iter()
             .filter(|(_, (_, m))| m.0 == Some(social::ClanId(1)))
-            .map(|(_, (p, _))| cairn_core::tiles_to_km((p.x - home.0).hypot(p.y - home.1)))
+            .map(|(_, (p, _))| cairn_core::tiles_to_km((p.x - home.0).hypot_p(p.y - home.1)))
             .collect();
         assert!(!d.is_empty(), "la bande est morte en dix jours");
         d.sort_by(f64::total_cmp);
@@ -1571,7 +1573,7 @@ mod tests {
         sim.agents
             .query::<&Position>()
             .iter()
-            .map(|(_, h)| (h.x - p.0).hypot(h.y - p.1))
+            .map(|(_, h)| (h.x - p.0).hypot_p(h.y - p.1))
             .fold(f64::INFINITY, f64::min)
     }
 
@@ -1715,14 +1717,14 @@ mod tests {
         for i in 0..herds {
             let angle = i as f64 * 0.7;
             let r = 30.0 + (i % 8) as f64 * 40.0;
-            let (x, y) = (center.0 + angle.cos() * r, center.1 + angle.sin() * r);
+            let (x, y) = (center.0 + angle.cos_p() * r, center.1 + angle.sin_p() * r);
             if sim.world.tile(x as i64, y as i64).is_walkable() {
                 sim.spawn_herd_species(x, y, 60.0, species);
             }
         }
         for i in 0..10 {
             let angle = i as f64 * 0.63;
-            sim.spawn_pack(center.0 + angle.cos() * 200.0, center.1 + angle.sin() * 200.0, 8.0);
+            sim.spawn_pack(center.0 + angle.cos_p() * 200.0, center.1 + angle.sin_p() * 200.0, 8.0);
         }
         let predators = |sim: &Sim| -> f32 { sim.fauna.query::<&Pack>().iter().map(|(_, p)| p.population).sum() };
         let before = predators(&sim);
@@ -1785,7 +1787,7 @@ mod tests {
         'cherche: for r in 0..200i64 {
             for k in 0..(8 * r.max(1)) {
                 let a = k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU;
-                let (x, y) = (h.0 as f64 + 0.5 + a.cos() * r as f64 * 40.0, h.1 as f64 + 0.5 + a.sin() * r as f64 * 40.0);
+                let (x, y) = (h.0 as f64 + 0.5 + a.cos_p() * r as f64 * 40.0, h.1 as f64 + 0.5 + a.sin_p() * r as f64 * 40.0);
                 let t = sim.world.tile(x.floor() as i64, y.floor() as i64);
                 if t.is_walkable() && matches!(t.biome, cairn_worldgen::Biome::TemperateForest | cairn_worldgen::Biome::Taiga | cairn_worldgen::Biome::TropicalForest) {
                     found = Some((x, y));
@@ -1894,7 +1896,7 @@ mod tests {
         for i in 0..herds {
             let angle = i as f64 * 0.9;
             let r = 20.0 + (i % 10) as f64 * 25.0;
-            let (x, y) = (center.0 + angle.cos() * r, center.1 + angle.sin() * r);
+            let (x, y) = (center.0 + angle.cos_p() * r, center.1 + angle.sin_p() * r);
             if sim.world.tile(x as i64, y as i64).is_walkable() {
                 sim.spawn_herd_species(x, y, 40.0, species);
             }
@@ -2004,7 +2006,7 @@ mod tests {
             }
             let herd = sim.fauna.query::<&Herd>().iter().map(|(_, h)| *h).next().unwrap();
             let domaine = herd.home.unwrap();
-            (domaine.0 - center.0).hypot(domaine.1 - center.1)
+            (domaine.0 - center.0).hypot_p(domaine.1 - center.1)
         };
         let rayon = fauna::Species::Deer.home_range_radius();
         let une_fois = eloignement(0);
@@ -2065,7 +2067,7 @@ mod tests {
             routed |= routes.contains_key(&id.0);
         }
         assert!(routed, "un trajet A* d'évitement doit être créé");
-        let moved = (pos.x - origin.0).hypot(pos.y - origin.1);
+        let moved = (pos.x - origin.0).hypot_p(pos.y - origin.1);
         assert!(moved > 1.0, "l'agent doit s'être déplacé le long de la route ({moved:.1} tuiles)");
         // Et il reste sur la terre (jamais dans l'eau).
         assert!(
@@ -2316,7 +2318,7 @@ mod tests {
         }
         let mut max_km: f64 = 0.0;
         for (_, (_, pos)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
-            let d = (pos.x - home.0 as f64).hypot(pos.y - home.1 as f64);
+            let d = (pos.x - home.0 as f64).hypot_p(pos.y - home.1 as f64);
             max_km = max_km.max(cairn_core::tiles_to_km(d));
         }
         // Une dérive balistique à la vitesse de pâture ferait ~29 km ; une
@@ -2402,7 +2404,7 @@ mod tests {
             assert!((0.0..=1.0).contains(&t), "trait hors bornes : {t}");
         }
         // Porté : après 6 jours de vie, toujours dans les bras de sa mère.
-        let d = (cx - mother_pos.0).hypot(cy - mother_pos.1);
+        let d = (cx - mother_pos.0).hypot_p(cy - mother_pos.1);
         assert!(d < 1.0, "le nourrisson doit être porté ({d:.1} tuiles de sa mère)");
         // Allaité : la faim ne s'accumule pas.
         assert!(phys.hunger < 0.5, "nourrisson affamé ({:.2}) malgré l'allaitement", phys.hunger);
@@ -2807,7 +2809,7 @@ mod tests {
                 }
                 let m = positions.get(&mother.0).expect("mère morte : scénario invalide");
                 let c = positions.get(&child.0).expect("enfant mort : scénario invalide");
-                distances.push((c.0 - m.0).hypot(c.1 - m.1));
+                distances.push((c.0 - m.0).hypot_p(c.1 - m.1));
             }
         }
         distances.sort_by(f64::total_cmp);
@@ -3057,7 +3059,7 @@ mod tests {
         clan.members
             .iter()
             .filter_map(|&id| demography::find_human(&humans, id))
-            .map(|h| (h.pos.0 - clan.home.0).hypot(h.pos.1 - clan.home.1))
+            .map(|h| (h.pos.0 - clan.home.0).hypot_p(h.pos.1 - clan.home.1))
             .fold(0.0_f64, f64::max)
     }
 
@@ -3557,7 +3559,7 @@ mod tests {
             for t in 0..8 {
                 sim.time.tick = t * 4;
                 if let Some(m) = sim.inspect_agent(id).unwrap().iter().find(|m| m.kind == TaskKind::SeekGame) {
-                    let d = ((m.target.0 - home.0) as f64).hypot((m.target.1 - home.1) as f64);
+                    let d = ((m.target.0 - home.0) as f64).hypot_p((m.target.1 - home.1) as f64);
                     let km = cairn_core::tiles_to_km(d);
                     if best.is_none_or(|(_, b)| km > b) {
                         best = Some((m.score, km));
@@ -3605,7 +3607,7 @@ mod tests {
             for t in 0..16 {
                 sim.time.tick = t * 4;
                 if let Some(m) = sim.inspect_agent(id).unwrap().iter().find(|m| m.kind == TaskKind::SeekGame) {
-                    let d = ((m.target.0 - home.0) as f64).hypot((m.target.1 - home.1) as f64);
+                    let d = ((m.target.0 - home.0) as f64).hypot_p((m.target.1 - home.1) as f64);
                     far = far.max(cairn_core::tiles_to_km(d));
                 }
             }
@@ -3653,8 +3655,8 @@ mod tests {
         for r in 0..400i64 {
             for k in 0..(8 * r.max(1)) {
                 let a = (
-                    start.0 + ((k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU).cos() * r as f64 * 60.0) as i64,
-                    start.1 + ((k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU).sin() * r as f64 * 60.0) as i64,
+                    start.0 + ((k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU).cos_p() * r as f64 * 60.0) as i64,
+                    start.1 + ((k as f64 / (8 * r.max(1)) as f64 * std::f64::consts::TAU).sin_p() * r as f64 * 60.0) as i64,
                 );
                 let b = (a.0 + 400, a.1);
                 if !land(a.0, a.1) || !land(b.0, b.1) {
@@ -3704,7 +3706,7 @@ mod tests {
         for _ in 0..3 {
             let before = (pos.x, pos.y);
             let m = advance(sim.world.worldgen(), &mut routes, &mut budget, AgentId(1), &mut pos, b);
-            walked += (pos.x - before.0).hypot(pos.y - before.1);
+            walked += (pos.x - before.0).hypot_p(pos.y - before.1);
             if m == Move::Arrived {
                 return;
             }
@@ -3856,7 +3858,7 @@ mod tests {
         let rentrer = motifs
             .iter()
             .filter(|m| m.kind == TaskKind::Sleep)
-            .find(|m| ((m.target.0 as f64 - camp.0).hypot(m.target.1 as f64 - camp.1)) < 50.0);
+            .find(|m| ((m.target.0 as f64 - camp.0).hypot_p(m.target.1 as f64 - camp.1)) < 50.0);
         assert!(rentrer.is_some(), "un membre fatigué, la nuit, loin du camp, doit envisager d'y rentrer dormir");
     }
 

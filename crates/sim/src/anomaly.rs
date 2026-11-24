@@ -15,6 +15,8 @@
 //!   corrélation tombe à 0,5 vers 1 200 km (Hansen & Lebedeff 1987 ; nos
 //!   séries : 1 000-1 400 km). Deux clans voisins vivent la même année.
 
+use cairn_core::Portable;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -52,7 +54,7 @@ thread_local! {
 fn gauss(rng: &mut Pcg32) -> f64 {
     let u1 = rng.next_f64().max(1e-12);
     let u2 = rng.next_f64();
-    (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+    (-2.0 * u1.ln_p()).sqrt() * (std::f64::consts::TAU * u2).cos_p()
 }
 
 fn node_base(base: u64, ix: i64, iy: i64, comp: u64) -> u64 {
@@ -78,9 +80,9 @@ fn node_value(base: u64, ix: i64, iy: i64, day: i64) -> f64 {
     if let Some(v) = CACHE.with(|c| c.borrow().get(&key).copied()) {
         return v;
     }
-    let fast_rho = (-1.0 / FAST_TAU_DAYS).exp();
+    let fast_rho = (-1.0 / FAST_TAU_DAYS).exp_p();
     let fast = red(node_base(base, ix, iy, FAST), day, fast_rho, FAST_MEMORY_DAYS);
-    let slow_rho = (-(SLOW_STEP_DAYS as f64) / SLOW_TAU_DAYS).exp();
+    let slow_rho = (-(SLOW_STEP_DAYS as f64) / SLOW_TAU_DAYS).exp_p();
     let k0 = day.div_euclid(SLOW_STEP_DAYS);
     let f = day.rem_euclid(SLOW_STEP_DAYS) as f64 / SLOW_STEP_DAYS as f64;
     let sb = node_base(base, ix, iy, SLOW);
@@ -130,8 +132,8 @@ mod tests {
         let n = a.len() as f64;
         let (ma, mb) = (a.iter().sum::<f64>() / n, b.iter().sum::<f64>() / n);
         let cov: f64 = a.iter().zip(b).map(|(x, y)| (x - ma) * (y - mb)).sum();
-        let va: f64 = a.iter().map(|x| (x - ma).powi(2)).sum();
-        let vb: f64 = b.iter().map(|y| (y - mb).powi(2)).sum();
+        let va: f64 = a.iter().map(|x| (x - ma).powi_p(2)).sum();
+        let vb: f64 = b.iter().map(|y| (y - mb).powi_p(2)).sum();
         cov / (va * vb).sqrt()
     }
 
@@ -147,7 +149,7 @@ mod tests {
         }
         let n = all.len() as f64;
         let m = all.iter().sum::<f64>() / n;
-        let sd = (all.iter().map(|v| (v - m).powi(2)).sum::<f64>() / n).sqrt();
+        let sd = (all.iter().map(|v| (v - m).powi_p(2)).sum::<f64>() / n).sqrt();
         assert!(m.abs() < 0.08, "moyenne {m}");
         assert!((0.9..1.1).contains(&sd), "écart-type {sd}");
     }
@@ -181,7 +183,7 @@ mod tests {
             let a = i as f64 * 0.7;
             let (x, y) = (i as f64 * 517_000.0, i as f64 * 311_000.0);
             let s1 = series(7, x, y, 720);
-            let s2 = series(7, x + d * a.cos(), y + d * a.sin(), 720);
+            let s2 = series(7, x + d * a.cos_p(), y + d * a.sin_p(), 720);
             r += corr(&s1, &s2) / n as f64;
         }
         assert!((0.35..0.65).contains(&r), "corrélation à 1 200 km : {r:.3}");

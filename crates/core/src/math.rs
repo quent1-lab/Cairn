@@ -1,0 +1,251 @@
+//! Les fonctions mathématiques du monde, **les mêmes bits sur toute machine**.
+//!
+//! Les fonctions transcendantes de la plateforme (`f64::exp`, `f64::hypot`…) viennent de la
+//! bibliothèque mathématique du système (glibc sous Linux) ; elles ne sont pas correctement
+//! arrondies, et deux versions ou deux processeurs rendent parfois une unité de différence au
+//! dernier chiffre. Mesuré en DET (`docs/domaines/serveur/chantiers/DET.md`) : la VM (x86_64,
+//! glibc 2.39) et la Pi (aarch64, glibc 2.41) diffèrent sur toutes les fonctions transcendantes
+//! `f64` et sur `tan`, `atan2`, `asin`, `acos` en `f32` ; une seule de ces unités, sur la distance
+//! d'une bande à son camp, suffit à faire diverger les humains en quelques jours.
+//!
+//! La crate `libm` (Rust pur, portage de musl, celle qu'utilise la bibliothèque standard pour
+//! WebAssembly) fait le même calcul partout : elle rend les mêmes bits sur les deux machines.
+//! Sa version est **épinglée** (`=0.2.16`) : une montée peut changer des bits, donc le monde.
+//!
+//! `powi` passe aussi par ici : la bibliothèque standard ne garantit pas sa précision d'une
+//! plateforme à l'autre (le compilateur la déroule, la replie avec le `pow` de la machine qui
+//! compile, ou appelle sa propre routine) ; [`puissance_entiere`] écrit l'ordre des
+//! multiplications. `sqrt` reste celle de la plateforme : elle est exacte (IEEE 754) partout.
+//!
+//! Les méthodes portent un suffixe `_p` (« portable ») : une méthode de trait ne peut pas porter
+//! le nom d'une méthode propre de `f64`, celle-ci gagnerait. Les méthodes de la plateforme sont
+//! interdites dans `core`, `worldgen` et `sim` par clippy (`clippy.toml` de chaque crate) ; une
+//! nouvelle crate de la simulation copie ce fichier et la section `[lints.clippy]`.
+//!
+//! **Features de mesure** (jamais pour un monde que l'on montre) :
+//! - `math-glibc` : la façade rend les fonctions de la plateforme, donc l'ancien monde au bit près
+//!   (pour vérifier que le passage par la façade n'a rien changé d'autre) ;
+//! - `math-double-glibc`, `math-double-libm` : en plus, chaque appel calcule une seconde fois, par
+//!   la plateforme ou par `libm`, un résultat jeté. Avec `math-glibc`, la trajectoire reste celle
+//!   de l'ancien monde : l'écart de temps entre les deux est le coût de `libm` contre la
+//!   plateforme, à trajectoire égale.
+
+// La façade appelle les méthodes de la plateforme sous les features de mesure.
+#![allow(clippy::disallowed_methods)]
+
+#[cfg(any(feature = "math-double-glibc", feature = "math-double-libm"))]
+use std::hint::black_box;
+
+/// Les fonctions transcendantes du monde, calculées par la crate `libm`.
+pub trait Portable: Sized {
+    /// `√(self² + autre²)` sans débordement intermédiaire.
+    fn hypot_p(self, autre: Self) -> Self;
+    fn sin_p(self) -> Self;
+    fn cos_p(self) -> Self;
+    /// Sinus et cosinus, comme `f64::sin_cos` : les deux fonctions séparées (choix figé, il fixe
+    /// des bits du monde).
+    fn sin_cos_p(self) -> (Self, Self);
+    fn tan_p(self) -> Self;
+    fn asin_p(self) -> Self;
+    fn acos_p(self) -> Self;
+    /// Angle de `(autre, self)` : `y.atan2_p(x)`, comme `f64::atan2`.
+    fn atan2_p(self, autre: Self) -> Self;
+    fn exp_p(self) -> Self;
+    /// Logarithme népérien.
+    fn ln_p(self) -> Self;
+    /// Puissance réelle.
+    fn powf_p(self, exposant: Self) -> Self;
+    /// Puissance entière ([`puissance_entiere`]).
+    fn powi_p(self, n: i32) -> Self;
+}
+
+/// Une fonction à un argument : `libm` par défaut, la plateforme sous `math-glibc`, et le calcul
+/// jeté des features de mesure.
+macro_rules! une {
+    ($t:ty, $nom:ident, $plateforme:ident, $libm:path) => {
+        #[inline]
+        fn $nom(self) -> $t {
+            #[cfg(feature = "math-double-libm")]
+            black_box($libm(black_box(self)));
+            #[cfg(feature = "math-double-glibc")]
+            black_box(<$t>::$plateforme(black_box(self)));
+            #[cfg(feature = "math-glibc")]
+            {
+                <$t>::$plateforme(self)
+            }
+            #[cfg(not(feature = "math-glibc"))]
+            {
+                $libm(self)
+            }
+        }
+    };
+}
+
+/// Une fonction à deux arguments, même règle.
+macro_rules! deux {
+    ($t:ty, $nom:ident, $plateforme:ident, $libm:path) => {
+        #[inline]
+        fn $nom(self, autre: $t) -> $t {
+            #[cfg(feature = "math-double-libm")]
+            black_box($libm(black_box(self), black_box(autre)));
+            #[cfg(feature = "math-double-glibc")]
+            black_box(<$t>::$plateforme(black_box(self), black_box(autre)));
+            #[cfg(feature = "math-glibc")]
+            {
+                <$t>::$plateforme(self, autre)
+            }
+            #[cfg(not(feature = "math-glibc"))]
+            {
+                $libm(self, autre)
+            }
+        }
+    };
+}
+
+/// La puissance entière, mêmes règles ; la version portable est [`puissance_entiere`].
+macro_rules! puissance {
+    ($t:ty) => {
+        #[inline]
+        fn powi_p(self, n: i32) -> $t {
+            #[cfg(feature = "math-double-libm")]
+            black_box(puissance_entiere(black_box(self), black_box(n)));
+            #[cfg(feature = "math-double-glibc")]
+            black_box(<$t>::powi(black_box(self), black_box(n)));
+            #[cfg(feature = "math-glibc")]
+            {
+                <$t>::powi(self, n)
+            }
+            #[cfg(not(feature = "math-glibc"))]
+            {
+                puissance_entiere(self, n)
+            }
+        }
+    };
+}
+
+impl Portable for f64 {
+    deux!(f64, hypot_p, hypot, libm::hypot);
+    une!(f64, sin_p, sin, libm::sin);
+    une!(f64, cos_p, cos, libm::cos);
+    #[inline]
+    fn sin_cos_p(self) -> (f64, f64) {
+        (self.sin_p(), self.cos_p())
+    }
+    une!(f64, tan_p, tan, libm::tan);
+    une!(f64, asin_p, asin, libm::asin);
+    une!(f64, acos_p, acos, libm::acos);
+    deux!(f64, atan2_p, atan2, libm::atan2);
+    une!(f64, exp_p, exp, libm::exp);
+    une!(f64, ln_p, ln, libm::log);
+    deux!(f64, powf_p, powf, libm::pow);
+    puissance!(f64);
+}
+
+impl Portable for f32 {
+    deux!(f32, hypot_p, hypot, libm::hypotf);
+    une!(f32, sin_p, sin, libm::sinf);
+    une!(f32, cos_p, cos, libm::cosf);
+    #[inline]
+    fn sin_cos_p(self) -> (f32, f32) {
+        (self.sin_p(), self.cos_p())
+    }
+    une!(f32, tan_p, tan, libm::tanf);
+    une!(f32, asin_p, asin, libm::asinf);
+    une!(f32, acos_p, acos, libm::acosf);
+    deux!(f32, atan2_p, atan2, libm::atan2f);
+    une!(f32, exp_p, exp, libm::expf);
+    une!(f32, ln_p, ln, libm::logf);
+    deux!(f32, powf_p, powf, libm::powf);
+    puissance!(f32);
+}
+
+/// `x` à la puissance entière `n`, par carrés successifs : les bits de `n` lus du plus faible au
+/// plus fort, le résultat multiplié par le carré courant quand le bit vaut 1, l'inverse pris à la
+/// fin pour un `n` négatif. Que des multiplications et une division IEEE 754 dans un ordre écrit
+/// ici : le même résultat sur toute machine, quel que soit ce que le compilateur fait de `powi`.
+#[inline]
+pub fn puissance_entiere<T>(x: T, n: i32) -> T
+where
+    T: Copy + std::ops::Mul<Output = T> + std::ops::Div<Output = T> + Un,
+{
+    let mut reste = n.unsigned_abs();
+    let mut carre = x;
+    let mut acc = T::UN;
+    while reste > 0 {
+        if reste & 1 == 1 {
+            acc = acc * carre;
+        }
+        reste >>= 1;
+        if reste > 0 {
+            carre = carre * carre;
+        }
+    }
+    if n < 0 { T::UN / acc } else { acc }
+}
+
+/// L'élément neutre de la multiplication, pour [`puissance_entiere`].
+pub trait Un {
+    const UN: Self;
+}
+impl Un for f64 {
+    const UN: f64 = 1.0;
+}
+impl Un for f32 {
+    const UN: f32 = 1.0;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Portable, puissance_entiere};
+
+    /// La façade appelle bien la fonction voulue : valeurs connues, à l'arrondi près.
+    #[test]
+    fn valeurs_connues() {
+        assert_eq!(3.0f64.hypot_p(4.0), 5.0);
+        assert_eq!(0.0f64.exp_p(), 1.0);
+        assert!((1.0f64.exp_p().ln_p() - 1.0).abs() < 1e-15);
+        assert!((std::f64::consts::FRAC_PI_2.sin_p() - 1.0).abs() < 1e-15);
+        assert!((std::f64::consts::PI.cos_p() + 1.0).abs() < 1e-15);
+        assert!((1.0f64.atan2_p(1.0) - std::f64::consts::FRAC_PI_4).abs() < 1e-15);
+        assert!((2.0f64.powf_p(0.5) - std::f64::consts::SQRT_2).abs() < 1e-15);
+        assert_eq!(3.0f32.hypot_p(4.0), 5.0);
+        assert!((1.0f32.atan2_p(1.0) - std::f32::consts::FRAC_PI_4).abs() < 1e-6);
+        let (s, c) = 0.5f64.sin_cos_p();
+        assert_eq!((s, c), (0.5f64.sin_p(), 0.5f64.cos_p()));
+    }
+
+    /// La puissance entière : exacte sur les cas exacts, inverse pour les négatifs, et proche
+    /// de `powi` partout.
+    #[test]
+    fn puissance_entiere_juste() {
+        assert_eq!(puissance_entiere(2.0f64, 10), 1024.0);
+        assert_eq!(puissance_entiere(2.0f64, -2), 0.25);
+        assert_eq!(puissance_entiere(7.5f64, 0), 1.0);
+        assert_eq!(puissance_entiere(-3.0f32, 3), -27.0);
+        for n in -20..=20 {
+            for x in [0.3f64, 0.7, 0.999, 1.0001, 1.7, 12.5] {
+                let (a, b) = (puissance_entiere(x, n), x.powi(n));
+                assert!(((a - b) / b).abs() < 1e-14, "{x}^{n} : {a} contre {b}");
+            }
+        }
+    }
+
+    /// Les bits rendus par la façade, relevés sur la VM (x86_64) et vérifiés sur la Pi (aarch64) :
+    /// ce test passe sur toute machine qui rejoue le monde au bit près. S'il échoue (montée de
+    /// `libm`, autre chemin de calcul, autre cible), le monde change.
+    #[test]
+    #[cfg(not(feature = "math-glibc"))]
+    fn bits_figes() {
+        let cas: [(f64, u64); 6] = [
+            (1.234_567f64.exp_p(), 0x400b_7ec0_328d_9ebe),
+            (0.731f64.sin_p(), 0x3fe5_5d19_0883_2d68),
+            (2.5f64.ln_p(), 0x3fed_5240_f0e0_e078),
+            (1.7f64.powf_p(0.37), 0x3ff3_788d_1216_5aaa),
+            (1234.5f64.hypot_p(2270.25), 0x40a4_3060_0708_966d),
+            (0.937f64.powi_p(13), 0x3fdb_7748_a00f_3569),
+        ];
+        for (i, (v, bits)) in cas.into_iter().enumerate() {
+            assert_eq!(v.to_bits(), bits, "cas {i} : {v} ({:#x})", v.to_bits());
+        }
+    }
+}

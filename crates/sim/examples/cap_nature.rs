@@ -19,6 +19,8 @@
 //! (seeds et biomes séparés par des virgules ; biomes parmi
 //! foret,taiga,toundra,prairie,steppe,savane).
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 use std::io::Write;
 
@@ -158,7 +160,7 @@ fn main() {
             } else if side_zones == SIDE_ZONES && !boxed {
                 for i in 0..4i64 {
                     let angle = i as f64 * 1.57;
-                    let (x, y) = (center.0 + angle.cos() * km_to_tiles(4.0), center.1 + angle.sin() * km_to_tiles(4.0));
+                    let (x, y) = (center.0 + angle.cos_p() * km_to_tiles(4.0), center.1 + angle.sin_p() * km_to_tiles(4.0));
                     if sim.world.tile(x as i64, y as i64).is_walkable() {
                         sim.spawn_pack(x, y, fauna::PACK_START);
                     }
@@ -170,7 +172,7 @@ fn main() {
                 for k in 0..n {
                     let r = 0.45 * span * ((k as f64 + 0.5) / n as f64).sqrt();
                     let a = k as f64 * 2.399_963;
-                    let (x, y) = (center.0 + a.cos() * r, center.1 + a.sin() * r);
+                    let (x, y) = (center.0 + a.cos_p() * r, center.1 + a.sin_p() * r);
                     if sim.world.tile(x as i64, y as i64).is_walkable() {
                         sim.spawn_pack(x, y, fauna::PACK_START);
                     }
@@ -298,7 +300,7 @@ fn main() {
                 for &(p0, n0) in &packs_pos {
                     let local: f32 = packs_pos
                         .iter()
-                        .filter(|(p, _)| (p.0 - p0.0).powi(2) + (p.1 - p0.1).powi(2) <= r2)
+                        .filter(|(p, _)| (p.0 - p0.0).powi_p(2) + (p.1 - p0.1).powi_p(2) <= r2)
                         .map(|(_, n)| n)
                         .sum();
                     share_w += n0;

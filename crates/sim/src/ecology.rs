@@ -19,6 +19,8 @@
 //!   tuile rasée repousse depuis P = 1 (graines, rhizomes, dispersion) dès
 //!   que le climat le permet.
 
+use cairn_core::Portable;
+
 use cairn_core::{Pcg32, SimTime, splitmix64};
 
 use crate::CHUNK_SIZE;
@@ -67,7 +69,7 @@ pub fn logistic_step(p: u8, k: u8, days: f64, rng: &mut Pcg32) -> u8 {
     // Banque de graines : une tuile rasée repart d'un germe.
     let p0 = f64::from(p.max(1));
     let k_f = f64::from(k);
-    let decay = (-GROWTH_RATE_PER_DAY * days).exp();
+    let decay = (-GROWTH_RATE_PER_DAY * days).exp_p();
     let p1 = k_f * p0 / (p0 + (k_f - p0) * decay);
     // Arrondi stochastique : ⌊p1⌋ + 1 avec probabilité frac(p1).
     let base = p1.floor();
@@ -111,7 +113,7 @@ pub fn daily_regrowth(
             let c = (ox0 as f64 + half0, oy0 as f64 + half0);
             let r = cairn_core::km_to_tiles(4.0);
             let vu = humans.iter().any(|h| {
-                (h.0 - c.0).powi(2) + (h.1 - c.1).powi(2) <= r * r
+                (h.0 - c.0).powi_p(2) + (h.1 - c.1).powi_p(2) <= r * r
             });
             if !vu {
                 continue;

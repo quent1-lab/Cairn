@@ -4,3 +4,16 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+# Fonctions transcendantes aux mêmes bits sur toute machine (DET-2, `src/math.rs`) ; version
+# épinglée : une montée peut changer des bits, donc le monde.
+libm = "=0.2.16"
+
+[features]
+# Mesure seulement (`src/math.rs`) : la façade rend les fonctions de la plateforme (l'ancien
+# monde), et le calcul jeté qui mesure le coût de `libm` à trajectoire égale.
+math-glibc = []
+math-double-glibc = []
+math-double-libm = []
+
+[lints.clippy]
+disallowed_methods = "deny"

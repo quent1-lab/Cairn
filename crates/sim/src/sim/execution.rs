@@ -1,5 +1,7 @@
 //! Pas 2 : l'exécution des tâches (J0, découpe de `Sim::step`).
 
+use cairn_core::Portable;
+
 use super::*;
 
 impl Sim {
@@ -90,7 +92,7 @@ impl Sim {
             }
             // La viande portée se gâte comme une réserve sans technique.
             if carrying.0 > 0.0 {
-                carrying.0 *= (-1.0 / (FRESH_KEEP_DAYS * TICKS_PER_DAY as f64)).exp() as f32;
+                carrying.0 *= (-1.0 / (FRESH_KEEP_DAYS * TICKS_PER_DAY as f64)).exp_p() as f32;
             }
             // Une piste croisée en marchant (CHA-2) : un adulte qui la remarque —
             // il faut y voir — la suit jusqu'à où le troupeau est passé en
@@ -163,7 +165,7 @@ impl Sim {
                 let share = f64::from(knowers) / f64::from(members.max(1));
                 let keep_days = (FRESH_KEEP_DAYS + (PRESERVED_KEEP_DAYS - FRESH_KEEP_DAYS) * share)
                     * f64::from(structures::granary_keep_factor(clan.id, &self.structures));
-                let keep = (-1.0 / (keep_days * cairn_core::TICKS_PER_DAY as f64)).exp();
+                let keep = (-1.0 / (keep_days * cairn_core::TICKS_PER_DAY as f64)).exp_p();
                 clan.stock = (f64::from(stock.max(0.0)) * keep) as f32;
             }
             if let Some(kind) = clan.desired
@@ -203,7 +205,7 @@ pub(super) fn resolve_shares(sim: &mut Sim, shares: &[Share]) {
             .filter(|(_, (id, p, ph))| {
                 **id != share.giver
                     && ph.hunger > 0.0
-                    && (p.x - share.pos.0).powi(2) + (p.y - share.pos.1).powi(2) <= r2
+                    && (p.x - share.pos.0).powi_p(2) + (p.y - share.pos.1).powi_p(2) <= r2
             })
             .map(|(e, (id, _, ph))| (ph.hunger, *id, e))
             .collect();
@@ -451,7 +453,7 @@ pub(super) fn execute(
             behavior.task = None;
             return None;
         };
-        let sight2 = cairn_core::km_to_tiles(1.5).powi(2);
+        let sight2 = cairn_core::km_to_tiles(1.5).powi_p(2);
         let mut target: Option<(AgentId, (f64, f64))> = None;
         let mut best = sight2;
         for h in humans {
@@ -462,7 +464,7 @@ pub(super) fn execute(
             {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
             if d2 <= best {
                 best = d2;
                 target = Some((h.id, h.pos));
@@ -681,7 +683,7 @@ pub(super) fn execute(
 pub(super) fn closest_herd(pos: &Position, herds: &[HerdView]) -> Option<HerdView> {
     let mut best: Option<(f64, HerdView)> = None;
     for h in herds {
-        let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
         if best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *h));
         }
@@ -694,10 +696,10 @@ pub(super) fn closest_herd(pos: &Position, herds: &[HerdView]) -> Option<HerdVie
 /// une meute lointaine). Départage déterministe : distance, puis ordre de
 /// l'instantané.
 pub(super) fn closest_pack(pos: &Position, packs: &[PackView]) -> Option<PackView> {
-    let sight2 = cairn_core::km_to_tiles(2.0).powi(2);
+    let sight2 = cairn_core::km_to_tiles(2.0).powi_p(2);
     let mut best: Option<(f64, PackView)> = None;
     for p in packs {
-        let d2 = (pos.x - p.pos.0).powi(2) + (pos.y - p.pos.1).powi(2);
+        let d2 = (pos.x - p.pos.0).powi_p(2) + (pos.y - p.pos.1).powi_p(2);
         if d2 <= sight2 && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *p));
         }
@@ -709,13 +711,13 @@ pub(super) fn closest_pack(pos: &Position, packs: &[PackView]) -> Option<PackVie
 /// pour l'éleveur qui va le garder (`TaskKind::Herd`). Ignore le gibier sauvage
 /// (apprivoisement sous le seuil de domestication).
 pub(super) fn closest_tame_herd(pos: &Position, herds: &[HerdView]) -> Option<HerdView> {
-    let sight2 = cairn_core::km_to_tiles(2.0).powi(2);
+    let sight2 = cairn_core::km_to_tiles(2.0).powi_p(2);
     let mut best: Option<(f64, HerdView)> = None;
     for h in herds {
         if h.tameness < crate::pastoral::DOMESTICATED_THRESHOLD {
             continue;
         }
-        let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
         if d2 <= sight2 && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *h));
         }

@@ -10,6 +10,8 @@
 //! `docs/domaines/humain/corps/SOURCES.md`, « Horloge circadienne » et « Horaire du
 //! sommeil » ; chantier `SOM.md`.
 
+use cairn_core::Portable;
+
 use std::f64::consts::TAU;
 use cairn_core::SimTime;
 
@@ -42,14 +44,14 @@ impl Clock {
     /// reçue (`light`, 0 à 1, les yeux ouverts) : après le minimum (ψ < 12), la
     /// lumière avance l'horloge ; avant (ψ > 12), elle la retarde.
     pub fn hour(&mut self, light: f64) {
-        let shift = PRC_GAIN * light.clamp(0.0, 1.0) * (TAU * self.psi / 24.0).sin();
+        let shift = PRC_GAIN * light.clamp(0.0, 1.0) * (TAU * self.psi / 24.0).sin_p();
         self.psi = (self.psi + 24.0 / INTRINSIC_PERIOD_H + shift).rem_euclid(24.0);
     }
 
     /// Le processus C, de −1 (au minimum de température : on dort le plus
     /// facilement, on se réveille le plus difficilement) à +1 douze heures plus tard.
     pub fn c(&self) -> f64 {
-        -(TAU * self.psi / 24.0).cos()
+        -(TAU * self.psi / 24.0).cos_p()
     }
 }
 
@@ -63,9 +65,9 @@ impl Pressure {
     /// Une heure, éveillé ou endormi.
     pub fn hour(&mut self, asleep: bool) {
         if asleep {
-            self.s *= (-1.0 / TAU_SLEEP_H).exp();
+            self.s *= (-1.0 / TAU_SLEEP_H).exp_p();
         } else {
-            self.s = 1.0 - (1.0 - self.s) * (-1.0 / TAU_WAKE_H).exp();
+            self.s = 1.0 - (1.0 - self.s) * (-1.0 / TAU_WAKE_H).exp_p();
         }
     }
 
@@ -113,10 +115,10 @@ impl Default for Forger {
 impl Forger {
     fn derive(s: [f64; 3], lux: f64) -> [f64; 3] {
         let [x, xc, n] = s;
-        let alpha = F_ALPHA0 * (lux.max(0.0) / F_I0).powf(F_P);
+        let alpha = F_ALPHA0 * (lux.max(0.0) / F_I0).powf_p(F_P);
         let b = F_G * (1.0 - n) * alpha * (1.0 - 0.4 * x) * (1.0 - 0.4 * xc);
-        let mu_term = F_MU * (xc - 4.0 / 3.0 * xc.powi(3));
-        let taux_term = (24.0 / (0.99669 * F_TAUX)).powi(2) + F_K * b;
+        let mu_term = F_MU * (xc - 4.0 / 3.0 * xc.powi_p(3));
+        let taux_term = (24.0 / (0.99669 * F_TAUX)).powi_p(2) + F_K * b;
         [
             std::f64::consts::PI / 12.0 * (xc + b),
             std::f64::consts::PI / 12.0 * (mu_term - x * taux_term),
@@ -154,11 +156,11 @@ impl Forger {
 /// coucher à ~3 lux à −6°, en exponentielle ; la nuit, 0.
 pub fn outdoor_lux(elevation_deg: f64) -> f64 {
     if elevation_deg > 0.0 {
-        let sin_h = elevation_deg.to_radians().sin();
-        let direct = 1353.0 * 0.7f64.powf((1.0 / sin_h).powf(0.678));
+        let sin_h = elevation_deg.to_radians().sin_p();
+        let direct = 1353.0 * 0.7f64.powf_p((1.0 / sin_h).powf_p(0.678));
         (direct * sin_h * 1.2 * 110.0).max(400.0)
     } else if elevation_deg > -6.0 {
-        400.0 * (3.0f64 / 400.0).powf(-elevation_deg / 6.0)
+        400.0 * (3.0f64 / 400.0).powf_p(-elevation_deg / 6.0)
     } else {
         0.0
     }
@@ -216,12 +218,12 @@ impl Skeldon {
         let [x, xc, n, h] = s;
         let awake = if self.asleep { 0.0 } else { 1.0 };
         let light = awake * lux.max(0.0);
-        let alpha = sk::ALPHA0 * (light / sk::I0).powf(sk::P);
+        let alpha = sk::ALPHA0 * (light / sk::I0).powf_p(sk::P);
         let b = sk::G * (1.0 - n) * alpha * (1.0 - sk::B * x) * (1.0 - sk::B * xc);
         let kappa = 24.0 / std::f64::consts::TAU;
         [
             (xc + b) / kappa,
-            (sk::GAMMA * (xc - 4.0 / 3.0 * xc.powi(3)) - x * ((24.0 / (sk::F * self.tau)).powi(2) + sk::K * b)) / kappa,
+            (sk::GAMMA * (xc - 4.0 / 3.0 * xc.powi_p(3)) - x * ((24.0 / (sk::F * self.tau)).powi_p(2) + sk::K * b)) / kappa,
             60.0 * (alpha * (1.0 - n) - sk::BETA * n),
             (-h + awake * sk::MU) / sk::CHI,
         ]
@@ -301,7 +303,7 @@ pub fn own_period(seed: cairn_core::WorldSeed, id: u64, female: bool) -> f64 {
     let mut rng = cairn_core::Pcg32::new(seed.derive(crate::salt::CLOCK), id);
     let u1 = rng.next_f64().max(1e-12);
     let u2 = rng.next_f64();
-    let z = (-2.0 * u1.ln()).sqrt() * (TAU * u2).cos();
+    let z = (-2.0 * u1.ln_p()).sqrt() * (TAU * u2).cos_p();
     (if female { 24.09 } else { 24.19 }) + 0.2 * z
 }
 
@@ -330,19 +332,19 @@ impl TwoPop {
         let (a1, a2, bl, bl2, sigma, g, alpha0, delta, p, i0) =
             (0.440068, 0.159136, 0.06452, -1.38935, 0.0477375, 33.75, 0.05, 0.0075, 1.5, 9325.0);
         let [rv, rd, psiv, psid, n] = s;
-        let lp = lux.max(0.0).powf(p);
+        let lp = lux.max(0.0).powf_p(p);
         let alpha = alpha0 * lp / (lp + i0);
         let bhat = g * (1.0 - n) * alpha;
-        let light_amp = a1 * 0.5 * bhat * (1.0 - rv.powi(4)) * (psiv + bl).cos()
-            + a2 * 0.5 * bhat * rv * (1.0 - rv.powi(8)) * (2.0 * psiv + bl2).cos();
+        let light_amp = a1 * 0.5 * bhat * (1.0 - rv.powi_p(4)) * (psiv + bl).cos_p()
+            + a2 * 0.5 * bhat * rv * (1.0 - rv.powi_p(8)) * (2.0 * psiv + bl2).cos_p();
         let light_phase = sigma * bhat
-            - a1 * bhat * 0.5 * (rv.powi(3) + 1.0 / rv) * (psiv + bl).sin()
-            - a2 * bhat * 0.5 * (1.0 + rv.powi(8)) * (2.0 * psiv + bl2).sin();
+            - a1 * bhat * 0.5 * (rv.powi_p(3) + 1.0 / rv) * (psiv + bl).sin_p()
+            - a2 * bhat * 0.5 * (1.0 + rv.powi_p(8)) * (2.0 * psiv + bl2).sin_p();
         [
-            -gamma * rv + kvv / 2.0 * rv * (1.0 - rv.powi(4)) + kdv / 2.0 * rd * (1.0 - rv.powi(4)) * (psid - psiv).cos() + light_amp,
-            -gamma * rd + kdd / 2.0 * rd * (1.0 - rd.powi(4)) + kvd / 2.0 * rv * (1.0 - rd.powi(4)) * (psid - psiv).cos(),
-            TAU / tau_v + kdv / 2.0 * rd * (rv.powi(3) + 1.0 / rv) * (psid - psiv).sin() + light_phase,
-            TAU / tau_d - kvd / 2.0 * rv * (rd.powi(3) + 1.0 / rd) * (psid - psiv).sin(),
+            -gamma * rv + kvv / 2.0 * rv * (1.0 - rv.powi_p(4)) + kdv / 2.0 * rd * (1.0 - rv.powi_p(4)) * (psid - psiv).cos_p() + light_amp,
+            -gamma * rd + kdd / 2.0 * rd * (1.0 - rd.powi_p(4)) + kvd / 2.0 * rv * (1.0 - rd.powi_p(4)) * (psid - psiv).cos_p(),
+            TAU / tau_v + kdv / 2.0 * rd * (rv.powi_p(3) + 1.0 / rv) * (psid - psiv).sin_p() + light_phase,
+            TAU / tau_d - kvd / 2.0 * rv * (rd.powi_p(3) + 1.0 / rd) * (psid - psiv).sin_p(),
             60.0 * (alpha * (1.0 - n) - delta * n),
         ]
     }

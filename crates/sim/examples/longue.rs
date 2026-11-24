@@ -16,6 +16,8 @@
 //!
 //! Usage : `cargo run --release -p cairn-sim --example longue -- [seed] [tempere|froid] [jour_de_départ] [out.csv] [années]`
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::Write;
 
@@ -89,7 +91,7 @@ fn main() {
         }
     }
     if homes.len() == 2 {
-        let d = ((homes[0].0 - homes[1].0) as f64).hypot((homes[0].1 - homes[1].1) as f64);
+        let d = ((homes[0].0 - homes[1].0) as f64).hypot_p((homes[0].1 - homes[1].1) as f64);
         println!("# deux foyers à {:.1} km l'un de l'autre", tiles_to_km(d));
     }
 
@@ -216,10 +218,10 @@ fn main() {
                     .iter()
                 {
                     let here = (pos.x, pos.y);
-                    let km = |s: Option<(i64, i64)>| s.map_or(f64::NAN, |s| tiles_to_km((s.0 as f64 - pos.x).hypot(s.1 as f64 - pos.y)));
+                    let km = |s: Option<(i64, i64)>| s.map_or(f64::NAN, |s| tiles_to_km((s.0 as f64 - pos.x).hypot_p(s.1 as f64 - pos.y)));
                     let blocked = mem.blocked.iter().filter(|(_, until)| tick < *until).count();
                     let clan = m.0.map(|c| c.0);
-                    let camp_km = clan.and_then(|c| camp_of.get(&c)).map_or(f64::NAN, |(h, _)| tiles_to_km((h.0 - pos.x).hypot(h.1 - pos.y)));
+                    let camp_km = clan.and_then(|c| camp_of.get(&c)).map_or(f64::NAN, |(h, _)| tiles_to_km((h.0 - pos.x).hypot_p(h.1 - pos.y)));
                     let stock = clan.and_then(|c| stock_of.get(&c)).copied().unwrap_or(f32::NAN);
                     writeln!(
                         f,
@@ -278,14 +280,14 @@ fn main() {
                 // Ce qui ouvre ou ferme l'accès à la réserve (`brain`, « puiser dans
                 // le stock ») : réserve du clan, troupeau à portée de vue (~2 km),
                 // fourrage de la tuile.
-                let herd_km = herds_at.iter().map(|h| tiles_to_km((h.0 - pos.0).hypot(h.1 - pos.1))).fold(f64::INFINITY, f64::min);
+                let herd_km = herds_at.iter().map(|h| tiles_to_km((h.0 - pos.0).hypot_p(h.1 - pos.1))).fold(f64::INFINITY, f64::min);
                 let stock = clan.and_then(|c| stock_of.get(&c)).copied().unwrap_or(f32::NAN);
                 let forage = sim.world.tile(pos.0 as i64, pos.1 as i64).biomass;
                 let extra = format!("{extra},{stock:.2},{herd_km:.2},{forage}");
                 let real = sim.world.nearest_spring((pos.0 as i64, pos.1 as i64), 16);
-                let km = |s: Option<(i64, i64)>| s.map_or(f64::NAN, |s| tiles_to_km((s.0 as f64 - pos.0).hypot(s.1 as f64 - pos.1)));
+                let km = |s: Option<(i64, i64)>| s.map_or(f64::NAN, |s| tiles_to_km((s.0 as f64 - pos.0).hypot_p(s.1 as f64 - pos.1)));
                 let (camp_km, since_days) = clan.and_then(|c| camp_of.get(&c)).map_or((f64::NAN, f64::NAN), |(h, last)| {
-                    (tiles_to_km((h.0 - pos.0).hypot(h.1 - pos.1)), tick.saturating_sub(*last) as f64 / TICKS_PER_DAY as f64)
+                    (tiles_to_km((h.0 - pos.0).hypot_p(h.1 - pos.1)), tick.saturating_sub(*last) as f64 / TICKS_PER_DAY as f64)
                 });
                 parched.insert(id, ([tick as f64 / TICKS_PER_DAY as f64, age, km(known), km(real), camp_km, since_days, f64::from(act == Activity::Walking)], extra));
             }
@@ -363,7 +365,7 @@ fn main() {
         let pts: Vec<(f64, f64)> = sim.agents.query::<&Position>().iter().map(|(_, p)| (p.x, p.y)).collect();
         let n = pts.len().max(1) as f64;
         let c = (pts.iter().map(|p| p.0).sum::<f64>() / n, pts.iter().map(|p| p.1).sum::<f64>() / n);
-        let mut dist: Vec<f64> = pts.iter().map(|p| cairn_core::tiles_to_km((p.0 - c.0).hypot(p.1 - c.1))).collect();
+        let mut dist: Vec<f64> = pts.iter().map(|p| cairn_core::tiles_to_km((p.0 - c.0).hypot_p(p.1 - c.1))).collect();
         dist.sort_by(f64::total_cmp);
         let med = |v: &[f64]| v.get(v.len() / 2).copied().unwrap_or(0.0);
 
@@ -427,7 +429,7 @@ fn main() {
             .fauna
             .query::<(&Herd, &Position)>()
             .iter()
-            .filter(|(_, (h, p))| h.anchor.is_none() && (p.x - ref_point.0).hypot(p.y - ref_point.1) < km_to_tiles(10.0))
+            .filter(|(_, (h, p))| h.anchor.is_none() && (p.x - ref_point.0).hypot_p(p.y - ref_point.1) < km_to_tiles(10.0))
             .count();
         let side = km_to_tiles(ZONE_KM);
         let zones: BTreeSet<(i64, i64)> = sim
@@ -477,7 +479,7 @@ fn main() {
                 for zx in z0..=z1 {
                     for zy in w0..=w1 {
                         let c = ((zx as f64 + 0.5) * side, (zy as f64 + 0.5) * side);
-                        if (c.0 - h.0).hypot(c.1 - h.1) <= r {
+                        if (c.0 - h.0).hypot_p(c.1 - h.1) <= r {
                             perimeter.insert((zx, zy));
                         }
                     }
@@ -492,7 +494,7 @@ fn main() {
                 }
                 sat += pop * f64::from(h.satiation);
                 weight += pop;
-                let d = (p.x - ref_point.0).hypot(p.y - ref_point.1);
+                let d = (p.x - ref_point.0).hypot_p(p.y - ref_point.1);
                 if d < km_to_tiles(4.5) {
                     near45 += pop;
                 }
@@ -528,21 +530,21 @@ fn main() {
         let mut camp_step_km = 0.0;
         for c in &sim.clans {
             if let Some(p) = camp_prev.get(&c.id.0) {
-                camp_step_km += tiles_to_km((p.0 - c.home.0).hypot(p.1 - c.home.1));
+                camp_step_km += tiles_to_km((p.0 - c.home.0).hypot_p(p.1 - c.home.1));
             }
         }
         camp_prev = sim.clans.iter().map(|c| (c.id.0, c.home)).collect();
         let mut from_start: Vec<f64> = sim
             .clans
             .iter()
-            .map(|c| tiles_to_km((c.home.0 - home.0 as f64).hypot(c.home.1 - home.1 as f64)))
+            .map(|c| tiles_to_km((c.home.0 - home.0 as f64).hypot_p(c.home.1 - home.1 as f64)))
             .collect();
         from_start.sort_by(f64::total_cmp);
         let mut inter = f64::NAN;
         for i in 0..sim.clans.len() {
             for j in (i + 1)..sim.clans.len() {
                 let (a, b) = (sim.clans[i].home, sim.clans[j].home);
-                let d = tiles_to_km((a.0 - b.0).hypot(a.1 - b.1));
+                let d = tiles_to_km((a.0 - b.0).hypot_p(a.1 - b.1));
                 if inter.is_nan() || d < inter {
                     inter = d;
                 }
@@ -569,7 +571,7 @@ fn main() {
         let dist_ab = if pop_by[0] > 0 && pop_by[1] > 0 {
             let a = (centre[0].0 / pop_by[0] as f64, centre[0].1 / pop_by[0] as f64);
             let b = (centre[1].0 / pop_by[1] as f64, centre[1].1 / pop_by[1] as f64);
-            tiles_to_km((a.0 - b.0).hypot(a.1 - b.1))
+            tiles_to_km((a.0 - b.0).hypot_p(a.1 - b.1))
         } else {
             f64::NAN
         };
@@ -580,7 +582,7 @@ fn main() {
                 if (*oa, *ob) != (0, 1) && (*oa, *ob) != (1, 0) {
                     continue;
                 }
-                contacts_ab += usize::from((pa.0 - pb.0).hypot(pa.1 - pb.1) <= r100);
+                contacts_ab += usize::from((pa.0 - pb.0).hypot_p(pa.1 - pb.1) <= r100);
             }
         }
         let origin_of = |id: u64| origin.get(&id).copied().unwrap_or(2);
@@ -694,7 +696,7 @@ fn main() {
                 let at = |s: &(i64, i64)| (s.0 as f64 + 0.5, s.1 as f64 + 0.5);
                 let far = springs
                     .iter()
-                    .map(|s| tiles_to_km((at(s).0 - big.home.0).hypot(at(s).1 - big.home.1)))
+                    .map(|s| tiles_to_km((at(s).0 - big.home.0).hypot_p(at(s).1 - big.home.1)))
                     .fold(0.0f64, f64::max);
                 let here = cairn_sim::memory::place_of(big.home);
                 let spring_places: BTreeSet<(i64, i64)> = springs.iter().map(|s| cairn_sim::memory::place_of(at(s))).collect();
@@ -733,14 +735,14 @@ fn main() {
                     else if phys.health <= 0.6 { 3 }
                     else if phys.hunger >= 0.85 { 4 }
                     else if phys.thirst >= 0.9 { 5 }
-                    else if !males.iter().any(|m| (pos.x - m.0).powi(2) + (pos.y - m.1).powi(2) <= MATE_RADIUS_TILES * MATE_RADIUS_TILES) { 6 }
+                    else if !males.iter().any(|m| (pos.x - m.0).powi_p(2) + (pos.y - m.1).powi_p(2) <= MATE_RADIUS_TILES * MATE_RADIUS_TILES) { 6 }
                     else { 7 };
                 n[gate] += 1;
             }
             n
         };
         for c in &sim.clans {
-            max_from_start = max_from_start.max(tiles_to_km((c.home.0 - home.0 as f64).hypot(c.home.1 - home.1 as f64)));
+            max_from_start = max_from_start.max(tiles_to_km((c.home.0 - home.0 as f64).hypot_p(c.home.1 - home.1 as f64)));
         }
         writeln!(
             csv,

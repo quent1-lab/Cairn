@@ -1,6 +1,8 @@
 //! Le chunk : un carré de 64 × 64 tuiles, unité de génération et de
 //! déchargement (BRIEF §2.1).
 
+use cairn_core::Portable;
+
 use std::collections::BTreeSet;
 
 use cairn_core::splitmix64;
@@ -289,7 +291,7 @@ fn spring_hash(spring_seed: u64, x: i64, y: i64) -> u64 {
 fn is_spring(spring_seed: u64, x: i64, y: i64, humidity: f64) -> bool {
     // Densité en sources/tuile : quadratique en humidité, pour creuser
     // l'écart humide/aride. h=0,5 → distance moyenne ~500 m ; h=0,15 → ~1,7 km.
-    let density = SPRING_DENSITY_MAX * humidity.clamp(0.0, 1.0).powi(2);
+    let density = SPRING_DENSITY_MAX * humidity.clamp(0.0, 1.0).powi_p(2);
     (spring_hash(spring_seed, x, y) as f64) < density * u64::MAX as f64
 }
 

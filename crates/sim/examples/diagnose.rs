@@ -18,6 +18,8 @@
 //!
 //! Usage : cargo run --release -p cairn-sim --example diagnose -- [seed] [années] [agents]
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 
 use cairn_core::{TICKS_PER_DAY, TICKS_PER_YEAR, WorldSeed, km_to_tiles};
@@ -329,7 +331,7 @@ fn moy(sum: f64, n: u64) -> f64 {
 
 /// Distance entre deux foyers, en kilomètres (1 tuile = 2 m).
 fn dist_km(a: (f64, f64), b: (f64, f64)) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1) / 500.0
+    (a.0 - b.0).hypot_p(a.1 - b.1) / 500.0
 }
 
 /// Médiane, p10 et p90 d'un échantillon — de quoi juger une distribution sans

@@ -14,6 +14,8 @@
 //! cette température-là (pas la moyenne annuelle) que la physiologie subit
 //! et qui gèle la croissance végétale l'hiver.
 
+use cairn_core::Portable;
+
 use cairn_core::{DAYS_PER_YEAR, SimTime, TICKS_PER_DAY, WorldSeed};
 use cairn_worldgen::latitude::Latitude;
 
@@ -85,7 +87,7 @@ impl Climate {
     pub fn anomaly_sigma(&self, y: i64, time: SimTime) -> f64 {
         let l = self.latitude.signed_fraction(y);
         // +1 au cœur de l'hiver local, −1 au cœur de l'été.
-        let winterness = l.signum() * (std::f64::consts::TAU * time.year_phase()).cos();
+        let winterness = l.signum() * (std::f64::consts::TAU * time.year_phase()).cos_p();
         let mid = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE + ANOMALY_SUMMER_PER_AMPLITUDE);
         let half = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE - ANOMALY_SUMMER_PER_AMPLITUDE);
         self.anomaly_scale * l.abs() * SEASONAL_AMPLITUDE_C * (mid + half * winterness)
@@ -104,7 +106,7 @@ impl Climate {
     /// Décalage saisonnier en °C au jour donné, à la latitude de `y`.
     pub fn seasonal_offset(&self, y: i64, time: SimTime) -> f64 {
         let l = self.latitude.signed_fraction(y);
-        -l * SEASONAL_AMPLITUDE_C * (std::f64::consts::TAU * time.year_phase()).cos()
+        -l * SEASONAL_AMPLITUDE_C * (std::f64::consts::TAU * time.year_phase()).cos_p()
     }
 
     /// Température moyenne **du jour** en (x, y) : moyenne de la tuile,
@@ -121,7 +123,7 @@ impl Climate {
         let dryness = 1.0 - tile.humidity as f64 / 255.0;
         let amplitude = DIURNAL_HUMID_C + DIURNAL_DRY_BONUS_C * dryness;
         let hour = time.hour_of_day() as f64;
-        let diurnal = amplitude * (std::f64::consts::TAU * (hour - 15.0) / 24.0).cos();
+        let diurnal = amplitude * (std::f64::consts::TAU * (hour - 15.0) / 24.0).cos_p();
         self.daily_mean(tile, x, y, time) + diurnal
     }
 
@@ -218,7 +220,7 @@ pub const CIVIL_TWILIGHT_DEG: f64 = -6.0;
 /// Déclinaison du soleil (degrés) : −23,44° au solstice d'hiver « nord »
 /// (phase 0, comme les saisons), +23,44° six mois plus tard.
 pub fn declination_deg(time: SimTime) -> f64 {
-    -AXIAL_TILT_DEG * (std::f64::consts::TAU * time.year_phase()).cos()
+    -AXIAL_TILT_DEG * (std::f64::consts::TAU * time.year_phase()).cos_p()
 }
 
 /// Midi du jour `day` (jours depuis l'origine, négatifs permis) : seule sa
@@ -234,8 +236,8 @@ fn mid_day(day: i64) -> SimTime {
 /// pousse d'hiver est limitée par la lumière autant que par le froid (POU-1).
 pub fn insolation(lat_deg: f64, time: SimTime) -> f64 {
     let (phi, delta) = (lat_deg.to_radians(), declination_deg(time).to_radians());
-    let ws = (-phi.tan() * delta.tan()).clamp(-1.0, 1.0).acos();
-    (ws * phi.sin() * delta.sin() + phi.cos() * delta.cos() * ws.sin()).max(0.0)
+    let ws = (-phi.tan_p() * delta.tan_p()).clamp(-1.0, 1.0).acos_p();
+    (ws * phi.sin_p() * delta.sin_p() + phi.cos_p() * delta.cos_p() * ws.sin_p()).max(0.0)
 }
 
 /// La réponse de la pousse à la température du jour, 0 à 1 (forme trapèze :
@@ -255,7 +257,7 @@ pub fn expected_growth_response(m: f64, sigma: f64) -> f64 {
     }
     let ramp = |a: f64| {
         let z = (m - a) / sigma;
-        sigma * (-0.5 * z * z).exp() / (std::f64::consts::TAU).sqrt() + (m - a) * normal_cdf(z)
+        sigma * (-0.5 * z * z).exp_p() / (std::f64::consts::TAU).sqrt() + (m - a) * normal_cdf(z)
     };
     (ramp(GROWTH_THRESHOLD_C) - ramp(GROWTH_FULL_C)) / (GROWTH_FULL_C - GROWTH_THRESHOLD_C)
         - (ramp(GROWTH_PLATEAU_END_C) - ramp(GROWTH_MAX_C)) / (GROWTH_MAX_C - GROWTH_PLATEAU_END_C)
@@ -267,7 +269,7 @@ pub(crate) fn normal_cdf(z: f64) -> f64 {
     let x = z.abs() / std::f64::consts::SQRT_2;
     let t = 1.0 / (1.0 + 0.327_591_1 * x);
     let poly = t * (0.254_829_592 + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
-    let erf = 1.0 - poly * (-x * x).exp();
+    let erf = 1.0 - poly * (-x * x).exp_p();
     if z >= 0.0 { 0.5 * (1.0 + erf) } else { 0.5 * (1.0 - erf) }
 }
 
@@ -278,7 +280,7 @@ pub(crate) fn normal_cdf(z: f64) -> f64 {
 pub fn sun_elevation_deg(lat_deg: f64, time: SimTime) -> f64 {
     let (phi, delta) = (lat_deg.to_radians(), declination_deg(time).to_radians());
     let omega = (15.0 * (time.hour_of_day() as f64 + 0.5 - 12.0)).to_radians();
-    (phi.sin() * delta.sin() + phi.cos() * delta.cos() * omega.cos()).asin().to_degrees()
+    (phi.sin_p() * delta.sin_p() + phi.cos_p() * delta.cos_p() * omega.cos_p()).asin_p().to_degrees()
 }
 
 /// Lumière pour l'œil selon la hauteur du soleil : nulle sous le crépuscule
@@ -400,7 +402,7 @@ mod tests {
             let ss: Vec<f64> = (1..41).map(|yr| season_mean(x, yr, 180)).collect();
             let sd = |v: &[f64]| {
                 let m = v.iter().sum::<f64>() / v.len() as f64;
-                (v.iter().map(|a| (a - m).powi(2)).sum::<f64>() / (v.len() - 1) as f64).sqrt()
+                (v.iter().map(|a| (a - m).powi_p(2)).sum::<f64>() / (v.len() - 1) as f64).sqrt()
             };
             w.push(sd(&ws) / amp);
             s.push(sd(&ss) / amp);

@@ -1,10 +1,12 @@
 //! Types fondamentaux partagés par tous les crates de Cairn :
 //! seed du monde, RNG déterministe, et plus tard IDs, coordonnées, config.
 
+pub mod math;
 pub mod rng;
 pub mod scale;
 pub mod time;
 
+pub use math::Portable;
 pub use rng::{Pcg32, splitmix64};
 pub use scale::{TILE_METERS, km_to_tiles, tiles_to_km};
 pub use time::{DAYS_PER_YEAR, SimTime, TICKS_PER_DAY, TICKS_PER_YEAR};

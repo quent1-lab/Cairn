@@ -1,5 +1,7 @@
 //! Pas 4a à 4d : meutes, prises, menaces, troupeaux (J0, découpe de `Sim::step`).
 
+use cairn_core::Portable;
+
 use super::*;
 
 impl Sim {
@@ -113,7 +115,7 @@ impl Sim {
         if let Some((c, r)) = self.fauna_box {
             let clamp = |p: &mut Position| {
                 let (dx, dy) = (p.x - c.0, p.y - c.1);
-                let d = dx.hypot(dy);
+                let d = dx.hypot_p(dy);
                 if d > r {
                     p.x = c.0 + dx / d * r;
                     p.y = c.1 + dy / d * r;

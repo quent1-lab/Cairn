@@ -14,6 +14,8 @@
 //!
 //! Défauts : 3 ans, départ d'été (jour 135), seeds 42,7,1337,2024, 1 fil.
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 
 use cairn_core::{TICKS_PER_DAY, tiles_to_km};
@@ -132,11 +134,11 @@ fn run(seed: u64, cold: bool, days: u64, start_day: u64) -> Report {
             }
             let mother = kin.mother.and_then(|m| adults.get(&m.0));
             let mother_task = mother.map_or("(sans mère)".to_string(), |m| m.1.clone());
-            let d_mother = mother.map(|m| tiles_to_km((m.0.0 - pos.x).hypot(m.0.1 - pos.y)));
+            let d_mother = mother.map(|m| tiles_to_km((m.0.0 - pos.x).hypot_p(m.0.1 - pos.y)));
             let d_spring = mem
                 .nearest_known_spring((pos.x, pos.y))
-                .map(|s| tiles_to_km((s.0 as f64 - pos.x).hypot(s.1 as f64 - pos.y)));
-            let d_home = cm.0.and_then(|c| homes.get(&c.0)).map(|h| tiles_to_km((h.0 - pos.x).hypot(h.1 - pos.y)));
+                .map(|s| tiles_to_km((s.0 as f64 - pos.x).hypot_p(s.1 as f64 - pos.y)));
+            let d_home = cm.0.and_then(|c| homes.get(&c.0)).map(|h| tiles_to_km((h.0 - pos.x).hypot_p(h.1 - pos.y)));
             let task = task_name(b);
             let age_key = if age < 3.0 { "1-3 ans (porté)" } else { "3-4 ans" };
             *r.by_age.entry(age_key.into()).or_default() += 1;

@@ -19,6 +19,8 @@
 //! ce que l'agent a pu percevoir ou entendre — garanti par construction (on
 //! n'écrit dedans qu'aux passages et aux rencontres), testé par les bornes.
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::agent::AgentId;
@@ -167,7 +169,7 @@ impl Place {
         }
         let recent = f64::from(self.recent_kcal / self.recent_h);
         let days = tick.saturating_sub(self.last) as f64 / cairn_core::TICKS_PER_DAY as f64;
-        long + (recent - long) * 0.5f64.powf(days / REGROW_HALF_LIFE_DAYS)
+        long + (recent - long) * 0.5f64.powf_p(days / REGROW_HALF_LIFE_DAYS)
     }
 }
 
@@ -194,7 +196,7 @@ impl Place {
         }
         let recent = f64::from(self.recent_kcal / self.recent_h);
         let days = tick.saturating_sub(self.last) as f64 / cairn_core::TICKS_PER_DAY as f64;
-        Some(long + (recent - long) * 0.5f64.powf(days / REGROW_HALF_LIFE_DAYS))
+        Some(long + (recent - long) * 0.5f64.powf_p(days / REGROW_HALF_LIFE_DAYS))
     }
 
     /// Le rendement de la saison seul, et ses heures.
@@ -304,7 +306,7 @@ impl Memory {
         let mut best: Option<(f64, (i64, i64))> = None;
         for &s in &self.springs {
             let d2 =
-                (s.0 as f64 + 0.5 - from.0).powi(2) + (s.1 as f64 + 0.5 - from.1).powi(2);
+                (s.0 as f64 + 0.5 - from.0).powi_p(2) + (s.1 as f64 + 0.5 - from.1).powi_p(2);
             if best.is_none_or(|(bd, _)| d2 < bd) {
                 best = Some((d2, s));
             }
@@ -335,7 +337,7 @@ impl Memory {
                 continue;
             }
             let d2 =
-                (s.0 as f64 + 0.5 - from.0).powi(2) + (s.1 as f64 + 0.5 - from.1).powi(2);
+                (s.0 as f64 + 0.5 - from.0).powi_p(2) + (s.1 as f64 + 0.5 - from.1).powi_p(2);
             if best.is_none_or(|(bd, _)| d2 < bd) {
                 best = Some((d2, s));
             }
@@ -369,7 +371,7 @@ impl Memory {
         }
         let place = self.places.entry(key).or_insert(Place { first: tick, last: tick, ..Place::default() });
         let hours_since = tick.saturating_sub(place.last) as f64;
-        let keep = 0.5f64.powf(hours_since / (crate::yields::RECENT_HALF_LIFE_DAYS * 24.0)) as f32;
+        let keep = 0.5f64.powf_p(hours_since / (crate::yields::RECENT_HALF_LIFE_DAYS * 24.0)) as f32;
         place.recent_kcal *= keep;
         place.recent_h *= keep;
         if pursuit.is_some() {
@@ -447,7 +449,7 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
     for i in 0..views.len() {
         for j in (i + 1)..views.len() {
             let (a, b) = (&views[i], &views[j]);
-            let d2 = (a.pos.0 - b.pos.0).powi(2) + (a.pos.1 - b.pos.1).powi(2);
+            let d2 = (a.pos.0 - b.pos.0).powi_p(2) + (a.pos.1 - b.pos.1).powi_p(2);
             if d2 > TALK_RADIUS_TILES * TALK_RADIUS_TILES {
                 continue;
             }

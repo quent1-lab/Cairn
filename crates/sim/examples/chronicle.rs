@@ -13,6 +13,8 @@
 //! capacité 16384 chunks, 40 agents. Le CSV est vidé à chaque échantillon :
 //! une exécution interrompue reste analysable jusqu'où elle est allée.
 
+use cairn_core::Portable;
+
 use std::io::Write;
 
 use cairn_core::{TICKS_PER_DAY, WorldSeed};
@@ -45,8 +47,8 @@ fn main() {
     for i in 0..4i64 {
         let angle = i as f64 * 1.57;
         let (x, y) = (
-            home.0 + (angle.cos() * cairn_core::km_to_tiles(4.0)) as i64,
-            home.1 + (angle.sin() * cairn_core::km_to_tiles(4.0)) as i64,
+            home.0 + (angle.cos_p() * cairn_core::km_to_tiles(4.0)) as i64,
+            home.1 + (angle.sin_p() * cairn_core::km_to_tiles(4.0)) as i64,
         );
         if sim.world.tile(x, y).is_walkable() {
             sim.spawn_pack(x as f64, y as f64, fauna::PACK_START);
@@ -287,7 +289,7 @@ fn sample_row(sim: &mut Sim, acc: &Cumulative, tps: f64) -> Vec<String> {
     cy /= n;
     let (mut max_d, mut sum_d) = (0.0f64, 0.0f64);
     for &(x, y) in &positions {
-        let d = (x - cx).hypot(y - cy);
+        let d = (x - cx).hypot_p(y - cy);
         max_d = max_d.max(d);
         sum_d += d;
     }
@@ -358,7 +360,7 @@ fn sample_row(sim: &mut Sim, acc: &Cumulative, tps: f64) -> Vec<String> {
     for i in 0..sim.clans.len() {
         for j in (i + 1)..sim.clans.len() {
             let (a, b) = (&sim.clans[i], &sim.clans[j]);
-            inter_clan = inter_clan.max((a.home.0 - b.home.0).hypot(a.home.1 - b.home.1));
+            inter_clan = inter_clan.max((a.home.0 - b.home.0).hypot_p(a.home.1 - b.home.1));
         }
     }
     let inter_clan_km = km(inter_clan);

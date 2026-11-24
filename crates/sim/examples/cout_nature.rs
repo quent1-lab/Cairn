@@ -11,6 +11,8 @@
 //!
 //! `cargo run --release -p cairn-sim --features profile --example cout_nature -- [seed] [côté km] [jours de mise en route] [jours mesurés] [jour de départ]`
 
+use cairn_core::Portable;
+
 use cairn_core::{TICKS_PER_DAY, WorldSeed, km_to_tiles};
 use cairn_sim::fauna::{self, Herd, Pack};
 use cairn_sim::{Sim, scenario};
@@ -51,7 +53,7 @@ fn main() {
     for k in 0..n_packs {
         let r = 0.45 * span * ((k as f64 + 0.5) / n_packs as f64).sqrt();
         let a = k as f64 * 2.399_963;
-        let (x, y) = (center.0 + a.cos() * r, center.1 + a.sin() * r);
+        let (x, y) = (center.0 + a.cos_p() * r, center.1 + a.sin_p() * r);
         if sim.world.tile(x as i64, y as i64).is_walkable() {
             sim.spawn_pack(x, y, fauna::PACK_START);
         }
@@ -86,7 +88,7 @@ fn main() {
         chunk_h += sim.world.loaded() as f64;
     }
     let n = ticks as f64;
-    let km2_per_chunk = (64.0 * cairn_core::scale::TILE_METERS / 1000.0).powi(2);
+    let km2_per_chunk = (64.0 * cairn_core::scale::TILE_METERS / 1000.0).powi_p(2);
     let ms = wall_ns as f64 / n / 1e6;
     println!(
         "# P12 M3 · seed {seed} · carré {side_km} km · jour {start_day} · sites {sites} ({land_km2:.0} km² de terre peuplée) · meutes {n_packs} · mise en route {warm_days} j ({warm_s:.0} s) · mesure {days} j · moyennes : bêtes {:.0} ({:.0} troupeaux), chunks {:.0} ({:.0} km²) · évictions {}",

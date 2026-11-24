@@ -18,6 +18,8 @@
 //! Défauts : seed 42, 30 ans, rapport tous les 360 j (1 an), 16384 chunks,
 //! 60 agents.
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 use std::io::Write;
 
@@ -74,8 +76,8 @@ fn main() {
     for i in 0..4i64 {
         let angle = i as f64 * 1.57;
         let (x, y) = (
-            home.0 + (angle.cos() * km_to_tiles(4.0)) as i64,
-            home.1 + (angle.sin() * km_to_tiles(4.0)) as i64,
+            home.0 + (angle.cos_p() * km_to_tiles(4.0)) as i64,
+            home.1 + (angle.sin_p() * km_to_tiles(4.0)) as i64,
         );
         if sim.world.tile(x, y).is_walkable() {
             sim.spawn_pack(x as f64, y as f64, fauna::PACK_START);

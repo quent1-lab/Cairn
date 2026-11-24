@@ -2,6 +2,8 @@
 //! avec son gibier. Mutualisé entre la démo native et le client web pour que
 //! les deux montrent le même genre de départ.
 
+use cairn_core::Portable;
+
 use cairn_core::km_to_tiles;
 use cairn_worldgen::Biome;
 
@@ -115,8 +117,8 @@ pub fn populate(sim: &mut Sim, home: (i64, i64), agents: usize, herd_grid: i64) 
     for i in 0..4i64 {
         let angle = i as f64 * 1.57;
         let (x, y) = (
-            home.0 + (angle.cos() * km_to_tiles(4.0)) as i64,
-            home.1 + (angle.sin() * km_to_tiles(4.0)) as i64,
+            home.0 + (angle.cos_p() * km_to_tiles(4.0)) as i64,
+            home.1 + (angle.sin_p() * km_to_tiles(4.0)) as i64,
         );
         if sim.world.tile(x, y).is_walkable() {
             sim.spawn_pack(x as f64, y as f64, fauna::PACK_START);
@@ -194,8 +196,8 @@ pub fn drop_band(sim: &mut Sim, at: (i64, i64), humans: usize, herds: usize) -> 
     for i in 0..herds {
         let angle = i as f64 * 2.399_963; // ~golden angle : réparti, non aligné
         let (x, y) = (
-            at.0 + (angle.cos() * ring) as i64,
-            at.1 + (angle.sin() * ring) as i64,
+            at.0 + (angle.cos_p() * ring) as i64,
+            at.1 + (angle.sin_p() * ring) as i64,
         );
         let tile = sim.world.tile(x, y);
         if tile.is_walkable() && tile.biomass > 30 {

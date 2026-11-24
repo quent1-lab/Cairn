@@ -412,7 +412,7 @@ impl HeatShadow {
 mod tests {
     use super::*;
     use crate::{AgentId, Physiology, Position, scenario};
-    use cairn_core::TICKS_PER_DAY;
+    use cairn_core::{Portable, TICKS_PER_DAY};
 
     #[allow(clippy::type_complexity)]
     fn state(sim: &crate::sim::Sim) -> (Vec<(u64, u64, u64, u32, u32, u32)>, Vec<(u64, u64)>, Vec<(u64, u64)>) {
@@ -564,7 +564,7 @@ mod tests {
     fn couche_assis_marche() {
         let cap = 1.5;
         for mass in [50.0, 70.0, 85.0] {
-            let bmr_day = 1700.0 * (mass / 70.0f64).powf(0.75);
+            let bmr_day = 1700.0 * (mass / 70.0f64).powf_p(0.75);
             for air in [15.0, 5.0, 0.0, -5.0, -15.0] {
                 let lived = Lived { mass_kg: mass, bmr_day, ..adult(air, 0.1) };
                 let frame = Frame { mass_kg: mass, area_m2: body_area_m2(mass) };

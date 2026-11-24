@@ -13,6 +13,8 @@
 //! les semaines-paires de clans avec au moins un coup, les morts violentes
 //! (< 5 ans, adultes), les morts de < 1 an toutes causes, la population finale.
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use cairn_core::{TICKS_PER_DAY, TICKS_PER_YEAR, WorldSeed, km_to_tiles, tiles_to_km};
@@ -29,7 +31,7 @@ fn near_home(sim: &mut Sim, home: (i64, i64), km: f64) -> (i64, i64) {
         let r = km_to_tiles(km + 0.5 * f64::from(extra));
         for k in 0..8 {
             let a = f64::from(k) * std::f64::consts::FRAC_PI_4;
-            let p = (home.0 + (r * a.cos()) as i64, home.1 + (r * a.sin()) as i64);
+            let p = (home.0 + (r * a.cos_p()) as i64, home.1 + (r * a.sin_p()) as i64);
             if sim.world.worldgen().elevation(p.0, p.1) > 0.0 && sim.world.nearest_spring(p, 4).is_some() {
                 return p;
             }
@@ -54,7 +56,7 @@ fn main() {
     for h in [home, second] {
         scenario::populate(&mut sim, h, agents, 2);
     }
-    let d_km = tiles_to_km(((home.0 - second.0) as f64).hypot((home.1 - second.1) as f64));
+    let d_km = tiles_to_km(((home.0 - second.0) as f64).hypot_p((home.1 - second.1) as f64));
 
     let start_tick = sim.time.tick;
     let mut born: BTreeMap<u64, i64> = sim
@@ -64,7 +66,7 @@ fn main() {
         .map(|(_, (id, d))| (id.0, d.born_tick))
         .collect();
     let (mut seen_births, mut seen_deaths) = (0usize, 0usize);
-    let r2 = km_to_tiles(0.5).powi(2);
+    let r2 = km_to_tiles(0.5).powi_p(2);
     let mut exposure: u64 = 0;
     let mut first_raid: Option<u64> = None;
     let mut prev_passes = 0u64;
@@ -85,7 +87,7 @@ fn main() {
             for &(pb, cb) in &people[i + 1..] {
                 if ca != cb
                     && sim.clan_relations.tension_between(ca, cb) >= TENSION
-                    && (pa.0 - pb.0).powi(2) + (pa.1 - pb.1).powi(2) <= r2
+                    && (pa.0 - pb.0).powi_p(2) + (pa.1 - pb.1).powi_p(2) <= r2
                 {
                     exposure += 1;
                 }

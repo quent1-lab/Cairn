@@ -26,6 +26,8 @@
 //! quand le sang se retire : son noyau sautait de 2 à 4 °C/h (FRD.md, « n4,
 //! deuxième passage »). Ici, les masses ne bougent pas.
 
+use cairn_core::Portable;
+
 use crate::thermal::{Exposure, Frame, HourBalance, MET_W_M2, SHIVER_OFF_CORE_C};
 
 /// Nombre de segments.
@@ -252,7 +254,7 @@ pub struct Layers {
 
 /// Pression de vapeur saturante (kPa), forme d'Antoine (comme `thermal`).
 fn p_sat_kpa(t: f64) -> f64 {
-    (18.6686 - 4030.183 / (t + 235.0)).exp() / 7.500615
+    (18.6686 - 4030.183 / (t + 235.0)).exp_p() / 7.500615
 }
 
 impl Layers {
@@ -353,13 +355,13 @@ impl Layers {
 
         let v = e.wind_ms.max(e.walk_ms).max(0.1);
         let met = e.activity_w_m2 / MET_W_M2;
-        let mut h_c = 3.0f64.max(8.600001 * v.powf(0.53));
+        let mut h_c = 3.0f64.max(8.600001 * v.powf_p(0.53));
         #[cfg(test)]
         let activity_hc = !NO_ACTIVITY_HC.with(|f| f.get());
         #[cfg(not(test))]
         let activity_hc = true;
         if met > 0.85 && activity_hc {
-            h_c = h_c.max(5.66 * (met - 0.85).powf(0.39));
+            h_c = h_c.max(5.66 * (met - 0.85).powf_p(0.39));
         }
         let p_air = 0.5 * p_sat_kpa(e.air_c);
         let t_mrt = e.around.mean_radiant_c();
@@ -370,7 +372,7 @@ impl Layers {
             self.lying_s = (self.lying_s - steps as f64 * DT_S).max(0.0);
         }
         let work_w = (e.activity_w_m2 * body.area_m2 - basal_w).max(0.0);
-        let bat = 10f64.powf(-0.10502 * BMI + 2.7708);
+        let bat = 10f64.powf_p(-0.10502 * BMI + 2.7708);
         let nst_thres = 1.80 * bat + 2.43 + 5.62;
         let mut out = HourBalance::default();
         let mut flow: Vec<(usize, usize, f64)> = Vec::with_capacity(160);
@@ -402,7 +404,7 @@ impl Layers {
             let sig_stric = (-10.8 * err_cr[HEAD] - 10.8 * (wrms - clds)).max(0.0);
             let sig_sweat = (371.2 * err_cr[HEAD] + 33.64 * (wrms - clds)).max(0.0) * bsar;
             let bf_skin: [f64; SEG] = std::array::from_fn(|i| {
-                (1.0 + SKIN_DILAT[i] * sig_dilat) / (1.0 + SKIN_STRIC[i] * sig_stric) * BF_SKIN[i] * 2f64.powf(err_sk[i] / 6.0) * bfb_rate
+                (1.0 + SKIN_DILAT[i] * sig_dilat) / (1.0 + SKIN_STRIC[i] * sig_stric) * BF_SKIN[i] * 2f64.powf_p(err_sk[i] / 6.0) * bfb_rate
             });
             // Anastomoses des mains et des pieds (fermées dans le froid, et en passif).
             let (ava_hand, ava_foot) = if passive {
@@ -455,7 +457,7 @@ impl Layers {
 
             // — Milieu : conductance vers l'opérative et vers le sol ; évaporation explicite —
             let t_sk_mean = self.mean_skin();
-            let h_r = 4.0 * 0.95 * SBC * ((t_sk_mean + t_mrt) / 2.0 + 273.15).powi(3) * 0.73;
+            let h_r = 4.0 * 0.95 * SBC * ((t_sk_mean + t_mrt) / 2.0 + 273.15).powi_p(3) * 0.73;
             let t_op = (h_r * t_mrt + h_c * e.air_c) / (h_r + h_c);
             let r_air = 1.0 / (h_r + h_c) + e.extra_insulation;
             let he = 16.5 * h_c;
@@ -476,7 +478,7 @@ impl Layers {
                 q[x.skin] += (e.radiant_w_m2 + e.around.solar_w_m2) * a * open;
                 let ts = self.skin(i);
                 let e_max = (he * (p_sat_kpa(ts) - p_air)).max(0.0) * a * open;
-                let e_sweat = SKIN_SWEAT[i] * sig_sweat * 2f64.powf(err_sk[i] / 10.0);
+                let e_sweat = SKIN_SWEAT[i] * sig_sweat * 2f64.powf_p(err_sk[i] / 10.0);
                 let wet = if e_max > 0.0 { (0.06 + 0.94 * e_sweat / e_max).min(1.0) } else { 0.0 };
                 q[x.skin] -= wet * e_max;
             }

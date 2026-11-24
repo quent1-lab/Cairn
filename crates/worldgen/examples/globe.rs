@@ -6,6 +6,8 @@
 //!
 //! `cargo run --release -p cairn-worldgen --example globe -- [seeds séparées par des virgules]`
 
+use cairn_core::Portable;
+
 use cairn_core::WorldSeed;
 use cairn_core::scale::{km_to_tiles, tiles_to_km};
 use cairn_worldgen::{Biome, TemperatureConfig, WindConfig, WorldGen, WorldGenConfig};
@@ -89,7 +91,7 @@ fn main() {
             let slope = (n * syt - sy * st) / den;
             let slope0 = (n * syt0 - sy * st0) / den;
             let intercept = (st - slope * sy) / n;
-            let var = samples.iter().map(|&(y, t)| (t - intercept - slope * y).powi(2)).sum::<f64>() / n;
+            let var = samples.iter().map(|&(y, t)| (t - intercept - slope * y).powi_p(2)).sum::<f64>() / n;
             let sigma = var.sqrt();
             let mut all: Vec<f64> = runs.values().flatten().copied().collect();
             let total_runs = all.len();

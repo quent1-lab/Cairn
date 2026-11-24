@@ -13,6 +13,8 @@
 //! feront pas toujours pareil — et τ règle le curseur : τ → 0 = argmax
 //! discipliné, τ grand = loterie.
 
+use cairn_core::Portable;
+
 use cairn_core::Pcg32;
 
 /// Courbe de réponse : entrée attendue dans [0, 1], sortie serrée à [0, 1].
@@ -35,11 +37,11 @@ impl Curve {
         let x = x.clamp(0.0, 1.0);
         let y = match self {
             Curve::Linear { m, b } => m * x + b,
-            Curve::Power { k } => x.powf(k),
+            Curve::Power { k } => x.powf_p(k),
             Curve::Logistic { steepness, midpoint } => {
-                1.0 / (1.0 + (-steepness * (x - midpoint)).exp())
+                1.0 / (1.0 + (-steepness * (x - midpoint)).exp_p())
             }
-            Curve::Exponential { k } => ((k * x).exp() - 1.0) / (k.exp() - 1.0),
+            Curve::Exponential { k } => ((k * x).exp_p() - 1.0) / (k.exp_p() - 1.0),
         };
         y.clamp(0.0, 1.0)
     }
@@ -52,7 +54,7 @@ impl Curve {
 pub fn softmax_pick(scores: &[f32], tau: f32, rng: &mut Pcg32) -> usize {
     debug_assert!(!scores.is_empty());
     let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-    let weights: Vec<f32> = scores.iter().map(|s| ((s - max) / tau).exp()).collect();
+    let weights: Vec<f32> = scores.iter().map(|s| ((s - max) / tau).exp_p()).collect();
     let total: f32 = weights.iter().sum();
     let mut draw = rng.next_f32() * total;
     for (i, w) in weights.iter().enumerate() {
@@ -75,7 +77,7 @@ pub fn softmax_weights(scores: &[f32], tau: f32) -> Vec<f32> {
         return Vec::new();
     }
     let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-    let weights: Vec<f32> = scores.iter().map(|s| ((s - max) / tau).exp()).collect();
+    let weights: Vec<f32> = scores.iter().map(|s| ((s - max) / tau).exp_p()).collect();
     let total: f32 = weights.iter().sum();
     if total > 0.0 {
         weights.into_iter().map(|w| w / total).collect()

@@ -265,6 +265,8 @@
 //! est mesurable et observable, prêt pour un futur système qui voudrait s'en
 //! servir.
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::agent::{AgentId, Position, Prestige};
@@ -764,7 +766,7 @@ pub(crate) fn encounter(sim: &mut Sim) {
     for i in 0..views.len() {
         for j in (i + 1)..views.len() {
             let (a, b) = (&views[i], &views[j]);
-            let d2 = (a.pos.0 - b.pos.0).powi(2) + (a.pos.1 - b.pos.1).powi(2);
+            let d2 = (a.pos.0 - b.pos.0).powi_p(2) + (a.pos.1 - b.pos.1).powi_p(2);
             if d2 > TALK_RADIUS_TILES * TALK_RADIUS_TILES {
                 continue;
             }
@@ -915,7 +917,7 @@ fn validate_cluster(
     let (sx, sy) = positions.iter().fold((0.0, 0.0), |(sx, sy), &(x, y)| (sx + x, sy + y));
     let (cx, cy) = (sx / positions.len() as f64, sy / positions.len() as f64);
     let resident_count =
-        positions.iter().filter(|&&(x, y)| (x - cx).hypot(y - cy) <= RESIDENCE_RADIUS_TILES).count();
+        positions.iter().filter(|&&(x, y)| (x - cx).hypot_p(y - cy) <= RESIDENCE_RADIUS_TILES).count();
     let resident_fraction = resident_count as f32 / positions.len() as f32;
     if resident_fraction < RESIDENCE_FRACTION {
         return Err(ClanReject::Scattered { members: members.len(), resident_fraction });
@@ -1066,7 +1068,7 @@ fn resident_core(
         .collect();
     let near = |c: (f64, f64)| {
         pos.iter()
-            .filter(move |(_, p)| (p.0 - c.0).hypot(p.1 - c.1) <= RESIDENCE_RADIUS_TILES)
+            .filter(move |(_, p)| (p.0 - c.0).hypot_p(p.1 - c.1) <= RESIDENCE_RADIUS_TILES)
             .map(|(id, _)| *id)
     };
     let (_, center) = pos
@@ -1174,7 +1176,7 @@ fn modularity(parts: &[BTreeSet<u64>], edges: &[(u64, u64)], members: &BTreeSet<
         let inside =
             internal.iter().filter(|(a, b)| part.contains(a) && part.contains(b)).count() as f64;
         let d: f64 = part.iter().filter_map(|id| degree.get(id)).sum();
-        q += inside / total - (d / (2.0 * total)).powi(2);
+        q += inside / total - (d / (2.0 * total)).powi_p(2);
     }
     q
 }
@@ -1252,7 +1254,7 @@ fn elect_chiefs(sim: &mut Sim) {
 fn contested_game(point: (f64, f64), herds: &[(f64, f64, f32)]) -> f32 {
     herds
         .iter()
-        .filter(|&&(x, y, _)| (x - point.0).hypot(y - point.1) <= RESOURCE_SURVEY_RADIUS_TILES)
+        .filter(|&&(x, y, _)| (x - point.0).hypot_p(y - point.1) <= RESOURCE_SURVEY_RADIUS_TILES)
         .map(|&(_, _, population)| population)
         .sum()
 }
@@ -1273,7 +1275,7 @@ fn update_relations(sim: &mut Sim) {
     for i in 0..sim.clans.len() {
         for j in (i + 1)..sim.clans.len() {
             let (a, b) = (&sim.clans[i], &sim.clans[j]);
-            let dist = (a.home.0 - b.home.0).hypot(a.home.1 - b.home.1);
+            let dist = (a.home.0 - b.home.0).hypot_p(a.home.1 - b.home.1);
             let scarce = dist <= CONTACT_RADIUS_TILES && {
                 let midpoint = ((a.home.0 + b.home.0) / 2.0, (a.home.1 + b.home.1) / 2.0);
                 let mouths = (a.members.len() + b.members.len()) as f32;
@@ -1311,7 +1313,7 @@ fn update_relations(sim: &mut Sim) {
 /// seuil de taille ne soit jamais lu directement (conséquence arithmétique,
 /// comme la borne de fission).
 fn territory_strength(point: (f64, f64), clan: &Clan) -> f32 {
-    let dist = (point.0 - clan.home.0).hypot(point.1 - clan.home.1);
+    let dist = (point.0 - clan.home.0).hypot_p(point.1 - clan.home.1);
     clan.members.len() as f32 * (1.0 - (dist / RESIDENCE_RADIUS_TILES) as f32).max(0.0)
 }
 
@@ -1351,7 +1353,7 @@ pub fn claim_from_views(
     clans
         .iter()
         .map(|(&id, v)| {
-            let dist = (point.0 - v.home.0).hypot(point.1 - v.home.1);
+            let dist = (point.0 - v.home.0).hypot_p(point.1 - v.home.1);
             let strength =
                 v.members as f32 * (1.0 - (dist / RESIDENCE_RADIUS_TILES) as f32).max(0.0);
             (id, strength)

@@ -35,6 +35,8 @@
 //! Le joueur ne choisit donc pas entre faire le bien et faire le mal : il choisit
 //! ce qu'il sacrifie.
 
+use cairn_core::Portable;
+
 use cairn_core::{Pcg32, TICKS_PER_DAY, km_to_tiles};
 
 use crate::agent::Position;
@@ -93,7 +95,7 @@ pub(crate) fn start(sim: &mut Sim, pos: (f64, f64), kind: WeatherKind) {
 pub fn shift_at(point: (f64, f64), cells: &[WeatherCell]) -> f32 {
     let mut shift = 0.0f32;
     for cell in cells {
-        let d = (point.0 - cell.pos.0).hypot(point.1 - cell.pos.1);
+        let d = (point.0 - cell.pos.0).hypot_p(point.1 - cell.pos.1);
         if d >= cell.radius {
             continue;
         }
@@ -136,7 +138,7 @@ fn try_form(sim: &mut Sim) {
     let angle = rng.next_f64() * std::f64::consts::TAU;
     let dist = WEATHER_SPAWN_MIN_TILES
         + rng.next_f64() * (WEATHER_SPAWN_MAX_TILES - WEATHER_SPAWN_MIN_TILES);
-    let pos = (anchor.0 + angle.cos() * dist, anchor.1 + angle.sin() * dist);
+    let pos = (anchor.0 + angle.cos_p() * dist, anchor.1 + angle.sin_p() * dist);
 
     // L'humidité du lieu donne la probabilité qu'il pleuve plutôt qu'il sèche.
     let tile = sim.world.tile(pos.0.floor() as i64, pos.1.floor() as i64);
@@ -182,14 +184,14 @@ pub struct Wind {
 fn gauss(rng: &mut Pcg32) -> f64 {
     let u1 = rng.next_f64().max(1e-12);
     let u2 = rng.next_f64();
-    (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+    (-2.0 * u1.ln_p()).sqrt() * (std::f64::consts::TAU * u2).cos_p()
 }
 
 /// L'écart du vent du jour au dominant (radians), et s'il est calme. Pur de
 /// la seed et du jour.
 pub fn wind_offset(seed: cairn_core::WorldSeed, day: u64) -> (f64, bool) {
     let base = seed.derive(crate::salt::WIND);
-    let rho = (-1.0 / WIND_PERSISTENCE_DAYS).exp();
+    let rho = (-1.0 / WIND_PERSISTENCE_DAYS).exp_p();
     let sigma = WIND_SPREAD_RAD * (1.0 - rho * rho).sqrt();
     let mut offset = 0.0;
     let mut weight = 1.0;
@@ -221,9 +223,9 @@ pub fn wind_toward(worldgen: &cairn_worldgen::WorldGen, offset: f64, calm: bool,
         return Wind { toward: None };
     }
     let (vx, vy) = worldgen.wind.wind(pos.0.floor() as i64, pos.1.floor() as i64);
-    let base = if vx.hypot(vy) < WIND_DOMINANT_MIN { 0.0 } else { vy.atan2(vx) };
+    let base = if vx.hypot_p(vy) < WIND_DOMINANT_MIN { 0.0 } else { vy.atan2_p(vx) };
     let a = base + offset;
-    Wind { toward: Some((a.cos(), a.sin())) }
+    Wind { toward: Some((a.cos_p(), a.sin_p())) }
 }
 
 #[cfg(test)]
@@ -278,13 +280,13 @@ mod tests {
         let calm = days.iter().filter(|d| d.1).count() as f64 / days.len() as f64;
         assert!((0.045..0.075).contains(&calm), "part des jours calmes : {calm:.3}");
         // Moyenne circulaire de l'écart : proche de zéro.
-        let (c, s) = days.iter().fold((0.0, 0.0), |(c, s), d| (c + d.0.cos(), s + d.0.sin()));
-        let mean = s.atan2(c).to_degrees();
+        let (c, s) = days.iter().fold((0.0, 0.0), |(c, s), d| (c + d.0.cos_p(), s + d.0.sin_p()));
+        let mean = s.atan2_p(c).to_degrees();
         assert!(mean.abs() < 10.0, "direction moyenne : {mean:.1}° du dominant");
         // Autocorrélation à un jour : ρ = e^(-1/3) ≈ 0,72.
         let x: Vec<f64> = days.iter().map(|d| d.0).collect();
         let m = x.iter().sum::<f64>() / x.len() as f64;
-        let var = x.iter().map(|v| (v - m).powi(2)).sum::<f64>();
+        let var = x.iter().map(|v| (v - m).powi_p(2)).sum::<f64>();
         let cov = x.windows(2).map(|w| (w[0] - m) * (w[1] - m)).sum::<f64>();
         let r = cov / var;
         assert!((0.62..0.82).contains(&r), "autocorrélation à un jour : {r:.2}");

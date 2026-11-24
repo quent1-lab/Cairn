@@ -17,6 +17,8 @@
 //! vêtement (FRD-b), pas de feu (FRD-feu) : `extra_insulation` et `radiant`
 //! sont les portes qu'ils prendront.
 
+use cairn_core::Portable;
+
 /// Consignes de Gagge : peau et noyau à la neutralité (°C).
 pub const SKIN_NEUTRAL_C: f64 = 33.7;
 pub const CORE_NEUTRAL_C: f64 = 36.8;
@@ -137,27 +139,27 @@ impl Surroundings {
     /// Température moyenne de rayonnement (°C) : la moyenne des quatrièmes
     /// puissances des surfaces vues, pondérée par leur part.
     pub fn mean_radiant_c(&self) -> f64 {
-        let k = |c: f64| (c + 273.15).powi(4);
+        let k = |c: f64| (c + 273.15).powi_p(4);
         let v = self.radiant_sky_view();
-        (v * k(self.sky_c) + (1.0 - v) * k(self.ground_c)).powf(0.25) - 273.15
+        (v * k(self.sky_c) + (1.0 - v) * k(self.ground_c)).powf_p(0.25) - 273.15
     }
 }
 
 /// Émissivité d'un ciel clair, Swinbank (1963) : 9,2e-6·Ta² (Ta en K).
 pub fn clear_sky_emissivity_swinbank(air_c: f64) -> f64 {
-    9.2e-6 * (air_c + 273.15).powi(2)
+    9.2e-6 * (air_c + 273.15).powi_p(2)
 }
 
 /// Émissivité d'un ciel clair, Idso et Jackson (1969) : 1 − 0,261·e^(−7,77e-4·(273 − Ta)²).
 pub fn clear_sky_emissivity_idso(air_c: f64) -> f64 {
-    1.0 - 0.261 * (-7.77e-4 * (273.0 - (air_c + 273.15)).powi(2)).exp()
+    1.0 - 0.261 * (-7.77e-4 * (273.0 - (air_c + 273.15)).powi_p(2)).exp_p()
 }
 
 /// Température effective du ciel (°C) : ε = ε0 + (1 − ε0)·N (forme de
 /// Martin-Berdahl, nuages bas pris noirs), T = ε^¼·Ta.
 pub fn sky_temp_c(air_c: f64, clear_emissivity: f64, cloud: f64) -> f64 {
     let eps = clear_emissivity + (1.0 - clear_emissivity) * cloud.clamp(0.0, 1.0);
-    eps.powf(0.25) * (air_c + 273.15) - 273.15
+    eps.powf_p(0.25) * (air_c + 273.15) - 273.15
 }
 
 /// Soleil absorbé (W/m² de peau) par ciel clair, debout, soleil de face, à la
@@ -175,8 +177,8 @@ pub fn clear_sky_solar_w_m2(elevation_deg: f64, absorptivity: f64, ground_albedo
     let x = (elevation_deg / 15.0).min(6.0);
     let i = (x as usize).min(5);
     let fp = FP[i] + (FP[i + 1] - FP[i]) * (x - i as f64);
-    let sin_h = elevation_deg.to_radians().sin();
-    let direct = 1353.0 * 0.7f64.powf((1.0 / sin_h).powf(0.678));
+    let sin_h = elevation_deg.to_radians().sin_p();
+    let direct = 1353.0 * 0.7f64.powf_p((1.0 / sin_h).powf_p(0.678));
     let diffuse = 0.2 * direct;
     let e = F_EFF * fp * direct + F_EFF * 0.5 * diffuse + F_EFF * 0.5 * (direct * sin_h + diffuse) * ground_albedo;
     e * absorptivity / 0.95
@@ -228,7 +230,7 @@ pub struct HourBalance {
 
 /// Pression de vapeur saturante (kPa) — forme de Gagge.
 fn p_sat_kpa(t: f64) -> f64 {
-    (18.6686 - 4030.183 / (t + 235.0)).exp() / 7.500615 // torr → kPa
+    (18.6686 - 4030.183 / (t + 235.0)).exp_p() / 7.500615 // torr → kPa
 }
 
 impl Thermal {
@@ -242,7 +244,7 @@ impl Thermal {
         let tbm_l = 0.194 / MET_W_M2 * rm + 36.301;
         let tbm_h = 0.347 / MET_W_M2 * rm + 36.669;
         let v = e.wind_ms.max(e.walk_ms).max(0.1);
-        let w_max = 0.38 * v.powf(-0.29);
+        let w_max = 0.38 * v.powf_p(-0.29);
         if t_body < tbm_l {
             0.4685 * (t_body - tbm_l)
         } else if t_body < tbm_h {
@@ -259,9 +261,9 @@ impl Thermal {
         // Vent relatif : la marche en est un (pythermalcomfort, ISO 7933).
         let v = e.wind_ms.max(e.walk_ms).max(0.1);
         let met = e.activity_w_m2 / MET_W_M2;
-        let mut h_c = 3.0f64.max(8.600001 * v.powf(0.53));
+        let mut h_c = 3.0f64.max(8.600001 * v.powf_p(0.53));
         if met > 0.85 {
-            h_c = h_c.max(5.66 * (met - 0.85).powf(0.39));
+            h_c = h_c.max(5.66 * (met - 0.85).powf_p(0.39));
         }
         // Humidité : moitié de la saturation (le monde ne la simule pas).
         let p_air = 0.5 * p_sat_kpa(e.air_c);
@@ -278,7 +280,7 @@ impl Thermal {
         }
         for _ in 0..60 {
             let alpha = 0.0417737 + 0.7451833 / (self.skin_flow + 0.585417);
-            let h_r = 4.0 * 0.95 * SBC * ((self.skin + t_mrt) / 2.0 + 273.15).powi(3) * 0.73;
+            let h_r = 4.0 * 0.95 * SBC * ((self.skin + t_mrt) / 2.0 + 273.15).powi_p(3) * 0.73;
             // Température opérative : l'air et les surfaces, pondérés par leurs coefficients.
             let t_op = (h_r * t_mrt + h_c * e.air_c) / (h_r + h_c);
             let r_air = 1.0 / (h_r + h_c);
@@ -316,8 +318,8 @@ impl Thermal {
             // Évaporation : sueur de régulation (bornée par ce que l'air prend) + diffusion.
             let r_evap = 1.0 / (2.2 * h_c);
             let e_max = ((p_sat_kpa(self.skin) - p_air) * 7.500615 / r_evap).max(0.0);
-            let sweat = (0.68 * 170.0 * warm_body * (warm_skin / 10.7).exp()).min(0.68 * 500.0);
-            let w_max = 0.38 * v.powf(-0.29);
+            let sweat = (0.68 * 170.0 * warm_body * (warm_skin / 10.7).exp_p()).min(0.68 * 500.0);
+            let w_max = 0.38 * v.powf_p(-0.29);
             let wet = (0.06 + 0.94 * if e_max > 0.0 { sweat / e_max } else { 1.0 }).min(w_max);
             e_skin = if e_max > 0.0 { (wet * e_max).max(0.06 * e_max) } else { 0.0 };
             // Frisson : la loi de Gagge, plafonnée, éteinte sous 31 °C. Le sommeil
@@ -676,7 +678,7 @@ mod tests {
         // Mannequin couché au sol (J Physiol Anthropol 13(1)) : h_r 3,235 W/(m²·K).
         // Le modèle : 4εσT³ × 0,73 (Fanger, debout) × la part qui ne touche pas.
         // ±20 %, aux deux bouts du contact. (La peau à 30 °C, l'air à 20 °C.)
-        let h_r = 4.0 * 0.95 * 5.6697e-8 * (25.0f64 + 273.15).powi(3) * 0.73;
+        let h_r = 4.0 * 0.95 * 5.6697e-8 * (25.0f64 + 273.15).powi_p(3) * 0.73;
         for contact in [0.1, 0.25] {
             let eff = (1.0 - contact) * h_r;
             assert!((eff / 3.235 - 1.0).abs() < 0.2, "{eff:.2} W/(m²·K) (contact {contact})");

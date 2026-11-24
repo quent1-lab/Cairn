@@ -15,6 +15,8 @@
 //! praticable — sans elle, s'aventurer hors de la perception locale, c'est
 //! s'aventurer hors de l'eau.
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 
 use cairn_core::{Pcg32, SimTime, km_to_tiles, splitmix64};
@@ -357,7 +359,7 @@ fn build_candidates(
         && let Some((spot, seen)) = mem.game
     {
         let age_days = time.tick.saturating_sub(seen) as f64 / cairn_core::TICKS_PER_DAY as f64;
-        let freshness = (-age_days / GAME_MEMORY_DAYS).exp() as f32;
+        let freshness = (-age_days / GAME_MEMORY_DAYS).exp_p() as f32;
         let urgency = hunt_urgency;
         let day = 1.0 / (1.0 + pos.distance_tiles(spot) / (WALK_TILES_PER_TICK * 24.0));
         candidates.push((TaskKind::Track, spot, urgency * 0.55 * freshness * day as f32 * sight));
@@ -387,7 +389,7 @@ fn build_candidates(
     {
         let mut rng = Pcg32::new(world.seed().derive(salt::WANDER) ^ splitmix64(time.tick ^ 0x5eed), id.0);
         let angle = rng.next_f64() * std::f64::consts::TAU;
-        let (dx, dy) = (angle.cos(), angle.sin());
+        let (dx, dy) = (angle.cos_p(), angle.sin_p());
         // D2 : la faim **personnelle** allonge la quête au-delà du territoire,
         // jusqu'à la portée d'une sortie à la journée (`FORAY_RADIUS_TILES`).
         // Pas le manque de la réserve du clan, qui pousse tout le monde en
@@ -404,7 +406,7 @@ fn build_candidates(
         // Le chemin qu'on peut faire avant la nuit : aller jusqu'au point, puis
         // revenir au camp.
         let walkable = f64::from(agent.daylight_left_h) * WALK_TILES_PER_TICK;
-        let dist = |a: (f64, f64), b: (f64, f64)| ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt();
+        let dist = |a: (f64, f64), b: (f64, f64)| ((a.0 - b.0).powi_p(2) + (a.1 - b.1).powi_p(2)).sqrt();
         let mut target = None;
         let mut d = 80.0;
         while d <= max_d {
@@ -437,7 +439,7 @@ fn build_candidates(
     {
         let mut nearest: Option<(f64, (f64, f64))> = None;
         for p in packs {
-            let d2 = (view.home.0 - p.pos.0).powi(2) + (view.home.1 - p.pos.1).powi(2);
+            let d2 = (view.home.0 - p.pos.0).powi_p(2) + (view.home.1 - p.pos.1).powi_p(2);
             if nearest.is_none_or(|(bd, _)| d2 < bd) {
                 nearest = Some((d2, p.pos));
             }
@@ -480,8 +482,8 @@ fn build_candidates(
             if tension < RAID_TENSION_THRESHOLD {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
-            if d2 <= RAID_RADIUS_TILES.powi(2) && best.is_none_or(|(bd, _, _)| d2 < bd) {
+            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+            if d2 <= RAID_RADIUS_TILES.powi_p(2) && best.is_none_or(|(bd, _, _)| d2 < bd) {
                 best = Some((d2, h.pos, tension));
             }
         }
@@ -578,7 +580,7 @@ fn build_candidates(
             .and_then(|m| find_human(humans, m))
             .or_else(|| kin.father.and_then(|f| find_human(humans, f)));
         if let Some(parent) = parent {
-            let d = (pos.x - parent.pos.0).hypot(pos.y - parent.pos.1);
+            let d = (pos.x - parent.pos.0).hypot_p(pos.y - parent.pos.1);
             if d > FOLLOW_TRIGGER_TILES {
                 let score = ((d / 400.0) as f32).clamp(0.3, 1.0);
                 let target = (parent.pos.0.floor() as i64, parent.pos.1.floor() as i64);
@@ -598,7 +600,7 @@ fn build_candidates(
             if h.id == id {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
             if nearest.is_none_or(|(bd, _)| d2 < bd) {
                 nearest = Some((d2, h.pos));
             }
@@ -630,7 +632,7 @@ fn build_candidates(
     {
         // En chemin vers un nouveau camp, on rejoint le lieu choisi.
         let goal = view.heading.unwrap_or(view.home);
-        let d = (pos.x - goal.0).hypot(pos.y - goal.1);
+        let d = (pos.x - goal.0).hypot_p(pos.y - goal.1);
         // Deux raisons de rentrer, et la seconde manquait.
         //
         // 1. On s'est trop éloigné des siens (la distance au foyer).
@@ -661,7 +663,7 @@ fn build_candidates(
     //   peuples convergent, se touchent et finissent par se disputer le lieu
     //   tombe ensuite de mécanismes qui existaient déjà (§6.2).
     if let Some(shrine) = nearest_shrine(shrines, (pos.x, pos.y), agent.fervor) {
-        let d = (pos.x - shrine.0).hypot(pos.y - shrine.1);
+        let d = (pos.x - shrine.0).hypot_p(pos.y - shrine.1);
         // Plus on croit, plus on marche ; et l'appel faiblit avec la distance.
         let score = agent.fervor * PILGRIMAGE_DRIVE * travel_discount(d);
         candidates.push((
@@ -701,7 +703,7 @@ fn build_candidates(
         && phys.hunger < FED_TO_FARM
         && let Some(clan_id) = clan
         && let Some(view) = clan_views.get(&clan_id)
-        && (pos.x - view.home.0).hypot(pos.y - view.home.1) <= RESIDENCE_RADIUS_TILES
+        && (pos.x - view.home.0).hypot_p(pos.y - view.home.1) <= RESIDENCE_RADIUS_TILES
     {
         let tile = world.tile(here.0, here.1);
         let cultivable = tile.is_walkable()
@@ -722,14 +724,14 @@ fn build_candidates(
         && phys.hunger < FED_TO_FARM
         && let Some(clan_id) = clan
         && let Some(view) = clan_views.get(&clan_id)
-        && (pos.x - view.home.0).hypot(pos.y - view.home.1) <= RESIDENCE_RADIUS_TILES
+        && (pos.x - view.home.0).hypot_p(pos.y - view.home.1) <= RESIDENCE_RADIUS_TILES
     {
         let mut nearest: Option<(f64, (f64, f64))> = None;
         for h in herds {
             if h.tameness < crate::pastoral::DOMESTICATED_THRESHOLD {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
             if nearest.is_none_or(|(bd, _)| d2 < bd) {
                 nearest = Some((d2, h.pos));
             }
@@ -761,8 +763,8 @@ fn build_candidates(
         for k in 0..8 {
             let angle = f64::from(k) * std::f64::consts::TAU / 8.0;
             let target = (
-                (pos.x + angle.cos() * EXPLORE_LEG_TILES).floor() as i64,
-                (pos.y + angle.sin() * EXPLORE_LEG_TILES).floor() as i64,
+                (pos.x + angle.cos_p() * EXPLORE_LEG_TILES).floor() as i64,
+                (pos.y + angle.sin_p() * EXPLORE_LEG_TILES).floor() as i64,
             );
             let watered = mem
                 .nearest_known_spring((target.0 as f64, target.1 as f64))
@@ -818,7 +820,7 @@ fn build_candidates(
     } else {
         WANDER_LEG_TILES * 0.25
     };
-    let (dx, dy) = (angle.cos(), angle.sin());
+    let (dx, dy) = (angle.cos_p(), angle.sin_p());
     let mut wander_target = here;
     let mut d = 40.0;
     while d <= leg {
@@ -935,7 +937,7 @@ fn nearest_herd(pos: &Position, herds: &[HerdView], sight: f32, cover: f64) -> O
     let mut best: Option<(f64, HerdView)> = None;
     let range = (HERD_SIGHT_TILES * f64::from(sight)).min(cover);
     for h in herds {
-        let d2 = (pos.x - h.pos.0).powi(2) + (pos.y - h.pos.1).powi(2);
+        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
         if d2 <= range * range && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *h));
         }
@@ -1059,7 +1061,7 @@ fn nearest_shrine(
     }
     shrines
         .iter()
-        .map(|s| (s.pos, (from.0 - s.pos.0).hypot(from.1 - s.pos.1)))
+        .map(|s| (s.pos, (from.0 - s.pos.0).hypot_p(from.1 - s.pos.1)))
         .filter(|&(_, d)| d <= crate::cult::SHRINE_PULL_TILES)
         .min_by(|(_, a), (_, b)| a.total_cmp(b))
         .map(|(pos, _)| pos)

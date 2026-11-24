@@ -18,3 +18,6 @@ image.workspace = true
 # d'altitude par pixel). La lib reste séquentielle : le parallélisme de la
 # simulation sera décidé en phase 2, après mesure.
 rayon.workspace = true
+
+[lints.clippy]
+disallowed_methods = "deny"

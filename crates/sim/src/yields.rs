@@ -20,6 +20,8 @@
 //! 2026-10-10) : sans assez d'heures pour juger, l'activité n'est ni
 //! préférée ni écartée.
 
+use cairn_core::Portable;
+
 use crate::agent::TaskKind;
 
 /// Demi-vie de l'expérience (jours) : ce qu'une activité rapportait il y a un
@@ -146,7 +148,7 @@ impl Yields {
     /// Une heure passe : l'expérience et le souvenir de ce qu'on a vu
     /// s'effacent d'autant.
     pub fn forget_hour(&mut self) {
-        let keep = (-std::f64::consts::LN_2 / (MEMORY_HALF_LIFE_DAYS * 24.0)).exp() as f32;
+        let keep = (-std::f64::consts::LN_2 / (MEMORY_HALF_LIFE_DAYS * 24.0)).exp_p() as f32;
         for p in 0..PURSUITS {
             self.own_h[p] *= keep;
             self.own_net[p] *= keep;

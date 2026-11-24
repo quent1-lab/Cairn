@@ -11,6 +11,8 @@
 //!
 //! Défauts : 90 jours, départ d'été (jour 135), seeds 42,7,1337,2024, 2 fils.
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 
 use cairn_core::{TICKS_PER_DAY, km_to_tiles};
@@ -140,7 +142,7 @@ fn run(seed: u64, cold: bool, days: u64, start_day: u64) -> Report {
     };
     let first_day_hours = day_hours(&sim);
     let near = |m: &BTreeMap<u64, (f64, f64)>| {
-        m.values().filter(|p| ((p.0 - home.0 as f64).hypot(p.1 - home.1 as f64)) < km_to_tiles(10.0)).count()
+        m.values().filter(|p| ((p.0 - home.0 as f64).hypot_p(p.1 - home.1 as f64)) < km_to_tiles(10.0)).count()
     };
     let herds0 = herds_at(&sim);
     r.herbivores.0 = sim.fauna_census().0;
@@ -168,7 +170,7 @@ fn run(seed: u64, cold: bool, days: u64, start_day: u64) -> Report {
             }
             for c in &sim.clans {
                 let e = camps.entry(c.id.0).or_insert((c.home, c.home));
-                let step = cairn_core::tiles_to_km((e.1.0 - c.home.0).hypot(e.1.1 - c.home.1));
+                let step = cairn_core::tiles_to_km((e.1.0 - c.home.0).hypot_p(e.1.1 - c.home.1));
                 r.camp_path_km += step;
                 r.camp_moves += u64::from(step > 1.0);
                 e.1 = c.home;
@@ -222,7 +224,7 @@ fn run(seed: u64, cold: bool, days: u64, start_day: u64) -> Report {
     let herds1 = herds_at(&sim);
     let mut nets: Vec<f64> = herds0
         .iter()
-        .filter_map(|(id, a)| herds1.get(id).map(|b| cairn_core::tiles_to_km((a.0 - b.0).hypot(a.1 - b.1))))
+        .filter_map(|(id, a)| herds1.get(id).map(|b| cairn_core::tiles_to_km((a.0 - b.0).hypot_p(a.1 - b.1))))
         .collect();
     nets.sort_by(f64::total_cmp);
     r.herd_net_km = nets.get(nets.len() / 2).copied().unwrap_or(f64::NAN);
@@ -231,7 +233,7 @@ fn run(seed: u64, cold: bool, days: u64, start_day: u64) -> Report {
     r.huts_built = huts.len();
     r.chief_huts = sim.structures.iter().filter(|s| s.kind == cairn_sim::StructureKind::ChiefHut).count();
     r.moves = sim.camp_moves.clone();
-    r.camp_net_km = camps.values().map(|(a, b)| cairn_core::tiles_to_km((a.0 - b.0).hypot(a.1 - b.1))).collect();
+    r.camp_net_km = camps.values().map(|(a, b)| cairn_core::tiles_to_km((a.0 - b.0).hypot_p(a.1 - b.1))).collect();
     r
 }
 
@@ -328,7 +330,7 @@ fn print(rs: &[Report]) {
         let n = moves.len() as f64;
         let share = |f: &dyn Fn(&cairn_sim::camp::CampMove) -> bool| 100.0 * moves.iter().filter(|m| f(m)).count() as f64 / n;
         let mean = |f: &dyn Fn(&cairn_sim::camp::CampMove) -> f64| moves.iter().map(|m| f(m)).sum::<f64>() / n;
-        let mut dist: Vec<f64> = moves.iter().map(|m| cairn_core::tiles_to_km((m.to.0 - m.from.0).hypot(m.to.1 - m.from.1))).collect();
+        let mut dist: Vec<f64> = moves.iter().map(|m| cairn_core::tiles_to_km((m.to.0 - m.from.0).hypot_p(m.to.1 - m.from.1))).collect();
         dist.sort_by(f64::total_cmp);
         // Retour vers un ancien camp : le lieu de 2 km de la destination a déjà
         // été un camp du même clan dans la run.

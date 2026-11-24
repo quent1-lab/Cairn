@@ -38,6 +38,8 @@
 //! l'invention ». Il ne blesse pas encore les agents directement — le « brûler
 //! vif » ambivalent viendra avec la foudre divine (Phase 6, §6.2).
 
+use cairn_core::Portable;
+
 use std::collections::BTreeSet;
 
 use cairn_core::{Pcg32, TICKS_PER_DAY, km_to_tiles};
@@ -169,7 +171,7 @@ fn update_fires(sim: &mut Sim) {
         sim.agents.query_mut::<(&Position, &mut Exposures, &ClanMembership)>()
     {
         let seen = fires.iter().any(|&(fx, fy, r)| {
-            (pos.x - fx).hypot(pos.y - fy) <= r + FIRE_SIGHT_MARGIN_TILES
+            (pos.x - fx).hypot_p(pos.y - fy) <= r + FIRE_SIGHT_MARGIN_TILES
         });
         if seen {
             exposures.expose(Exposure::Fire);
@@ -239,7 +241,7 @@ fn try_ignite(sim: &mut Sim) {
     let anchor = anchors[(rng.next_u32() as usize) % anchors.len()];
     let angle = rng.next_f64() * std::f64::consts::TAU;
     let dist = FIRE_IGNITION_MIN_TILES + rng.next_f64() * (FIRE_IGNITION_MAX_TILES - FIRE_IGNITION_MIN_TILES);
-    let pos = (anchor.0 + angle.cos() * dist, anchor.1 + angle.sin() * dist);
+    let pos = (anchor.0 + angle.cos_p() * dist, anchor.1 + angle.sin_p() * dist);
     // Rien dans la Chronique ici : un départ de feu n'est pas un fait. Il en
     // devient un le jour où un peuple le voit pour la première fois — c'est là
     // que se joue la seconde voie d'accès au feu (§5.3), celle qui n'a besoin

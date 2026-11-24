@@ -25,6 +25,8 @@
 //! Vieillesse : pas d'immunosénescence ici, la loi de Gompertz de
 //! `demography` la contient déjà.
 
+use cairn_core::Portable;
+
 use cairn_core::{Pcg32, TICKS_PER_DAY, km_to_tiles, splitmix64};
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -157,7 +159,7 @@ impl Illness {
         if self.active[r].is_some() || tick < self.immune_until[r] {
             return false;
         }
-        let virulence = VIRULENCE_MEDIAN * (VIRULENCE_SIGMA * gaussian(rng)).exp();
+        let virulence = VIRULENCE_MEDIAN * (VIRULENCE_SIGMA * gaussian(rng)).exp_p();
         self.active[r] = Some(Infection { severity: ONSET_SEVERITY, virulence, source: None });
         true
     }
@@ -171,7 +173,7 @@ impl Illness {
             let Some(inf) = self.active[r].as_mut() else { continue };
             let imm = defense * experience(self.episodes[r]);
             let net = (inf.virulence - CLEARANCE_PER_DAY * imm) / TICKS_PER_DAY as f32;
-            inf.severity = (inf.severity * net.exp()).min(1.0);
+            inf.severity = (inf.severity * net.exp_p()).min(1.0);
             damage += inf.severity * DISEASE_DAMAGE;
             if inf.severity < CURED_SEVERITY {
                 self.active[r] = None;
@@ -186,7 +188,7 @@ impl Illness {
 /// Immunité acquise : un hôte naïf ne se défend qu'à 60 %, chaque épisode
 /// surmonté comble 30 % de l'écart.
 pub fn experience(episodes: u8) -> f32 {
-    1.0 - 0.4 * 0.7f32.powi(i32::from(episodes))
+    1.0 - 0.4 * 0.7f32.powi_p(i32::from(episodes))
 }
 
 /// La défense du corps, hors expérience : maturité (0,4 à la naissance, 1 à
@@ -218,7 +220,7 @@ impl WaterSoil {
 
     fn decayed(soil: f64, since: u64, tick: u64) -> f64 {
         let days = tick.saturating_sub(since) as f64 / TICKS_PER_DAY as f64;
-        soil * (-days * std::f64::consts::LN_10 / SOIL_T90_DAYS).exp()
+        soil * (-days * std::f64::consts::LN_10 / SOIL_T90_DAYS).exp_p()
     }
 
     /// Une gorgée bue en `pos` : renvoie la probabilité qu'elle rende malade,
@@ -255,7 +257,7 @@ pub fn wound_infection_risk(wound: f32) -> f64 {
 fn gaussian(rng: &mut Pcg32) -> f32 {
     let u1 = rng.next_f64().max(f64::MIN_POSITIVE);
     let u2 = rng.next_f64();
-    ((-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()) as f32
+    ((-2.0 * u1.ln_p()).sqrt() * (std::f64::consts::TAU * u2).cos_p()) as f32
 }
 
 /// La contagion de la nuit, à minuit : chaque dormeur sain s'expose aux
@@ -314,7 +316,7 @@ pub(crate) fn daily(sim: &mut Sim) {
             let mut escape = 1.0;
             let mut exposures: Vec<(AgentId, f64)> = Vec::new();
             for &(s, x, y, load) in &sick {
-                if (pos.x - x).powi(2) + (pos.y - y).powi(2) > r2 {
+                if (pos.x - x).powi_p(2) + (pos.y - y).powi_p(2) > r2 {
                     continue;
                 }
                 let contact = if household(*id, s) {

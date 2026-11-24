@@ -23,6 +23,8 @@
 //!   à 30 ans, écrasante à 80. Les autres causes de mort (faim, soif, froid)
 //!   restent l'affaire de la physiologie.
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use cairn_core::{DAYS_PER_YEAR, Pcg32, TICKS_PER_DAY, TICKS_PER_YEAR, WorldSeed, km_to_tiles, splitmix64};
@@ -242,7 +244,7 @@ pub fn find_human(humans: &[HumanView], id: AgentId) -> Option<&HumanView> {
 /// ~0,6 % à 40, ~5 % à 60, ~16 % à 70, ~50 % à 80. Les morts « jeunes »
 /// restent l'affaire de la faim, de la soif et du froid.
 pub fn annual_mortality(age_years: f64) -> f64 {
-    (0.006 * (0.11 * (age_years - 40.0)).exp()).min(0.9)
+    (0.006 * (0.11 * (age_years - 40.0)).exp_p()).min(0.9)
 }
 
 /// Capacité de travail selon l'âge : nulle au sein, partielle dans
@@ -428,7 +430,7 @@ pub(crate) fn kin_closeness(parents: &BTreeMap<u64, (u64, u64)>, a: u64, b: u64)
     };
     let (aa, bb) = (ancestors(a), ancestors(b));
     aa.iter()
-        .filter_map(|(c, da)| bb.get(c).map(|db| 0.5f64.powi((da + db) as i32)))
+        .filter_map(|(c, da)| bb.get(c).map(|db| 0.5f64.powi_p((da + db) as i32)))
         .sum()
 }
 
@@ -497,7 +499,7 @@ pub(crate) fn adopt_orphans(sim: &mut Sim) {
             .filter(|(_, v)| {
                 v.female_adult
                     && v.milk >= MILK_TO_SPARE
-                    && (v.pos.0 - c.pos.0).hypot(v.pos.1 - c.pos.1) <= crate::social::RESIDENCE_RADIUS_TILES
+                    && (v.pos.0 - c.pos.0).hypot_p(v.pos.1 - c.pos.1) <= crate::social::RESIDENCE_RADIUS_TILES
             })
             .map(|(w, v)| {
                 let kin = kin_closeness(&parents, w, child);
@@ -601,7 +603,7 @@ pub(crate) fn daily(sim: &mut Sim) {
         }
         let mut nearest: Option<(f64, AgentId, Traits)> = None;
         for (mpos, mid, mtraits) in &males {
-            let d2 = (pos.x - mpos.0).powi(2) + (pos.y - mpos.1).powi(2);
+            let d2 = (pos.x - mpos.0).powi_p(2) + (pos.y - mpos.1).powi_p(2);
             if d2 <= MATE_RADIUS_TILES * MATE_RADIUS_TILES
                 && nearest.is_none_or(|(bd, _, _)| d2 < bd)
             {

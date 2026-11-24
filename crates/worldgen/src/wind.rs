@@ -13,6 +13,8 @@
 //! l'humidité océanique n'est pas advectée vers les terres — les ceintures
 //! désertiques subtropicales en découleront toutes seules.
 
+use cairn_core::Portable;
+
 use std::f64::consts::PI;
 
 use crate::latitude::Latitude;
@@ -59,7 +61,7 @@ impl WindField {
     pub fn wind(&self, x: i64, y: i64) -> (f64, f64) {
         let _ = x;
         let lambda = self.latitude.fraction(y);
-        let envelope = -(3.0 * PI * lambda).sin();
+        let envelope = -(3.0 * PI * lambda).sin_p();
         // Même enveloppe pour les deux composantes : dans chaque régime,
         // flux zonal et flux méridien s'inversent ensemble.
         let vx = envelope * self.cfg.zonal_strength;

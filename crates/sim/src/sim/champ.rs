@@ -1,5 +1,7 @@
 //! Pas 4 bis : le champ de gibier et l'immigration des meutes (J0, découpe de `Sim::step`).
 
+use cairn_core::Portable;
+
 use super::*;
 
 impl Sim {
@@ -53,7 +55,7 @@ impl Sim {
     fn field_pass(&mut self, humans: &[(f64, f64)], seed: WorldSeed, time: SimTime) {
         use crate::field::{sleep_radius, wake_radius, zone_center, zones_near};
         let today = time.tick / TICKS_PER_DAY;
-        let sleep_r2 = sleep_radius(self.fauna_reach).powi(2);
+        let sleep_r2 = sleep_radius(self.fauna_reach).powi_p(2);
         let mut wake = zones_near(humans, wake_radius(self.fauna_reach));
         let sleeping: BTreeSet<(i64, i64)> = self
             .fauna_field

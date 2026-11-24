@@ -8,6 +8,8 @@
 //!
 //! Usage : cargo run --release -p cairn-sim --example life_demo -- [seed] [années] [agents]
 
+use cairn_core::Portable;
+
 use cairn_core::{TICKS_PER_DAY, TICKS_PER_YEAR, WorldSeed, km_to_tiles, tiles_to_km};
 use cairn_sim::{
     AgentId, DeathCause, Demographics, Herd, Memory, Pack, Physiology, Position, Sim, Skills,
@@ -87,8 +89,8 @@ fn main() {
     for i in 0..4i64 {
         let angle = i as f64 * 1.57;
         let (x, y) = (
-            ox + (angle.cos() * km_to_tiles(4.0)) as i64,
-            oy + (angle.sin() * km_to_tiles(4.0)) as i64,
+            ox + (angle.cos_p() * km_to_tiles(4.0)) as i64,
+            oy + (angle.sin_p() * km_to_tiles(4.0)) as i64,
         );
         if sim.world.tile(x, y).is_walkable() {
             sim.spawn_pack(x as f64, y as f64, fauna::PACK_START);
@@ -307,7 +309,7 @@ fn local_herbivores(sim: &Sim, center: (i64, i64), radius_km: f64) -> f32 {
     sim.fauna
         .query::<(&Herd, &Position)>()
         .iter()
-        .filter(|(_, (_, p))| (p.x - center.0 as f64).hypot(p.y - center.1 as f64) < r)
+        .filter(|(_, (_, p))| (p.x - center.0 as f64).hypot_p(p.y - center.1 as f64) < r)
         .map(|(_, (h, _))| h.population)
         .sum()
 }

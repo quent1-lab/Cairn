@@ -22,6 +22,8 @@
 //! Scènes : tempéré (40 agents, celle de `chronicle`) et froid (60 agents,
 //! celle d'`etincelle`).
 
+use cairn_core::Portable;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use cairn_core::{TICKS_PER_DAY, km_to_tiles};
@@ -576,7 +578,7 @@ fn run(seed: u64, cold: bool, years: u64, start_day: u64) -> Report {
                 r.near_by_year[year][0] += 1.0;
                 let camp = people
                     .iter()
-                    .filter(|(_, pb, _, _)| (pa.0 - pb.0).powi(2) + (pa.1 - pb.1).powi(2) <= camp_r2)
+                    .filter(|(_, pb, _, _)| (pa.0 - pb.0).powi_p(2) + (pa.1 - pb.1).powi_p(2) <= camp_r2)
                     .count();
                 let bucket = match camp {
                     0..10 => 0,
@@ -589,7 +591,7 @@ fn run(seed: u64, cold: bool, years: u64, start_day: u64) -> Report {
                     r.camp_days[bucket] += 1;
                 }
                 for (j, (b, pb, kb, sick)) in people.iter().enumerate() {
-                    if i == j || (pa.0 - pb.0).powi(2) + (pa.1 - pb.1).powi(2) > r2 {
+                    if i == j || (pa.0 - pb.0).powi_p(2) + (pa.1 - pb.1).powi_p(2) > r2 {
                         continue;
                     }
                     r.near += 1;
@@ -689,8 +691,8 @@ fn pearson(pts: &[(f64, f64)]) -> f64 {
     let (mut sxy, mut sxx, mut syy) = (0.0, 0.0, 0.0);
     for (x, y) in pts {
         sxy += (x - mx) * (y - my);
-        sxx += (x - mx).powi(2);
-        syy += (y - my).powi(2);
+        sxx += (x - mx).powi_p(2);
+        syy += (y - my).powi_p(2);
     }
     if sxx == 0.0 || syy == 0.0 { f64::NAN } else { sxy / (sxx * syy).sqrt() }
 }
@@ -727,7 +729,7 @@ fn print_mortality(rs: &[Report]) {
             by_cause.iter().map(|n| format!("{n:>6}")).collect::<String>()
         );
     }
-    println!("mourir avant 15 ans (impliqué par les taux) : {:.0} %", 100.0 * (1.0 - (-q15_hazard).exp()));
+    println!("mourir avant 15 ans (impliqué par les taux) : {:.0} %", 100.0 * (1.0 - (-q15_hazard).exp_p()));
 }
 
 /// D13 : qui la violence frappe, et si le camp attaqué se défend. Par run, puis
@@ -968,18 +970,18 @@ fn print_table(rs: &[Report], years: u64) {
     let late = |r: &Report| -> Option<f64> {
         if r.pop_years.len() < 5 || r.pop_end == 0 { return None; }
         let (a, n) = (r.pop_years[1] as f64, (r.pop_years.len() - 2) as f64);
-        Some((r.pop_end as f64 / a.max(1.0)).powf(1.0 / n))
+        Some((r.pop_end as f64 / a.max(1.0)).powf_p(1.0 / n))
     };
     line("croissance après la cohorte (an 2 → fin)", &|r| late(r).map_or("(≥ 5 ans)".into(), |g| format!("{:+.1} %", 100.0 * (g - 1.0))));
     line("croissance annuelle (brute)", &|r| {
         if r.pop_end == 0 { "—".into() } else {
-            format!("{:+.1} %", 100.0 * ((r.pop_end as f64 / r.pop0 as f64).powf(1.0 / r.years) - 1.0))
+            format!("{:+.1} %", 100.0 * ((r.pop_end as f64 / r.pop0 as f64).powf_p(1.0 / r.years) - 1.0))
         }
     });
     line("projection à 100 ans (critère : 50 → 300)", &|r| {
         if r.years < 5.0 { "(≥ 5 ans)".into() } else if r.pop_end == 0 { "0".into() } else {
             let g = late(r).unwrap_or(1.0);
-            let p = 50.0 * g.powf(100.0);
+            let p = 50.0 * g.powf_p(100.0);
             if p > 99_999.0 { ">99 999".into() } else { format!("{p:.0}") }
         }
     });

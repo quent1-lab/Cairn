@@ -11,6 +11,8 @@
 //! qui les rend lisibles : « la soif sature en 24 h », « on meurt en 2 jours
 //! de soif maximale ».
 
+use cairn_core::Portable;
+
 use cairn_core::km_to_tiles;
 
 /// Identifiant stable et monotone, indépendant des identifiants internes de
@@ -378,7 +380,7 @@ impl Physiology {
         // comme cause dominante.
         let starving = self.starving();
         let mut worst: Option<(f32, DeathCause)> = None;
-        let keep = 0.5f32.powf(1.0 / (WORN_HALF_LIFE_DAYS * 24.0));
+        let keep = 0.5f32.powf_p(1.0 / (WORN_HALF_LIFE_DAYS * 24.0));
         for w in &mut self.worn {
             *w *= keep;
         }

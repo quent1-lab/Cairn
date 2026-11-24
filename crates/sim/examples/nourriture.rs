@@ -15,6 +15,8 @@
 //! Scènes : `tempere` est celle de `chronicle` (foyer tempéré, 40 agents),
 //! `froid` celle d'`etincelle` (1-5 °C, hivers sous zéro, 60 agents).
 
+use cairn_core::Portable;
+
 use std::collections::BTreeMap;
 
 use cairn_core::{TICKS_PER_DAY, WorldSeed, km_to_tiles};
@@ -56,8 +58,8 @@ fn main() {
     for i in 0..4i64 {
         let angle = i as f64 * 1.57;
         let (x, y) = (
-            home.0 + (angle.cos() * km_to_tiles(4.0)) as i64,
-            home.1 + (angle.sin() * km_to_tiles(4.0)) as i64,
+            home.0 + (angle.cos_p() * km_to_tiles(4.0)) as i64,
+            home.1 + (angle.sin_p() * km_to_tiles(4.0)) as i64,
         );
         if sim.world.tile(x, y).is_walkable() {
             sim.spawn_pack(x as f64, y as f64, fauna::PACK_START);
@@ -154,13 +156,13 @@ fn main() {
                     let (tk, dist) = behavior.task.map_or(("—".to_string(), -1.0), |t| {
                         (
                             format!("{:?}", t.kind).split('(').next().unwrap_or("").to_string(),
-                            (t.target.0 as f64 - pos.x).hypot(t.target.1 as f64 - pos.y) * 2.0,
+                            (t.target.0 as f64 - pos.x).hypot_p(t.target.1 as f64 - pos.y) * 2.0,
                         )
                     });
                     let spring = mem.nearest_known_spring((pos.x, pos.y));
                     let water_between = spring.is_some_and(|sp| {
                         let (dx, dy) = (sp.0 as f64 - pos.x, sp.1 as f64 - pos.y);
-                        let d = dx.hypot(dy).max(1.0);
+                        let d = dx.hypot_p(dy).max(1.0);
                         (0..(d / 8.0) as i64).any(|k| {
                             let f = k as f64 * 8.0 / d;
                             sim.world.worldgen().elevation((pos.x + dx * f) as i64, (pos.y + dy * f) as i64) <= 0.0
@@ -182,7 +184,7 @@ fn main() {
                     tr.push_back(format!(
                         "h{} {tk} {:?} cible {dist:.0} m soif {:.2} faim {:.2} santé {:.2} fatigue {:.2} | source connue à {} m, eau entre deux : {water_between}, sources connues {}, bloquées {}, cellules de nav terre {land_cells}/9",
                         tick_now % 24, behavior.activity, phys.thirst, phys.hunger, phys.health, phys.fatigue,
-                        spring.map_or(-1.0, |sp| (sp.0 as f64 - pos.x).hypot(sp.1 as f64 - pos.y) * 2.0) as i64,
+                        spring.map_or(-1.0, |sp| (sp.0 as f64 - pos.x).hypot_p(sp.1 as f64 - pos.y) * 2.0) as i64,
                         mem.springs.len(),
                         mem.springs.iter().filter(|s| mem.is_blocked(**s, tick_now)).count()
                     ));
@@ -197,7 +199,7 @@ fn main() {
                         format!("{:?}", t.kind).split('(').next().unwrap_or("").to_string()
                     });
                     let known = mem.nearest_known_spring((pos.x, pos.y)).map(|s| {
-                        cairn_core::tiles_to_km((s.0 as f64 - pos.x).hypot(s.1 as f64 - pos.y))
+                        cairn_core::tiles_to_km((s.0 as f64 - pos.x).hypot_p(s.1 as f64 - pos.y))
                     });
                     parched.insert(id.0, (task, known, demo.age_years(tick_now), (pos.x, pos.y), phys.hunger));
                     parched_clan.insert(id.0, in_clan_now.get(&id.0).copied().unwrap_or(false));
@@ -306,7 +308,7 @@ fn main() {
                                     sim.agents.query::<(&AgentId, &Position, &Behavior)>().iter()
                                 {
                                     if members.contains(&id.0) {
-                                        let out = (pos.x - home.0).hypot(pos.y - home.1) > residence;
+                                        let out = (pos.x - home.0).hypot_p(pos.y - home.1) > residence;
                                         if out {
                                             churn.2 += 1;
                                             let k = behavior.task.map_or("—".to_string(), |t| {
@@ -344,7 +346,7 @@ fn main() {
                         .iter()
                     {
                         all_hours += 1;
-                        if (pos.x - m.0).hypot(pos.y - m.1) <= far {
+                        if (pos.x - m.0).hypot_p(pos.y - m.1) <= far {
                             continue;
                         }
                         far_hours += 1;
@@ -396,14 +398,14 @@ fn main() {
                 for j in (i + 1)..sim.clans.len() {
                     let (a, b) = (&sim.clans[i], &sim.clans[j]);
                     pairs.0 += 1;
-                    let dist = (a.home.0 - b.home.0).hypot(a.home.1 - b.home.1);
+                    let dist = (a.home.0 - b.home.0).hypot_p(a.home.1 - b.home.1);
                     let contact = dist <= 2.0 * residence;
                     if contact {
                         pairs.1 += 1;
                         let mid = ((a.home.0 + b.home.0) / 2.0, (a.home.1 + b.home.1) / 2.0);
                         let game: f32 = herds
                             .iter()
-                            .filter(|h| (h.0 - mid.0).hypot(h.1 - mid.1) <= residence)
+                            .filter(|h| (h.0 - mid.0).hypot_p(h.1 - mid.1) <= residence)
                             .map(|h| h.2)
                             .sum();
                         let mouths = (a.members.len() + b.members.len()).max(1) as f32;
@@ -458,7 +460,7 @@ fn main() {
                     "faim"
                 } else if phys.thirst >= 0.9 {
                     "soif"
-                } else if !males.iter().any(|m| (m.0 - pos.x).powi(2) + (m.1 - pos.y).powi(2) <= r2) {
+                } else if !males.iter().any(|m| (m.0 - pos.x).powi_p(2) + (m.1 - pos.y).powi_p(2) <= r2) {
                     "sans homme à 400 m"
                 } else {
                     "féconde"
@@ -513,7 +515,7 @@ fn main() {
         // plus peuplée.
         let mut dist = 0.0;
         for (_, pos) in sim.agents.query::<&Position>().iter() {
-            dist += (pos.x - home.0 as f64).hypot(pos.y - home.1 as f64);
+            dist += (pos.x - home.0 as f64).hypot_p(pos.y - home.1 as f64);
         }
         let dist_km = cairn_core::tiles_to_km(dist / n as f64);
         let tick = sim.time.tick;

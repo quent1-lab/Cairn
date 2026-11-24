@@ -6,6 +6,8 @@
 //! ainsi le contrôle total du flux aléatoire. `rand` restera envisageable
 //! plus tard pour ses distributions, sur besoin avéré.
 
+use crate::math::Portable;
+
 /// Mélangeur SplitMix64 : disperse un `u64` quelconque (même 0, 1, 2…) en
 /// valeur bien répartie sur les 64 bits. Sert à dériver des seeds, jamais
 /// comme générateur de flux.
@@ -71,7 +73,7 @@ impl Pcg32 {
         // u1 est ramené dans (0, 1] : ln(0) exploserait.
         let u1 = 1.0 - self.next_f64();
         let u2 = self.next_f64();
-        (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+        (-2.0 * u1.ln_p()).sqrt() * (std::f64::consts::TAU * u2).cos_p()
     }
 }
 
