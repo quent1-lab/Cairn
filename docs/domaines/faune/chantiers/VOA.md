@@ -159,6 +159,13 @@ apprivoisements contre l'arbre d'avant), vu échouer quand les pistes des dispar
   reste : une écriture dans la piste de chaque troupeau, à une adresse du tas qui n'est pas dans le cache.
 - **Ce qui réfuterait** : plus de 450 ns à 10 000 km² : le coût est l'accès aux pistes (1,1 Ko par troupeau), pas l'arbre.
 
+### Mesuré (Pi, 2026-11-24 ; binaire `out/bin/voa/cout_nature-5486fed` ; sorties `out/voa/voa3-*`)
+- **Rejeu** : mêmes moyennes qu'en VOA-2 aux trois tailles et sur seed 7 ; 375 + 13 tests verts en release sur la Pi.
+- **Pistes** (ns par troupeau-heure) : 100 km² 262 → **92** (prédit 100-200 : tenu, sous la fourchette) ;
+  1 000 km² 520 → 190 ; 10 000 km² 810 → **276** (seed 7 : 271 ; prédit 200-400 : tenu). Ce qui croît encore avec
+  l'aire (×3) est l'accès aux pistes elles-mêmes, dispersées dans le tas.
+- **Le pas** à 10 000 km² : 17,7 → **15,8 µs par km²-heure** (seed 7 : 20,4 → 18,4).
+
 ## VOA-4 — la meute ne parcourt plus tous les troupeaux
 
 Lu dans le code : `update_packs` parcourt, pour chaque meute, **tous** les troupeaux du monde trois fois (la proie
