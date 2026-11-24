@@ -194,3 +194,47 @@ valeur** ; références repérées, presque toutes de seconde main.
   lu) : de seconde main, la masse de l'éclat dépend surtout de l'angle de chasse extérieur et de
   l'épaisseur du talon (modèle EPA-PD) ; un coup plus incliné donne des éclats plus petits.
   Coefficients non lus.
+
+**Passe 7** (2026-11-24, après la décision de l'utilisateur : lire les sources gratuites ; ce
+qui reste introuvable est dans `chantiers/J1-a-chercher.md`). « Lu » : texte ou figure lus par
+la session web ; « sourceur » : de seconde main par l'agent.
+- **Perforation d'une peau** (lu ; Ní Annaidh et al., arXiv 2008.13757, figures 5 et 8, valeurs
+  lues sur les graphiques à ± 1 N). Peau tendue en biaxial sur mousse. Couteau à découper,
+  100 mm/min : peau humaine ≈ 18 N, peau de porc ≈ 15,5 N (une courbe type). À 4,6 m/s, peau de
+  porc : couteaux ≈ 8-10 N ; objets mousses (ciseaux fermés, tournevis) ≈ 24-29 N, **plus de trois
+  fois** une lame. À 1 m/s, les objets mousses rebondissent sans percer. Lames : angle de pointe
+  35-53°, rayon de pointe 120-210 µm, angle de tranchant 47-53°. Résistance à la traction de la
+  peau humaine 21 MPa (citée, réf. 17 de l'article).
+- **Os long entier** (lu ; PMC11200541, Bioengineering 2024, doi:10.3390/bioengineering11060572,
+  tableau 1). Fémurs frais de porc (5-6 mois, 100-120 kg), quasi statique. Flexion 3 points :
+  rupture à **4,08 ± 0,21 kN** (4,30 ; 3,89 ; 4,05), flèche à la rupture 7,87 ± 1,12 mm.
+  Compression : 4,08 ± 0,96 kN, 6,32 ± 0,28 mm. Énergie non donnée ; portée entre appuis non
+  donnée. Pas de percussion.
+- **Ténacité de la peau** (sourceur) : travail de rupture 13,2-26,9 kJ/m², derme de rongeur
+  (Purslow 1983, J Mater Sci 18:3591) ; derme de porc, déchirure en pantalon, J_C = 17 ± 4 kJ/m²
+  (Fleck et al., cités). Force de coupe selon l'acuité : non trouvée.
+- **Fracture pour la moelle** (sourceur) : Pickering et Egeland 2006, 36 humérus et 38 radius de
+  cerf de Virginie, nombre de coups corrélé aux marques (rs = −0,234) ; nombre de coups par os,
+  énergie : non trouvés.
+- **Isolation d'une fourrure** (sourceur, revues de Rangifer) : pelage d'hiver de renne, peau
+  écorchée, **1,00 m²·K/W (≈ 6,5 clo)**, conductivité 0,037 W/m/K (Rangifer 2015, étude d'origine
+  non nommée dans l'extrait) ; peau de renne séchée et tannée **0,35 m²·K/W (≈ 2,3 clo)**,
+  0,070 W/m/K (Rangifer 1996). Scholander 1950 : corrélation épaisseur-isolation, valeurs non lues.
+- **Métabolisme de marche** (sourceur, compendium d'Ainsworth, page lue) : 2,3 MET (< 3,2 km/h) ;
+  2,8 (3,2-3,9) ; 3,0 (4,0) ; 3,8 (4,5-5,5) ; 4,8 (5,6-6,3) ; 5,5 (6,4-7,1). 1 MET =
+  3,5 mL O₂/kg/min. Repos en W/m², travail manuel : non trouvés.
+- **Bois** (lu ; Wood Handbook FPL-GTR-190, ch. 5, tableau 5-3a, vert puis à 12 % d'humidité) :
+  frêne blanc : densité 0,55 / 0,60, module de rupture 66 / 106 MPa, module d'élasticité 9,9 /
+  12,0 GPa, travail à charge maximale 108 / 115 kJ/m³ ; hêtre d'Amérique : 0,56 / 0,64,
+  59 / 103 MPa, 9,5 / 11,9 GPa, 82 / 104 kJ/m³ ; bouleau à papier : 0,48 / 0,55, 44 / 85 MPa,
+  8,1 / 11,0 GPa, 112 / 110 kJ/m³. Bois clair et droit (sans nœud).
+- **Feux de foudre** (sourceur) : prairie mixte du Dakota du Nord 0,6 à ≈ 2,5 départs par
+  1 000 km² et par an (USGS 1984, conversion du sourceur) ; forêt du sud du Québec ≈ 0,086 par
+  1 000 km² et par an (186 feux en 11 ans sur 197 000 km², PMC5469487, calcul de l'outil de
+  lecture). Steppe, côte : non trouvés.
+- **Déplacements de camp** (sourceur, sans lien précis) : Aché, 75-100 par an. Aire par bande :
+  non trouvée.
+- **Non trouvés en passe 7** : puissance d'un feu de camp, force de coupe d'une peau selon
+  l'acuité, coefficients de Dibble et Rezek, énergie d'un coup de percuteur, temps de fabrication
+  chez l'adulte, aire annuelle d'une bande, feux en steppe et sur la côte (liste à chercher :
+  `chantiers/J1-a-chercher.md`).

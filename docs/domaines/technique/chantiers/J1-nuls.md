@@ -83,7 +83,7 @@ Chaque constante a un **statut** :
 
 | Constante | Statut | Centre | Bornes du balayage | Source ou raison |
 |---|---|---|---|---|
-| **temps hors subsistance** par semaine et par adulte | sourcée (condition) | à fixer aux deux bouts | haut ≈ 30 h/sem de loisir diurne (Agta) ; bas : le loisir n'est pas chiffré ailleurs (!Kung : 40-44,5 h/sem de travail total) | `SOURCES.md` ; second tour, point 1 : **la part consacrée aux essais émerge** (question à l'utilisateur, `J1.md` §4) ; le temps de fabrication mesuré la valide en ordre de grandeur |
+| **temps hors subsistance** par semaine et par adulte | sourcée (condition) | à fixer aux deux bouts | haut ≈ 30 h/sem de loisir diurne (Agta) ; bas : le loisir n'est pas chiffré ailleurs (!Kung : 40-44,5 h/sem de travail total) | `SOURCES.md` ; second tour, point 1 : **la part consacrée aux essais émerge** (décision de l'utilisateur, 2026-11-24) ; le temps de fabrication mesuré la valide en ordre de grandeur |
 | taille de la bande | sourcée | 25 | 13-41 (hors balayage : J1 n'en dépend pas au premier ordre) | Marlowe 2005 (médiane 27) |
 | aire parcourue en un an | sourcée | ≈ 210 km² (calcul) | 80-210 km² (calcul depuis la densité) | à sourcer directement |
 | feux naturels : départs par km² et par an, surface d'un feu, durée | sourcée, par milieu | boréal ≈ 1 départ / 1 000 km² / an ; tempéré, steppe, côte non trouvés | **échelle logarithmique** (débat, point 7), bornes de la source ; un milieu sans source n'a pas de feu naturel calibré, et ce manque est écrit | `CADRAGE.md` §20.1-20.2, `SOURCES.md` |

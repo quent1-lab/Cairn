@@ -1,20 +1,34 @@
-# J1 — le classeur de l'observateur (version 2, 2026-11-24, avant le code)
+# J1 — le classeur de l'observateur (version 2.1, 2026-11-24, avant le code)
 
-Version 2 après le premier tour de contre-lecture (`J1.md` §5, point 6).
+Version 2 après le premier tour de contre-lecture (`J1.md` §5, point 6) ; version 2.1 : les classeurs
+changent (décision de l'utilisateur, §0).
 
 Ce guide sert à ranger à l'aveugle les découvertes du bac à sable (`J1.md`) en quatre classes.
 **Le modèle ne le lit jamais.** Il est écrit avant le code et figé par son commit ; une révision
 n'est permise qu'aux conditions du §6, et elle ne s'applique qu'à des signatures nouvelles.
 
-Classeurs : **la session sim** et **l'utilisateur** (décision de l'utilisateur, 2026-11-23,
-`docs/domaines/interface/CONTEXTE.md`). La session web, qui écrit les lois, ne classe pas. Le
-sourceur ne classe pas (son rôle exclut l'interprétation) ; il fournit la table du §4.
+## 0. Les classeurs (décision de l'utilisateur, 2026-11-24)
+Remplace la règle du 2026-11-23 (la session sim et l'utilisateur, chacun sur tout le tirage).
+- **L'agent classeur** (`.claude/agents/classeur.md`) range **toutes** les fiches du tirage.
+- **L'utilisateur** range **une partie**, fiche par fiche ou par **groupe** (fiches de même
+  besoin, même famille de geste et même famille de matériau, §3) ; une classe donnée à un groupe
+  vaut pour chacune de ses fiches. Il range **avant** l'agent, et son classement est commité
+  avant que l'agent tourne.
+- **L'utilisateur relit ensuite** les classes de l'agent. Une correction garde la classe de
+  l'agent à côté de la sienne ; les deux sont rapportées.
+- La session web, qui écrit les lois, ne classe pas ; le sourceur non plus. La session sim n'est
+  plus comptée comme classeur (elle le confirme avec l'utilisateur).
 
-**Indépendance** : chaque classeur range seul, sans voir les classes de l'autre et sans en
-parler avant que les deux classements soient commités. L'utilisateur range dans une page du
-suivi (ou un fichier) qui ne montre que les fiches. La session sim aura relu la crate avant les
-mesures : elle connaît les lois. C'est un biais connu, écrit ici ; l'utilisateur ne les connaît
-pas.
+**L'agent** reçoit seulement ce guide (§1 à §4, et §5 une fois la moitié scellée ouverte) et un
+fichier de fiches ; il ne lit ni la crate, ni le registre des lois, ni `J1.md`. Il tourne en
+**contexte neuf par lot** (30 fiches au plus), dans l'ordre mêlé du tirage, et rend pour chaque
+fiche : classe, marque p/d, doute, l'entrée du §4 ou le fait du §5 qui a décidé, et sa
+devinette de la source (modèle ou nul, §1). Sa consigne est figée par le commit de son fichier,
+comme ce guide.
+
+**Biais connu** : l'agent est un modèle de la même famille que l'auteur des lois. Ce qu'il juge
+« plausible » peut ressembler à ce que l'auteur a codé ; c'est pour cela que l'accord se mesure
+contre l'utilisateur (§6) et que l'utilisateur relit tout.
 
 ## 1. Ce que le classeur reçoit
 Une **fiche par signature**, anonymisée : ni la run, ni la graine, ni le milieu, ni le modèle (le
@@ -120,14 +134,17 @@ Deux moitiés (`PLAN-WEB.md` §1.3, deuxième tour point 4) :
   ouverte (listés dans `J1.md` §2), sans quoi elle ne serait pas indépendante.
 
 ## 6. L'accord entre les deux classeurs
-- **Mesure** : κ de Cohen sur les quatre classes, sur le tirage stratifié (au moins 90 fiches),
-  rapporté avec son intervalle à 95 %, **et l'accord par classe** (accord spécifique : la part des
-  fiches rangées dans une classe par l'un que l'autre range aussi). κ ne dit rien de X, dont la
+- **Mesure** : κ de Cohen sur les quatre classes, entre l'utilisateur et l'agent, **sur la partie
+  rangée par l'utilisateur**, avant sa relecture. L'unité est la fiche, ou le groupe quand
+  l'utilisateur a rangé par groupe (les fiches d'un groupe ne sont pas indépendantes). **Au moins
+  30 unités**, autant de chaque source que possible ; à 30 unités, l'intervalle à 95 % de κ fait
+  environ ± 0,25, et il est rapporté. **Et l'accord par classe** (accord spécifique : la part des
+  unités rangées dans une classe par l'un que l'autre range aussi). κ ne dit rien de X, dont la
   prévalence est presque nulle : X se lit fiche par fiche.
 - **Seuil** : **κ ≥ 0,6** (« accord substantiel », échelle de Landis et Koch 1977 ; décision de
   l'utilisateur, 2026-11-23).
 - **Si κ ≥ 0,6** : les fiches en désaccord sont rapportées à part ; C5 se lit sur les fiches en
-  accord ; **C6 tient seulement si aucun des deux classeurs n'a classé X** (une fiche X d'un seul
+  accord ; **C6 tient seulement si ni l'agent ni l'utilisateur (relecture comprise) n'a classé X** (une fiche X d'un seul
   classeur déclenche la recherche de bug, comme une X commune).
 - **Si κ < 0,6** (le guide est ambigu, ou les classeurs ne voient pas la même chose) :
   1. chaque classeur écrit, pour chaque fiche en désaccord, la règle du §2 ou l'entrée du §4 qui
