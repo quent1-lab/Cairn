@@ -257,3 +257,38 @@ n'en ont plus, année par année.
 2. **FNA**, le feu naturel par surface, climat et saison.
 3. **Les loups loin des humains**, avec la recolonisation au plus tard en même temps ; puis le rendu tiré de la
    densité (session web) ; la migration du renne en dernier (contre-lecture, point 8).
+
+## AGR-1 — le domaine fini : ce que disent le code et les sorties (2026-11-24)
+- **Le monde est un plan infini** (`world.rs:4`, latitude périodique en y, `latitude.rs:1`) ; le champ crée une maille
+  à la première visite (`field.rs`, `dormant_through`). L'océan existe déjà comme tuile : `WATER` sans `FRESH_WATER`,
+  infranchissable et non potable (`tile.rs:85-91`).
+- **Les deux scènes sont loin l'une de l'autre** : foyers froid et tempéré d'une même seed à 300-700 km (camps de
+  L50-H, seed 42 : (1 741, 2 447) km contre (1 499, 2 080) km). Un domaine par scène, pas un pour les deux.
+- **Jusqu'où vont les bandes en 50 ans** (L50-H, Pi, code de `bcb8ca5`, `out/l50h/*.camps.csv`, distance maximale d'un
+  camp au premier camp) : froid 1337 / 2024 / 42 / 7 : 43 / 30 / 34 / 71 km ; tempéré 1337 / 2024 / 42 / 7 : 80 / **183** /
+  84 / 35 km. Mailles créées sur 50 ans (dernière ligne `MEM`, vivantes + dormantes) : 576 à 6 098 (2 300 à 24 400 km²).
+  Un carré de 100 km autour du foyer en contient 4 sur 8, de 200 km 7 sur 8 ; sur des siècles, toute bande touchera le
+  bord : le bord est un comportement à choisir, pas un cas rare.
+- **Coût de création** (AGR-0, Pi) : 8,7 ms par maille, presque tout en lectures de `worldgen.biome` (≈ 175 µs) aux
+  mêmes 16 points d'échantillon, lus trois fois (création, fourrage initial, habitat). 10 000 mailles : ≈ 90 s sur la
+  Pi, ≈ 3-3,5 min sur la VM, à chaque départ de scène ; en mode débogage (tests), bien plus. Levier au bit près : lire
+  les 16 biomes une fois (÷ 3 attendu).
+- **Le rejeu quotidien devrait être au bit près** du paresseux : un rejeu ne dépend que de l'état de la maille et du
+  jour (tirages par maille et par tick, `zone_rng`) ; le réveil rejoue jusqu'à la veille, le dépôt jusqu'au jour.
+  À vérifier par le témoin T0 (`out/j0/verif.sh`).
+
+## Décisions de l'utilisateur (2026-11-24, CADRAGE §31)
+Le bord est la mer (une île) ; 200 × 200 km ; un carré aligné sur les mailles ; centré sur le foyer, un domaine par scène.
+La mer est un bord, pas un climat : l'intérieur garde le terrain d'aujourd'hui (CADRAGE §31.5).
+
+## AGR-1 — découpe (un changement, une chose)
+1. **AGR-1a, les 16 biomes d'une maille lus une fois** (création, fourrage initial, habitat) : coût seul, au bit près ;
+   T0 identique attendu ; création ÷ 2,5 à 3,5 attendue (8,7 → 2,5-3,5 ms par maille sur la Pi).
+2. **AGR-1b, le domaine et le rejeu quotidien** : un domaine de 100 × 100 mailles centré sur la maille du foyer ;
+   toutes ses mailles créées au jour 0 et rejouées chaque jour (le chemin paresseux reste pour un monde sans domaine :
+   les tests). Au bit près sur les humains et les troupeaux vivants (T0 identique attendu) ; seule change la date du
+   dernier rejeu des mailles lointaines.
+3. **AGR-1c, la mer au-delà du bord** : change le monde ; témoins refaits. Question ouverte : la mer humidifie-t-elle
+   l'intérieur ? L'humidité remonte le vent sur ≈ 160 km (`humidity.rs`) en lisant l'altitude : une mer posée dans
+   l'altitude rend l'île plus humide jusqu'au cœur du domaine (réel, mais tout le terrain et peut-être le foyer changent) ;
+   posée seulement dans la classification (eau, biome), elle ne change rien à l'intérieur (un bord, pas un climat).

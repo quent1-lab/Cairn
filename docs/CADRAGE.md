@@ -1514,3 +1514,14 @@ rattrapé à la demande, sans échange entre mailles ni prédateurs.
    ses mailles créées au jour 0 et rejouées chaque jour ; sur le plan infini, l'ensemble des mailles dépendait du
    chemin des humains. J2 n'en changera que la forme.
 2. **Le feu naturel** (une chance globale par jour, placée près d'un humain) : chantier séparé, FNA, après AGR-1.
+
+## 31. Décisions de l'utilisateur sur la règle du domaine fini (2026-11-24)
+
+Sur AGR-1 (`docs/domaines/faune/chantiers/AGR.md`, « AGR-1 — le domaine fini ») :
+1. **Le bord est la mer** : le domaine est une île ; au-delà, de l'océan (infranchissable et non potable, comme
+   aujourd'hui).
+2. **200 × 200 km** par scène (10 000 mailles de 4 km²).
+3. **Un carré** aligné sur les mailles.
+4. **Centré sur le foyer** de la scène, choisi par la seed avant tout humain ; un domaine par scène.
+5. **La mer est un bord, pas un climat** : de l'eau infranchissable et non potable au-delà du bord ; l'intérieur garde
+   exactement le terrain d'aujourd'hui (l'humidité n'en tient pas compte). Le climat insulaire viendra avec J2.
