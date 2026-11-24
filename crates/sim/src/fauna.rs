@@ -3153,6 +3153,14 @@ pub struct FaunaFlows {
     /// Têtes arrivées par l'immigration, et prédateurs arrivés de même.
     pub immigrated: f64,
     pub predators_immigrated: f64,
+    /// Tirages d'immigration de meute qui passent la chance du jour, et leurs
+    /// refus : site hors des terres (au-delà du bord de l'île), sol
+    /// infranchissable dans les terres (lac, rivière), meute déjà trop proche
+    /// (pré-mortem de la run au bord, AGR, point 7 ; observation seule).
+    pub pack_draws: f64,
+    pub pack_refused_sea: f64,
+    pub pack_refused_ground: f64,
+    pub pack_refused_pack: f64,
     /// Ce que font les meutes affamées (CAP 3.3, piste n° 1).
     pub hunt: HuntFlows,
     /// Ce que la démographie des troupeaux vivants a fait (CHA-5 B1).
@@ -3276,7 +3284,7 @@ const PREDATOR_IMMIGRATION_MIN_PACK_DISTANCE_TILES: f64 = km_to_tiles(3.0);
 /// et loin de toute meute existante. Pas de test de biomasse — un prédateur
 /// ne broute pas ; la présence de proie est garantie par l'ancrage sur un
 /// troupeau dans [`daily_predator_immigration`].
-fn is_valid_pack_site(candidate: (f64, f64), tile: &crate::Tile, packs: &[(f64, f64)]) -> bool {
+pub(crate) fn is_valid_pack_site(candidate: (f64, f64), tile: &crate::Tile, packs: &[(f64, f64)]) -> bool {
     if !tile.is_walkable() {
         return false;
     }
@@ -3297,6 +3305,14 @@ pub fn daily_predator_immigration(
     seed: WorldSeed,
     time: SimTime,
 ) -> Option<(f64, f64)> {
+    let candidate = daily_predator_draw(herds, seed, time)?;
+    let tile = world.tile(candidate.0.floor() as i64, candidate.1.floor() as i64);
+    is_valid_pack_site(candidate, &tile, packs).then_some(candidate)
+}
+
+/// Le site candidat du jour, avant validation (s'il passe la chance du
+/// jour) : la moitié tirée de [`daily_predator_immigration`].
+pub fn daily_predator_draw(herds: &[(f64, f64)], seed: WorldSeed, time: SimTime) -> Option<(f64, f64)> {
     let mut rng = Pcg32::new(seed.derive(salt::PREDATOR_IMMIGRATION) ^ splitmix64(time.tick), 0);
     if herds.is_empty() || rng.next_f32() >= PREDATOR_IMMIGRATION_CHANCE_PER_DAY {
         return None;
@@ -3305,9 +3321,7 @@ pub fn daily_predator_immigration(
     let angle = rng.next_f64() * std::f64::consts::TAU;
     let r = PREDATOR_IMMIGRATION_MIN_RADIUS_TILES
         + rng.next_f64() * (PREDATOR_IMMIGRATION_MAX_RADIUS_TILES - PREDATOR_IMMIGRATION_MIN_RADIUS_TILES);
-    let candidate = (anchor.0 + angle.cos_p() * r, anchor.1 + angle.sin_p() * r);
-    let tile = world.tile(candidate.0.floor() as i64, candidate.1.floor() as i64);
-    is_valid_pack_site(candidate, &tile, packs).then_some(candidate)
+    Some((anchor.0 + angle.cos_p() * r, anchor.1 + angle.sin_p() * r))
 }
 
 #[cfg(test)]

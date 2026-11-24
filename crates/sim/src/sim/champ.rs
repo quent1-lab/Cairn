@@ -79,15 +79,22 @@ impl Sim {
                 .iter()
                 .map(|(_, (_, pos))| (pos.x, pos.y))
                 .collect();
-            if let Some((x, y)) = fauna::daily_predator_immigration(
-                &herd_positions,
-                &pack_positions,
-                &mut self.world,
-                seed,
-                time,
-            ) {
-                self.spawn_pack(x, y, fauna::PACK_START);
-                self.fauna_flows.predators_immigrated += f64::from(fauna::PACK_START);
+            // Le tirage puis sa validation (`daily_predator_immigration`), en
+            // deux temps pour compter les refus (observation, AGR).
+            if let Some((x, y)) = fauna::daily_predator_draw(&herd_positions, seed, time) {
+                self.fauna_flows.pack_draws += 1.0;
+                let (tx, ty) = (x.floor() as i64, y.floor() as i64);
+                let tile = self.world.tile(tx, ty);
+                if fauna::is_valid_pack_site((x, y), &tile, &pack_positions) {
+                    self.spawn_pack(x, y, fauna::PACK_START);
+                    self.fauna_flows.predators_immigrated += f64::from(fauna::PACK_START);
+                } else if self.world.worldgen().land().is_some_and(|l| !l.contains(tx, ty)) {
+                    self.fauna_flows.pack_refused_sea += 1.0;
+                } else if !tile.is_walkable() {
+                    self.fauna_flows.pack_refused_ground += 1.0;
+                } else {
+                    self.fauna_flows.pack_refused_pack += 1.0;
+                }
             }
         }
     }

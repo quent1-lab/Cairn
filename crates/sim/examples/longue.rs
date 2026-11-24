@@ -103,6 +103,7 @@ fn main() {
         println!("# deux foyers à {:.1} km l'un de l'autre", tiles_to_km(d));
     }
 
+    let mut bord = Bord::new(&sim, &out);
     let mut csv = std::fs::File::create(&out).expect("fichier CSV");
     // MAR-6d : chaque levée du camp, pour lire la forme du chemin (déplacement
     // quadratique, rayon de giration, retours à un camp ancien).
@@ -318,6 +319,10 @@ fn main() {
         let walk_per_adult = walk_h as f64 / (adult_h as f64 / TICKS_PER_DAY as f64).max(1e-9);
         let dark_slept = dark_sleep_h as f64 / dark_h.max(1) as f64;
         day += 1;
+        bord.day(&sim);
+        if day % 360 == 0 {
+            bord.year(&sim, day / 360, day, 360);
+        }
         let secs = t0.elapsed().as_secs_f64();
         window.push_back(secs);
         if window.len() > WINDOW_DAYS {
@@ -449,6 +454,7 @@ fn main() {
 
         {
             let flows = std::mem::take(&mut sim.fauna_flows);
+            bord.flows(&flows);
             if day % 30 == 0 {
                 let trail_pts: usize = sim.herd_trails.iter().map(|(_, t)| t.len()).sum();
                 let mut m = [0usize; 5];
@@ -833,6 +839,9 @@ fn main() {
             break "horizon atteint";
         }
     };
+    if day % 360 != 0 {
+        bord.year(&sim, day / 360 + 1, day, day % 360);
+    }
     println!(
         "ARRÊT au jour {day} (an {:.2}) après {:.1} h : {reason}",
         day as f64 / 360.0,
@@ -913,4 +922,212 @@ fn rss_kb() -> u64 {
                 .and_then(|l| l.split_whitespace().nth(1).and_then(|v| v.parse().ok()))
         })
         .unwrap_or(0)
+}
+
+/// La run au bord (AGR, pré-mortem de la run longue au bord, 2026-11-24) : ce
+/// que fait le bord de l'île, relevé chaque jour et écrit chaque année dans
+/// `<out>.bord.csv`, et l'état de chaque maille du domaine chaque année dans
+/// `<out>.domaine.csv` (le témoin du feu naturel, FNA). Observation seule :
+/// lit le champ, le pâturage, les clans, les troupeaux et les feux.
+struct Bord {
+    land: cairn_worldgen::Land,
+    domain: cairn_sim::field::Domain,
+    year_log: std::fs::File,
+    dom_log: std::fs::File,
+    // Les camps : plus petite distance au bord, nuits de clan, nuits à moins de 10 km.
+    camp_min_km: f64,
+    clan_nights: u64,
+    clan_nights_10: u64,
+    // Troupeaux sauvages vivants à moins de 2 km du bord, sommés sur les jours.
+    herds_edge: u64,
+    herds_all: u64,
+    // Les sommeils : mailles passées de vivantes à dormantes, par maille.
+    live_prev: BTreeSet<(i64, i64)>,
+    sleeps: BTreeMap<(i64, i64), u32>,
+    live_outside_max: usize,
+    // Extinctions dans une maille restée dormante : espèces de la veille (masque).
+    species_prev: BTreeMap<(i64, i64), u32>,
+    extinctions: u64,
+    // Immigration de meutes : tirages, refus en mer, sur un sol infranchissable, près d'une meute.
+    pack: [f64; 4],
+    // Le fourrage sur pied de chaque maille : plus petit et plus grand de l'année.
+    stock_range: BTreeMap<(i64, i64), (f32, f32)>,
+    // Les feux : vus la veille (position, plus grand rayon), départs, km² brûlés.
+    fires: BTreeMap<(u64, u64), f64>,
+    fire_starts: u64,
+    burned_km2: f64,
+}
+
+impl Bord {
+    fn new(sim: &Sim, out: &str) -> Self {
+        let land = sim.world.worldgen().land().expect("la scène de référence a un domaine");
+        let domain = sim.fauna_field.domain().expect("domaine");
+        let mut year_log = std::fs::File::create(format!("{out}.bord.csv")).expect("journal du bord");
+        writeln!(
+            year_log,
+            "an,jour,camp_bord_min_km,nuits_clan,nuits_clan_10km,troupeaux_vivants_2km_moy,troupeaux_vivants_moy,sommeils,sommeils_max_maille,mailles_sommeil,vivantes_hors_domaine_max,extinctions_dormantes,meutes_tirages,meutes_refus_mer,meutes_refus_sol,meutes_refus_meute,feux_departs,feux_km2"
+        )
+        .unwrap();
+        let mut dom_log = std::fs::File::create(format!("{out}.domaine.csv")).expect("état du domaine");
+        writeln!(dom_log, "an,zx,zy,vivante,fourrage_kg,fourrage_min,fourrage_max,tetes").unwrap();
+        println!(
+            "# domaine : tuiles x [{}, {}) y [{}, {}) ; mailles {:?} côté {}",
+            land.x0, land.x1, land.y0, land.y1, domain.min, domain.side
+        );
+        Bord {
+            land,
+            domain,
+            year_log,
+            dom_log,
+            camp_min_km: f64::INFINITY,
+            clan_nights: 0,
+            clan_nights_10: 0,
+            herds_edge: 0,
+            herds_all: 0,
+            live_prev: sim.fauna_field.live_zones().copied().collect(),
+            sleeps: BTreeMap::new(),
+            live_outside_max: 0,
+            species_prev: BTreeMap::new(),
+            extinctions: 0,
+            pack: [0.0; 4],
+            stock_range: BTreeMap::new(),
+            fires: BTreeMap::new(),
+            fire_starts: 0,
+            burned_km2: 0.0,
+        }
+    }
+
+    /// Distance au bord de l'île (km), Tchebychev au carré des terres.
+    fn edge_km(&self, x: f64, y: f64) -> f64 {
+        let l = &self.land;
+        let d = (x - l.x0 as f64).min(l.x1 as f64 - x).min(y - l.y0 as f64).min(l.y1 as f64 - y);
+        tiles_to_km(d)
+    }
+
+    fn flows(&mut self, f: &cairn_sim::fauna::FaunaFlows) {
+        self.pack[0] += f.pack_draws;
+        self.pack[1] += f.pack_refused_sea;
+        self.pack[2] += f.pack_refused_ground;
+        self.pack[3] += f.pack_refused_pack;
+    }
+
+    fn mask(herds: &[Herd]) -> u32 {
+        herds.iter().filter(|h| h.population > 0.0).fold(0, |m, h| m | 1 << (h.species as u32))
+    }
+
+    fn day(&mut self, sim: &Sim) {
+        for c in &sim.clans {
+            let d = self.edge_km(c.home.0, c.home.1);
+            self.camp_min_km = self.camp_min_km.min(d);
+            self.clan_nights += 1;
+            self.clan_nights_10 += u64::from(d < 10.0);
+        }
+        for (_, (h, p)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
+            if h.anchor.is_none() {
+                self.herds_all += 1;
+                self.herds_edge += u64::from(self.edge_km(p.x, p.y) < 2.0);
+            }
+        }
+        let live: BTreeSet<(i64, i64)> = sim.fauna_field.live_zones().copied().collect();
+        for z in self.live_prev.difference(&live) {
+            *self.sleeps.entry(*z).or_default() += 1;
+        }
+        self.live_outside_max = self.live_outside_max.max(live.iter().filter(|&&z| !self.domain.contains(z)).count());
+        self.live_prev = live;
+        let mut species = BTreeMap::new();
+        for (z, d) in sim.fauna_field.dormant_zones() {
+            let m = Self::mask(&d.herds);
+            if let Some(prev) = self.species_prev.get(z) {
+                self.extinctions += u64::from((prev & !m).count_ones());
+            }
+            species.insert(*z, m);
+            let r = self.stock_range.entry(*z).or_insert((d.stock, d.stock));
+            *r = (r.0.min(d.stock), r.1.max(d.stock));
+        }
+        self.species_prev = species;
+        for (z, &(kg, _)) in sim.rangeland.stocks() {
+            let r = self.stock_range.entry(*z).or_insert((kg, kg));
+            *r = (r.0.min(kg), r.1.max(kg));
+        }
+        let mut fires = BTreeMap::new();
+        for f in &sim.fires {
+            let key = (f.pos.0.to_bits(), f.pos.1.to_bits());
+            let r = self.fires.get(&key).copied().unwrap_or_else(|| {
+                self.fire_starts += 1;
+                0.0
+            });
+            fires.insert(key, r.max(f.radius));
+        }
+        for (k, r) in &self.fires {
+            if !fires.contains_key(k) {
+                self.burned_km2 += std::f64::consts::PI * tiles_to_km(*r) * tiles_to_km(*r);
+            }
+        }
+        self.fires = fires;
+    }
+
+    /// La ligne de l'an `year` (jusqu'au jour `day`), l'état du domaine, puis
+    /// la remise à zéro des cumuls de l'an.
+    fn year(&mut self, sim: &Sim, year: u64, day: u64, days: u64) {
+        let total: u32 = self.sleeps.values().sum();
+        let max = self.sleeps.values().max().copied().unwrap_or(0);
+        let per_day = |n: u64| n as f64 / days.max(1) as f64;
+        writeln!(
+            self.year_log,
+            "{year},{day},{:.2},{},{},{:.2},{:.2},{total},{max},{},{},{},{},{},{},{},{},{:.4}",
+            self.camp_min_km,
+            self.clan_nights,
+            self.clan_nights_10,
+            per_day(self.herds_edge),
+            per_day(self.herds_all),
+            self.sleeps.len(),
+            self.live_outside_max,
+            self.extinctions,
+            self.pack[0],
+            self.pack[1],
+            self.pack[2],
+            self.pack[3],
+            self.fire_starts,
+            self.burned_km2,
+        )
+        .unwrap();
+        self.year_log.flush().unwrap();
+        // L'état de chaque maille : dormante (comptes du champ) ou vivante
+        // (troupeaux sauvages, fourrage du pâturage).
+        let mut live_heads: BTreeMap<(i64, i64), BTreeMap<String, f32>> = BTreeMap::new();
+        for (_, (h, p)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
+            if h.anchor.is_none() {
+                let z = cairn_sim::fauna::range_zone((p.x, p.y));
+                *live_heads.entry(z).or_default().entry(format!("{:?}", h.species)).or_default() += h.population;
+            }
+        }
+        let live_stock: BTreeMap<(i64, i64), f32> = sim.rangeland.stocks().map(|(z, &(kg, _))| (*z, kg)).collect();
+        for z in self.domain.zones() {
+            let (alive, kg, heads) = match sim.fauna_field.dormant(z) {
+                Some(d) => {
+                    let heads: Vec<String> = d.herds.iter().map(|h| format!("{:?}:{:.1}", h.species, h.population)).collect();
+                    (0, Some(d.stock), heads.join(";"))
+                }
+                None => {
+                    let heads: Vec<String> = live_heads
+                        .get(&z)
+                        .map(|m| m.iter().map(|(s, n)| format!("{s}:{n:.1}")).collect())
+                        .unwrap_or_default();
+                    (1, live_stock.get(&z).copied(), heads.join(";"))
+                }
+            };
+            let (lo, hi) = self.stock_range.get(&z).copied().unwrap_or((f32::NAN, f32::NAN));
+            let kg = kg.map_or(String::new(), |k| format!("{k:.0}"));
+            writeln!(self.dom_log, "{year},{},{},{alive},{kg},{lo:.0},{hi:.0},{heads}", z.0, z.1).unwrap();
+        }
+        self.dom_log.flush().unwrap();
+        self.camp_min_km = f64::INFINITY;
+        (self.clan_nights, self.clan_nights_10, self.herds_edge, self.herds_all) = (0, 0, 0, 0);
+        self.sleeps.clear();
+        self.live_outside_max = 0;
+        self.extinctions = 0;
+        self.pack = [0.0; 4];
+        self.stock_range.clear();
+        (self.fire_starts, self.burned_km2) = (0, 0.0);
+    }
 }

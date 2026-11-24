@@ -518,3 +518,51 @@ Prédictions :
   premier minuit : les troupeaux réveillés vivent désormais le premier tick) ; `humains` suit, jamais avant `faune`.
   Réfuté si T0 reste identique (la passe n'aurait pas bougé) ou si `humains` diffère avant `faune`. T0 refigé au commit
   de la correction.
+
+## Run longue au bord : instruments retenus et seuils de décision (écrits avant, après le pré-mortem)
+Instruments (`longue`, `<out>.bord.csv` une ligne par an, `<out>.domaine.csv` chaque maille du domaine chaque an ; le
+domaine écrit en tête du journal ; observation seule : `Bord::day` et `Bord::year` ne reçoivent que `&Sim`, ils ne
+peuvent rien muter ; les compteurs de meutes vivent dans la simulation, `FaunaFlows::pack_*`, avec le même tirage et
+la même lecture de tuile qu'avant, vérifiés par T0) :
+- **A** plus petite distance d'un camp au bord, nuits de clan à moins de 10 km ; troupeaux sauvages vivants à moins de
+  2 km du bord (moyenne par jour, rapportée à tous les vivants) ;
+- **B** sommeils par an (total, plus grand par maille, mailles touchées), mailles vivantes hors du domaine (en mer) ;
+- **C** extinctions dans une maille restée dormante d'un jour à l'autre (espèces perdues) ;
+- **D** tirages de meute, refus en mer, sur un sol infranchissable, près d'une meute ;
+- **feux** (près des humains, le mécanisme d'aujourd'hui) : départs et km² brûlés par an ;
+- **domaine** : par maille et par an, vivante ou non, fourrage du jour du relevé, plus petit et plus grand de l'an, têtes
+  par espèce. E (densité par bande) se recalcule de là ; la densité maximale par maille sans prédateurs aussi.
+Point 5 du pré-mortem (2 ans jumeaux avec et sans instruments) **écarté** : les relevés ne reçoivent qu'une référence
+immuable à `Sim` et n'appellent aucune méthode du monde ; la seule partie dans la simulation (D) est couverte par T0.
+
+Prédictions révisées (le reste comme plus haut) : **B** (code corrigé, `41e60f2`) moins de 50 sommeils par an et par run
+en moyenne, aucune maille au-delà de 12 par an ; **D** refus en mer = 0 dans les runs dont aucun camp ne passe à moins
+de 5 km du bord ; **troupeaux vivants à moins de 2 km du bord** : 0 dans ces mêmes runs, moins de 5 % des vivants dans
+les autres.
+
+**Seuils de décision** :
+- **A** : un camp à moins de 5 km du bord dans au moins une run → run jumelle sans mer de cette run, rejouée jusqu'au
+  premier jour où elles diffèrent (le premier effet du bord, compteur exact), avant les loups ; aucune → le bord ne
+  compte pas sur 50 ans, rien à faire avant J2.
+- **B** : une maille au-delà de 50 sommeils par an → un battement au seuil de réveil, chantier (hystérésis) avant FNA ;
+  sinon rien.
+- **C** : plus de 100 extinctions dormantes par run → la recolonisation entre mailles passe **avant** FNA (le feu en
+  ajoutera) ; 10 à 100 → avec FNA ; moins de 10 → après les loups.
+- **D** : refus en mer au-delà de 10 % des tirages d'une run → question à l'utilisateur pour le chantier des loups (une
+  île arrête-t-elle les meutes) ; sinon rien.
+- **domaine** et **feux** : sans seuil, c'est le témoin de FNA (même régime, même code).
+
+### Le jour sauté — T0 mesuré (Pi, `41e60f2`, `out/j0/v_41e60f2`)
+- **T0 diffère sur 9/9 dès le jour 1** : `humains`, `faune`, `terre`, `n_faune`, `chunks` et `domaine` le même jour,
+  `societe` au jour 2 à 5, l'effectif humain au jour 29 à 73 sur 3 scènes. Prédiction tenue (au moins 6 sur 8 ; dès le
+  jour 1, par le premier réveil au premier minuit : les troupeaux réveillés vivent maintenant ce tick) ; « `humains`
+  jamais avant `faune` » tenue au jour près (le même jour : le témoin ne voit pas l'heure).
+- **T0 refigé à `41e60f2`** (`out/j0/t0`) ; le précédent dans `out/j0/t0_avant_relais`.
+- **Un test cassé par la correction** : `le_gibier_laisse_au_loin_revient_quand_les_humains_reviennent` (CHA-5) comptait
+  les têtes dans les 3 × 3 mailles autour de la maille réveillée après le tick du réveil ; les troupeaux réveillés
+  vivent désormais ce tick, et une fusion porte des têtes d'une maille à sa voisine (écart 20,0 au lieu de 28,5-30,5).
+  Lu autrement, il révélait aussi du bruit : les 30 cerfs nés vivants décalaient les identifiants de tous les troupeaux
+  suivants, donc leurs tirages, et des égarés venus du foyer entraient ou non dans les mailles réveillées (écart des
+  têtes réveillées : 25,5 avec le nouvel ordre, −325 avec l'ancien). Réécrit (`134e8cc`) : les cerfs déposés au champ
+  au jour 0, l'écart des têtes réveillées (`woke`) comparé au champ seul rejoué hors de la simulation (30,0 en dix jours
+  d'hiver, à 0,5 près). Suite `cairn-sim` verte en release (382).
