@@ -14,6 +14,8 @@ libm = "=0.2.16"
 math-glibc = []
 math-double-glibc = []
 math-double-libm = []
+# Compte les appels par fonction et par lieu d'appel (`math::compte`).
+math-compte = []
 
 [lints.clippy]
 disallowed_methods = "deny"

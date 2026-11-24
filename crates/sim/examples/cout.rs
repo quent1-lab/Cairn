@@ -48,6 +48,8 @@ fn main() {
     {
         sim.prof = Default::default();
     }
+    #[cfg(feature = "math-compte")]
+    cairn_core::math::compte::remettre();
     let (mut wall_ns, mut human_h, mut beast_h, mut herd_h, mut chunk_h) = (0u128, 0f64, 0f64, 0f64, 0f64);
     let ticks = days * TICKS_PER_DAY;
     for _ in 0..ticks {
@@ -67,6 +69,17 @@ fn main() {
         chunk_h += sim.world.loaded() as f64;
     }
     let n = ticks as f64;
+    // DET-2 : appels aux fonctions transcendantes par pas, par fonction et par lieu d'appel.
+    #[cfg(feature = "math-compte")]
+    {
+        let releve = cairn_core::math::compte::releve();
+        let total: u64 = releve.iter().map(|e| e.3).sum();
+        println!("appels transcendants par pas : {:.0}", total as f64 / n);
+        println!("fonction,lieu,appels_par_pas");
+        for (f, fichier, ligne, k) in releve.iter().take(40) {
+            println!("{f},{fichier}:{ligne},{:.0}", *k as f64 / n);
+        }
+    }
     let km2_per_chunk = (64.0 * cairn_core::scale::TILE_METERS / 1000.0).powi_p(2);
     println!(
         "# P11 M2 · seed {seed} · {} · jour {start_day} · foyers {homes_n} {homes:?} · humains posés {placed} · mise en route {warm_days} j · mesure {days} j · moyennes : humains {:.1}, bêtes {:.0} ({:.1} troupeaux), chunks {:.0} ({:.0} km²)",

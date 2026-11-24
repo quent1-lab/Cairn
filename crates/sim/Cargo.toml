@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 
 [features]
+# DET-2 : compte les appels aux fonctions transcendantes par lieu d'appel (banc `cout`).
+math-compte = ["cairn-core/math-compte"]
 # Instrumentation du taux d'utilisation des chunks (mesure M1 du chantier de
 # performance). Hors de cette feature, le code de mesure n'existe pas dans le
 # binaire : un compteur dans `World::tile` serait sur le chemin le plus chaud

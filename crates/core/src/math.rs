@@ -36,6 +36,44 @@
 #[cfg(any(feature = "math-double-glibc", feature = "math-double-libm"))]
 use std::hint::black_box;
 
+/// Feature `math-compte` (mesure seulement) : chaque appel est compté par fonction et par lieu
+/// d'appel (fichier, ligne), pour savoir où le monde passe son temps en fonctions transcendantes.
+#[cfg(feature = "math-compte")]
+pub mod compte {
+    use std::collections::BTreeMap;
+    use std::sync::Mutex;
+
+    static COMPTES: Mutex<BTreeMap<(&'static str, &'static str, u32), u64>> =
+        Mutex::new(BTreeMap::new());
+
+    #[track_caller]
+    pub(super) fn un(fonction: &'static str) {
+        let lieu = std::panic::Location::caller();
+        let mut c = COMPTES.lock().unwrap();
+        *c.entry((fonction, lieu.file(), lieu.line())).or_insert(0) += 1;
+    }
+
+    /// Remet les compteurs à zéro (fin de la mise en route d'un banc).
+    pub fn remettre() {
+        COMPTES.lock().unwrap().clear();
+    }
+
+    /// Les comptes, du plus fréquent au moins fréquent : (fonction, fichier, ligne, appels).
+    pub fn releve() -> Vec<(&'static str, &'static str, u32, u64)> {
+        let mut v: Vec<_> = COMPTES.lock().unwrap().iter().map(|(&(f, fi, l), &n)| (f, fi, l, n)).collect();
+        v.sort_by_key(|e| std::cmp::Reverse(e.3));
+        v
+    }
+}
+
+/// Compte un appel sous `math-compte`, rien sinon.
+macro_rules! compter {
+    ($nom:ident) => {
+        #[cfg(feature = "math-compte")]
+        compte::un(stringify!($nom));
+    };
+}
+
 /// Les fonctions transcendantes du monde, calculées par la crate `libm`.
 pub trait Portable: Sized {
     /// `√(self² + autre²)` sans débordement intermédiaire.
@@ -64,7 +102,9 @@ pub trait Portable: Sized {
 macro_rules! une {
     ($t:ty, $nom:ident, $plateforme:ident, $libm:path) => {
         #[inline]
+        #[cfg_attr(feature = "math-compte", track_caller)]
         fn $nom(self) -> $t {
+            compter!($nom);
             #[cfg(feature = "math-double-libm")]
             black_box($libm(black_box(self)));
             #[cfg(feature = "math-double-glibc")]
@@ -85,7 +125,9 @@ macro_rules! une {
 macro_rules! deux {
     ($t:ty, $nom:ident, $plateforme:ident, $libm:path) => {
         #[inline]
+        #[cfg_attr(feature = "math-compte", track_caller)]
         fn $nom(self, autre: $t) -> $t {
+            compter!($nom);
             #[cfg(feature = "math-double-libm")]
             black_box($libm(black_box(self), black_box(autre)));
             #[cfg(feature = "math-double-glibc")]
@@ -106,7 +148,9 @@ macro_rules! deux {
 macro_rules! puissance {
     ($t:ty) => {
         #[inline]
+        #[cfg_attr(feature = "math-compte", track_caller)]
         fn powi_p(self, n: i32) -> $t {
+            compter!(powi_p);
             #[cfg(feature = "math-double-libm")]
             black_box(puissance_entiere(black_box(self), black_box(n)));
             #[cfg(feature = "math-double-glibc")]
@@ -128,6 +172,7 @@ impl Portable for f64 {
     une!(f64, sin_p, sin, libm::sin);
     une!(f64, cos_p, cos, libm::cos);
     #[inline]
+    #[cfg_attr(feature = "math-compte", track_caller)]
     fn sin_cos_p(self) -> (f64, f64) {
         (self.sin_p(), self.cos_p())
     }
@@ -146,6 +191,7 @@ impl Portable for f32 {
     une!(f32, sin_p, sin, libm::sinf);
     une!(f32, cos_p, cos, libm::cosf);
     #[inline]
+    #[cfg_attr(feature = "math-compte", track_caller)]
     fn sin_cos_p(self) -> (f32, f32) {
         (self.sin_p(), self.cos_p())
     }
