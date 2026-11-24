@@ -2325,13 +2325,13 @@ pub type MergeView = (u64, (f64, f64), f32, Species, bool);
 /// de `herds` ; l'absorbeur est le plus gros (à égalité, le plus petit id).
 pub fn merge_plan(herds: &[MergeView]) -> Vec<(usize, usize)> {
     let r = GROUP_CONTACT_TILES;
-    let cell = |p: (f64, f64)| ((p.0 / r).floor() as i64, (p.1 / r).floor() as i64);
-    let mut grid: std::collections::BTreeMap<(i64, i64), Vec<usize>> = std::collections::BTreeMap::new();
-    for (i, h) in herds.iter().enumerate() {
-        if h.4 {
-            grid.entry(cell(h.1)).or_default().push(i);
-        }
-    }
+    // Clé de case (ligne, colonne) : les trois cases voisines d'une même ligne
+    // sont contiguës dans le vecteur trié (VOA-1 : un vecteur trié au lieu d'un
+    // arbre de cases, une allocation par case, au même plan).
+    let key = |p: (f64, f64)| ((p.1 / r).floor() as i64, (p.0 / r).floor() as i64);
+    let mut cells: Vec<((i64, i64), usize)> =
+        herds.iter().enumerate().filter(|(_, h)| h.4).map(|(i, h)| (key(h.1), i)).collect();
+    cells.sort_unstable();
     let mut order: Vec<usize> = (0..herds.len()).collect();
     order.sort_by_key(|&i| herds[i].0);
     let mut taken = vec![false; herds.len()];
@@ -2341,12 +2341,14 @@ pub fn merge_plan(herds: &[MergeView]) -> Vec<(usize, usize)> {
         if taken[i] || !wild_i {
             continue;
         }
-        let (cx, cy) = cell(pos_i);
+        let (cy, cx) = key(pos_i);
         // Au plus proche, à égalité le plus petit identifiant : un critère qui
         // ne dépend pas de l'ordre de parcours des cases.
         let mut best: Option<(f64, u64, usize)> = None;
-        for c in [(cx - 1, cy - 1), (cx, cy - 1), (cx + 1, cy - 1), (cx - 1, cy), (cx, cy), (cx + 1, cy), (cx - 1, cy + 1), (cx, cy + 1), (cx + 1, cy + 1)] {
-            for &j in grid.get(&c).map_or(&[][..], |v| v.as_slice()) {
+        for row in [cy - 1, cy, cy + 1] {
+            let lo = cells.partition_point(|&(k, _)| k < (row, cx - 1));
+            let hi = cells.partition_point(|&(k, _)| k <= (row, cx + 1));
+            for &(_, j) in &cells[lo..hi] {
                 let (id_j, pos_j, _, sp_j, _) = herds[j];
                 if j == i || taken[j] || sp_j != sp_i {
                     continue;
@@ -4522,6 +4524,73 @@ mod gibier_dans_l_eau {
                 .count();
             println!("nés dans l'eau : troupeaux {wet_herds}, meutes {wet_packs}");
             println!("seed {seed} froid {cold} : {} groupes vus, {} vus dans l'eau (id, jour de première vue) {:?} ; dans l'eau au jour 60 : {alive_wet}", first.len(), born_wet.len(), born_wet);
+        }
+    }
+}
+
+#[cfg(test)]
+mod fusion_par_cases {
+    use super::{GROUP_CONTACT_TILES, MergeView, Species, merge_plan};
+    use cairn_core::{Pcg32, Portable};
+
+    /// La référence : le même appariement glouton, en comparant toutes les paires.
+    fn toutes_les_paires(herds: &[MergeView]) -> Vec<(usize, usize)> {
+        let r = GROUP_CONTACT_TILES;
+        let mut order: Vec<usize> = (0..herds.len()).collect();
+        order.sort_by_key(|&i| herds[i].0);
+        let mut taken = vec![false; herds.len()];
+        let mut plan = Vec::new();
+        for &i in &order {
+            let (id_i, pos_i, pop_i, sp_i, wild_i) = herds[i];
+            if taken[i] || !wild_i {
+                continue;
+            }
+            let mut best: Option<(f64, u64, usize)> = None;
+            for (j, &(id_j, pos_j, _, sp_j, wild_j)) in herds.iter().enumerate() {
+                if j == i || taken[j] || !wild_j || sp_j != sp_i {
+                    continue;
+                }
+                let d2 = (pos_i.0 - pos_j.0).powi_p(2) + (pos_i.1 - pos_j.1).powi_p(2);
+                if d2 < r * r && best.is_none_or(|(bd, bid, _)| d2 < bd || (d2 == bd && id_j < bid)) {
+                    best = Some((d2, id_j, j));
+                }
+            }
+            if let Some((_, id_j, j)) = best {
+                taken[i] = true;
+                taken[j] = true;
+                let pop_j = herds[j].2;
+                plan.push(if pop_i > pop_j || (pop_i == pop_j && id_i < id_j) { (i, j) } else { (j, i) });
+            }
+        }
+        plan
+    }
+
+    /// Le plan par cases est celui de toutes les paires : positions sur une grille de pas
+    /// 40 tuiles (ex æquo de distance, bords de cases, coordonnées négatives), effectifs
+    /// tirés parmi trois (ex æquo d'effectif), identifiants mêlés, un sur cinq non sauvage,
+    /// deux espèces.
+    #[test]
+    fn le_plan_par_cases_est_celui_de_toutes_les_paires() {
+        for seed in 0..200u64 {
+            let mut rng = Pcg32::new(seed, 7);
+            let n = 20 + (rng.next_u32() % 300) as usize;
+            let mut ids: Vec<u64> = (0..n as u64).map(|k| k * 3 + 1).collect();
+            for k in (1..n).rev() {
+                ids.swap(k, (rng.next_u32() as usize) % (k + 1));
+            }
+            let herds: Vec<MergeView> = ids
+                .iter()
+                .map(|&id| {
+                    let x = f64::from(rng.next_u32() % 30) * 40.0 - 600.0;
+                    let y = f64::from(rng.next_u32() % 30) * 40.0 - 600.0;
+                    let pop = [3.0f32, 5.0, 8.0][(rng.next_u32() % 3) as usize];
+                    let sp = if rng.next_u32().is_multiple_of(2) { Species::Deer } else { Species::Aurochs };
+                    (id, (x, y), pop, sp, !rng.next_u32().is_multiple_of(5))
+                })
+                .collect();
+            let plan = merge_plan(&herds);
+            assert!(!plan.is_empty(), "seed {seed} : aucun appariement, le test ne dit rien");
+            assert_eq!(plan, toutes_les_paires(&herds), "seed {seed}");
         }
     }
 }

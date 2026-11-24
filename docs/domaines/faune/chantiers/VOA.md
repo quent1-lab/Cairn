@@ -48,3 +48,57 @@ les imprime en ns par troupeau-heure. Régime : celui de M3 (Pi, été j135, 10 
 - **Seuil de décision** (écrit avant) : si les parts qu'un index ou un cache au bit près peut réduire (menace, pays,
   fusion, mailles) font **plus de la moitié** du troupeau-heure à 10 000 km², on commence par elles ; sinon, on regarde
   ce que coûte le reste (marche et vie) avant de parler de cadence.
+
+### Mesuré (Pi, 2026-11-24 ; binaires `out/bin/voa/` de `c757ebb` (témoin) et `c54030f` ; sorties `out/voa/` sur la Pi)
+- **Témoin** : à 10 km (seed 42), mêmes moyennes avec et sans l'instrument (1 073 bêtes, 347 troupeaux, 50 chunks ; les
+  mêmes qu'en M3) ; coût de l'instrument **+10 %** (1,08 → 1,19 ms par pas) : au bord de la prédiction (< 10 %). Les
+  ns ci-dessous le contiennent.
+- Phase des troupeaux et meutes, **ns par troupeau-heure** (seed 42 ; seed 7 dans ±10 % partout) :
+
+| poste | 100 km² | 1 000 km² | 10 000 km² | ×, de 100 à 10 000 |
+|---|---|---|---|---|
+| fusion (`4d.5`, `merge_plan` et ses entités) | 820 | 1 290 | **2 370** | ×2,9 |
+| demande et satiété (3 `BTreeMap` de mailles, `graze`, `spring`) | 590 | 850 | **1 060** | ×1,8 |
+| pistes (`4d.4`, `lay_trails`) | 270 | 520 | **810** | ×3,0 |
+| marche (saison, `try_move`) | 800 | 800 | **800** | ×1,0 |
+| pays (`World::ground`) | 130 | 300 | **530** | ×4,0 |
+| meutes (`4a`, en dehors du tour des troupeaux) | 10 | 130 | **360** | ×36 |
+| menace (vent, `nearest_threat`) | 130 | 140 | **220** | ×1,6 |
+| vie | 180 | 180 | **190** | ×1,0 |
+| reste du tour (horloges, requête, fuite, bord) | ≈ 400 | ≈ 400 | ≈ 430 | — |
+| **total** (`4d` + `4a`) | 3 400 | 4 700 | **7 000** | ×2,1 |
+
+- **Répartition prédite à 1 000 km²** : menace 15-30 % (mesuré 3 %, **réfuté**), pays 10-20 % (6 %, réfuté), marche
+  20-40 % (17 %, réfuté de peu), vie 10-20 % (4 %, réfuté), pistes et fusion 10-20 % (39 %, **réfuté**). Je n'avais
+  pas vu que la fusion et les pistes, hors du tour du troupeau, coûtaient plus que lui.
+- **Sur-linéarité** : prédit portée par la menace ; **réfuté** — elle est portée par la **fusion** (+1 550 ns), les
+  **pistes** (+540), la **demande** (+470), le **pays** (+400) et les **meutes** (+350) : tous des structures dont la
+  taille suit l'aire (`BTreeMap` des cases de fusion, des pistes par troupeau, des mailles, du pays ; meutes × troupeaux).
+  La marche et la vie sont plates : la condition de réfutation (« portée par la vie ou la marche ») n'est pas remplie.
+- **Seuil de décision : franchi.** Ce qu'un index ou une structure au bit près peut réduire (fusion, demande, pistes,
+  pays, meutes, menace) fait **5 350 ns sur 7 000 (76 %)** à 10 000 km² : on commence par eux.
+- **Ce que la cible demande** : à 3,4 troupeaux par km² de terre peuplée (densité posée par le banc), 4 µs par km²-heure
+  sur la Pi font **≈ 1 200 ns par troupeau-heure**. Même ramené partout à son coût de 100 km² (3 400 ns), le troupeau
+  reste ×2,8 trop cher : les leviers au bit près doivent aussi baisser le coût **plat** (fusion de base 820, marche
+  800, demande de base 590) ; s'ils n'y suffisent pas, la cadence revient sur la table.
+- **Ce que j'ai pu manquer** : la **mémoire** — les pistes gardent 48 positions par troupeau (≈ 1,1 Ko) : sur le globe
+  (≈ 1,2 million de troupeaux à cette densité) ≈ 1,3 Go pour les seules pistes, que personne ne lit loin des humains ;
+  la densité du banc est posée (sur le globe elle viendra des biomes) ; une saison, 20 jours.
+
+## VOA-1 — la fusion sans `BTreeMap` de cases
+
+Lu dans le code : `merge_plan` range chaque heure tous les troupeaux sauvages dans un `BTreeMap<(i64, i64), Vec<usize>>`
+de cases de 200 m (une allocation par case habitée, ≈ une par troupeau à cette densité), puis lit 9 cases par troupeau.
+Le plan ne dépend que de l'ensemble des voisins à moins de 200 m et du critère (distance, puis identifiant), pas de
+l'ordre de parcours des cases.
+
+**Changement** (au bit près) : un vecteur trié par (ligne, colonne) de case, et pour chaque troupeau trois tranches
+contiguës (`partition_point`) au lieu de 9 recherches dans l'arbre ; aucune allocation par case.
+
+### Prédictions (écrites avant)
+- **Rejeu** : le plan est identique par construction — un test compare `merge_plan` à la comparaison de toutes les
+  paires sur des tirages avec ex æquo ; le banc donne les mêmes moyennes (bêtes, troupeaux) qu'en VOA-0.
+- **Coût** (Pi, ns par troupeau-heure, poste `4d.5`) : 2 370 → **600-1 200** à 10 000 km² ; 820 → **400-700** à
+  100 km² ; la sur-linéarité de la fusion tombe sous ×1,8.
+- **Ce qui réfuterait** : la fusion au-dessus de 1 500 ns à 10 000 km² : son coût n'est pas dans les cases mais dans
+  les entités (collecte des vues, `get` et `despawn` de `hecs` à chaque fusion).
