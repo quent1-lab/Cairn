@@ -46,3 +46,4 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 - 2026-11-13 (REP-3a puis REP-3) : l'ingestion de la mère d'abord, puis la ration du faon d'abord. `chantiers/REP.md`.
 - 2026-11-14 (REP-3a) : banc de 8 seeds × 30 ans. `chantiers/REP.md`.
 - 2026-11-15 (clôture de REP) : REP clos ; REP-2, REP-3 et REP-3a restent sur `main` (`k` = 0,65). Détail : `chantiers/REP.md`, `RESULTATS.md`.
+- 2026-11-24 (VOA, clôture) : la voie A ne tient pas le globe ; **voie B** choisie (nature agrégée par maille loin des humains, individuelle près d'eux). Détail : `chantiers/VOA.md`, `docs/CADRAGE.md` §28.

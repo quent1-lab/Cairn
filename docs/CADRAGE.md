@@ -1488,3 +1488,11 @@ Sur le projet `docs/ARCHITECTURE.md`, contredit, et la mesure DET (`docs/domaine
    voie A (même nature partout, moins chère).
 3. **Un objet porté a une identité** (il s'use, se perd, se donne, se transmet) ; la matière brute reste un stock
    par maille.
+
+## 28. Décision de l'utilisateur sur la nature du globe (2026-11-24)
+
+Sur la mesure de la voie A (`docs/domaines/faune/chantiers/VOA.md`) : ×1,7 sans changer le monde, ×2,2-2,8 au mieux,
+la cadence ≈ 3 % à la densité de meutes de l'équilibre, la faune individuelle du globe hors de la mémoire de la VM.
+1. **La voie B** : la nature est **agrégée par maille loin des humains** et **individuelle près d'eux** (ARCHITECTURE
+   §5). D'abord les mesures : le coût du réveil d'une maille, l'écart entre nature agrégée et nature individuelle sur la
+   même surface. Les leviers au bit près de VOA restent sur `main`.
