@@ -427,3 +427,22 @@ dormants, couples (maille, espèce) disparus, plus petit effectif. Un troupeau n
 après un tirage. Prédiction : **0 disparu jusqu'au jour 225** sur les 8 scènes, plus petit effectif au-dessus de
 10 têtes. Réfuté par un seul disparu avant le jour 225 dans une maille restée dormante : la colonne serait alors aveugle,
 à chercher avant de figer T0.
+
+### Compteur indépendant — mesuré (Pi, `0a5c8cc`, binaire `out/agr/ext/bin-0a5c8cc`, sorties `out/agr/ext/e_*.csv`)
+- **0 disparu jusqu'au jour 225 sur les 8 scènes** (639 à 17 585 troupeaux dormants, le même nombre au jour 0 et au jour
+  225) : prédiction tenue. Plus petit effectif 2,78 têtes au jour 0, 2,69 au jour 225, partout : la prédiction
+  « au-dessus de 10 têtes » est **réfutée**, sans conséquence (le seuil de mort est 1 tête).
+- **Conclusion** : la colonne `domaine` ne bouge pas entre `add0029^` et `add0029` parce qu'aucun troupeau dormant ne
+  s'éteint en 225 jours dans ce régime (sans feu ni loups), pas parce qu'elle serait aveugle : le défaut du point 1
+  est sans effet sur T0, sur tout le domaine comme sur le vivant. La seconde condition du seuil (une scène qui diffère)
+  n'est pas remplie faute d'extinction ; T0 est **refigé quand même** avec la colonne (`out/j0/t0`, à `eeee7f1` ;
+  l'ancien dans `out/j0/t0_avant_domaine`), parce que les neuf premières colonnes sont identiques et que la colonne
+  lit chaque maille par construction.
+
+### Ce que j'ai pu manquer
+- **La sensibilité de la colonne n'est pas montrée par une différence** : elle bouge chaque jour (l'état du domaine
+  change), mais aucune paire de codes n'a encore produit un domaine différent avec un vivant identique. La première
+  occasion est FNA : un feu loin des humains doit changer `domaine` et laisser les neuf autres colonnes intactes tant
+  qu'il ne touche aucun être vivant près d'eux ; c'est le premier test à écrire dans FNA.
+- **Le plus petit troupeau dormant a 2,7 têtes** et décroît lentement (−0,09 en 225 jours) : sur 50 ans, des
+  extinctions viendront sans feu ni loups ; la run longue les comptera (`extinctions_champ` donne la date des premières).
