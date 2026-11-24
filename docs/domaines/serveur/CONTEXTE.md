@@ -22,3 +22,6 @@ l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   (`docs/CADRAGE.md` §27.1) se lit ainsi : un critère n'alerte que s'il bouge dans le même sens sur les 4 seeds
   **des deux scènes** (8 runs sur 8, une égalité rompt la série) ; une alerte se relance sur 4 autres seeds, avant et
   après, avant de conclure.
+- 2026-11-24 (DET-2) : **la façade `libm` est gardée** malgré +17 à +22 % par pas sur la Pi (≈ 0 sur la VM x86) ; le
+  pistage (`crossed_trail`, 0,92 M `hypot` par pas) passe aux carrés des distances dans un chantier de coût séparé
+  (DET-3), puis le coût de la façade se remesure sur la Pi. T0 ne se refige qu'après DET-3.

@@ -249,15 +249,46 @@ rustc 1.98.1 (48a229cea) sur les deux ; glibc 2.41 (Pi, aarch64) et 2.39 (VM, x8
   bruit de la VM partagée est de cet ordre) : `libm::hypot` y est plus rapide que celui de la glibc 2.39, comme en DET.
   Le surcoût est propre à la Pi (aarch64, glibc 2.41, dont `hypot` est plus rapide que celui de `libm`).
 
-## Conclusion (en attente de la décision de l'utilisateur)
+## Conclusion
 - **Le rejeu entre machines tient** : 12 témoins sur 12 identiques entre la VM et la Pi (T0, 1 an, nature seule).
 - **Les distributions ne bougent pas** (aucun critère sur 8/8).
 - **Le coût dépasse le seuil sur la Pi** (+17 à +22 % par pas avec 40 humains ; rien sur la faune seule), **pas sur la
   VM** (≈ 0). Il vient presque tout de `hypot` dans `segment_distance` (le pistage, 0,92 M d'appels par pas), qui
   compare une distance à une portée : une comparaison des carrés (sans racine) supprimerait ces appels quelle que soit
   la bibliothèque (changement de coût séparé, à mesurer à part ; il change des bits à la frontière de la portée).
-- La condition écrite (+5 % au plus sur la Pi) est réfutée ; la décision revient à l'utilisateur.
+- La condition écrite (+5 % au plus sur la Pi) est réfutée. **Décision de l'utilisateur (2026-11-24)** : garder la façade,
+  alléger le pistage dans un chantier séparé (DET-3), puis remesurer le coût de la façade sur la Pi (`CONTEXTE.md`).
 
 **Ce que j'ai pu manquer** : le relevé VM est un seul passage sur une machine partagée ; le coût à 160 et 500 humains
 (M2b) n'est pas mesuré (le pistage croît avec humains × pistes) ; pourquoi `libm::hypot` est plus lent dans le monde
 qu'en isolé sur la Pi n'est pas expliqué ; le client WASM n'est pas vérifié (empreinte du terrain sous node, §9).
+
+---
+
+# DET-3 — le pistage sans racine (chantier de coût, ouvert le 2026-11-24)
+
+**Décision** : `docs/domaines/serveur/CONTEXTE.md` (2026-11-24). **Type** : coût ; le modèle ne change pas.
+
+## Ce que le code fait (lu le 2026-11-24, `2f10cb0`)
+`execution.rs:104` : à chaque pas de marche d'un humain, `fauna::crossed_trail` cherche si le segment marché croise une
+piste fraîche ; pour chaque piste proche, `segment_distance` (`fauna.rs:1889`) calcule la distance entre le segment
+marché et chaque segment de la piste (quatre distances point-segment, chacune un `hypot`), et la compare à la portée
+`TRAIL_READ_TILES`. La distance elle-même ne sert qu'à cette comparaison.
+
+## Changement
+`segment_distance(…) <= reach` devient une comparaison des carrés : `segment_distance2(…) <= reach * reach`, où la
+distance point-segment au carré est `dx*dx + dy*dy` (même `t`, même test de croisement). Plus aucun `hypot` dans la
+boucle. Le tri grossier par piste (`fauna.rs:1877`, 34 k appels par pas) reste tel quel : un changement, une chose.
+`segment_distance` reste dans les tests comme référence.
+
+## Prédictions (écrites avant)
+1. **Appels** (`math-compte`, VM, seed 42, 40 h) : `hypot_p` passe de 0,95 M à moins de 40 k par pas.
+2. **Le monde ne change pas** : `d ≤ r` et `d² ≤ r²` ne diffèrent que si `d` tombe à une unité au dernier chiffre de
+   `r` (≈ 10⁻¹⁶ par comparaison, ≈ 2 × 10⁹ comparaisons sur un T0 : ≈ 2 × 10⁻⁷ bascule attendue). **T0 identique 9/9**
+   aux empreintes de J0 sous `math-glibc`, et identique 9/9 au T0 `libm` de DET-2 (`out/det2/t0libm`).
+3. **Coût** (Pi, même protocole que DET-2, 4 variantes en alternance) : phase des humains **−15 à −25 %** en glibc ; coût
+   de la façade (gl − gg) ÷ glibc **entre −3 % et +5 %** sur chaque run.
+- **Ce qui réfuterait** : (2) une divergence de T0 = une bascule à la frontière, ou une erreur (le test d'équivalence
+  la départage) ; (3) la façade encore au-delà de +5 % = un autre lieu chaud, à relever par `math-compte`.
+- **Seuil de décision** : (2) tenue et (3) sous +5 % → T0 `libm` figé sur la Pi, DET-2 et DET-3 clos ; (3) au-delà →
+  retour à l'utilisateur avec le nouveau relevé.

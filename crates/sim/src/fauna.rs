@@ -1877,7 +1877,10 @@ pub fn crossed_trail(trails: &HerdTrails, from: (f64, f64), to: (f64, f64), reac
         if (newest.0.0 - mx).hypot_p(newest.0.1 - my) > half + km_to_tiles(12.0) {
             continue;
         }
-        let crosses = t.iter().zip(t.iter().skip(1)).any(|(a, b)| segment_distance(from, to, a.0, b.0) <= reach);
+        // Les carrés des distances, sans racine : la distance ne sert qu'à la comparer à la portée
+        // (DET-3 : ce test faisait 0,9 million de `hypot` par pas avec 40 humains).
+        let reach2 = reach * reach;
+        let crosses = t.iter().zip(t.iter().skip(1)).any(|(a, b)| segment_distance2(from, to, a.0, b.0) <= reach2);
         if crosses && best.is_none_or(|(_, at)| newest.1 > at) {
             best = Some(newest);
         }
@@ -1885,20 +1888,21 @@ pub fn crossed_trail(trails: &HerdTrails, from: (f64, f64), to: (f64, f64), reac
     best
 }
 
-/// Distance entre deux segments du plan.
-fn segment_distance(p1: (f64, f64), p2: (f64, f64), q1: (f64, f64), q2: (f64, f64)) -> f64 {
+/// Carré de la distance entre deux segments du plan (0 s'ils se croisent).
+fn segment_distance2(p1: (f64, f64), p2: (f64, f64), q1: (f64, f64), q2: (f64, f64)) -> f64 {
     let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0);
     let (d1, d2, d3, d4) = (cross(q1, q2, p1), cross(q1, q2, p2), cross(p1, p2, q1), cross(p1, p2, q2));
     if ((d1 > 0.0) != (d2 > 0.0)) && ((d3 > 0.0) != (d4 > 0.0)) {
         return 0.0;
     }
-    let point_seg = |p: (f64, f64), a: (f64, f64), b: (f64, f64)| {
+    let point_seg2 = |p: (f64, f64), a: (f64, f64), b: (f64, f64)| {
         let (abx, aby) = (b.0 - a.0, b.1 - a.1);
         let len2 = abx * abx + aby * aby;
         let t = if len2 > 0.0 { (((p.0 - a.0) * abx + (p.1 - a.1) * aby) / len2).clamp(0.0, 1.0) } else { 0.0 };
-        (p.0 - a.0 - t * abx).hypot_p(p.1 - a.1 - t * aby)
+        let (dx, dy) = (p.0 - a.0 - t * abx, p.1 - a.1 - t * aby);
+        dx * dx + dy * dy
     };
-    point_seg(p1, q1, q2).min(point_seg(p2, q1, q2)).min(point_seg(q1, p1, p2)).min(point_seg(q2, p1, p2))
+    point_seg2(p1, q1, q2).min(point_seg2(p2, q1, q2)).min(point_seg2(q1, p1, p2)).min(point_seg2(q2, p1, p2))
 }
 
 /// Le système des troupeaux : fuite, pâture, migration, démographie.
@@ -3123,6 +3127,45 @@ pub fn daily_predator_immigration(
 mod tests {
     use super::*;
     use crate::Sim;
+
+    /// La distance entre segments d'avant DET-3 (avec `hypot`), gardée comme référence.
+    fn segment_distance(p1: (f64, f64), p2: (f64, f64), q1: (f64, f64), q2: (f64, f64)) -> f64 {
+        let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0);
+        let (d1, d2, d3, d4) = (cross(q1, q2, p1), cross(q1, q2, p2), cross(p1, p2, q1), cross(p1, p2, q2));
+        if ((d1 > 0.0) != (d2 > 0.0)) && ((d3 > 0.0) != (d4 > 0.0)) {
+            return 0.0;
+        }
+        let point_seg = |p: (f64, f64), a: (f64, f64), b: (f64, f64)| {
+            let (abx, aby) = (b.0 - a.0, b.1 - a.1);
+            let len2 = abx * abx + aby * aby;
+            let t = if len2 > 0.0 { (((p.0 - a.0) * abx + (p.1 - a.1) * aby) / len2).clamp(0.0, 1.0) } else { 0.0 };
+            (p.0 - a.0 - t * abx).hypot_p(p.1 - a.1 - t * aby)
+        };
+        point_seg(p1, q1, q2).min(point_seg(p2, q1, q2)).min(point_seg(q1, p1, p2)).min(point_seg(q2, p1, p2))
+    }
+
+    /// DET-3 : comparer les carrés rend la même réponse que comparer les distances, sur des
+    /// segments tirés au hasard et des portées qui tombent près de la distance.
+    #[test]
+    fn pistage_les_carres_repondent_comme_les_distances() {
+        let mut rng = cairn_core::Pcg32::new(7, 3);
+        let mut u = || rng.next_f64() * 200.0 - 100.0;
+        let mut bascules = 0;
+        for _ in 0..200_000 {
+            let (p1, p2, q1, q2) = ((u(), u()), (u(), u()), (u(), u()), (u(), u()));
+            let d = segment_distance(p1, p2, q1, q2);
+            let d2 = segment_distance2(p1, p2, q1, q2);
+            assert!((d2.sqrt() - d).abs() <= 1e-9 * d.max(1.0), "{d} contre √{d2}");
+            for reach in [TRAIL_READ_TILES, d * 0.999_999_9, d * 1.000_000_1] {
+                if (d <= reach) != (d2 <= reach * reach) {
+                    bascules += 1;
+                }
+            }
+        }
+        // Une portée à un dix-millionième de la distance ne bascule jamais ; seule une portée égale à
+        // la distance à l'arrondi près le peut (une chance sur ≈ 10¹⁶ dans le monde).
+        assert_eq!(bascules, 0, "{bascules} bascules sur 600 000 comparaisons");
+    }
 
     /// CHA-2 : une marche qui coupe la piste fraîche d'un troupeau la remarque
     /// et apprend où elle mène ; une marche parallèle à 100 m, non ; une piste
