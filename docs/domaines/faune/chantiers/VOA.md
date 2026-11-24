@@ -267,7 +267,7 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 - **Cible** (CADRAGE §27.2) : ≤ 4 µs/km²-h sur la Pi. **Non atteinte : il manque ×3,3 à ×3,6.**
 - **Ce qui est gagné au-delà du chiffre** : les deux termes en aire² (meutes × troupeaux, troupeaux × menaces) sont
   devenus linéaires ; sur le globe (34 fois le plus grand carré), ils auraient pesé ≈ 12 et ≈ 7 µs par troupeau-heure.
-- **Ce qui reste** (profil, 10 000 km², ns par troupeau-heure ≈ 3 900) : fusion 1 200, marche 840 (saison 315),
+- **Ce qui reste** (profil, 10 000 km², ns par troupeau-heure : la somme des postes fait ≈ 4 350, le pas profilé 4 500 ; corrigé après la contre-lecture, j'avais écrit ≈ 3 900) : fusion 1 200, marche 840 (saison 315),
   demande et satiété 770, pays 265, pistes 275, menace 225, vie 190, meutes 180, le reste ≈ 400 (dont l'instrument).
   L'essentiel est **plat** : le même à 100 km² (≈ 2 900). Un troupeau-heure coûte ≈ 3 µs quoi qu'on range.
 - **Plafond estimé des leviers au bit près restants** (déduit, non mesuré) : meutes sans tri, saison mise en cache par
@@ -281,3 +281,70 @@ Constante de coût seulement (les deux chemins rendent la même menace ; le test
 - **La mémoire** : ≈ 1,2 million de troupeaux sur le globe à cette densité, leurs pistes (≈ 1,1 Ko chacun) ≈ 1,3 Go.
 - **Une saison** (été), 20 jours, deux seeds ; le coût de l'hiver (migrations du renne) n'est pas mesuré.
 - **Le banc n'a que 50 meutes et aucun humain** : le chemin « index » des menaces (VOA-5) n'est pas mesuré.
+
+## Débat (2026-11-24, contre-lecture du bilan, premier tour)
+1. **La cadence plafonnerait vers ×1,5-1,7** : fusion, pistes, meutes et demande sont des passes globales (≈ 2 400 ns
+   sur ≈ 4 350) qu'endormir le tour du troupeau ne touche pas ; et avec une meute tous les ≈ 14 km, un rayon de réveil
+   égal à la course d'une meute en 6 h (≈ 9 km à 1,5 km/h) en exclut la plupart. — **Retenu, mesuré** : compteur des
+   troupeaux-heures sans meute à moins de 2, 5, 10, 15 km dans `cout_nature` (`f4a689b`), à 200 et 60 km² par meute.
+2. **La mémoire manque à la question** (≈ 1,3 Go de pistes sur le globe, VM de 2,9 Go). — **Retenu, mesuré** : pic de
+   mémoire résidente à 10 000 km².
+3. **J2 ne donnera pas la densité** : elle est une sortie du modèle de faune ; celle du banc est un départ. — **Retenu,
+   lu dans les sorties existantes** : L50 (bloc forêt de ≈ 1 100 km² peuplés, avec loups, sans humains, 50 ans, `bcb8ca5`,
+   `out/l50/foret_*.csv` sur la Pi), moyennes des ans 40-50 : **4,1 / 8,2 / 4,6 / 8,5 troupeaux par km²** (seeds 1337,
+   2024, 42, 7 ; 4,8 à 8,0 têtes par troupeau) et **une meute pour 50 à 65 km²**. En forêt, l'équilibre est **1,2 à
+   2,5 fois plus dense en troupeaux** que le banc, et 3 à 4 fois plus dense en meutes. Taïga, prairie, steppe, désert :
+   pas lus. L'option « attendre J2 » tombe sous cette forme.
+4. **Le bilan ne concorde pas avec lui-même** (instrument +10 % puis ≈ +2 %). — **Retenu** : c'était mon addition
+   (≈ 4 350, pas 3 900) ; le pas profilé est à 4,5 µs par troupeau-heure contre 3,8 sans instrument, **+18 %** à
+   `b3f558c`. Profilé et non profilé repassés l'un après l'autre sur la Pi au repos (`f4a689b`).
+5. **Le plafond ×2,2-2,8 ignore trois leviers** : le tour en parallèle (4 cœurs), l'ordre des entités par case, les
+   pistes tenues seulement à portée d'un humain. — **Retenu comme pistes**, chacune à passer par une prédiction ; les
+   pistes près des humains seulement ne sont **pas au bit près** en général (un humain peut marcher vers une zone dont
+   les pistes des dernières 48 h n'existeraient pas) : c'est un changement de modèle, à moins d'une portée qui couvre
+   48 h de marche.
+6. **10 000 → 340 000 km² est une extrapolation**, et le chemin « index » des menaces (> 64) n'est pas chronométré. —
+   **Retenu** : banc à 100 000 km² sur la Pi à faire avant toute conclusion chiffrée sur le globe.
+7. **L'acquis négatif est lu trop largement** (deux des six biais étaient des bugs ; prédateurs alors 60 fois trop
+   rapides). — **Retenu** : c'est le compteur du point 1 qui dit si la cadence a de quoi endormir, avant toute question
+   de biais.
+8. **La cible est posée** (un tiers du pas ; Pi → VM ×2,1 pour la faune en M3, pas ×2,4 : la cible serait ≈ 4,6 µs sur
+   la Pi). — **Retenu**, à présenter à l'utilisateur.
+- **Option manquante** : A près des humains, B au loin (l'architecture le dit déjà pour les bonds dans le temps). —
+  Retenue dans la question.
+
+### Mesuré après la contre-lecture (Pi au repos, 2026-11-24 ; binaires `out/bin/voa/cout_nature-f4a689b` et `-np` ; sorties `out/voa/c-*`)
+10 000 km², été, 10 + 20 jours ; seeds 42 / 7 ; 200 km² par meute (M3) et 60 (L50 à l'équilibre).
+
+| | seed 42 | seed 7 |
+|---|---|---|
+| sans instrument, 200 km²/meute | 119,5 ms · **13,1 µs/km²-h** | 144,9 ms · **14,3** |
+| profilé, 200 km²/meute | 140,9 ms (+18 %) | 170,2 ms (+17 %) |
+| sans instrument, 60 km²/meute | 132,1 ms · 14,5 | 166,0 ms · 16,4 |
+| troupeaux-heures sans meute à < 2 / 5 / 10 / 15 km (200 km²/meute) | 94,6 / 67,1 / **24,3** / 9,9 % | 94,5 / 65,9 / **23,3** / 6,9 % |
+| idem, 60 km²/meute | 82,9 / 34,1 / **10,0** / 1,7 % | 83,6 / 36,0 / **9,4** / 0,4 % |
+| pic de mémoire résidente | 449 Mo (60 : 443) | 463 Mo (60 : 480) |
+
+- **Point 4 (instrument)** : +17 à +18 % ; les non-profilés reproduisent ceux du bilan (119,3 et 145,1 ms). Les postes
+  du profil sont gonflés d'autant, surtout dans le tour du troupeau (dix lectures d'horloge par troupeau-heure).
+- **Point 1 (la cadence)** : pour dormir 6 h, un troupeau doit n'avoir aucune meute à moins de la course d'une meute
+  en 6 h (1,5 km/h, ≈ 9 km) plus sa portée d'alerte : **≈ 10 km**. À la densité de meutes de l'équilibre (L50), **un
+  troupeau-heure sur dix** l'est ; endormir son tour (≈ 1,5 µs sur 3,8) cinq heures sur six rapporterait **≈ 3 %**. Même
+  à la densité de M3 (24 %), ≈ 8 %. **La cadence ne peut pas donner le ×7 ; elle tombe sans toucher au modèle** ni
+  rouvrir l'acquis négatif. (Une cadence d'une heure sur deux, rayon ≈ 4 km : 34-36 % éligibles, ≈ 10 % de gain, au
+  prix du biais de rencontre ; pas proposé.)
+- **Point 2 (la mémoire)** : 450-480 Mo pour 30 000-37 000 troupeaux. Ce qui suit les troupeaux (pistes ≈ 1,5 Ko,
+  troupeau ≈ 0,2 Ko) ferait ≈ 2 Go sur le globe à la densité du banc, 3 à 5 Go à celle de l'équilibre en forêt ; le
+  store de chunks est borné par sa capacité. La décomposition n'est pas mesurée ; l'ordre de grandeur suffit : **la
+  nature individuelle du globe ne tient pas dans les 2,9 Go de la VM.**
+- **Plus de meutes coûte plus** : 60 km² par meute, +11 à +15 % sur le pas.
+
+## Conclusion de VOA (2026-11-24)
+- **Voie A mesurée** : les leviers au bit près donnent **×1,7** (22,0-25,4 → 13,1-14,4 µs/km²-h sans instrument, Pi,
+  10 000 km²) ; ceux qui restent, peut-être ×2,2-2,8 au total (déduit) ; **la cadence ≈ 3 %** à la densité de meutes de
+  l'équilibre. La cible (×7, ≈ 4-4,6 µs/km²-h sur la Pi) **n'est pas atteignable par la voie A**, ni en mémoire.
+- **Acquis, au bit près, sur `main`** : fusion par vecteur trié (VOA-1), pays dans une table hachée à hachage fixe
+  (VOA-2, `cairn_core::hash`), pistes en vecteur trié (VOA-3), meutes et menaces par index de cases (VOA-4, 4b, 5, 5b).
+  T0 identique, suite verte. Ils servent aussi la nature qui restera individuelle près des humains.
+- **Selon la décision de l'utilisateur** (CADRAGE §27.2 et ARCHITECTURE §5 : « si elle n'atteint pas le budget,
+  construire B ») : la suite est la voie B, à confirmer.
