@@ -1525,3 +1525,6 @@ Sur AGR-1 (`docs/domaines/faune/chantiers/AGR.md`, « AGR-1 — le domaine fini 
 4. **Centré sur le foyer** de la scène, choisi par la seed avant tout humain ; un domaine par scène.
 5. **La mer est un bord, pas un climat** : de l'eau infranchissable et non potable au-delà du bord ; l'intérieur garde
    exactement le terrain d'aujourd'hui (l'humidité n'en tient pas compte). Le climat insulaire viendra avec J2.
+6. **Les terres dans le protocole** (2026-11-24, après la clôture d'AGR-1) : `Hello` porte les terres du domaine pour
+   que le client peigne la mer au-delà du bord ; confié à la session web (protocole, serveur, client), relu et intégré
+   par la session sim.
