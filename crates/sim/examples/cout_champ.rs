@@ -14,7 +14,7 @@
 //!
 //! Lecture seule : rien de ce qu'il relève ne touche la trajectoire.
 //!
-//! `cargo run --release -p cairn-sim --example cout_champ -- [seed] [côté km] [jours] [mailles réveillées]`
+//! `cargo run --release -p cairn-sim --example cout_champ -- [seed] [côté km] [jours] [mailles réveillées] [tempere|froid]`
 
 use std::time::Instant;
 
@@ -38,9 +38,11 @@ fn main() {
     let side_km: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(100.0);
     let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(365);
     let wake_n: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(100);
+    // Scène : le foyer tempéré de référence (défaut) ou le foyer froid (`froid`).
+    let cold = args.next().is_some_and(|s| s == "froid");
 
     let mut sim = Sim::new(WorldSeed(seed), scenario::REFERENCE_CAPACITY);
-    let home = scenario::reference_home(&mut sim, false, scenario::reference_seed_point());
+    let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
     let hz = fauna::range_zone((home.0 as f64, home.1 as f64));
     let n_side = (side_km / 2.0).round() as i64;
     let zones: Vec<(i64, i64)> = (0..n_side * n_side)
@@ -64,7 +66,8 @@ fn main() {
     let heads0 = heads(&champ);
     let n = zones.len() as f64;
     println!(
-        "# AGR-0 · seed {seed} · carré {side_km} km ({} mailles, {} avec gibier au jour 0, {heads0:.0} têtes) · {days} jours · réveil sur {wake_n} mailles",
+        "# AGR-0 · seed {seed} · {} · carré {side_km} km ({} mailles, {} avec gibier au jour 0, {heads0:.0} têtes) · {days} jours · réveil sur {wake_n} mailles",
+        if cold { "froid" } else { "tempéré" },
         zones.len(),
         game0
     );
@@ -78,7 +81,7 @@ fn main() {
             champ.replay_through(wg, climate, &mut range, ws, z, day);
         }
         per_day_ms.push(t.elapsed().as_secs_f64() * 1e3);
-        if day % 30 == 0 || day == days {
+        if day % if days > 3650 { 365 } else { 30 } == 0 || day == days {
             println!("jour {day} : {:.0} têtes, {} mailles avec gibier", heads(&champ), with_game(&champ));
         }
     }
