@@ -23,7 +23,7 @@ N-H, N-G), au moins **30 par source**, tirées au hasard dans chacune, puis mêl
 proportionnel donnerait environ une fiche du modèle pour quarante fiches nulles.
 
 **L'aveugle se vérifie** : pour chaque fiche, le classeur devine aussi la source (modèle ou nul).
-On rapporte sa justesse contre le hasard ; si elle le dépasse nettement (test binomial,
+On rapporte sa justesse contre le hasard (une fiche sur trois vient du modèle) ; si elle le dépasse nettement (test binomial,
 p < 0,05), l'aveugle est cassé, et C5 se lit avec cette réserve.
 
 | Champ | Exemple (fictif) |

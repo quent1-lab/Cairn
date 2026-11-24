@@ -1,7 +1,7 @@
-# J1 — les modèles nuls et le plan des constantes (version 2, 2026-11-24, avant le code)
+# J1 — les modèles nuls et le plan des constantes (version 2.1, 2026-11-24, avant le code)
 
 Version 2 après le premier tour de contre-lecture (`J1.md` §5) : tous les besoins jugés, pseudo-code,
-tirages indexés, temps d'essai, feux en trois grandeurs, plan recompté.
+tirages indexés, temps hors subsistance (v2.1), feux en trois grandeurs, plan recompté.
 
 Figés par le commit de ce fichier. Les nuls sont des **témoins** : on ne les améliore pas après
 avoir vu une run. Une révision (version 2, datée) n'est permise que pour un défaut de
@@ -10,12 +10,12 @@ runs déjà faites sont alors refaites.
 
 ## 1. Ce que les trois modèles partagent
 Le modèle de J1 et ses deux nuls tournent dans **le même harnais** : même bande (25), mêmes
-matériaux et abondances, même milieu, même climat, mêmes feux naturels, même temps d'essai, même
+matériaux et abondances, même milieu, même climat, mêmes feux naturels, même temps hors subsistance, même
 coût d'un essai en heures, même **physique** (les lois des gestes et des besoins, fonctions pures
 de `matiere`), même **bruit d'observation**, même horizon (25 ans), même graine. Ils ne diffèrent
 que par **le choix de l'essai** et, pour le glouton, par la mémoire.
 
-**Un essai** : un humain, pendant son temps d'essai, applique un geste (une combinaison de
+**Un essai** : un humain, pendant le temps qu'il consacre aux essais, applique un geste (une combinaison de
 primitives) à un ou deux objets à sa portée ; la physique donne le nouvel objet ; l'humain observe
 le résultat avec un bruit ; il juge l'objet sur un besoin par la mesure du besoin (bruitée).
 
@@ -39,10 +39,12 @@ choisissent dans **G**, comme le modèle.
 ## 2. Le nul au hasard (N-H)
 ```
 pour chaque jour, pour chaque humain h (dans l'ordre des identifiants),
-  pour chaque essai n permis par son temps d'essai du jour :
+  pour chaque essai n de h ce jour (les nuls reprennent, humain par humain et jour par jour, le nombre d'essais de la run du modèle sur la même graine : même nombre d'essais) :
     A ← objets à portée de h (matières brutes rencontrées ce jour, objets portés par h,
         objets du camp), dans l'ordre de leurs identifiants
-    g ← G[⌊u(choix, h, n, 0) × |G|⌋] parmi les gestes de G applicables à au moins un objet de A
+    Ga ← liste des gestes de G applicables à au moins un objet de A, dans l'ordre de G
+    g ← Ga[⌊u(choix, h, n, 0) × |Ga|⌋]          # on indexe la liste filtrée, pas G
+       (test : avec trois gestes dont un seul applicable, il est choisi à chaque essai)
     opérandes ← tirés uniformément (u(choix, h, n, 1..)) parmi les objets de A auxquels g
         s'applique (uniforme sur les objets, pas sur leur abondance : l'abondance agit déjà
         sur ce qui est rencontré)
@@ -74,14 +76,14 @@ Chaque constante a un **statut** :
 - **physique** : une grandeur mesurée de la matière ou du corps (propriétés des matériaux,
   budget de force, déficit thermique) ; elle varie dans sa fourchette sourcée, jamais au-delà ;
 - **sourcée** : une grandeur de comportement mesurée sur le terrain, qui entre comme une
-  condition et non comme un résultat (temps d'essai, taille de bande, aire parcourue, feux) ;
+  condition et non comme un résultat (temps hors subsistance, taille de bande, aire parcourue, feux) ;
 - **libre** : sans source ; elle varie de **×0,5 à ×2** autour du centre ;
 - **définition** : un choix de l'expérience, pas une hypothèse sur le monde (horizon, nombre de
   graines) ; elle ne varie pas.
 
 | Constante | Statut | Centre | Bornes du balayage | Source ou raison |
 |---|---|---|---|---|
-| **temps d'essai** par semaine et par adulte (fabriquer, réparer, essayer) | sourcée | à fixer quand il sera sourcé | **non sourcé** : le loisir (Agta ≈ 30 h/sem) n'est pas un temps d'essai (débat, point 7) ; chez les enfants hadza, la fabrication d'outils fait 0 à 7 % des relevés au camp ; l'adulte est en passe 6 | `SOURCES.md`, J1 |
+| **temps hors subsistance** par semaine et par adulte | sourcée (condition) | à fixer aux deux bouts | haut ≈ 30 h/sem de loisir diurne (Agta) ; bas : le loisir n'est pas chiffré ailleurs (!Kung : 40-44,5 h/sem de travail total) | `SOURCES.md` ; second tour, point 1 : **la part consacrée aux essais émerge** (question à l'utilisateur, `J1.md` §4) ; le temps de fabrication mesuré la valide en ordre de grandeur |
 | taille de la bande | sourcée | 25 | 13-41 (hors balayage : J1 n'en dépend pas au premier ordre) | Marlowe 2005 (médiane 27) |
 | aire parcourue en un an | sourcée | ≈ 210 km² (calcul) | 80-210 km² (calcul depuis la densité) | à sourcer directement |
 | feux naturels : départs par km² et par an, surface d'un feu, durée | sourcée, par milieu | boréal ≈ 1 départ / 1 000 km² / an ; tempéré, steppe, côte non trouvés | **échelle logarithmique** (débat, point 7), bornes de la source ; un milieu sans source n'a pas de feu naturel calibré, et ce manque est écrit | `CADRAGE.md` §20.1-20.2, `SOURCES.md` |
@@ -102,7 +104,7 @@ Chaque constante a un **statut** :
 
 **Le plan** : un point central, puis **un facteur à la fois** à chacune de ses deux bornes, les
 autres au centre. Constantes balayées (hors propriétés et juges, qui ont leur balayage continu,
-C9) : temps d'essai, aire parcourue, feux, seuil de Weber (= bruit d'observation et gain minimal),
+C9) : temps hors subsistance, aire parcourue, feux, seuil de Weber (= bruit d'observation et gain minimal),
 coût d'un essai, seuil de confiance, probabilité de voir faire, fidélité de transmission, vitesse
 d'apprentissage, abondance : **10**, soit 21 points. Chaque point : 8 graines × 3 milieux ×
 (1 + 20 N-H + 20 N-G) runs, soit 21 × 24 × 41 ≈ 20 700 runs. **La durée d'une run est à mesurer**
@@ -127,6 +129,6 @@ mêmes bits : c'est un test de la crate, pas une hypothèse.
 - **N-H dépend du nombre de gestes applicables** : si le modèle a beaucoup de gestes inutiles, le
   nul au hasard est faible et C1b passe facilement. Le rapport donnera la part des essais du nul
   qui changent quelque chose.
-- **Un facteur à la fois ne voit pas les interactions** (temps d'essai bas et seuil de
+- **Un facteur à la fois ne voit pas les interactions** (temps hors subsistance bas et seuil de
   confiance haut). Si un critère manque à une borne, on regarde le croisement de cette borne avec
   les autres avant de conclure.
