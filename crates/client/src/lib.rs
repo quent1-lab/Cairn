@@ -32,6 +32,18 @@ const MIN_SCALE: f64 = 0.0004;
 const MAX_SCALE: f64 = 32.0;
 
 // Sous la feature `empreinte` (REJ, node sans fenêtre), pas de démarrage.
+/// Le monde que décrit le `Hello` du serveur : la même génération que lui
+/// (`Sim::new`, configuration par défaut), et ses terres s'il a un bord
+/// (AGR-1, CADRAGE §31.6) : au-delà, la mer de la simulation, que la seed
+/// seule ne donne pas. Sans elles, on peindrait de la terre sous la mer.
+pub fn world_of(hello: &cairn_protocol::Hello) -> cairn_worldgen::WorldGen {
+    let mut wg = cairn_worldgen::WorldGen::new(cairn_core::WorldSeed(hello.seed));
+    if let Some(l) = hello.land {
+        wg.set_land(cairn_worldgen::Land { x0: l.x0, y0: l.y0, x1: l.x1, y1: l.y1 });
+    }
+    wg
+}
+
 #[cfg_attr(not(feature = "empreinte"), wasm_bindgen(start))]
 pub fn start() -> Result<(), JsValue> {
     console_error_panic_hook::set_once();

@@ -95,10 +95,19 @@ async fn ws_upgrade(ws: WebSocketUpgrade, State(shared): State<Arc<Shared>>) -> 
 /// La vie d'une connexion : on dit de quel monde il s'agit, puis on relaie
 /// les instantanés de la fenêtre que le client demande, jusqu'à ce qu'il parte.
 async fn observe(mut socket: WebSocket, shared: Arc<Shared>) {
+    // Le bord de l'île n'est connu qu'une fois la scène posée (une minute au
+    // démarrage) : sans lui, le client peindrait de la terre sur la mer.
+    let land = loop {
+        if let Some(land) = shared.land.get() {
+            break *land;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    };
     let hello = ServerMsg::Hello(Hello {
         protocol: PROTOCOL_VERSION,
         seed: shared.seed,
         tick: shared.tick.load(Ordering::Relaxed),
+        land,
     });
     let bytes = cairn_protocol::encode(&hello).expect("Hello s'encode");
     if socket.send(Message::Binary(bytes.into())).await.is_err() {

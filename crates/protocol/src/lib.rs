@@ -35,7 +35,8 @@ use serde::{Deserialize, Serialize};
 /// 3 : P1 (`AgentDot::target`, `chasing`, `WorldSnapshot::routes`), 2026-11-20.
 /// 4 : P1 (`ClientMsg::Follow`, `Unfollow`, `ServerMsg::Trail`), 2026-11-20.
 /// 5 : P10 (`WorldSnapshot::walks`, la marche de l'heure écoulée), 2026-11-21.
-pub const PROTOCOL_VERSION: u16 = 5;
+/// 6 : AGR-1 (`Hello::land`, le bord de l'île), 2026-11-24.
+pub const PROTOCOL_VERSION: u16 = 6;
 
 /// Ce que le serveur dit une fois pour toutes, à la connexion : de quel monde
 /// il s'agit. Avec ça, le client peut peindre le terrain entier sans qu'un
@@ -48,6 +49,21 @@ pub struct Hello {
     /// commencement, et c'est le propos (BRIEF §1 : « une civilisation qui a
     /// continué sans vous »).
     pub tick: u64,
+    /// Les terres, si le monde a un bord (AGR-1, CADRAGE §31.6) : au-delà, la
+    /// simulation a de la mer, que le client ne peut pas deviner depuis la
+    /// seed seule.
+    pub land: Option<Land>,
+}
+
+/// Les terres d'un monde de développement : le rectangle de tuiles
+/// `[x0, x1) × [y0, y1)` hors duquel il n'y a que la mer (la forme de
+/// `cairn_worldgen::Land`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Land {
+    pub x0: i64,
+    pub y0: i64,
+    pub x1: i64,
+    pub y1: i64,
 }
 
 /// Du serveur vers le client.
@@ -139,7 +155,12 @@ mod tests {
 
     #[test]
     fn un_message_survit_a_l_aller_retour() {
-        let msg = ServerMsg::Hello(Hello { protocol: PROTOCOL_VERSION, seed: 42, tick: 8640 });
+        let msg = ServerMsg::Hello(Hello {
+            protocol: PROTOCOL_VERSION,
+            seed: 42,
+            tick: 8640,
+            land: Some(Land { x0: -50_000, y0: 1_000, x1: 50_000, y1: 101_000 }),
+        });
         let bytes = encode(&msg).expect("encodage");
         let back: ServerMsg = decode(&bytes).expect("décodage");
         assert_eq!(msg, back);

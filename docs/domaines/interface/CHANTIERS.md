@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. Tenu par la session web.
 
-Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV, LOC, REJ
+Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV, LOC, REJ, COTE
 
 - ✔ **IHM-0** audit et découpage de l'interface — [chantiers/IHM.md](chantiers/IHM.md)
 Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque chantier
@@ -37,4 +37,5 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **LOC** retrait du mode local : le client n'a plus que l'observateur ; WASM 2,47 → 0,68 Mo ; gestes divins sans interface jusqu'à JEU — [chantiers/LOC.md](chantiers/LOC.md)
 - ✔ **3D-a** seuils de détail relatifs au pixel (maquette `e3d-a.html`) : seuil tenu au pixel ×1 sur l'écran de l'utilisateur (2 880 × 1 800) et au téléphone, v6 comme 3D-a (plafond de 60 Hz) ; 3D-a reste par défaut (−45 % de triangles) ; grand écran non tranché, plus accessible ; serveurs arrêtés — [chantiers/E3D.md](chantiers/E3D.md)
 - ✔ **REJ** rejeu WASM contre natif (`docs/ARCHITECTURE.md` §9) : terrain (4 seeds, toute la planète, 9 couches) et marche identiques au bit près, témoin de la bibliothèque standard différent sur 9 fonctions sur 9 ; la loupe passe par `hypot_p` ; `crates/client/rejeu.sh` — [chantiers/REJ.md](chantiers/REJ.md)
+- ✔ **COTE** le client voit la mer au-delà du bord de l'île (CADRAGE §31.6) : `Hello::land`, protocole 6, `world_of` ; élévation client = simulation au bit près sur 29 160 points, côte droite à 100 km du foyer — [chantiers/COTE.md](chantiers/COTE.md)
 - ▶ **J1-pré** préalables du bac à sable de la technique (demande de la session sim, 2026-11-24) : sources, classeur, nuls, seuils — vit dans le domaine technique, [../technique/chantiers/J1.md](../technique/chantiers/J1.md)

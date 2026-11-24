@@ -21,7 +21,7 @@ mod status;
 mod techs;
 mod web;
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -38,6 +38,9 @@ pub struct Shared {
     pub hub: Hub,
     pub seed: u64,
     pub tick: AtomicU64,
+    /// Les terres de la scène (AGR-1), lues une fois quand elle est posée ;
+    /// vide tant que le fil de simulation la construit. Le `Hello` l'attend.
+    pub land: OnceLock<Option<cairn_protocol::Land>>,
     pub client_dir: std::path::PathBuf,
     /// L'état du monde en JSON, refait toutes les `STATUS_EVERY_S` secondes par
     /// le fil de simulation (`/api/status`).
@@ -66,6 +69,7 @@ fn main() {
         hub: Hub::default(),
         seed,
         tick: AtomicU64::new(0),
+        land: OnceLock::new(),
         client_dir,
         status: Mutex::new("{}".into()),
         techs: Mutex::new("{\"techniques\":[]}".into()),
@@ -101,6 +105,8 @@ fn main() {
 fn run_simulation(shared: &Shared, seed: u64, cold: bool, tps: f64) {
     let mut sim = scene::build(seed, cold);
     shared.tick.store(sim.time.tick, Ordering::Relaxed);
+    let land = sim.world.worldgen().land().map(|l| cairn_protocol::Land { x0: l.x0, y0: l.y0, x1: l.x1, y1: l.y1 });
+    let _ = shared.land.set(land);
     eprintln!(
         "monde prêt : seed {seed}, scène {}, {} humains, tick {}",
         if cold { "froid" } else { "tempéré" },

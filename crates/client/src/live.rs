@@ -15,7 +15,6 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use cairn_core::WorldSeed;
 use cairn_core::scale::tiles_to_km;
 use cairn_core::time::SimTime;
 use cairn_protocol::{ClientMsg, FaunaRole, PROTOCOL_VERSION, Region, ServerMsg, WorldSnapshot};
@@ -352,7 +351,9 @@ impl Live {
                 }
                 // La même génération que le serveur (`Sim::new`, configuration
                 // par défaut) : sinon on peindrait un autre monde sous les pas.
-                self.worldgen = Some(WorldGen::new(WorldSeed(h.seed)));
+                // Le monde du serveur, bord de l'île compris, avant la première
+                // tuile peinte.
+                self.worldgen = Some(crate::world_of(&h));
                 self.terrain_valid = false;
                 self.status = format!("connecté · seed {}", h.seed);
                 // Avant de savoir où est le peuple, on regarde tout le monde
@@ -1227,7 +1228,7 @@ mod tests {
     fn la_mere_porte_son_nourrisson_et_le_troupeau_fuit() {
         use cairn_protocol::{AgentDot, FaunaDot};
         use crate::iso_view::Who;
-        let mut snap = WorldSnapshot::from_sim(&cairn_sim::Sim::new(WorldSeed(42), 64), Region::everything());
+        let mut snap = WorldSnapshot::from_sim(&cairn_sim::Sim::new(cairn_core::WorldSeed(42), 64), Region::everything());
         let dot = |id, age: f32, mother| AgentDot { id, x: 0.0, y: 0.0, sex: cairn_sim::Sex::Female, age_years: age, activity: cairn_sim::Activity::Idle, clan: None, mother, target: None, chasing: false };
         snap.agents = vec![dot(1, 25.0, None), dot(2, 0.5, Some(1)), dot(3, 0.4, Some(99))];
         snap.fauna = vec![FaunaDot { id: 7, x: 0.0, y: 0.0, role: FaunaRole::Herd, species: cairn_sim::fauna::Species::Deer, population: 12.0, fleeing: true }];

@@ -24,3 +24,4 @@
 - 2026-11-23 : INV — inventaire du client et du serveur (types de `sim` lus par le protocole et le mode local, ce que J0 à J3 cassent, verdicts) ; sources du cadrage complétées au §20.2 (foudre, feux, exogamie).
 - 2026-11-23 (soir) : contribution au plan de phases (PLAN-WEB.md) ; LOC fait — le mode local retiré, le client n'a plus que l'observateur (WASM −73 %).
 - 2026-11-24 : REJ — le client WASM régénère le terrain et rejoue la marche au bit près du natif (4 seeds, toute la planète) ; la loupe passe par `hypot_p`.
+- 2026-11-24 : COTE — le client voit la mer au-delà du bord de l'île : `Hello::land` (protocole 6), `world_of` ; élévation du client = simulation au bit près (29 160 points), côte droite à 100 km du foyer (exemple `cote`).

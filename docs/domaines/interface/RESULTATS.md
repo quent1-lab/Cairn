@@ -62,3 +62,9 @@ gisement, biomasse, soleil) : **36 empreintes sur 36 identiques**. Marche et lou
 1 024 trajets, 3 072 heures jugées) : identiques. Témoin : la bibliothèque standard diffère sur
 9 fonctions sur 9, la façade `Portable` est identique sur 9 / 9. Inchangé après le passage de la
 loupe à `hypot_p`. Détail : [chantiers/REJ.md](chantiers/REJ.md).
+
+## COTE — le client voit la mer de l'île (2026-11-24, seed 42, exemple `cote`)
+Avec `Hello::land` (protocole 6) et `world_of`, l'élévation du client égale celle de la
+simulation au bit près sur 29 160 points d'une croix qui traverse les quatre bords ; hors des
+terres, 580 / 580 points en mer (un client sans bord les peignait tous en terre). Côte droite à
+100,0 km du foyer. Détail : [chantiers/COTE.md](chantiers/COTE.md).
