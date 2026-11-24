@@ -144,7 +144,10 @@ macro_rules! deux {
     };
 }
 
-/// La puissance entière, mêmes règles ; la version portable est [`puissance_entiere`].
+/// La puissance entière, mêmes règles ; la version portable est [`puissance_entiere`]. Le calcul
+/// jeté garde l'exposant tel quel : presque tous les appels sont des carrés (`powi_p(2)`), que le
+/// compilateur déroule en une multiplication ; cacher l'exposant derrière `black_box` forçait la
+/// boucle et faisait mesurer un coût que le vrai binaire ne paie pas (DET-2, premier relevé).
 macro_rules! puissance {
     ($t:ty) => {
         #[inline]
@@ -152,9 +155,9 @@ macro_rules! puissance {
         fn powi_p(self, n: i32) -> $t {
             compter!(powi_p);
             #[cfg(feature = "math-double-libm")]
-            black_box(puissance_entiere(black_box(self), black_box(n)));
+            black_box(puissance_entiere(black_box(self), n));
             #[cfg(feature = "math-double-glibc")]
-            black_box(<$t>::powi(black_box(self), black_box(n)));
+            black_box(<$t>::powi(black_box(self), n));
             #[cfg(feature = "math-glibc")]
             {
                 <$t>::powi(self, n)
