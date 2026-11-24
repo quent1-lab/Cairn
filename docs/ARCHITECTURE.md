@@ -6,7 +6,8 @@ partie G. Pour chaque point : la recommandation, pourquoi, ce qui la réfuterait
 question qui revient à l'utilisateur s'il y en a une. **Rien n'est décidé tant que l'utilisateur n'a pas validé.**
 
 État : **contredit ; Q1, Q2 et le §2 tranchés par l'utilisateur le 2026-11-24** (`docs/CADRAGE.md` §27 : façade
-`libm` ; 1 an par jour avec quelques centaines d'humains ; objet porté à identité).
+`libm` ; 1 an par jour avec quelques centaines d'humains ; objet porté à identité). **§2 réalisé** (DET-2, DET-3,
+2026-11-24).
 
 ---
 
@@ -83,6 +84,11 @@ d'objet comptée dans un inventaire ?
 - **La crate `libm`** (Rust pur, celle de la bibliothèque standard pour WASM) rend les mêmes bits sur les deux
   machines pour les 10 fonctions. Plus lente pour `exp`, `ln`, `powf` (×1,1 à ×3,8 par appel), égale ou plus rapide
   pour les autres.
+
+### Réalisé (DET-2 et DET-3, 2026-11-24)
+La façade `cairn_core::Portable` (`crates/core/src/math.rs`) et la garde clippy sont en service depuis `a8e4b8d` ; le
+monde se rejoue au bit près entre la VM et la Pi. Résultats : `docs/domaines/serveur/RESULTATS.md` ; une nouvelle crate
+de la simulation copie `clippy.toml` et `[lints.clippy]`.
 
 ### Recommandation : la discipline des flottants, et des instantanés qui font foi quand même
 - **Une façade `cairn_core::math`** (`hypot`, `sin`, `cos`, `exp`, `ln`, `powf`, `atan2`…, en `f64` **et en `f32`**)

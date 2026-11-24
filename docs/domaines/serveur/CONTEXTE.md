@@ -24,4 +24,7 @@ l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   après, avant de conclure.
 - 2026-11-24 (DET-2) : **la façade `libm` est gardée** malgré +17 à +22 % par pas sur la Pi (≈ 0 sur la VM x86) ; le
   pistage (`crossed_trail`, 0,92 M `hypot` par pas) passe aux carrés des distances dans un chantier de coût séparé
-  (DET-3), puis le coût de la façade se remesure sur la Pi. T0 ne se refige qu'après DET-3.
+  (DET-3), puis le coût de la façade se remesure sur la Pi.
+- 2026-11-24 (clôture de DET-2 et DET-3, seuil écrit avant, tenu) : la façade `libm` reste en service (code :
+  `cairn_core::Portable`, `crates/core/src/math.rs`, garde clippy dans `core`, `worldgen`, `sim`) ; T0 `libm` figé sur
+  la Pi (`docs/domaines/performance/chantiers/T0.md`).
