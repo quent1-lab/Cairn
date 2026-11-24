@@ -5,7 +5,8 @@
 partie G. Pour chaque point : la recommandation, pourquoi, ce qui la réfuterait, ce qui reste à mesurer, et la
 question qui revient à l'utilisateur s'il y en a une. **Rien n'est décidé tant que l'utilisateur n'a pas validé.**
 
-État : **projet, contredit** (`## Débat`). Prochaine étape : l'utilisateur (questions Q1 et Q2, validation).
+État : **contredit ; Q1, Q2 et le §2 tranchés par l'utilisateur le 2026-11-24** (`docs/CADRAGE.md` §27 : façade
+`libm` ; 1 an par jour avec quelques centaines d'humains ; objet porté à identité).
 
 ---
 

@@ -1475,3 +1475,16 @@ Axe « statut de chaque affirmation » : **retenu** (marques [R], [ouvert]). Deu
 3. **Les branches distantes** : supprimées (5 sur `origin`, 17 sur la Pi) ; les non fusionnées gardées sous
    `archive/<nom>` (`archive/pi-som`, `archive/pi-som2` pour les variantes de la Pi), étiquettes poussées sur
    `origin` avec `brief-v1`.
+
+## 27. Décisions de l'utilisateur sur l'architecture (d) (2026-11-24)
+
+Sur le projet `docs/ARCHITECTURE.md`, contredit, et la mesure DET (`docs/domaines/serveur/chantiers/DET.md`) :
+1. **Le rejeu entre machines** : la façade `cairn_core::math` sur la crate `libm` (version épinglée, `f64` et `f32`,
+   méthodes de la plateforme interdites par clippy). Un monde se rejoue sur toute machine. Conditions : le coût sur
+   T0 et sur M3 ne dépasse pas +5 %, et les distributions d'`acceptation` ne bougent pas dans le même sens sur
+   4 seeds. Sinon, retour à la glibc et rejeu sur la machine productrice.
+2. **La vitesse visée du monde public** : **1 an simulé par jour réel, avec quelques centaines d'humains** (≈ 10 s par
+   heure simulée sur la VM). La nature du globe doit coûter au moins 7 fois moins cher qu'en M3 : on mesure d'abord la
+   voie A (même nature partout, moins chère).
+3. **Un objet porté a une identité** (il s'use, se perd, se donne, se transmet) ; la matière brute reste un stock
+   par maille.
