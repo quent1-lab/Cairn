@@ -172,7 +172,7 @@ Le chantier de dérive (performance), ses mesures et ses corrections sont tenus 
 
 ## 5. L'ordre des chantiers (déplacé)
 
-**Voie A de la nature (VOA) close le 2026-11-24** ; **voie B en cours** (`docs/CADRAGE.md` §28-31 ; registre AGR) : **AGR-0 et AGR-1 (le domaine fini) faits** ; tout le domaine haché dans T0 (colonne `domaine`, `eeee7f1`) ; avant FNA, la run longue de 50 ans au bord ; puis FNA (feu naturel), puis les loups loin des humains. Registre de la faune : `docs/domaines/faune/CHANTIERS.md`.
+**Voie A de la nature (VOA) close le 2026-11-24** ; **voie B en cours** (`docs/CADRAGE.md` §28-31 ; registre AGR) : **AGR-0 et AGR-1 (le domaine fini) faits** ; tout le domaine haché dans T0 (colonne `domaine`, `eeee7f1`) ; run longue de 50 ans au bord faite. **NIC clos sans code le 2026-11-25** (`docs/CADRAGE.md` §33 ; code retiré, `f516729`, à rouvrir après les loups ; le banc `extinctions_champ` garde ses colonnes d'observation). **Ordre (CADRAGE §33)** : la porte B des loups (mortalité de fond séparée de la prédation), puis le rodage (DEP-a), la recolonisation, FNA (feu naturel) ; la persistance de l'herbe de l'année en porte B à part, après les loups. Registre de la faune : `docs/domaines/faune/CHANTIERS.md`.
 
 L'ordre en vigueur est **`docs/PLAN.md`** (jalons J0-J3, §8 : où reprend chaque chantier gelé). Le registre de chaque domaine est son `CHANTIERS.md` ; l'ancien registre global et l'ancien ordre sont dans `docs/archives/REGISTRE-2026-11.md`.
 
