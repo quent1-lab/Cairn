@@ -111,3 +111,88 @@ parcelles), ou un relevé d'herbe chaude et humide (le cas sans hiver, où le se
 - **Les rameaux de forêt et le lichen** ont la même persistance et n'ont aucune source ; la moitié des mailles du
   domaine en dépend peut-être plus que de l'herbe.
 - **Les τ sont calculés** de deux points chacun, durées parfois supposées : chacun est un ordre de grandeur.
+
+## Décisions de l'utilisateur (2026-11-25, `docs/CADRAGE.md` §35)
+**HER est ouvert malgré la porte B** (dérogation à la règle 11). Deux vitesses de perte (rapide les jours au-dessus de
+5 °C, température du jour, anomalie comprise ; lente en dessous) ; valeurs gardées au milieu des fourchettes (≈ 180 /
+600 j) après le banc aux deux bouts ; pour tout le fourrage (rameaux et lichen sans source).
+
+## Le changement
+Dans `grow_one_day` (`fauna.rs`), la perte du jour devient e^(−1/τ_chaud) si la température du jour (celle de la pousse,
+`Climate::growth_weight`, anomalie comprise) dépasse `GROWTH_THRESHOLD_C`, e^(−1/τ_froid) sinon. Un seul chemin (stock,
+rejeu du champ, année vierge). **Variantes** (même code, constantes seules) : **M** (180 / 600, gardée), **B** (100 / 230,
+bout bas), **H** (270 / 2 700, bout haut). Choix non sourcés : la coupure à 5 °C ; la même loi pour rameaux et lichen.
+
+## Prédictions (écrites avant le code et le banc)
+Régime : le champ seul (`extinctions_champ`), sans humains ni prédateurs au champ, domaine de la scène de référence,
+50 ans, seeds 2024, 7, 10, 11 en froid et en tempéré (8 scènes) ; témoin = `main` avant HER (τ 300 constant).
+Échelle : le modèle réduit (`scripts/her/her_calc.py`) exagère l'effet ; dans NIC, le champ a montré 0,5 à 0,6 fois son
+écart (τ 210 : réduit 0,82-0,86, champ 0,90-0,94 ; τ 80 : réduit 0,22-0,33, champ 0,54-0,62). Écarts ci-dessous = écart
+réduit × 0,5-0,6.
+1. **M** : aurochs de tout le domaine à l'an 50 entre **0,90 et 1,02** × le témoin dans les 8 scènes ; cerfs de même.
+   Réfuté hors de **0,85-1,10** dans une scène.
+2. **B** : aurochs à l'an 50 entre **0,70 et 0,90** × le témoin. Réfuté au-dessus de 0,95 ou sous 0,6 dans une scène.
+3. **H** : aurochs à l'an 50 entre **0,97 et 1,15** × le témoin, plus haut en froid qu'en tempéré dans au moins 3 seeds
+   sur 4 (le froid a plus de jours sous 5 °C). Réfuté sous 0,95 dans une scène.
+4. **L'ordre B < M < H** sur les aurochs à l'an 50 et sur le fourrage sur pied de fin d'année (`#f`, an 50) dans au
+   moins 7 scènes sur 8. Réfuté sinon.
+5. **Aucune espèce perdue** : toute espèce présente dans le domaine à l'an 50 du témoin l'est aussi en M.
+
+**Seuil de décision** (table de tous les cas ; M est gardée par décision de l'utilisateur, le seuil dit quand revenir
+vers lui) :
+| 1 (M) | 4 (ordre) | 5 (espèces) | Suite |
+|---|---|---|---|
+| tenue | tenue | tenue | M reste dans le code ; T0 refigé ; clôture |
+| réfutée | — | — | M reste en attente ; l'écart va à l'utilisateur avec les chiffres |
+| tenue | réfutée | — | le mécanisme n'agit pas comme prévu : lecture de `#f` par mois avant toute décision |
+| — | — | réfutée | l'espèce perdue et sa maille vont à l'utilisateur ; M en attente |
+
+## Débat (2026-11-25, pré-mortem, `contradicteur`) — réponses
+1. **L'échelle 0,5-0,6 de NIC ne vaut que pour une baisse toute l'année** ; M additionne une baisse d'été et une hausse
+   d'hiver. — **Retenu** : décomposé dans le modèle réduit (relatif à τ 300) : (180, 300) **0,87-0,90** ; (300, 600)
+   **1,00-1,14** (sans hiver 1,00, à hiver 1,07, froid 1,14) ; M (180, 600) 0,90-1,01. Prédiction 1 élargie, par classe
+   de maille (5).
+2. **Sous le surpâturage, le τ d'hiver peut n'avoir rien à garder.** — **Retenu** : dans le témoin, le fourrage sur pied
+   de fin d'année (an 50) est à **3-13 %** de celui de l'an 1 (`#f`, 8 scènes + tempéré 9) ; H peut donc rester près de
+   1. La prédiction 3 garde son bas (0,95) et la lecture se fait par classe.
+3. **Le total mêle des mailles qui vont en sens contraires.** — **Retenu** : colonnes `#c` (têtes) et `#fc` (fourrage)
+   par classe de jours froids de la maille (0, 1-90, 91-180, > 180 ; `Rangeland::cold_days`, observation), au commit
+   `7e3e2d8`.
+4. **L'anomalie manque au modèle réduit.** — **Écarté** : `ANOMALY_SCALE` = 0 sur `main` (ANO garée, `climate.rs`) ; le
+   code et le calcul lisent la même année moyenne.
+5. **Un seul point, au milieu de l'hiver, peut-être en croissance.** — **Retenu** : témoin plat sur les ans 30-50
+   (aurochs ±1 % sur 8 scènes ; tempéré 9 −4 %) ; jugement sur la **médiane des ans 41-50**.
+6. **Trous de la table** (B, H, cerfs ; `#f` ambigu). — **Retenu** : table réécrite ci-dessous ; l'ordre de `#f` n'est
+   plus un critère (plus d'aurochs mangent plus), seulement une lecture.
+7. **Le découpage du code n'est pas séparé du mécanisme** (T0). — **Retenu** : commit `7e3e2d8` = la loi aux valeurs
+   d'avant (300 / 300) ; contrôle nul **N** au banc (2 scènes, lignes du témoin identiques au bit près), puis T0 refigé
+   sur M seulement. Le test vise une constante qu'on lui donne : il dit que l'hiver garde e^(−n/600), pas que 600 est
+   juste.
+8. **Régimes non éclairés** : jours chauds sans pousse (> 40 °C, saison sèche : la seule source chaude donne 300-400,
+   pas 180) ; le lichen, qui perd à 180 l'été ; la voie A. — **Retenu comme limites** ; classe 0 lue à part ;
+   acceptation d'un an après le banc.
+
+## Prédictions révisées (remplacent les précédentes ; écrites avant le banc)
+Régime inchangé (champ seul, 50 ans, 8 scènes). Grandeur : **médiane des ans 41-50** des têtes d'aurochs, rapportée au
+témoin (`ea4c26f`, même machine, mêmes sorties que NIC). Variantes : N `7e3e2d8` (300 / 300), M `3664f84` (180 / 600),
+B `4e04abf` (100 / 230), H `39de920` (270 / 2 700).
+0. **N** : lignes `an,espece,…` et `#f` identiques au témoin au bit près (froid 2024, tempéré 7).
+1. **M** : aurochs **0,88-1,04** du témoin dans chaque scène. Réfuté hors de 0,85-1,10.
+2. **B** : **0,70-0,90**. Réfuté au-dessus de 0,95 ou sous 0,60.
+3. **H** : **0,97-1,15**. Réfuté sous 0,95.
+4. **Ordre B < M < H** sur les aurochs dans au moins 7 scènes sur 8.
+5. **Par classe (M)** : mailles sans hiver (classe 0) **sous** le témoin (0,85-0,97) ; mailles de plus de 180 jours
+   froids (classe 3) **au-dessus ou égales** (0,98-1,12). Réfuté si la classe 0 monte, ou si la classe 3 baisse sous 0,95.
+6. **Aucune espèce perdue** en M (présente à l'an 50 du témoin, présente en M).
+- Cerfs, rennes, gazelles : lus dans le même sens, sans fourchette.
+
+**Seuil de décision** (tous les cas ; M est gardée par décision de l'utilisateur, le seuil dit quand revenir vers lui) :
+| Cas | Suite |
+|---|---|
+| 0 réfuté (N ≠ témoin) | arrêt : le découpage change la trajectoire ; corriger avant de lire quoi que ce soit |
+| 0, 1, 4, 5, 6 tenus | M reste ; T0 refigé à M ; acceptation d'un an ; clôture |
+| 1 réfuté | M en attente ; l'écart, par classe, va à l'utilisateur |
+| 2 ou 3 réfuté (1 tenu) | l'échelle du modèle réduit ne vaut pas aux bouts : écrit ; M reste |
+| 4 réfuté | le mécanisme n'agit pas comme prévu : lecture par classe et par mois avant toute décision ; M en attente |
+| 5 réfuté (1 tenu) | les mailles compensent autrement que prévu : écrit et lu ; M reste |
+| 6 réfuté | l'espèce perdue et ses mailles vont à l'utilisateur ; M en attente |

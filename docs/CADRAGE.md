@@ -1570,3 +1570,13 @@ les fixe est en amont, dans le fourrage (pré-mortem, points 4 et 6).
    modèle fin sur la même boîte (étape B0).
 - **Ordre** : HER, puis LOU (plafond d'effet des loups dans le modèle fin, B0, puis la voie B), puis le rodage (DEP-a),
   la recolonisation, FNA ; NIC à rouvrir selon ce que l'herbe et les loups laissent ; la run jumelle sans mer en dernier.
+
+## 35. Décisions de l'utilisateur sur HER (2026-11-25)
+
+HER (`docs/domaines/flore/chantiers/HER.md`) : la porte B lue ne passe pas (le 300 constant est entre la perte rapide
+d'automne, τ 100-270 j, et la perte lente d'hiver, τ 230-2 700 j, toutes de seconde main ; aux deux bouts, le signe de
+l'effet change). **L'utilisateur ouvre HER quand même** (dérogation à la règle 11, notée ici).
+1. **Forme** : deux vitesses de perte, rapide les jours au-dessus du seuil de pousse (5 °C, température du jour), lente
+   en dessous.
+2. **Valeurs** : le milieu des fourchettes (≈ 180 j au chaud, ≈ 600 j au froid), après le banc aux deux bouts.
+3. **Portée** : tout le fourrage (herbe, rameaux, lichen), un seul stock par maille ; rameaux et lichen non sourcés.
