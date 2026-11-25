@@ -769,3 +769,14 @@ Fenêtre de 10 ans la plus chargée en extinctions de gazelles, depuis le dépar
 Gagnon & Chew 2000 (régime selon la masse), Olson et al. 2010 (qualité de la steppe), Campos-Arceiz et al. 2004,
 Anderson et al. 2024 (Serengeti) ; et pour la végétation : la part verte ou jeune d'une prairie tempérée au fil de la
 saison, et le régime d'un bison ou d'un bovin (herbe, ligneux).
+
+### Niches — la porte B revue avec les sources de l'utilisateur (2026-11-25)
+- **Condition 2, en partie remplie** : l'ingestion selon la taille (M^0,763, mesurée) et la digestibilité à régime égal
+  (presque plate) sont sourcées ; la qualité choisie selon la taille l'est en fourchette d'exemple (M^−0,17 à M^−0,28,
+  Clauss) ; le bison mange largement hors des herbes (ligneux, forbes, légumineuses) ; une prairie n'a **plus rien de
+  vivant en hiver** (Hays : 0 g/m² vivant, 197-228 de mort). Lecture : Jarman-Bell, dans la nature, vient du **choix**
+  d'une nourriture plus riche par les petits, pas d'une digestion différente.
+- **Ce que cela suggère pour le modèle** (à décider) : couper le fourrage d'une maille en **vivant** (vert, riche, pousse
+  à la saison) et **mort** (pauvre, reste l'hiver, se dégrade), et donner à chaque espèce une qualité minimale selon sa
+  taille ; la gazelle n'aurait que le vivant, l'aurochs les deux. Il manque encore la vitesse à laquelle le vivant
+  devient mort et le mort disparaît (série mensuelle de Hays, non obtenue), et les ligneux et lichens.
