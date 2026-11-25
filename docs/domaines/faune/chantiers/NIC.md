@@ -126,3 +126,49 @@ le partage, la persistance d'avant) ; **Nbas** (80 / 150) ; **Nhaut** (210 / 300
   qui protège les petits brouteurs des grands dans la réalité (hauteur de la bouchée, prédateurs qui tiennent les
   aurochs, recolonisation) devient une question de vision pour l'utilisateur. Si 2 est réfutée, NIC répond à la vague
   des gazelles et le rodage suit.
+
+## Débat (2026-11-25, pré-mortem, `contradicteur`) — réponses
+1. **Pianka sur la composition du stock au soir, pas sur les régimes** ; une gazelle affamée y passe pour une niche
+   séparée. — **Retenu** : `graze_forage` rend les kilos de jeune pris par les grands ; le champ compte, dans les mailles
+   partagées, les kilos mangés par groupe et par compartiment, et les ticks où la gazelle trouve moins de la moitié de sa
+   ration (`FieldFlows`, observation) ; le banc écrit le recouvrement sur ce qui est **mangé** (`#d`). Le critère de
+   validation devient la coexistence ; Pianka reste un contrôle d'ordre de grandeur.
+2. **Une falaise au reverdissement** : tout le jeune passe à l'ancien le jour où la pousse reprend à peine, le jour des
+   naissances ; tout l'hiver, la gazelle vit de l'herbe de l'année déjà morte. Les compartiments suivent l'âge, pas le
+   vivant et le mort. — **Retenu comme mesure** : part de ration trouvée par la gazelle et ses extinctions, mois par mois
+   (`#m`). La règle (herbe jeune = herbe de l'année) est celle de l'utilisateur ; si la falaise tue, c'est une question
+   pour lui (passage phénologique), pas un réglage.
+3. **Deux calendriers** (la pousse suit le temps du jour, la bascule la saison moyenne) ; `spring()` déborde au jour 0
+   (`wrapping_sub`). — **Limite écrite** : la bascule sur la saison moyenne est la même règle que les naissances (CAP 3.2,
+   ANO) ; un printemps précoce verse quelques jours de pousse à l'ancien. Le débordement de `spring()` au jour 0 est
+   antérieur à NIC (le champ ne rejoue jamais le jour 0, les scènes partent au jour 135) : noté pour un correctif à part
+   (règle 4), hors de NIC.
+4. **Le régime décide déjà de la prédiction 2** (b > T dès l'an 20-30) ; « mailles à l'an 50 » ne peut que baisser. —
+   **Retenu** : la statistique devient le **taux d'extinction des mailles à gazelles par an** (extinctions / mailles
+   vivantes au début de l'an), et la part des ticks partagés où b > T (`#d`). Le point 2 d'AGR (« 75-88 % sans
+   aurochs ») est déjà corrigé par le témoin : toutes les mailles à gazelles ont des aurochs.
+5. **Les bons coins sont le rapport des deux persistances** : 80/300 (jeune rare, ancien abondant) et 210/150. —
+   **Retenu** : cinq variantes (N300, Nbas 80/150, Nhaut 210/300, C1 80/300, C2 210/150).
+6. **Quatre scènes, deux seeds par climat** ; zones grises sans verdict. — **Retenu** : seeds à gazelles cherchées
+   (1 à 21) ; quatre seeds par climat si on les trouve, verdict seulement s'il va dans le même sens partout ; zones
+   grises écrites ci-dessous.
+7. **La prédiction 4 est un test de code** — **Retenu** : test `sans_gazelle_les_deux_compartiments_suivent_le_fourrage_commun`
+   (trois ans, taïga, écart relatif < 10⁻⁴ à persistances égales) ; retirée du banc.
+8. **L'état de départ diffère selon la variante** (`fresh_stock` ne porte qu'une année d'ancien). — **Retenu comme
+   lecture** : pente de `#f` sur les ans 1-5 par variante ; le rodage (DEP-a) traitera le départ.
+
+## Prédictions révisées (remplacent les précédentes ; écrites avant toute variante)
+Même régime ; variantes ci-dessus ; scènes : les seeds à gazelles retenues (au moins 2024 et 7, froid et tempéré).
+1. **Recouvrement sur ce qui est mangé** (`#d`, médiane des ans 1-50) entre **0,4 et 0,9** dans toutes les scènes et
+   variantes. Zones grises 0,3-0,4 et 0,9-0,95 : non tranché. Réfuté au-delà.
+2. **Le partage seul ne sauve pas les gazelles** : taux d'extinction moyen des mailles à gazelles sur les ans 21-50 au
+   moins la moitié de celui du témoin, dans toutes les scènes, en N300. Réfuté s'il tombe sous la moitié partout ;
+   entre les deux (selon la scène) : non tranché.
+3. **Le pic baisse** : têtes de gazelles à l'an 10 au plus 0,8 × le témoin, partout, en N300.
+4. **La falaise** : en froid, la part de ration trouvée par la gazelle le mois du reverdissement est sous 0,5 en N300 ;
+   si plus de 40 % de ses extinctions tombent dans les deux mois qui suivent le reverdissement (17 % au hasard), la
+   falaise tue et la question du passage phénologique va à l'utilisateur.
+5. **Les bouts et les coins** : les conclusions 1 et 2 tiennent aux cinq variantes ; C1 (80/300) est la plus dure pour
+   la gazelle (taux d'extinction le plus haut des cinq).
+- **Seuil** : inchangé (NIC reste si 1 tient partout ; persistances au milieu des fourchettes si les conclusions sont
+  les mêmes partout ; si 2 tient, aucune constante réglée, question de vision).

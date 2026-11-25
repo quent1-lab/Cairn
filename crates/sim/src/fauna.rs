@@ -458,11 +458,14 @@ impl Demand {
 pub struct Shares {
     pub young_only: f32,
     pub both: f32,
+    /// Kilos de jeune pris ce tick par ceux qui mangent les deux
+    /// (observation : leur régime, NIC).
+    pub both_young_kg: f32,
 }
 
 impl Default for Shares {
     fn default() -> Self {
-        Shares { young_only: 1.0, both: 1.0 }
+        Shares { young_only: 1.0, both: 1.0, both_young_kg: 0.0 }
     }
 }
 
@@ -499,6 +502,7 @@ pub fn graze_forage(f: &mut Fodder, demand: Demand, dt: f32) -> Shares {
     Shares {
         young_only: if want_y > 0.0 { eat_y / want_y } else { 1.0 },
         both: if want_b > 0.0 { (eat_by + eat_bo) / want_b } else { 1.0 },
+        both_young_kg: eat_by,
     }
 }
 
@@ -3659,6 +3663,36 @@ mod tests {
         // L'aurochs : 8 kg de jeune et tout l'ancien (90) sur 200.
         assert!((s.both - 98.0 / 200.0).abs() < 1e-6, "aurochs : {}", s.both);
         assert_eq!(f.total(), 0.0);
+    }
+
+    /// NIC, pré-mortem (point 7) : sans gazelle et à persistances égales, le
+    /// fourrage en deux compartiments suit exactement le fourrage commun d'avant
+    /// NIC (pousse, perte, broutage de `min(demande, sur-pied)`), sur trois ans
+    /// d'une maille de taïga à saisons broutée à sa production annuelle.
+    #[test]
+    fn sans_gazelle_les_deux_compartiments_suivent_le_fourrage_commun() {
+        if YOUNG_PERSISTENCE_DAYS != OLD_PERSISTENCE_DAYS {
+            return; // la comparaison n'a de sens qu'à persistances égales
+        }
+        let sim = Sim::new(WorldSeed(42), 64);
+        let zone = taiga_zone(&sim);
+        let (wg, climate) = (sim.world.worldgen(), &sim.climate);
+        let mut land = Rangeland::default();
+        let p = land.pasture(wg, climate, zone);
+        let want = land.production(wg, zone) * 365.0 / 360.0;
+        let keep = (-1.0 / OLD_PERSISTENCE_DAYS).exp_p();
+        let (mut f, mut pooled) = (Fodder::default(), 0.0f32);
+        let mut worst = 0.0f32;
+        for day in 0..3 * 360i64 {
+            f = grow_one_day(climate, &p, f, day);
+            pooled = pooled * keep + p.per_weight * climate.growth_weight(p.mean_temp, p.x, p.y, day) as f32;
+            for _ in 0..24 {
+                let _ = graze_forage(&mut f, Demand { young_only: 0.0, both: want }, DT_DAYS);
+                pooled -= (want * DT_DAYS).min(pooled);
+            }
+            worst = worst.max((f.total() - pooled).abs() / pooled.max(1.0));
+        }
+        assert!(worst < 1e-4, "écart relatif au fourrage commun : {worst:e}");
     }
 
     /// NIC : au reverdissement, la pousse de l'an passé devient ancienne ; le

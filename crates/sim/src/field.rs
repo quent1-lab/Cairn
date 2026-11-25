@@ -113,6 +113,19 @@ pub struct Dormant {
 pub struct FieldFlows {
     pub created: f64,
     pub grown: f64,
+    /// NIC, observation : ce que mangent, dans les mailles où les deux vivent,
+    /// ceux qui ne prennent que le jeune (`[0]`) et ceux qui prennent les deux
+    /// (`[1]` le jeune, `[2]` l'ancien), en kg.
+    pub diet_kg: [f64; 3],
+    /// NIC, observation : ticks de broutage des mangeurs du seul jeune, et
+    /// ceux où ils trouvent moins de la moitié de leur ration.
+    pub small_ticks: [u64; 2],
+    /// NIC, observation : ticks où les deux vivent ensemble, et ceux où la
+    /// demande des grands dépasse à elle seule le sur-pied (b > T).
+    pub shared_ticks: [u64; 2],
+    /// NIC, observation : ration demandée et trouvée par les mangeurs du
+    /// seul jeune, par mois de l'année (jour / 30), en kg.
+    pub small_month_kg: [[f64; 2]; 12],
 }
 
 #[derive(Default)]
@@ -127,6 +140,26 @@ pub struct FaunaField {
     /// paresseux (une maille naît à la première visite).
     domain: Option<Domain>,
     pub flows: FieldFlows,
+}
+
+/// NIC, observation : ce qu'un tick de broutage dit des régimes (voir
+/// [`FieldFlows`]). Sans effet sur la trajectoire.
+fn observe_diet(flows: &mut FieldFlows, before: Fodder, demand: Demand, shares: Shares, day: u64) {
+    let (want_y, want_b) = (f64::from(demand.young_only * DT_DAYS), f64::from(demand.both * DT_DAYS));
+    if want_y > 0.0 {
+        flows.small_ticks[0] += 1;
+        flows.small_ticks[1] += u64::from(shares.young_only < 0.5);
+        let m = (day % cairn_core::DAYS_PER_YEAR / 30) as usize;
+        flows.small_month_kg[m][0] += want_y;
+        flows.small_month_kg[m][1] += want_y * f64::from(shares.young_only);
+    }
+    if want_y > 0.0 && want_b > 0.0 {
+        flows.diet_kg[0] += want_y * f64::from(shares.young_only);
+        flows.diet_kg[1] += f64::from(shares.both_young_kg);
+        flows.diet_kg[2] += want_b * f64::from(shares.both) - f64::from(shares.both_young_kg);
+        flows.shared_ticks[0] += 1;
+        flows.shared_ticks[1] += u64::from(want_b > f64::from(before.total()));
+    }
 }
 
 /// Le facteur d'habitat de `species` dans `zone`, calculé la première fois
@@ -308,11 +341,13 @@ impl FaunaField {
                 for (h, f) in d.herds.iter().zip(&hab) {
                     demand.add(h.species, h.forage_heads() * h.species.daily_ration_kg() * f);
                 }
+                let before = d.stock;
                 let shares = if demand.young_only > 0.0 || demand.both > 0.0 {
                     graze_forage(&mut d.stock, demand, DT_DAYS)
                 } else {
                     Shares::default()
                 };
+                observe_diet(flows, before, demand, shares, day);
                 let sp = match spring {
                     Spring::Continuous => Spring::Continuous,
                     Spring::GreenUp if t == 0 => Spring::GreenUp,
