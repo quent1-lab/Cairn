@@ -402,11 +402,11 @@ struct Pasture {
 /// Durée de vie de l'herbe de l'année laissée sur pied, en jours (NIC,
 /// fourchette 80-210 : Bork & Irving 2015, −32 % du pic d'août à septembre ;
 /// Hays 1970, 197 g/m² des 363 produits restent à la mi-novembre).
-const YOUNG_PERSISTENCE_DAYS: f32 = 300.0;
+const YOUNG_PERSISTENCE_DAYS: f32 = 210.0;
 /// Durée de vie de l'ancien, en jours (NIC, fourchette 150-300 : ce qui reste
 /// à Hays des 228 g/m² de janvier à la mi-novembre suivante ; 300, la valeur
 /// d'avant NIC, en borne haute).
-const OLD_PERSISTENCE_DAYS: f32 = 300.0;
+const OLD_PERSISTENCE_DAYS: f32 = 150.0;
 /// Âge moyen auquel le jeune devient ancien là où la pousse ne s'arrête
 /// jamais, en jours (un an : la biomasse de l'année).
 const YOUNG_AGING_DAYS: f32 = 360.0;
