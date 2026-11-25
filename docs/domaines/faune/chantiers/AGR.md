@@ -679,3 +679,49 @@ Autres espèces : 0 à 186 extinctions par run sur 50 ans (cerf, aurochs, renne)
 - **Le facteur de décalage** ne change que les effectifs, pas la structure d'âge ni le fourrage : un départ décalé
   autrement (âge, fourrage) pourrait étaler davantage ; la conclusion ne repose pas sur lui (la vague existe sans humains
   et suit les aurochs).
+
+## Débat (2026-11-25, contre-lecture de la run au bord et de la vague)
+1. **« Pas un départ en phase, issue 3a » relit après coup la règle écrite avant** : « la vague reste aux mêmes ans
+   malgré le décalage → un forçage calé sur le temps » (3b), et c'est ce que dit la mesure ; AGR-0d avait vu des creux
+   communs à toutes les seeds (ans 25 et 100). — **Retenu, conclusion retirée** : l'issue est 3b jusqu'à preuve du
+   contraire. Mesure : le champ seul, même départ, horloge décalée de 7 ans (même saison, autres années) puis de 180
+   jours ; la vague suit-elle le calendrier ou le temps écoulé ?
+2. **L'« exclusion par les aurochs » est vraie par construction** : une même part de fourrage pour toutes les espèces
+   (`share × f`, `field.rs`), la gazelle meurt à 0,33 par an contre 0,05 pour l'aurochs ; elle perd toute maille partagée
+   dès que le fourrage manque. La recolonisation ne la sauverait pas ; le partage des ressources selon la taille (Jarman-
+   Bell, à sourcer) manque. — **Retenu** : extinctions de gazelles dans les mailles **sans** aurochs (`domaine.csv`,
+   gratuit) ; si elles sont nombreuses, l'emballement seul suffit. La question « un fourrage commun ou des niches » est
+   une question de vision pour l'utilisateur.
+3. **« Les loups, l'autre moitié » compterait la prédation deux fois** : la survie de l'aurochs vient du bison de
+   Yellowstone (avec loups), celle du cerf de Rùm (sans), celle de la gazelle n'a pas de source. — **Retenu** : avant la
+   porte B des loups, séparer dans les sources mortalité de fond et mortalité par prédation (sourceur).
+4. **Une maille de 4 km² est plus petite qu'un domaine vital (10-30 km²)** ; l'extinction près des humains peut venir du
+   sommeil qui fige un troupeau réduit, achevé par `HERD_MIN`. — **Retenu** : extinctions dormantes selon l'effectif au
+   sommeil, chasse et meutes séparées, au chantier de la recolonisation (échelle du domaine vital).
+5. **« Le bord atteint une fois » est une borne basse** (2 sur 8, dont un à l'horizon) ; 120 mailles vivantes en mer
+   sont suspectes. — **Retenu** : regarder ces mailles et suivre les humains avant la run jumelle, mise en dernier.
+6. **Le seuil C a été franchi surtout par les gazelles.** — **Retenu** : C relu par espèce ; sans gazelles, 1 265
+   (froid 2024), 856 (tempéré 7), 642 (froid 42) : il tient encore.
+7. **« Des centaines de jours perdus par an » est déduit.** — **Retenu comme limite écrite** : la correction est prouvée
+   par le test ; son poids n'est pas mesuré (deux compteurs têtes et fourrage avant et après chaque sommeil : au
+   chantier de la recolonisation, qui touchera ces passages).
+8. **Le témoin de FNA n'est pas stationnaire** (les aurochs montent encore à l'an 50). — **Retenu comme limite écrite**.
+- **Ordre retenu** : (a) points 1 et 2 ; (b) question de vision (fourrage commun ou niches) ; (c) porte B des loups après
+  le point 3 ; (d) recolonisation (porte B, dispersion sourcée, échelle du domaine vital) ; (e) FNA ; la run jumelle
+  sans mer en dernier.
+
+## Contre-lecture, point 2 — mesuré (`out/bord/sansauroch.py`, run au bord, maille avec gazelles à l'an 1, perdue à l'an 50)
+Mailles **avec** aurochs : 86 % (tempéré 7, 6 470 sur 7 547), 95 % (froid 2024), 97 % (froid 7), 98 % (tempéré 2024) ;
+**sans** aurochs : 75 % (30 sur 40), 88 % (98 sur 112), 100 % (1 sur 1). L'exclusion n'est pas nécessaire :
+l'effondrement suffit, avec ou sans concurrent (effectifs sans aurochs petits).
+
+## Contre-lecture, point 1 : la vague suit-elle le calendrier ? — prédictions (écrites avant)
+`extinctions_champ`, champ seul, départ témoin, froid 2024 et tempéré 7, horloge décalée de **2 520 jours** (7 ans : même
+saison, autres années) et de **180 jours** (autre saison de départ). Fenêtre de 10 ans la plus chargée en extinctions de
+gazelles, comptée depuis le départ ; témoin : 31-40 (froid 2024) et 35-44 (tempéré 7).
+- **Transitoire** (le temps écoulé depuis le départ) : la fenêtre reste à ±2 ans avec 7 ans de décalage.
+- **Forçage calé sur le calendrier** : elle avance d'environ 7 ans (elle reste aux mêmes années absolues).
+- 180 jours : à ±2 ans dans les deux cas ; au-delà, la saison du départ compte.
+- **Seuil** : avance de 5 ans ou plus → chercher le forçage dans le code (`climate.rs`, tout ce qui lit le jour) avant
+  tout chantier ; 2 ans ou moins → transitoire, l'état de départ (axe 1 du contradicteur : le champ amené à son régime
+  propre) passe dans la question de vision.

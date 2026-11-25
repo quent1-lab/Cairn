@@ -10,7 +10,12 @@
 //! partout. Il sert à savoir si une vague d'extinctions commune à toutes les mailles vient de leur
 //! départ en phase (run longue au bord, vague des gazelles des ans 30-40).
 //!
-//! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [decale]`
+//! Le 5ᵉ argument décale l'horloge : toutes les mailles, créées dans le même état, commencent à
+//! vivre au jour `décalage` au lieu du jour 0 (contre-lecture du 2026-11-25, point 1 : la vague
+//! suit-elle le calendrier, un forçage, ou le temps écoulé depuis le départ ?). Les années du CSV
+//! comptent depuis ce départ.
+//!
+//! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
 use cairn_core::rng::Pcg32;
 use cairn_sim::{Sim, scenario};
@@ -22,6 +27,7 @@ fn main() {
     let cold = args.next().is_some_and(|s| s == "froid");
     let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(225);
     let shifted = args.next().is_some_and(|s| s == "decale");
+    let offset: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(0);
 
     let mut sim = Sim::new(cairn_core::WorldSeed(seed), scenario::REFERENCE_CAPACITY);
     let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
@@ -37,6 +43,14 @@ fn main() {
                     h.scale_classes(k);
                     h.population *= k;
                 }
+            }
+        }
+    }
+    if offset > 0 {
+        let zones: Vec<(i64, i64)> = sim.fauna_field.domain().expect("domaine").zones().collect();
+        for z in zones {
+            if let Some(d) = sim.fauna_field.dormant_mut(z) {
+                d.day = offset;
             }
         }
     }
@@ -57,12 +71,12 @@ fn main() {
         (m, n)
     };
     let (mut prev, n0) = masks(&sim, &mut names);
-    println!("# seed {seed} {} {} ; troupeaux au jour 0 : {n0}", if cold { "froid" } else { "tempere" }, if shifted { "decale" } else { "temoin" });
+    println!("# seed {seed} {} {} décalage {offset} ; troupeaux au jour 0 : {n0}", if cold { "froid" } else { "tempere" }, if shifted { "decale" } else { "temoin" });
     println!("an,espece,extinctions,troupeaux");
     let mut year: BTreeMap<u32, u64> = BTreeMap::new();
     let s = sim.world.seed();
     for day in 1..=days {
-        sim.fauna_field.replay_domain(sim.world.worldgen(), &sim.climate, &mut sim.rangeland, s, day);
+        sim.fauna_field.replay_domain(sim.world.worldgen(), &sim.climate, &mut sim.rangeland, s, offset + day);
         let (now, n) = masks(&sim, &mut names);
         for (z, m) in &now {
             let lost = prev.get(z).copied().unwrap_or(0) & !m;
