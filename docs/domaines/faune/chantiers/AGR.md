@@ -752,3 +752,20 @@ Fenêtre de 10 ans la plus chargée en extinctions de gazelles, depuis le dépar
   l'effectif initial. Ce que serait le régime propre du champ (gazelles déjà éteintes dans la plupart des mailles ?)
   n'est pas mesuré.
 - **Seuil** (écrit avant) : transitoire → l'état de départ entre dans la question de vision, avec le fourrage commun.
+
+## Niches par taille (CADRAGE §32.1) — la porte B (règle 11), 2026-11-25
+1. **Phénomène réel et sourcé** : oui, qualitativement (Jarman-Bell, exposants 0,75 contre 1,0 ; recouvrements de
+   régime mesurés de 0,42 à 0,98 ; facilitation des gazelles par les grands brouteurs au Serengeti). Son absence se lit
+   dans le code (`replay` : une même part `share` pour toutes les espèces) et se mesure (la vague des gazelles).
+2. **Entrées en fourchette** : **non remplie**. On a les exposants et des régimes de renne et de cerf (contradictoires
+   selon le site) ; il manque ce que le modèle devrait partager : la végétation **en compartiments** (herbe fine ou
+   jeune / herbe grossière / ligneux / lichens) avec leurs quantités au fil de la saison, et la qualité choisie selon la
+   taille (digestibilité ou protéine par espèce). Rien sur l'aurochs (bison, bovin).
+3. **Contre le statu quo** : le fourrage commun est lui aussi un choix ; il donne un recouvrement de 1 entre toutes les
+   espèces, au-dessus de toute valeur mesurée (0,42-0,98).
+4. Validation en ordre de grandeur : recouvrements de Pianka, coexistence durable des gazelles avec les grands
+   herbivores.
+**Pas encore un chantier** (condition 2). À lire en entier, si l'utilisateur les trouve : Müller et al. 2013 (exposants),
+Gagnon & Chew 2000 (régime selon la masse), Olson et al. 2010 (qualité de la steppe), Campos-Arceiz et al. 2004,
+Anderson et al. 2024 (Serengeti) ; et pour la végétation : la part verte ou jeune d'une prairie tempérée au fil de la
+saison, et le régime d'un bison ou d'un bovin (herbe, ligneux).
