@@ -252,3 +252,14 @@ froid et en tempéré, plus tempéré 9 (contrôle : 2 914 mailles à gazelles, 
    la conclusion « la falaise ne tue pas » ne repose que sur la répartition des extinctions par mois.
 6. **La question de vision** : trois décisions séparées (ce qui tient les aurochs ; la persistance du jeune, porte B à
    part, règle 4 ; garder ou retirer NIC). — **Retenu.**
+
+## Clos sans code le 2026-11-25 (décisions de l'utilisateur)
+- **Code retiré** (`f516729`, retour à `ea4c26f` pour `crates/` ; T0 inchangé) : le seuil écrit avant est appliqué.
+  Ce qui reste : ce fichier, les tests et le code dans l'historique (`37f7d9c`, `5cb74ac`), le banc
+  `extinctions_champ` avec ses colonnes `tetes`, `mailles`, `partagees` et `#f`.
+- **À rouvrir** quand quelque chose tient les aurochs (porte B des loups), avec la part d'ancien dans la ration des
+  grands maille par maille comme grandeur, et un seuil écrit en table de tous les cas.
+- **Ordre** : la porte B des loups passe **avant** le rodage (un rodage sans prédateurs atteindrait un régime
+  surpâturé) ; densités d'aurochs ou de bisons sous prédation à sourcer.
+- **La persistance de l'herbe de l'année** (300 j en place, 80-210 tirés de deux relevés) : porte B à part, plus tard,
+  après les loups, avec des sources sur la perte de l'herbe sèche contre le passage du vert au sec.

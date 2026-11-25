@@ -1545,3 +1545,14 @@ Sur AGR (`docs/domaines/faune/chantiers/AGR.md`, « Run longue au bord — mesur
    minimale par espèce selon sa taille (la gazelle ne mange que le vivant, l'aurochs les deux). Les vitesses manquantes
    (vivant → mort, disparition du mort) en fourchette, banc aux deux bouts. Chantier NIC
    (`docs/domaines/faune/chantiers/NIC.md`) ; le rodage est DEP-a.
+
+## 33. Décisions de l'utilisateur après NIC (2026-11-25)
+
+NIC (`docs/domaines/faune/chantiers/NIC.md`) mesuré : le partage herbe jeune / herbe ancienne ne joue pas dans le champ
+sans prédateurs (les aurochs quadruplent, le fourrage baisse de 10 à 35 fois, l'ancien disparaît ; N300 = témoin à 1 %
+près sur 4 seeds × 2 climats). Le seuil écrit avant disait retrait.
+1. **NIC retiré du code**, à rouvrir quand quelque chose tient les aurochs.
+2. **Ordre** : la porte B des loups (mortalité de fond séparée de la prédation) passe **avant** le rodage (DEP-a) ;
+   puis le rodage, la recolonisation, FNA ; la run jumelle sans mer en dernier.
+3. **La persistance de l'herbe de l'année** (300 j contre 80-210 sourcés sur deux relevés) : porte B à part, après les
+   loups.

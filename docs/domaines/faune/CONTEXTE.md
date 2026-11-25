@@ -55,3 +55,6 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   à peu (âge moyen un an) ; la gazelle ne prend que le jeune, cerf, renne et aurochs mangent **au prorata** de ce qui est
   sur pied ; un kilo d'ancien nourrit **autant** qu'un kilo de jeune pour l'instant (valeur moindre : après, limite
   écrite). Détail : `chantiers/NIC.md`.
+- 2026-11-25 (NIC clos sans code, décisions de l'utilisateur) : le code de NIC est **retiré** (seuil écrit avant) et se
+  rouvrira quand quelque chose tiendra les aurochs ; la **porte B des loups passe avant le rodage** ; la persistance de
+  l'herbe de l'année (300 j contre 80-210 sourcés) sera une porte B à part, après les loups. Détail : `chantiers/NIC.md`.
