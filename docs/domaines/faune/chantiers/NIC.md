@@ -172,3 +172,59 @@ Même régime ; variantes ci-dessus ; scènes : les seeds à gazelles retenues (
    la gazelle (taux d'extinction le plus haut des cinq).
 - **Seuil** : inchangé (NIC reste si 1 tient partout ; persistances au milieu des fourchettes si les conclusions sont
   les mêmes partout ; si 2 tient, aucune constante réglée, question de vision).
+
+## Mesuré (Pi, `5cb74ac` et variantes `45a15e6` Nbas, `1eabe08` Nhaut, `74359c6` C1, `b3e8cb6` C2 ; témoin `ea4c26f` ; binaires et sorties `out/nic/var2/`, synthèse `out/nic/synth.py`)
+Le champ seul, sans humains ni prédateurs au champ, domaine de la scène de référence, 50 ans, seeds 2024, 7, 10, 11 en
+froid et en tempéré, plus tempéré 9 (contrôle : 2 914 mailles à gazelles, dont 365 seulement avec des aurochs). Tests :
+`la_gazelle_ne_mange_pas_l_ancien`, `les_grands_mangent_au_prorata_du_sur_pied`,
+`le_jeune_qui_manque_se_partage_et_l_aurochs_complete_dans_l_ancien` (rouges sans le changement, verts avec),
+`sans_gazelle_les_deux_compartiments_suivent_le_fourrage_commun` (vert, écart < 10⁻⁴), tests du champ verts.
+
+| variante (jeune / ancien, j) | taux d'extinction des mailles à gazelles, ans 21-50 (8 scènes) | gazelles à l'an 10, rapport au témoin | aurochs à l'an 50, rapport au témoin |
+|---|---|---|---|
+| témoin (fourrage commun, 300) | 0,047-0,057 | 1 | 1 |
+| N300 (300 / 300) | 0,047-0,058 (à ±0,0004 du témoin) | 1,00 | 1,00 |
+| Nhaut (210 / 300) | 0,054-0,069 | 0,87-0,90 | 0,90-0,94 |
+| C2 (210 / 150) | 0,055-0,069 | 0,87-0,90 | 0,90-0,94 |
+| Nbas (80 / 150) | 0,116-0,179 | 0,11-0,24 | 0,54-0,62 |
+| C1 (80 / 300) | 0,116-0,179 | 0,11-0,24 | 0,54-0,62 |
+
+- **Recouvrement sur ce qui est mangé** (`#d`) : 0,90-0,92 les ans 1-5 en N300 (0,94-0,98 en Nhaut et C2), puis **1,00 de
+  l'an 21 à l'an 50 partout**. L'ancien tombe de 19 % du sur-pied à l'an 1 à 0-4 % à l'an 10 : les aurochs, sans
+  prédateurs, quadruplent et mangent toute la pousse de l'année avant qu'elle ne devienne ancienne ; il n'y a plus
+  qu'un fourrage, et le partage n'a plus rien à partager. La part des ticks partagés où les grands dépassent à eux seuls
+  le sur-pied : 0,19-0,21 (médiane annuelle), partout.
+- **Contrôle tempéré 9** (gazelles presque seules) : 2 914 → 2 753 mailles, taux d'extinction 0,0007 par an (80 fois
+  moins), gazelles 720 000 → 14 millions, dans les six variantes. **Sans aurochs, il n'y a pas de vague** : la vague des
+  gazelles est une exclusion par des aurochs qui croissent sans borne. Le point 2 de la contre-lecture d'AGR (« 75-88 %
+  de mailles perdues sans aurochs », sur quelques dizaines de mailles) ne tient pas.
+- **La falaise du reverdissement** (N300, froid et tempéré) : part de ration trouvée par la gazelle 0,23-0,30 le mois qui
+  suit le reverdissement (jours 30-59), 0,28-0,59 le suivant, 0,41-0,80 le mois d'avant ; 1,00 de mai à octobre. Ses
+  extinctions des deux mois qui suivent le reverdissement : 26-30 % (17 % au hasard), sous le seuil de 40 %.
+- **Départ** (pré-mortem, point 8) : le fourrage du domaine baisse de 18-22 % de l'an 1 à l'an 5 en N300, de 45-55 % en
+  Nbas ; le départ n'est pas à son régime, comme avant NIC.
+
+### Prédictions
+1. Recouvrement 0,4-0,9 : **réfutée** (0,90-0,98 les premières années, 1,00 ensuite) ; le partage n'existe que tant
+   qu'il reste de l'ancien, et le surpâturage l'efface.
+2. Le partage seul ne sauve pas les gazelles : **tenue** (N300 = témoin à ±1 %, partout ; aux autres variantes, plus
+   d'extinctions encore).
+3. Le pic baisse en N300 : **réfutée** (identique au témoin) : à l'an 1-10 l'ancien ne fait que 2-19 % du sur-pied, la
+   gazelle ne manque pas de ce qu'elle perd.
+4. La falaise : part sous 0,5 le mois du reverdissement **tenue** ; elle ne concentre pas les extinctions (26-30 % < 40 %).
+5. Les bouts et les coins : la persistance du jeune décide de tout (Nbas = C1, Nhaut = C2 à quelques unités près) ; celle
+   de l'ancien ne compte pas, faute d'ancien. C1 la plus dure : tenue, ex æquo avec Nbas.
+- **Seuil** (écrit avant) : la condition 1 manque. NIC ne sépare les niches que dans un pays que les grands ne
+  surpâturent pas ; dans le champ sans prédateurs, il n'y en a pas. Ce qui tient les aurochs, et la persistance du jeune
+  (300 en place, hors de la fourchette sourcée 80-210, qui fait baisser tous les herbivores), sont des questions pour
+  l'utilisateur.
+
+### Ce que j'ai pu manquer
+- **Le régime** : tout est mesuré sans prédateurs au champ ; un pays où les loups tiennent les aurochs (porte B des loups,
+  prochain chantier) est le seul où le partage peut jouer. Rien ici ne dit qu'il y jouerait.
+- **L'aurochs mange au prorata, sans limite de bouchée** : dans la réalité, ce qui protège les petits brouteurs est aussi
+  que les grands tondent mal une herbe rase (hauteur de la bouchée, Illius & Gordon) ; ce mécanisme n'est ni sourcé ni
+  dans le modèle.
+- **Le taux d'extinction** ignore la recolonisation (absente) : un état absorbant.
+- **Le contrôle tempéré 9** est une seule seed ; les gazelles y montent à 14 millions sans frein visible (autre défaut
+  possible : la gazelle seule vide son fourrage, 0-3 Mt à l'an 50, et ne s'effondre pas).
