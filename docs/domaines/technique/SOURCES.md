@@ -238,3 +238,72 @@ la session web ; « sourceur » : de seconde main par l'agent.
   l'acuité, coefficients de Dibble et Rezek, énergie d'un coup de percuteur, temps de fabrication
   chez l'adulte, aire annuelle d'une bande, feux en steppe et sur la côte (liste à chercher :
   `chantiers/J1-a-chercher.md`).
+
+**Passe 8** (2026-11-25 : seize fichiers trouvés par l'utilisateur, avec son classeur de
+synthèse ; dépôt local `out/sources/Sources_J1/`, hors git). « Lu » : relu dans le PDF par la
+session web ; « classeur » : chiffre du classeur de l'utilisateur pris sur une page web, non
+relu ici.
+- **Acuité d'une lame** (lu ; McCarthy, Hussey, Gilchrist 2007, Eng Fract Mech 74:2205-2224,
+  doi:10.1016/j.engfracmech.2006.10.015, tableaux 1-2, §3.1, éq. 4 et 13). Coupe par enfoncement
+  (mode I : hacher, trancher), lame de scalpel Swann-Morton, 10 mm/min. Indice d'acuité
+  **BSI = Eᵢ / (dᵢ · t · J_Ic)**, sans dimension, indépendant du substrat (polyuréthane et
+  silicone) : **0,20-0,23 lame neuve, 0,50-0,53 lame émoussée** (un passage au papier 180).
+  Profondeur d'amorce dᵢ : 2,0 mm neuve, 4,1 mm émoussée (PU, t = 2,25 mm, J_Ic = 3,67 kJ/m²) ;
+  force à l'amorce 3,8 N neuve, 9,7 N émoussée ; énergie d'amorce 3,6 et 17,2 N·mm (×4,8). Coupe
+  établie, lame neuve, PU : ≈ 30 N, soit ≈ 3,6 × t · J_Ic. Sans silex, sans peau ; la géométrie
+  (rayon, angle) est dans la partie II, non lue.
+- **Coup de percuteur** (lu ; Dapena, Anderst, Toth 2006, in Toth et Schick, *The Oldowan*,
+  ch. 12). Un tailleur (75 kg), deux essais, percuteur de 0,625 kg : vitesse maximale
+  **8,3-9,0 m/s**, énergie cinétique **21,5-25,3 J** ; le nucléus monte à 0,6-1,3 m/s, vitesse
+  d'impact combinée 8,8-10,1 m/s.
+- **Ouvrir un os à moelle** (lu ; Pickering et Egeland 2006, J Archaeol Sci 33:459-469, §2 et
+  §3.2). Cerf de Virginie, os décharnés, périoste laissé, percuteur et enclume (grès 698,3 g ;
+  quartzite 610,8 g), opérateurs entraînés, ouverture jusqu'au retrait complet de la moelle :
+  **humérus 2 coups en moyenne (1-4 ; 73 coups)**, **radius 6 (2-15 ; 226 coups)**. Pas
+  d'énergie. Fémur, tibia, métapodes : non testés (débités par le boucher).
+- **Galán et al. 2009** (lu en partie) : marques et encoches, aucun chiffre d'énergie.
+- **Détachement d'un éclat** (lu ; Dibble et Rezek 2009, J Archaeol Sci 36:1945-1954, §3.3-3.4 ;
+  Li et al. 2022, J Archaeol Method Theory, doi:10.1007/s10816-022-09586-2, et ses suppléments).
+  La masse de l'éclat suit l'épaisseur du talon (PD) et l'angle extérieur (EPA) ; la force ne
+  compte qu'au-delà du seuil de détachement ; pic mesuré 451,2 lbf (2,0 kN) pour un éclat ; la
+  vitesse de chargement n'a **aucun effet** de 0,01 à 10 000 in/min. Verre, basalte, silex et
+  obsidienne suivent la même relation EPA-PD ; **le silex et le basalte demandent plus de force**
+  (Dogandžić et al. 2020, cité, non chiffré ici). Sur des collections réelles, l'erreur peut
+  atteindre un ordre de grandeur (Shott et al. 2000, cité).
+  Ajustement par la session web sur le CSV ESM3 (504 éclats ; percuteur acier, terminaison en
+  plume, sans biseau, n = 286) : **ln m[g] = −4,85 + 2,01 ln PD[mm] + 0,049 EPA[°]**
+  (R² 0,76, écart résiduel 0,57, soit ×1,8) ; force (n = 258, lbf) :
+  **ln F = 4,54 + 0,60 ln m** (R² 0,77, ×1,4). À EPA 65° : PD 3, 5, 8 mm → 1,7, 4,8, 12 g →
+  0,58, 1,1, 1,9 kN. L'ajustement de l'utilisateur (n = 154, autre filtre) donne des masses à
+  15 % près. Les 15 éclats de silex du CSV tombent à **×1,34** de la loi du verre (écart 0,28).
+- **Temps de fabrication** (lu ; Hawkes, O'Connell, Blurton Jones 1997, Curr Anthropol 38,
+  tableau 1 ; 2001, Curr Anthropol 42, tableau 2 ; relevés sur les 12 heures de jour, Hadza,
+  1985-86). Fabrication et réparation : **hommes adultes 7,99 h/sem = 1,14 h/j** (35 hommes ;
+  arcs et flèches compris), femmes en âge d'avoir des enfants 6,23 h/sem (0,89 h/j), femmes
+  ménopausées 3,53 h/sem (0,50 h/j) ; vêtements et parures compris. Hommes : acquisition de
+  nourriture 4,13 h/j, transformation 0,60, ménage 0,46.
+- **Temps de subsistance** (lu ; Kraft et al. 2021, Science 374, eabf0130) : **2,6 à 7,0 h/j**
+  chez les chasseurs-cueilleurs ; fabrication non séparée (tableau S2 non lu).
+- **Isolation d'une fourrure** (lu ; Scholander et al. 1950, Biol Bull 99:225-236, figure 3,
+  lue sur l'image à ± 0,1). Plaque chaude à 37 °C, air à 0 °C, pelage d'hiver. **Renne et
+  caribou ≈ 0,93-1,04 m²·K/W pour 31-38 mm de fourrure** (les deux axes concordent ; confirme le
+  1,00 de seconde main) ; grands mammifères arctiques jusqu'à ≈ 1,3 (mouflon de Dall). Pente
+  3,7 clo par pouce (note 5) ; une tenue arctique ≈ 5 clo, ≈ 35 mm.
+- **Feux de foudre** (lu ; Palouse, Fire Ecology 15:1, 2019, doi:10.1186/s42408-019-0061-9,
+  p. 10). 1992-2015 : densité de foudre **0,94 impact/km²/an** ; **0,93 feu/1 000 km²/an** ;
+  efficacité d'allumage **0,3 (cultures), 1,1 (arbustes), 2,4 (forêt) feux par 1 000 impacts** ;
+  prairie : trop peu de pixels.
+- **Métabolisme** (classeur ; ISO 8996:1989 reprise par Parsons) : repos 65, faible 100,
+  moyen 165, intense 230, très intense 290 W/m² ; surface corporelle ≈ 1,8 m² (117 à 297 W du
+  repos au travail moyen). Norme 2021 non lue.
+- **Déplacements de camp** (classeur ; Marlowe 2005 via PMC2999363, tableau 1) : 7,4 par an en
+  moyenne, médiane 5,5 (0-58) ; densité 0,30 (médiane 0,12) pers./km² ; groupe 41 (médiane 27).
+  Contredit les 75-100 déplacements des Aché de la passe 7 (sans lien) : les Aché seraient hors
+  de la plage de Marlowe.
+- **Feu de bois** (classeur ; NIST, calorimétrie de bûcher) : 15,6 MJ/kg. La consommation d'un
+  feu de camp (1-3 kg/h) et la part rayonnée (0,3) sont des **hypothèses** du classeur : la
+  puissance (4-13 kW) et le flux reçu (100-310 W/m² à 1 m) ne sont **pas sourcés**.
+- **Non trouvés en passe 8** : épaisseur d'une peau de gibier ; acuité d'un éclat de silex
+  (BSI) ; énergie d'un coup qui brise un os ; puissance d'un feu de camp mesurée ; aire annuelle
+  d'une bande ; loisir au bas de la distribution ; feux en steppe et sur la côte (liste :
+  `chantiers/J1-a-chercher.md`).
