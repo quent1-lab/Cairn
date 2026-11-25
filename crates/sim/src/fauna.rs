@@ -388,12 +388,12 @@ struct Pasture {
 /// lessivage, décomposition) ; les relevés d'automne donnent 100 à 270 jours
 /// (seconde main, `docs/domaines/flore/SOURCES.md`). Milieu de la fourchette
 /// (décision de l'utilisateur, CADRAGE §35).
-const FORAGE_PERSISTENCE_WARM_DAYS: f32 = 300.0;
+const FORAGE_PERSISTENCE_WARM_DAYS: f32 = 180.0;
 /// …et les jours plus froids : au froid et sous la neige, la perte ralentit
 /// (relevés d'hiver : 230 à 2 700 jours, le gros entre 340 et 700 ; la litière
 /// se décompose 3 à 4 fois moins vite l'hiver). Milieu. La même loi vaut pour
 /// les rameaux et le lichen, sans source.
-const FORAGE_PERSISTENCE_COLD_DAYS: f32 = 300.0;
+const FORAGE_PERSISTENCE_COLD_DAYS: f32 = 600.0;
 
 impl Rangeland {
     /// Le fourrage sur pied de chaque maille broutée et son dernier jour
@@ -3485,6 +3485,45 @@ mod tests {
     /// années ne se ressemblent plus (le jour 495 n'est plus le jour 135) :
     /// on compare à la pousse des 360 jours qui précèdent, rejouée à la main,
     /// jours d'avant l'origine compris.
+    /// HER : le fourrage sur pied se perd vite les jours chauds (après le pic,
+    /// τ ≈ 180 j) et lentement au froid (τ ≈ 600 j). Sur une maille de taïga,
+    /// ce qui reste de l'automne à la reprise de la pousse doit suivre la
+    /// persistance de l'hiver, pas une moyenne de l'année : avant HER (300 j
+    /// tous les jours), il en restait e^(−n/300) ; après, e^(−n/600).
+    #[test]
+    fn le_fourrage_tient_l_hiver_et_se_perd_vite_l_ete() {
+        let sim = Sim::new(WorldSeed(42), 64);
+        let zone = taiga_zone(&sim);
+        let climate = &sim.climate;
+        let mut land = Rangeland::default();
+        let p = land.pasture(sim.world.worldgen(), climate, zone);
+        let t = |d: i64| climate.day_temperature(p.mean_temp, p.x, p.y, d);
+        // Le premier jour froid après l'été, puis le premier jour chaud après lui.
+        let first_cold = (180..540i64).find(|&d| t(d) <= GROWTH_THRESHOLD_C && t(d - 1) > GROWTH_THRESHOLD_C).expect("un automne");
+        let green_up = (first_cold..first_cold + 360).find(|&d| t(d) > GROWTH_THRESHOLD_C).expect("un printemps");
+        let n = (green_up - first_cold) as f32;
+        assert!(n > 60.0, "la taïga a un hiver ({n} jours)");
+        // L'hiver : pas de pousse, la perte seule.
+        let k0 = 1.0e6f32;
+        let mut kg = k0;
+        for d in first_cold..green_up {
+            kg = grow_one_day(climate, &p, kg, d);
+        }
+        let reste = kg / k0;
+        let attendu = (-n / 600.0).exp();
+        assert!(
+            (reste / attendu - 1.0).abs() < 1e-3,
+            "après {n} jours froids, il reste {reste:.4} du fourrage d'automne ; attendu e^(−n/600) = {attendu:.4} \
+             (e^(−n/300) = {:.4})",
+            (-n / 300.0).exp()
+        );
+        // Un jour chaud : la perte de 180 j (la pousse s'ajoute, elle ne dépend pas du stock).
+        let warm = green_up + 30;
+        assert!(t(warm) > GROWTH_THRESHOLD_C);
+        let perte = (grow_one_day(climate, &p, k0, warm) - grow_one_day(climate, &p, 0.0, warm)) / k0;
+        assert!((perte / (-1.0f32 / 180.0).exp() - 1.0).abs() < 1e-4, "un jour chaud garde {perte:.5}");
+    }
+
     #[test]
     fn une_maille_vierge_porte_une_annee_de_fourrage_quel_que_soit_le_jour() {
         let sim = Sim::new(WorldSeed(42), 64);
