@@ -344,9 +344,9 @@ pub struct Rangeland {
     /// Ce que chaque maille produit les jours de croissance (CAP 3.1b) : pur
     /// du worldgen et du climat, mis en cache.
     pastures: std::collections::BTreeMap<(i64, i64), Pasture>,
-    /// Le fourrage sur pied de chaque maille broutée, et le dernier jour
-    /// intégré.
-    stocks: std::collections::BTreeMap<(i64, i64), (f32, u64)>,
+    /// Le fourrage sur pied de chaque maille broutée (jeune et ancien, NIC),
+    /// et le dernier jour intégré.
+    stocks: std::collections::BTreeMap<(i64, i64), (Fodder, u64)>,
     /// Les seize biomes d'échantillon de chaque maille, purs du worldgen
     /// (AGR-1a) : la production, le pâturage et le champ (création, habitat)
     /// lisent les mêmes points ; lus une fois au lieu de trois (≈ 175 µs la
@@ -382,16 +382,130 @@ struct Pasture {
     y: i64,
 }
 
-/// Durée de vie du fourrage laissé sur pied, en jours (CAP 3.1b) : l'herbe
-/// d'une prairie tempérée perd ~28 % de l'été à l'automne et 22 à 50 % de plus
-/// l'hiver (`SOURCES.md`, section CAP 3.1) ; 300 jours est le milieu de ces
-/// fourchettes. Choix, à revoir pour les broutilles de forêt et le lichen.
-const FORAGE_PERSISTENCE_DAYS: f32 = 300.0;
+// — Le fourrage jeune et l'ancien (NIC, `docs/domaines/faune/chantiers/NIC.md`) —
+//
+// Une maille porte deux fourrages : le **jeune**, la pousse de l'année (règle
+// de l'utilisateur : herbe jeune = biomasse de l'année en cours), et
+// l'**ancien**, ce qui reste des années passées (la litière de Bork & Irving
+// 2015, « pousse reportée des années précédentes »). Toute la pousse entre dans
+// le jeune ; au reverdissement, le jeune de l'an passé devient ancien ; là où
+// la pousse ne s'arrête jamais, il vieillit peu à peu (âge moyen un an).
+//
+// Les petits herbivores choisissent un régime plus riche (Clauss 2013 : azote
+// fécal en M^−0,28 ; Littleford-Colquhoun 2024 : les petits vivent d'un
+// sous-ensemble de meilleure qualité et forcent les grands vers le plus
+// abondant) : la gazelle ne mange que le jeune ; cerf, renne et aurochs
+// mangent au prorata de ce qui est sur pied (brouteurs non sélectifs). Un kilo
+// d'ancien nourrit autant qu'un kilo de jeune (limite écrite : la
+// digestibilité de l'herbe sèche n'est pas encore sourcée).
+
+/// Durée de vie de l'herbe de l'année laissée sur pied, en jours (NIC,
+/// fourchette 80-210 : Bork & Irving 2015, −32 % du pic d'août à septembre ;
+/// Hays 1970, 197 g/m² des 363 produits restent à la mi-novembre).
+const YOUNG_PERSISTENCE_DAYS: f32 = 300.0;
+/// Durée de vie de l'ancien, en jours (NIC, fourchette 150-300 : ce qui reste
+/// à Hays des 228 g/m² de janvier à la mi-novembre suivante ; 300, la valeur
+/// d'avant NIC, en borne haute).
+const OLD_PERSISTENCE_DAYS: f32 = 300.0;
+/// Âge moyen auquel le jeune devient ancien là où la pousse ne s'arrête
+/// jamais, en jours (un an : la biomasse de l'année).
+const YOUNG_AGING_DAYS: f32 = 360.0;
+
+/// Le fourrage sur pied d'une maille, en kg de matière sèche (NIC).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Fodder {
+    /// La pousse de l'année.
+    pub young: f32,
+    /// Ce qui reste des années passées.
+    pub old: f32,
+}
+
+impl Fodder {
+    pub fn total(self) -> f32 {
+        self.young + self.old
+    }
+
+    /// Les bits des deux compartiments (comparaisons exactes des tests).
+    pub fn to_bits(self) -> (u32, u32) {
+        (self.young.to_bits(), self.old.to_bits())
+    }
+}
+
+/// La demande d'une maille pendant un tick, en kg/jour, selon ce que les
+/// bêtes peuvent manger (NIC).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Demand {
+    /// Ceux qui ne mangent que le jeune (la gazelle).
+    pub young_only: f32,
+    /// Ceux qui mangent les deux, au prorata.
+    pub both: f32,
+}
+
+impl Demand {
+    /// Ajoute la demande d'un troupeau de `species`, en kg/jour.
+    pub fn add(&mut self, species: Species, kg_day: f32) {
+        if species.eats_old_forage() {
+            self.both += kg_day;
+        } else {
+            self.young_only += kg_day;
+        }
+    }
+}
+
+/// La part de leur ration que trouvent, pendant un tick, ceux qui ne mangent
+/// que le jeune et ceux qui mangent les deux (0–1).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shares {
+    pub young_only: f32,
+    pub both: f32,
+}
+
+impl Default for Shares {
+    fn default() -> Self {
+        Shares { young_only: 1.0, both: 1.0 }
+    }
+}
+
+impl Shares {
+    /// La part que trouve un troupeau de `species`.
+    pub fn of(self, species: Species) -> f32 {
+        if species.eats_old_forage() { self.both } else { self.young_only }
+    }
+}
+
+/// Les bêtes d'une maille broutent pendant `dt` jours (NIC) : ceux qui
+/// mangent les deux prennent jeune et ancien dans la proportion où ils sont
+/// sur pied ; ceux qui ne mangent que le jeune le prennent seul. Quand le
+/// jeune ne suffit pas à tous, il se partage au prorata des demandes qui le
+/// visent, et les mangeurs des deux complètent dans l'ancien. La même
+/// fonction sert aux mailles vivantes et au champ (leurs trajectoires restent
+/// identiques).
+pub fn graze_forage(f: &mut Fodder, demand: Demand, dt: f32) -> Shares {
+    let want_y = demand.young_only * dt;
+    let want_b = demand.both * dt;
+    let total = f.total();
+    let frac = if total > 0.0 { f.young / total } else { 0.0 };
+    let on_young = want_y + want_b * frac;
+    let (eat_y, eat_by) = if on_young <= f.young {
+        f.young -= on_young;
+        (want_y, want_b * frac)
+    } else {
+        let k = if on_young > 0.0 { f.young / on_young } else { 0.0 };
+        f.young = 0.0;
+        (want_y * k, want_b * frac * k)
+    };
+    let eat_bo = (want_b - eat_by).min(f.old);
+    f.old -= eat_bo;
+    Shares {
+        young_only: if want_y > 0.0 { eat_y / want_y } else { 1.0 },
+        both: if want_b > 0.0 { (eat_by + eat_bo) / want_b } else { 1.0 },
+    }
+}
 
 impl Rangeland {
     /// Le fourrage sur pied de chaque maille broutée et son dernier jour
     /// intégré, dans l'ordre des mailles (observation : le témoin T0).
-    pub fn stocks(&self) -> impl Iterator<Item = (&(i64, i64), &(f32, u64))> {
+    pub fn stocks(&self) -> impl Iterator<Item = (&(i64, i64), &(Fodder, u64))> {
         self.stocks.iter()
     }
 
@@ -461,72 +575,67 @@ impl Rangeland {
         climate: &Climate,
         zone: (i64, i64),
         today: u64,
-    ) -> &mut (f32, u64) {
+    ) -> &mut (Fodder, u64) {
         let p = self.pasture(worldgen, climate, zone);
-        let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
-        let stock = self.stocks.entry(zone).or_insert((f32::NAN, today));
+        let stock = self.stocks.entry(zone).or_insert((Fodder { young: f32::NAN, old: 0.0 }, today));
         // Première visite, ou plus d'un an sans visite : la maille porte une
         // année de pousse sans broutage, rejouée sur les 360 jours qui
         // précèdent, jours négatifs compris (contre-lecture, point 8 : rejouée
         // depuis le jour 0, la maille visitée au jour 135 n'en avait que 135).
-        if stock.0.is_nan() || today.saturating_sub(stock.1) > 360 {
+        if stock.0.young.is_nan() || today.saturating_sub(stock.1) > 360 {
             *stock = (fresh_stock(climate, &p, today), today);
         }
         while stock.1 < today {
             stock.1 += 1;
-            stock.0 = grow_one_day(climate, &p, keep, stock.0, stock.1 as i64);
+            stock.0 = grow_one_day(climate, &p, stock.0, stock.1 as i64);
         }
         stock
     }
 
     /// Le fourrage sur pied d'une maille qui n'a jamais été broutée : une
     /// année de pousse sans broutage avant `day` (CHA-5, mailles du champ).
-    pub fn initial_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), day: u64) -> f32 {
+    pub fn initial_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), day: u64) -> Fodder {
         let p = self.pasture(worldgen, climate, zone);
         fresh_stock(climate, &p, day)
     }
 
     /// Un jour de la vie du fourrage sur pied (perte, puis pousse du jour
     /// `day`), pour le rejeu d'une maille dormante (CHA-5).
-    pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: f32, day: u64) -> f32 {
+    pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), f: Fodder, day: u64) -> Fodder {
         let p = self.pasture(worldgen, climate, zone);
-        grow_one_day(climate, &p, (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p(), kg, day as i64)
+        grow_one_day(climate, &p, f, day as i64)
     }
 
     /// Retire le fourrage sur pied de `zone`, avancé jusqu'à `today` : la
     /// maille s'endort et le champ le garde (CHA-5).
-    pub fn take_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), today: u64) -> f32 {
-        let kg = self.stock(worldgen, climate, zone, today).0;
+    pub fn take_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), today: u64) -> Fodder {
+        let f = self.stock(worldgen, climate, zone, today).0;
         self.stocks.remove(&zone);
-        kg
+        f
     }
 
     /// Rend à `zone` le fourrage que le champ a fait vivre jusqu'au jour
     /// `day` : la maille se réveille (CHA-5).
-    pub fn put_stock(&mut self, zone: (i64, i64), kg: f32, day: u64) {
-        self.stocks.insert(zone, (kg, day));
+    pub fn put_stock(&mut self, zone: (i64, i64), f: Fodder, day: u64) {
+        self.stocks.insert(zone, (f, day));
     }
 
     /// Les bêtes de la maille `zone` broutent pendant un tick, pour une demande
-    /// de `demand_kg_day` (somme des rations, kg/jour). Elles prennent leur
-    /// ration tant qu'il reste du fourrage sur pied. Renvoie la part de leur
-    /// ration qu'elles trouvent (0–1).
+    /// `demand` (sommes des rations, kg/jour) : [`graze_forage`]. Renvoie la
+    /// part de leur ration que trouve chaque sorte de mangeur (0–1).
     pub fn graze(
         &mut self,
         worldgen: &cairn_worldgen::WorldGen,
         climate: &Climate,
         zone: (i64, i64),
         time: SimTime,
-        demand_kg_day: f32,
-    ) -> f32 {
-        if demand_kg_day <= 0.0 {
-            return 1.0;
+        demand: Demand,
+    ) -> Shares {
+        if demand.young_only <= 0.0 && demand.both <= 0.0 {
+            return Shares::default();
         }
         let stock = self.stock(worldgen, climate, zone, time.tick / cairn_core::TICKS_PER_DAY);
-        let want = demand_kg_day * DT_DAYS;
-        let eaten = want.min(stock.0);
-        stock.0 -= eaten;
-        eaten / want
+        graze_forage(&mut stock.0, demand, DT_DAYS)
     }
 
     /// Jours de croissance par an de la maille `zone` (0 à 360), pur du
@@ -560,8 +669,8 @@ impl Rangeland {
         if today && !yesterday { Spring::GreenUp } else { Spring::None }
     }
 
-    /// Fourrage sur pied de `zone` aujourd'hui, en kg, **sans rien écrire**
-    /// (instruments).
+    /// Fourrage sur pied de `zone` aujourd'hui, en kg (jeune et ancien
+    /// ensemble), **sans rien écrire** (instruments).
     pub fn peek_stock(
         &mut self,
         worldgen: &cairn_worldgen::WorldGen,
@@ -570,7 +679,7 @@ impl Rangeland {
         time: SimTime,
     ) -> f32 {
         let saved = self.stocks.get(&zone).copied();
-        let kg = self.stock(worldgen, climate, zone, time.tick / cairn_core::TICKS_PER_DAY).0;
+        let kg = self.stock(worldgen, climate, zone, time.tick / cairn_core::TICKS_PER_DAY).0.total();
         match saved {
             Some(s) => {
                 self.stocks.insert(zone, s);
@@ -605,19 +714,43 @@ impl Rangeland {
 /// Une année de pousse sans broutage, rejouée sur les 360 jours qui précèdent
 /// `today` (`today − 359 ..= today` ; avant le jour 0, le temps qu'il faisait
 /// existe : l'anomalie et la saison se lisent sur des jours négatifs).
-fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
-    let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
-    let mut kg = 0.0f32;
+fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> Fodder {
+    let mut f = Fodder::default();
     for d in today as i64 - 359..=today as i64 {
-        kg = grow_one_day(climate, p, keep, kg, d);
+        f = grow_one_day(climate, p, f, d);
     }
-    kg
+    f
 }
 
-/// Perte d'un jour, puis la pousse du jour `day`, selon sa lumière et sa
-/// chaleur (POU-1).
-fn grow_one_day(climate: &Climate, p: &Pasture, keep: f32, kg: f32, day: i64) -> f32 {
-    kg * keep + p.per_weight * climate.growth_weight(p.mean_temp, p.x, p.y, day) as f32
+/// Un jour du fourrage sur pied (NIC) : le jeune de l'an passé devient ancien
+/// au reverdissement (ou vieillit peu à peu là où la pousse est continue),
+/// chaque compartiment perd sa part du jour, puis la pousse du jour `day`,
+/// selon sa lumière et sa chaleur (POU-1), entre dans le jeune.
+fn grow_one_day(climate: &Climate, p: &Pasture, f: Fodder, day: i64) -> Fodder {
+    let (mut young, mut old) = (f.young, f.old);
+    if p.growing_days >= cairn_core::DAYS_PER_YEAR as u32 {
+        let aged = young * (1.0 - (-1.0 / YOUNG_AGING_DAYS).exp_p());
+        young -= aged;
+        old += aged;
+    } else if green_up(climate, p, day) {
+        old += young;
+        young = 0.0;
+    }
+    young *= (-1.0 / YOUNG_PERSISTENCE_DAYS).exp_p();
+    old *= (-1.0 / OLD_PERSISTENCE_DAYS).exp_p();
+    young += p.per_weight * climate.growth_weight(p.mean_temp, p.x, p.y, day) as f32;
+    Fodder { young, old }
+}
+
+/// La pousse reprend-elle le jour `day` en saison moyenne (même règle que
+/// [`Rangeland::spring`]) ? Les jours d'avant le jour 0 se lisent sur l'année
+/// moyenne, qui revient chaque année.
+fn green_up(climate: &Climate, p: &Pasture, day: i64) -> bool {
+    let year = cairn_core::DAYS_PER_YEAR as i64;
+    let d = day.rem_euclid(year) as u64;
+    let prev = (day - 1).rem_euclid(year) as u64;
+    crate::gathering::grows_on_average(climate, p.mean_temp, p.y, d)
+        && !crate::gathering::grows_on_average(climate, p.mean_temp, p.y, prev)
 }
 
 // — Déplacements (tuiles par tick, soit par heure) —
@@ -782,6 +915,15 @@ impl Species {
             Species::Deer => Some(DEER_LACTATION),
             _ => None,
         }
+    }
+
+    /// Mange-t-elle le fourrage ancien (NIC) ? Les petits choisissent un régime
+    /// plus riche (Clauss 2013 : qualité en M^−0,17 à M^−0,28) : la gazelle
+    /// (~25 kg) ne prend que la pousse de l'année ; cerf (~120 kg), renne
+    /// (~110 kg) et aurochs (~700 kg) mangent les deux. La coupure entre 25 et
+    /// 110 kg est un choix : aucune espèce du modèle ne tombe entre les deux.
+    pub fn eats_old_forage(self) -> bool {
+        !matches!(self, Species::Gazelle)
     }
 
     /// Ration quotidienne d'une tête, en kg de matière sèche : l'ordre de
@@ -2015,18 +2157,20 @@ pub fn update_herds(
     // têtes qui y paissent, chacune à ce qu'elle peut manger.
     #[cfg(feature = "profile")]
     let t0 = std::time::Instant::now();
-    let mut demand: std::collections::BTreeMap<(i64, i64), f32> = std::collections::BTreeMap::new();
+    let mut demand: std::collections::BTreeMap<(i64, i64), Demand> = std::collections::BTreeMap::new();
     // Hors de sa niche, un troupeau ne mange qu'une part de sa ration (facteur
     // d'habitat) : c'est elle qu'il demande à la maille, pas sa ration entière
     // (contre-lecture du jalon 3.1-3.2 : il retirait le reste pour rien).
     for (_, (herd, pos)) in fauna.query::<(&Herd, &Position)>().iter() {
         let biome = world.ground(pos.x.floor() as i64, pos.y.floor() as i64).biome;
-        *demand.entry(range_zone((pos.x, pos.y))).or_insert(0.0) +=
-            herd.forage_heads() * herd.species.daily_ration_kg() * herd.species.habitat_factor(biome);
+        demand.entry(range_zone((pos.x, pos.y))).or_default().add(
+            herd.species,
+            herd.forage_heads() * herd.species.daily_ration_kg() * herd.species.habitat_factor(biome),
+        );
     }
     // Ce que chaque maille offre ce tick : les bêtes y broutent le fourrage sur
     // pied (CAP 3.1b), une fois par maille, avant que chacune ne lise sa part.
-    let food: std::collections::BTreeMap<(i64, i64), f32> = demand
+    let food: std::collections::BTreeMap<(i64, i64), Shares> = demand
         .iter()
         .map(|(&zone, &d)| (zone, range.graze(world.worldgen(), climate, zone, time, d)))
         .collect();
@@ -2266,7 +2410,7 @@ pub fn update_herds(
         //   position de début de tour, celle qui a servi à compter sa demande.
         #[cfg(feature = "profile")]
         let t0 = std::time::Instant::now();
-        let zone_share = food.get(&range_zone(start)).copied().unwrap_or(1.0);
+        let zone_share = food.get(&range_zone(start)).copied().unwrap_or_default().of(herd.species);
         let spring = springs.get(&range_zone(start)).copied().unwrap_or(Spring::None);
         let habitat = herd.species.habitat_factor(here_tile.biome);
         herd.satiation = (zone_share * habitat).min(1.0);
@@ -3440,7 +3584,7 @@ mod tests {
         let demand = range.production(wg, zone) * 365.0 / 360.0;
         let (mut min_f, mut max_f) = (f32::MAX, 0.0f32);
         for tick in 0..2 * 360 * 24u64 {
-            let f = range.graze(wg, climate, zone, SimTime { tick }, demand);
+            let f = range.graze(wg, climate, zone, SimTime { tick }, Demand { young_only: 0.0, both: demand }).both;
             if tick >= 360 * 24 {
                 min_f = min_f.min(f);
                 max_f = max_f.max(f);
@@ -3451,6 +3595,95 @@ mod tests {
             "à charge annuelle 1, la part de ration trouvée va de {min_f:.2} à {max_f:.2} sur l'année : \
              aucun hiver ne pèse"
         );
+    }
+
+    /// NIC : la gazelle ne prend que la pousse de l'année. Dans une maille où
+    /// tout le fourrage est ancien, elle ne trouve rien ; l'aurochs, à côté,
+    /// trouve toute sa ration. Avant NIC (un fourrage commun), les deux
+    /// trouvaient la même part.
+    #[test]
+    fn la_gazelle_ne_mange_pas_l_ancien() {
+        let mut f = Fodder { young: 0.0, old: 1_000.0 };
+        let mut d = Demand::default();
+        d.add(Species::Gazelle, 24.0);
+        d.add(Species::Aurochs, 24.0);
+        let s = graze_forage(&mut f, d, 1.0 / 24.0);
+        assert_eq!(s.of(Species::Gazelle), 0.0, "gazelle sur un pré d'ancien : part {}", s.of(Species::Gazelle));
+        assert_eq!(s.of(Species::Aurochs), 1.0);
+        assert_eq!(f.old, 999.0);
+    }
+
+    /// NIC : cerf, renne et aurochs mangent au prorata de ce qui est sur pied.
+    /// Le recouvrement de régime (Pianka) entre la gazelle (tout jeune) et
+    /// l'aurochs est alors y / √(y² + (1 − y)²), y la part du jeune sur pied :
+    /// 0,394 pour 30 % de jeune, dans la fourchette mesurée (0,42-0,98) à peu
+    /// près, au lieu de 1 avec un fourrage commun.
+    #[test]
+    fn les_grands_mangent_au_prorata_du_sur_pied() {
+        let mut f = Fodder { young: 300.0, old: 700.0 };
+        let mut d = Demand::default();
+        d.add(Species::Aurochs, 24.0);
+        let s = graze_forage(&mut f, d, 1.0 / 24.0);
+        assert_eq!(s.both, 1.0);
+        let (y, o) = (300.0 - f.young, 700.0 - f.old);
+        let p = y / (y + o);
+        let pianka = p / (p * p + (1.0 - p) * (1.0 - p)).sqrt();
+        assert!((p - 0.3).abs() < 1e-4, "part du jeune dans la bouchée de l'aurochs : {p}");
+        assert!((pianka - 0.394).abs() < 1e-3, "recouvrement gazelle-aurochs : {pianka}");
+    }
+
+    /// NIC, deuxième compteur : sans gazelle, le partage en deux compartiments
+    /// mange exactement ce que mangeait le fourrage commun, min(demande, sur
+    /// pied), quel que soit le rapport jeune/ancien.
+    #[test]
+    fn sans_gazelle_le_partage_mange_ce_que_mangeait_le_fourrage_commun() {
+        for (young, old, want) in [(10.0f32, 90.0f32, 50.0f32), (90.0, 10.0, 50.0), (10.0, 20.0, 50.0), (0.0, 5.0, 2.0), (5.0, 0.0, 9.0)] {
+            let mut f = Fodder { young, old };
+            let s = graze_forage(&mut f, Demand { young_only: 0.0, both: want }, 1.0);
+            let eaten = young + old - f.total();
+            let expected = want.min(young + old);
+            assert!((eaten - expected).abs() < 1e-4, "({young}, {old}, {want}) : mangé {eaten}, fourrage commun {expected}");
+            assert!((s.both - expected / want).abs() < 1e-6);
+            assert!(f.young >= 0.0 && f.old >= 0.0);
+        }
+    }
+
+    /// NIC : quand le jeune manque à tous, il se partage au prorata des
+    /// demandes qui le visent, et l'aurochs complète dans l'ancien.
+    #[test]
+    fn le_jeune_qui_manque_se_partage_et_l_aurochs_complete_dans_l_ancien() {
+        let mut f = Fodder { young: 10.0, old: 90.0 };
+        // Gazelles : 5 kg ; aurochs : 200 kg, dont 10 % visent le jeune (20 kg).
+        let s = graze_forage(&mut f, Demand { young_only: 5.0, both: 200.0 }, 1.0);
+        assert!((s.young_only - 0.4).abs() < 1e-6, "gazelles : {}", s.young_only);
+        // L'aurochs : 8 kg de jeune et tout l'ancien (90) sur 200.
+        assert!((s.both - 98.0 / 200.0).abs() < 1e-6, "aurochs : {}", s.both);
+        assert_eq!(f.total(), 0.0);
+    }
+
+    /// NIC : au reverdissement, la pousse de l'an passé devient ancienne ; le
+    /// jeune ne porte plus que la pousse du jour. Un an de pousse d'une maille
+    /// de taïga à saisons, puis le jour où la pousse reprend.
+    #[test]
+    fn au_reverdissement_le_jeune_de_l_an_passe_devient_ancien() {
+        let sim = Sim::new(WorldSeed(42), 64);
+        let zone = taiga_zone(&sim);
+        let (wg, climate) = (sim.world.worldgen(), &sim.climate);
+        let mut land = Rangeland::default();
+        let p = land.pasture(wg, climate, zone);
+        assert!(p.growing_days > 0 && p.growing_days < 360, "maille sans saison : {}", p.growing_days);
+        let spring = (361..=720i64).find(|&d| green_up(climate, &p, d)).expect("un reverdissement par an");
+        let mut f = Fodder::default();
+        for d in spring - 360..spring {
+            f = grow_one_day(climate, &p, f, d);
+        }
+        assert!(f.young > 0.0, "une année de pousse avant le reverdissement");
+        let before = f;
+        let after = grow_one_day(climate, &p, f, spring);
+        let pousse = p.per_weight * climate.growth_weight(p.mean_temp, p.x, p.y, spring) as f32;
+        assert!((after.young - pousse).abs() <= 1e-3 * pousse.max(1.0), "jeune au reverdissement : {} (pousse du jour {pousse})", after.young);
+        let keep = (-1.0 / OLD_PERSISTENCE_DAYS).exp_p();
+        assert!(((before.young + before.old) * keep - after.old).abs() < 1e-2, "ancien : {:?} → {:?}", before, after);
     }
 
     /// CAP 3.1b, contre-lecture (point 8) : une maille vierge porte, à sa
@@ -3469,16 +3702,17 @@ mod tests {
             let mut land = Rangeland::default();
             let a = land.peek_stock(wg, climate, zone, SimTime { tick: day * 24 });
             let p = land.pasture(wg, climate, zone);
-            let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
-            let mut b = 0.0f32;
+            let mut b = Fodder::default();
             for d in day as i64 - 359..=day as i64 {
-                b = grow_one_day(climate, &p, keep, b, d);
+                b = grow_one_day(climate, &p, b, d);
             }
+            let b = b.total();
             // Depuis le jour 0 seulement : ce que l'ancien rejeu donnait.
-            let mut tronque = 0.0f32;
+            let mut tronque = Fodder::default();
             for d in 0..=day as i64 {
-                tronque = grow_one_day(climate, &p, keep, tronque, d);
+                tronque = grow_one_day(climate, &p, tronque, d);
             }
+            let tronque = tronque.total();
             assert!(
                 (a / b - 1.0).abs() < 0.01,
                 "maille vierge au jour {day} : {a:.0} kg ; un an de pousse : {b:.0} kg (depuis le jour 0 : {tronque:.0})"
@@ -3502,7 +3736,7 @@ mod tests {
         let demand = 10.0 * range.production(wg, zone) * 365.0 / 360.0;
         let (mut sum, mut n) = (0.0f32, 0u32);
         for tick in 0..60 * 24u64 {
-            let f = range.graze(wg, climate, zone, SimTime { tick }, demand);
+            let f = range.graze(wg, climate, zone, SimTime { tick }, Demand { young_only: 0.0, both: demand }).both;
             if tick >= 40 * 24 {
                 sum += f;
                 n += 1;
@@ -4660,7 +4894,7 @@ mod ano_tests {
         for zone in [sans_hiver.expect("maille sans hiver"), avec_hiver.expect("maille à hiver")] {
             let npp = land.production(&wg, zone) * 365.0;
             let years = 40u64;
-            let total: f32 = (0..years * 360).map(|d| land.grow_day(&wg, &climate, zone, 0.0, d)).sum();
+            let total: f32 = (0..years * 360).map(|d| land.grow_day(&wg, &climate, zone, Fodder::default(), d).total()).sum();
             let ratio = total / years as f32 / npp;
             println!("maille {zone:?} : {} jours de saison moyenne, production / NPP = {ratio:.3}", land.growing_days(&wg, &climate, zone));
             assert!((0.97..1.03).contains(&ratio), "maille {zone:?} : production moyenne / NPP = {ratio:.3}");

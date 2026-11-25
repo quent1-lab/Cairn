@@ -17,8 +17,11 @@
 //!
 //! Colonnes `tetes`, `mailles` et `partagees` (NIC, observation) : les têtes de l'espèce dans
 //! tout le domaine, le nombre de mailles où elle vit, et parmi elles celles où vit aussi une autre
-//! espèce d'herbivore, au soir du dernier jour de l'année. Une ligne `#f,an,kg` : le fourrage sur
-//! pied de tout le domaine ce soir-là.
+//! espèce d'herbivore, au soir du dernier jour de l'année. Une ligne `#f,an,jeune,ancien` : le
+//! fourrage sur pied de tout le domaine ce soir-là (kg). Une ligne `#o,an,pianka,n` : le
+//! recouvrement de régime (Pianka) entre la gazelle (tout jeune) et ceux qui mangent les deux (au
+//! prorata du sur-pied, part du jeune y : y / √(y² + (1 − y)²)), moyen sur les soirs de l'année et
+//! les `n` couples (maille, soir) où ils vivent ensemble.
 //!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
@@ -79,6 +82,7 @@ fn main() {
     println!("# seed {seed} {} {} décalage {offset} ; troupeaux au jour 0 : {n0}", if cold { "froid" } else { "tempere" }, if shifted { "decale" } else { "temoin" });
     println!("an,espece,extinctions,troupeaux,tetes,mailles,partagees");
     let mut year: BTreeMap<u32, u64> = BTreeMap::new();
+    let (mut pianka, mut pianka_n) = (0.0f64, 0u64);
     let s = sim.world.seed();
     for day in 1..=days {
         sim.fauna_field.replay_domain(sim.world.worldgen(), &sim.climate, &mut sim.rangeland, s, offset + day);
@@ -92,11 +96,20 @@ fn main() {
             }
         }
         prev = now;
+        for (_, d) in sim.fauna_field.dormant_zones() {
+            let alive = |p: fn(cairn_sim::fauna::Species) -> bool| d.herds.iter().any(|h| h.population > 0.0 && p(h.species));
+            if alive(|s| s == cairn_sim::fauna::Species::Gazelle) && alive(|s| s.eats_old_forage()) && d.stock.total() > 0.0 {
+                let y = f64::from(d.stock.young / d.stock.total());
+                pianka += y / (y * y + (1.0 - y) * (1.0 - y)).sqrt();
+                pianka_n += 1;
+            }
+        }
         if day % 360 == 0 || day == days {
             let mut heads: BTreeMap<u32, (f64, u64, u64)> = BTreeMap::new();
-            let mut forage = 0.0f64;
+            let (mut young, mut old) = (0.0f64, 0.0f64);
             for (_, d) in sim.fauna_field.dormant_zones() {
-                forage += f64::from(d.stock);
+                young += f64::from(d.stock.young);
+                old += f64::from(d.stock.old);
                 let mut seen = 0u32;
                 for h in d.herds.iter().filter(|h| h.population > 0.0) {
                     let b = h.species as u32;
@@ -115,7 +128,9 @@ fn main() {
                 let (t, m, p) = heads.get(b).copied().unwrap_or_default();
                 println!("{},{name},{},{n},{t:.0},{m},{p}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
             }
-            println!("#f,{},{forage:.0}", day.div_ceil(360));
+            println!("#f,{},{young:.0},{old:.0}", day.div_ceil(360));
+            println!("#o,{},{:.3},{pianka_n}", day.div_ceil(360), if pianka_n > 0 { pianka / pianka_n as f64 } else { f64::NAN });
+            (pianka, pianka_n) = (0.0, 0);
             year.clear();
         }
     }

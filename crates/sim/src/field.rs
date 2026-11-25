@@ -31,8 +31,8 @@ use cairn_core::{Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
 
 use crate::climate::Climate;
 use crate::fauna::{
-    FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES, Rangeland, SITE_HEADS,
-    Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, herd_life_tick,
+    Demand, FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, Fodder, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES, Rangeland,
+    SITE_HEADS, Shares, Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, graze_forage, herd_life_tick,
 };
 use crate::salt;
 
@@ -103,7 +103,7 @@ impl Domain {
 #[derive(Debug, Clone)]
 pub struct Dormant {
     pub day: u64,
-    pub stock: f32,
+    pub stock: Fodder,
     pub herds: Vec<Herd>,
 }
 
@@ -304,19 +304,14 @@ impl FaunaField {
             let spring = range.spring(worldgen, climate, zone, day);
             let pd = crate::fauna::photo_day(climate, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
             for t in 0..TICKS_PER_DAY {
-                let demand: f32 = d
-                    .herds
-                    .iter()
-                    .zip(&hab)
-                    .map(|(h, f)| h.forage_heads() * h.species.daily_ration_kg() * f)
-                    .sum();
-                let share = if demand > 0.0 {
-                    let want = demand * DT_DAYS;
-                    let eaten = want.min(d.stock);
-                    d.stock -= eaten;
-                    eaten / want
+                let mut demand = Demand::default();
+                for (h, f) in d.herds.iter().zip(&hab) {
+                    demand.add(h.species, h.forage_heads() * h.species.daily_ration_kg() * f);
+                }
+                let shares = if demand.young_only > 0.0 || demand.both > 0.0 {
+                    graze_forage(&mut d.stock, demand, DT_DAYS)
                 } else {
-                    1.0
+                    Shares::default()
                 };
                 let sp = match spring {
                     Spring::Continuous => Spring::Continuous,
@@ -327,7 +322,7 @@ impl FaunaField {
                     if h.population <= 0.0 {
                         continue;
                     }
-                    let _ = herd_life_tick(h, (share * f).min(1.0), sp, pd);
+                    let _ = herd_life_tick(h, (shares.of(h.species) * f).min(1.0), sp, pd);
                     if h.population < HERD_MIN && h.population > 0.0 {
                         let tick = day * TICKS_PER_DAY + t;
                         let keep = h.population / HERD_MIN;
@@ -465,7 +460,7 @@ impl FaunaField {
     /// Endort une maille vivante dont les troupeaux sauvages et le fourrage
     /// ont vécu jusqu'au soir du jour `through` (la veille du jour où la passe
     /// tourne) : ils deviennent un compte par espèce.
-    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: f32, through: u64) {
+    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: Fodder, through: u64) {
         self.live.remove(&zone);
         let mut d = Dormant { day: through, stock, herds: Vec::new() };
         for h in herds {
@@ -649,7 +644,7 @@ mod domaine_fini {
             FaunaField::replay(&mut flows, &mut hab_d, wg, climate, &mut range_d, seed, zone, &mut daily, day);
         }
         assert!(lazy.herds.iter().all(|h| h.species != Species::Deer), "le cerf seul n'est pas mort : le test ne verrait rien");
-        assert_eq!(lazy.stock.to_bits(), daily.stock.to_bits(), "fourrage : {} d'un coup, {} jour par jour", lazy.stock, daily.stock);
+        assert_eq!(lazy.stock.to_bits(), daily.stock.to_bits(), "fourrage : {:?} d'un coup, {:?} jour par jour", lazy.stock, daily.stock);
         assert_eq!(format!("{:?}", lazy.herds), format!("{:?}", daily.herds));
     }
 }

@@ -82,3 +82,47 @@ recouvrements de régime entre 0,4 et 1.
 - **Décisions de l'utilisateur (2026-11-25)** : bascule au reverdissement, vieillissement de 1/360 par jour là où la
   pousse est continue ; grands au prorata ; un kilo d'ancien vaut un kilo de jeune dans NIC (limite écrite : la
   digestibilité de l'herbe sèche, à sourcer, viendra après). `CONTEXTE.md`, 2026-11-25.
+
+## Témoin (Pi, `ea4c26f`, binaire `out/nic/temoin/bin-ea4c26f`, sorties `out/nic/temoin/`)
+`extinctions_champ`, le champ seul, sans humains, domaine de la scène de référence, jours 0 → 18 000. Extinctions de
+gazelles identiques à celles de `90869a9` (3 891, 1 841, 472, 7 084) : l'instrument ne change rien.
+
+| scène | gazelles : mailles an 1 → an 50 | têtes de gazelles an 1 / 10 / 50 | aurochs an 1 → 50 | fourrage du domaine an 1 → 50 |
+|---|---|---|---|---|
+| froid 2024 | 4 024 → 133 | 121 000 / 577 000 / 179 | 240 000 → 1 031 000 | 2,64 → 0,28 Mt |
+| froid 7 | 1 911 → 70 | 56 000 / 279 000 / 71 | 383 000 → 1 554 000 | 3,77 → 0,36 Mt |
+| tempéré 2024 | 485 → 13 | 14 000 / 68 000 / 13 | 235 000 → 1 048 000 | 2,85 → 0,14 Mt |
+| tempéré 7 | 7 585 → 501 | 240 000 / 1 194 000 / 536 | 271 000 → 1 259 000 | 2,81 → 0,08 Mt |
+
+- **Toutes les mailles à gazelles ont aussi des aurochs** (colonne `partagees` = `mailles`, les 4 scènes, tous les ans) :
+  la contre-lecture d'AGR (point 2, « 75-88 % perdues sans aurochs ») portait sur quelques dizaines de mailles.
+- Sans prédateurs, les aurochs quadruplent et le fourrage sur pied du domaine tombe de 10 à 35 fois en 50 ans.
+
+## Ce que le partage au prorata fait, par construction (lu dans `graze_forage`, 2026-11-25)
+Quand le jeune manque à tous, la gazelle trouve Y / (g + b·Y/T) (g, b : demandes de la gazelle et des mangeurs des deux,
+Y le jeune, T le sur-pied) ; avec le fourrage commun, T / (g + b). Le premier n'est **jamais plus grand** : égalité
+seulement sans ancien. La gazelle gagne au partage seulement quand les grands ne dépassent pas, à eux seuls, ce qui est sur
+pied (b < T) : elle a alors toute sa ration là où le fourrage commun rationnait tout le monde. Dans un pays surpâturé
+par les aurochs (le témoin à partir de l'an 20-30), elle y perd.
+
+## Prédictions (écrites avant ; variantes au même commit, persistances changées seulement)
+Régime : le champ seul, sans humains ni prédateurs au champ, domaine de la scène de référence, 50 ans ; les 4 scènes qui
+ont des gazelles (froid 2024, froid 7, tempéré 2024, tempéré 7). Variantes : **N300** (τ jeune = τ ancien = 300 j : isole
+le partage, la persistance d'avant) ; **Nbas** (80 / 150) ; **Nhaut** (210 / 300).
+1. **Recouvrement** gazelle–grands (Pianka, moyenne annuelle sur les mailles partagées, ligne `#o`) entre **0,4 et 0,9**
+   dans toutes les scènes, aux trois variantes, chaque année. Réfuté au-dessus de 0,95 ou sous 0,3.
+2. **Le partage seul ne sauve pas les gazelles** (N300) : mailles à gazelles à l'an 50 au plus 2 × le témoin (133, 70,
+   13, 501) dans au moins 3 scènes sur 4, et plus de la moitié des mailles de l'an 1 perdues. Réfuté si plus de la
+   moitié des mailles de l'an 1 gardent des gazelles à l'an 50 dans au moins 3 scènes.
+3. **Le pic des gazelles baisse** (N300) : têtes à l'an 10 au plus 0,8 × le témoin (elles perdent l'ancien). Réfuté si
+   égal ou plus haut.
+4. **Les grands ne bougent presque pas** (N300) : aurochs à l'an 50 à ±10 % du témoin ; cerfs et rennes (sans gazelles
+   à côté) à ±2 % (même dynamique, aux arrondis près).
+5. **Les bouts** : Nbas fait moins de fourrage sur pied, donc moins d'aurochs à l'an 50 que N300 (−20 à −50 %) ; Nhaut à
+   ±10 % de N300. Les conclusions 1 et 2 tiennent aux deux bouts.
+- **Seuil de décision** (écrit avant) : NIC reste dans le code si 1 tient aux deux bouts (recouvrement dans la fourchette
+  mesurée, contre 1 en place : porte B, condition 3) ; persistances retenues au milieu des fourchettes (145 / 225 j) si
+  les conclusions sont les mêmes aux deux bouts. Si 2 tient (les gazelles ne sont pas sauvées), **aucun réglage** : ce
+  qui protège les petits brouteurs des grands dans la réalité (hauteur de la bouchée, prédateurs qui tiennent les
+  aurochs, recolonisation) devient une question de vision pour l'utilisateur. Si 2 est réfutée, NIC répond à la vague
+  des gazelles et le rodage suit.

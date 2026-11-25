@@ -139,7 +139,7 @@ fn main() {
     let t = Instant::now();
     for day in 1..=dec_days {
         for &z in &zones {
-            sink += range.grow_day(wg, climate, z, 1000.0, day);
+            sink += range.grow_day(wg, climate, z, fauna::Fodder { young: 1000.0, old: 0.0 }, day).total();
             sink += range.spring(wg, climate, z, day) as u8 as f32;
             sink += fauna::photo_day(climate, ((z.1 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64, day) as f32;
         }
