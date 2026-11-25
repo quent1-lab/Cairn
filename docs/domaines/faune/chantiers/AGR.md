@@ -641,3 +641,41 @@ par maille ; au moins une tête). Extinctions par an et par espèce.
    (climat, calendrier), à chercher dans le code.
 - **Seuil** : issue 2 → l'état de départ par maille passe avant la recolonisation (un départ en phase fausserait aussi
   FNA) ; issue 3a → la recolonisation, telle que prévu ; issue 3b → lire le forçage avant tout.
+
+## La vague des gazelles — mesuré (Pi, `90869a9`, binaire `out/agr/vague/bin-90869a9`, sorties `out/agr/vague/`, synthèse `vague.py` ; têtes par espèce de la run au bord : `out/bord/especes.py`)
+Le champ seul, sans humains, domaine de la scène de référence, 50 ans.
+
+| scène | troupeaux j0 → an 50 (témoin) | gazelles éteintes : témoin / décalé | plus forte fenêtre de 10 ans : témoin / décalé |
+|---|---|---|---|
+| froid 2024 | 17 101 → 12 783 | 3 891 / 3 698 | 60 % (31-40) / 38 % (30-39) |
+| froid 7 | 12 056 → 10 166 | 1 841 / 1 718 | 61 % (32-41) / 39 % (36-45) |
+| tempéré 2024 | 10 122 → 9 522 | 472 / 442 | 60 % (31-40) / 40 % (28-37) |
+| tempéré 7 | 17 585 → 10 501 | 7 084 / 6 510 | 62 % (35-44) / 40 % (36-45) |
+| froid 42, froid 1337, tempéré 42, tempéré 1337 | — | 0 à 2 (pas ou presque pas de gazelles) | — |
+
+Autres espèces : 0 à 186 extinctions par run sur 50 ans (cerf, aurochs, renne), identiques à ±5 entre témoin et décalé.
+
+1. **Le témoin reproduit la vague sans aucun humain** (plus de 2 000 gazelles et plus de 50 % aux ans 30-40 en froid 2024
+   et tempéré 7) : **tenue**. Elle ne doit rien aux humains.
+2. **Le décalé l'étale à peine** : total −5 à −8 %, fenêtre de 60 % à 38-40 %, centrée aux mêmes ans. **Réfutée** : le
+   départ en phase n'en est pas la cause.
+3. **Ce que montrent les têtes par espèce** (run au bord, `domaine.csv`) : sans prédateurs, les aurochs montent sans
+   cesse (tempéré 7 : 266 000 → 745 000 ; froid 2024 : 235 000 → 811 000) ; les gazelles explosent d'abord (×4 à l'an
+   10 : 1,19 million ; 697 000), s'effondrent (an 20-25 : 200 000 ; froid 2024 : 38 000 puis 2 900 à l'an 50), et
+   disparaissent maille après maille (mailles avec gazelles : 7 587 → 1 194 ; 4 067 → 233). Une maille se vide quand
+   la gazelle, effondrée et partageant le fourrage avec des aurochs qui ont triplé, passe sous une tête ; aucune autre
+   maille ne la lui rend.
+- **Lecture** (issue 3a, avec une cause nommée) : un **effondrement après un emballement** des gazelles, puis leur
+  **exclusion par les aurochs** dans des mailles **sans prédateurs ni échanges**. Ce n'est pas un artefact du départ.
+  Les deux absences d'aujourd'hui y concourent : pas de loups loin des humains (le champ n'en a pas), pas de
+  recolonisation (une maille vidée le reste). Le décalage du départ ne bouge presque pas la date : l'emballement suit
+  la croissance commune des aurochs (des années), pas l'effectif initial d'une maille.
+- **Seuil** : issue 3a → la recolonisation reste au programme ; mais elle ne suffira pas seule : la même mesure
+  désigne les loups loin des humains comme l'autre moitié. L'ordre des deux est à débattre (contre-lecture).
+
+### Ce que j'ai pu manquer
+- **Le partage du fourrage entre espèces** (`replay` : une même part `share` pour toutes, pondérée par l'habitat) n'est
+  pas lu en détail : l'« exclusion » est déduite des courbes, pas vérifiée dans le code.
+- **Le facteur de décalage** ne change que les effectifs, pas la structure d'âge ni le fourrage : un départ décalé
+  autrement (âge, fourrage) pourrait étaler davantage ; la conclusion ne repose pas sur lui (la vague existe sans humains
+  et suit les aurochs).
