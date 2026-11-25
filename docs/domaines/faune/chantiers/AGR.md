@@ -734,3 +734,21 @@ prédateurs et humains, pas de fond). Manquent : la gazelle sans prédateurs, la
 sans prédateurs, la source du 0,03 de Rùm. Pour la porte B des loups (condition 2, entrées en fourchette) : le cerf et
 l'aurochs sont plausiblement « de fond » (Rùm sans prédateurs ; l'effet des loups sur le bison non chiffré) ; la gazelle
 et le renne sont des taux **avec** prédation, à corriger si les loups entrent au champ.
+
+## Contre-lecture, point 1 — mesuré (Pi, `d5805f0`, `out/agr/horloge/`, synthèse `horloge.py`)
+Fenêtre de 10 ans la plus chargée en extinctions de gazelles, depuis le départ :
+
+| scène | témoin | horloge + 180 jours | horloge + 7 ans |
+|---|---|---|---|
+| froid 2024 | 31-40 (60 %, 3 891) | 30-39 (60 %, 3 909) | 31-40 (61 %, 3 878) |
+| tempéré 7 | 35-44 (62 %, 7 084) | 33-42 (61 %, 7 244) | 35-44 (62 %, 7 096) |
+
+- **La vague suit le temps écoulé depuis le départ, pas le calendrier** : avec 7 ans de décalage, la fenêtre ne bouge
+  pas (prédiction « transitoire, ±2 ans » **tenue**) ; avec 180 jours, 0 à 2 ans. Pas de forçage caché.
+- **Lecture** : un **transitoire commun** né de l'état de départ — toutes les mailles naissent au jour 0 au même état
+  type (têtes posées par site, fourrage d'une année de pousse sans broutage), loin de leur régime propre ; sans
+  prédateurs ni échanges, les gazelles s'emballent, s'effondrent et s'éteignent en 30 à 45 ans, partout ensemble. Le
+  décalage des têtes par maille (×¼ à ×4) ne l'étale pas : la date suit la dynamique du fourrage et des aurochs, pas
+  l'effectif initial. Ce que serait le régime propre du champ (gazelles déjà éteintes dans la plupart des mailles ?)
+  n'est pas mesuré.
+- **Seuil** (écrit avant) : transitoire → l'état de départ entre dans la question de vision, avec le fourrage commun.
