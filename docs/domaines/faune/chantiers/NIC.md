@@ -34,3 +34,48 @@ recouvrements de régime entre 0,4 et 1.
 4. Test rouge, code, T0 (le monde change : témoin refigé), banc `extinctions_champ` aux deux bouts, 4 seeds.
 5. Puis le **rodage** avant le jour 0 (CADRAGE §32.2 ; c'est DEP-a du registre, critère déjà écrit : N et 2N années de
    rodage donnent le même minimum et la même médiane sur 4 seeds).
+
+## Étape 1 — le fourrage lu dans le code (2026-11-25, `1a39ef6`)
+- **Le stock** : un seul nombre par maille (`fauna.rs`, `Rangeland::stocks`, kg MS sur 4 km²). Chaque jour
+  `grow_one_day` : `kg · e^(−1/300) + per_weight · growth_weight(jour)` ; une maille neuve porte une année de pousse
+  sans broutage (`fresh_stock`). La production vient du biome (`accessible_forage_g_m2_yr`), répartie selon la lumière
+  et la chaleur du jour (POU-1). Rien ne distingue l'âge ni la qualité de l'herbe.
+- **Deux chemins qui broutent le même stock** :
+  - mailles vivantes (près des humains) : `update_herds` somme la demande de la maille (têtes × ration × habitat),
+    `Rangeland::graze` en retire `min(demande, stock)` et rend **une part commune** ; chaque troupeau prend
+    `satiété = part × habitat` ;
+  - mailles dormantes (le champ) : `field.rs`, `replay`, même calcul tick par tick sur `Dormant.stock`.
+  Les deux passent le stock de l'un à l'autre (`take_stock` / `put_stock`, `Field::sleep`).
+- **Ce qui lit la satiété** : `herd_life_tick` (réserves, lait, conception, mortalité de faim) ; rien d'autre ne lit le
+  stock dans la simulation, hors instruments (`peek_stock`, `sim.rs` tests) et le témoin T0 (`stocks()`).
+- **Ce qui devra changer** : le stock devient un couple par maille (jeune, ancien) dans `Rangeland` et `Dormant` ;
+  la pousse entre dans le jeune ; une perte par compartiment ; un passage jeune → ancien ; la demande et la part se
+  calculent **par compartiment et par espèce** (une `food` par maille et par classe d'accès au lieu d'une part
+  commune), dans `update_herds` et dans `replay`, par la même fonction pour que les deux chemins restent identiques
+  (test `le_champ_et_le_rejeu_jour_par_jour…` à garder). Le témoin T0 change.
+
+## Sources de l'utilisateur, seconde livraison (2026-11-25, `out/sources/faune/`, classeur et 8 PDF)
+- **Règle posée par l'utilisateur** (classeur, onglet « Paramètres retenus ») : **herbe jeune = biomasse de l'année en
+  cours**. Bork & Irving 2015 trient la même chose : la litière est « la pousse reportée des années précédentes » (lu).
+- Courbe de l'année (Bork & Irving 2015, Alberta, un site, une année) : 43 % du pic en juin, 70 % en juillet, 100 % en
+  août (1 584 kg/ha), 68 % en septembre ; rien hors saison ; pas de fraction verte et morte.
+- Yellowstone (Littleford-Colquhoun 2024, lu) : l'hiver, les herbes sénescentes restent au régime du bison et du wapiti ;
+  l'antilocapre (48 kg) se rabat sur des ligneux et des annuelles d'hiver ; les petits « dépendent d'un sous-ensemble
+  de ressources de meilleure qualité » et les épuisent jusqu'à forcer les grands vers des ressources plus abondantes et
+  plus variables. C'est le partage que le modèle n'a pas.
+- **Lichens** : l'utilisateur attend leur pondération. Pour NIC ils ne changent rien au partage : seuls le renne et le
+  cerf vivent en taïga et toundra, et tous deux mangent les deux compartiments ; ils restent dans l'ancien (pérennes,
+  lents). Leur part se pèsera avec le renne d'hiver, hors de NIC.
+
+## Étape 2 — fourchettes (écrites avant tout code ; dérivées de deux points, pas mesurées)
+- **Perte de l'herbe de l'année** (vers la litière, broutage exclu) : Hays, 363 g/m² produits, 197 restent à la
+  mi-novembre, ~130 jours après le milieu de la pousse → τ ≈ 210 j ; Bork & Irving, pic d'août → septembre −32 % en un
+  mois sans croissance → τ ≈ 80 j. **Fourchette τ_jeune : 80-210 jours** (le modèle en place : 300, hors fourchette).
+- **Perte de l'ancien** : Hays, 228 g/m² d'ancien à la mi-janvier ; ce qui en reste à la mi-novembre suivante est au plus
+  ~30-50 g/m² (228 en janvier moins les 197 de l'année) → e^(−300/τ) ≈ 0,13-0,22 → τ ≈ 150-200 j ; borne haute : le
+  300 en place. **Fourchette τ_ancien : 150-300 jours.**
+- **Passage jeune → ancien** : à la reprise de la pousse (`Spring::GreenUp`) selon la règle de l'utilisateur ; là où
+  la pousse ne s'arrête jamais (`Spring::Continuous`), à décider (question à l'utilisateur).
+- **Qui mange quoi** (Clauss M^−0,17 à M^−0,28 ; Littleford-Colquhoun) : la gazelle (25 kg) le jeune seul ; cerf
+  (120), renne (110), aurochs (700) les deux. La coupure entre 25 et 110 kg est un choix ; aucune espèce du modèle ne
+  tombe entre les deux.
