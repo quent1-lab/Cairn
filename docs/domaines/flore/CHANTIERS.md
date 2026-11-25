@@ -8,4 +8,4 @@ Codes de ce domaine : POU, HER
 | Code | Registre | Fichier |
 |---|---|---|
 | POU | ▶ la saison de pousse ; ✔ POU-1 (2026-11-16 : la pousse du jour suit la lumière × la chaleur, NPP gardée ; humains : un peu plus de faim l'hiver doux, rien d'autre ; cerf : effet prédit sous le plancher, banc non lancé) ; ○ POU-1b (repousse des tuiles) | chantiers/POU.md |
-| HER | ○ la persistance de l'herbe de l'année (`FORAGE_PERSISTENCE_DAYS` = 300 contre 80-210 j tirés de Hays et de Bork & Irving, `../faune/chantiers/NIC.md`) ; porte B, avant les loups (`docs/CADRAGE.md` §34) | à ouvrir |
+| HER | ? la persistance de l'herbe sur pied : porte B lue le 2026-11-25, **ne passe pas** (les sources donnent une perte rapide l'automne, τ 100-270 j, lente l'hiver, τ 230-2 700 j : le 300 constant est entre les deux ; aux deux bouts, la charge portée va de −36 % à +22 %) ; décision de l'utilisateur attendue | chantiers/HER.md |

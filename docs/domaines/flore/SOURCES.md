@@ -22,3 +22,22 @@ reportés dans ce fichier du chantier (à compléter par le sourceur si besoin).
   par le rayonnement reçu.
 - Calcul propre (non sourcé, à lire comme tel) : insolation hors atmosphère, FAO-56 éq. 21
   (`climate::insolation`) ; températures mensuelles de l'Irlande approchées (`scripts/ano/lum.py`).
+
+## La perte de l'herbe sur pied (HER, 2026-11-25)
+
+Trouvé par le sous-agent `sourceur`, **tout de seconde main** (extraits de recherche) ; τ calculés et détail dans
+`chantiers/HER.md`.
+
+- Bouteloue + agropyre, « sandy plains » : −28 % du 6 juillet au 2 octobre 1960, −7 % du 2 octobre au 16 avril 1961 ;
+  stipe ≈ −60 % l'automne, −12 % l'hiver ; « deep sand » −50 % de la fin de l'été à l'hiver · J. Range Manage.,
+  https://journals.uair.arizona.edu/index.php/jrm/article/download/5887/5497 (texte bloqué, attribution non confirmée).
+- Fétuque, Alberta : −24, −43, −56 % de l'automne au printemps (trois communautés) ; piémont, hiver : graminées −27 %,
+  autres herbacées −58 % · Willms et al. 1996, cité par https://scholarworks.montana.edu/server/api/core/bitstreams/4f543f3b-c962-44d1-87a3-55ac2346214c/content.
+- Fétuque élevée reportée : −25 à −30 % de matière sèche sur l'hiver · Mississippi State Extension P2461 ; ≈ −25 %
+  (Oregon State Extension).
+- Pâtures reportées, Wisconsin : ≈ −50 % d'octobre à mars · https://fyi.extension.wisc.edu/forage/stockpiling-pastures/
+  (source primaire inconnue).
+- Annuelles de Californie, saison sèche : −54,4 % (46,5-61,5) du pic à la fin de la saison sèche, 7,3-9,7 % par mois ·
+  Larsen et al. 2021, Rangeland Ecol. Manage. 76(1), doi:10.1016/j.rama.2021.02.010.
+- Non trouvé : taux de chute du mort sur pied vers la litière ; persistance des rameaux d'hiver et du lichen ; série
+  mensuelle de Hays (ORNL DAAC doi:10.3334/ORNLDAAC/208, compte Earthdata).
