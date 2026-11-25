@@ -228,3 +228,27 @@ froid et en tempéré, plus tempéré 9 (contrôle : 2 914 mailles à gazelles, 
 - **Le taux d'extinction** ignore la recolonisation (absente) : un état absorbant.
 - **Le contrôle tempéré 9** est une seule seed ; les gazelles y montent à 14 millions sans frein visible (autre défaut
   possible : la gazelle seule vide son fourrage, 0-3 Mt à l'an 50, et ne s'effondre pas).
+
+## Débat (2026-11-25, contre-lecture du mesuré, `contradicteur`) — réponses
+1. **Le seuil n'a pas été appliqué** : il disait « NIC reste si 1 tient partout » ; 1 est réfutée partout, sa lettre
+   conduit au **retrait**. La lecture « NIC ne sépare que dans un pays non surpâturé » est un sauvetage écrit après coup ;
+   le cas « 1 réfutée, 2 tenue » n'était pas prévu. — **Retenu** : la lettre du seuil est le retrait ; y déroger est à
+   l'utilisateur et se note. Les seuils suivants s'écrivent en table de tous les cas.
+2. **Pianka à deux ressources était presque hors d'atteinte** (0,9 demande un tiers d'ancien dans la ration des
+   aurochs, l'ancien faisait 2-19 % du sur-pied) et la somme sur le domaine pèse les mailles chargées. — **Retenu** : la
+   prédiction 1 était mal posée ; la bonne grandeur est la part d'ancien dans la ration des grands, maille par maille.
+3. **« Ils mangent la pousse avant qu'elle ne vieillisse » n'est pas montré** : une pénurie d'hiver qui vide les deux
+   compartiments (b > T dans 20 % des ticks, les grands complètent dans l'ancien) donne le même 1,00. `#f` est relevé au
+   jour 0 de l'an (avant le reverdissement, jours 30-60) : l'ancien y est le reste de l'an passé. — **Retenu, lecture
+   retirée** : deux explications, non départagées.
+4. **Le contrôle tempéré 9 compare des biomes, pas la présence d'aurochs** (2 549 mailles sans aurochs, d'un autre
+   biome, peut-être sans saison ; la gazelle seule vide son fourrage et ne s'effondre pas, celle qui partage meurt à
+   ration égale ; les aurochs ne sont peut-être pas « sans borne » mais tenus par la nourriture). — **Retenu,
+   conclusion retirée** : « la vague est une exclusion par les aurochs » devient une hypothèse ; ses rivales : la survie
+   au jeûne selon l'espèce (`herd_life_tick`, à ration égale), le biome. Diagnostic possible (non lancé) : aurochs
+   retirés des mailles à gazelles, 4 seeds.
+5. **La falaise n'a pas de témoin** et N300 = témoin malgré une ration de 0,23-0,30 au reverdissement : soit le témoin a
+   le même creux, soit les extinctions viennent de l'arrondi à `HERD_MIN` (état absorbant). — **Retenu comme limite** :
+   la conclusion « la falaise ne tue pas » ne repose que sur la répartition des extinctions par mois.
+6. **La question de vision** : trois décisions séparées (ce qui tient les aurochs ; la persistance du jeune, porte B à
+   part, règle 4 ; garder ou retirer NIC). — **Retenu.**
