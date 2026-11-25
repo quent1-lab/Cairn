@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP, MBA, VOA, AGR, et la maladie de la faune (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP, MBA, VOA, AGR, NIC, et la maladie de la faune (à ouvrir)
 
 | Code | Registre (copié de l'ancien registre global, `docs/archives/REGISTRE-2026-11.md`, 2026-10-16) | Fichier |
 |---|---|---|
@@ -26,3 +26,4 @@ Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN,
 | MBA | ○ la date de mise bas (ouvert au registre le 2026-11-16 depuis POU-1) : la mise bas du cerf et de la meute a lieu au passage de la saison moyenne à 5 °C ; le cerf réel met bas fin mai-juin, au fort de la pousse ; avec POU-1 les 30 jours qui suivent ne produisent plus que 4,8 % de la NPP (13 % avant, seed 7). Pistes : photopériode ou pic de pousse moyen, dates réelles par espèce à sourcer | chantiers/MBA.md |
 | VOA | ✔ clos le 2026-11-24 (coût de la nature, voie A du globe) : leviers au bit près (fusion, pays, pistes, meutes, menaces) ×1,7 sur le pas à 10 000 km² (22,0-25,4 → 13,1-14,4 µs/km²-h, Pi, sans instrument) contre ×7 demandé ; cadence ≈ 3 % à la densité de meutes de l'équilibre (acquis négatif, aucun biais à mesurer) ; mémoire : la nature individuelle du globe ne tient pas dans 2,9 Go ; **voie B choisie** (décision de l'utilisateur, `docs/CADRAGE.md` §28) | chantiers/VOA.md |
 | AGR | ▶ ouvert le 2026-11-24, la voie B de la nature (`docs/CADRAGE.md` §28-30) : une nature agrégée vivante loin des humains, individuelle près d'eux. **AGR-0 mesuré** : habitat en cache au bit près (`26bd256`, T0 9/9) ; rejeu quotidien 1,5-3 µs par maille-jour (globe extrapolé 5-10 ms par pas, Pi) ; création ≈ 9 ms par maille ; 115-685 mailles vivantes par bande (L50-H, avant CAMP) ; sans loups, aucune maille vidée en 100 ans. **AGR-1 fait** (2026-11-24, `8fedc25` à `add0029`) : domaine fini de 200 × 200 km créé au jour 0 en 30 s et rejoué chaque jour (14-35 ms, Pi), mer au bord, T0 identique 9/9. Avant FNA : hachage du domaine dans T0 et run longue de 50 ans au bord. Question ouverte (à l'utilisateur) : les terres dans le protocole, pour que le client voie la mer. Puis FNA, puis les loups | chantiers/AGR.md |
+| NIC | ○ ouvert le 2026-11-25 : les niches par taille (CADRAGE §32), fourrage vivant et mort, qualité minimale selon la taille ; porte B avec deux vitesses en fourchette | chantiers/NIC.md |

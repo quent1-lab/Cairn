@@ -1540,3 +1540,8 @@ Sur AGR (`docs/domaines/faune/chantiers/AGR.md`, « Run longue au bord — mesur
    propre régime, sans cible. Son régime dépend des niches : le rodage vient après elles.
 - **Ordre** (contre-lecture) : niches, rodage, porte B des loups (mortalité de fond séparée de la prédation, sources du
   2026-11-25), recolonisation entre mailles (à l'échelle du domaine vital), FNA ; la run jumelle sans mer en dernier.
+3. **Le découpage des niches** (2026-11-25, après lecture des sources fournies par l'utilisateur) : le fourrage d'une
+   maille en **vivant** (vert, riche, pousse à la saison) et **mort** (pauvre, reste l'hiver, se dégrade) ; une qualité
+   minimale par espèce selon sa taille (la gazelle ne mange que le vivant, l'aurochs les deux). Les vitesses manquantes
+   (vivant → mort, disparition du mort) en fourchette, banc aux deux bouts. Chantier NIC
+   (`docs/domaines/faune/chantiers/NIC.md`) ; le rodage est DEP-a.
