@@ -575,3 +575,54 @@ les autres.
   22 tirages de meute (0 en mer, 3 sur un sol infranchissable, 8 près d'une meute) ; **0 feu de l'an**, à vérifier sur
   les autres runs (relevé muet ou feux absents en tempéré 42 la première année).
 - 8 runs de 50 ans lancées le 2026-11-25 à 00 h 55 (heure de Paris), 4 à la fois.
+
+## Run longue au bord — mesuré (Pi, `512b57f`, `out/bord/`, synthèse `out/bord/synth.py`, pertes `out/bord/pertes.py`)
+Régime : scène de référence dans son île de 200 km, départ jour 135, 50 ans, 8/8 runs à l'horizon (2,6 à 5,8 h).
+
+| run | camp au bord (km, an) | nuits < 10 km | sommeils/an (max maille) | vivantes en mer | extinctions dormantes (an 1-25 / 26-50) | meutes : tirages / mer / sol / meute | troupeaux vivants < 2 km (max d'un an) | feux (km²) |
+|---|---|---|---|---|---|---|---|---|
+| froid 1337 | 56,1 (32) | 0 % | 370 (18) | 0 | 33 (3 / 30) | 1 039 / 0 / 95 / 389 | 0 % | 0 |
+| froid 2024 | 53,3 (40) | 0 % | 2 124 (30) | 0 | **4 509** (814 / 3 695) | 1 119 / 0 / 0 / 428 | 0 % | 1 219 (15,7) |
+| froid 42 | 59,7 (24) | 0 % | 2 213 (27) | 0 | **642** (328 / 314) | 1 091 / 0 / 0 / 378 | 0 % | 301 (3,9) |
+| froid 7 | 64,3 (13) | 0 % | 2 829 (31) | 0 | **2 089** (231 / 1 858) | 993 / 0 / 0 / 335 | 0 % | 1 169 (15,0) |
+| tempéré 1337 | 34,0 (43) | 0 % | 462 (14) | 0 | 73 (71 / 2) | 1 039 / 0 / 35 / 412 | 0 % | 0 |
+| tempéré 2024 | **0,1 (50)** | 5,8 % | 905 (16) | 60 | **641** (149 / 492) | 1 119 / 0 / 4 / 433 | 3,3 % | 7 (0,1) |
+| tempéré 42 | 17,1 (33) | 0 % | 941 (16) | 0 | **105** (63 / 42) | 1 091 / 0 / 28 / 421 | 0,01 % | 5 (0,1) |
+| tempéré 7 | 68,0 (35) | 0 % | 2 414 (18) | **120** | **5 155** (281 / 4 874) | 993 / **3** / 0 / 351 | **10,9 %** | 1 769 (22,8) |
+
+**Prédictions** :
+1. A — 1 à 3 runs avec un camp à moins de 5 km : **tenue** (1, tempéré 2024, l'an 50) ; aucune au-delà de 10 % des
+   nuits : **tenue** (5,8 %). Mais la grandeur était mal choisie : en tempéré 7, aucun camp n'approche (68 km), et
+   pourtant 120 mailles vivantes en mer, 3 meutes tirées en mer et 10,9 % des troupeaux vivants contre la côte une année :
+   un humain hors du camp (dispersion maximale 118 km, ans 10-15) est allé au bord. A doit suivre les humains, pas les camps.
+2. B — moins de 50 sommeils par an : **réfutée** (370 à 2 829) ; aucune maille au-delà de 12 par an : **réfutée** (14 à
+   31). Le seuil de battement (50 par maille) n'est pas atteint : rien à faire. La correction du jour sauté comptait
+   donc : avec l'ancien code, des centaines de jours de démographie perdus par an.
+3. C — 0 à 10 extinctions dormantes par run : **réfutée** (33 à 5 155 ; plus de 100 dans 6 runs sur 8). Deux phénomènes,
+   séparés par la distance au centre de l'île et par l'espèce (`pertes.py`) :
+   - **autour des humains** (froid 42, froid 1337) : jusqu'à 70-99 % des espèces perdues à 0-30 km du foyer
+     (froid 1337, 20-30 km : 115 sur 116), presque rien au-delà de 50 km ; cerf, aurochs, renne. Le gibier chassé ou
+     mangé près des humains ne revient jamais dans une maille endormie : aucune recolonisation, par construction ;
+   - **sur toute l'île** (froid 2024, tempéré 7) : 20 à 35 % des espèces perdues **à toutes les distances, jusqu'à
+     90-100 km** où personne n'est allé, presque toutes des **gazelles** (3 244 sur 3 763 ; 4 299 sur 4 415), en une
+     vague aux **ans 30-40** dans les deux runs, deux seeds différentes. Le climat n'a pas de cycle pluriannuel
+     (`climate.rs` : anomalie quotidienne tirée de la seed). Hypothèse non vérifiée : toutes les mailles naissent au jour 0
+     dans le même état, sans structure d'âge, et oscillent en phase sans prédateurs (les creux et pics communs d'AGR-0d) ;
+     un creux commun fait passer les petites populations de gazelles en marge de leur habitat sous 1 tête, ensemble.
+4. D — 0 tirage en mer sans camp au bord : **réfutée en tempéré 7** (3, par l'humain hors du camp) ; 3 sur 993 tirages,
+   bien sous le seuil de 10 % : rien à faire.
+- Troupeaux vivants contre la côte : moins de 5 % là où un camp approche (tempéré 2024, 3,3 %) : tenue ; 0 ailleurs :
+  réfutée par tempéré 7 (10,9 %, même cause que D).
+- **Feux** : le relevé n'est pas muet (300 à 1 769 départs en 50 ans dans 3 runs) ; aucun en 1337 (les deux scènes),
+  5 à 7 en tempéré 42 et 2024.
+
+**Seuils** : A atteint (tempéré 2024, et tempéré 7 par un humain hors du camp) → run jumelle sans mer avant les loups ;
+B non atteint ; **C atteint dans 6 runs sur 8 → la recolonisation entre mailles passe avant FNA** ; D non atteint.
+
+### Ce que j'ai pu manquer
+- **La vague des gazelles n'est pas expliquée** : l'écho d'un départ en phase est une hypothèse ; elle se vérifie à
+  peu de frais (le champ seul, `extinctions_champ` sur 50 ans, avec et sans un état de départ décalé par maille) avant
+  de concevoir la recolonisation : si c'est un artefact du départ, la recolonisation le masquerait.
+- **Les extinctions près des humains** mêlent la chasse humaine et les meutes (vivantes près des humains) : non séparées.
+- **A suit les camps** ; un humain seul peut aller au bord (tempéré 7). À refaire sur les positions des humains si la
+  run jumelle sans mer se lance.
