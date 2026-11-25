@@ -1,0 +1,145 @@
+# LOU — les loups loin des humains : la porte B
+
+Ouvert le 2026-11-25 (décision de l'utilisateur, `docs/CADRAGE.md` §33.2 : la porte B des loups avant le rodage DEP-a).
+Prolonge LCH (suspendu le 2026-11-09, `LCH.md`) et AGR (« Questions à l'utilisateur », point 2 ; contre-lecture du
+2026-11-25, point 3). Type **B** (règle 11) : un mécanisme absent, la prédation dans le champ agrégé.
+
+## Lecture (2026-11-25, `main` `17d8be6`)
+
+Référence : la nature réelle (les ongulés vivent sous leurs prédateurs, `SOURCES.md`) et le statu quo du modèle.
+
+- **Le champ n'a aucun prédateur** (`field.rs`, `replay` : fourrage, part commune `share × f`, `herd_life_tick` ;
+  rien d'autre). Les meutes sont des entités, immigrées près des troupeaux vivants (`champ.rs`), donc près des humains.
+  Le domaine fini (AGR-1) rend possible ce que LCH n'avait pas : un ensemble de mailles fixe, rejoué chaque jour.
+- **Les taux de fond** (`fauna.rs`, `Species::vital`) : cerf 0,03 /an (Rùm, sans prédateurs), renne 0,05 (« avec peu de
+  prédateurs »), aurochs 0,05 (bison de Yellowstone, avec loups), gazelle 0,33 (sans source ; la gazelle de Mongolie
+  meurt à 0,36 **avec** loups et chasse). Deux de ces taux comptent déjà une prédation : ajouter des loups la compterait
+  deux fois (contre-lecture d'AGR, point 3).
+- **La réussite d'une attaque** (`attack_success`) : aurochs 0,6 % pour un loup seul, 6 % au plateau de 13 loups (le
+  bison, MacNulty 2012) ; les autres 2 % → 20 % dès 4 loups.
+
+## Statu quo mesuré (run au bord, Pi, `512b57f`, `out/bord/*.domaine.csv`)
+
+Régime : domaine de 200 × 200 km, champ sans prédateurs ni échanges, une bande humaine près du foyer, 50 ans, 4 seeds ×
+2 climats. Densité moyenne d'une espèce **dans les mailles où elle vit** (têtes /km²) :
+
+| scène | aurochs an 1 → 50 | cerf an 1 → 50 | renne an 1 → 50 | gazelle an 1 → 50 |
+|---|---|---|---|---|
+| froid 1337 | — | 5,3 → 14,8 | 5,0 → 8,7 | — |
+| froid 2024 | 7,7 → 28,4 | 5,0 → 14,5 | 4,9 → 13,2 | 9,6 → 3,1 (4 067 → 233 mailles) |
+| froid 42 | 10,2 → 35,3 | 6,1 → 20,0 | 5,1 → 15,0 | — |
+| froid 7 | 9,6 → 32,7 | 4,0 → 36,5 | 4,2 → 52,9 | 9,6 → 0,3 (1 911 → 59) |
+| tempéré 1337 | 9,9 → 61,1 | 10,4 → 58,1 | — | — |
+| tempéré 2024 | 10,1 → 38,0 | 10,1 → 45,4 | 3,9 → 11,4 | 9,5 → 0,3 (485 → 12) |
+| tempéré 42 | 9,9 → 28,1 | 10,4 → 47,1 | — | — |
+| tempéré 7 | 7,0 → 25,3 | — | — | 10,2 → 116 (7 587 → 1 194) |
+
+Les aurochs (700 kg) finissent à 25-61 têtes /km², soit 18-43 t /km² ; ils sont encore en croissance à l'an 50.
+
+## La porte B (règle 11) — lue le 2026-11-25 (`SOURCES.md`, « Bisons avec et sans loups… »)
+
+1. **Phénomène réel et sourcé** : oui (prédation des loups sur les cervidés, PRE-1, CAP 3.3 ; sur le bison : 31 % des
+   bisons adultes et subadultes morts à Slave River, 1975-77). Son absence se lit dans le code (`replay`). **Rempli.**
+2. **Entrées en fourchette** :
+   - loup : sourcé (besoins, portée, survie, territoires, densité selon la biomasse, réussite des attaques ; CAP 3.3) ;
+   - mortalité de fond **sans** prédation, par espèce (bouts à poser avant le banc) :
+     - cerf 0,03 : Rùm, sans prédateurs (valeur non vérifiée, supplément non lu) ;
+     - aurochs 0,05 : bison de Yellowstone **avec** loups qui le chassent peu ; le fond est au plus 0,05 ;
+     - renne 0,05 « avec peu de prédateurs » ; sans prédateurs, rien de propre (Svalbard 1,5-25,7 % de la population,
+       site non confirmé ; Géorgie du Sud 33 % avec des chutes de falaise) ;
+     - gazelle 0,33 : **aucune** source sans prédateurs ; la gazelle de Mongolie (Olson 2014) : 36 % par an avec loups
+       et chasse, durée de vie médiane 8 ans sans chasse (≈ 8 % par an), chiffres incohérents entre eux dans l'extrait.
+       Le 0,33 du modèle est au-dessus de tout taux naturel lu.
+   **Rempli en fourchette** pour le cerf et l'aurochs ; **large** pour le renne et la gazelle (banc aux deux bouts).
+3. **Contre le statu quo** : le modèle sans loups a 25-61 aurochs /km² dans leurs mailles et monte encore ; sous loups
+   (et maladies), le bison des bois tient sous 0,83 /km² (Wood Buffalo, un modèle) ; le bison d'Europe vit à 0,4-1,5 /km²
+   (populations gérées). Le statu quo est **hors** de tout ce qui est lu. La densité de bisons limités par la seule
+   nourriture n'est pas sourcée (Konza : chargement fixé par la gestion, 25 % de la production prélevée). **Rempli.**
+4. **Le terrain valide en ordre de grandeur** : densités de loups (Fuller, ∝ biomasse ; Isle Royale 0,055 /km²) et
+   d'ongulés sous loups. **Rempli.**
+
+**Verdict** : la porte passe pour le mécanisme. Reste une décision de forme, difficile à défaire, à poser à
+l'utilisateur après le pré-mortem.
+
+## Ce qui tient les aurochs : une question avant la porte
+
+Le §33 attend des loups qu'ils tiennent les aurochs (NIC à rouvrir « quand quelque chose tient les aurochs »). Trois
+choses déjà écrites vont contre :
+- **Sinclair et al. 2003** (Serengeti, 40 ans) : au-dessus de ≈ 150 kg, les ongulés sont limités par la nourriture,
+  pas par les prédateurs.
+- **Le modèle lui-même** : 6 % de réussite au mieux contre l'aurochs (bison, MacNulty 2012), contre 20 % sur le cerf ;
+  une meute qui a le choix prend le cerf (**faux** dans le code : pré-mortem, point 2).
+- **L50** : avec loups, « le gibier est tenu par le fourrage, le loup suit sans réguler » (`RESULTATS.md`).
+
+Si les densités réelles de bisons limités par la nourriture sont très en dessous de 25-61 /km², l'écart des aurochs est
+**en amont** (la nourriture : fourrage, ration, efficacité, partage) et les loups ne le corrigeront pas sans être
+réglés pour (règle 10). À trancher avec les sources.
+
+## La forme : trois voies (à poser à l'utilisateur après le pré-mortem)
+
+Le domaine fini (AGR-1 : 10 000 mailles de 4 km², toutes rejouées chaque jour, bord de mer) change la donne de LCH :
+plus de front ni de rejeu à la demande. À 0,02-0,06 loup /km² (Isle Royale 0,055 ; Yellowstone 0,054), le domaine
+porte ≈ 800-2 400 loups, soit ≈ 130-400 meutes de 4-8 ; un territoire réel couvre 100-350 km² (25-90 mailles).
+
+- **(A) Une densité de loups par maille**, rejouée avec le gibier (voie A de LCH) : loups, réserve, naissances et morts
+  dans chaque maille ; prédation par un taux de rencontre physique. Une meute réelle n'appartient pas à une maille ;
+  c'est une septième tentative de grossir le couple (six biais de +59 à +953 % sur les prédateurs, `docs/archives/ETAT.md`).
+- **(B) Des meutes entières sur tout le domaine** (recommandée) : les meutes restent des entités avec leurs lois
+  actuelles (`pack_tick` : réserve de viande, naissances, morts, dispersion) ; loin des humains, elles se déplacent de
+  maille en maille et chassent dans le **compte** de la maille où elles sont : la chance de trouver un troupeau naît de
+  la densité de la maille et de la surface balayée (vitesse × portée de détection, VEN), la réussite de
+  `attack_success`, la prise est retirée du troupeau du compte. Près des humains, rien ne change. Le prédateur reste
+  discret ; seule la position des proies est agrégée (dans 4 km²).
+- **(C) Le statu quo** (aucun loup loin des humains) : écarté par la porte (point 3).
+
+Ce qu'il faudra trancher avec (B) : d'où viennent les meutes au jour 0 sur une île (posées au jour 0 selon la biomasse,
+ou un rodage) ; la dispersion des jeunes (déjà dans `pack_tick`) qui fonde de nouvelles meutes ; la mortalité de fond
+du renne et de la gazelle (fourchette, point 2), changée **dans le même chantier** que l'arrivée des loups ou avant,
+en étape séparée (règle 4).
+
+Prédiction, écrite avant : les loups **ne tiendront pas** les aurochs (Sinclair, 6 % de réussite, L50) ; ils
+abaisseront cerf, renne et gazelle. Si les aurochs restent au-delà de 10 /km², l'écart des aurochs est à chercher en
+amont (la nourriture), sans régler les loups pour.
+
+## Débat (2026-11-25, pré-mortem, premier tour)
+1. **La voie B ne fait au mieux que ce que fait le modèle fin, qui retarde le gibier sans le borner** (LCH, L50). —
+   **Retenu** : avant tout code, le plafond d'effet des loups dans le modèle fin, (sans − avec) ÷ sans, dans une boîte à
+   cerfs et aurochs, 4 seeds, 30 ans (Pi, ≈ 1 h).
+2. **« Une meute qui a le choix prend le cerf » est faux dans le code** : la meute prend le troupeau perçu le plus
+   proche (`fauna.rs` l. 2978-3001), sans regarder l'espèce. — **Retenu**, vérifié : ma prédiction est retirée ; la part
+   des attaques par espèce sera prédite puis relevée. Le choix de la proie selon le gain manque en fin comme au champ :
+   porte B à part, peut-être ce qui décide ce que les loups tiennent.
+3. **Le point 3 de la porte compare une densité à des populations gérées ou malades** (argument de porte A, sans même
+   régime). — **Retenu** : le point 3 se fonde sur le mécanisme : la prédation fait 0 % de la mortalité naturelle au champ,
+   contre 31 % (bison, Slave River), 55 % (renne, Finlande), 75 % (Białowieża). La porte tient sans rien promettre sur la
+   densité.
+4. **L'arithmétique de la prise** : 0,055 loup /km² × 4,5 kg /j ≈ 0,09 t /km² /an, contre 18-43 t /km² d'aurochs qui font
+   0,23 jeune par adulte et par an (≈ 6 veaux /km² /an). Même sur le cerf (45 /km², 0,45 faon par adulte : ≈ 20 faons
+   /km² /an), les loups à densité réelle mangent ≈ 1 cerf /km² /an (L50 : 17-21 cerfs par loup). — **Retenu** : à densité
+   réelle, des loups ne peuvent tenir **aucune** des densités du statu quo ; s'ils les tenaient, c'est qu'ils seraient
+   trop nombreux (l'autre bout). Écrit comme borne avant tout banc.
+5. **Le seuil de 10 aurochs /km² est sans source et ne regarde qu'un bout.** — **Retenu** : retiré ; table de tous les
+   cas à écrire avant le banc ; vérification en amont : biomasse d'herbivores de tout le domaine contre la biomasse
+   selon la pluie (Coe et al. 1976, Fritz et Duncan 1994, à sourcer).
+6. **Les loups avant la persistance de l'herbe mesurent dans un fourrage gonflé** (300 j contre 80-210 sourcés ; Nbas
+   abaissait les aurochs de 40-50 %). — **Question à l'utilisateur** (l'ordre est sa décision, §33.2).
+7. **Voie B à moitié hors du piège** : la formule de rencontre dans un compte fait tout le résultat et efface groupes,
+   proie testée, fuite, vent (en LOD, les meutes tuaient 30-38 % de plus, `fauna.rs` l. 3041). — **Retenu** : étape B0
+   (même boîte en fin et en voie B, jugée sur l'effet des loups et la pente) ; test rouge d'une meute qui passe du champ à
+   la zone vivante ; sort de `daily_predator_immigration` (sinon deux sources de loups).
+8. **Mortalité de fond et loups agissent l'un sur l'autre** ; gazelle et renne n'existent que dans 4-5 scènes ; les prises
+   sont additives par construction (Brodie : < 2 % sur la survie des femelles). — **Retenu** : les loups d'abord, fond
+   inchangé ; la baisse ensuite, en étape séparée ; des seeds porteuses de chaque espèce (tempéré 9).
+
+**Ce qui change** : le §33 attendait des loups qu'ils tiennent les aurochs ; l'arithmétique (point 4) dit qu'à densité
+réelle ils ne tiennent rien de ce que le statu quo produit. Ce qui fixe ces densités est en amont (le fourrage et ce
+qui le fait durer). Les loups restent un mécanisme réel et absent (la porte passe sur la part des morts), mais ils ne
+sont pas ce qui permettra de rouvrir NIC.
+
+## Décisions de l'utilisateur (2026-11-25, `docs/CADRAGE.md` §34)
+1. **L'herbe d'abord** : la persistance de l'herbe de l'année (300 j contre 80-210) en porte B à part (HER, `flore`),
+   avant les loups (pré-mortem, point 6).
+2. **Meutes entières** (voie B) sur tout le domaine, vérifiées d'abord contre le modèle fin (B0).
+- **Reprise de LOU après HER** : (a) plafond d'effet des loups dans le modèle fin (point 1), avec la part des attaques
+  par espèce (point 2) et la table de tous les cas écrite avant (point 5) ; (b) B0 ; (c) la voie B ; (d) la mortalité de
+  fond du renne et de la gazelle en étape séparée (point 8).

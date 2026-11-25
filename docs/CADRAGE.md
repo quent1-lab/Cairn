@@ -1556,3 +1556,17 @@ près sur 4 seeds × 2 climats). Le seuil écrit avant disait retrait.
    puis le rodage, la recolonisation, FNA ; la run jumelle sans mer en dernier.
 3. **La persistance de l'herbe de l'année** (300 j contre 80-210 sourcés sur deux relevés) : porte B à part, après les
    loups.
+
+## 34. Décisions de l'utilisateur sur la porte B des loups (2026-11-25)
+
+Sur LOU (`docs/domaines/faune/chantiers/LOU.md`) : la porte B passe (au champ, la prédation fait 0 % des morts
+naturelles, contre 31 à 75 % dans les sources) ; mais à densité réelle (≈ 0,055 loup /km², ≈ 90 kg de viande /km² /an),
+des loups ne tiennent aucune des densités du champ sans loups (aurochs 25-61 /km², cerfs 15-58 /km² à l'an 50) : ce qui
+les fixe est en amont, dans le fourrage (pré-mortem, points 4 et 6).
+1. **L'herbe d'abord** : la persistance de l'herbe de l'année (300 jours en place, 80 à 210 sourcés), en porte B à part
+   (chantier HER, domaine `flore`), **avant** les loups.
+2. **La forme des loups loin des humains** : des **meutes entières** sur tout le domaine, avec leurs lois actuelles ;
+   loin des humains, elles vont de maille en maille et chassent dans le compte de la maille. Vérifiée d'abord contre le
+   modèle fin sur la même boîte (étape B0).
+- **Ordre** : HER, puis LOU (plafond d'effet des loups dans le modèle fin, B0, puis la voie B), puis le rodage (DEP-a),
+  la recolonisation, FNA ; NIC à rouvrir selon ce que l'herbe et les loups laissent ; la run jumelle sans mer en dernier.
