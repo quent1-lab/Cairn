@@ -336,3 +336,30 @@ relu ici.
 - **Non trouvés en passe 9** : rayon et angle d'un tranchant de silex ; énergie d'un coup qui
   brise un os ; peau de mouton ; part rayonnée d'un petit feu de bois ; aire annuelle d'une bande ;
   loisir au bas ; allumage par la foudre en steppe et sur la côte.
+
+**Passe 10** (2026-11-25 : trois fichiers et un classeur de l'utilisateur ; dépôt local
+`out/sources/faune_j2/Sources_J2/`, hors git). « Classeur » : lu par l'utilisateur, non relu ici.
+- **Coupe avec des éclats de pierre** (lu ; Key et al. 2022, tableau 1 et régressions). Éclats
+  d'Olduvai, neufs et usés, enfoncés à 20 mm/min dans un tube de PVC (pas une peau) : force
+  d'amorce de **19 à 114 N** ; moyennes du classeur : silex (chert) 49,8 N, quartzite 50,1 N,
+  basalte 102,0 N ; travail 0,49, 0,57 et 2,28 J. La courbure de la pointe, mesurée à
+  10-15 µm du tranchant, explique 55 à 60 % de la force et du travail. Pas de rayon en µm.
+- **Énergie de rupture d'un fémur** (lu ; tour de chute, 2021) : **11 à 39 J** au col du fémur,
+  chute latérale, fémurs humains âgés ; les tissus mous absorbent 122 ± 96 J sur 172 ± 75 J.
+  Pas un os de gibier ; même ordre que la flexion lente du fémur de porc (½ F δ ≈ 16 J) et qu'un
+  coup de percuteur (21-25 J) : troisième compteur.
+- **Temps d'oisiveté des Aché en forêt** (classeur ; Hawkes, Hill, O'Connell 1987, tableaux IV et
+  V, qui reprennent Hill et al. 1985 et Hurtado et al. 1985 ; tableaux OCR illisibles ici, jours
+  d'observation de 705 et 722 min relus) : hommes **155 min/j assis ou debout sans objet** (22 %
+  du jour) ; acquisition 373 min, outils 36 ; femmes 266 min/j (37 %) ; acquisition 79 min,
+  portage 114. C'est le bas du loisir cherché.
+- **Part rayonnée d'un feu de végétation** (classeur, seconde main via Tihay ; Tewarson) :
+  **12,4 à 29,8 %** selon le combustible (chêne, aiguilles de pin, bois de pin). Flux de crête
+  dans un front de flamme 20-115 kW/m² (Frankman 2013) : hors sujet pour un foyer.
+- **Module d'Young** (classeur, tables de géotechnique) : quartzite 50-90 GPa, grès 5-50 GPa ;
+  silex non trouvé.
+- **Efficacité d'allumage de la foudre** (classeur) : Tasmanie 0,24 % des impacts (2,4 pour
+  1 000) ; ouest des États-Unis < 0,5 pour 1 000 (sud-ouest aride) à > 30 (Californie côtière) ;
+  Catalogne ≈ 1 pour 1 000. Prairie et steppe : non trouvées.
+- **Non trouvés en passe 10** : rayon de pointe d'un éclat de silex en µm ; module du silex ;
+  aire annuelle d'une bande (Kelly 2013 payant) ; allumage en prairie et en steppe.
