@@ -3,6 +3,8 @@
 Chiffres réels, pour **juger** le modèle, jamais pour régler une constante (règle 10).
 Une ligne par chiffre : valeur et unité · population, âge, contexte · lien · date · trouvé
 par (moi, sous-agent `sourceur`) · lu en entier ou de seconde main.
+Originaux (PDF, données, classeurs de l'utilisateur) : `out/sources/technique/`, hors git,
+index dans `out/sources/README.md`.
 
 ## J1 — préalables (sourceur, 2026-11-24, session web)
 Passe 1. **Aucune page lue en entier** : extraits de recherche et seconde main, à relire avant de
@@ -240,7 +242,7 @@ la session web ; « sourceur » : de seconde main par l'agent.
   `chantiers/J1-a-chercher.md`).
 
 **Passe 8** (2026-11-25 : seize fichiers trouvés par l'utilisateur, avec son classeur de
-synthèse ; dépôt local `out/sources/Sources_J1/`, hors git). « Lu » : relu dans le PDF par la
+synthèse ; dépôt local `out/sources/technique/`, hors git). « Lu » : relu dans le PDF par la
 session web ; « classeur » : chiffre du classeur de l'utilisateur pris sur une page web, non
 relu ici.
 - **Acuité d'une lame** (lu ; McCarthy, Hussey, Gilchrist 2007, Eng Fract Mech 74:2205-2224,
@@ -309,7 +311,7 @@ relu ici.
   `chantiers/J1-a-chercher.md`).
 
 **Passe 9** (2026-11-25 : sept fichiers de plus trouvés par l'utilisateur ; dépôt local
-`out/sources/n2/`, hors git). Tout est relu dans les PDF par la session web, sauf mention.
+`out/sources/technique/`, hors git). Tout est relu dans les PDF par la session web, sauf mention.
 - **Épaisseur d'une peau de cerf** (lu ; Naffa et al., LASRA, congrès IULTCS XXXV, tableau 1).
   Peaux fraîches de Nouvelle-Zélande, refroidies sous 8 °C, épilées, prélevées au point officiel
   (dos) : **cerf 1,6 mm**, vache 4,6 mm ; déchirure (ISO 3377-2) cerf 130,1 N/mm, vache
@@ -338,7 +340,7 @@ relu ici.
   loisir au bas ; allumage par la foudre en steppe et sur la côte.
 
 **Passe 10** (2026-11-25 : trois fichiers et un classeur de l'utilisateur ; dépôt local
-`out/sources/faune_j2/Sources_J2/`, hors git). « Classeur » : lu par l'utilisateur, non relu ici.
+`out/sources/technique/`, hors git). « Classeur » : lu par l'utilisateur, non relu ici.
 - **Coupe avec des éclats de pierre** (lu ; Key et al. 2022, tableau 1 et régressions). Éclats
   d'Olduvai, neufs et usés, enfoncés à 20 mm/min dans un tube de PVC (pas une peau) : force
   d'amorce de **19 à 114 N** ; moyennes du classeur : silex (chert) 49,8 N, quartzite 50,1 N,
