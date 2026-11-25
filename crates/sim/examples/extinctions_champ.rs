@@ -20,6 +20,12 @@
 //! espèce d'herbivore, au soir du dernier jour de l'année. Une ligne `#f,an,kg` : le fourrage sur
 //! pied de tout le domaine ce soir-là.
 //!
+//! Lignes `#c,an,espece,t0,t1,t2,t3` et `#fc,an,f0,f1,f2,f3` (HER, observation) : les têtes de
+//! l'espèce et le fourrage sur pied, ce même soir, par classe de jours froids de la maille
+//! (`Rangeland::cold_days`, jours de l'année moyenne au plus le seuil de pousse) : 0 (sans hiver),
+//! 1-90, 91-180, plus de 180. Le fourrage s'y perd lentement ces jours-là ; le total du domaine
+//! mêle des mailles où HER joue en sens contraires.
+//!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
 use cairn_core::rng::Pcg32;
@@ -80,6 +86,20 @@ fn main() {
     println!("an,espece,extinctions,troupeaux,tetes,mailles,partagees");
     let mut year: BTreeMap<u32, u64> = BTreeMap::new();
     let s = sim.world.seed();
+    // La classe de jours froids de chaque maille (HER, observation).
+    let zones: Vec<(i64, i64)> = sim.fauna_field.domain().expect("domaine").zones().collect();
+    let class: BTreeMap<(i64, i64), usize> = zones
+        .iter()
+        .map(|&z| {
+            let n = sim.rangeland.cold_days(sim.world.worldgen(), &sim.climate, z);
+            (z, match n { 0 => 0, 1..=90 => 1, 91..=180 => 2, _ => 3 })
+        })
+        .collect();
+    let mut zones_per_class = [0u32; 4];
+    for c in class.values() {
+        zones_per_class[*c] += 1;
+    }
+    println!("#zc,{},{},{},{}", zones_per_class[0], zones_per_class[1], zones_per_class[2], zones_per_class[3]);
     for day in 1..=days {
         sim.fauna_field.replay_domain(sim.world.worldgen(), &sim.climate, &mut sim.rangeland, s, offset + day);
         let (now, n) = masks(&sim, &mut names);
@@ -95,12 +115,17 @@ fn main() {
         if day % 360 == 0 || day == days {
             let mut heads: BTreeMap<u32, (f64, u64, u64)> = BTreeMap::new();
             let mut forage = 0.0f64;
-            for (_, d) in sim.fauna_field.dormant_zones() {
+            let mut by_class: BTreeMap<u32, [f64; 4]> = BTreeMap::new();
+            let mut forage_class = [0.0f64; 4];
+            for (z, d) in sim.fauna_field.dormant_zones() {
                 forage += f64::from(d.stock);
+                let c = class.get(z).copied().unwrap_or(0);
+                forage_class[c] += f64::from(d.stock);
                 let mut seen = 0u32;
                 for h in d.herds.iter().filter(|h| h.population > 0.0) {
                     let b = h.species as u32;
                     heads.entry(b).or_default().0 += f64::from(h.population);
+                    by_class.entry(b).or_default()[c] += f64::from(h.population);
                     seen |= 1 << b;
                 }
                 for b in 0..32u32 {
@@ -116,6 +141,12 @@ fn main() {
                 println!("{},{name},{},{n},{t:.0},{m},{p}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
             }
             println!("#f,{},{forage:.0}", day.div_ceil(360));
+            for (b, name) in &names {
+                let t = by_class.get(b).copied().unwrap_or_default();
+                println!("#c,{},{name},{:.0},{:.0},{:.0},{:.0}", day.div_ceil(360), t[0], t[1], t[2], t[3]);
+            }
+            let f = forage_class;
+            println!("#fc,{},{:.0},{:.0},{:.0},{:.0}", day.div_ceil(360), f[0], f[1], f[2], f[3]);
             year.clear();
         }
     }

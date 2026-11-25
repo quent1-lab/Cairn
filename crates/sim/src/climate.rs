@@ -159,9 +159,21 @@ impl Climate {
     /// anomalie comprise ([`growth_response`]). La production d'un jour est la
     /// NPP annuelle × ce poids / [`Self::expected_annual_growth_weight`].
     pub fn growth_weight(&self, mean_temp: f64, x: i64, y: i64, day: i64) -> f64 {
-        let time = mid_day(day);
-        let t = mean_temp + self.seasonal_offset(y, time) + self.anomaly(x as f64, y, day);
-        insolation(self.latitude_deg(y), time) * growth_response(t)
+        self.growth_weight_at(self.day_temperature(mean_temp, x, y, day), y, day)
+    }
+
+    /// La température du jour `day` (sans cycle diurne) pour une maille de
+    /// température moyenne `mean_temp` centrée en (x, y) : la saison et
+    /// l'anomalie du jour. Celle que lit la pousse ([`Self::growth_weight`]) et
+    /// la perte du fourrage sur pied (HER).
+    pub fn day_temperature(&self, mean_temp: f64, x: i64, y: i64, day: i64) -> f64 {
+        mean_temp + self.seasonal_offset(y, mid_day(day)) + self.anomaly(x as f64, y, day)
+    }
+
+    /// Le poids de pousse du jour `day` à `y` quand sa température `t` est
+    /// déjà connue ([`Self::day_temperature`]).
+    pub fn growth_weight_at(&self, t: f64, y: i64, day: i64) -> f64 {
+        insolation(self.latitude_deg(y), mid_day(day)) * growth_response(t)
     }
 
     /// La somme des poids de pousse **attendue** sur une année (sous la loi de

@@ -26,7 +26,7 @@ use cairn_core::{Pcg32, SimTime, WorldSeed, km_to_tiles, splitmix64};
 use cairn_worldgen::Biome;
 
 use crate::agent::Position;
-use crate::climate::Climate;
+use crate::climate::{Climate, GROWTH_THRESHOLD_C};
 use crate::salt;
 use crate::world::World;
 
@@ -382,11 +382,18 @@ struct Pasture {
     y: i64,
 }
 
-/// Durée de vie du fourrage laissé sur pied, en jours (CAP 3.1b) : l'herbe
-/// d'une prairie tempérée perd ~28 % de l'été à l'automne et 22 à 50 % de plus
-/// l'hiver (`SOURCES.md`, section CAP 3.1) ; 300 jours est le milieu de ces
-/// fourchettes. Choix, à revoir pour les broutilles de forêt et le lichen.
-const FORAGE_PERSISTENCE_DAYS: f32 = 300.0;
+/// Durée de vie du fourrage laissé sur pied, en jours, les jours où il fait
+/// plus de [`GROWTH_THRESHOLD_C`] (HER, `docs/domaines/flore/chantiers/HER.md`) :
+/// après le pic, l'herbe sur pied se perd vite (chute vers la litière,
+/// lessivage, décomposition) ; les relevés d'automne donnent 100 à 270 jours
+/// (seconde main, `docs/domaines/flore/SOURCES.md`). Milieu de la fourchette
+/// (décision de l'utilisateur, CADRAGE §35).
+const FORAGE_PERSISTENCE_WARM_DAYS: f32 = 300.0;
+/// …et les jours plus froids : au froid et sous la neige, la perte ralentit
+/// (relevés d'hiver : 230 à 2 700 jours, le gros entre 340 et 700 ; la litière
+/// se décompose 3 à 4 fois moins vite l'hiver). Milieu. La même loi vaut pour
+/// les rameaux et le lichen, sans source.
+const FORAGE_PERSISTENCE_COLD_DAYS: f32 = 300.0;
 
 impl Rangeland {
     /// Le fourrage sur pied de chaque maille broutée et son dernier jour
@@ -463,7 +470,6 @@ impl Rangeland {
         today: u64,
     ) -> &mut (f32, u64) {
         let p = self.pasture(worldgen, climate, zone);
-        let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
         let stock = self.stocks.entry(zone).or_insert((f32::NAN, today));
         // Première visite, ou plus d'un an sans visite : la maille porte une
         // année de pousse sans broutage, rejouée sur les 360 jours qui
@@ -474,9 +480,21 @@ impl Rangeland {
         }
         while stock.1 < today {
             stock.1 += 1;
-            stock.0 = grow_one_day(climate, &p, keep, stock.0, stock.1 as i64);
+            stock.0 = grow_one_day(climate, &p, stock.0, stock.1 as i64);
         }
         stock
+    }
+
+    /// Les jours de l'année moyenne (sans anomalie) où `zone` est au froid, à
+    /// la température de son fourrage (au plus le seuil de pousse) : ceux où le
+    /// fourrage sur pied se perd lentement (HER). Observation pour les bancs ;
+    /// la simulation ne la lit pas.
+    pub fn cold_days(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> u32 {
+        let p = self.pasture(worldgen, climate, zone);
+        let quiet = (*climate).with_anomaly_scale(0.0);
+        (0..cairn_core::DAYS_PER_YEAR as i64)
+            .filter(|&d| quiet.day_temperature(p.mean_temp, p.x, p.y, d) <= GROWTH_THRESHOLD_C)
+            .count() as u32
     }
 
     /// Le fourrage sur pied d'une maille qui n'a jamais été broutée : une
@@ -490,7 +508,7 @@ impl Rangeland {
     /// `day`), pour le rejeu d'une maille dormante (CHA-5).
     pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: f32, day: u64) -> f32 {
         let p = self.pasture(worldgen, climate, zone);
-        grow_one_day(climate, &p, (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p(), kg, day as i64)
+        grow_one_day(climate, &p, kg, day as i64)
     }
 
     /// Retire le fourrage sur pied de `zone`, avancé jusqu'à `today` : la
@@ -606,18 +624,25 @@ impl Rangeland {
 /// `today` (`today − 359 ..= today` ; avant le jour 0, le temps qu'il faisait
 /// existe : l'anomalie et la saison se lisent sur des jours négatifs).
 fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
-    let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
     let mut kg = 0.0f32;
     for d in today as i64 - 359..=today as i64 {
-        kg = grow_one_day(climate, p, keep, kg, d);
+        kg = grow_one_day(climate, p, kg, d);
     }
     kg
 }
 
-/// Perte d'un jour, puis la pousse du jour `day`, selon sa lumière et sa
-/// chaleur (POU-1).
-fn grow_one_day(climate: &Climate, p: &Pasture, keep: f32, kg: f32, day: i64) -> f32 {
-    kg * keep + p.per_weight * climate.growth_weight(p.mean_temp, p.x, p.y, day) as f32
+/// Perte d'un jour, rapide ou lente selon la température du jour (HER), puis
+/// la pousse du jour `day`, selon sa lumière et sa chaleur (POU-1).
+fn grow_one_day(climate: &Climate, p: &Pasture, kg: f32, day: i64) -> f32 {
+    let t = climate.day_temperature(p.mean_temp, p.x, p.y, day);
+    kg * forage_keep(t) + p.per_weight * climate.growth_weight_at(t, p.y, day) as f32
+}
+
+/// La part du fourrage sur pied qui reste au bout d'un jour de température
+/// `t` (HER) : e^(−1/τ), τ selon que le jour est au-dessus du seuil de pousse.
+fn forage_keep(t: f64) -> f32 {
+    let tau = if t > GROWTH_THRESHOLD_C { FORAGE_PERSISTENCE_WARM_DAYS } else { FORAGE_PERSISTENCE_COLD_DAYS };
+    (-1.0 / tau).exp_p()
 }
 
 // — Déplacements (tuiles par tick, soit par heure) —
@@ -3469,15 +3494,14 @@ mod tests {
             let mut land = Rangeland::default();
             let a = land.peek_stock(wg, climate, zone, SimTime { tick: day * 24 });
             let p = land.pasture(wg, climate, zone);
-            let keep = (-1.0 / FORAGE_PERSISTENCE_DAYS).exp_p();
             let mut b = 0.0f32;
             for d in day as i64 - 359..=day as i64 {
-                b = grow_one_day(climate, &p, keep, b, d);
+                b = grow_one_day(climate, &p, b, d);
             }
             // Depuis le jour 0 seulement : ce que l'ancien rejeu donnait.
             let mut tronque = 0.0f32;
             for d in 0..=day as i64 {
-                tronque = grow_one_day(climate, &p, keep, tronque, d);
+                tronque = grow_one_day(climate, &p, tronque, d);
             }
             assert!(
                 (a / b - 1.0).abs() < 0.01,
