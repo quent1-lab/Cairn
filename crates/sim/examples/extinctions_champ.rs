@@ -15,8 +15,10 @@
 //! suit-elle le calendrier, un forçage, ou le temps écoulé depuis le départ ?). Les années du CSV
 //! comptent depuis ce départ.
 //!
-//! Colonnes `tetes` et `mailles` (NIC, observation) : les têtes de l'espèce dans tout le domaine
-//! et le nombre de mailles où elle vit, au soir du dernier jour de l'année.
+//! Colonnes `tetes`, `mailles` et `partagees` (NIC, observation) : les têtes de l'espèce dans
+//! tout le domaine, le nombre de mailles où elle vit, et parmi elles celles où vit aussi une autre
+//! espèce d'herbivore, au soir du dernier jour de l'année. Une ligne `#f,an,kg` : le fourrage sur
+//! pied de tout le domaine ce soir-là.
 //!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
@@ -75,7 +77,7 @@ fn main() {
     };
     let (mut prev, n0) = masks(&sim, &mut names);
     println!("# seed {seed} {} {} décalage {offset} ; troupeaux au jour 0 : {n0}", if cold { "froid" } else { "tempere" }, if shifted { "decale" } else { "temoin" });
-    println!("an,espece,extinctions,troupeaux,tetes,mailles");
+    println!("an,espece,extinctions,troupeaux,tetes,mailles,partagees");
     let mut year: BTreeMap<u32, u64> = BTreeMap::new();
     let s = sim.world.seed();
     for day in 1..=days {
@@ -91,21 +93,29 @@ fn main() {
         }
         prev = now;
         if day % 360 == 0 || day == days {
-            let mut heads: BTreeMap<u32, (f64, u64)> = BTreeMap::new();
+            let mut heads: BTreeMap<u32, (f64, u64, u64)> = BTreeMap::new();
+            let mut forage = 0.0f64;
             for (_, d) in sim.fauna_field.dormant_zones() {
+                forage += f64::from(d.stock);
                 let mut seen = 0u32;
                 for h in d.herds.iter().filter(|h| h.population > 0.0) {
                     let b = h.species as u32;
-                    let e = heads.entry(b).or_default();
-                    e.0 += f64::from(h.population);
-                    e.1 += u64::from(seen & (1 << b) == 0);
+                    heads.entry(b).or_default().0 += f64::from(h.population);
                     seen |= 1 << b;
+                }
+                for b in 0..32u32 {
+                    if seen & (1 << b) != 0 {
+                        let e = heads.entry(b).or_default();
+                        e.1 += 1;
+                        e.2 += u64::from(seen & !(1 << b) != 0);
+                    }
                 }
             }
             for (b, name) in &names {
-                let (t, m) = heads.get(b).copied().unwrap_or_default();
-                println!("{},{name},{},{n},{t:.0},{m}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
+                let (t, m, p) = heads.get(b).copied().unwrap_or_default();
+                println!("{},{name},{},{n},{t:.0},{m},{p}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
             }
+            println!("#f,{},{forage:.0}", day.div_ceil(360));
             year.clear();
         }
     }
