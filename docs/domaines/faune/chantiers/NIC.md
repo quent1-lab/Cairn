@@ -79,3 +79,6 @@ recouvrements de régime entre 0,4 et 1.
 - **Qui mange quoi** (Clauss M^−0,17 à M^−0,28 ; Littleford-Colquhoun) : la gazelle (25 kg) le jeune seul ; cerf
   (120), renne (110), aurochs (700) les deux. La coupure entre 25 et 110 kg est un choix ; aucune espèce du modèle ne
   tombe entre les deux.
+- **Décisions de l'utilisateur (2026-11-25)** : bascule au reverdissement, vieillissement de 1/360 par jour là où la
+  pousse est continue ; grands au prorata ; un kilo d'ancien vaut un kilo de jeune dans NIC (limite écrite : la
+  digestibilité de l'herbe sèche, à sourcer, viendra après). `CONTEXTE.md`, 2026-11-25.

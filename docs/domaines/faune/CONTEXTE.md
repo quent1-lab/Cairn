@@ -50,3 +50,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 - 2026-11-24 (AGR, pré-mortem) : **nature agrégée vivante** loin des humains (toutes les mailles rejouées chaque jour, échanges entre mailles construits un par un) ; le spectateur voit des bêtes tirées de la densité, sans effet sur la simulation. Le banc VOA à 100 000 km² est abandonné. Détail : `chantiers/AGR.md`, `docs/CADRAGE.md` §29.
 - 2026-11-24 (AGR, contre-lecture) : avant J2, **un domaine fini fixé sans les humains** (monde de développement à bords fermés, toutes les mailles créées au jour 0 et rejouées chaque jour) ; le feu naturel en chantier séparé (FNA, domaine `monde`) après AGR-1. Détail : `chantiers/AGR.md`, `docs/CADRAGE.md` §30.
 - 2026-11-24 (AGR-1, le domaine fini) : le bord est la mer (une île) ; 200 × 200 km, un carré aligné sur les mailles, centré sur le foyer, un domaine par scène ; la mer est un bord, pas un climat (l'intérieur garde le terrain d'aujourd'hui). Détail : `chantiers/AGR.md`, `docs/CADRAGE.md` §31.
+- 2026-11-25 (NIC, décisions de l'utilisateur) : le fourrage d'une maille en **jeune** (biomasse de l'année) et
+  **ancien** ; le jeune passe dans l'ancien au **reverdissement**, et là où la pousse ne s'arrête jamais il vieillit peu
+  à peu (âge moyen un an) ; la gazelle ne prend que le jeune, cerf, renne et aurochs mangent **au prorata** de ce qui est
+  sur pied ; un kilo d'ancien nourrit **autant** qu'un kilo de jeune pour l'instant (valeur moindre : après, limite
+  écrite). Détail : `chantiers/NIC.md`.

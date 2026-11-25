@@ -15,6 +15,9 @@
 //! suit-elle le calendrier, un forçage, ou le temps écoulé depuis le départ ?). Les années du CSV
 //! comptent depuis ce départ.
 //!
+//! Colonnes `tetes` et `mailles` (NIC, observation) : les têtes de l'espèce dans tout le domaine
+//! et le nombre de mailles où elle vit, au soir du dernier jour de l'année.
+//!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
 use cairn_core::rng::Pcg32;
@@ -72,7 +75,7 @@ fn main() {
     };
     let (mut prev, n0) = masks(&sim, &mut names);
     println!("# seed {seed} {} {} décalage {offset} ; troupeaux au jour 0 : {n0}", if cold { "froid" } else { "tempere" }, if shifted { "decale" } else { "temoin" });
-    println!("an,espece,extinctions,troupeaux");
+    println!("an,espece,extinctions,troupeaux,tetes,mailles");
     let mut year: BTreeMap<u32, u64> = BTreeMap::new();
     let s = sim.world.seed();
     for day in 1..=days {
@@ -88,8 +91,20 @@ fn main() {
         }
         prev = now;
         if day % 360 == 0 || day == days {
+            let mut heads: BTreeMap<u32, (f64, u64)> = BTreeMap::new();
+            for (_, d) in sim.fauna_field.dormant_zones() {
+                let mut seen = 0u32;
+                for h in d.herds.iter().filter(|h| h.population > 0.0) {
+                    let b = h.species as u32;
+                    let e = heads.entry(b).or_default();
+                    e.0 += f64::from(h.population);
+                    e.1 += u64::from(seen & (1 << b) == 0);
+                    seen |= 1 << b;
+                }
+            }
             for (b, name) in &names {
-                println!("{},{name},{},{n}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
+                let (t, m) = heads.get(b).copied().unwrap_or_default();
+                println!("{},{name},{},{n},{t:.0},{m}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
             }
             year.clear();
         }
