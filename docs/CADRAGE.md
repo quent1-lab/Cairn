@@ -1528,3 +1528,15 @@ Sur AGR-1 (`docs/domaines/faune/chantiers/AGR.md`, « AGR-1 — le domaine fini 
 6. **Les terres dans le protocole** (2026-11-24, après la clôture d'AGR-1) : `Hello` porte les terres du domaine pour
    que le client peigne la mer au-delà du bord ; confié à la session web (protocole, serveur, client), relu et intégré
    par la session sim.
+
+## 32. Décisions de l'utilisateur après la run longue au bord (2026-11-25)
+
+Sur AGR (`docs/domaines/faune/chantiers/AGR.md`, « Run longue au bord — mesuré », « La vague des gazelles », débat du
+2026-11-25) :
+1. **Des niches par taille** : chaque herbivore mange surtout sa part de la végétation selon sa taille (principe de
+   Jarman-Bell, à sourcer), au lieu d'un fourrage commun où toutes les espèces prennent la même part. Mécanisme absent
+   aujourd'hui ; chantier de type B (règle 11).
+2. **Un rodage avant le jour 0** : le domaine vit seul un temps fixé, sans humains, avant le jour 0, et part de son
+   propre régime, sans cible. Son régime dépend des niches : le rodage vient après elles.
+- **Ordre** (contre-lecture) : niches, rodage, porte B des loups (mortalité de fond séparée de la prédation, sources du
+  2026-11-25), recolonisation entre mailles (à l'échelle du domaine vital), FNA ; la run jumelle sans mer en dernier.
