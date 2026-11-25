@@ -725,3 +725,12 @@ gazelles, comptée depuis le départ ; témoin : 31-40 (froid 2024) et 35-44 (te
 - **Seuil** : avance de 5 ans ou plus → chercher le forçage dans le code (`climate.rs`, tout ce qui lit le jour) avant
   tout chantier ; 2 ans ou moins → transitoire, l'état de départ (axe 1 du contradicteur : le champ amené à son régime
   propre) passe dans la question de vision.
+
+## Contre-lecture, point 3 — sources (`SOURCES.md`, « Mortalité des adultes : de fond ou par prédation »)
+Ce qu'on sait : chez le wapiti à loups (Yellowstone), les loups font 0,07 de mortalité par an sur ≈ 0,20 ; sur 45
+populations, ils retirent moins de 2 % de survie (additif). En Finlande, la prédation fait 55 % des morts de rennes.
+La gazelle de Mongolie meurt à 36 % par an **avec** loups et chasse (le 0,33 du modèle est donc un taux **avec**
+prédateurs et humains, pas de fond). Manquent : la gazelle sans prédateurs, la part des loups chez le bison, le renne
+sans prédateurs, la source du 0,03 de Rùm. Pour la porte B des loups (condition 2, entrées en fourchette) : le cerf et
+l'aurochs sont plausiblement « de fond » (Rùm sans prédateurs ; l'effet des loups sur le bison non chiffré) ; la gazelle
+et le renne sont des taux **avec** prédation, à corriger si les loups entrent au champ.
