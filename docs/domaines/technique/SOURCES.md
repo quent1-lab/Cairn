@@ -307,3 +307,32 @@ relu ici.
   (BSI) ; énergie d'un coup qui brise un os ; puissance d'un feu de camp mesurée ; aire annuelle
   d'une bande ; loisir au bas de la distribution ; feux en steppe et sur la côte (liste :
   `chantiers/J1-a-chercher.md`).
+
+**Passe 9** (2026-11-25 : sept fichiers de plus trouvés par l'utilisateur ; dépôt local
+`out/sources/n2/`, hors git). Tout est relu dans les PDF par la session web, sauf mention.
+- **Épaisseur d'une peau de cerf** (lu ; Naffa et al., LASRA, congrès IULTCS XXXV, tableau 1).
+  Peaux fraîches de Nouvelle-Zélande, refroidies sous 8 °C, épilées, prélevées au point officiel
+  (dos) : **cerf 1,6 mm**, vache 4,6 mm ; déchirure (ISO 3377-2) cerf 130,1 N/mm, vache
+  228,9 N/mm. Mouton : non mesuré.
+- **Acuité selon la géométrie** (lu ; McCarthy et al. 2010, partie II, éléments finis, figures
+  absentes du manuscrit). L'acuité dépend surtout du **rayon de pointe** : lame neuve ≈ 1 µm,
+  force d'amorce ≈ 4,5 N sur le PU, croissance à peu près linéaire jusqu'à 5 µm (« trop émoussée
+  pour être réaliste ») ; angle de coin 25° → BSI 0,232, 20° → 0,20 ; double biseau 32° → 0,267.
+  Rayon et angle d'un tranchant de silex : non trouvés.
+- **Feu à trois pierres** (lu ; Robinson et al., test de cuisson non contrôlé, Mozambique,
+  tableau 2, n = 26 repas). Puissance consommée **0,60 ± 0,18 MJ/min, soit 10 ± 3 kW** (braise
+  restante déduite) ; bois 16,9 ± 0,8 MJ/kg (PCI, tel que brûlé), **≈ 2,1 kg/h** ; repas de
+  61 ± 32 min. Feu de cuisine sous une marmite, pas feu de veillée. La part rayonnée vers une
+  personne n'est pas mesurée.
+- **Force d'un éclat de silex** (session web sur le CSV ESM3, nucléus à arête centrale, loi de
+  force de la passe 8) : **silex ×1,8 (n = 14)**, basalte ×1,7 (13), obsidienne ×0,9 (15), verre
+  ×1,0 (28), écart 0,2-0,3. L'utilisateur trouve ×2,08 avec un autre filtre (n = 52). Dogandžić
+  et al. 2020 le disent sans chiffre (figure 12).
+- **Contact du percuteur** (lu ; Li, McPherron et al. 2025, J R Soc Interface 22:20240879). Loi
+  de Hertz : rayon de contact **a = (3 P R / 4 E*)^(1/3)** (P force, R rayon du percuteur, E*
+  module combiné). Billes d'acier de 9,5 à 45 mm (28 à 261 g) sur du verre, 4,4-5,6 m/s ; au-delà
+  de 1,57 m de chute, les éclats éclatent ; énergie constante d'une série **1,54 J**. Tailleur
+  intermédiaire : 4,28-4,93 m/s (Bril et al., cité), contre 8,3-9,0 m/s chez Dapena.
+- **Non trouvés en passe 9** : rayon et angle d'un tranchant de silex ; énergie d'un coup qui
+  brise un os ; peau de mouton ; part rayonnée d'un petit feu de bois ; aire annuelle d'une bande ;
+  loisir au bas ; allumage par la foudre en steppe et sur la côte.
