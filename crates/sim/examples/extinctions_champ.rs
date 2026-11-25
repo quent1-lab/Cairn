@@ -17,16 +17,8 @@
 //!
 //! Colonnes `tetes`, `mailles` et `partagees` (NIC, observation) : les têtes de l'espèce dans
 //! tout le domaine, le nombre de mailles où elle vit, et parmi elles celles où vit aussi une autre
-//! espèce d'herbivore, au soir du dernier jour de l'année. Une ligne `#f,an,jeune,ancien` : le
-//! fourrage sur pied de tout le domaine ce soir-là (kg). Une ligne `#o,an,pianka,n` : le
-//! recouvrement de régime (Pianka) entre la gazelle (tout jeune) et ceux qui mangent les deux (au
-//! prorata du sur-pied, part du jeune y : y / √(y² + (1 − y)²)), moyen sur les soirs de l'année et
-//! les `n` couples (maille, soir) où ils vivent ensemble. Une ligne
-//! `#d,an,pianka_mange,faim,depasse` (pré-mortem de NIC) : le même recouvrement calculé sur ce qui
-//! est **mangé** dans les mailles partagées (kg de jeune et d'ancien pris par les grands), la part
-//! des ticks où la gazelle trouve moins de la moitié de sa ration, et la part des ticks partagés où
-//! la demande des grands dépasse à elle seule le sur-pied. Une ligne `#m,an,…` : la part de ration
-//! trouvée par la gazelle, mois par mois (jour / 30), puis ses extinctions mois par mois.
+//! espèce d'herbivore, au soir du dernier jour de l'année. Une ligne `#f,an,kg` : le fourrage sur
+//! pied de tout le domaine ce soir-là.
 //!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
@@ -87,9 +79,6 @@ fn main() {
     println!("# seed {seed} {} {} décalage {offset} ; troupeaux au jour 0 : {n0}", if cold { "froid" } else { "tempere" }, if shifted { "decale" } else { "temoin" });
     println!("an,espece,extinctions,troupeaux,tetes,mailles,partagees");
     let mut year: BTreeMap<u32, u64> = BTreeMap::new();
-    let (mut pianka, mut pianka_n) = (0.0f64, 0u64);
-    let mut flows0 = sim.fauna_field.flows;
-    let mut month_ext = [0u64; 12];
     let s = sim.world.seed();
     for day in 1..=days {
         sim.fauna_field.replay_domain(sim.world.worldgen(), &sim.climate, &mut sim.rangeland, s, offset + day);
@@ -99,27 +88,15 @@ fn main() {
             for b in 0..32 {
                 if lost & (1 << b) != 0 {
                     *year.entry(b).or_default() += 1;
-                    if b == cairn_sim::fauna::Species::Gazelle as u32 {
-                        month_ext[((offset + day) % 360 / 30) as usize] += 1;
-                    }
                 }
             }
         }
         prev = now;
-        for (_, d) in sim.fauna_field.dormant_zones() {
-            let alive = |p: fn(cairn_sim::fauna::Species) -> bool| d.herds.iter().any(|h| h.population > 0.0 && p(h.species));
-            if alive(|s| s == cairn_sim::fauna::Species::Gazelle) && alive(|s| s.eats_old_forage()) && d.stock.total() > 0.0 {
-                let y = f64::from(d.stock.young / d.stock.total());
-                pianka += y / (y * y + (1.0 - y) * (1.0 - y)).sqrt();
-                pianka_n += 1;
-            }
-        }
         if day % 360 == 0 || day == days {
             let mut heads: BTreeMap<u32, (f64, u64, u64)> = BTreeMap::new();
-            let (mut young, mut old) = (0.0f64, 0.0f64);
+            let mut forage = 0.0f64;
             for (_, d) in sim.fauna_field.dormant_zones() {
-                young += f64::from(d.stock.young);
-                old += f64::from(d.stock.old);
+                forage += f64::from(d.stock);
                 let mut seen = 0u32;
                 for h in d.herds.iter().filter(|h| h.population > 0.0) {
                     let b = h.species as u32;
@@ -138,28 +115,7 @@ fn main() {
                 let (t, m, p) = heads.get(b).copied().unwrap_or_default();
                 println!("{},{name},{},{n},{t:.0},{m},{p}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
             }
-            println!("#f,{},{young:.0},{old:.0}", day.div_ceil(360));
-            println!("#o,{},{:.3},{pianka_n}", day.div_ceil(360), if pianka_n > 0 { pianka / pianka_n as f64 } else { f64::NAN });
-            (pianka, pianka_n) = (0.0, 0);
-            let f = sim.fauna_field.flows;
-            let dk = |k: usize| f.diet_kg[k] - flows0.diet_kg[k];
-            let (qy, qo) = (dk(1), dk(2));
-            let eaten_pianka = if qy + qo > 0.0 { qy / (qy * qy + qo * qo).sqrt() } else { f64::NAN };
-            let ratio = |a: u64, b: u64| if b > 0 { a as f64 / b as f64 } else { f64::NAN };
-            let hungry = ratio(f.small_ticks[1] - flows0.small_ticks[1], f.small_ticks[0] - flows0.small_ticks[0]);
-            let over = ratio(f.shared_ticks[1] - flows0.shared_ticks[1], f.shared_ticks[0] - flows0.shared_ticks[0]);
-            println!("#d,{},{eaten_pianka:.3},{hungry:.3},{over:.3}", day.div_ceil(360));
-            let months: Vec<String> = (0..12)
-                .map(|m| {
-                    let w = f.small_month_kg[m][0] - flows0.small_month_kg[m][0];
-                    let e = f.small_month_kg[m][1] - flows0.small_month_kg[m][1];
-                    if w > 0.0 { format!("{:.2}", e / w) } else { "nan".into() }
-                })
-                .collect();
-            let ext: Vec<String> = month_ext.iter().map(|x| x.to_string()).collect();
-            println!("#m,{},{},{}", day.div_ceil(360), months.join(","), ext.join(","));
-            flows0 = f;
-            month_ext = [0; 12];
+            println!("#f,{},{forage:.0}", day.div_ceil(360));
             year.clear();
         }
     }

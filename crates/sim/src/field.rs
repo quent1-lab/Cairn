@@ -31,8 +31,8 @@ use cairn_core::{Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
 
 use crate::climate::Climate;
 use crate::fauna::{
-    Demand, FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, Fodder, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES, Rangeland,
-    SITE_HEADS, Shares, Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, graze_forage, herd_life_tick,
+    FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES, Rangeland, SITE_HEADS,
+    Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, herd_life_tick,
 };
 use crate::salt;
 
@@ -103,7 +103,7 @@ impl Domain {
 #[derive(Debug, Clone)]
 pub struct Dormant {
     pub day: u64,
-    pub stock: Fodder,
+    pub stock: f32,
     pub herds: Vec<Herd>,
 }
 
@@ -113,19 +113,6 @@ pub struct Dormant {
 pub struct FieldFlows {
     pub created: f64,
     pub grown: f64,
-    /// NIC, observation : ce que mangent, dans les mailles où les deux vivent,
-    /// ceux qui ne prennent que le jeune (`[0]`) et ceux qui prennent les deux
-    /// (`[1]` le jeune, `[2]` l'ancien), en kg.
-    pub diet_kg: [f64; 3],
-    /// NIC, observation : ticks de broutage des mangeurs du seul jeune, et
-    /// ceux où ils trouvent moins de la moitié de leur ration.
-    pub small_ticks: [u64; 2],
-    /// NIC, observation : ticks où les deux vivent ensemble, et ceux où la
-    /// demande des grands dépasse à elle seule le sur-pied (b > T).
-    pub shared_ticks: [u64; 2],
-    /// NIC, observation : ration demandée et trouvée par les mangeurs du
-    /// seul jeune, par mois de l'année (jour / 30), en kg.
-    pub small_month_kg: [[f64; 2]; 12],
 }
 
 #[derive(Default)]
@@ -140,26 +127,6 @@ pub struct FaunaField {
     /// paresseux (une maille naît à la première visite).
     domain: Option<Domain>,
     pub flows: FieldFlows,
-}
-
-/// NIC, observation : ce qu'un tick de broutage dit des régimes (voir
-/// [`FieldFlows`]). Sans effet sur la trajectoire.
-fn observe_diet(flows: &mut FieldFlows, before: Fodder, demand: Demand, shares: Shares, day: u64) {
-    let (want_y, want_b) = (f64::from(demand.young_only * DT_DAYS), f64::from(demand.both * DT_DAYS));
-    if want_y > 0.0 {
-        flows.small_ticks[0] += 1;
-        flows.small_ticks[1] += u64::from(shares.young_only < 0.5);
-        let m = (day % cairn_core::DAYS_PER_YEAR / 30) as usize;
-        flows.small_month_kg[m][0] += want_y;
-        flows.small_month_kg[m][1] += want_y * f64::from(shares.young_only);
-    }
-    if want_y > 0.0 && want_b > 0.0 {
-        flows.diet_kg[0] += want_y * f64::from(shares.young_only);
-        flows.diet_kg[1] += f64::from(shares.both_young_kg);
-        flows.diet_kg[2] += want_b * f64::from(shares.both) - f64::from(shares.both_young_kg);
-        flows.shared_ticks[0] += 1;
-        flows.shared_ticks[1] += u64::from(want_b > f64::from(before.total()));
-    }
 }
 
 /// Le facteur d'habitat de `species` dans `zone`, calculé la première fois
@@ -337,17 +304,20 @@ impl FaunaField {
             let spring = range.spring(worldgen, climate, zone, day);
             let pd = crate::fauna::photo_day(climate, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
             for t in 0..TICKS_PER_DAY {
-                let mut demand = Demand::default();
-                for (h, f) in d.herds.iter().zip(&hab) {
-                    demand.add(h.species, h.forage_heads() * h.species.daily_ration_kg() * f);
-                }
-                let before = d.stock;
-                let shares = if demand.young_only > 0.0 || demand.both > 0.0 {
-                    graze_forage(&mut d.stock, demand, DT_DAYS)
+                let demand: f32 = d
+                    .herds
+                    .iter()
+                    .zip(&hab)
+                    .map(|(h, f)| h.forage_heads() * h.species.daily_ration_kg() * f)
+                    .sum();
+                let share = if demand > 0.0 {
+                    let want = demand * DT_DAYS;
+                    let eaten = want.min(d.stock);
+                    d.stock -= eaten;
+                    eaten / want
                 } else {
-                    Shares::default()
+                    1.0
                 };
-                observe_diet(flows, before, demand, shares, day);
                 let sp = match spring {
                     Spring::Continuous => Spring::Continuous,
                     Spring::GreenUp if t == 0 => Spring::GreenUp,
@@ -357,7 +327,7 @@ impl FaunaField {
                     if h.population <= 0.0 {
                         continue;
                     }
-                    let _ = herd_life_tick(h, (shares.of(h.species) * f).min(1.0), sp, pd);
+                    let _ = herd_life_tick(h, (share * f).min(1.0), sp, pd);
                     if h.population < HERD_MIN && h.population > 0.0 {
                         let tick = day * TICKS_PER_DAY + t;
                         let keep = h.population / HERD_MIN;
@@ -495,7 +465,7 @@ impl FaunaField {
     /// Endort une maille vivante dont les troupeaux sauvages et le fourrage
     /// ont vécu jusqu'au soir du jour `through` (la veille du jour où la passe
     /// tourne) : ils deviennent un compte par espèce.
-    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: Fodder, through: u64) {
+    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: f32, through: u64) {
         self.live.remove(&zone);
         let mut d = Dormant { day: through, stock, herds: Vec::new() };
         for h in herds {
@@ -679,7 +649,7 @@ mod domaine_fini {
             FaunaField::replay(&mut flows, &mut hab_d, wg, climate, &mut range_d, seed, zone, &mut daily, day);
         }
         assert!(lazy.herds.iter().all(|h| h.species != Species::Deer), "le cerf seul n'est pas mort : le test ne verrait rien");
-        assert_eq!(lazy.stock.to_bits(), daily.stock.to_bits(), "fourrage : {:?} d'un coup, {:?} jour par jour", lazy.stock, daily.stock);
+        assert_eq!(lazy.stock.to_bits(), daily.stock.to_bits(), "fourrage : {} d'un coup, {} jour par jour", lazy.stock, daily.stock);
         assert_eq!(format!("{:?}", lazy.herds), format!("{:?}", daily.herds));
     }
 }
