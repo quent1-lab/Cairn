@@ -1,48 +1,83 @@
 //! AGR — les extinctions dans le domaine de la nature agrégée, sans humains.
 //!
 //! Le domaine fini de la scène de référence (même foyer, mêmes 10 000 mailles) rejoué jour par
-//! jour depuis sa création au soir du jour 0, sans aucun humain : chaque jour, le nombre de
-//! troupeaux dormants, le plus petit effectif d'un troupeau, et les couples (maille, espèce)
-//! présents au jour 0 qui ont disparu. Un compteur indépendant de la colonne `domaine` du témoin
-//! T0 : s'il n'y a aucune extinction, la colonne n'a rien à voir ; s'il y en a et que la colonne
-//! ne bouge pas entre deux codes qui les traitent différemment, elle est aveugle.
+//! jour depuis sa création au soir du jour 0, sans aucun humain. Chaque jour, les couples
+//! (maille, espèce) présents la veille et absents ce jour (une extinction : une maille du champ
+//! seul ne reçoit rien) ; une ligne par an et par espèce, et le nombre de troupeaux.
 //!
-//! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours]`
+//! Le 4ᵉ argument `decale` multiplie, au jour 0, les têtes de chaque troupeau par un facteur tiré
+//! par maille, log-uniforme entre 1/4 et 4 (au moins une tête) : un départ qui n'est plus le même
+//! partout. Il sert à savoir si une vague d'extinctions commune à toutes les mailles vient de leur
+//! départ en phase (run longue au bord, vague des gazelles des ans 30-40).
+//!
+//! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [decale]`
 
+use cairn_core::rng::Pcg32;
 use cairn_sim::{Sim, scenario};
-use std::collections::BTreeSet;
-
-fn present(sim: &Sim) -> (BTreeSet<((i64, i64), String)>, f32) {
-    let mut set = BTreeSet::new();
-    let mut min = f32::INFINITY;
-    for (z, d) in sim.fauna_field.dormant_zones() {
-        for h in &d.herds {
-            set.insert((*z, format!("{:?}", h.species)));
-            min = min.min(h.population);
-        }
-    }
-    (set, min)
-}
+use std::collections::BTreeMap;
 
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(42);
     let cold = args.next().is_some_and(|s| s == "froid");
     let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(225);
+    let shifted = args.next().is_some_and(|s| s == "decale");
 
     let mut sim = Sim::new(cairn_core::WorldSeed(seed), scenario::REFERENCE_CAPACITY);
     let home = scenario::reference_home(&mut sim, cold, scenario::reference_seed_point());
     sim.set_domain(home);
-    let (start, min0) = present(&sim);
-    println!("jour,troupeaux,disparus,effectif_min");
-    println!("0,{},0,{min0}", start.len());
+    if shifted {
+        let zones: Vec<(i64, i64)> = sim.fauna_field.domain().expect("domaine").zones().collect();
+        for z in zones {
+            let mut rng = Pcg32::new(seed ^ 0x5eed_dec0, (z.0 as u64).wrapping_mul(1_000_003) ^ z.1 as u64);
+            let f = 4f32.powf(2.0 * rng.next_f32() - 1.0);
+            if let Some(d) = sim.fauna_field.dormant_mut(z) {
+                for h in &mut d.herds {
+                    let k = f.max(1.0 / h.population);
+                    h.scale_classes(k);
+                    h.population *= k;
+                }
+            }
+        }
+    }
+    let mut names: BTreeMap<u32, String> = BTreeMap::new();
+    let masks = |sim: &Sim, names: &mut BTreeMap<u32, String>| -> (BTreeMap<(i64, i64), u32>, usize) {
+        let mut m = BTreeMap::new();
+        let mut n = 0;
+        for (z, d) in sim.fauna_field.dormant_zones() {
+            let mut bits = 0u32;
+            for h in d.herds.iter().filter(|h| h.population > 0.0) {
+                let b = h.species as u32;
+                names.entry(b).or_insert_with(|| format!("{:?}", h.species));
+                bits |= 1 << b;
+                n += 1;
+            }
+            m.insert(*z, bits);
+        }
+        (m, n)
+    };
+    let (mut prev, n0) = masks(&sim, &mut names);
+    println!("# seed {seed} {} {} ; troupeaux au jour 0 : {n0}", if cold { "froid" } else { "tempere" }, if shifted { "decale" } else { "temoin" });
+    println!("an,espece,extinctions,troupeaux");
+    let mut year: BTreeMap<u32, u64> = BTreeMap::new();
     let s = sim.world.seed();
     for day in 1..=days {
         sim.fauna_field.replay_domain(sim.world.worldgen(), &sim.climate, &mut sim.rangeland, s, day);
-        let (now, min) = present(&sim);
-        let gone = start.difference(&now).count();
-        if day % 15 == 0 || day == days || gone > 0 && day < 15 {
-            println!("{day},{},{gone},{min}", now.len());
+        let (now, n) = masks(&sim, &mut names);
+        for (z, m) in &now {
+            let lost = prev.get(z).copied().unwrap_or(0) & !m;
+            for b in 0..32 {
+                if lost & (1 << b) != 0 {
+                    *year.entry(b).or_default() += 1;
+                }
+            }
+        }
+        prev = now;
+        if day % 360 == 0 || day == days {
+            for (b, name) in &names {
+                println!("{},{name},{},{n}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
+            }
+            year.clear();
         }
     }
 }

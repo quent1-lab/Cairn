@@ -450,6 +450,12 @@ impl FaunaField {
         self.dormant.get(&zone)
     }
 
+    /// Une maille dormante, modifiable : pour les bancs seulement (un état de
+    /// départ décalé, AGR) ; la simulation ne l'appelle pas.
+    pub fn dormant_mut(&mut self, zone: (i64, i64)) -> Option<&mut Dormant> {
+        self.dormant.get_mut(&zone)
+    }
+
     /// Toutes les mailles dormantes, dans l'ordre des mailles (observation :
     /// le témoin T0 hache tout le domaine).
     pub fn dormant_zones(&self) -> impl Iterator<Item = (&(i64, i64), &Dormant)> {

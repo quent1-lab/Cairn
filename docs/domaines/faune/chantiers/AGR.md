@@ -626,3 +626,18 @@ B non atteint ; **C atteint dans 6 runs sur 8 → la recolonisation entre maille
 - **Les extinctions près des humains** mêlent la chasse humaine et les meutes (vivantes près des humains) : non séparées.
 - **A suit les camps** ; un humain seul peut aller au bord (tempéré 7). À refaire sur les positions des humains si la
   run jumelle sans mer se lance.
+
+## La vague des gazelles : départ en phase ? — prédictions (écrites avant)
+Banc `extinctions_champ` (le champ seul, sans humains, domaine de la scène de référence, jour 0 → 18 000) sur les 8
+scènes, **témoin** et **décalé** (au jour 0, les têtes de chaque maille × un facteur log-uniforme entre 1/4 et 4, tiré
+par maille ; au moins une tête). Extinctions par an et par espèce.
+1. **Le témoin reproduit la vague** loin des humains : en froid 2024 et tempéré 7, plus de 2 000 extinctions de gazelles
+   en 50 ans, dont plus de la moitié aux ans 30-40. Réfuté sous 500 : la vague demanderait les humains (mailles
+   réveillées puis rendormies), contre la lecture « partout, jusqu'au bord ».
+2. **Si le départ en phase en est la cause**, le décalé l'étale : aucune fenêtre de 10 ans ne porte plus de 25 % des
+   extinctions de gazelles de la run, et leur total baisse de plus de moitié.
+3. **Autres issues** : le total reste du même ordre mais s'étale → les gazelles s'éteignent d'elles-mêmes en marge de
+   leur habitat (pas un artefact) ; la vague reste aux mêmes ans malgré le décalage → un forçage calé sur le temps
+   (climat, calendrier), à chercher dans le code.
+- **Seuil** : issue 2 → l'état de départ par maille passe avant la recolonisation (un départ en phase fausserait aussi
+  FNA) ; issue 3a → la recolonisation, telle que prévu ; issue 3b → lire le forçage avant tout.
