@@ -121,7 +121,7 @@ amont (la nourriture), sans régler les loups pour.
 5. **Le seuil de 10 aurochs /km² est sans source et ne regarde qu'un bout.** — **Retenu** : retiré ; table de tous les
    cas à écrire avant le banc ; vérification en amont : biomasse d'herbivores de tout le domaine contre la biomasse
    selon la pluie (Coe et al. 1976, Fritz et Duncan 1994, à sourcer).
-6. **Les loups avant la persistance de l'herbe mesurent dans un fourrage gonflé** (300 j contre 80-210 sourcés ; Nbas
+6. *(Non soutenu par HER, 2026-11-26 : renvoi en fin de fichier.)* **Les loups avant la persistance de l'herbe mesurent dans un fourrage gonflé** (300 j contre 80-210 sourcés ; Nbas
    abaissait les aurochs de 40-50 %). — **Question à l'utilisateur** (l'ordre est sa décision, §33.2).
 7. **Voie B à moitié hors du piège** : la formule de rencontre dans un compte fait tout le résultat et efface groupes,
    proie testée, fuite, vent (en LOD, les meutes tuaient 30-38 % de plus, `fauna.rs` l. 3041). — **Retenu** : étape B0
@@ -137,9 +137,11 @@ qui le fait durer). Les loups restent un mécanisme réel et absent (la porte pa
 sont pas ce qui permettra de rouvrir NIC.
 
 ## Décisions de l'utilisateur (2026-11-25, `docs/CADRAGE.md` §34)
-1. **L'herbe d'abord** : la persistance de l'herbe de l'année (300 j contre 80-210) en porte B à part (HER, `flore`),
+1. **L'herbe d'abord** *(fait, HER clos le 2026-11-26)* : la persistance de l'herbe de l'année (300 j contre 80-210) en porte B à part (HER, `flore`),
    avant les loups (pré-mortem, point 6).
 2. **Meutes entières** (voie B) sur tout le domaine, vérifiées d'abord contre le modèle fin (B0).
 - **Reprise de LOU après HER** : (a) plafond d'effet des loups dans le modèle fin (point 1), avec la part des attaques
   par espèce (point 2) et la table de tous les cas écrite avant (point 5) ; (b) B0 ; (c) la voie B ; (d) la mortalité de
   fond du renne et de la gazelle en étape séparée (point 8).
+
+> **2026-11-26, renvoi (HER)** : la persistance du fourrage est jugée (`FORAGE_PERSISTENCE_DAYS` n'existe plus : 180 j au chaud, 600 j au froid) ; la fourchette 80-210 j citée plus haut est **retirée** (`../../flore/chantiers/HER.md`, « Étape 1 » et « Porte B ») ; le 300 n'était pas hors de la fourchette sourcée ; le « fourrage gonflé » du point 6 n'est pas soutenu, et HER est fait (aurochs −7 % au champ, reprise de LOU : ci-dessus).

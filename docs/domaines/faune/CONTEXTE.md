@@ -57,7 +57,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   écrite). Détail : `chantiers/NIC.md`.
 - 2026-11-25 (NIC clos sans code, décisions de l'utilisateur) : le code de NIC est **retiré** (seuil écrit avant) et se
   rouvrira quand quelque chose tiendra les aurochs ; la **porte B des loups passe avant le rodage** ; la persistance de
-  l'herbe de l'année (300 j contre 80-210 sourcés) sera une porte B à part, après les loups. Détail : `chantiers/NIC.md`.
+  l'herbe de l'année (300 j contre 80-210 sourcés) sera une porte B à part, après les loups (→ fait par HER le 2026-11-26 : 180 j au chaud, 600 j au froid ; fourchette 80-210 retirée, `../flore/chantiers/HER.md`). Détail : `chantiers/NIC.md`.
 - 2026-11-25 (LOU, porte B des loups) : la porte passe ; **l'herbe d'abord** (persistance de l'herbe de l'année, HER,
   domaine `flore`), puis les loups en **meutes entières** sur tout le domaine, vérifiées contre le modèle fin. Détail :
   `chantiers/LOU.md`, `docs/CADRAGE.md` §34.

@@ -261,5 +261,7 @@ froid et en tempéré, plus tempéré 9 (contrôle : 2 914 mailles à gazelles, 
   grands maille par maille comme grandeur, et un seuil écrit en table de tous les cas.
 - **Ordre** : la porte B des loups passe **avant** le rodage (un rodage sans prédateurs atteindrait un régime
   surpâturé) ; densités d'aurochs ou de bisons sous prédation à sourcer.
-- **La persistance de l'herbe de l'année** (300 j en place, 80-210 tirés de deux relevés) : porte B à part, plus tard,
+- *(Fait par HER le 2026-11-26 ; renvoi en fin de fichier.)* **La persistance de l'herbe de l'année** (300 j en place, 80-210 tirés de deux relevés) : porte B à part, plus tard,
   après les loups, avec des sources sur la perte de l'herbe sèche contre le passage du vert au sec.
+
+> **2026-11-26, renvoi (HER)** : la persistance du fourrage est jugée (`FORAGE_PERSISTENCE_DAYS` n'existe plus : 180 j au chaud, 600 j au froid) ; la fourchette 80-210 j citée plus haut est **retirée** (`../../flore/chantiers/HER.md`, « Étape 1 » et « Porte B ») ; le 300 n'était pas hors de la fourchette sourcée.

@@ -35,7 +35,51 @@ pousse, défaut antérieur masqué par la porte binaire ; voir MBA (`../faune/ch
 
 **Limites** : forme d'une herbe tempérée (tropiques et steppes chaudes : répartition dans l'année à
 sourcer avec PLU ; l'été réel baisse après mai, hors de portée) ; fourrage de forêt (rameaux) à dormance
-réglée par le jour ; persistance du fourrage (300 j) non sourcée en forêt, elle décide de la taille de
+réglée par le jour ; persistance du fourrage (300 j ; depuis HER, 180 / 600 j) non sourcée en forêt, elle décide de la taille de
 l'effet ; **POU-1b laissé** : la repousse des tuiles (`ecology`) reste « tout ou rien » ; seuil gardé à
 5 °C (décision de l'utilisateur) ; les bouts de fourchette ne jouent pas (la température d'annulation de
 35-40 °C ne compte pas en forêt tempérée) : le banc tourne sur une seule valeur.
+
+## HER — la persistance du fourrage sur pied à deux vitesses (clos le 2026-11-26)
+
+Fichier : `chantiers/HER.md` (décisions : `docs/CADRAGE.md` §35). Commits : `7e3e2d8` (la même loi aux valeurs
+d'avant, 300 / 300 : T0 identique 9 sur 9), `3664f84` (code : 180 j au-dessus de 5 °C, 600 j en dessous), `0fba88d`
+(docs). **Ouvert malgré la porte B** (dérogation à la règle 11, décision de l'utilisateur) : la porte lue ne passait pas
+(entrées de seconde main, signe qui change d'un bout à l'autre de la fourchette, 300 non hors fourchette).
+
+**Régime** : le champ seul (`extinctions_champ`), sans humains ni prédateurs au champ, domaine de la scène de
+référence, 50 ans, seeds 2024, 7, 10, 11 en froid et en tempéré (8 scènes), Pi ; grandeur = médiane des ans 41-50 ;
+témoin `ea4c26f`, N `7e3e2d8`, M `3664f84` (180 / 600), B `4e04abf` (100 / 230), H `39de920` (270 / 2 700).
+
+**Acquis**
+- **Aurochs** (0,9-1,6 M de têtes) : B 0,72-0,77, **M 0,930-0,933**, H 0,996-1,009 du témoin ; **le même rapport dans
+  toutes les classes de jours froids** de la maille : ils ne sentent que la perte d'été (−7 % en M), pas l'hiver.
+- **Cerf** en pays à hiver : B 0,69-0,73, M 0,97-1,01, H 1,06-1,16 ; **gazelle** : H > témoin dans 8 scènes sur 8, M <
+  témoin dans 7 sur 8 (un résultat, règle 7) ; **renne** à l'envers du cerf (concurrence, lecture à confirmer).
+- **Test** `le_fourrage_tient_l_hiver_et_se_perd_vite_l_ete` : rouge à 300 / 300 (0,531 au lieu de 0,729 après 190 jours
+  froids en taïga), vert à M ; tests `fauna`, `field`, `climate`, `gathering` verts (77, release). Il fixe la loi, pas la
+  justesse de 600.
+- **Humains** (acceptation 1 an, j135, 4 seeds × tempéré / froid, 2 fils ; témoin `cceb77e`, M `3664f84`) : survie,
+  morts, naissances, « affamé » **identiques sur 8 runs** ; rien en un an.
+- **T0 refigé à `3664f84`** (le précédent dans `out/j0/t0_avant_her`, Pi).
+
+**Prédictions** (révisées après le pré-mortem, écrites avant le banc) : 0 (N = témoin au bit près), 1 (M 0,88-1,04),
+2 (B 0,70-0,90), 3 (H 0,97-1,15, au bas), 4 (ordre B < M < H, 8/8), 6 (aucune espèce perdue) **tenues** ; **5 (par
+classe) réfutée des deux côtés** : classe sans hiver 0,96-0,98 (une scène au-dessus de la fourchette), classe > 180 jours
+froids 0,94-0,95 (sous 0,95 dans 7 scènes sur 8). La contre-lecture : 1 et 4 tiennent « pour de mauvaises raisons »
+(compensation ; τ_chaud seul) ; le mécanisme d'hiver n'agit pas comme prévu sur les aurochs ; par la lettre de la table M
+reste, par l'esprit la question va à l'utilisateur (`HER.md`).
+
+**Réfuté** : (1) le **modèle réduit à demande constante** (`scripts/her/her_calc.py`) fait de l'hiver le goulot ; le
+champ le réfute (hausse d'hiver prévue 1,07-1,14, mesurée 1,00) : plus de fourchettes tirées de lui ; (2) la lecture « les
+mailles à aurochs sont vides en hiver » : en froid 7 ils occupent 9 905 mailles sur 10 000 et H y ajoute +48 % de fourrage
+au jour 360 sans un aurochs de plus ; (3) le **« 300 j hors de la fourchette 80-210 »** de NIC : la borne basse (Bork &
+Irving 2015) ne tient pas (parcelles différentes chaque mois, graminées de saison fraîche τ ≈ 600 j) ; fourchette retirée ;
+(4) le « fourrage gonflé » du pré-mortem de LOU : les sources d'hiver font durer l'herbe plutôt plus.
+
+**Limites** : champ sans prédateurs (avec loups ou humains tenant les herbivores sous leur plafond, l'effet peut changer de
+signe) ; entrées de seconde main (τ d'automne 100-270 j, τ d'hiver 230-2 700 j, `../faune/SOURCES.md`) ; coupure à 5 °C,
+rameaux et lichen sans source ; jours chauds sans pousse (> 40 °C, 180 j contre 300-400 j pour la seule source chaude) :
+mailles sans hiver du domaine tempéré 2024, fourrage de fin d'année 43 → 7 Mt ; la voie A n'est vue que par l'acceptation
+d'un an. **Ouvert** : « les aurochs mangent l'herbe dans le mois » (jours rationnés et morts de faim par espèce et par
+mois, N contre H) ; le renne contre le cerf (banc sans cerfs) ; `#fc` à plusieurs dates dans l'année.

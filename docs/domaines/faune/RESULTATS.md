@@ -14,7 +14,7 @@ annulées — à ne pas retenter sans raison nouvelle.
 - **Deux conclusions retirées** (contre-lecture) : « la vague des gazelles est une exclusion par des aurochs » (le contrôle tempéré 9 compare des biomes, pas la présence d'aurochs : 2 914 → 2 753 mailles, gazelles 720 000 → 14 millions, une seule seed) devient une hypothèse, rivales : survie au jeûne selon l'espèce, biome ; « les aurochs mangent la pousse avant qu'elle ne vieillisse » : non montré (une pénurie d'hiver qui vide les deux compartiments donne le même 1,00), deux explications non départagées. Le point 2 de la contre-lecture d'AGR (« 75-88 % de mailles perdues sans aurochs ») ne tient pas (quelques dizaines de mailles).
 - **Limites** : la prédiction 1 était mal posée (Pianka à deux ressources presque hors d'atteinte) ; la falaise n'a pas de témoin (le témoin peut avoir le même creux, ou les extinctions venir de l'arrondi à `HERD_MIN`) ; le taux d'extinction ignore la recolonisation (état absorbant) ; contrôle tempéré 9 : une seule seed, gazelles à 14 millions sans frein visible.
 - **Ce que j'ai pu manquer** : le régime (aucun prédateur au champ : le partage ne peut jouer que si quelque chose tient les aurochs) ; la bouchée limitée par la hauteur de l'herbe (Illius & Gordon), ni sourcée ni modélisée.
-- **Reste** : à rouvrir après la porte B des loups (grandeur : part d'ancien dans la ration des grands, maille par maille ; seuil en table de tous les cas) ; la persistance de l'herbe de l'année (300 j en place, 80-210 tirés de Hays et de Bork & Irving) est une porte B à part, après les loups ; diagnostic non lancé : aurochs retirés des mailles à gazelles, 4 seeds. Ordre : `docs/CADRAGE.md` §33.
+- **Reste** : à rouvrir après la porte B des loups (grandeur : part d'ancien dans la ration des grands, maille par maille ; seuil en table de tous les cas) ; la persistance de l'herbe de l'année (300 j en place, 80-210 tirés de Hays et de Bork & Irving) est une porte B à part, après les loups (→ fait par HER le 2026-11-26 : 180 j au chaud, 600 j au froid ; fourchette 80-210 retirée, `../flore/chantiers/HER.md`) ; diagnostic non lancé : aurochs retirés des mailles à gazelles, 4 seeds. Ordre : `docs/CADRAGE.md` §33.
 
 ## AGR-1 — le domaine fini (jalon d'AGR, clos le 2026-11-24 ; AGR reste ouvert ; `chantiers/AGR.md`)
 - **Régime** : `cout_champ` et `verif.sh` (Pi) ; scène de référence, domaine de 100 × 100 mailles (200 km, 10 000 mailles) centré sur la maille du foyer ; seeds 42 et 7 (AGR-1a, carré de 40 km, 30 jours) puis tempéré 42, 7, 1337, 2024 et froid 42 (AGR-1b, 60 jours d'hiver). Décisions : `docs/CADRAGE.md` §30-31 (le bord est la mer, une île ; 200 × 200 km ; un domaine par scène).
@@ -131,7 +131,7 @@ annulées — à ne pas retenter sans raison nouvelle.
 - **Lu sur le témoin boîte de B1b** (`c2ef91b`, avec loups, 4 ans, forêt et taïga × 4 seeds) :
   6,7-17,1 /km² à l'an 4, encore +15-20 %/an ; satiété 0,84-0,98, plate toute l'année (l'hiver ne
   manque de rien). Le gibier en excès autour de la bande vient des mailles dormantes **sans loups** (LCH).
-- **Limites** : 5 % de la PPN en forêt et taïga non sourcés ; fourrage persistant 300 j quelle que soit
+- **Limites** : 5 % de la PPN en forêt et taïga non sourcés ; fourrage persistant 300 j (avant HER, 2026-11-26) quelle que soit
   sa nature ; ration de 3 kg toute l'année (réel : ~2,1 kg l'hiver, ~3,2 l'été).
 
 ## CHA-5 — le gibier perçu suit la nature (clos le 2026-11-09 ; `chantiers/CHA-5.md`)

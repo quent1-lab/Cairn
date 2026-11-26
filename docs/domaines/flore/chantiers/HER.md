@@ -1,5 +1,9 @@
 # HER — la persistance de l'herbe sur pied
 
+> **Clos le 2026-11-26** : conclusion en fin de fichier (« Clos ») ; résultats dans `../RESULTATS.md`. Les sections
+> intermédiaires (sensibilité du modèle réduit, premières prédictions) sont gardées comme trace ; le modèle réduit est
+> réfuté par le champ.
+
 Ouvert le 2026-11-25 (décision de l'utilisateur, `docs/CADRAGE.md` §33.3 et §34.1). Domaine `flore`, porte B
 (règle 11). Avant LOU : les loups mesureraient sinon dans un fourrage dont la durée de vie n'est pas jugée
 (`../../faune/chantiers/LOU.md`, pré-mortem point 6).
@@ -11,7 +15,7 @@ Ouvert le 2026-11-25 (décision de l'utilisateur, `docs/CADRAGE.md` §33.3 et §
   « 300 hors fourchette » ; Nbas (80 j) abaissait les aurochs de 40-50 %. NIC retiré (`f516729`).
 - `../../faune/SOURCES.md` l. 49 (CAP 3.1, seconde main) : la source d'origine du 300.
 
-## Étape 1 — lire : le code contre la référence
+## Étape 1 — lire : le code contre la référence (état avant `3664f84`)
 
 **Le code** (`crates/sim/src/fauna.rs`, à `79c8516`) : un seul compartiment de fourrage sur pied par maille ; chaque
 jour `stock = stock × e^(−1/τ) + pousse du jour`, τ = `FORAGE_PERSISTENCE_DAYS` = 300 j (l. 389), **le même tous les
@@ -222,10 +226,11 @@ Cerf, classe > 180 jours (froid) : M 0,97-1,01, H 1,12-1,16, B 0,66-0,70. Fourra
 2. B 0,70-0,90 : **tenue** (0,72-0,77).
 3. H 0,97-1,15 : **tenue**, au bas (0,996-1,009).
 4. Ordre B < M < H : **tenu**, 8 scènes sur 8.
-5. Par classe : classe 0 sous le témoin, **tenue** (0,96-0,97, 3 scènes) ; classe > 180 jours au-dessus ou égale,
-   **réfutée** (0,94-0,95 : sous 0,95 dans 7 scènes sur 8).
+5. Par classe : **réfutée des deux côtés** (corrigé à la contre-lecture, point 5) : classe 0 sous le témoin, 0,959 / 0,962
+   / 0,975 (tempéré 2024 au-dessus de 0,97) ; classe > 180 jours au-dessus ou égale, sous 0,95 dans 7 scènes sur 8
+   (0,94-0,95).
 6. Aucune espèce perdue à l'an 50 en M : **tenue** (gazelles présentes partout, 13 à 504 têtes).
-- **Seuil** (table) : cas « 5 réfuté, 1 tenu » : M reste ; écrit et lu ci-dessous.
+- **Seuil** (table) : cas « 5 réfuté, 1 tenu » : M reste ; écrit et lu ci-dessous (la contre-lecture, point 4, le juge plus près de « 4 réfuté »).
 
 ### Lecture
 - **Les aurochs ne sentent que la perte d'été.** Le même rapport dans toutes les classes, quel que soit le nombre de jours

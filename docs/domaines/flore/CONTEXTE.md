@@ -6,7 +6,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 ## Modules
 - ecology (repousse)
 - gathering (stock comestible par maille ; poids de pousse et jours attendus, POU-1)
-- climate (`growth_weight`, `insolation`, `growth_response` : voir `../monde/CONTEXTE.md`)
+- climate (`growth_weight`, `insolation`, `growth_response` : voir `../monde/CONTEXTE.md` ; HER : `day_temperature`, `growth_weight_at`, la température du jour que lisent la pousse et la perte du fourrage)
+- fauna (domaine faune) : la **perte du fourrage sur pied à deux vitesses** (HER, 2026-11-26) : `forage_keep`, `FORAGE_PERSISTENCE_WARM_DAYS` = 180 j (jours au-dessus de `GROWTH_THRESHOLD_C`) et `FORAGE_PERSISTENCE_COLD_DAYS` = 600 j ; `Rangeland::cold_days` (observation)
 
 ## Référence
 - BRIEF : (citer la section)
