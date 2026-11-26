@@ -23,7 +23,7 @@
 
 use cairn_core::Portable;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 
 use cairn_core::{TICKS_PER_DAY, WorldSeed, km_to_tiles};
@@ -123,7 +123,8 @@ fn main() {
          deer_c_lt20,deer_c_lt50,deer_c_lt80,lowc_off,lowc_bare,highc_off,highc_bare,mid_sat_off,\
          mothers,nursing_c,others_c,mothers_lowsat,nursing_c_lowsat,others_c_lowsat,\
          rut_mothers,rut_mothers_c,rut_calves,rut_others,rut_others_c,conceived_mothers,conceived_others,mothers_starved,sq_load_eff,\
-         aurochs_heads,lions,att_deer,att_aurochs,att_gazelle,att_reindeer,kill_deer,kill_aurochs,kill_gazelle,kill_reindeer"
+         aurochs_heads,lions,att_deer,att_aurochs,att_gazelle,att_reindeer,kill_deer,kill_aurochs,kill_gazelle,kill_reindeer,\
+         deer_off,aurochs_off,deer_mix,aurochs_mix"
     )
     .unwrap();
 
@@ -161,6 +162,54 @@ fn main() {
                 // Disque d'aire égale au carré.
                 sim.fauna_box = Some((center, span / std::f64::consts::PI.sqrt()));
             }
+            // Mailles du disque (ou du carré) et leur biome (HAB, contre-lecture
+            // de LOU (a), points 3-4) : 8 × 8 tuiles par maille ; une maille est
+            // **mixte** si l'habitat du cerf et celui de l'aurochs y couvrent
+            // chacun au moins un huitième des tuiles.
+            let radius = span / std::f64::consts::PI.sqrt();
+            let in_scene = |q: (f64, f64)| {
+                if boxed {
+                    (q.0 - center.0).powi(2) + (q.1 - center.1).powi(2) <= radius * radius
+                } else {
+                    q.0 >= x0 && q.0 < x0 + span && q.1 >= y0 && q.1 < y0 + span
+                }
+            };
+            let mut mixed: BTreeSet<(i64, i64)> = BTreeSet::new();
+            let mut by_biome: BTreeMap<String, usize> = BTreeMap::new();
+            let (mut deer_zones, mut aurochs_zones, mut scene_zones) = (0usize, 0usize, 0usize);
+            let zr = (radius / side).ceil() as i64 + 1;
+            let zc = fauna::range_zone(center);
+            for zy in zc.1 - zr..=zc.1 + zr {
+                for zx in zc.0 - zr..=zc.0 + zr {
+                    let mid = (zx as f64 * side + side / 2.0, zy as f64 * side + side / 2.0);
+                    if !in_scene(mid) {
+                        continue;
+                    }
+                    scene_zones += 1;
+                    *by_biome.entry(format!("{:?}", sim.world.worldgen().biome(mid.0 as i64, mid.1 as i64))).or_insert(0) += 1;
+                    let (mut d, mut a) = (0, 0);
+                    for j in 0..8 {
+                        for i in 0..8 {
+                            let b = sim.world.worldgen().biome(
+                                (zx as f64 * side + (i as f64 + 0.5) * side / 8.0) as i64,
+                                (zy as f64 * side + (j as f64 + 0.5) * side / 8.0) as i64,
+                            );
+                            d += (fauna::Species::Deer.habitat_factor(b) >= 1.0) as i32;
+                            a += (fauna::Species::Aurochs.habitat_factor(b) >= 1.0) as i32;
+                        }
+                    }
+                    deer_zones += (d * 2 > 64) as usize;
+                    aurochs_zones += (a * 2 > 64) as usize;
+                    if d >= 8 && a >= 8 {
+                        mixed.insert((zx, zy));
+                    }
+                }
+            }
+            println!(
+                "seed {seed} {name} : {scene_zones} mailles dans la scène, centres {by_biome:?} ; \
+                 majorité de tuiles d'habitat cerf {deer_zones}, aurochs {aurochs_zones} ; mixtes {}",
+                mixed.len()
+            );
             if !wolves {
                 // Témoin : aucune meute.
             } else if side_zones == SIDE_ZONES && !boxed {
@@ -221,6 +270,9 @@ fn main() {
                 let (mut deer, mut deer_cond, mut deer_sat) = (0.0f32, 0.0f32, 0.0f32);
                 // Aurochs (LOU (a) : la boîte mêle cerfs et aurochs).
                 let mut aurochs = 0.0f32;
+                // HAB : têtes hors de l'habitat de leur espèce (biome de la tuile
+                // où est le troupeau) et têtes dans une maille mixte.
+                let (mut deer_off, mut aurochs_off, mut deer_mix, mut aurochs_mix) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
                 let mut deer_below = [0.0f32; 4];
                 // Condition par troupeau (HIV, observation) : têtes de cerf sous 0,2,
                 // 0,5 et 0,8 de réserves ; et, chez les troupeaux maigres (< 0,5) et
@@ -241,8 +293,16 @@ fn main() {
                     all_young += h.young;
                     all_sub += h.subadults;
                     all_cond += h.mean_condition() * h.population;
+                    let off = h.species.habitat_factor(sim.world.worldgen().biome(p.x.floor() as i64, p.y.floor() as i64)) < 1.0;
+                    let mix = mixed.contains(&fauna::range_zone((p.x, p.y)));
                     if h.species == fauna::Species::Aurochs {
                         aurochs += h.population;
+                        aurochs_off += h.population * off as u8 as f32;
+                        aurochs_mix += h.population * mix as u8 as f32;
+                    }
+                    if h.species == fauna::Species::Deer {
+                        deer_off += h.population * off as u8 as f32;
+                        deer_mix += h.population * mix as u8 as f32;
                     }
                     if h.species == fauna::Species::Deer {
                         deer += h.population;
@@ -346,7 +406,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0}",
                     day + 1,
                     occ.len(),
                     f.growth,
