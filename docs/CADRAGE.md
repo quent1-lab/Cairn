@@ -1580,3 +1580,13 @@ l'effet change). **L'utilisateur ouvre HER quand même** (dérogation à la règ
    en dessous.
 2. **Valeurs** : le milieu des fourchettes (≈ 180 j au chaud, ≈ 600 j au froid), après le banc aux deux bouts.
 3. **Portée** : tout le fourrage (herbe, rameaux, lichen), un seul stock par maille ; rameaux et lichen non sourcés.
+
+## 36. Décisions de l'utilisateur après LOU (a) (2026-11-26)
+
+LOU (a) (`docs/domaines/faune/chantiers/LOU.md`, « mesuré » et « contre-lecture ») : dans une boîte forêt + prairie,
+cerfs et aurochs ne coexistent pas, même sans prédateurs ; hors habitat, `habitat_factor` (0,6) est au-dessus de
+l'entretien (≈ 0,585) et le gibier pâture sans regarder le biome. La condition de réouverture de HAB (2026-11-10 :
+« une espèce présente là où elle ne devrait pas ») est remplie.
+1. **L'habitat d'abord** : HAB rouvert (`docs/domaines/faune/chantiers/HAB.md`), avant B0 et la voie B de LOU.
+2. **Ce qui sépare les espèces est leur régime**, sourcé : ce que chacune mange (feuilles et rameaux, herbe) ; le
+   biome n'agit qu'à travers ce qu'il fait pousser. À sourcer avant tout code.

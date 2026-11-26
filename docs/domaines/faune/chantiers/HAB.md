@@ -39,3 +39,24 @@ Aucun symptôme mesuré : les cerfs passent 0 à 2 % de leur temps hors habitat.
 décider où vit chaque espèce, ce qui comptera quand les humains chasseront selon les milieux. **À rouvrir**
 si une mesure montre une espèce absente d'un milieu où elle devrait vivre, ou présente là où elle ne
 devrait pas.
+
+## Rouvert (2026-11-26, `docs/CADRAGE.md` §36)
+
+La condition de réouverture est remplie par LOU (a) (`LOU.md`, « mesuré » et « contre-lecture ») : dans une boîte
+forêt + prairie sans prédateurs, l'espèce qui perd décline dans son propre habitat sur 4/4 seeds ; hors habitat, le
+facteur 0,6 est **au-dessus** de l'entretien (`HERD_UPKEEP` = 120/205 ≈ 0,585), si bien qu'un troupeau à pleine
+ration hors de son biome se maintient (contre le commentaire de `habitat_factor`) ; le gibier pâture vers une sonde
+tirée au hasard, sans regarder le biome.
+
+**Vision de l'utilisateur** : ce qui sépare les espèces est leur **régime** (ce que chacune mange), sourcé ; le biome
+n'agit qu'à travers ce qu'il fait pousser.
+
+**Étapes** :
+1. **Sources** (sourceur) : part de l'herbe et des feuilles et rameaux dans le régime du cerf élaphe selon le milieu,
+   de l'aurochs (isotopes, bétail ensauvagé), du renne et de la gazelle ; recouvrement des régimes cerf / bovin ;
+   ce que chaque biome fait pousser de chaque fourrage.
+2. **Mesurer ce qui se passe** : relevé par espèce et par biome dans `cap_nature` (têtes, demande, temps hors
+   habitat) ; mailles à cheval sur deux biomes ; composition du disque de la boîte (contre-lecture, points 2-4) ;
+   test d'un troupeau d'aurochs seul en forêt à pleine ration.
+3. **La porte B** (règle 11) sur le mécanisme, puis la forme à poser à l'utilisateur : elle touche au stock de
+   fourrage, un seul par maille (CADRAGE §35.3).

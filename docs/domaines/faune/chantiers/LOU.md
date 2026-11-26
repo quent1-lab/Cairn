@@ -281,3 +281,9 @@ la forêt), ce que le banc ne départage pas.
 **Ce qui change** : le fait le plus fort de LOU (a) n'est pas un effet des loups ; c'est la coexistence des espèces,
 et sa cause la plus probable se lit dans le code (seuil hors habitat au-dessus de l'entretien, pâture aveugle au
 biome). L'ordre de la suite est une question à l'utilisateur.
+
+## Décisions de l'utilisateur (2026-11-26, `docs/CADRAGE.md` §36)
+1. **L'habitat d'abord** : HAB rouvert (`HAB.md`) avant B0 et la voie B.
+2. **Ce qui sépare les espèces est leur régime**, sourcé.
+LOU reprend après HAB, à (b) B0 ; la boîte aux espèces échangées et les runs jumelles (contre-lecture, points 1 et 5)
+se décideront selon ce que HAB change.
