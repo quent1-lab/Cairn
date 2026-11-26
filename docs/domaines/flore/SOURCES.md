@@ -39,5 +39,5 @@ Trouvé par le sous-agent `sourceur`, **tout de seconde main** (extraits de rech
   (source primaire inconnue).
 - Annuelles de Californie, saison sèche : −54,4 % (46,5-61,5) du pic à la fin de la saison sèche, 7,3-9,7 % par mois ·
   Larsen et al. 2021, Rangeland Ecol. Manage. 76(1), doi:10.1016/j.rama.2021.02.010.
-- Non trouvé : taux de chute du mort sur pied vers la litière ; persistance des rameaux d'hiver et du lichen ; série
+- Non trouvé (liste à chercher : `A-CHERCHER.md`) : taux de chute du mort sur pied vers la litière ; persistance des rameaux d'hiver et du lichen ; série
   mensuelle de Hays (ORNL DAAC doi:10.3334/ORNLDAAC/208, compte Earthdata).

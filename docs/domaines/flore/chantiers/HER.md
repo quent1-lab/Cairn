@@ -334,3 +334,31 @@ une saison chaude où la pousse est mangée à mesure, et la perte d'été en re
 - Si 1 et 2 sont réfutées (les aurochs manquent l'hiver), l'herbe d'hiver en plus de H leur arrive et ne les fait pas
   monter : ce qui les tient serait ailleurs que dans la ration (habitat, survie au jeûne). C'est la lecture par l'habitat
   qui le dira.
+
+**Mesuré** (Pi ; N `b49bdbb`, M `3ff1543`, H `d4ca0bf` ; T0 identique 9 sur 9 à `3ff1543` ; sorties `out/her/mois/`,
+lecture `scripts/her/mois.py` ; ans 41-50). Part rationnée par mois (%, mois 0 à 11) et morts de faim des adultes :
+
+| Scène | Espèce | N | H |
+|---|---|---|---|
+| froid 7 | aurochs | 42 / 95 / 86 / 8, puis 0 de mars à octobre ; part du fourrage au mois 1 : 0,05 ; 687 k morts de faim, 48 % en mois chauds | 36 / 77 / 80 / 8 ; part au mois 1 : 0,23 ; **917 k** morts de faim |
+| froid 7 | gazelle | 55 / 98 / 78 / 3 | 41 / 84 / 80 / 4 |
+| froid 7 | cerf | 27 / 45 / 50 / 14 | 24 / 34 / 32 / 8 |
+| tempéré 2024 | aurochs | 88 / 94 / 38 / 1, et 24 au mois 11 ; 364 k morts de faim, 4 % en mois chauds | 84 / 92 / 38 / 1 ; **428 k** morts de faim |
+
+Facteur d'habitat moyen des aurochs : 1,00 partout. Aucune espèce n'est rationnée de mars à octobre.
+
+1. Rationnés plus l'été que l'hiver : **réfutée** ; c'est l'inverse, les aurochs n'ont faim que l'hiver (mois 0-2,
+   jusqu'à 95 % des têtes·jours), jamais l'été.
+2. Plus de la moitié des morts de faim l'été : **réfutée** (48 % en froid 7, morts au sortir de l'hiver ; 4 % en tempéré
+   2024).
+3. H ne change pas la faim d'hiver des aurochs : **réfutée** : H la baisse (froid 7, mois 1 : 95 → 77 %, part 0,05 →
+   0,23). Gazelles : la faim d'hiver baisse, comme prévu.
+
+**Lecture** : l'herbe d'hiver en plus de H **arrive aux aurochs** (ils en mangent quatre fois plus au cœur de l'hiver), et
+pourtant leur nombre au recensement (jour 360, juste avant la faim) ne bouge pas ; leurs morts de faim montent de 34 %
+(froid 7) et 18 % (tempéré 2024). À recensement égal, plus de morts veut dire plus d'entrées (naissances) ou moins
+d'autres morts : non mesuré ici. Ni « l'hiver n'a rien à garder » (pré-mortem, point 2), ni « ils mangent dans le mois »
+(contre-lecture, point 1), ni l'habitat (1,00) : **ce qui tient le nombre d'aurochs est dans leur démographie** (naissances
+selon la condition, survie des jeunes, survie au jeûne), pas dans leur ration. Le cerf, lui, profite de l'hiver (sa faim
+baisse, il monte de 12-16 %). C'est une question du domaine `faune`, à reprendre avec LOU : là, ce qui tient les aurochs
+décide de ce que les loups peuvent faire.

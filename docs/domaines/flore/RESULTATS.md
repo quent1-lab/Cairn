@@ -83,3 +83,10 @@ rameaux et lichen sans source ; jours chauds sans pousse (> 40 °C, 180 j contre
 mailles sans hiver du domaine tempéré 2024, fourrage de fin d'année 43 → 7 Mt ; la voie A n'est vue que par l'acceptation
 d'un an. **Ouvert** : « les aurochs mangent l'herbe dans le mois » (jours rationnés et morts de faim par espèce et par
 mois, N contre H) ; le renne contre le cerf (banc sans cerfs) ; `#fc` à plusieurs dates dans l'année.
+
+**Après la clôture (2026-11-26, banc par mois, `chantiers/HER.md`)** : les aurochs n'ont faim que l'hiver (mois 0-2,
+jusqu'à 95 % des têtes·jours rationnés ; jamais de mars à octobre). H leur donne quatre fois plus à manger au cœur de
+l'hiver, leurs morts de faim montent de 18-34 %, leur nombre au recensement ne bouge pas : ce qui les tient est dans leur
+démographie, pas dans leur ration (question `faune`, avec LOU). Hypothèses réfutées : « rien à garder l'hiver », « ils
+mangent dans le mois ». Sources manquantes : `A-CHERCHER.md`.
+
