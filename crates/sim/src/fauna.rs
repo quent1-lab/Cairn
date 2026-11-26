@@ -388,12 +388,12 @@ struct Pasture {
 /// lessivage, décomposition) ; les relevés d'automne donnent 100 à 270 jours
 /// (seconde main, `docs/domaines/flore/SOURCES.md`). Milieu de la fourchette
 /// (décision de l'utilisateur, CADRAGE §35).
-const FORAGE_PERSISTENCE_WARM_DAYS: f32 = 180.0;
+const FORAGE_PERSISTENCE_WARM_DAYS: f32 = 300.0;
 /// …et les jours plus froids : au froid et sous la neige, la perte ralentit
 /// (relevés d'hiver : 230 à 2 700 jours, le gros entre 340 et 700 ; la litière
 /// se décompose 3 à 4 fois moins vite l'hiver). Milieu. La même loi vaut pour
 /// les rameaux et le lichen, sans source.
-const FORAGE_PERSISTENCE_COLD_DAYS: f32 = 600.0;
+const FORAGE_PERSISTENCE_COLD_DAYS: f32 = 300.0;
 
 impl Rangeland {
     /// Le fourrage sur pied de chaque maille broutée et son dernier jour
