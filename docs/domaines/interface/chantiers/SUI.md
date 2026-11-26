@@ -37,3 +37,31 @@ et J1 (`PLAN-WEB.md` §2, `docs/PLAN.md` §3). Mode fonctionnalité (`cadrage`).
   (sept teintes, script du skill `dataviz`) ; **choix fait à ma place** : le coût de J0 donne une couleur
   aux sept modèles les plus chers et regroupe les sept autres en gris (au-delà de sept à huit teintes, les
   couleurs ne se distinguent plus) ; le tableau dessous les donne tous.
+
+## Le vrai suivi (2026-11-26 ; tâche de la session sim, choix de l'utilisateur parmi OBS-2, LOUPE et la faune du champ)
+
+### Ce qui existe, lu le 2026-11-26
+- **Feuille de route** : `docs/PLAN.md` §2-7 (J0 « fait le 2026-11-24 » dans son titre, J1-J3 sans état
+  écrit de la même façon). Pas de « dernier chiffre avec son commit » à un endroit lisible par une machine.
+- **Chantiers et questions en attente** : `docs/domaines/*/CHANTIERS.md`, état par signe (✔ ▶ ○ ? ⏸),
+  mais en tableaux dans certains domaines, en listes dans d'autres.
+- **Journal** : `docs/domaines/*/HISTORIQUE.md`, une ligne par entrée commençant par la date ; et
+  `git log` de `main` pour les commits.
+- **Chiffres de J0** : sorties brutes des bancs, `~/Cairn/out/j0/cout/m2b_135_<graine>_<humains>.txt`
+  (ms par pas, par phase et par modèle ; une seule mesure, commit m2b) et `~/Cairn/out/j0/t0/*.csv`
+  (empreintes de référence). Hors git, côté session sim.
+- **J1** : rien de mesuré ; l'état des préalables est le tableau de `chantiers/J1.md` §1.
+
+### Questions à l'utilisateur (2026-11-26)
+1. Les pages J0, J1 et journal de la maquette (`sui-pages.html`, servie sur :8091) : à valider ou à changer.
+2. D'où vient chaque donnée. Recommandation : le serveur lit **à chaque requête** les fichiers où le fait
+   vit déjà, dans le dépôt intégré (`~/Cairn`, branche `main`), sans rien recopier : PLAN pour la feuille
+   de route, les `CHANTIERS.md` pour l'état et les questions (signe « ? »), les `HISTORIQUE.md` et
+   `git log` pour le journal, les sorties brutes des bancs pour les chiffres. Autres voies écartées : un
+   fichier généré (une copie de plus) ou un fichier structuré tenu par la session sim (un travail de plus
+   pour elle).
+3. Une ligne que le serveur ne sait pas lire : montrée telle quelle, plutôt que cachée (recommandé).
+4. J1 n'a encore aucun chiffre : la page montre les critères C1-C9 « pas encore mesurés » et l'état des
+   préalables (recommandé), au lieu des courbes vides.
+5. Le privé : `/suivi/` répond seulement à la machine elle-même et aux adresses Tailscale (100.64.0.0/10),
+   404 pour toute autre adresse (recommandé).
