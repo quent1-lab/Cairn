@@ -17,7 +17,9 @@
 //!
 //! Usage : `cargo run --release -p cairn-sim --example cap_nature -- [seeds] [biomes] [années] [out.csv] [côté en mailles] [boite] [sansloups]`
 //! (seeds et biomes séparés par des virgules ; biomes parmi
-//! foret,taiga,toundra,prairie,steppe,savane).
+//! foret,taiga,toundra,prairie,steppe,savane ; « foret+prairie » : un carré
+//! où chacun des deux couvre au moins un quart des centres de maille et les
+//! deux ensemble les trois quarts, pour mêler cerfs et aurochs — LOU (a)).
 
 use cairn_core::Portable;
 
@@ -51,7 +53,7 @@ fn biome_of(name: &str) -> Biome {
 
 /// Coin (en mailles) d'un carré où le biome couvre ≥ 75 % des centres de
 /// maille, le plus près du point de référence (balayage par anneaux de 4 km).
-fn find_square(sim: &Sim, biome: Biome, side_zones: i64) -> Option<(i64, i64)> {
+fn find_square(sim: &Sim, biomes: &[Biome], side_zones: i64) -> Option<(i64, i64)> {
     let side = fauna::RANGE_ZONE_TILES;
     let origin = scenario::reference_seed_point();
     let z0 = fauna::range_zone((origin.0 as f64, origin.1 as f64));
@@ -63,17 +65,20 @@ fn find_square(sim: &Sim, biome: Biome, side_zones: i64) -> Option<(i64, i64)> {
                     continue;
                 }
                 let corner = (z0.0 + dx, z0.1 + dy);
-                let mut hit = 0;
+                let mut hits = vec![0i64; biomes.len()];
                 for j in 0..side_zones {
                     for i in 0..side_zones {
                         let x = (corner.0 + i) as f64 * side + side / 2.0;
                         let y = (corner.1 + j) as f64 * side + side / 2.0;
-                        if sim.world.worldgen().biome(x as i64, y as i64) == biome {
-                            hit += 1;
+                        let b = sim.world.worldgen().biome(x as i64, y as i64);
+                        if let Some(k) = biomes.iter().position(|&c| c == b) {
+                            hits[k] += 1;
                         }
                     }
                 }
-                if hit * 4 >= side_zones * side_zones * 3 {
+                let all = side_zones * side_zones;
+                let each = biomes.len() == 1 || hits.iter().all(|&h| h * 4 >= all);
+                if each && hits.iter().sum::<i64>() * 4 >= all * 3 {
                     return Some(corner);
                 }
             }
@@ -117,17 +122,18 @@ fn main() {
          adults_died,adults_starved,young_died,young_starved,sq_forage,deer_heads,deer_condition,deer_satiation,deer_f_lt24,deer_f_lt47,deer_f_lt59,deer_f_lt71,\
          deer_c_lt20,deer_c_lt50,deer_c_lt80,lowc_off,lowc_bare,highc_off,highc_bare,mid_sat_off,\
          mothers,nursing_c,others_c,mothers_lowsat,nursing_c_lowsat,others_c_lowsat,\
-         rut_mothers,rut_mothers_c,rut_calves,rut_others,rut_others_c,conceived_mothers,conceived_others,mothers_starved,sq_load_eff"
+         rut_mothers,rut_mothers_c,rut_calves,rut_others,rut_others_c,conceived_mothers,conceived_others,mothers_starved,sq_load_eff,\
+         aurochs_heads,lions,att_deer,att_aurochs,att_gazelle,att_reindeer,kill_deer,kill_aurochs,kill_gazelle,kill_reindeer"
     )
     .unwrap();
 
     for &seed in &seeds {
         for name in &biomes {
-            let biome = biome_of(name);
+            let biome: Vec<Biome> = name.split('+').map(biome_of).collect();
             let mut sim = Sim::new(WorldSeed(seed), scenario::REFERENCE_CAPACITY);
             scenario::start_on_day(&mut sim, START_DAY);
             sim.allow_fauna_immigration = false;
-            let Some(corner) = find_square(&sim, biome, side_zones) else {
+            let Some(corner) = find_square(&sim, &biome, side_zones) else {
                 println!("seed {seed} {name} : aucun carré trouvé");
                 continue;
             };
@@ -213,6 +219,8 @@ fn main() {
                 // Part d'entretien m du bilan d'énergie de HIV-1a : têtes de cerf dont
                 // la nourriture est sous chaque valeur de m (0,24 ; 0,47 ; 0,59 ; 0,71).
                 let (mut deer, mut deer_cond, mut deer_sat) = (0.0f32, 0.0f32, 0.0f32);
+                // Aurochs (LOU (a) : la boîte mêle cerfs et aurochs).
+                let mut aurochs = 0.0f32;
                 let mut deer_below = [0.0f32; 4];
                 // Condition par troupeau (HIV, observation) : têtes de cerf sous 0,2,
                 // 0,5 et 0,8 de réserves ; et, chez les troupeaux maigres (< 0,5) et
@@ -233,6 +241,9 @@ fn main() {
                     all_young += h.young;
                     all_sub += h.subadults;
                     all_cond += h.mean_condition() * h.population;
+                    if h.species == fauna::Species::Aurochs {
+                        aurochs += h.population;
+                    }
                     if h.species == fauna::Species::Deer {
                         deer += h.population;
                         deer_cond += h.mean_condition() * h.population;
@@ -284,7 +295,11 @@ fn main() {
                 }
                 let (mut predators, mut packs) = (0.0f32, 0usize);
                 let (mut p_cond, mut p_meat, mut p_young) = (0.0f32, 0.0f32, 0.0f32);
+                let mut lions = 0.0f32;
                 for (_, p) in sim.fauna.query::<&Pack>().iter() {
+                    if p.species == fauna::Species::CaveLion {
+                        lions += p.population;
+                    }
                     predators += p.population;
                     packs += 1;
                     p_cond += p.condition * p.population;
@@ -331,7 +346,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{}",
                     day + 1,
                     occ.len(),
                     f.growth,
@@ -384,7 +399,15 @@ fn main() {
                     f.life.conceived_mothers,
                     f.life.conceived_others,
                     f.life.mothers_starved,
-                    sq_demand_eff / production.max(1e-6)
+                    sq_demand_eff / production.max(1e-6),
+                    f.hunt.attacks_by[0],
+                    f.hunt.attacks_by[1],
+                    f.hunt.attacks_by[2],
+                    f.hunt.attacks_by[3],
+                    f.hunt.kills_by[0],
+                    f.hunt.kills_by[1],
+                    f.hunt.kills_by[2],
+                    f.hunt.kills_by[3]
                 )
                 .unwrap();
                 csv.flush().unwrap();

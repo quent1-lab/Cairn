@@ -3075,8 +3075,11 @@ pub fn update_packs(
                     pack.tested = Some(herd.entity);
                     let mut rng = Pcg32::new(tick_seed, id.0);
                     hunt.attacks += 1;
+                    let prey = (herd.species as usize).min(3);
+                    hunt.attacks_by[prey] += 1;
                     if rng.next_f32() < attack_success(pack.population, herd.species) {
                         hunt.kills += 1;
+                        hunt.kills_by[prey] += 1;
                         let taken = herd.population.min(1.0);
                         pack.last_kills = taken;
                         meat_kg += taken * herd.species.edible_kcal() / 1_200.0;
@@ -3207,6 +3210,11 @@ pub struct HuntFlows {
     pub acquired_winded: u64,
     pub attacks: u64,
     pub kills: u64,
+    /// Les mêmes attaques et prises, par espèce de la proie (indice
+    /// `Species as usize` : cerf, aurochs, gazelle, renne ; LOU, pré-mortem
+    /// point 2 : la meute prend le plus proche, sans regarder l'espèce).
+    pub attacks_by: [u64; 4],
+    pub kills_by: [u64; 4],
 }
 
 /// Un troupeau retiré parce que les humains l'ont laissé au-delà de
