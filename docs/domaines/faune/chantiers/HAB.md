@@ -60,3 +60,21 @@ n'agit qu'à travers ce qu'il fait pousser.
    test d'un troupeau d'aurochs seul en forêt à pleine ration.
 3. **La porte B** (règle 11) sur le mécanisme, puis la forme à poser à l'utilisateur : elle touche au stock de
    fourrage, un seul par maille (CADRAGE §35.3).
+
+## Étape 2 — où vivent les deux espèces (relevé, prédictions écrites avant, 2026-11-26)
+
+**Code** (`d0c7fef`, observation seule) : `cap_nature` écrit `deer_off`, `aurochs_off` (têtes sur une tuile hors de
+l'habitat de leur espèce) et `deer_mix`, `aurochs_mix` (têtes dans une maille **mixte** : l'habitat du cerf et celui
+de l'aurochs y couvrent chacun au moins 8 tuiles sur 64), et imprime la composition de la scène (mailles du disque,
+biome de leur centre, mailles mixtes).
+**Banc** : `cap_nature <seed> foret+prairie 12 … 16 boite sansloups`, seeds 42, 7, 1337, 2024, Pi (≈ 45 min) ;
+le déclin de l'espèce qui perd commence vers les ans 8-10. Deux compteurs (règle 5) : les têtes doivent être
+identiques à celles des bras sans prédateurs de LOU (a) (`out/lou/sans_*.csv`).
+
+**Prédictions** (aux ans 8-12, médianes) :
+- **H1, l'habitat non gardé** (contre-lecture, point 2) : au moins 20 % des têtes d'aurochs hors de leur habitat
+  sur 4/4 seeds ; au plus 5 % des cerfs. Réfutée si moins de 10 % des aurochs sont hors habitat sur 2 seeds.
+- **H2, la maille met en commun** (point 3) : au moins la moitié des têtes de l'espèce qui perd vit dans une maille
+  mixte. Réfutée sous un quart sur 2 seeds.
+- Les deux peuvent tenir ensemble ; si aucune ne tient, l'exclusion vient d'ailleurs (part commune hors des mailles
+  mixtes, démographie), à relire dans le code.
