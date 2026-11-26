@@ -316,3 +316,21 @@ le champ le réfute ici.
 - **Ouvert** : l'hypothèse « les aurochs mangent l'herbe dans le mois » (jours rationnés et morts de faim par espèce et par
   mois, N contre H) ; le renne contre le cerf (banc sans cerfs) ; la perte des jours chauds sans pousse (180 j sans
   source, 300-400 j pour la seule saison chaude sourcée) ; rameaux et lichen sans source.
+
+## Après la clôture — pourquoi les aurochs ne sentent pas l'hiver (banc demandé par l'utilisateur, 2026-11-26)
+Observation `3ff1543` (`FaunaField::months`, `CAIRN_MOIS=1` : par espèce et par mois, têtes·jours, part rationnée = part
+des têtes·jours où le fourrage de la maille manque à la demande, part du fourrage moyenne, facteur d'habitat moyen,
+adultes morts de faim ; hors T0). Variantes sur ce commit : N `b49bdbb` (300 / 300), M `3ff1543` (180 / 600), H `d4ca0bf`
+(270 / 2 700). Régime : le champ seul, 50 ans, froid 7 (presque tout en classe 91-180 j) et tempéré 2024 (les quatre
+classes). Lecture sur les ans 41-50, mois 0 = cœur de l'hiver.
+
+**Prédictions (écrites avant)** — hypothèse : les aurochs ne manquent jamais de fourrage l'hiver ; ce qui les tient est
+une saison chaude où la pousse est mangée à mesure, et la perte d'été en retire une part.
+1. En N, la part rationnée des aurochs est **plus haute dans les mois chauds** (3-8) que dans les mois froids (0-2,
+   9-11), dans les deux scènes. Réfuté si elle est égale ou plus haute l'hiver.
+2. En N, **plus de la moitié** des aurochs morts de faim meurent dans les mois chauds. Réfuté sinon.
+3. H contre N : la part rationnée des aurochs l'hiver ne bouge pas de plus de 2 points (il n'y a rien à garder) ; celle
+   des gazelles l'hiver baisse (elles montent en H).
+- Si 1 et 2 sont réfutées (les aurochs manquent l'hiver), l'herbe d'hiver en plus de H leur arrive et ne les fait pas
+  monter : ce qui les tient serait ailleurs que dans la ration (habitat, survie au jeûne). C'est la lecture par l'habitat
+  qui le dira.
