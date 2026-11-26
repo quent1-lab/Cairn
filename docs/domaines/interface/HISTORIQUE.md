@@ -25,3 +25,4 @@
 - 2026-11-23 (soir) : contribution au plan de phases (PLAN-WEB.md) ; LOC fait — le mode local retiré, le client n'a plus que l'observateur (WASM −73 %).
 - 2026-11-24 : REJ — le client WASM régénère le terrain et rejoue la marche au bit près du natif (4 seeds, toute la planète) ; la loupe passe par `hypot_p`.
 - 2026-11-24 : COTE — le client voit la mer au-delà du bord de l'île : `Hello::land` (protocole 6), `world_of` ; élévation du client = simulation au bit près (29 160 points), côte droite à 100 km du foyer (exemple `cote`).
+- 2026-11-26 — SUI clos : le vrai suivi `/suivi/` (privé, machine et Tailscale), relu à chaque requête dans `main` et les sorties des bancs, sans copie ; vérifié dans Chromium (bureau, téléphone).

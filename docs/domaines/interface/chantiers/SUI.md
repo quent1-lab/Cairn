@@ -65,3 +65,33 @@ et J1 (`PLAN-WEB.md` §2, `docs/PLAN.md` §3). Mode fonctionnalité (`cadrage`).
    préalables (recommandé), au lieu des courbes vides.
 5. Le privé : `/suivi/` répond seulement à la machine elle-même et aux adresses Tailscale (100.64.0.0/10),
    404 pour toute autre adresse (recommandé).
+
+### Réponses de l'utilisateur (2026-11-26)
+1 validé ; 2 à 5 comme recommandé (décisions dans `../CONTEXTE.md`).
+
+### Réalisé (2026-11-26)
+- `crates/server/src/suivi.rs` (lecture et découpe, 6 tests : registre en liste et en tableau, puces sur
+  plusieurs lignes, historique en clair et en gras, tableau sous un titre, verdicts de T0, sortie du banc de
+  coût, filtre d'adresse) ; `crates/server/suivi/index.html` (la page, dans le binaire : le site public ne
+  la porte pas) ; routes `/suivi`, `/suivi/`, `/api/suivi` dans `web.rs`.
+- **Vérifié** (serveur de test sur :8093, `main` à b1aed76) : 11 étapes du plan, 90 lignes de registre dont
+  3 questions (LOU, MAR-6b, PERF-MAR6d), 64 entrées de journal sur 11 domaines (toutes les puces datées des
+  13 historiques ; 0 illisible), 3 verdicts de T0 (9/9), 11 empreintes, 12 sorties de coût (mesure m2b,
+  4 graines × 40/160/500 humains), 11 critères et 12 préalables de J1. Chromium sans fenêtre : bureau
+  1280 px et téléphone 400 px, quatre vues, aucun débord, aucune erreur ; la bande paraît au défilement.
+  Adresses : 127.0.0.1 et 100.81.241.91 → 200, 172.30.30.207 (réseau local) → 404.
+- **Choix faits à ma place** : l'état d'une étape vient du signe écrit dans sa ligne du plan, sinon (jalons)
+  du registre de son domaine, sinon « état non écrit » (sept lignes sur onze aujourd'hui) ; le « dernier
+  événement » d'un jalon est la dernière entrée d'historique qui **commence** par son code ; le type d'une
+  entrée (décision, clôture) se lit à ses mots ; le coût affiche la dernière mesure (préfixe du fichier),
+  médiane des graines ; la série n'a qu'un point tant qu'il n'y a qu'une mesure.
+
+### Ce que j'ai pu manquer
+- **Sept étapes du plan sur onze n'ont pas d'état écrit** (le retrait du mode local, fait, s'affiche « état
+  non écrit ») : le fait vit dans les registres sans code commun avec la ligne du plan. Demande faite à la
+  session sim : un signe dans la colonne « Étape » de `PLAN.md` §1 quand l'étape change d'état.
+- La lecture suit les formes d'aujourd'hui (signe en tête de puce ou de cellule, date en tête de puce) ; une
+  forme nouvelle ne casse rien mais peut faire disparaître une ligne de registre (une puce d'historique, elle,
+  part dans « lignes non lues »).
+- Les sorties des bancs viennent de `~/Cairn/out` (le dossier de la session sim) : si un banc écrit ailleurs
+  (la Pi), la page ne le voit pas tant que les sorties ne sont pas rapatriées.

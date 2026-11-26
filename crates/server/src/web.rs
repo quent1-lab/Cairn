@@ -1,12 +1,13 @@
 //! Le côté réseau : servir le client (fichiers statiques) et tenir une
 //! connexion WebSocket par observateur.
 
+use std::net::SocketAddr;
 use std::path::{Component, Path};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
@@ -23,11 +24,46 @@ pub async fn serve(shared: Arc<Shared>, port: u16) {
         .route("/api/techniques", get(api_techs))
         .route("/api/humain", get(api_human))
         .route("/api/chronique", get(api_chronicle))
+        .route("/suivi", get(suivi_redirect))
+        .route("/suivi/", get(suivi_page))
+        .route("/api/suivi", get(api_suivi))
         .fallback(get(static_file))
         .with_state(shared);
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.expect("port occupé");
     eprintln!("Cairn servi sur http://localhost:{port}/");
-    axum::serve(listener, app).await.expect("serveur");
+    // L'adresse du pair sert au filtre du suivi privé.
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await.expect("serveur");
+}
+
+/// La page du suivi est dans le binaire, pas dans le dossier du client : le
+/// site public ne la porte pas.
+const SUIVI_HTML: &str = include_str!("../suivi/index.html");
+
+async fn suivi_redirect(ConnectInfo(peer): ConnectInfo<SocketAddr>) -> Response {
+    if !crate::suivi::private_peer(peer.ip()) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    (StatusCode::PERMANENT_REDIRECT, [(header::LOCATION, "/suivi/")]).into_response()
+}
+
+/// `/suivi/` : 404 pour toute adresse hors de la machine et de Tailscale.
+async fn suivi_page(ConnectInfo(peer): ConnectInfo<SocketAddr>) -> Response {
+    if !crate::suivi::private_peer(peer.ip()) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    ([(header::CONTENT_TYPE, "text/html; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SUIVI_HTML).into_response()
+}
+
+/// Les données du suivi, relues dans `main` et les sorties des bancs. La
+/// lecture lance `git` : hors du fil des connexions.
+async fn api_suivi(State(shared): State<Arc<Shared>>, ConnectInfo(peer): ConnectInfo<SocketAddr>) -> Response {
+    if !crate::suivi::private_peer(peer.ip()) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    match tokio::task::spawn_blocking(move || shared.suivi.json()).await {
+        Ok(body) => json(body),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
 }
 
 /// L'état du monde pour l'accueil : un texte JSON déjà composé par le fil de

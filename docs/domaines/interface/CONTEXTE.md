@@ -166,3 +166,8 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
 - 2026-11-23 : premier écran du suivi : **piste B** (feuille de route verticale) **avec la bande de C** quand on
   descend dans le journal. Les maquettes se montrent par la VM sur Tailscale (port 8091) : la machine de
   travail de l'utilisateur n'a pas le même compte Claude que la VM, les artefacts n'y sont pas lisibles.
+- 2026-11-26 : le vrai suivi (SUI). Pages J0, J1 et journal de la maquette **validées**. Le serveur lit à
+  chaque requête les fichiers où chaque fait vit déjà (le plan, les `CHANTIERS.md`, les `HISTORIQUE.md`, les
+  sorties brutes des bancs), dans le dépôt intégré, sans rien recopier. Une ligne illisible est montrée telle
+  quelle. J1 sans chiffres : critères « pas encore mesurés » et état des préalables. `/suivi/` ne répond
+  qu'à la machine et aux adresses Tailscale (404 sinon).

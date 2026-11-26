@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Cairn, suivi</title>
+<link rel="preload" href="/fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/jetons.css">
+<style>
+/* Le suivi privé (SUI, maquettes sui-ecran.html et sui-pages.html validées le 2026-11-23 et le
+   2026-11-26). Les jetons viennent de /jetons.css ; ce qui suit est propre à la page. */
+:root {
+  --rouge: #d96a5a; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+  --s-autres: #5d6677; --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.5 var(--corps); }
+h1, h2, h3, h4 { font-family: var(--titre); font-weight: 600; margin: 0; text-wrap: balance; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+code { font: 13px var(--mono); }
+.gouttiere { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.largeur { width: 100%; max-width: 1120px; margin: 0 auto; }
+
+.site { background: var(--surface); }
+.site nav { display: flex; align-items: center; gap: 22px; padding-block: 12px; flex-wrap: wrap; }
+.site a { color: var(--texte-doux); text-decoration: none; font-size: 14px; }
+.site a[aria-current] { color: var(--texte); border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
+.site .marque { margin-right: auto; font: 600 20px var(--titre); color: var(--accent); }
+.site .prive { font-size: 12px; color: var(--texte-doux); }
+.onglets { display: flex; gap: 4px; flex-wrap: wrap; padding-block: 14px 0; }
+.onglets a { color: var(--texte-doux); text-decoration: none; background: var(--surface); padding: 6px 14px; font-size: 14px; }
+.onglets a[aria-current] { background: var(--accent); color: var(--accent-texte); font-weight: 600; }
+.source { font-size: 12px; color: var(--texte-doux); margin: 8px 0 0; }
+.erreur { color: var(--rouge); }
+
+/* Bande compacte : collée en haut une fois la feuille de route sortie de l'écran */
+.bande { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--fond); border-bottom: 1px solid var(--bordure); }
+.bande .rang { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 4px; padding-block: 8px; align-items: stretch; }
+@media (max-width: 640px) { .bande .rang { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bande .haut { grid-column: 1 / -1; } }
+.bande .j { background: var(--surface); padding: 6px 10px; display: grid; gap: 2px; text-decoration: none; }
+.bande .j.encours { box-shadow: inset 0 -3px 0 var(--encours); }
+.bande .j b { font: 600 15px var(--titre); }
+.bande .j small { font-size: 12px; color: var(--texte-doux); }
+.bande .haut { font: 13px var(--corps); color: var(--texte); background: var(--surface-2); border: 0; padding: 6px 12px; cursor: pointer; }
+
+main { padding-block: 18px 56px; }
+.vue { display: grid; gap: 26px; }
+.vue > *, .deux > *, .haut-page > * { min-width: 0; }
+.tete-page { display: grid; gap: 6px; }
+.tete-page .ligne-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.tete-page h1 { font-size: 24px; }
+.tete-page p { margin: 0; color: var(--texte-doux); max-width: 80ch; }
+.section-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.section-tete h2 { font-size: 18px; }
+.sous { color: var(--texte-doux); font-size: 13px; }
+.carte { background: var(--surface); padding: 14px 16px; }
+.etat { font-size: 12px; padding: 2px 8px; background: var(--surface-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--texte-doux); }
+.etat::before { content: ""; width: 6px; height: 6px; background: currentColor; }
+.etat.fini { color: var(--fini); } .etat.encours { color: var(--encours); } .etat.attente { color: var(--accent); }
+.etat.gare { color: var(--ombre-etat); } .etat.rouge { color: var(--rouge); }
+.etat.fini::after { content: "✓"; } .etat.rouge::after { content: "✗"; }
+.commit { font: 12px var(--mono); color: var(--eau); }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.defile { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--texte-doux); font-size: 12px; padding: 6px 10px; border-bottom: 1px solid var(--bordure); white-space: nowrap; }
+td { padding: 7px 10px; border-bottom: 1px solid var(--bordure); vertical-align: baseline; }
+tr:last-child td { border-bottom: 0; }
+th.num, td.num { text-align: right; }
+.pastille { display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px; }
+.deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .deux { grid-template-columns: 1fr; } }
+.note { color: var(--texte-doux); font-size: 13px; margin: 8px 0 0; max-width: 80ch; }
+.vide { color: var(--texte-doux); font-size: 14px; }
+
+/* Feuille de route */
+.haut-page { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; }
+@media (max-width: 860px) { .haut-page { grid-template-columns: 1fr; } }
+.route { list-style: none; margin: 0; padding: 0; display: grid; }
+.route li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 14px; }
+.route li::before { content: ""; position: absolute; left: 9px; top: 18px; bottom: 0; width: 2px; background: var(--bordure); }
+.route li:last-child::before { display: none; }
+.route .noeud { width: 12px; height: 12px; margin: 5px 0 0 4px; background: var(--bordure); position: relative; z-index: 1; }
+.route .fini .noeud { background: var(--fini); } .route .encours .noeud { background: var(--encours); }
+.route .etape { display: grid; gap: 4px; min-width: 0; }
+.route .etape-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.route .etape-tete strong { font-weight: 600; }
+.route .jalon .etape-tete strong { font: 600 18px var(--titre); }
+.lien-page { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--eau); }
+.lien-page:hover { color: var(--eau); }
+.route .detail { background: var(--surface); padding: 10px 12px; display: grid; gap: 6px; margin-top: 4px; font-size: 13px; }
+.qui { font-size: 12px; color: var(--texte-doux); }
+.critere { font-size: 13px; color: var(--texte-doux); }
+.critere b { color: var(--texte); font-weight: 500; }
+
+/* Questions en attente */
+.cote { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.q { background: var(--surface); padding: 12px 14px; display: grid; gap: 6px; }
+.q .q-tete { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.q h3 { font: 600 15px var(--corps); }
+.q p { margin: 0; font-size: 14px; color: var(--texte-doux); overflow-wrap: anywhere; }
+.lecture { font-size: 12px; color: var(--texte-doux); margin: 0; }
+
+/* Barres empilées du coût (J0) */
+.legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--texte-doux); margin-bottom: 10px; }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.legende i { width: 10px; height: 10px; display: inline-block; }
+.graphe { position: relative; }
+.barres { display: grid; gap: 10px; }
+.barre-ligne { display: grid; grid-template-columns: 150px minmax(0, 1fr) 72px; gap: 10px; align-items: center; font-size: 13px; }
+@media (max-width: 560px) { .barre-ligne { grid-template-columns: 1fr 64px; } .barre-ligne .eti { grid-column: 1 / -1; } }
+.barre-ligne .eti { color: var(--texte-doux); min-width: 0; }
+.barre { display: flex; gap: 2px; height: 18px; }
+.barre span { display: block; height: 100%; min-width: 2px; }
+.barre span:first-child { border-radius: 4px 0 0 4px; }
+.barre span:last-child { border-radius: 0 4px 4px 0; }
+.barre span:hover { outline: 2px solid var(--texte); outline-offset: 1px; }
+.barre-ligne .total { font-variant-numeric: tabular-nums; text-align: right; }
+.axe { display: grid; grid-template-columns: 150px minmax(0, 1fr) 72px; gap: 10px; font-size: 11px; color: var(--texte-doux); margin-top: 6px; }
+@media (max-width: 560px) { .axe { display: none; } }
+.axe .graduations { display: flex; justify-content: space-between; border-top: 1px solid var(--bordure); padding-top: 2px; }
+.bulle { position: absolute; pointer-events: none; background: var(--surface-2); color: var(--texte); font-size: 12px; padding: 6px 9px; border: 1px solid var(--bordure); white-space: nowrap; z-index: 5; }
+.bulle b { font-weight: 600; }
+.bulle .l { display: flex; align-items: center; gap: 6px; }
+.bulle .l i { width: 8px; height: 8px; display: inline-block; }
+.graphe svg { display: block; width: 100%; height: auto; overflow: visible; }
+.graphe .axe-t { fill: var(--texte-doux); font: 11px var(--corps); }
+.graphe .grille { stroke: var(--bordure); stroke-width: 1; }
+.graphe .ligne-s { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Journal */
+.filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.filtres label { font-size: 12px; color: var(--texte-doux); display: grid; gap: 2px; }
+.filtres select, .filtres input { font: 14px var(--corps); color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); padding: 5px 8px; min-width: 0; }
+.boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+.boutons button, .sous-onglets button { font: 13px var(--corps); color: var(--texte-doux); background: var(--surface); border: 0; padding: 4px 10px; cursor: pointer; }
+.boutons button[aria-pressed="true"] { background: var(--accent); color: var(--accent-texte); font-weight: 600; }
+.sous-onglets { display: flex; gap: 4px; }
+.sous-onglets button[aria-pressed="true"] { color: var(--texte); box-shadow: inset 0 -2px 0 var(--accent); }
+.journal { background: var(--surface); padding: 4px 14px; }
+.ev { display: grid; grid-template-columns: 112px 92px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--bordure); }
+.ev:first-child { border-top: 0; }
+.ev time { color: var(--texte-doux); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ev .type { font-size: 12px; color: var(--lichen); }
+.ev .type.decision { color: var(--accent); } .ev .type.clos { color: var(--fini); }
+.ev .txt { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .ev { grid-template-columns: auto minmax(0, 1fr); } .ev .txt { grid-column: 1 / -1; } }
+.plus { font: 13px var(--corps); color: var(--texte); background: var(--surface-2); border: 0; padding: 6px 12px; cursor: pointer; margin-top: 10px; }
+.brut { font: 12px var(--mono); color: var(--texte-doux); overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="site gouttiere">
+  <nav class="largeur"><a class="marque" href="/">Cairn</a><a href="/">Mondes</a><a href="/doc/">Documentation</a><a href="/suivi/" aria-current="page">Suivi</a><span class="prive">privé</span></nav>
+</header>
+<div class="gouttiere">
+  <div class="largeur">
+    <nav class="onglets" aria-label="Pages du suivi">
+      <a href="#route" data-vue="route">Feuille de route</a><a href="#j0" data-vue="j0">J0</a><a href="#j1" data-vue="j1">J1</a><a href="#journal" data-vue="journal">Journal</a>
+    </nav>
+    <p class="source" id="source">lecture de <code>main</code>…</p>
+  </div>
+</div>
+
+<div class="bande gouttiere" id="bande" hidden>
+  <div class="rang largeur"><div id="bande-j" style="display: contents"></div><button class="haut cren" type="button" id="remonter">Feuille de route ↑</button></div>
+</div>
+
+<main class="gouttiere">
+  <div class="largeur">
+
+    <!-- ===== Feuille de route ===== -->
+    <section class="vue" id="vue-route" aria-label="Feuille de route">
+      <div class="haut-page" id="feuille">
+        <section aria-labelledby="t-route">
+          <div class="section-tete"><h2 id="t-route">Feuille de route</h2><span class="sous">le plan (<code>docs/PLAN.md</code> §1), dans son ordre</span></div>
+          <ol class="route" id="route"></ol>
+        </section>
+        <aside class="cote" aria-labelledby="t-q">
+          <div class="section-tete"><h2 id="t-q">À décider</h2><span class="sous" id="q-n"></span></div>
+          <div id="questions" class="cote"></div>
+          <p class="lecture">Les chantiers marqués « ? » dans les registres des domaines. Lecture seule : la réponse se donne dans la conversation.</p>
+        </aside>
+      </div>
+      <section aria-labelledby="t-derniers">
+        <div class="section-tete"><h2 id="t-derniers"><a class="lien-page" href="#journal">Derniers événements</a></h2>
+          <div class="boutons" role="group" aria-label="Filtrer" id="f-premier"><button type="button" aria-pressed="true" data-f="">tout</button><button type="button" aria-pressed="false" data-f="décision">décisions</button><button type="button" aria-pressed="false" data-f="clos">clôtures</button></div>
+        </div>
+        <div class="journal cren" id="derniers"></div>
+      </section>
+    </section>
+
+    <!-- ===== J0 ===== -->
+    <section class="vue" id="vue-j0" aria-labelledby="t-j0" hidden>
+      <header class="tete-page">
+        <div class="ligne-tete"><h1 id="t-j0">J0 · découper le pas de la simulation</h1><span id="j0-etat"></span><span class="sous" id="j0-qui"></span></div>
+        <p>Sortir les modèles de <code>Sim::step</code> sans changer un bit du monde. Chaque étape rejoue le témoin T0 et doit le tenir au bit près ; sinon elle est défaite.</p>
+      </header>
+      <section aria-labelledby="t-t0">
+        <div class="section-tete"><h2 id="t-t0">Témoin T0</h2><span class="sous">verdicts : <code>performance/chantiers/J0.md</code> · empreintes : <code>out/j0/t0</code></span></div>
+        <div class="deux">
+          <div class="carte cren defile"><table><thead><tr><th>Étape</th><th>Verdict</th></tr></thead><tbody id="t0-verdicts"></tbody></table></div>
+          <div class="carte cren defile"><table><thead><tr><th>Empreinte</th><th class="num">jours</th><th class="num">humains</th><th class="num">bêtes</th><th class="num">chunks</th></tr></thead><tbody id="t0-refs"></tbody></table>
+            <p class="note">Effectifs au dernier jour de l'empreinte de référence.</p></div>
+        </div>
+      </section>
+      <section aria-labelledby="t-cout">
+        <div class="section-tete"><h2 id="t-cout">Coût d'un pas, par modèle</h2><span class="sous" id="cout-sous"></span></div>
+        <div class="carte cren">
+          <div class="legende" id="legende-cout"></div>
+          <div class="graphe" id="g-cout"><div class="barres" id="barres-cout"></div><div class="axe"><span></span><span class="graduations" id="axe-cout"></span><span></span></div><div class="bulle" id="bulle-cout" hidden></div></div>
+          <p class="note" id="cout-note"></p>
+        </div>
+        <div class="carte cren defile" style="margin-top: 14px">
+          <table><thead><tr><th>Phase</th><th>Modèle</th><th class="num">ms par pas</th><th class="num">part</th></tr></thead><tbody id="table-cout"></tbody></table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===== J1 ===== -->
+    <section class="vue" id="vue-j1" aria-labelledby="t-j1" hidden>
+      <header class="tete-page">
+        <div class="ligne-tete"><h1 id="t-j1">J1 · le bac à sable de la technique</h1><span id="j1-etat"></span><span class="sous" id="j1-qui"></span></div>
+        <p>Des matériaux à propriétés physiques, des gestes qui suivent des lois, des besoins du corps comme seuls juges. Chaque run sera comparée à deux modèles nuls sur les mêmes graines.</p>
+      </header>
+      <section aria-labelledby="t-crit">
+        <div class="section-tete"><h2 id="t-crit">Critères</h2><span class="sous"><code>technique/chantiers/J1.md</code> §3 · rien n'a encore tourné</span></div>
+        <div class="carte cren defile"><table id="criteres"></table></div>
+      </section>
+      <section aria-labelledby="t-pre">
+        <div class="section-tete"><h2 id="t-pre">Préalables</h2><span class="sous"><code>technique/chantiers/J1.md</code> §1</span></div>
+        <div class="carte cren defile"><table id="prealables"></table></div>
+      </section>
+    </section>
+
+    <!-- ===== Journal ===== -->
+    <section class="vue" id="vue-journal" aria-labelledby="t-jr" hidden>
+      <header class="tete-page">
+        <div class="ligne-tete"><h1 id="t-jr">Journal</h1><span class="sous">les historiques des domaines (<code>docs/domaines/*/HISTORIQUE.md</code>), du plus récent au plus ancien</span></div>
+      </header>
+      <div class="section-tete"><div class="sous-onglets" role="group" aria-label="Affichage du journal"><button type="button" aria-pressed="true" data-sv="liste">Événements</button><button type="button" aria-pressed="false" data-sv="series">Séries</button></div></div>
+      <div id="sv-liste" style="display: grid; gap: 12px">
+        <div class="filtres">
+          <label>Type<select id="f-type"><option value="">tous</option><option value="décision">décision</option><option value="clos">clôture</option><option value="entrée">autre</option></select></label>
+          <label>Domaine<select id="f-dom"><option value="">tous</option></select></label>
+          <label>Chantier<input id="f-chantier" type="text" placeholder="J1" size="8"></label>
+          <label>Commit<input id="f-commit" type="text" placeholder="8102d1b" size="9"></label>
+          <span class="sous" id="f-n"></span>
+        </div>
+        <div class="journal cren" id="journal-liste"></div>
+        <button class="plus cren" type="button" id="plus" hidden>Plus ancien</button>
+        <section id="illisibles-bloc" hidden>
+          <div class="section-tete"><h2>Lignes non lues</h2><span class="sous">montrées telles qu'écrites</span></div>
+          <div class="journal cren" id="illisibles"></div>
+        </section>
+      </div>
+      <div id="sv-series" hidden>
+        <div class="carte cren">
+          <div class="section-tete"><h2>Coût total d'un pas, par mesure</h2><span class="sous">ms par pas (horloge) · médiane des graines · 160 humains</span></div>
+          <div class="graphe" id="g-serie"><svg id="svg-serie" viewBox="0 0 1080 240" role="img" aria-label="Coût total d'un pas selon la mesure"></svg></div>
+          <p class="note" id="serie-note"></p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fr = (x, d = 0) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Le markdown en ligne des fichiers : gras, code (un hachage de commit en bleu), liens réduits à leur texte.
+const md = (s) => esc(s)
+  .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/`([0-9a-f]{7,12})`/g, '<span class="commit">$1</span>')
+  .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const texte = (s) => String(s).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '');
+const ETATS = { '✔': ['fini', 'fait'], '▶': ['encours', 'en cours'], '○': ['', 'à faire'], '?': ['attente', 'à décider'], '⏸': ['gare', 'garé'] };
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const jour = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})(.*)$/.exec(d); return m ? `${+m[3]}${m[4]} ${MOIS[+m[2] - 1]} ${m[1]}` : d; };
+const pastille = (signe, repli = 'état non écrit') => {
+  const e = ETATS[signe];
+  return e ? `<span class="etat ${e[0]}">${e[1]}</span>` : `<span class="etat">${repli}</span>`;
+};
+const COULEURS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)'];
+let D = null;
+
+// Le type d'une entrée du journal, lu dans son texte.
+const typeDe = (t) => /décision|décidé/i.test(t) ? 'décision' : /\bclos\b|\bclose\b|clôtur/i.test(t) ? 'clos' : 'entrée';
+const motif = (code) => new RegExp('(^|[^\\w-])' + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w-])');
+
+function ev(e) {
+  const ty = typeDe(e.texte);
+  const lib = ty === 'décision' ? 'décision' : ty === 'clos' ? 'clôture' : e.domaine;
+  return `<div class="ev"><time>${esc(jour(e.date))}</time><span class="type ${ty === 'décision' ? 'decision' : ty === 'clos' ? 'clos' : ''}">${esc(lib)}${ty !== 'entrée' ? ' · ' + esc(e.domaine) : ''}</span><span class="txt">${md(e.texte)}</span></div>`;
+}
+
+// État d'une étape du plan : le signe écrit dans la ligne du plan, sinon (jalons) celui de son registre.
+function etatEtape(cellule) {
+  const s = [...cellule].find((c) => ETATS[c]);
+  if (s) return s;
+  const code = (/\*\*(J\d)\*\*/.exec(cellule) || [])[1];
+  const r = code && D.registre.find((x) => x.code === code);
+  return r ? r.etat : null;
+}
+
+function feuille() {
+  const lignes = D.route.slice(1); // en-tête : Étape | Qui | Entrée | Sortie | Critère
+  const ol = $('route');
+  const bande = [];
+  ol.innerHTML = lignes.map((c) => {
+    const [etape, qui = '', , sortie = '', critere = ''] = c;
+    const s = etatEtape(etape);
+    const code = (/\*\*(J\d)\*\*/.exec(etape) || [])[1];
+    const nom = texte(etape).replace(/[✔▶○?⏸]/g, '').replace(/\(\d{4}-\d{2}-\d{2}\)/, '').trim();
+    const date = (/\((\d{4}-\d{2}-\d{2})\)/.exec(etape) || [])[1];
+    const cls = (ETATS[s] || [''])[0];
+    let detail = '';
+    if (code) {
+      // Une entrée qui porte sur le jalon commence par son code (« J1, passe 10 »), pas une simple mention.
+      const dernier = D.journal.find((e) => new RegExp('^[*(\\s]*' + code + '(?![\\w-])').test(e.texte));
+      if (dernier) detail = `<div class="detail cren"><div class="qui">dernier événement · ${esc(jour(dernier.date))} · ${esc(dernier.domaine)}</div><div>${md(dernier.texte)}</div></div>`;
+      bande.push(`<a class="j cren ${cls}" href="#${code.toLowerCase()}"><b>${code} · ${(ETATS[s] || [, 'état non écrit'])[1]}</b><small>${esc(texte(sortie))}</small></a>`);
+    }
+    const titre = code && ['J0', 'J1'].includes(code) ? `<a class="lien-page" href="#${code.toLowerCase()}">${esc(nom)}</a>` : esc(nom);
+    return `<li class="${cls}${code ? ' jalon' : ''}"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>${titre}</strong>${pastille(s)}<span class="qui">${md(qui)}${date ? ' · ' + esc(jour(date)) : ''}</span></div>
+      <div class="critere">${md(sortie)}${critere ? ` · critère : <b>${md(critere)}</b>` : ''}</div>${detail}</div></li>`;
+  }).join('') || '<li class="vide">Le tableau du plan (§1) est introuvable dans <code>main</code>.</li>';
+  $('bande-j').innerHTML = bande.join('');
+
+  const q = D.registre.filter((r) => r.etat === '?');
+  $('q-n').textContent = q.length ? `${q.length} question${q.length > 1 ? 's' : ''}` : '';
+  $('questions').innerHTML = q.map((r) => `<article class="q cren"><div class="q-tete"><h3>${esc(r.code || '—')}</h3><span class="qui">${esc(r.domaine)}</span></div><p>${md(r.texte.replace(/^\*\*[^*]+\*\*\s*/, ''))}</p></article>`).join('')
+    || '<p class="vide">Aucun chantier en attente d\'une décision.</p>';
+
+  const f = $('f-premier');
+  const montre = (t) => { $('derniers').innerHTML = D.journal.filter((e) => !t || typeDe(e.texte) === t).slice(0, 12).map(ev).join('') || '<div class="ev vide">Rien.</div>'; };
+  f.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    f.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    montre(b.dataset.f);
+  });
+  montre('');
+}
+
+// Les étapes de l'en-tête d'un jalon, lues dans le plan.
+function tete(code, etatId, quiId) {
+  const c = D.route.slice(1).find((r) => new RegExp('\\*\\*' + code + '\\*\\*').test(r[0]));
+  if (!c) return;
+  $(etatId).innerHTML = pastille(etatEtape(c[0]));
+  $(quiId).textContent = 'session ' + texte(c[1]);
+}
+
+function mediane(v) { const s = [...v].sort((a, b) => a - b); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; }
+
+function j0() {
+  tete('J0', 'j0-etat', 'j0-qui');
+  const v = D.j0.t0_verdicts.map(({ titre, ligne }) => {
+    const m = /(\d+)\s*(?:\/|empreintes sur|sur)\s*(\d+)/.exec(ligne);
+    const verdict = m ? `<span class="etat ${m[1] === m[2] ? 'fini' : 'rouge'}">${m[1]} / ${m[2]}</span>` : `<span class="brut">${esc(ligne)}</span>`;
+    return `<tr><td>${md(titre)}</td><td>${verdict}</td></tr>`;
+  });
+  $('t0-verdicts').innerHTML = v.join('') || '<tr><td colspan="2" class="vide">Aucun verdict de T0 écrit.</td></tr>';
+  $('t0-refs').innerHTML = D.j0.t0.map((r) => {
+    const m = /^ref_(\d+)_(\w+)\.csv$/.exec(r.fichier);
+    const SCENES = { tempere: 'tempérée', froid: 'froide', tempere_bis: 'tempérée (bis)' };
+    const nom = m ? `${SCENES[m[2]] || m[2]} · graine ${m[1]}` : r.fichier.replace(/\.csv$/, '').replace(/^c(\d+)/, '$1 chunks').replace(/_/g, ', ');
+    return `<tr><td>${esc(nom)}</td><td class="num">${fr(r.jours)}</td><td class="num">${esc(r.n_humains)}</td><td class="num">${r.n_faune ? fr(+r.n_faune) : ''}</td><td class="num">${r.chunks ? fr(+r.chunks) : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="vide">Aucune empreinte dans <code>out/j0/t0</code>.</td></tr>';
+
+  const cout = D.j0.cout;
+  if (!cout.length) { $('cout-note').textContent = 'Aucune mesure dans out/j0/cout.'; return; }
+  const mesures = [...new Set(cout.map((c) => c.mesure))];
+  const derniere = mesures[mesures.length - 1];
+  const sel = cout.filter((c) => c.mesure === derniere);
+  const tailles = [...new Set(sel.map((c) => c.humains))].sort((a, b) => a - b);
+  const modeles = [];
+  sel.forEach((c) => c.phases.forEach(([, ms, m]) => { if (!modeles.includes(m)) modeles.push(m); }));
+  const parModele = (c, m) => c.phases.filter((p) => p[2] === m).reduce((a, p) => a + p[1], 0);
+  // Médiane par taille et par modèle ; l'ordre des modèles suit leur coût à la plus grande taille.
+  const grande = sel.filter((c) => c.humains === tailles[tailles.length - 1]);
+  modeles.sort((a, b) => mediane(grande.map((c) => parModele(c, b))) - mediane(grande.map((c) => parModele(c, a))));
+  const couleur = (i) => COULEURS[i] || 'var(--s-autres)';
+  $('legende-cout').innerHTML = modeles.map((m, i) => `<span><i style="background:${couleur(i)}"></i>${esc(m)}</span>`).join('');
+  const lignes = tailles.map((h) => {
+    const cs = sel.filter((c) => c.humains === h);
+    return { h, n: cs.length, v: modeles.map((m) => mediane(cs.map((c) => parModele(c, m)))), horloge: mediane(cs.map((c) => c.ms_pas)) };
+  });
+  const max = Math.max(...lignes.map((l) => Math.max(l.horloge, l.v.reduce((a, b) => a + b, 0)))) * 1.05;
+  $('barres-cout').innerHTML = lignes.map((l) => {
+    const tot = l.v.reduce((a, b) => a + b, 0);
+    const segs = l.v.map((v, i) => v > 0 ? `<span style="flex:0 0 calc(${(v / max * 100).toFixed(3)}% - 2px);background:${couleur(i)}" data-n="${esc(modeles[i])}" data-v="${v}" data-t="${tot}" data-c="${couleur(i)}"></span>` : '').join('');
+    return `<div class="barre-ligne"><span class="eti">${l.h} humains · ${l.n} graines</span><div class="barre">${segs}</div><span class="total">${fr(l.horloge, 1)} ms</span></div>`;
+  }).join('');
+  $('axe-cout').innerHTML = [0, 0.25, 0.5, 0.75, 1].map((f) => `<span>${fr(max * f, 0)} ms</span>`).join('');
+  const g = $('g-cout'), bulle = $('bulle-cout');
+  g.addEventListener('mousemove', (e) => {
+    const s = e.target.closest('.barre span');
+    if (!s) { bulle.hidden = true; return; }
+    const r = g.getBoundingClientRect();
+    bulle.innerHTML = `<div class="l"><i style="background:${s.dataset.c}"></i><b>${s.dataset.n}</b></div>${fr(+s.dataset.v, 2)} ms · ${fr(s.dataset.v / s.dataset.t * 100)} % du pas`;
+    bulle.hidden = false;
+    bulle.style.left = Math.min(e.clientX - r.left + 12, r.width - 170) + 'px';
+    bulle.style.top = (e.clientY - r.top + 14) + 'px';
+  });
+  g.addEventListener('mouseleave', () => { bulle.hidden = true; });
+  const tete0 = sel[0].tete.split(' · ').filter((x) => !/^foyers/.test(x));
+  $('cout-sous').textContent = `mesure ${derniere} · médiane de ${mediane(lignes.map((l) => l.n))} graines`;
+  $('cout-note').innerHTML = `Total à droite : le temps d'horloge par pas ; la barre : la somme des phases. Conditions (graine ${esc(sel[0].graine)}, ${esc(sel[0].humains)} humains) : ${esc(tete0.slice(2).join(' · '))}.`
+    + (sel.find((c) => c.humains === 160 && c.unitaire) ? `<br>160 humains, graine ${sel.find((c) => c.humains === 160).graine} : ${esc(sel.find((c) => c.humains === 160).unitaire)}.` : '');
+  // Tableau des phases à la taille de référence (160 humains si mesurée).
+  const ref = tailles.includes(160) ? 160 : tailles[0];
+  const cs = sel.filter((c) => c.humains === ref);
+  const phases = cs[0].phases.map(([p, , m]) => [p, m, mediane(cs.map((c) => (c.phases.find((x) => x[0] === p) || [, NaN])[1]))]);
+  const tot = phases.reduce((a, p) => a + (isFinite(p[2]) ? p[2] : 0), 0);
+  $('table-cout').innerHTML = phases.filter((p) => p[2] > 0).sort((a, b) => b[2] - a[2]).map(([p, m, v]) =>
+    `<tr><td>${esc(p)}</td><td><span class="pastille" style="background:${couleur(modeles.indexOf(m))}"></span>${esc(m)}</td><td class="num">${fr(v, 3)}</td><td class="num">${fr(v / tot * 100, 1)} %</td></tr>`).join('')
+    + `<tr><td><b>total des phases, ${ref} humains</b></td><td></td><td class="num"><b>${fr(tot, 1)}</b></td><td class="num">100 %</td></tr>`;
+
+  // Série du journal : le coût total par mesure.
+  const pts = mesures.map((m) => [m, mediane(cout.filter((c) => c.mesure === m && c.humains === 160).map((c) => c.ms_pas))]).filter((p) => isFinite(p[1]));
+  serie(pts);
+}
+
+function serie(pts) {
+  const svg = $('svg-serie'), W = 1080, H = 240, m = { g: 56, d: 30, h: 14, b: 30 };
+  if (pts.length < 2) {
+    $('serie-note').textContent = pts.length ? `Une seule mesure de coût pour l'instant (${pts[0][0]} : ${fr(pts[0][1], 1)} ms par pas) : la série commence au prochain banc de coût.` : 'Aucune mesure de coût.';
+  }
+  if (!pts.length) return;
+  const ymax = Math.max(...pts.map((p) => p[1])) * 1.15;
+  const X = (i) => m.g + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - m.g - m.d);
+  const Y = (y) => H - m.b - y / ymax * (H - m.h - m.b);
+  let s = '';
+  [0, 0.5, 1].forEach((f) => { s += `<line class="grille" x1="${m.g}" x2="${W - m.d}" y1="${Y(ymax * f)}" y2="${Y(ymax * f)}"/><text class="axe-t" x="${m.g - 8}" y="${Y(ymax * f) + 4}" text-anchor="end">${fr(ymax * f)} ms</text>`; });
+  pts.forEach((p, i) => { s += `<text class="axe-t" x="${X(i)}" y="${H - 10}" text-anchor="middle">${esc(p[0])}</text>`; });
+  s += `<path class="ligne-s" stroke="var(--s1)" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${X(i)},${Y(p[1])}`).join('')}"/>`;
+  pts.forEach((p, i) => { s += `<circle cx="${X(i)}" cy="${Y(p[1])}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>${esc(p[0])} : ${fr(p[1], 1)} ms</title></circle>`; });
+  svg.innerHTML = s;
+}
+
+function table(id, rows, extra) {
+  if (!rows.length) { $(id).innerHTML = '<tr><td class="vide">Tableau introuvable dans <code>main</code>.</td></tr>'; return; }
+  const [h, ...corps] = rows;
+  $(id).innerHTML = `<thead><tr>${h.map((c) => `<th>${md(c)}</th>`).join('')}${extra ? `<th>${extra[0]}</th>` : ''}</tr></thead><tbody>`
+    + corps.map((r) => `<tr>${r.map((c) => `<td>${md(c)}</td>`).join('')}${extra ? `<td>${extra[1]}</td>` : ''}</tr>`).join('') + '</tbody>';
+}
+
+function j1() {
+  tete('J1', 'j1-etat', 'j1-qui');
+  table('criteres', D.j1.criteres, ['Verdict', '<span class="etat">pas encore mesuré</span>']);
+  table('prealables', D.j1.prealables);
+}
+
+function journal() {
+  const doms = [...new Set(D.journal.map((e) => e.domaine))].sort();
+  $('f-dom').innerHTML += doms.map((d) => `<option>${esc(d)}</option>`).join('');
+  let n = 60;
+  const filtre = () => {
+    const t = $('f-type').value, d = $('f-dom').value, ch = $('f-chantier').value.trim(), c = $('f-commit').value.trim();
+    const l = D.journal.filter((e) => (!t || typeDe(e.texte) === t) && (!d || e.domaine === d)
+      && (!ch || motif(ch).test(e.texte)) && (!c || e.texte.includes(c)));
+    $('journal-liste').innerHTML = l.slice(0, n).map(ev).join('') || '<div class="ev vide">Aucune entrée.</div>';
+    $('f-n').textContent = `${l.length} entrée${l.length > 1 ? 's' : ''}`;
+    $('plus').hidden = l.length <= n;
+  };
+  ['f-type', 'f-dom', 'f-chantier', 'f-commit'].forEach((id) => $(id).addEventListener('input', () => { n = 60; filtre(); }));
+  $('plus').addEventListener('click', () => { n += 120; filtre(); });
+  filtre();
+  if (D.illisibles.length) {
+    $('illisibles-bloc').hidden = false;
+    $('illisibles').innerHTML = D.illisibles.map((x) => `<div class="ev"><time>${esc(x.fichier.replace('docs/domaines/', ''))}</time><span></span><span class="txt brut">${esc(x.ligne)}</span></div>`).join('');
+  }
+  document.querySelectorAll('.sous-onglets button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.sous-onglets button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('sv-liste').hidden = b.dataset.sv !== 'liste';
+    $('sv-series').hidden = b.dataset.sv !== 'series';
+  }));
+}
+
+function route() {
+  const v = (location.hash || '#route').slice(1);
+  const vue = ['route', 'j0', 'j1', 'journal'].includes(v) ? v : 'route';
+  ['route', 'j0', 'j1', 'journal'].forEach((k) => { $('vue-' + k).hidden = k !== vue; });
+  document.querySelectorAll('.onglets a[data-vue]').forEach((a) => { if (a.dataset.vue === vue) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (vue !== 'route') $('bande').hidden = true;
+  else window.scrollTo(0, 0);
+}
+
+// La bande paraît quand la feuille de route sort de l'écran.
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([e]) => { $('bande').hidden = e.isIntersecting || $('vue-route').hidden; }, { rootMargin: '-40px 0px 0px 0px' }).observe($('feuille'));
+}
+$('remonter').addEventListener('click', () => $('feuille').scrollIntoView({ behavior: 'smooth' }));
+
+fetch('/api/suivi', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+  D = d;
+  // Le journal, du plus récent au plus ancien ; à date égale, l'ordre inverse des fichiers.
+  D.journal = D.journal.map((e, i) => ({ ...e, i })).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.i - a.i));
+  $('source').innerHTML = D.main.commit
+    ? `lu dans <code>main</code> à <span class="commit">${esc(D.main.commit)}</span> (${esc(new Date(D.main.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }))}) et dans les sorties des bancs`
+    : '<span class="erreur">La branche main est introuvable : le serveur ne lit pas de dépôt git (CAIRN_DEPOT).</span>';
+  feuille(); j0(); j1(); journal();
+}).catch((e) => { $('source').innerHTML = `<span class="erreur">Suivi illisible (${esc(e.message)}).</span>`; });
+window.addEventListener('hashchange', route); route();
+</script>
+</body>
+</html>

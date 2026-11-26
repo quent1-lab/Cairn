@@ -12,12 +12,14 @@
 //! Sans persistance (SRV-1) : arrêter le serveur, c'est perdre le monde.
 //!
 //! Usage : `cairn-server [seed] [tempere|froid] [port] [ticks/s] [dossier du client]`
-//! (`CAIRN_BANCS=<hôte ssh>` : relire l'état des bancs longs de cette machine.)
+//! (`CAIRN_BANCS=<hôte ssh>` : relire l'état des bancs longs de cette machine ;
+//! `CAIRN_DEPOT`, `CAIRN_SORTIES` : où le suivi privé relit le dépôt et les bancs.)
 
 mod hub;
 mod inspect;
 mod scene;
 mod status;
+mod suivi;
 mod techs;
 mod web;
 
@@ -55,6 +57,8 @@ pub struct Shared {
     /// L'état des bancs longs (`/api/bancs`), relu sur la machine de bancs si
     /// `CAIRN_BANCS` nomme son hôte ssh ; sinon « indisponible ».
     pub benches: status::Benches,
+    /// Le suivi privé (`/suivi/`) : où relire le dépôt et les sorties des bancs.
+    pub suivi: suivi::Source,
 }
 
 fn main() {
@@ -76,6 +80,7 @@ fn main() {
         chronicle: Mutex::new("{\"lignes\":[]}".into()),
         inspect: inspect::Requests::default(),
         benches: status::Benches::new(),
+        suivi: suivi::Source::from_env(),
     });
 
     if let Ok(host) = std::env::var("CAIRN_BANCS") {
