@@ -196,3 +196,118 @@ B `4e04abf` (100 / 230), H `39de920` (270 / 2 700).
 | 4 réfuté | le mécanisme n'agit pas comme prévu : lecture par classe et par mois avant toute décision ; M en attente |
 | 5 réfuté (1 tenu) | les mailles compensent autrement que prévu : écrit et lu ; M reste |
 | 6 réfuté | l'espèce perdue et ses mailles vont à l'utilisateur ; M en attente |
+
+## Mesuré (Pi, 2026-11-25 ; N `7e3e2d8`, M `3664f84`, B `4e04abf`, H `39de920` ; témoin `ea4c26f`, sorties de NIC ; sorties `out/her/`, synthèse `scripts/her/synth.py`)
+Le champ seul, sans humains ni prédateurs au champ, domaine de la scène de référence, 50 ans (18 000 jours), seeds 2024,
+7, 10, 11 en froid et en tempéré. Médiane des ans 41-50, rapport au témoin. Test `le_fourrage_tient_l_hiver_et_se_perd_vite_l_ete`
+rouge à 300 / 300 (il reste 0,531 au lieu de 0,729 après 190 jours froids en taïga), vert à M ; tests `fauna`, `field`,
+`climate`, `gathering` verts (77, release).
+
+| Espèce (scènes où elle compte) | B (100 / 230) | M (180 / 600) | H (270 / 2 700) |
+|---|---|---|---|
+| Aurochs (8 scènes, 0,9-1,6 M de têtes) | 0,72-0,77 | **0,930-0,933** | 0,996-1,009 |
+| Cerf (5 scènes à hivers, 13-170 k) | 0,69-0,73 | 0,97-1,01 | 1,06-1,16 |
+| Cerf (tempéré 2024, 940 k, mailles sans hiver) | 1,06 | 1,05 | 1,01 |
+| Renne (6 scènes) | 0,90-0,96 | 0,98-1,05 | 0,86-0,93 |
+| Gazelle (8 scènes, 40-1 500 têtes) | 0,05-0,21 | 0,61-1,21 | 1,9-11,6 |
+
+**Par classe de jours froids de la maille** (aurochs, rapport à N ; classes 0 / 1-90 / 91-180 / > 180 jours) : M 0,96-0,97
+/ 0,93-0,94 / 0,93 / 0,94-0,95 ; B 0,89-0,92 / 0,78-0,80 / 0,72-0,75 / 0,71 ; H 0,99-1,00 / 0,99 / 1,00-1,01 / 1,00-1,02.
+Cerf, classe > 180 jours (froid) : M 0,97-1,01, H 1,12-1,16, B 0,66-0,70. Fourrage de fin d'année : mailles sans hiver
+(tempéré 2024) 43 → 7 Mt en M ; mailles froides −4 à −27 % (corrigé à la contre-lecture, point 6).
+
+### Prédictions
+0. N identique au témoin, lignes et `#f` au bit près (froid 2024, tempéré 7) : **tenue**.
+1. M, aurochs 0,88-1,04 : **tenue** (0,930-0,933, les 8 scènes).
+2. B 0,70-0,90 : **tenue** (0,72-0,77).
+3. H 0,97-1,15 : **tenue**, au bas (0,996-1,009).
+4. Ordre B < M < H : **tenu**, 8 scènes sur 8.
+5. Par classe : classe 0 sous le témoin, **tenue** (0,96-0,97, 3 scènes) ; classe > 180 jours au-dessus ou égale,
+   **réfutée** (0,94-0,95 : sous 0,95 dans 7 scènes sur 8).
+6. Aucune espèce perdue à l'an 50 en M : **tenue** (gazelles présentes partout, 13 à 504 têtes).
+- **Seuil** (table) : cas « 5 réfuté, 1 tenu » : M reste ; écrit et lu ci-dessous.
+
+### Lecture
+- **Les aurochs ne sentent que la perte d'été.** Le même rapport dans toutes les classes, quel que soit le nombre de jours
+  froids (M 0,93, B 0,71-0,80) ; H, qui garde l'hiver 2 700 jours, ne leur donne rien (1,00). Le modèle réduit prévoyait
+  la hausse d'hiver (1,07-1,14 pour 300 / 600) ; elle n'arrive pas aux aurochs. Deux explications que ce banc ne
+  départage pas : (a) les mailles à aurochs sont vides en hiver (surpâturage, le pré-mortem, point 2) et le fourrage
+  d'hiver des classes froides (100-300 Mt) est dans d'autres mailles (cerfs, rennes, sans herbivores) ; (b) les aurochs
+  sont tenus par une saison chaude, pas par l'hiver. Mesure qui trancherait : le fourrage des seules mailles à aurochs
+  au jour du reverdissement.
+- **Les cerfs et les gazelles sentent l'hiver** : cerf en pays froid +12-16 % en H, −30 % en B, égal en M ; les gazelles
+  suivent le sens de H très fort (petits effectifs : un ×11 sur 400 têtes est un tirage, pas une tendance).
+- **Les rennes vont à l'envers** des cerfs (H 0,86-0,93) : mêmes mailles froides, le cerf gagne l'hiver plus que le renne.
+- **Les voisins** : en tempéré 2024 (mailles sans hiver), les cerfs montent de 5 % en M alors que leur fourrage baisse :
+  les aurochs, −7 %, leur laissent la place.
+
+### T0
+- N (`7e3e2d8`, la loi aux valeurs d'avant) : **T0 identique 9 sur 9** (`out/j0/v_7e3e2d8` sur la Pi) ; le découpage du code
+  ne change rien.
+- M (`3664f84`) : T0 diffère dès le jour 1 sur 9 sur 9 (les stocks de l'année vierge changent) ; **T0 refigé à
+  `3664f84`** (`out/j0/t0`, le précédent dans `out/j0/t0_avant_her`).
+
+### Ce que j'ai pu manquer
+- **Les mailles à aurochs ne sont pas isolées** : le fourrage par classe somme toutes les mailles ; « les aurochs vident
+  leurs mailles avant l'hiver » reste une hypothèse (lecture, a).
+- **Le régime** : champ sans prédateurs, aurochs au plafond de leur nourriture. Là où les loups ou les humains tiennent les
+  herbivores sous ce plafond, plus d'herbe passe l'automne et la perte d'hiver pèse davantage : l'effet de M peut y être
+  autre, y compris de signe.
+- **Les jours chauds sans pousse** (au-dessus de 40 °C, saisons sèches) perdent à 180 j ; la seule source chaude donne
+  300-400 j. Les mailles sans hiver du domaine (tempéré 2024 : 2 461 mailles) en portent l'effet le plus fort
+  (fourrage 43 → 7 Mt) sur une forme qui n'y est pas sourcée.
+- **Rameaux et lichen** suivent la loi de l'herbe sans source ; le renne (lichen) baisse en H.
+- **La voie A** n'est vue que par l'acceptation d'un an.
+
+### Acceptation d'un an (Pi, j135, 4 seeds × tempéré / froid, 2 fils ; témoin `cceb77e`, M `3664f84` ; `out/her/acc/`)
+Survie, morts, naissances, part « affamé » **identiques sur les 8 runs** ; assoiffé ±1 point (2 runs) ; feu en froid 42
+2/2 clans contre 1/2 (une trajectoire qui diverge, pas une tendance). Les humains ne voient pas HER en un an.
+
+## Débat (2026-11-26, contre-lecture du mesuré, `contradicteur`) — réponses
+1. **La lecture (a) est fausse** : en froid 7, les aurochs occupent 9 905 mailles sur 10 000, et H met +48 % de fourrage
+   au jour 360 dans la classe 91-180 j (froid 10 : 197 → 293 Mt ; froid 7 : 322 → 473 Mt) sans un aurochs de plus.
+   L'herbe d'hiver est dans leurs mailles, et ils ne s'en servent pas. Autre lecture, chiffrée : ils mangent l'herbe
+   environ un mois après sa pousse, et seule la perte des jours chauds compte ; rapport ≈ e^(−k(1/τ_chaud − 1/300)),
+   k ≈ 33 j, ce qui donne M 0,93, H 0,99 et B 0,80 (mesuré 0,72-0,77). — **Retenu** : (a) retirée ; la lecture « un mois »
+   est une hypothèse qui tient sur M et H, un peu moins sur B. Ce qui trancherait : par espèce et par mois, les jours
+   rationnés et les morts de faim, N contre H (observation, 2 scènes).
+2. **Les gazelles ne sont pas un tirage** : à l'an 50, H > N dans 8 scènes sur 8 et M < N dans 7 sur 8. — **Retenu** :
+   c'est un résultat (règle 7). Elles vivent dans les classes froides, où le fourrage se partage au prorata : le terme
+   d'hiver agit sur l'espèce à la marge, pas sur celle qui fait la biomasse.
+3. **Le renne n'est pas monotone** (B > H) et varie à l'inverse du cerf : c'est la signature d'une concurrence, pas d'une
+   sensibilité propre. — **Retenu** : lecture corrigée ; le trancher demande un banc sans cerfs (froid, N et H, 4 seeds).
+4. **Les prédictions 1 et 4 tiennent pour de mauvaises raisons** : la 4 tient par τ_chaud seul (100 < 180 < 270) et ne
+   pouvait pas voir que le terme d'hiver n'agit pas ; la 1 tient par compensation (été 0,93 au lieu de 0,87-0,90, hiver
+   1,00 au lieu de 1,07-1,14). Ce qu'on voit est plus près de la case « 4 réfuté » que de « 5 réfuté ». — **Retenu** :
+   écrit. Par la lettre de la table, M reste ; par l'esprit, le mécanisme n'agit pas comme prévu sur les aurochs : cela va
+   à l'utilisateur.
+5. **Classe 0 à deux décimales** : à trois, 0,975 / 0,959 / 0,962 ; tempéré 2024 est au-dessus de 0,97. — **Retenu** :
+   la prédiction 5 est **réfutée des deux côtés** (classe 0 au-dessus de la fourchette dans une scène, classe > 180 sous
+   0,95 dans 7). L'ordre des classes est l'inverse du modèle réduit (0,90 sans hiver et 1,01 au froid prévus ; 0,96-0,98
+   et 0,94-0,95 mesurés). `synth.py` imprime désormais trois décimales.
+6. **« Mailles froides −4 à −10 % » est faux** (tempéré 2024, classe 91-180 : −27 % ; tempéré 10 : −16 %), et le jour 360
+   est le plus froid de l'année : en plein hiver, M garde moins d'herbe que N malgré τ_froid 600, c'est la perte
+   d'automne qui pèse. — **Retenu** : corrigé plus haut ; une seule date dans l'année ne voit ni la fin de l'été ni le
+   reverdissement (`#fc` à quatre dates : observation à ajouter si l'on continue).
+7. **Classe 0 de tempéré 2024** : fourrage 43 → 7 Mt en M, 0 en B, aurochs −3 à −8 % ; ces mailles sont au bord du
+   rationnement, sous une loi chaude sans source. — **Retenu comme limite** (déjà notée).
+- **Axe retenu pour la suite** : ne plus tirer de fourchettes du modèle réduit à demande constante ; sa **forme** est
+  réfutée (il fait de l'hiver le goulot), pas seulement son échelle.
+
+**Ce qui change** : dans ce régime (champ sans prédateurs), τ_froid n'a aucun effet mesurable sur les aurochs, qui font
+l'essentiel de la biomasse ; pour eux, HER revient à −7 % par la perte d'été, la même partout. L'hiver agit sur les
+gazelles et sur le cerf en pays froid. « Le chiffre qui compte est la persistance de l'hiver » venait du modèle réduit :
+le champ le réfute ici.
+
+## Clos le 2026-11-26
+- **Dans le code** : `3664f84` (perte à deux vitesses, 180 / 600 j, `forage_keep`, `Climate::day_temperature`), après
+  `7e3e2d8` (la même loi aux valeurs d'avant, T0 identique ; `Rangeland::cold_days` et colonnes `#zc`, `#c`, `#fc` du
+  banc `extinctions_champ`, observation). Variantes des bouts sur les branches locales `her-var` (`4e04abf`, B) et
+  `her-var-h` (`39de920`, H). T0 refigé à `3664f84`.
+- **Acquis** : au champ sans prédateurs, 50 ans, 8 scènes, aurochs **−7 %** (0,930-0,933), le même rapport dans toutes les
+  classes de jours froids : ils ne sentent que la perte d'été ; l'hiver agit sur les gazelles (8 scènes sur 8) et sur le
+  cerf en pays froid. Humains : rien en un an.
+- **Réfuté** : le modèle réduit à demande constante (l'hiver comme goulot) ; ne plus en tirer de fourchettes.
+- **Ouvert** : l'hypothèse « les aurochs mangent l'herbe dans le mois » (jours rationnés et morts de faim par espèce et par
+  mois, N contre H) ; le renne contre le cerf (banc sans cerfs) ; la perte des jours chauds sans pousse (180 j sans
+  source, 300-400 j pour la seule saison chaude sourcée) ; rameaux et lichen sans source.
