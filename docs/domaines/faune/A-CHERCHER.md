@@ -1,0 +1,13 @@
+# Faune — ce qui reste à trouver (pour l'utilisateur ; créé le 2026-11-26)
+
+Sources que le `sourceur` n'a pas trouvées ou n'a pas pu ouvrir. Un PDF, un lien ou une capture du tableau suffit,
+collé dans la conversation. Ce qui est trouvé passe dans `SOURCES.md` et sort de cette liste.
+
+## Ce qui sépare cerf et aurochs : leur régime (HAB, `chantiers/HAB.md`)
+
+| # | Ce qu'il faut | À quoi ça sert | Où le chercher |
+|---|---|---|---|
+| R1 | **Gebert et Verheyden-Tixier 2001**, texte intégral (tableau des parts graminées / brout / herbacées / fruits du cerf élaphe par type d'habitat) | la part d'herbe et de brout du cerf, selon le milieu : l'entrée principale du régime | https://hal.inrae.fr/hal-02681491v1/file/8313_20091113095146173_1.pdf (bloqué pour les robots, accessible depuis un navigateur) |
+| R2 | **Régime de l'aurochs comparé au cerf du même site** (isotopes δ13C et δ15N, micro-usure dentaire) | dire si l'aurochs était un mangeur d'herbe en milieu ouvert ou humide, et de combien il se séparait du cerf | Noe-Nygaard et al. 2005 (Danemark) ; Rivals (micro-usure) ; étude scandinave https://lup.lub.lu.se/record/29d35162-66c5-45e0-996a-71faf7b660f2 ; https://core.ac.uk/download/228123985.pdf (bloqué) |
+| R3 | **Recouvrement chiffré du régime cerf / bovins** en Europe (Pianka ou Schoener), par saison | combien d'herbe les deux se disputent réellement | Oostvaardersplassen, ADN des fèces (PMC12434437, bloqué) ; Highland ou Heck en réserve |
+| R4 | **Production annuelle de la strate herbacée** sous forêt tempérée fermée, et **brout** en lisière ou prairie (kg/ha/an) | ce que chaque biome fait pousser de chaque fourrage | inventaires forestiers, « herb layer productivity », Gilliam ; « browse production » en lisière |
