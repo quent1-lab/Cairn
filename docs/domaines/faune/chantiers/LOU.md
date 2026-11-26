@@ -145,3 +145,45 @@ sont pas ce qui permettra de rouvrir NIC.
   fond du renne et de la gazelle en étape séparée (point 8).
 
 > **2026-11-26, renvoi (HER)** : la persistance du fourrage est jugée (`FORAGE_PERSISTENCE_DAYS` n'existe plus : 180 j au chaud, 600 j au froid) ; la fourchette 80-210 j citée plus haut est **retirée** (`../../flore/chantiers/HER.md`, « Étape 1 » et « Porte B ») ; le 300 n'était pas hors de la fourchette sourcée ; le « fourrage gonflé » du point 6 n'est pas soutenu, et HER est fait (aurochs −7 % au champ, reprise de LOU : ci-dessus).
+
+## LOU (a) — banc et prédictions (écrits avant, 2026-11-26)
+
+**Code** (`748362a`, observation seule) : `HuntFlows::attacks_by` et `kills_by` (attaques et prises par espèce de
+la proie) ; `cap_nature` accepte « foret+prairie » (un carré où chaque biome couvre au moins un quart des centres de
+maille et les deux les trois quarts : cerfs en forêt, aurochs en prairie) et écrit `aurochs_heads`, `lions`,
+`att_*`, `kill_*`. Rejeu T0 à vérifier sur ce commit (`verif.sh`).
+
+**Banc** : `cap_nature <seed> foret+prairie 30 … 16 boite [sansloups]`, seeds 42, 7, 1337, 2024, avec et sans
+prédateurs : 8 runs sur la Pi, 4 en parallèle (≈ 4 h par run d'après REP-3a, ≈ 8 h en tout). Régime : boîte de
+1 024 km² dont la faune ne sort pas, sans humains ni immigration, départ j135, une meute par ≈ 200 km² posée au
+jour 0 ; en prairie, 40 % des meutes sont des lions des cavernes (`predator_for_biome`) : le banc mesure l'effet
+**des prédateurs**, les lions comptés à part.
+
+**Grandeurs** : effet des prédateurs E = (sans − avec) ÷ sans sur les têtes de cerf et d'aurochs, médianes des
+relevés des ans 21-30, et par blocs de 5 ans (l'effet croît-il ou fond-il quand le gibier sature ?) ; pente
+annuelle des deux bras ; prédateurs par km² ; part des attaques et des prises sur l'aurochs contre sa part des
+têtes. **Plancher de bruit** : l'écart-type relatif des médianes annuelles des ans 21-30 du bras sans prédateurs ;
+un effet ne compte que s'il le dépasse et va dans le même sens sur 4/4 seeds.
+
+**Prédictions** (la borne du point 4 : à 0,02-0,08 loup /km², quelques cerfs mangés par km² et par an contre
+≈ 20 faons) :
+
+| | prédit | réfuterait |
+|---|---|---|
+| P1 E cerf, ans 21-30 | 0 à 25 %, positif sur 4/4 ; plus faible qu'à l'an 4 (16-18 % en forêt, VEN) : la prise remplace en partie la faim de fin d'hiver | > 40 % sur une seed, ou négatif sur 2/4 |
+| P2 E aurochs, ans 21-30 | 0 à 10 %, sous E cerf sur 4/4 (6 % de réussite au mieux) | > 20 %, ou au-dessus de E cerf sur 2/4 |
+| P3 prises | part des **attaques** sur l'aurochs proche de sa part des groupes rencontrés (la meute prend le plus proche) ; part des **prises** sur l'aurochs ≈ un tiers de sa part des attaques, sous 15 % sur 4/4 | prises sur l'aurochs > 30 % sur une seed |
+| P4 prédateurs | vivants à l'an 30 sur 4/4 ; 0,02-0,08 /km² aux ans 21-30 | éteints sur 2/4, ou > 0,15 /km² |
+
+**Table des cas** (point 5 du pré-mortem ; ce qu'on fait ensuite) :
+- **E cerf et E aurochs sous le plancher ou sous 15 %** : les prédateurs ne tiennent rien dans le modèle fin ;
+  la voie B est un mécanisme réel qui ne changera pas les densités ; B0 se juge sur l'effet et la pente, et
+  l'écart des aurochs (25-61 /km²) se cherche en amont (biomasse selon la pluie, point 5).
+- **E cerf ≥ 15 %, E aurochs < 15 %** (le cas prédit à la marge) : la voie B doit rendre l'effet sur le cerf ;
+  l'aurochs reste en amont.
+- **E aurochs ≥ 15 %** : contre la prédiction ; lire d'abord les prises par espèce et la part des lions, puis la
+  densité de prédateurs (l'autre bout : trop nombreux).
+- **E négatif** (plus de gibier avec prédateurs) : lire le fourrage du carré (`sq_forage`) ; un effet de
+  compensation, pas une faute à corriger.
+- **Prédateurs éteints sur 2/4 ou plus** : le plafond n'est pas mesurable dans la boîte ; la question devient la
+  persistance des meutes (à poser avant B0).
