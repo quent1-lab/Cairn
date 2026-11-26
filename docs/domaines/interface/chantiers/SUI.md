@@ -95,3 +95,7 @@ et J1 (`PLAN-WEB.md` §2, `docs/PLAN.md` §3). Mode fonctionnalité (`cadrage`).
   part dans « lignes non lues »).
 - Les sorties des bancs viennent de `~/Cairn/out` (le dossier de la session sim) : si un banc écrit ailleurs
   (la Pi), la page ne le voit pas tant que les sorties ne sont pas rapatriées.
+- **Demande de l'utilisateur (2026-11-26, après avoir regardé la page)** : dans la feuille de route, chaque
+  étape ne montre que son nom (et la couleur de son nœud) ; état, qui, date, critère, dernier événement et
+  lien vers la page du jalon se déplient au clic (`<details>`). Vérifié dans Chromium (bureau, téléphone :
+  dix étapes repliées, une dépliée, aucun débord, aucune erreur).

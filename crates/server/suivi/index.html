@@ -80,15 +80,23 @@ th.num, td.num { text-align: right; }
 .haut-page { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; }
 @media (max-width: 860px) { .haut-page { grid-template-columns: 1fr; } }
 .route { list-style: none; margin: 0; padding: 0; display: grid; }
-.route li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 14px; }
+.route li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 10px; }
 .route li::before { content: ""; position: absolute; left: 9px; top: 18px; bottom: 0; width: 2px; background: var(--bordure); }
 .route li:last-child::before { display: none; }
 .route .noeud { width: 12px; height: 12px; margin: 5px 0 0 4px; background: var(--bordure); position: relative; z-index: 1; }
 .route .fini .noeud { background: var(--fini); } .route .encours .noeud { background: var(--encours); }
-.route .etape { display: grid; gap: 4px; min-width: 0; }
+.route .etape { min-width: 0; }
+.route summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 8px; }
+.route summary::-webkit-details-marker { display: none; }
+.route summary::after { content: "▸"; color: var(--texte-doux); font-size: 12px; }
+.route details[open] > summary::after { content: "▾"; }
+.route summary:hover strong { color: var(--eau); }
+.route summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.route .etape-corps { display: grid; gap: 4px; padding: 4px 0 2px; }
+.route .etape-corps .lien-page { justify-self: start; font-size: 13px; }
 .route .etape-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
-.route .etape-tete strong { font-weight: 600; }
-.route .jalon .etape-tete strong { font: 600 18px var(--titre); }
+.route summary strong { font-weight: 600; }
+.route .jalon summary strong { font: 600 18px var(--titre); }
 .lien-page { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--eau); }
 .lien-page:hover { color: var(--eau); }
 .route .detail { background: var(--surface); padding: 10px 12px; display: grid; gap: 6px; margin-top: 4px; font-size: 13px; }
@@ -317,8 +325,12 @@ function feuille() {
     const [etape, qui = '', , sortie = '', critere = ''] = c;
     const s = etatEtape(etape);
     const code = (/\*\*(J\d)\*\*/.exec(etape) || [])[1];
-    const nom = texte(etape).replace(/[✔▶○?⏸]/g, '').replace(/\(\d{4}-\d{2}-\d{2}\)/, '').trim();
-    const date = (/\((\d{4}-\d{2}-\d{2})\)/.exec(etape) || [])[1];
+    // « **J1** ▶ (préalables) » : le nom avant le signe ; après, une date ou une précision.
+    const brut = texte(etape), k = brut.search(/[✔▶○?⏸]/);
+    const nom = (k < 0 ? brut : brut.slice(0, k)).trim();
+    const apres = k < 0 ? '' : brut.slice(k + 1).trim().replace(/^\((.*)\)$/, '$1');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(apres) ? apres : '';
+    const precision = date ? '' : apres;
     const cls = (ETATS[s] || [''])[0];
     let detail = '';
     if (code) {
@@ -327,9 +339,11 @@ function feuille() {
       if (dernier) detail = `<div class="detail cren"><div class="qui">dernier événement · ${esc(jour(dernier.date))} · ${esc(dernier.domaine)}</div><div>${md(dernier.texte)}</div></div>`;
       bande.push(`<a class="j cren ${cls}" href="#${code.toLowerCase()}"><b>${code} · ${(ETATS[s] || [, 'état non écrit'])[1]}</b><small>${esc(texte(sortie))}</small></a>`);
     }
-    const titre = code && ['J0', 'J1'].includes(code) ? `<a class="lien-page" href="#${code.toLowerCase()}">${esc(nom)}</a>` : esc(nom);
-    return `<li class="${cls}${code ? ' jalon' : ''}"><span class="noeud"></span><div class="etape"><div class="etape-tete"><strong>${titre}</strong>${pastille(s)}<span class="qui">${md(qui)}${date ? ' · ' + esc(jour(date)) : ''}</span></div>
-      <div class="critere">${md(sortie)}${critere ? ` · critère : <b>${md(critere)}</b>` : ''}</div>${detail}</div></li>`;
+    const page = code && ['J0', 'J1'].includes(code) ? `<a class="lien-page" href="#${code.toLowerCase()}">Page de ${code} →</a>` : '';
+    // Fermée, l'étape ne montre que son nom (et la couleur de son nœud) ; le reste se déplie au clic.
+    return `<li class="${cls}${code ? ' jalon' : ''}"><span class="noeud"></span><details class="etape"><summary><strong>${esc(nom)}</strong></summary>
+      <div class="etape-corps"><div class="etape-tete">${pastille(s)}<span class="qui">${md(qui)}${date ? ' · ' + esc(jour(date)) : ''}${precision ? ' · ' + esc(precision) : ''}</span></div>
+      <div class="critere">${md(sortie)}${critere ? ` · critère : <b>${md(critere)}</b>` : ''}</div>${detail}${page}</div></details></li>`;
   }).join('') || '<li class="vide">Le tableau du plan (§1) est introuvable dans <code>main</code>.</li>';
   $('bande-j').innerHTML = bande.join('');
 
