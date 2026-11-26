@@ -124,7 +124,7 @@ fn main() {
          mothers,nursing_c,others_c,mothers_lowsat,nursing_c_lowsat,others_c_lowsat,\
          rut_mothers,rut_mothers_c,rut_calves,rut_others,rut_others_c,conceived_mothers,conceived_others,mothers_starved,sq_load_eff,\
          aurochs_heads,lions,att_deer,att_aurochs,att_gazelle,att_reindeer,kill_deer,kill_aurochs,kill_gazelle,kill_reindeer,\
-         deer_off,aurochs_off,deer_mix,aurochs_mix"
+         deer_off,aurochs_off,deer_mix,aurochs_mix,deer_off_ground,aurochs_off_ground"
     )
     .unwrap();
 
@@ -205,6 +205,37 @@ fn main() {
                     }
                 }
             }
+            // Deux cartes de biomes dans le modèle (HAB) : `worldgen.biome` (humidité
+            // au point ; fourrage et habitat des mailles, `zone_biomes`) et le sol
+            // d'un troupeau, `world.ground` (tuile de base au centre du chunk de
+            // 128 m, humidité interpolée des coins ; habitat d'un troupeau vivant).
+            // Part des points (8 × 8 par maille) où elles diffèrent, et sens.
+            let mut ecarts: BTreeMap<String, usize> = BTreeMap::new();
+            let mut points = 0usize;
+            for zy in zc.1 - zr..=zc.1 + zr {
+                for zx in zc.0 - zr..=zc.0 + zr {
+                    let mid = (zx as f64 * side + side / 2.0, zy as f64 * side + side / 2.0);
+                    if !in_scene(mid) {
+                        continue;
+                    }
+                    for j in 0..8 {
+                        for i in 0..8 {
+                            let x = (zx as f64 * side + (i as f64 + 0.5) * side / 8.0) as i64;
+                            let y = (zy as f64 * side + (j as f64 + 0.5) * side / 8.0) as i64;
+                            let a = sim.world.worldgen().biome(x, y);
+                            let b = sim.world.ground(x, y).biome;
+                            points += 1;
+                            if a != b {
+                                *ecarts.entry(format!("{a:?}→{b:?}")).or_insert(0) += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            println!(
+                "seed {seed} {name} : cartes de biomes (worldgen → sol des troupeaux) différentes sur {} points de {points} : {ecarts:?}",
+                ecarts.values().sum::<usize>()
+            );
             println!(
                 "seed {seed} {name} : {scene_zones} mailles dans la scène, centres {by_biome:?} ; \
                  majorité de tuiles d'habitat cerf {deer_zones}, aurochs {aurochs_zones} ; mixtes {}",
@@ -273,6 +304,8 @@ fn main() {
                 // HAB : têtes hors de l'habitat de leur espèce (biome de la tuile
                 // où est le troupeau) et têtes dans une maille mixte.
                 let (mut deer_off, mut aurochs_off, mut deer_mix, mut aurochs_mix) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+                // Le même, sur le sol que lit le modèle (`world.ground`).
+                let (mut deer_off_g, mut aurochs_off_g) = (0.0f32, 0.0f32);
                 let mut deer_below = [0.0f32; 4];
                 // Condition par troupeau (HIV, observation) : têtes de cerf sous 0,2,
                 // 0,5 et 0,8 de réserves ; et, chez les troupeaux maigres (< 0,5) et
@@ -295,14 +328,17 @@ fn main() {
                     all_cond += h.mean_condition() * h.population;
                     let off = h.species.habitat_factor(sim.world.worldgen().biome(p.x.floor() as i64, p.y.floor() as i64)) < 1.0;
                     let mix = mixed.contains(&fauna::range_zone((p.x, p.y)));
+                    let off_g = h.species.habitat_factor(sim.world.ground(p.x.floor() as i64, p.y.floor() as i64).biome) < 1.0;
                     if h.species == fauna::Species::Aurochs {
                         aurochs += h.population;
                         aurochs_off += h.population * off as u8 as f32;
                         aurochs_mix += h.population * mix as u8 as f32;
+                        aurochs_off_g += h.population * off_g as u8 as f32;
                     }
                     if h.species == fauna::Species::Deer {
                         deer_off += h.population * off as u8 as f32;
                         deer_mix += h.population * mix as u8 as f32;
+                        deer_off_g += h.population * off_g as u8 as f32;
                     }
                     if h.species == fauna::Species::Deer {
                         deer += h.population;
@@ -406,7 +442,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0},{deer_off_g:.0},{aurochs_off_g:.0}",
                     day + 1,
                     occ.len(),
                     f.growth,
