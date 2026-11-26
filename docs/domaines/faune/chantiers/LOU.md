@@ -247,3 +247,37 @@ rencontrés (P3 ne départage pas la vue en prairie et la taille des groupes) ; 
 chose que les loups ; 30 ans ne disent pas si les aurochs minoritaires de 42 et 1337 s'éteignent ; et l'exclusion
 du point 3 peut venir du fourrage commun **ou** d'un habitat que les troupeaux ne gardent pas (un aurochs qui pâture
 la forêt), ce que le banc ne départage pas.
+
+## LOU (a) — contre-lecture (contradicteur, 2026-11-26, premier tour)
+1. **« Dominante » est une issue, pas une condition** : au jour 5 les aurochs font 26 / 37 / 75 / 73 % des têtes
+   (42, 1337, 7, 2024) ; à l'an 10, sur 7 et 2024, les cerfs sont **majoritaires** (23 500 contre 19 600 ; 26 000
+   contre 19 900) puis s'effondrent. Classer l'effet des prédateurs par cette étiquette tourne en rond. —
+   **Retenu** : on lit « l'espèce qui gagne » et « celle qui perd » ; le départage demande une boîte aux espèces de
+   départ échangées (≈ 4 h, Pi).
+2. **Les aurochs ne gardent pas leur habitat** : les cerfs restent en forêt (`*_off` 0-0,7 %) ; le gibier pâture vers
+   une sonde tirée au hasard, sans regarder le biome (`fauna.rs` l. 2172) ; le domaine de l'aurochs fait 30 km², la
+   fille naît contre sa mère ; surtout, **hors habitat `habitat_factor` = 0,6 ≥ `HERD_UPKEEP` = 120/205 ≈ 0,585** :
+   un aurochs en forêt à pleine ration se maintient, contre le commentaire (« fond peu à peu et se cantonne à sa
+   niche »). — **Retenu, vérifié dans le code** : la borne d'aire « émergente » n'existe pas à pleine ration ; un
+   mécanisme faux par construction, en amont des loups et distinct de NIC (des niches par taille). Relevé à ajouter :
+   têtes et demande de chaque espèce selon le biome ; test court d'un troupeau d'aurochs seul en forêt.
+3. **La maille met en commun** : la demande se compte par maille de 4 km² ; une maille à cheval sur les deux biomes
+   fait partager le fourrage sans que personne ne quitte son habitat. — **Retenu** : compter les mailles mixtes du
+   disque et la part de l'espèce perdante qui y vit.
+4. **La boîte est un disque**, pas le carré vérifié (≈ 10 % des têtes hors du carré ; « un quart de chaque biome » et
+   la charge ne sont pas établis pour le disque). — **Retenu**.
+5. **E = 22-36 % sur les aurochs perdants est dans le bruit** (−38 à +42 % d'un bloc à l'autre ; 2 seeds par
+   régime). — **Retenu** : **non établi** ; un vrai plancher demande deux runs jumelles sans prédateurs.
+6. **Les aurochs gagnants vivent sous 4 fois moins de prédateurs** (0,02 contre 0,08-0,09 /km²). — **Retenu** ; la
+   conclusion tient par l'arithmétique (≈ 0,25 % des têtes prises par an, même ×4) ; « en amont » nomme aussi le
+   facteur 0,6, qui fait entrer la forêt dans la capacité des aurochs au champ (`field::habitat`).
+7. **La compétition apparente mesure aussi la règle du plus proche** (aucun choix de proie). — **Retenu, vérifié** :
+   les prises par tête de cerf perdant montent de 1 % par an (ans 5-10) à 8-15 % (ans 25-30, seed 7) : la prédation
+   pèse de plus en plus sur une proie qui se raréfie.
+8. **« Disparaît » est trop fort** (cerfs de 2024 en bon état à l'an 30). — **Retenu en partie** : sans prédateurs, les
+   perdants déclinent encore à l'an 30 (cerfs de 7 : 5 850 → 2 420 têtes des ans 21 à 30 ; aurochs de 42 :
+   2 840 → 2 420) ; on écrit « décline, sans plancher visible à 30 ans ».
+
+**Ce qui change** : le fait le plus fort de LOU (a) n'est pas un effet des loups ; c'est la coexistence des espèces,
+et sa cause la plus probable se lit dans le code (seuil hors habitat au-dessus de l'entretien, pâture aveugle au
+biome). L'ordre de la suite est une question à l'utilisateur.
