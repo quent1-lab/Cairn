@@ -115,6 +115,14 @@ pub struct FieldFlows {
     pub grown: f64,
 }
 
+/// Observation (HER, après la clôture) : par espèce (`Species as u32`) et par
+/// mois de l'année (`(jour mod 360) / 30` ; le mois 0 est le cœur de l'hiver au
+/// nord), les têtes·jours, les têtes·jours rationnées (part du fourrage < 1),
+/// la somme des têtes·jours × part du fourrage, la somme des têtes·jours ×
+/// facteur d'habitat, et les adultes morts de faim. La simulation ne la lit
+/// pas ; `None` par défaut (hors du témoin T0).
+pub type FieldMonths = BTreeMap<(u32, u32), [f64; 5]>;
+
 #[derive(Default)]
 pub struct FaunaField {
     live: BTreeSet<(i64, i64)>,
@@ -127,6 +135,8 @@ pub struct FaunaField {
     /// paresseux (une maille naît à la première visite).
     domain: Option<Domain>,
     pub flows: FieldFlows,
+    /// Observation par espèce et par mois (`FieldMonths`), allumée par un banc.
+    pub months: Option<FieldMonths>,
 }
 
 /// Le facteur d'habitat de `species` dans `zone`, calculé la première fois
@@ -282,6 +292,7 @@ impl FaunaField {
     #[allow(clippy::too_many_arguments)]
     fn replay(
         flows: &mut FieldFlows,
+        months: &mut Option<FieldMonths>,
         habitats: &mut BTreeMap<(i64, i64), Vec<(Species, f32)>>,
         worldgen: &cairn_worldgen::WorldGen,
         climate: &Climate,
@@ -327,7 +338,17 @@ impl FaunaField {
                     if h.population <= 0.0 {
                         continue;
                     }
-                    let _ = herd_life_tick(h, (share * f).min(1.0), sp, pd);
+                    let heads = f64::from(h.population);
+                    let life = herd_life_tick(h, (share * f).min(1.0), sp, pd);
+                    if let Some(m) = months.as_mut() {
+                        let w = heads * f64::from(DT_DAYS);
+                        let e = m.entry((h.species as u32, (day % 360 / 30) as u32)).or_default();
+                        e[0] += w;
+                        e[1] += if share < 1.0 { w } else { 0.0 };
+                        e[2] += w * f64::from(share);
+                        e[3] += w * f64::from(*f);
+                        e[4] += f64::from(life.adults_starved);
+                    }
                     if h.population < HERD_MIN && h.population > 0.0 {
                         let tick = day * TICKS_PER_DAY + t;
                         let keep = h.population / HERD_MIN;
@@ -377,7 +398,7 @@ impl FaunaField {
             Some(d) => d,
             None => self.create(worldgen, climate, range, seed, zone),
         };
-        Self::replay(&mut self.flows, &mut self.habitats, worldgen, climate, range, seed, zone, &mut d, through);
+        Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, zone, &mut d, through);
         d
     }
 
@@ -440,7 +461,7 @@ impl FaunaField {
         let Some(domain) = self.domain else { return };
         for z in domain.zones() {
             if let Some(d) = self.dormant.get_mut(&z) {
-                Self::replay(&mut self.flows, &mut self.habitats, worldgen, climate, range, seed, z, d, through);
+                Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, z, d, through);
             }
         }
     }
@@ -643,10 +664,10 @@ mod domaine_fini {
         let (mut range_l, mut range_d) = (Rangeland::default(), Rangeland::default());
         let (mut flows, mut hab_l, mut hab_d) = (FieldFlows::default(), BTreeMap::new(), BTreeMap::new());
         let mut lazy = start(&mut range_l);
-        FaunaField::replay(&mut flows, &mut hab_l, wg, climate, &mut range_l, seed, zone, &mut lazy, days);
+        FaunaField::replay(&mut flows, &mut None, &mut hab_l, wg, climate, &mut range_l, seed, zone, &mut lazy, days);
         let mut daily = start(&mut range_d);
         for day in 1..=days {
-            FaunaField::replay(&mut flows, &mut hab_d, wg, climate, &mut range_d, seed, zone, &mut daily, day);
+            FaunaField::replay(&mut flows, &mut None, &mut hab_d, wg, climate, &mut range_d, seed, zone, &mut daily, day);
         }
         assert!(lazy.herds.iter().all(|h| h.species != Species::Deer), "le cerf seul n'est pas mort : le test ne verrait rien");
         assert_eq!(lazy.stock.to_bits(), daily.stock.to_bits(), "fourrage : {} d'un coup, {} jour par jour", lazy.stock, daily.stock);

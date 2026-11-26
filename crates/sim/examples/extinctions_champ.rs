@@ -26,6 +26,11 @@
 //! 1-90, 91-180, plus de 180. Le fourrage s'y perd lentement ces jours-là ; le total du domaine
 //! mêle des mailles où HER joue en sens contraires.
 //!
+//! Avec `CAIRN_MOIS=1`, des lignes `#h,an,espece,mois,tetes_jours,rationnes,part,habitat,morts_faim`
+//! (HER, observation, `FaunaField::months`) : par espèce et par mois de l'année (0 = cœur de
+//! l'hiver au nord), les têtes·jours, la part rationnée (fourrage < demande), la part du fourrage
+//! et le facteur d'habitat moyens, et les adultes morts de faim.
+//!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
 use cairn_core::rng::Pcg32;
@@ -86,6 +91,9 @@ fn main() {
     println!("an,espece,extinctions,troupeaux,tetes,mailles,partagees");
     let mut year: BTreeMap<u32, u64> = BTreeMap::new();
     let s = sim.world.seed();
+    if std::env::var("CAIRN_MOIS").is_ok_and(|v| v == "1") {
+        sim.fauna_field.months = Some(BTreeMap::new());
+    }
     // La classe de jours froids de chaque maille (HER, observation).
     let zones: Vec<(i64, i64)> = sim.fauna_field.domain().expect("domaine").zones().collect();
     let class: BTreeMap<(i64, i64), usize> = zones
@@ -147,6 +155,14 @@ fn main() {
             }
             let f = forage_class;
             println!("#fc,{},{:.0},{:.0},{:.0},{:.0}", day.div_ceil(360), f[0], f[1], f[2], f[3]);
+            if let Some(m) = sim.fauna_field.months.as_mut() {
+                for (&(b, mo), e) in m.iter() {
+                    let name = names.get(&b).cloned().unwrap_or_else(|| b.to_string());
+                    let w = e[0].max(1e-9);
+                    println!("#h,{},{name},{mo},{:.0},{:.4},{:.4},{:.4},{:.1}", day.div_ceil(360), e[0], e[1] / w, e[2] / w, e[3] / w, e[4]);
+                }
+                m.clear();
+            }
             year.clear();
         }
     }
