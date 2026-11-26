@@ -151,7 +151,7 @@ sont pas ce qui permettra de rouvrir NIC.
 **Code** (`748362a`, observation seule) : `HuntFlows::attacks_by` et `kills_by` (attaques et prises par espèce de
 la proie) ; `cap_nature` accepte « foret+prairie » (un carré où chaque biome couvre au moins un quart des centres de
 maille et les deux les trois quarts : cerfs en forêt, aurochs en prairie) et écrit `aurochs_heads`, `lions`,
-`att_*`, `kill_*`. Rejeu T0 à vérifier sur ce commit (`verif.sh`).
+`att_*`, `kill_*`. Rejeu T0 identique sur ce commit (9 empreintes sur 9, Pi, `verif.sh 748362a`).
 
 **Banc** : `cap_nature <seed> foret+prairie 30 … 16 boite [sansloups]`, seeds 42, 7, 1337, 2024, avec et sans
 prédateurs : 8 runs sur la Pi, 4 en parallèle (≈ 4 h par run d'après REP-3a, ≈ 8 h en tout). Régime : boîte de
@@ -187,3 +187,63 @@ un effet ne compte que s'il le dépasse et va dans le même sens sur 4/4 seeds.
   compensation, pas une faute à corriger.
 - **Prédateurs éteints sur 2/4 ou plus** : le plafond n'est pas mesurable dans la boîte ; la question devient la
   persistance des meutes (à poser avant B0).
+
+## LOU (a) — mesuré (Pi, `748362a`, fini le 2026-11-26 à 23 h, heure de Paris ; `out/lou/`, `out/lou/lou_a.py`)
+
+Régime : boîte mixte forêt + prairie de 1 024 km², sans humains ni immigration, j135, 30 ans, 4 seeds, avec et sans
+prédateurs ; médianes des relevés (tous les 5 jours). La composition de la boîte décide de l'espèce **dominante** :
+cerfs sur 42 et 1337 (95 % des têtes), aurochs sur 7 et 2024 (85-90 %).
+
+| seed | dominante | E cerf, ans 21-30 | E aurochs, ans 21-30 | bruit cerf / aurochs | prédateurs /km² | lions | attaques sur l'aurochs | prises sur l'aurochs | têtes d'aurochs |
+|---|---|---|---|---|---|---|---|---|---|
+| 42 | cerf | **+13 %** | +22 % | 7,7 / 5,0 % | 0,089 | 0 | 18 % | 3 % | 5 % |
+| 1337 | cerf | **+17 %** | +36 % | 7,1 / 4,9 % | 0,082 | 36 sur ≈ 84 | 24 % | 4 % | 6 % |
+| 7 | aurochs | +97 % | **−4 %** | 34 / 3,2 % | 0,022 | 0 | 82 % | 37 % | 90 % |
+| 2024 | aurochs | +91 % | **−3 %** | 45 / 3,7 % | 0,019 | 0 | 75 % | 28 % | 85 % |
+
+Densités des ans 21-30 (têtes /km² de boîte, avec / sans prédateurs) : cerf dominant 80 / 92 (42), 70 / 84 (1337) ;
+aurochs dominant 36 / 35 (7), 38 / 37 (2024) ; l'espèce minoritaire 2,0 / 2,5 et 2,3 / 3,7 (aurochs), 0,1 / 3,4 et
+0,5 / 5,4 (cerf). Réussite des attaques sur 30 ans : cerf 18 %, aurochs 2,5-2,8 %.
+
+**Deux régimes, et un troisième fait sans prédateurs** :
+1. **Sur la proie dominante**, les prédateurs retiennent les cerfs de 13-17 % (au-dessus du bruit, même sens), sans
+   tendance nette d'un bloc de 5 ans à l'autre (42 : 9-29 % ; 1337 : 35 → 14-20 %) ; ils ne touchent pas les aurochs
+   (−3 à −4 %, au niveau du bruit), avec 87-103 aurochs pris par an dans la boîte pour ≈ 37 000 têtes.
+2. **Sur la proie minoritaire**, l'effet est fort : les cerfs minoritaires tombent à 0,1-0,5 /km² (E 91-97 %, la
+   courbe monte de 7-10 % à 93-97 % d'un bloc à l'autre) ; les loups vivent des aurochs (prises sur l'aurochs 28-37 %)
+   et chassent les cerfs jusqu'au bout (**compétition apparente**). Les aurochs minoritaires perdent 22-36 %, bruités
+   d'un bloc à l'autre (−38 à +42 %) : 26-37 prises par an, ≈ 1 % par an d'une population qui décline déjà.
+3. **Sans prédateurs, l'espèce minoritaire disparaît aussi de son propre habitat**, sur 4/4 seeds : les deux espèces
+   croissent jusqu'aux ans 8-10 ; quand la dominante sature le fourrage (charge ≈ 1), la minoritaire décline
+   (cerfs de 7 : 23,7 /km² à l'an 10 → 2,4 à l'an 30 ; de 2024 : 37 → 3,5 ; aurochs de 42 : 6,4 à l'an 8 → 2,4 ; de
+   1337 : 7,2 → 3,5), alors que chaque biome couvre au moins un quart de la boîte. Une **exclusion compétitive** :
+   les deux espèces partagent un même fourrage (`share × f`), sans niche propre (le sujet de NIC).
+
+**Prédictions.**
+- **P1** (E cerf 0-25 %, positif 4/4) : tenue là où le cerf domine (13 %, 17 %) ; **réfutée** là où il est
+  minoritaire (91 %, 97 % > 40 %). « Plus faible qu'à l'an 4 » : 42 oui, 1337 égal.
+- **P2** (E aurochs 0-10 %, sous E cerf 4/4) : tenue là où l'aurochs domine (≈ 0) ; **réfutée** là où il est
+  minoritaire (22 %, 36 %, au-dessus de E cerf).
+- **P3** (prises sur l'aurochs ≈ un tiers des attaques, sous 15 % sur 4/4) : le tiers est un sixième là où le cerf
+  domine (3-4 % des prises pour 18-24 % des attaques), près de la moitié là où l'aurochs domine ; **réfutée** sur 7
+  (37 % > 30 %) et 2024 (28 %). Les aurochs minoritaires reçoivent 3 à 4 fois leur part des attaques (18-24 % pour 5-6 %
+  des têtes) : une prairie ouverte (vue sans borne) contre la forêt (200 m), à vérifier.
+- **P4** (prédateurs vivants 4/4, 0,02-0,08 /km²) : vivants 4/4 ; 0,019-0,089, deux seeds juste au-dessus de 0,08 :
+  **tenue** (réfutation au-delà de 0,15).
+
+**Table des cas** : le cas « E aurochs ≥ 15 % » est atteint sur 42 et 1337 ; lu comme prévu : pas les lions (42 n'en
+a aucun), une densité de prédateurs au haut de la fourchette, et 1 % par an de prises sur une minorité qui décline.
+Le cas qui compte n'était pas dans la table : **l'effet des prédateurs dépend de la place de la proie dans la
+communauté**, et la communauté elle-même ne tient pas sans eux (point 3).
+
+**Pour la suite de LOU** : (1) à densité réelle, les prédateurs ne tiennent pas les aurochs dominants (prédiction
+du 2026-11-25 tenue ; l'écart des aurochs est en amont) ; (2) B0 devra rendre deux effets : 13-17 % sur la proie
+dominante et la chute de la minoritaire ; (3) le point 3 est **en amont** des loups : ce que la voie B mesurerait
+sur la minoritaire repose sur une exclusion qui ne tient peut-être qu'au fourrage commun.
+
+**Ce que j'ai pu manquer** : une seule boîte par seed, donc le « dominant » se confond avec la seed et la
+composition (pas de seed où les deux sont à égalité) ; la part des attaques compte des attaques, pas des groupes
+rencontrés (P3 ne départage pas la vue en prairie et la taille des groupes) ; les lions de 1337 chassent-ils autre
+chose que les loups ; 30 ans ne disent pas si les aurochs minoritaires de 42 et 1337 s'éteignent ; et l'exclusion
+du point 3 peut venir du fourrage commun **ou** d'un habitat que les troupeaux ne gardent pas (un aurochs qui pâture
+la forêt), ce que le banc ne départage pas.
