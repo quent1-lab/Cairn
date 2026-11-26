@@ -12,16 +12,16 @@ ce fichier-là.
 
 | Étape | Qui | Entrée | Sortie | Critère |
 |---|---|---|---|---|
-| Plan de phases (ce fichier) | sim, avec web | cadrage, inventaires | plan validé | validé par l'utilisateur |
-| BRIEF modifié | sim | plan validé | `docs/BRIEF.md` avec une section « Ce qui a changé » | relu par l'utilisateur |
+| Plan de phases (ce fichier) ✔ (2026-11-23) | sim, avec web | cadrage, inventaires | plan validé | validé par l'utilisateur |
+| BRIEF modifié ✔ (2026-11-23) | sim | plan validé | `docs/BRIEF.md` avec une section « Ce qui a changé » | relu par l'utilisateur |
 | **J0** ✔ (2026-11-24) | sim | plan validé, T0 figé | `Sim::step` découpé, coût par pas | T0 identique au bit près |
-| Retrait du mode local | web | plan validé | client qui ne lit plus l'ECS | rendus `preview` et serveur inchangés |
-| Maquette de la plateforme (c) | web | plan validé, STYLE.md | maquette validée | validée par l'utilisateur |
-| 3D-a (niveau de détail au pixel ×1) | web | maquette E3D | mesure sur le grand écran | seuil E3D : médiane ≥ 55 images/s, pire 5 % < 25 ms |
-| Architecture (d) | sim et web | frontières tracées par J0 | décisions écrites (§4) | validées par l'utilisateur |
-| **J1** | web | (d) pour les types | bac à sable de la technique | critères écrits avant **[web]** |
-| **J2** | sim (monde), web (vues) | J0, (d) | le globe | §6 |
-| **J3** | sim, web (affichage) | J1, J2 | bandes avec bagage | §7 |
+| Retrait du mode local ✔ (2026-11-23) | web | plan validé | client qui ne lit plus l'ECS | rendus `preview` et serveur inchangés |
+| Maquette de la plateforme (c) ✔ (2026-11-26) | web | plan validé, STYLE.md | maquette validée | validée par l'utilisateur |
+| 3D-a (niveau de détail au pixel ×1) ✔ (2026-11-24) | web | maquette E3D | mesure sur le grand écran | seuil E3D : médiane ≥ 55 images/s, pire 5 % < 25 ms |
+| Architecture (d) ✔ (2026-11-24) | sim et web | frontières tracées par J0 | décisions écrites (§4) | validées par l'utilisateur |
+| **J1** ▶ (préalables) | web | (d) pour les types | bac à sable de la technique | critères écrits avant **[web]** |
+| **J2** ○ | sim (monde), web (vues) | J0, (d) | le globe | §6 |
+| **J3** ○ | sim, web (affichage) | J1, J2 | bandes avec bagage | §7 |
 
 J0, le retrait du mode local et la maquette tournent en parallèle. Le retrait du mode local passe **avant** les
 étapes de J0 qui déplacent des types : il réduit la liste des types de `sim` que le client lit (INVENTAIRE §6).
