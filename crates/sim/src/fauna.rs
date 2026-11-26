@@ -1182,6 +1182,12 @@ impl Herd {
             self.nursing_condition = (self.nursing_condition * self.mothers + o.nursing_condition * o.mothers)
                 / (self.mothers + o.mothers);
         }
+        // Observation (HAB) : le temps récent de chaque groupe, à proportion
+        // de ses têtes.
+        if total > 0.0 {
+            self.obs_off_habitat = (self.obs_off_habitat * self.population + o.obs_off_habitat * o.population) / total;
+            self.obs_bare = (self.obs_bare * self.population + o.obs_bare * o.population) / total;
+        }
         self.young += o.young;
         self.subadults += o.subadults;
         self.bearing += o.bearing;
@@ -2358,6 +2364,9 @@ pub fn update_herds(
             daughter.bearing_ticks = herd.bearing_ticks;
             daughter.since_birth_season = herd.since_birth_season;
             daughter.since_rut = herd.since_rut;
+            // Observation (HAB) : la fille garde le temps récent de sa mère.
+            daughter.obs_off_habitat = herd.obs_off_habitat;
+            daughter.obs_bare = herd.obs_bare;
             let wg = world.worldgen();
             let at = fission_spot((pos.x, pos.y), angle, d, |x, y| wg.elevation(x, y) > 0.0);
             fissions.push((at.0, at.1, daughter));
@@ -3655,6 +3664,22 @@ mod tests {
             une.population,
             deux.population
         );
+    }
+
+    /// HAB : deux groupes qui fusionnent gardent le temps hors habitat et sur
+    /// maille rase **de leurs têtes** (moyenne à proportion des têtes), sans quoi
+    /// le compteur d'un troupeau qui absorbe sans cesse des groupes ne montre
+    /// que sa propre histoire (mesuré : 0,2 % hors habitat chez des cerfs dont
+    /// 70 % sont en prairie, `HAB.md`, étape 2).
+    #[test]
+    fn la_fusion_garde_le_temps_hors_habitat_des_deux_groupes() {
+        let mut a = Herd::new(10.0, Species::Deer);
+        let mut b = Herd::new(30.0, Species::Deer);
+        b.obs_off_habitat = 1.0;
+        b.obs_bare = 0.5;
+        a.absorb(&b);
+        assert!((a.obs_off_habitat - 0.75).abs() < 1e-6, "hors habitat après fusion : {}", a.obs_off_habitat);
+        assert!((a.obs_bare - 0.375).abs() < 1e-6, "maille rase après fusion : {}", a.obs_bare);
     }
 
     /// CAP 3.2 : à 35 % de réserves, les jeunes meurent de faim, pas les
