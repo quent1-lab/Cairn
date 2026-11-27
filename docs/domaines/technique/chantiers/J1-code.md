@@ -270,7 +270,8 @@ N-H(0) 7 959 essais, aire 15 054, 2 découvertes, empreinte `9b62aaf8a1df0b91`.
 ## 2 sexies. Où reprendre (2026-11-27, avant un `/clear`)
 Fait : pas 1 à 8 (`cairn-journal`, `cairn-matiere`, `cairn-bac` ; dernier commit de code `9c6a974`), la
 prédiction de C8a par l'utilisateur et sa lecture (`J1.md` §3.3, `1f3265d`). Reste, dans l'ordre :
-1. **coder C8a** : la roche inventée en dur, sans nom dans le modèle (`catalogue`, une fonction à part),
+1. ~~coder C8a~~ **fait** (`c448d74`, résultat dans `J1.md` §3.3 : réfuté, 11/24) ; reste à le faire
+   relire par la session sim. Ancien énoncé : la roche inventée en dur, sans nom dans le modèle (`catalogue`, une fonction à part),
    ajoutée aux trois milieux pour ces runs seulement ; dans `Sortie`, par matériau : coups et éclats au
    percuteur de pierre ≥ 0,3 kg, premier éclat gardé, éclats gardés ; un exemple `c8a_j1` (modèle et 20 N-H
    sur 8 graines × 3 milieux, point central) et le verdict des points 1 à 4 de `J1.md` §3.3 ; l'envoyer à
