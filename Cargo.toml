@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/worldgen", "crates/sim", "crates/protocol", "crates/client", "crates/server", "crates/journal"]
+members = ["crates/core", "crates/worldgen", "crates/sim", "crates/protocol", "crates/client", "crates/server", "crates/journal", "crates/matiere"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,8 @@ cairn-core = { path = "crates/core" }
 cairn-worldgen = { path = "crates/worldgen" }
 cairn-sim = { path = "crates/sim" }
 cairn-protocol = { path = "crates/protocol" }
+cairn-matiere = { path = "crates/matiere" }
+cairn-journal = { path = "crates/journal" }
 noise = "0.9"
 image = { version = "0.25", default-features = false, features = ["png"] }
 rayon = "1"

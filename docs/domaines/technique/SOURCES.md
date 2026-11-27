@@ -379,3 +379,14 @@ reste de son envoi, faune et flore, est passé à la session sim).
   annuelle (Kelly 2013, tableau 4.1) manque toujours.
 - **Non trouvés en passe 11** : rayon de pointe d'un éclat de silex ; énergie d'un coup qui brise un os de
   gibier frais ; aire annuelle d'une bande ; allumage par la foudre en prairie et en steppe.
+
+**Passe 12** (2026-11-27, sourceur ; pour les types de `cairn-matiere`, J1 pas 2).
+- **Masses volumiques** (table PETLAB de Nouvelle-Zélande, Tenzer et al. 2011, Computers &
+  Geosciences 37:1181, relayée par Rocscience, page lue ; unité non écrite, kg/m³ d'après la colonne ;
+  nombre d'échantillons non donné) : **chert 2 240-2 740 (moyenne 2 564)** ; **quartzite 2 490-2 780
+  (2 612)** ; **grès 1 510-3 000 (2 463)** ; basalte 1 780-3 060 (2 768). Silex : 2,60-2,65 g/cm³
+  (CAMEO, citant le CRC Handbook à 2,63 ; seconde main). Grès sec typique 2,0-2,6 g/cm³ (ChemPRIME,
+  lu). Roches de toute provenance, pas des matières lithiques archéologiques.
+- **Masse d'un percuteur** : non trouvée par le sourceur ; le registre prend les masses des
+  expériences déjà lues (Li 2025 : billes de 28 à 261 g ; Dapena 2006 : 625 g ; Pickering 2006 : 611
+  et 698 g).

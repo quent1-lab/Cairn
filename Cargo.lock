@@ -177,6 +177,13 @@ name = "cairn-journal"
 version = "0.1.0"
 
 [[package]]
+name = "cairn-matiere"
+version = "0.1.0"
+dependencies = [
+ "cairn-core",
+]
+
+[[package]]
 name = "cairn-protocol"
 version = "0.1.0"
 dependencies = [

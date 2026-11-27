@@ -1,0 +1,13 @@
+[package]
+name = "cairn-matiere"
+version.workspace = true
+edition.workspace = true
+
+# Le vocabulaire de la technique (ARCHITECTURE.md §1) : matériaux, objets, primitives des gestes,
+# lois et mesures des besoins, en fonctions pures. Écrite pour J1 par la session web, relue par la
+# session sim ; partagée avec le monde à J3.
+[dependencies]
+cairn-core.workspace = true
+
+[lints.clippy]
+disallowed_methods = "deny"
