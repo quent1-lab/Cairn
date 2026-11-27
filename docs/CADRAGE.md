@@ -1590,3 +1590,15 @@ l'entretien (≈ 0,585) et le gibier pâture sans regarder le biome. La conditio
 1. **L'habitat d'abord** : HAB rouvert (`docs/domaines/faune/chantiers/HAB.md`), avant B0 et la voie B de LOU.
 2. **Ce qui sépare les espèces est leur régime**, sourcé : ce que chacune mange (feuilles et rameaux, herbe) ; le
    biome n'agit qu'à travers ce qu'il fait pousser. À sourcer avant tout code.
+
+## 37. Décisions de l'utilisateur sur la forme de HAB (2026-11-27)
+
+HAB (`docs/domaines/faune/chantiers/HAB.md`, étapes 2-2c) : hors habitat, une bête trouve 0,6 de sa ration, au-dessus
+de son entretien ; le troupeau sauvage pâture vers une sonde tirée au hasard.
+1. **La pâture d'abord** : (a) le troupeau évalue ses sondes selon ce qu'il peut y manger, avec le facteur actuel,
+   mesuré seul ; puis (b) le régime par type de fourrage (énergie par kilo selon l'espèce, ingestion compensatrice
+   bornée par la panse, le régime comme sortie).
+2. **Des stocks par type de fourrage** (herbe ; feuilles et rameaux) dans chaque maille pour (b) : la règle « un seul
+   stock par maille » (§35.3) est revue.
+3. **Critère** : cerfs et aurochs coexistent dans la boîte mixte et dans la boîte aux espèces échangées, sur 4/4 seeds,
+   à 30 ans, sans prédateurs, chacun majoritaire dans son biome.

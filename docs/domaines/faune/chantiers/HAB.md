@@ -278,3 +278,9 @@ gagne, à 37-49 têtes /km², ce que tient la nourriture seule.
      R1-R4 (`../A-CHERCHER.md`).
 2. **Le critère.** Écrit avant tout code : cerfs et aurochs coexistent sur 4/4 seeds dans la boîte mixte, et dans la
    boîte aux espèces échangées, à 30 ans, sans prédateurs ; chacun majoritaire dans son biome.
+
+## Décisions de l'utilisateur (2026-11-27, `docs/CADRAGE.md` §37)
+1. **La pâture d'abord** (a), puis le régime (b).
+2. **Stocks par type de fourrage** pour (b) (§35.3 revue).
+3. **Critère** : coexistence dans la boîte mixte et la boîte échangée, 4/4 seeds, 30 ans, sans prédateurs, chacun
+   majoritaire dans son biome.
