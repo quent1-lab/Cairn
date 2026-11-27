@@ -1,22 +1,15 @@
-# J1 — ce qui reste à trouver (pour l'utilisateur ; révisé le 2026-11-27 après la passe 11)
+# J1 — ce qui reste à trouver (pour l'utilisateur ; clos le 2026-11-27)
 
-Les passes 8 à 11 sont lues et rangées dans `../SOURCES.md`. **Plus rien n'est bloquant** : les
-cinq juges sont trouvés. Ce qui reste améliore les lois ou les conditions du monde. Un PDF, un
-lien ou une capture du tableau suffit, collé dans la conversation.
+Les passes 8 à 11 sont lues et rangées dans `../SOURCES.md`. **Plus rien n'est à chercher** : le
+2026-11-27, l'utilisateur a cherché les quatre derniers points sans les trouver. Chacun est remplacé
+par une fourchette sourcée, jugée aux deux bouts (règle 11 B), et se rouvre si une source paraît.
 
-## B. Pour écrire les lois de la taille de pierre et des outils
-
-| # | Ce qu'il faut | À quoi ça sert | Où le chercher |
-|---|---|---|---|
-| B1 | **Rayon de pointe (µm) d'un tranchant de silex brut** | dire si un éclat coupe comme une lame neuve ou émoussée (Key 2022 donne la courbure, pas le rayon) | tracéologie ; mesures d'arêtes au microscope confocal (« edge radius », silex ou obsidienne) |
-| B3 | **Énergie d'un coup qui brise un os de gibier frais** | resserrer le juge de l'os (trois contrôles indirects concordent déjà) | Moclán et al. ; essais de chute de masse sur os longs de bœuf ou de cerf |
-
-## C. Pour fixer les conditions du monde
-
-| # | Ce qu'il faut | À quoi ça sert | Où le chercher |
-|---|---|---|---|
-| C1 | **Aire parcourue par une bande en un an** (km²) ; la distance est trouvée (145 km/an, Binford) | taille du terrain d'essai | Kelly 2013, *The Lifeways of Hunter-Gatherers*, tableau 4.1 (bibliothèque) ; Binford 2001 |
-| C3 | **Efficacité d'allumage de la foudre en prairie et en steppe** (feux par 1 000 impacts) | le feu naturel, par milieu | tableau S1 de l'étude de l'ouest des États-Unis (scholar.colorado.edu) ; études de Mongolie ou du Kazakhstan |
+| # | Introuvable | Ce qui le remplace dans J1 |
+|---|---|---|
+| B1 | Rayon de pointe (µm) d'un tranchant de silex brut | l'acuité d'un éclat reste entre lame neuve et émoussée, BSI 0,2 à 0,5 (McCarthy 2007), aux deux bouts ; Key 2022 donne l'ordre relatif (silex ≈ quartzite, basalte ×2) |
+| B3 | Énergie d'un coup qui brise un os de gibier frais | le juge en coups (humérus 1-4, radius 2-15, Pickering) ; en énergie, le pont écrit (coup de taille 21-28 J), contrôlé par trois mesures indirectes (11-39 J, 16 J) |
+| C1 | Aire parcourue par une bande en un an (km²) | l'aire par groupe tirée de la densité (80-225 km²) et la distance annuelle (145 km, Binford), aux deux bouts |
+| C3 | Efficacité d'allumage de la foudre en prairie et en steppe | la fourchette des autres couverts, 0,3 à 2,4 feux pour 1 000 impacts (Palouse ; Tasmanie 2,4 ; Catalogne ≈ 1), aux deux bouts |
 
 ## Trouvé (pour mémoire)
 Passe 11 : silex 74,8 GPa, K_Ic 1,7 MPa·m^½ (Schmidt) ; distance annuelle d'une bande 145 km (Binford).
