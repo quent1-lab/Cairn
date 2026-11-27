@@ -8,6 +8,7 @@
 //! Les lois des gestes et les mesures des besoins (pas 3 et 4 de `J1-code.md`) seront des fonctions
 //! pures de ces types, chacune tirée du registre (`J1-registre.md`) et d'aucun autre endroit.
 
+pub mod besoins;
 pub mod catalogue;
 pub mod lois;
 pub mod objet;

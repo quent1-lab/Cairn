@@ -24,6 +24,15 @@ B2 et B1 relèvent de la même physique (l'amorce d'une fissure dans la peau) : 
 tous deux, et la perforation mesurée (B2) en est le **second compteur** (règle 5) : L4 donne 8-17 N
 pour une pointe de BSI 0,2, Ní Annaidh mesure 8-18 N à la lame.
 
+**Les mesures des besoins** (`cairn-matiere`, `besoins.rs`, pas 4) : chacune sans dimension, plus vaut
+mieux, 1 est le seuil où le besoin est servi. B1 et B2 : la marge de force F_main / F_amorce (L4, L5) par
+l'arête ou la pointe ; B3 : le coup rapporté au coup de référence, E / E_ref (L3, L6 ; le percuteur de Pickering ouvre un humérus moyen en 2 coups et vaut 1) ; B4 :
+(production + gain) / pertes d'un corps au repos (L7), le feu par son flux (L8) × un **facteur
+d'exposition** non sourcé, pris aux deux bouts, 0,25 et 0,5. **Règle : la pratique sourcée vaut 1** (relecture
+de la session sim) ; elle tient pour les quatre : la lame d'1 µm avec une main de femme (B1, B2), le coup de
+Pickering (B3), la fourrure de renne à 0 °C au repos (B4). Sécher sans effet retire un chemin vers garder la
+chaleur (C3, déjà manqué par construction en v1).
+
 ## 2. Les lois
 
 | # | Loi | Équation | Domaine de validité | Source (lecture) | Fait qui la teste |
@@ -80,7 +89,7 @@ L'ensemble **G** des gestes du modèle et des nuls (`J1-nuls.md` §1) : **frappe
 | frapper | L1, L2, L3, L6 | — |
 | frotter | aucune | l'abrasion (aiguiser, polir une pointe d'os) et le feu par friction ne sont pas sourcés |
 | chauffer | L8, L10, L11, L12 | la chauffe du bois (F1) n'a qu'un sens, pas de chiffres : elle reste un fait de test, sans loi |
-| mouiller ou sécher | la peau tannée isole 0,35 m²·K/W (L7) | la loi du séchage (durée, perte d'eau) |
+| mouiller ou sécher | aucune en v1 (révision 1.2, 2026-11-27, pas 4) | le 0,35 m²·K/W d'une peau de renne « séchée et tannée » (Rangifer 1996, seconde main) ne dit ni si le pelage reste, ni comment l'isolation passe du frais au sec : sans loi du séchage, sécher ne change rien |
 | lier | aucune | la résistance d'un lien ou d'un emmanchement |
 
 Ces trous ne sont pas comblés par des constantes libres : un geste sans loi ne produit rien de
