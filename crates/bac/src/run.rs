@@ -18,7 +18,7 @@ use cairn_matiere::lois::l9_foudre::{DENSITE_FOUDRE_PALOUSE, departs_par_an};
 use cairn_matiere::{Materiau, Objet};
 
 use crate::atteignable::{BESOINS, Besoin, mesures_pour};
-use crate::milieux::{Milieu, objets_bruts};
+use crate::milieux::{Milieu, est_roche, objets_bruts};
 use crate::signature::{Signature, WEBER, cran, signature};
 use crate::tirage::{Usage, normal, u};
 
@@ -211,6 +211,37 @@ pub struct Decouverte {
     pub chauffe_max_c: f64,
 }
 
+/// Le relevé de la taille d'une roche, pour C8a (`J1.md` §3.3) : rien de ce qui est ici n'est lu par
+/// le modèle ni par les témoins.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Taille {
+    /// Les coups portés sur un bloc de cette roche avec un percuteur de pierre d'au moins
+    /// [`PERCUTEUR_LOURD_KG`], et ceux qui ont détaché un éclat.
+    pub coups_lourds: u64,
+    pub eclats_lourds: u64,
+    /// Les mêmes, avec un percuteur de pierre plus léger (galet léger, éclat).
+    pub coups_legers: u64,
+    pub eclats_legers: u64,
+    /// Le premier éclat de cette roche gardé par quelqu'un : (jour, rang de l'essai dans la bande).
+    pub premier_garde: Option<(u64, u64)>,
+    /// Les éclats de cette roche gardés (chaque fois qu'un humain en garde un pour un besoin).
+    pub gardes: u64,
+    /// Les éclats de cette roche portés à la fin (humains × besoins).
+    pub portes_fin: u64,
+}
+
+/// La masse à partir de laquelle un percuteur de pierre compte pour « à percuteur égal » (C8a, point 3).
+pub const PERCUTEUR_LOURD_KG: f64 = 0.3;
+
+/// Les objets nés d'un essai portent un identifiant à partir d'ici ; la matière brute en dessous.
+const PREMIER_NE: u64 = 1_000_000;
+
+/// Un éclat : un objet né d'un essai (seul « frapper » fait naître), d'une roche.
+fn eclat_de(o: &Objet, materiaux: &[Materiau]) -> Option<cairn_matiere::MatId> {
+    let mat = o.parts[0].0;
+    (o.id.0 >= PREMIER_NE && materiaux.iter().any(|m| m.id == mat && est_roche(m))).then_some(mat)
+}
+
 /// Ce qu'une run rend.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sortie {
@@ -226,6 +257,8 @@ pub struct Sortie {
     /// Le nombre d'essais de chaque humain, chaque jour (indice jour × humains + humain) : les témoins
     /// le reprennent de la run du modèle (`J1-nuls.md` §2, « même nombre d'essais »).
     pub calendrier: Vec<u8>,
+    /// La taille, par roche (C8a).
+    pub taille: BTreeMap<cairn_matiere::MatId, Taille>,
 }
 
 /// Le nombre d'essais applicables à `n` objets, par geste, dans l'ordre de `Geste::TOUS` : un geste
@@ -300,6 +333,16 @@ fn tirer(poids: &[f64], x: f64) -> usize {
     poids.len() - 1
 }
 
+/// C8a : un humain vient de garder `o` ; si c'est un éclat, le relever.
+fn garde_eclat(sortie: &mut Sortie, o: &Objet, materiaux: &[Materiau], jour: u64) {
+    if let Some(mat) = eclat_de(o, materiaux) {
+        let essai = sortie.essais;
+        let t = sortie.taille.entry(mat).or_default();
+        t.gardes += 1;
+        t.premier_garde.get_or_insert((jour, essai));
+    }
+}
+
 /// Une run.
 /// `calendrier` : pour un témoin, le calendrier des essais de la run du modèle sur la même graine ;
 /// `None` pour le modèle, dont le temps d'essai émerge de ses manques.
@@ -347,11 +390,11 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
             }
         }
     }
-    let mut sortie = Sortie { essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains] };
+    let mut sortie = Sortie { essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains], taille: BTreeMap::new() };
     let mut trouvees: BTreeMap<(Besoin, i64), ()> = BTreeMap::new();
     let departs_par_jour = departs_par_an(c.aire_km2, DENSITE_FOUDRE_PALOUSE, c.efficacite_allumage) / 365.0;
     let creneaux = (c.heures_libres_par_jour / c.cout_essai_h).floor() as u64;
-    let mut prochain_id = 1_000_000u64;
+    let mut prochain_id = PREMIER_NE;
     for jour in 0..c.jours {
         let feu = u(graine, Usage::Monde, 0, u64::MAX, jour, 0) < departs_par_jour;
         sortie.jours_feu += u64::from(feu);
@@ -430,6 +473,18 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 for l in &res.hors_domaine {
                     *sortie.hors_domaine.entry(l).or_insert(0) += 1;
                 }
+                // C8a : un coup de percuteur de pierre sur un bloc à talon.
+                if geste == Geste::Frapper && ops[1].forme.talon.is_some() && materiaux.iter().any(|m| m.id == ops[0].parts[0].0 && est_roche(m)) {
+                    let t = sortie.taille.entry(ops[1].parts[0].0).or_default();
+                    let eclat = u64::from(!res.nouveaux.is_empty());
+                    if ops[0].masse() >= PERCUTEUR_LOURD_KG {
+                        t.coups_lourds += 1;
+                        t.eclats_lourds += eclat;
+                    } else {
+                        t.coups_legers += 1;
+                        t.eclats_legers += eclat;
+                    }
+                }
                 humains[h].essais += 1;
                 humains[h].heures_essai += c.cout_essai_h;
                 sortie.essais += 1;
@@ -458,6 +513,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         gl.meilleur[b as usize] = Some((obtenus[k_obj].clone(), v));
                         gl.essayes[b as usize].clear();
                         humains[h].portes.insert(b, obtenus[k_obj].clone());
+                        garde_eclat(&mut sortie, &obtenus[k_obj], materiaux, jour);
                     }
                 }
                 if obtenus.is_empty() && !matches!(mode, Mode::Glouton(_)) {
@@ -512,6 +568,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 }
                 for (b, k_obj) in garder {
                     humains[h].portes.insert(b, obtenus[k_obj].clone());
+                    garde_eclat(&mut sortie, &obtenus[k_obj], materiaux, jour);
                 }
                 sortie.aire += sortie.decouvertes.len() as f64;
             }
@@ -531,6 +588,11 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
             if t != h && ur(2) < c.fidelite_recit {
                 humains[t].croire(&essai, besoin, cr.valeur, c.confiance[2], Origine::Raconte);
             }
+        }
+    }
+    for o in humains.iter().flat_map(|h| h.portes.values()) {
+        if let Some(mat) = eclat_de(o, materiaux) {
+            sortie.taille.entry(mat).or_default().portes_fin += 1;
         }
     }
     let heures: f64 = humains.iter().map(|h| h.heures_essai).sum();
@@ -672,6 +734,23 @@ mod tests {
             }
         }
         assert_eq!(manques_avec_espoir(&h), [0.0; 4], "plus d'espoir : il n'essaie plus");
+    }
+
+    #[test]
+    fn le_releve_de_la_taille_compte_les_coups_et_les_eclats_gardes() {
+        // C8a : le relevé par roche. En forêt, au talon favorable, tout coup lourd sur le silex
+        // détache un éclat (table de vacuité, `J1-code.md` §2 ter) ; des éclats de silex sont gardés,
+        // et le premier l'est au plus tard à la fin de la run.
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let s = run(42, foret, &mats, &reglages(), &constantes(10), Mode::Modele, None);
+        let silex = s.taille.get(&cairn_matiere::MatId(0)).copied().expect("des coups sur le silex");
+        assert!(silex.coups_lourds > 0 && silex.eclats_lourds == silex.coups_lourds, "{silex:?}");
+        assert!(silex.coups_legers >= silex.eclats_legers, "{silex:?}");
+        assert!(silex.gardes > 0 && silex.premier_garde.is_some_and(|(j, k)| j < 10 && k <= s.essais), "{silex:?}");
+        assert!(silex.portes_fin > 0 && silex.portes_fin <= 25 * 4 && silex.portes_fin <= silex.gardes, "{silex:?}");
+        // Aucune autre roche de la forêt n'a de ténacité : aucun éclat d'elle.
+        assert!(s.taille.iter().all(|(m, t)| m.0 == 0 || (t.eclats_lourds == 0 && t.eclats_legers == 0 && t.gardes == 0)), "{:?}", s.taille);
     }
 
     #[test]

@@ -279,6 +279,30 @@ prédiction de C8a par l'utilisateur et sa lecture (`J1.md` §3.3, `1f3265d`). R
 3. **le banc** (`banc_j1`, sur la Pi, par la session sim) ; puis le classement : l'utilisateur range sa
    part des fiches (`out/j1/fiches.md`), l'agent `classeur` range tout, κ ; enfin le rapport de J1.
 
+## 2 septies. C8a codé (2026-11-27, avant la run)
+- `catalogue::inventee()` : la roche de `J1.md` §3.3 (MatId 11, aucun nom, aucune source), ajoutée aux
+  trois milieux par l'exemple `c8a_j1` seulement.
+- `Sortie::taille`, par roche : coups de percuteur de pierre sur un bloc à talon, lourds (≥ 0,3 kg) et
+  légers, et ceux qui détachent un éclat ; premier éclat gardé (jour, rang d'essai) ; éclats gardés
+  (chaque fois qu'un humain en garde un pour un besoin) ; éclats portés à la fin. Un éclat est un objet
+  né d'un essai, d'une roche. Le relevé ne change aucun bit : `comparaison_j1` redonne les empreintes du
+  pas 9 (`5ac1947dbbbf5f60`, `9b62aaf8a1df0b91`).
+- `harnais::executer_avec` : `executer` avec une liste de témoins donnée (ici les 20 N-H).
+
+**Prédiction de la session web, écrite avant la run** (ce ne sont pas les mots de l'utilisateur) :
+- **point 3 ex æquo par construction** : au talon favorable, tout coup lourd détache un éclat sur le
+  silex (table de vacuité, 1,00) ; sur la roche inventée aussi. Les parts valent 1,00 et 1,00 sur toutes
+  les graines de forêt et de côte. Avec la règle écrite (un ex æquo ne fait pas tenir un point), C8a
+  serait réfuté sans rien apprendre. L'écart d'énergie (× 0,32) ne se voit qu'aux percuteurs légers ;
+- points 1 et 2 : la roche inventée gardée la première sur la moitié aux deux tiers des graines (pile ou
+  face, un peu penché vers elle par les percuteurs légers) ;
+- point 4 : 8/8 en steppe (seule roche qui donne un éclat).
+- **Limite** : L10 (la chauffe du silex) s'applique à toute roche qui a une ténacité ; la roche inventée
+  hérite donc de la loi de chauffe du silex. Sans effet attendu sur C8a (talon favorable, tout réussit).
+- **Décision de l'utilisateur (2026-11-27, avant la run)** : le point 3 se juge aux percuteurs de pierre
+  de moins de 0,3 kg (`J1.md` §3.3). Prédiction : la roche inventée y est plus haute sur toutes les
+  graines de forêt et de côte où les deux ont reçu des coups légers.
+
 ## 3. Les valeurs du point central à écrire avant toute run
 Le plan des constantes (`J1-nuls.md` §4) laisse quatre centres « à fixer avec la loi » : le temps hors
 subsistance (entre ≈ 18 h/sem, Aché, et ≈ 30 h/sem, Agta), la fidélité d'une transmission, la vitesse

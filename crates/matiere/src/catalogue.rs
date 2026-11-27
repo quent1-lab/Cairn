@@ -79,6 +79,20 @@ pub fn depart() -> Vec<Materiau> {
     ]
 }
 
+/// **Le matériau inventé de C8a** (`J1.md` §3.3), hors du catalogue et sans nom dans le modèle : une
+/// roche de ténacité 1,0 MPa·m^½, de module 65 GPa et de masse volumique 2 400 kg/m³, choisie par les
+/// deux sessions pour être plus facile à tailler que le silex (≈ 0,32 fois son énergie par L1). Elle
+/// n'entre que dans les runs de C8a, ajoutée aux trois milieux ; aucune valeur n'a de source.
+pub fn inventee() -> Materiau {
+    const C8A: &str = "inventée pour C8a (J1.md §3.3), sans source";
+    let m = |x: f64| Grandeur::mesure(x, x, x, C8A);
+    Materiau::new(MatId(11), vec![
+        (PropId::ModuleYoung, m(65.0)),
+        (PropId::TenaciteKic, m(1.0)),
+        (PropId::MasseVolumique, m(2400.0)),
+    ])
+}
+
 /// Les noms, pour l'affichage seulement. Le modèle ne les lit jamais (C7).
 pub struct Noms(pub Vec<(MatId, &'static str)>);
 
@@ -154,6 +168,14 @@ mod tests {
         }
         assert_eq!(depart()[0].get(PropId::TenaciteKic).map(|g| g.centre), Some(1.77));
         assert_eq!(depart()[7].get(PropId::ModuleYoung), None);
+    }
+
+    #[test]
+    fn la_roche_inventee_est_hors_du_catalogue() {
+        let m = inventee();
+        assert!(depart().iter().all(|d| d.id != m.id));
+        assert_eq!(Noms::depart().nom(m.id), "?", "aucun nom au catalogue");
+        assert_eq!(m.get(PropId::TenaciteKic).map(|g| g.centre), Some(1.0));
     }
 
     #[test]

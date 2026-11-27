@@ -97,6 +97,11 @@ pub fn temoins() -> Vec<Mode> {
 /// l'ordre où les fils finissent (relecture de la session sim : deux runs identiques donnent alors le
 /// même fichier).
 pub fn executer(point: &Point, milieux: &[Milieu], materiaux: &[Materiau], graines: usize, fils: usize) -> Vec<Ligne> {
+    executer_avec(point, milieux, materiaux, graines, fils, &temoins())
+}
+
+/// [`executer`], avec la liste des témoins donnée (C8a : les 20 N-H seulement).
+pub fn executer_avec(point: &Point, milieux: &[Milieu], materiaux: &[Materiau], graines: usize, fils: usize, temoins: &[Mode]) -> Vec<Ligne> {
     let unites: Vec<(usize, usize)> = (0..milieux.len()).flat_map(|m| (0..graines).map(move |k| (m, k))).collect();
     let suivante = AtomicUsize::new(0);
     let lignes = Mutex::new(Vec::new());
@@ -112,7 +117,7 @@ pub fn executer(point: &Point, milieux: &[Milieu], materiaux: &[Materiau], grain
                     let modele = run(g, milieu, materiaux, &point.reglages, &point.constantes, Mode::Modele, None);
                     let mut faites = vec![Ligne { point: point.nom, milieu: milieu.nom, graine: g, mode: Mode::Modele, sortie: modele.clone(), duree_s: t.elapsed().as_secs_f64() }];
                     if point.temoins {
-                        for mode in temoins() {
+                        for &mode in temoins {
                             let t = Instant::now();
                             let sortie = run(g, milieu, materiaux, &point.reglages, &point.constantes, mode, Some(&modele.calendrier));
                             faites.push(Ligne { point: point.nom, milieu: milieu.nom, graine: g, mode, sortie, duree_s: t.elapsed().as_secs_f64() });

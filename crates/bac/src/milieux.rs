@@ -26,6 +26,11 @@ pub fn provisoires() -> Vec<Milieu> {
     ]
 }
 
+/// Une roche, pour la forme brute et pour le relevé de C8a : un module et une masse volumique de pierre.
+pub fn est_roche(m: &Materiau) -> bool {
+    m.get(PropId::ModuleYoung).is_some() && m.get(PropId::MasseVolumique).is_some_and(|g| g.centre > 2000.0)
+}
+
 /// Les formes brutes posées pour l'espace atteignable (`J1-code.md` §2 bis) : un rognon d'1 kg par
 /// roche, trois galets (masse basse, centrale, haute de la fourchette sourcée) au bord de rayon donné,
 /// un humérus et un radius, un bâton, une peau, un morceau d'écorce ou d'ocre. Les masses du rognon,
@@ -48,8 +53,7 @@ pub fn objets_bruts(
     let vide = |r: f64| Forme { rayon_contact_mm: r, longueur_mm: 2.0 * r, coups_requis: None, arete: None, pointe: None, talon: None };
     for mat in &milieu.matieres {
         let Some(m) = materiaux.iter().find(|x| x.id == *mat) else { continue };
-        let roche = m.get(PropId::ModuleYoung).is_some() && m.get(PropId::MasseVolumique).is_some_and(|g| g.centre > 2000.0);
-        if roche {
+        if est_roche(m) {
             let rho = m.get(PropId::MasseVolumique).unwrap().centre;
             let mut rognon = vide(rayon_sphere_mm(1.0, rho));
             rognon.talon = Some(tirer_talon(talon, u));
