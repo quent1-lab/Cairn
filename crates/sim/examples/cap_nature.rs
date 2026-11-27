@@ -16,7 +16,7 @@
 //! Lecture seule : rien de ce qu'il relève ne touche la trajectoire.
 //!
 //! Usage : `cargo run --release -p cairn-sim --example cap_nature -- [seeds] [biomes] [années] [out.csv] [côté en mailles] [boite] [sansloups] [deux]`
-//! (« deux » : cerfs et aurochs posés en alternance d'un site à l'autre, quel que soit
+//! (« echange » : l'espèce de l'autre biome sur chaque site ; « deux » : cerfs et aurochs posés en alternance d'un site à l'autre, quel que soit
 //! le biome — HAB, contre-lecture de l'étape 2, point 4 : une boîte d'un seul biome)
 //! (seeds et biomes séparés par des virgules ; biomes parmi
 //! foret,taiga,toundra,prairie,steppe,savane ; « foret+prairie » : un carré
@@ -113,7 +113,11 @@ fn main() {
     // Témoin sans prédateurs (7ᵉ argument « sansloups »).
     let wolves = !args.next().is_some_and(|s| s == "sansloups");
     // Les deux espèces en alternance (8ᵉ argument « deux »).
-    let both = args.next().is_some_and(|s| s == "deux");
+    // ou « echange » : chaque site reçoit l'espèce de l'**autre** biome (cerfs en
+    // prairie, aurochs en forêt ; HAB, critère du CADRAGE §37.3).
+    let placement = args.next();
+    let both = placement.as_deref() == Some("deux");
+    let swap = placement.as_deref() == Some("echange");
     if let Some(dir) = std::path::Path::new(&out).parent() {
         std::fs::create_dir_all(dir).unwrap();
     }
@@ -169,6 +173,20 @@ fn main() {
                                 k += 1.0;
                             }
                             site += 1;
+                        } else if swap {
+                            let sp = if fauna::Species::Deer.habitat_factor(tile.biome) >= 1.0 {
+                                fauna::Species::Aurochs
+                            } else {
+                                fauna::Species::Deer
+                            };
+                            let mut left = fauna::SITE_HEADS;
+                            let mut k = 0.0f64;
+                            while left > 0.0 {
+                                let a = k * 2.399_963;
+                                sim.spawn_herd_species(gx + a.cos_p() * 25.0 * k.min(1.0), gy + a.sin_p() * 25.0 * k.min(1.0), left.min(fauna::HERD_START), sp);
+                                left -= fauna::HERD_START;
+                                k += 1.0;
+                            }
                         } else {
                             sim.spawn_heads(gx, gy, fauna::SITE_HEADS);
                         }

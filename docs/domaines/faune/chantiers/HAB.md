@@ -284,3 +284,27 @@ gagne, à 37-49 têtes /km², ce que tient la nourriture seule.
 2. **Stocks par type de fourrage** pour (b) (§35.3 revue).
 3. **Critère** : coexistence dans la boîte mixte et la boîte échangée, 4/4 seeds, 30 ans, sans prédateurs, chacun
    majoritaire dans son biome.
+
+## HAB (a) — le troupeau choisit sa pâture (code, banc et prédictions écrits avant, 2026-11-27)
+
+**Porte B** (règle 11) : le choix de l'habitat par les ongulés est réel et sourcé qualitativement (`SOURCES.md`,
+« Choix de l'habitat des ongulés » : cerf en forêt le jour, en milieu ouvert la nuit ; bovins vers le milieu
+ouvert ; aucune part chiffrée) ; son absence se lit dans le code (sonde tirée au hasard). Aucune constante nouvelle :
+le troupeau compare ce que vaut chaque sonde avec le facteur d'habitat existant. Le chiffre de terrain manque pour
+valider en grandeur ; le critère est celui du CADRAGE §37.3.
+
+**Code** : `wild_pasture` — parmi les neuf sondes (à 40 m), le troupeau sauvage ne garde que celles où son facteur
+d'habitat est le plus haut, et le tirage choisit parmi elles ; quand toutes se valent (loin de tout bord), le tirage
+choisit exactement comme avant. Test `au_bord_de_son_habitat_le_troupeau_pature_chez_lui` (au bord, 9 tirages sur 9
+chez lui ; loin du bord, la même sonde qu'avant), à voir échouer avant.
+
+**Banc** : `cap_nature <seed> foret+prairie 30 … 16 boite sansloups` et `… sansloups echange` (chaque site reçoit
+l'espèce de l'autre biome), seeds 42, 7, 1337, 2024 ; témoin : 2c (`c8c8e07`) pour la boîte mixte, et la boîte
+échangée au même code sans (a).
+
+**Prédictions** : les sondes ne voient qu'à 40 m et le domaine vital d'un troupeau est posé là où il naît ; le choix
+n'agit qu'au bord.
+- **A1** : la part des têtes hors habitat baisse d'au moins un tiers à l'an 12 sur 4/4 seeds (2c : cerfs 21-70 %,
+  aurochs 11-53 %).
+- **A2** : le critère (§37.3 : coexistence, chacun majoritaire dans son biome, boîte mixte et échangée, 4/4) n'est
+  **pas** atteint par (a) seul : au plus 1 seed sur 4 dans chaque boîte. Réfutée si 3/4 ou plus.
