@@ -132,6 +132,22 @@ Le rayon du tranchant d'un éclat (1 ou 5 µm) et le bord d'un galet (0,5 ou 2 m
    de l'absence de ténacité de la quartzite. La surchauffe (bord ou gâté) ne change pas les besoins
    servis. Le biais de confort de L7 ne joue pas : aucune découverte de chaleur n'est possible.
 
+**Table refaite avec le registre 1.3** (critère d'énergie, k = 2 et 3 ; `out/j1/vacuite_p3_energie.txt`) :
+
+| Talon | Surchauffe | k | Part des coups qui détachent (tout / pierre ≥ 0,3 kg) | Découvertes (couper, percer) |
+|---|---|---|---|---|
+| favorable | bord ou gâté | 2 ou 3 | 0,72-0,83 / **1,00** | oui, oui |
+| défavorable | bord | 2 | 0,33 / 0,48 | oui, oui |
+| défavorable | bord | 3 | 0,03-0,04 / 0,12 | oui, oui (surtout après chauffe) |
+| défavorable | gâté | 2 | 0,01 / 0,04 | oui, oui |
+| défavorable | gâté | 3 | **0 / 0** | **rien** |
+
+(forêt et côte ; la steppe provisoire reste vide ; Jaccard inchangé.) **C1 a maintenant un mode d'échec
+sourcé** : au talon favorable il reste vide (tout percuteur de pierre réussit), au talon défavorable il
+échoue souvent, et à k = 3 sans surchauffe profitable il ne trouve rien. **C1 change donc de sens entre
+les bouts du talon et de k** : sans verdict, rapporté (règle écrite). Au talon défavorable, la chauffe
+(L10) devient ce qui rend la taille possible.
+
 **Décision de l'utilisateur (2026-11-27, `../CONTEXTE.md`)** : la v1 telle quelle. Les milieux restent
 provisoires ; **C4 en dépend et est rapporté, sans verdict** ; C1 est rapporté vide sauf limite sourcée.
 

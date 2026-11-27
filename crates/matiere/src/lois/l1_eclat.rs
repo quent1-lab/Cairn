@@ -43,11 +43,53 @@ pub fn eclat(pd_mm: f64, epa_deg: f64, kic: f64) -> Eclat {
     Eclat { masse_g, force_n: ln_f_lbf_verre.exp_p() * N_PAR_LBF * kic / KIC_REF, hors_domaine }
 }
 
+/// **Le critère de réussite** (registre 1.3, 2026-11-27) : ce qui limite un coup n'est pas sa force de
+/// pointe mais son **énergie**. Li et al. 2025, figure 8 (lue au pixel) : bille d'acier de 133 g à
+/// 4,81 m/s (1,54 J) sur du verre, coup droit : éclats à 4,7 et 6,6 mm de talon, aucun à 7,4, 8,5 et
+/// 11,1 mm (un cône de Hertz seulement). Ancrage : 1,54 J détachent au plus un talon de 6,6 mm.
+/// L'énergie requise croît avec le talon en PD^k, k non mesuré, pris aux deux bouts (2 : la surface de
+/// la fissure ; 3 : le volume de l'éclat), et avec la roche comme l'énergie de rupture de Griffith,
+/// G = K_Ic² / E', donc en (K_Ic / K_ref)², cohérent avec la force de [`eclat`] (relecture de la session
+/// sim). L'écart des modules (silex 74,8 GPa, verre non sourcé) est négligé (≈ 7 %). Coup droit
+/// seulement : un coup oblique détache des talons plus épais (16 mm et plus à 20-40°, même figure) ;
+/// c'est le bout difficile, à l'inverse des biais de L7 et L10.
+pub const ANCRAGE_ENERGIE_J: f64 = 1.54;
+pub const ANCRAGE_TALON_MM: f64 = 6.6;
+pub const EXPOSANT_TALON: (f64, f64) = (2.0, 3.0);
+
+/// L'énergie (J) d'un coup droit qui détache un éclat d'un talon `pd_mm` sur une roche de ténacité
+/// `kic`, pour l'exposant `k`.
+pub fn energie_requise_j(pd_mm: f64, kic: f64, k: f64) -> f64 {
+    let roche = kic / KIC_REF;
+    ANCRAGE_ENERGIE_J * (pd_mm / ANCRAGE_TALON_MM).powf_p(k) * roche * roche
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const KIC_SILEX: f64 = 1.77;
+
+    #[test]
+    fn li_2025_le_coup_de_1_54_joule_sur_du_verre() {
+        // Figure 8 : éclats à 4,7 et 6,6 mm, aucun à 7,4, 8,5 et 11,1 mm, aux deux bouts de k.
+        for k in [EXPOSANT_TALON.0, EXPOSANT_TALON.1] {
+            for pd in [4.7, 6.6] {
+                assert!(ANCRAGE_ENERGIE_J >= energie_requise_j(pd, KIC_REF, k) - 1e-12, "k {k}, {pd} mm");
+            }
+            for pd in [7.4, 8.5, 11.1] {
+                assert!(ANCRAGE_ENERGIE_J < energie_requise_j(pd, KIC_REF, k), "k {k}, {pd} mm");
+            }
+        }
+    }
+
+    #[test]
+    fn le_silex_demande_trois_fois_l_energie_du_verre() {
+        for k in [2.0, 3.0] {
+            let r = energie_requise_j(5.0, KIC_SILEX, k) / energie_requise_j(5.0, KIC_REF, k);
+            assert!((r - (1.77 / KIC_REF) * (1.77 / KIC_REF)).abs() < 1e-9 && (r - 3.24).abs() < 0.01, "{r}");
+        }
+    }
 
     #[test]
     fn l_ajustement_est_bien_recopie() {

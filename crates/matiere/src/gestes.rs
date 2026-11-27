@@ -3,8 +3,8 @@
 //! rapporte les lois sorties de leur domaine.
 //!
 //! - **frapper** (un objet tenu, une cible posée et immobile, domaine de L2) : sur une roche à talon,
-//!   la force du choc (L2, vitesse de L3 tirée) contre celle que demande l'éclat (L1, ténacité après
-//!   chauffe par L10) : si elle suffit, un éclat naît (arête et pointe au rayon d'un tranchant neuf),
+//!   l'énergie du coup (L3, vitesse tirée) contre celle que demande l'éclat (L1, registre 1.3 : Li 2025 ;
+//!   ténacité après chauffe par L10 ; la force de L2 n'est plus que rapportée) : si elle suffit, un éclat naît (arête et pointe au rayon d'un tranchant neuf),
 //!   le bloc perd sa masse et son talon suivant est retiré dans la même distribution. Conséquence
 //!   écrite (relecture de la session sim) : **un bloc ne s'épuise que par sa masse**, jamais par une
 //!   géométrie devenue mauvaise. Sur un os long, le coup s'ajoute à L6.
@@ -68,6 +68,8 @@ pub struct Reglages {
     pub surchauffe: Surchauffe,
     /// Le coup de référence de L6, J (un bout de `l6_os::ENERGIE_COUP_REF_J`).
     pub e_ref_os_j: f64,
+    /// L'exposant du talon dans l'énergie requise d'un éclat (L1, un bout de `EXPOSANT_TALON`).
+    pub exposant_talon: f64,
 }
 
 /// Le résultat d'un essai.
@@ -177,7 +179,11 @@ fn frapper(res: &mut Resultat, materiaux: &[Materiau], reglages: &Reglages, u: &
         hors.push("L2"); // une cible plus légère que le percuteur n'est pas immobile
     }
     let masse_eclat = eclat.masse_g / 1000.0;
-    if choc.force_max_n < eclat.force_n || masse_eclat >= cible.masse() {
+    // Registre 1.3 : l'énergie du coup (L3), pas sa force de pointe, décide (Li 2025, fig. 8). La force
+    // de L2 reste rapportée et sert au domaine.
+    let _force_rapportee = (choc.force_max_n, eclat.force_n);
+    let requise = l1_eclat::energie_requise_j(talon.epaisseur_mm, kic_effectif, reglages.exposant_talon);
+    if l3_coup::energie(masse_tenu, v) < requise || masse_eclat >= cible.masse() {
         res.hors_domaine.extend(hors);
         return;
     }
@@ -222,7 +228,7 @@ mod tests {
     const OS: u32 = 3;
 
     fn reglages(talon: BoutTalon, surchauffe: Surchauffe) -> Reglages {
-        Reglages { talon, rayon_eclat_um: 1.0, emousse_um: 5.0, surchauffe, e_ref_os_j: 24.9 }
+        Reglages { talon, rayon_eclat_um: 1.0, emousse_um: 5.0, surchauffe, e_ref_os_j: 24.9, exposant_talon: 2.0 }
     }
 
     fn bloc(mat: u32, masse: f64, talon: Option<Talon>, chauffe: f64) -> Objet {

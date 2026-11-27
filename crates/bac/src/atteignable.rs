@@ -210,7 +210,7 @@ mod tests {
     use cairn_matiere::gestes::{Surchauffe, TALON_FAVORABLE};
 
     fn reglages() -> Reglages {
-        Reglages { talon: TALON_FAVORABLE, rayon_eclat_um: 1.0, emousse_um: 5.0, surchauffe: Surchauffe::Bord, e_ref_os_j: 24.9 }
+        Reglages { talon: TALON_FAVORABLE, rayon_eclat_um: 1.0, emousse_um: 5.0, surchauffe: Surchauffe::Bord, e_ref_os_j: 24.9, exposant_talon: 2.0 }
     }
 
     fn table(matieres: &[u32]) -> Table {

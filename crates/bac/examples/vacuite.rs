@@ -9,6 +9,7 @@ use cairn_bac::atteignable::{BESOINS, Besoin, Table, explorer, jaccard};
 use cairn_bac::milieux::{objets_bruts, provisoires};
 use cairn_matiere::catalogue::depart;
 use cairn_matiere::gestes::{Reglages, Surchauffe, TALON_DEFAVORABLE, TALON_FAVORABLE};
+use cairn_matiere::lois::l1_eclat::EXPOSANT_TALON;
 use cairn_matiere::lois::l6_os::{COUPS_HUMERUS, COUPS_RADIUS, ENERGIE_COUP_REF_J};
 
 fn main() {
@@ -22,25 +23,26 @@ fn main() {
     for milieu in &milieux {
         for (nt, talon) in [("favorable", TALON_FAVORABLE), ("défavorable", TALON_DEFAVORABLE)] {
             for surchauffe in [Surchauffe::Bord, Surchauffe::Gate] {
+              for k in [EXPOSANT_TALON.0, EXPOSANT_TALON.1] {
                 for rayon_eclat in [1.0, 5.0] {
                     for bord_galet in [0.5, 2.0] {
                         // Hors du catalogue entier, on ne fait varier que le talon et la surchauffe.
-                        if milieu.nom != "tout" && (rayon_eclat != 1.0 || bord_galet != 0.5) {
+                        if rayon_eclat != 1.0 || bord_galet != 0.5 {
                             continue;
                         }
-                        let reglages = Reglages { talon, rayon_eclat_um: rayon_eclat, emousse_um: 5.0, surchauffe, e_ref_os_j: (ENERGIE_COUP_REF_J.0 + ENERGIE_COUP_REF_J.1) / 2.0 };
+                        let reglages = Reglages { talon, rayon_eclat_um: rayon_eclat, emousse_um: 5.0, surchauffe, e_ref_os_j: (ENERGIE_COUP_REF_J.0 + ENERGIE_COUP_REF_J.1) / 2.0, exposant_talon: k };
                         let mut u = { let mut k = 0usize; move || { k += 1; [0.2, 0.5, 0.8][k % 3] } };
                         let bruts = objets_bruts(milieu, &mats, talon, bord_galet, (COUPS_HUMERUS.1, COUPS_RADIUS.1), &mut u);
                         let t: Table = explorer(&bruts, &mats, milieu, &reglages, true, profondeur);
                         let par = |b: Besoin| t.decouvertes.iter().filter(|d| d.besoin == b).count();
                         let ne = BESOINS.map(|b| t.chemins_non_emboites(b));
                         println!(
-                            "{} | {nt} | {surchauffe:?} | {rayon_eclat} | {bord_galet} | {} | {:.3} | {:.3} | {} | {} | {} | {} | {} | {} | {}/{}/{}/{} | {:?}",
+                            "{} | {nt} | {surchauffe:?} k={k} | {rayon_eclat} | {bord_galet} | {} | {:.3} | {:.3} | {} | {} | {} | {} | {} | {} | {}/{}/{}/{} | {:?}",
                             milieu.nom, t.coups_sur_roche, t.part_eclats(), if t.coups_percuteur_lourd == 0 { 0.0 } else { t.eclats_percuteur_lourd as f64 / t.coups_percuteur_lourd as f64 }, t.objets, t.decouvertes.len(),
                             par(Besoin::Couper), par(Besoin::Percer), par(Besoin::BriserOs), par(Besoin::Chaleur),
                             ne[0], ne[1], ne[2], ne[3], t.hors_domaine
                         );
-                        if nt == "favorable" && surchauffe == Surchauffe::Bord && rayon_eclat == 1.0 && bord_galet == 0.5 {
+                        if nt == "favorable" && surchauffe == Surchauffe::Bord && k == 2.0 {
                             sig_centre.push((milieu.nom, t.signatures()));
                             for b in BESOINS {
                                 println!("    meilleure brute {b:?} : {:.3}", t.meilleure_brute[&b]);
@@ -52,6 +54,7 @@ fn main() {
                         }
                     }
                 }
+              }
             }
         }
     }
