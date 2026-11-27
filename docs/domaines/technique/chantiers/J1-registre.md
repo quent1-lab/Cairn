@@ -1,0 +1,82 @@
+# J1 — le registre des lois et des juges (version 1, figée le 2026-11-27, avant le code)
+
+Règles du registre (`J1.md` §2 bis, débat points 4 et 7) : **une loi** est une équation physique
+avec sa source, écrite ici avant le code ; le code ne contient aucune loi hors de ce registre ; C3 et
+le rapport lois / signatures comptent les entrées d'ici. **Un juge** est la propriété de la cible qui
+décide d'un besoin ; il n'est jamais une constante libre. Chiffres, populations et degré de lecture :
+`../SOURCES.md` (passes 2 à 11). Une révision (version 2, datée) n'est permise que pour un défaut de
+spécification, jamais après avoir vu une run ; les runs déjà faites sont alors refaites.
+
+## 1. Les besoins retenus et leurs juges
+
+Cinq besoins sont jugés ; **transporter** sort de la version 1 (aucun juge sourcé pour un contenant).
+
+| Besoin | Juge (propriété de la cible) | Valeur, aux deux bouts | Source |
+|---|---|---|---|
+| **B1 couper** une peau ou une chair | force d'amorce de coupe de la peau, par enfoncement | **F = 2 · BSI · t · J** ; peau de cerf fraîche t = 1,6 mm, J = 13-27 kJ/m² : 8-17 N (BSI 0,2) à 21-43 N (BSI 0,5) | McCarthy 2007 (lu) ; Naffa (lu) ; Purslow 1983 (seconde main) |
+| **B2 percer** une peau | force de perforation | lame 8-18 N ; objet mousse 24-29 N | Ní Annaidh (lu) |
+| **B3 briser un os** pour la moelle | nombre de coups d'un percuteur de 0,6-0,7 kg | humérus 1-4, radius 2-15 (cerf) ; en énergie, pont L3 : 20-110 J et 40-420 J cumulés | Pickering et Egeland 2006 (lu) |
+| **B4 se couvrir** | bilan thermique du corps : la perte à travers la couverture ne dépasse pas la production | voir L7 | Scholander 1950 (lu) ; ISO 8996 (seconde main) ; L7 |
+| **B5 se chauffer au feu** | flux reçu d'un feu, ajouté au bilan de B4 | 95-240 W/m² à 1 m, 24-60 W/m² à 2 m (feu de 10 kW) | Robinson (lu) ; Tihay, Tewarson (seconde main) |
+
+B2 et B1 relèvent de la même physique (l'amorce d'une fissure dans la peau) : la loi L4 les sert
+tous deux, et la perforation mesurée (B2) en est le **second compteur** (règle 5) : L4 donne 8-17 N
+pour une pointe de BSI 0,2, Ní Annaidh mesure 8-18 N à la lame.
+
+## 2. Les lois
+
+| # | Loi | Équation | Domaine de validité | Source (lecture) | Fait qui la teste |
+|---|---|---|---|---|---|
+| L1 | **détacher un éclat** | masse : ln m[g] = −4,85 + 2,01 ln PD[mm] + 0,049 EPA[°] (écart ×1,8) ; force seuil : ln F[lbf] = 4,54 + 0,60 ln m ; silex ×1,8 en force, masse à ×1,34 ; la vitesse du coup ne compte pas | PD 1,5-19 mm, EPA 55-95°, éclats 0,1-59 g ; matière conchoïdale seulement | Dibble et Rezek 2009 ; Li et al. 2022 et son CSV (ajustement de la session web) ; Dogandžić 2020 (lu) | **F6** (nouveau, ouvert) : le pic de 2,0 kN pour un éclat de verre (Dibble et Rezek 2009 §3.3) |
+| L2 | **le coup donne une force** (choc de Hertz) | F(δ) = (4/3) E* √R δ^(3/2) ; l'énergie du coup s'y dépense : δ_max = (15 m v² / 16 E* √R)^(2/5), F_max = (4/3) E* √R δ_max^(3/2) ; 1/E* = (1−ν₁²)/E₁ + (1−ν₂²)/E₂ | contact élastique jusqu'à la rupture ; ν des roches siliceuses non sourcé, (1−ν²) pris à 1 (erreur < 4 % pour ν ≤ 0,2) | F(δ) : Wikipédia « Contact mechanics » (lu), qui cite Johnson 1985 ; δ_max et F_max : conservation de l'énergie (dérivée ici) ; modules : silex 74,8 GPa, quartzite 50-90, grès 5-50 | un éclat de verre se détache dès 1,5 J (Li 2025) |
+| L3 | **énergie d'un coup** | E = ½ m v² ; v = 4,3 à 9,0 m/s selon le tailleur ; m = masse de l'objet tenu | percuteur tenu à la main, 0,03-0,7 kg | Dapena 2006 (lu) ; Bril (cité par Li 2025) | coup de taille de Dapena : 21,5-25,3 J à 0,625 kg |
+| L4 | **amorcer une coupe ou une perforation** | F = 2 · BSI · t · J ; BSI d'un tranchant neuf 0,2, émoussé 0,5 ; BSI croît avec le rayon de pointe (≈ linéaire de 1 à 5 µm) | coupe par enfoncement (mode I) ; pas la coupe glissée | McCarthy 2007 et 2010 (lus) | **B2** : la perforation mesurée (Ní Annaidh) |
+| L5 | **la main pousse et frappe** | force de poussée bornée par la préhension, 291 N (femmes) à 487 N (hommes) | | Tomkinson 2025 ; PMC3234546 (passe 2) | — |
+| L6 | **briser un os** | l'os cède quand le nombre de coups atteint le juge de B3, chacun d'une énergie au moins égale à celle du coup de référence (L3, 21-28 J) ; un coup plus faible ne compte qu'en proportion de son énergie | os longs de cerf, décharnés, sur enclume | Pickering et Egeland 2006 (lu) ; hypothèse de pont écrite | contrôles : fémur de porc ½ F δ ≈ 16 J ; col du fémur 11-39 J |
+| L7 | **bilan thermique** (B4, B5) | le corps tient si la perte sèche (T_peau − T_air) / (R_couverture + R_air) ne dépasse pas M − (respiration + diffusion cutanée), flux du feu (L8) ajouté ; M = 65 (repos) à 165 W/m² (travail moyen) ; T_peau = 35,7 − 0,0275 M (31,2-33,9 °C) ; R_air = 0,72 clo = 0,112 m²·K/W (air calme, corps nu) ; respiration et diffusion par les formules d'ISO 7730 (≈ 25 W/m² au repos, 36 au travail moyen) ; fourrure ≈ proportionnelle à son épaisseur (renne 0,93-1,04 m²·K/W pour 31-38 mm), peau tannée 0,35 | air calme (< 0,2 m/s) ; le vent (h_c d'ASHRAE, tableau 6) hors de la version 1 | Scholander 1950 (figure lue) ; ISO 8996 (seconde main) ; ASHRAE Fundamentals 2017 ch. 9, tableau 7 (lu en partie) ; T_peau (Doherty et Arens, seconde main) ; ISO 7730 (formules de seconde main) ; Rangifer (seconde main) | **second compteur** : la loi donne une température critique du corps nu au repos de ≈ 29 °C, la source dit ≈ 28 °C (passe 2) |
+| L8 | **le feu chauffe** | puissance Q = débit de bois × 16,9 MJ/kg (feu à trois pierres 10 ± 3 kW, 2,1 kg/h) ; flux reçu q = χ Q / 4π r², χ = 0,12-0,30 | source ponctuelle, r ≥ 1 m | Robinson (lu) ; Tihay, Tewarson (seconde main) | — |
+| L9 | **le feu naturel** | départs par an = densité de foudre × efficacité d'allumage ; 0,94 impact/km²/an (Palouse) ; 0,3 (cultures) à 2,4 (forêt) feux pour 1 000 impacts ; prairie et steppe : la fourchette entière, aux deux bouts | | Palouse 2019 (lu) ; Tasmanie, Catalogne (seconde main) | — |
+| L10 | **chauffer le silex** | ténacité K_Ic 1,77 (non chauffé) → 1,32 (250 °C) → 0,89 MPa·m^½ (350 °C) ; la force de détachement de L1 suit K_Ic en proportion (Griffith, σ = K_Ic / √(π a)) | silex ; 110-350 °C | Nickel et Schmidt 2022, Schmidt 2019 (lus) | **F2** |
+| L11 | **la chauffe change l'ocre** | goethite → hématite entre 250 et 350 °C | | doi:10.1007/s10973-010-0756-2 (passe 2) | **F5** |
+| L12 | **le brai de bouleau** | l'écorce chauffée vers 450 °C ou moins donne ≈ 1 g de brai pour 100 g (monticule de cendres), 9,6 g sur structure surélevée | | Kozowyk et al. 2017 (passe 2) | **F3** |
+
+### L2 en ordre de grandeur, et ce qu'il dit de L1
+Percuteur de 0,625 kg (R ≈ 39 mm) en quartzite sur du silex (E* ≈ 36 GPa) : F_max ≈ 2 kN à 0,3 m/s,
+8,5 kN à 1 m/s, 49 kN à 4,3 m/s, 110 kN à 8,5 m/s. **Le seuil de force de L1 (0,5-2 kN pour un
+éclat de quelques grammes) est donc dépassé par presque tout coup** : ce n'est pas la force qui limite
+la taille, c'est la géométrie (épaisseur du talon, angle extérieur dans 55-95°) et le domaine où la
+loi a été mesurée. Le contact élastique s'arrête à la rupture : F_max n'est atteinte que si l'éclat ne
+part pas avant. Question ouverte pour le contradicteur : un coup qui ne détache rien, dans ce registre,
+ne peut venir que d'une géométrie hors domaine.
+
+## 3. Les gestes et ce qui leur manque
+
+L'ensemble **G** des gestes du modèle et des nuls (`J1-nuls.md` §1) : **frapper**, **frotter**,
+**chauffer**, **mouiller ou sécher**, **lier**, appliqués à un ou deux objets.
+
+| Geste | Lois qui lui donnent un effet | Ce qui manque (version 1 : le geste n'a pas d'autre effet) |
+|---|---|---|
+| frapper | L1, L2, L3, L6 | — |
+| frotter | aucune | l'abrasion (aiguiser, polir une pointe d'os) et le feu par friction ne sont pas sourcés |
+| chauffer | L8, L10, L11, L12 | la chauffe du bois (F1) n'a qu'un sens, pas de chiffres : elle reste un fait de test, sans loi |
+| mouiller ou sécher | la peau tannée isole 0,35 m²·K/W (L7) | la loi du séchage (durée, perte d'eau) |
+| lier | aucune | la résistance d'un lien ou d'un emmanchement |
+
+Ces trous ne sont pas comblés par des constantes libres : un geste sans loi ne produit rien de
+nouveau. Conséquence pour les nuls (`J1-nuls.md` §6) : N-H gaspille les essais de ces gestes ; le
+rapport donne la part de ses essais qui changent quelque chose.
+
+## 4. Les matières de départ
+
+Les propriétés des matières (passes 2 et 11) : silex (E 74,8 GPa, K_Ic 1,7, conchoïdal), quartzite
+(50-90 GPa), grès (5-50 GPa, non conchoïdal), bois (frêne, hêtre, bouleau : densité, module de
+rupture, module d'élasticité ; Wood Handbook), os de cerf (B3), peau de cerf (B1), fourrure (L7),
+écorce de bouleau (L12), ocre jaune (L11). Abondance par milieu : libre (`J1-nuls.md` §4).
+
+## 5. Ce que ce registre a pu manquer
+- **Aucune loi ne fait un tranchant d'un objet qui n'est pas un éclat** (os brisé, bois fendu) : C3
+  devra trouver ses deux chemins ailleurs (B4 et B5 : couverture et feu), comme le prédit le plan.
+- **L6 repose sur un pont** (le coup de bris vaut le coup de taille) ; trois mesures indirectes le
+  soutiennent en ordre de grandeur, aucune ne le prouve.
+- **L4 ne connaît pas la coupe glissée** (le geste de boucherie réel), plus facile que
+  l'enfoncement : les forces de B1 sont un majorant.
