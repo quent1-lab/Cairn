@@ -165,7 +165,11 @@ Le choix de l'essai est ce que C1b juge ; aucun document ne l'écrivait encore. 
 
 1. **Le temps.** Chaque adulte a chaque jour ses heures hors subsistance (le plan des constantes, aux
    deux bouts). **La part qu'il donne aux essais émerge** (décision du 2026-11-24) : à chaque heure libre,
-   il essaie avec une probabilité égale à **son plus grand manque** (ci-dessous), sinon il se repose.
+   il essaie avec une probabilité égale à **son plus grand manque parmi les besoins pour lesquels il lui
+   reste un essai d'espoir positif** (relecture de la session sim : sans cette condition, il essayait
+   encore quand plus rien ne lui laissait d'espoir), sinon il se repose. Le tirage est indexé par le jour
+   et l'heure. **Les témoins reprennent le calendrier d'essais du modèle**, humain par humain et jour par
+   jour (`J1-nuls.md` §2) : C1b compare des choix à nombre d'essais égal.
    Rien ne la règle sur le chiffre des Hadza (0,5-1,1 h/j), qui la juge seulement, en ordre de grandeur.
    Un essai coûte un temps (constante libre, 1 h, ×0,5-×2).
 2. **Le manque d'un besoin**, pour un humain : 1 − (la meilleure mesure qu'il croit pouvoir atteindre
@@ -218,6 +222,21 @@ quasi nul : **prédiction : C1b manqué en v1, par construction** (une seule dé
 suite par tous). Au talon défavorable (s plus petit), l'écart grandit mais reste de l'ordre des heures
 sur 25 ans. **Si la run donne nettement plus que (a)**, c'est un bug ou un mécanisme non écrit ; **si elle
 donne moins**, le bruit de Weber ou les signatures mélangent les essais.
+
+**Réalisé (pas 6, `crates/bac/src/run.rs`)**, avec trois défauts trouvés en codant et corrigés : le modèle
+pondère chaque essai par sa probabilité sous N-H (avant toute croyance, il tire exactement comme N-H) ;
+un essai sans effet laisse la croyance « valeur 0 » (le tirage sans remise de la prédiction (a)) ; le
+harnais compte les découvertes avec la main de référence, la plus faible. **Simplifications de la v1** :
+la matière brute est neuve chaque jour ; chacun ne porte que son meilleur objet par besoin ; un feu de
+foudre n'est à portée que le jour de son départ ; **la forêt provisoire n'a pas de fourrure** (la peau de
+renne n'est qu'en steppe, et la peau de cerf n'a pas d'isolation au catalogue) : le manque de chaleur à
+10 °C ne se comble pas.
+
+**Premières mesures** (release, VM, forêt provisoire, graine 42, 25 ans, valeurs provisoires du centre) :
+une run du modèle ≈ 30 s, une run d'un témoin ≈ 22 s, soit ≈ 23 min par graine et ≈ 9 h pour les 24
+graines sur un cœur. Le temps d'essai qui émerge : **0,88 h par humain et par jour la première année**
+(Hadza : 0,5-1,1), puis presque rien (tout est connu) : 0,04 h/j sur 25 ans. Premier éclat au 445ᵉ essai
+de la bande pour le modèle, au 29ᵉ pour N-H(0) au même calendrier : le pile ou face de la prédiction.
 
 **Constantes libres ajoutées** : le gain espéré a priori, les trois confiances d'origine. Elles entrent au
 plan des constantes (`J1-nuls.md` §4) à ×0,5-×2 avant la première run.

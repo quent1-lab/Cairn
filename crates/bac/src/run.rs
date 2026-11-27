@@ -1,0 +1,582 @@
+//! Une run de J1 (`J1-code.md` §2 quater) : une bande de 25 adultes, sans démographie, dans un milieu,
+//! pendant un nombre de jours, qui essaie des gestes sur ce qui est à sa portée, observe, croit,
+//! garde, montre et raconte. Le même harnais fait tourner le modèle et ses témoins ; ils ne diffèrent
+//! que par le choix de l'essai ([`Mode`]).
+//!
+//! Simplifications de la v1, écrites ici et dans `J1-code.md` :
+//! - la matière brute du milieu est à portée chaque jour, neuve (rencontrée à nouveau) ;
+//! - un objet obtenu n'est gardé que s'il améliore un besoin de celui qui l'a fait, et chacun ne
+//!   porte que son meilleur objet par besoin (quatre au plus) ; le reste est un déchet ;
+//! - un feu naturel (L9, sur l'aire de la bande) n'est à portée que le jour de son départ : la v1 n'a
+//!   ni entretien ni transport du feu par la bande.
+
+use std::collections::{BTreeMap, HashMap};
+
+use cairn_matiere::gestes::{Geste, Reglages, physique};
+use cairn_matiere::lois::l5_main::{FORCE_MAIN_FEMME_N, FORCE_MAIN_HOMME_N};
+use cairn_matiere::lois::l9_foudre::{DENSITE_FOUDRE_PALOUSE, departs_par_an};
+use cairn_matiere::{Materiau, Objet};
+
+use crate::atteignable::{BESOINS, Besoin, mesures_pour};
+use crate::milieux::{Milieu, objets_bruts};
+use crate::signature::{Signature, WEBER, cran, signature};
+use crate::tirage::{Usage, normal, u};
+
+/// Le choix de l'essai : le modèle, ou un témoin (`J1-nuls.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Modele,
+    /// Le nul au hasard, run n°i (0 à 19).
+    Hasard(u64),
+    /// La physique neutre : aucun geste ne change rien.
+    Neutre,
+}
+
+/// Les constantes d'une run (le plan des constantes, `J1-nuls.md` §4).
+#[derive(Debug, Clone)]
+pub struct Constantes {
+    pub humains: usize,
+    pub jours: u64,
+    pub heures_libres_par_jour: f64,
+    pub cout_essai_h: f64,
+    /// Le gain espéré d'un essai inconnu (sur la mesure d'un besoin).
+    pub gain_a_priori: f64,
+    /// Confiance d'une observation selon son origine : essai propre, vu, raconté.
+    pub confiance: [f64; 3],
+    pub seuil_confiance: f64,
+    pub p_voir: f64,
+    pub fidelite_recit: f64,
+    pub aire_km2: f64,
+    pub efficacite_allumage: f64,
+    pub coups_os: (f64, f64),
+    pub rayon_bord_galet_mm: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Origine {
+    Propre,
+    Vu,
+    Raconte,
+}
+
+/// La signature d'un essai : le geste et les signatures de ses opérandes (un ou deux).
+pub type SignatureEssai = (Geste, Signature, Option<Signature>);
+
+/// Ce qu'un humain croit d'un essai pour un besoin : la valeur observée (moyenne pondérée par la
+/// confiance) et la confiance cumulée.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Croyance {
+    pub valeur: f64,
+    pub confiance: f64,
+    pub origine: Origine,
+}
+
+#[derive(Debug, Clone)]
+pub struct Humain {
+    pub id: u64,
+    pub femme: bool,
+    /// Ce qu'il porte : son meilleur objet par besoin.
+    pub portes: BTreeMap<Besoin, Objet>,
+    /// Ses croyances, une liste par besoin (dans l'ordre de `BESOINS`), dans l'ordre où elles sont
+    /// nées : c'est elle qu'on parcourt (déterminisme). L'index ne sert qu'à retrouver une croyance,
+    /// jamais à parcourir (règle 4 : pas d'itération sur une `HashMap`).
+    pub croyances: [Vec<(SignatureEssai, Croyance)>; 4],
+    pub index: [HashMap<SignatureEssai, usize>; 4],
+    /// La meilleure mesure observée par besoin, avec ce qu'il a.
+    pub meilleur: BTreeMap<Besoin, f64>,
+    pub essais: u64,
+    pub heures_essai: f64,
+    /// Les poids du choix du modèle, tenus à jour entre deux essais (une croyance ne change que les
+    /// essais de sa signature) ; `None` pour un témoin, ou à refaire quand les objets à portée changent.
+    pub cache: Option<Cache>,
+    /// Le gain a priori et le seuil de confiance (`Constantes`), pour tenir le cache à jour.
+    pub gain_a_priori: f64,
+    pub seuil_confiance: f64,
+}
+
+/// L'espoir d'un essai, avec les constantes rangées dans l'humain (pour le cache).
+fn c_espoir_cache(h: &Humain, essai: &SignatureEssai, b: Besoin) -> Option<f64> {
+    h.cache.as_ref()?;
+    let cr = h.index[b as usize].get(essai).map(|i| &h.croyances[b as usize][*i].1);
+    Some(match cr {
+        Some(cr) if cr.confiance >= h.seuil_confiance => (cr.valeur - h.meilleur[&b]).max(0.0),
+        _ => h.gain_a_priori,
+    })
+}
+
+/// Les poids du choix, par besoin, pour une liste d'objets à portée donnée.
+#[derive(Debug, Clone)]
+pub struct Cache {
+    pub sigs: Vec<Signature>,
+    pub poids: [Vec<f64>; 4],
+}
+
+impl Humain {
+    fn force_main(&self) -> f64 {
+        if self.femme { FORCE_MAIN_FEMME_N } else { FORCE_MAIN_HOMME_N }
+    }
+
+    /// Le manque d'un besoin : 1 − la meilleure mesure qu'il a, borné à [0, 1].
+    pub fn manque(&self, b: Besoin) -> f64 {
+        (1.0 - self.meilleur[&b]).clamp(0.0, 1.0)
+    }
+
+    /// L'espoir d'un essai pour un besoin : le gain attendu sur le meilleur actuel ; sans croyance
+    /// retenue, le gain espéré a priori.
+    pub fn espoir(&self, essai: &SignatureEssai, b: Besoin, c: &Constantes) -> f64 {
+        match self.index[b as usize].get(essai).map(|i| &self.croyances[b as usize][*i].1) {
+            Some(cr) if cr.confiance >= c.seuil_confiance => (cr.valeur - self.meilleur[&b]).max(0.0),
+            _ => c.gain_a_priori,
+        }
+    }
+
+    fn croire(&mut self, essai: &SignatureEssai, b: Besoin, valeur: f64, confiance: f64, origine: Origine) {
+        let kb = b as usize;
+        let i = *self.index[kb].entry(*essai).or_insert_with(|| {
+            self.croyances[kb].push((*essai, Croyance { valeur, confiance: 0.0, origine }));
+            self.croyances[kb].len() - 1
+        });
+        let e = &mut self.croyances[kb][i].1;
+        let total = e.confiance + confiance;
+        e.valeur = (e.valeur * e.confiance + valeur * confiance) / total;
+        e.confiance = total;
+        e.origine = e.origine.min(origine);
+        self.maj_cache(essai, b, c_espoir_cache(self, essai, b));
+    }
+
+    /// Met à jour les poids des essais de cette signature, pour ce besoin.
+    fn maj_cache(&mut self, essai: &SignatureEssai, b: Besoin, espoir: Option<f64>) {
+        let (Some(cache), Some(espoir)) = (self.cache.as_mut(), espoir) else { return };
+        let n = cache.sigs.len();
+        let tailles = par_geste(n);
+        let n_gestes = tailles.iter().filter(|m| **m > 0).count() as f64;
+        let (g, s0, s1) = essai;
+        let k = Geste::TOUS.iter().position(|x| x == g).expect("geste de G");
+        let debut: usize = tailles[..k].iter().sum();
+        let w = (1.0 / (n_gestes * tailles[k] as f64)) * espoir;
+        for i in (0..n).filter(|i| cache.sigs[*i] == *s0) {
+            match s1 {
+                None => cache.poids[b as usize][debut + i] = w,
+                Some(s1) => {
+                    for j in (0..n).filter(|j| *j != i && cache.sigs[*j] == *s1) {
+                        cache.poids[b as usize][debut + i * (n - 1) + if j < i { j } else { j - 1 }] = w;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Une découverte vue par le harnais (sur la valeur vraie).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Decouverte {
+    pub besoin: Besoin,
+    pub jour: u64,
+    pub humain: u64,
+    /// Le rang de l'essai dans la bande, quand elle est née.
+    pub essai_bande: u64,
+    pub valeur: f64,
+}
+
+/// Ce qu'une run rend.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sortie {
+    pub essais: u64,
+    pub decouvertes: Vec<Decouverte>,
+    /// L'aire de S(essais) sur la run : Σ sur les essais du nombre de découvertes déjà faites.
+    pub aire: f64,
+    pub heures_essai_par_jour: f64,
+    pub jours_feu: u64,
+    pub hors_domaine: BTreeMap<&'static str, u64>,
+    /// Le nombre moyen de croyances d'un humain à la fin.
+    pub croyances_par_humain: f64,
+    /// Le nombre d'essais de chaque humain, chaque jour (indice jour × humains + humain) : les témoins
+    /// le reprennent de la run du modèle (`J1-nuls.md` §2, « même nombre d'essais »).
+    pub calendrier: Vec<u8>,
+}
+
+/// Le nombre d'essais applicables à `n` objets, par geste, dans l'ordre de `Geste::TOUS` : un geste
+/// à un objet en a `n`, un geste à deux objets `n (n − 1)` (paires ordonnées).
+fn par_geste(n: usize) -> [usize; 5] {
+    Geste::TOUS.map(|g| if g.arite() == 1 { n } else { n * n.saturating_sub(1) })
+}
+
+/// L'essai numéro `k` parmi les applicables à `n` objets : son geste et ses opérandes.
+fn decoder(n: usize, mut k: usize) -> (Geste, Vec<usize>) {
+    for (g, m) in Geste::TOUS.into_iter().zip(par_geste(n)) {
+        if k < m {
+            return if g.arite() == 1 {
+                (g, vec![k])
+            } else {
+                let (i, r) = (k / (n - 1), k % (n - 1));
+                (g, vec![i, if r < i { r } else { r + 1 }])
+            };
+        }
+        k -= m;
+    }
+    unreachable!("essai hors de la liste")
+}
+
+/// La signature de l'essai `(g, ops)` sur ces objets.
+fn signature_essai(g: Geste, sigs: &[Signature], ops: &[usize]) -> SignatureEssai {
+    (g, sigs[ops[0]], ops.get(1).map(|j| sigs[*j]))
+}
+
+/// Les poids du choix du modèle pour le besoin `b`, dans l'ordre de [`decoder`] : la probabilité de
+/// l'essai sous N-H (un geste parmi les applicables, puis ses opérandes), fois l'espoir. Avant toute
+/// croyance, le modèle tire donc exactement comme N-H (relecture de la session sim).
+fn poids_modele(h: &Humain, sigs: &[Signature], b: Besoin, c: &Constantes) -> Vec<f64> {
+    let n = sigs.len();
+    let tailles = par_geste(n);
+    let n_gestes = tailles.iter().filter(|m| **m > 0).count() as f64;
+    let mut poids = Vec::with_capacity(tailles.iter().sum());
+    for (k, g) in Geste::TOUS.into_iter().enumerate() {
+        if tailles[k] == 0 {
+            continue;
+        }
+        let base = 1.0 / (n_gestes * tailles[k] as f64);
+        for e in 0..tailles[k] {
+            let ops = if g.arite() == 1 { [e, usize::MAX] } else { let (i, r) = (e / (n - 1), e % (n - 1)); [i, if r < i { r } else { r + 1 }] };
+            let essai = (g, sigs[ops[0]], (ops[1] != usize::MAX).then(|| sigs[ops[1]]));
+            poids.push(base * h.espoir(&essai, b, c));
+        }
+    }
+    poids
+}
+
+/// Le manque de chaque besoin, mis à 0 pour un besoin dont aucun essai à portée n'a plus d'espoir
+/// (tous connus, sans gain). Demande le cache des poids à jour.
+fn manques_avec_espoir(h: &Humain) -> [f64; 4] {
+    let cache = h.cache.as_ref().expect("cache à jour");
+    BESOINS.map(|b| if cache.poids[b as usize].iter().any(|p| *p > 0.0) { h.manque(b) } else { 0.0 })
+}
+
+/// Tire un indice en proportion des poids (tous nuls : uniforme).
+fn tirer(poids: &[f64], x: f64) -> usize {
+    let total: f64 = poids.iter().sum();
+    if total <= 0.0 {
+        return ((x * poids.len() as f64) as usize).min(poids.len() - 1);
+    }
+    let mut cible = x * total;
+    for (i, p) in poids.iter().enumerate() {
+        if cible < *p {
+            return i;
+        }
+        cible -= p;
+    }
+    poids.len() - 1
+}
+
+/// Une run.
+/// `calendrier` : pour un témoin, le calendrier des essais de la run du modèle sur la même graine ;
+/// `None` pour le modèle, dont le temps d'essai émerge de ses manques.
+pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Reglages, c: &Constantes, mode: Mode, calendrier: Option<&[u8]>) -> Sortie {
+    let run_id = match mode {
+        Mode::Hasard(i) => i + 1,
+        Mode::Modele | Mode::Neutre => 0,
+    };
+    let mut u_bruts = { let mut k = 0u64; move || { k += 1; u(graine, Usage::Monde, 0, 0, 0, k) } };
+    let bruts = objets_bruts(milieu, materiaux, reglages.talon, c.rayon_bord_galet_mm, c.coups_os, &mut u_bruts);
+    let mesure = |o: &Objet, force: f64| mesures_pour(o, materiaux, milieu, reglages, force);
+    // La meilleure valeur vraie d'une matière brute, par besoin (le seuil d'une découverte).
+    let mut brute: BTreeMap<Besoin, f64> = BESOINS.iter().map(|b| (*b, 0.0)).collect();
+    for o in &bruts {
+        for (b, v) in mesure(o, FORCE_MAIN_FEMME_N) {
+            let e = brute.get_mut(&b).unwrap();
+            *e = e.max(v);
+        }
+    }
+    let mut humains: Vec<Humain> = (0..c.humains as u64)
+        .map(|id| {
+            let femme = id % 2 == 0;
+            let force = if femme { FORCE_MAIN_FEMME_N } else { FORCE_MAIN_HOMME_N };
+            let mut meilleur: BTreeMap<Besoin, f64> = BESOINS.iter().map(|b| (*b, 0.0)).collect();
+            for o in &bruts {
+                for (b, v) in mesure(o, force) {
+                    let e = meilleur.get_mut(&b).unwrap();
+                    *e = e.max(v);
+                }
+            }
+            Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance }
+        })
+        .collect();
+    let mut sortie = Sortie { essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains] };
+    let mut trouvees: BTreeMap<(Besoin, i64), ()> = BTreeMap::new();
+    let departs_par_jour = departs_par_an(c.aire_km2, DENSITE_FOUDRE_PALOUSE, c.efficacite_allumage) / 365.0;
+    let creneaux = (c.heures_libres_par_jour / c.cout_essai_h).floor() as u64;
+    let mut prochain_id = 1_000_000u64;
+    for jour in 0..c.jours {
+        let feu = u(graine, Usage::Monde, 0, u64::MAX, jour, 0) < departs_par_jour;
+        sortie.jours_feu += u64::from(feu);
+        for h in 0..humains.len() {
+            for creneau in 0..creneaux {
+                let n_essai = humains[h].essais;
+                // Les objets à portée : la matière brute du jour, puis ce qu'il porte.
+                let mut a_portee: Vec<Objet> = bruts.clone();
+                for o in humains[h].portes.values() {
+                    if !a_portee.iter().any(|x| x.id == o.id) {
+                        a_portee.push(o.clone());
+                    }
+                }
+                let sigs: Vec<Signature> = a_portee.iter().map(signature).collect();
+                // Les poids gardés d'un essai à l'autre (modèle et témoins : la règle du temps en a
+                // besoin) ; refaits quand les objets à portée ou le meilleur d'un besoin changent.
+                if humains[h].cache.as_ref().is_none_or(|ca| ca.sigs != sigs) {
+                    let poids = BESOINS.map(|bb| poids_modele(&humains[h], &sigs, bb, c));
+                    humains[h].cache = Some(Cache { sigs: sigs.clone(), poids });
+                }
+                // On essaie pour un besoin s'il manque **et** s'il reste un essai d'espoir positif
+                // (relecture de la session sim) : la probabilité d'essayer dans l'heure est le plus
+                // grand manque parmi ces besoins-là. Même règle pour les témoins.
+                let manque = manques_avec_espoir(&humains[h]);
+                let plus_grand = manque.iter().copied().fold(0.0, f64::max);
+                let essaie = match calendrier {
+                    // Un témoin essaie autant que le modèle, ce jour-là, cet humain-là.
+                    Some(cal) => creneau < u64::from(cal[jour as usize * c.humains + h]),
+                    // Le tirage du temps est indexé par le jour et l'heure : un humain qui se repose
+                    // ne garde pas le même tirage d'une heure à l'autre.
+                    None => u(graine, Usage::Temps, 0, h as u64, jour, creneau) < plus_grand,
+                };
+                if !essaie {
+                    continue; // il se repose
+                }
+                sortie.calendrier[jour as usize * c.humains + h] += 1;
+                let ux = |k: u64| u(graine, Usage::Choix, run_id, h as u64, n_essai, k);
+                let n = a_portee.len();
+                let (geste, idx) = match mode {
+                    Mode::Modele | Mode::Neutre => {
+                        let b = BESOINS[tirer(&manque, ux(0))];
+                        let poids = &humains[h].cache.as_ref().expect("cache refait").poids[b as usize];
+                        debug_assert!(poids == &poids_modele(&humains[h], &sigs, b, c), "le cache des poids diverge du calcul complet");
+                        decoder(n, tirer(poids, ux(1)))
+                    }
+                    Mode::Hasard(_) => {
+                        // `J1-nuls.md` §2 : un geste parmi les applicables, puis ses opérandes.
+                        let tailles = par_geste(n);
+                        let gestes: Vec<usize> = (0..5).filter(|k| tailles[*k] > 0).collect();
+                        let kg = gestes[tirer(&vec![1.0; gestes.len()], ux(0))];
+                        let e = ((ux(1) * tailles[kg] as f64) as usize).min(tailles[kg] - 1);
+                        decoder(n, tailles[..kg].iter().sum::<usize>() + e)
+                    }
+                };
+                let ops: Vec<Objet> = idx.iter().map(|i| a_portee[*i].clone()).collect();
+                let sig_essai: SignatureEssai = signature_essai(geste, &sigs, &idx);
+                let mut up = { let mut k = 0u64; move || { k += 1; u(graine, Usage::Physique, 0, h as u64, n_essai, k) } };
+                let res = if mode == Mode::Neutre {
+                    cairn_matiere::gestes::Resultat { apres: ops.clone(), ..Default::default() }
+                } else {
+                    physique(geste, &ops, materiaux, reglages, feu, &mut up, &mut prochain_id)
+                };
+                for l in &res.hors_domaine {
+                    *sortie.hors_domaine.entry(l).or_insert(0) += 1;
+                }
+                humains[h].essais += 1;
+                humains[h].heures_essai += c.cout_essai_h;
+                sortie.essais += 1;
+                // Les objets obtenus : nés, ou changés.
+                let obtenus: Vec<Objet> =
+                    res.nouveaux.iter().cloned().chain(res.apres.iter().zip(&ops).filter(|(a, b)| a != b).map(|(a, _)| a.clone())).collect();
+                let force = humains[h].force_main();
+                if obtenus.is_empty() {
+                    // Rien n'a changé : l'essai est cru sans valeur, pour lui et pour qui l'a vu.
+                    for (kb, b) in BESOINS.iter().enumerate() {
+                        humains[h].croire(&sig_essai, *b, 0.0, c.confiance[0], Origine::Propre);
+                        for (t, ht) in humains.iter_mut().enumerate() {
+                            if t != h && u(graine, Usage::Transmission, 0, t as u64, n_essai, (h as u64) << 8 | kb as u64) < c.p_voir {
+                                ht.croire(&sig_essai, *b, 0.0, c.confiance[1], Origine::Vu);
+                            }
+                        }
+                    }
+                }
+                let mut garder = Vec::new();
+                for (k_obj, o) in obtenus.iter().enumerate() {
+                    let vrai = mesure(o, force);
+                    // Le harnais compte les découvertes avec une main de référence (la plus faible),
+                    // pour qu'un même objet ne fasse pas deux découvertes selon qui le tient.
+                    let reference = mesure(o, FORCE_MAIN_FEMME_N);
+                    for (kb, b) in BESOINS.iter().enumerate() {
+                        let z = normal(|k| u(graine, Usage::Observation, 0, h as u64, n_essai, 1000 * k_obj as u64 + 100 * kb as u64 + k));
+                        let observe = vrai[b] * (1.0 + WEBER * z);
+                        humains[h].croire(&sig_essai, *b, observe, c.confiance[0], Origine::Propre);
+                        // Les témoins du camp voient faire.
+                        for (t, ht) in humains.iter_mut().enumerate() {
+                            if t != h && u(graine, Usage::Transmission, 0, t as u64, n_essai, (h as u64) << 8 | kb as u64) < c.p_voir {
+                                ht.croire(&sig_essai, *b, observe, c.confiance[1], Origine::Vu);
+                            }
+                        }
+                        if observe >= humains[h].meilleur[b] * (1.0 + WEBER) {
+                            humains[h].meilleur.insert(*b, observe);
+                            humains[h].cache = None; // les gains attendus de ce besoin changent tous
+                            garder.push((*b, k_obj));
+                        }
+                        // Le harnais compte les découvertes sur la valeur vraie.
+                        if reference[b] >= brute[b] * (1.0 + WEBER) && reference[b] > 0.0 && trouvees.insert((*b, cran(reference[b])), ()).is_none() {
+                            sortie.decouvertes.push(Decouverte { besoin: *b, jour, humain: h as u64, essai_bande: sortie.essais, valeur: reference[b] });
+                        }
+                    }
+                }
+                for (b, k_obj) in garder {
+                    humains[h].portes.insert(b, obtenus[k_obj].clone());
+                }
+                sortie.aire += sortie.decouvertes.len() as f64;
+            }
+        }
+        // Le soir, chacun raconte une croyance retenue à un membre tiré au hasard.
+        for h in 0..humains.len() {
+            let retenue = |cr: &Croyance| cr.confiance >= c.seuil_confiance;
+            let toutes = || humains[h].croyances.iter().enumerate().flat_map(|(kb, m)| m.iter().map(move |(e, cr)| ((e, BESOINS[kb]), cr)));
+            let n = toutes().filter(|(_, cr)| retenue(cr)).count();
+            if n == 0 {
+                continue;
+            }
+            let ur = |k: u64| u(graine, Usage::Transmission, 0, h as u64, jour, 1_000_000 + k);
+            let k = ((ur(0) * n as f64) as usize).min(n - 1);
+            let ((essai, besoin), cr) = toutes().filter(|(_, cr)| retenue(cr)).nth(k).map(|((e, b), cr)| ((*e, b), cr.clone())).expect("k < n");
+            let t = tirer(&vec![1.0; humains.len()], ur(1));
+            if t != h && ur(2) < c.fidelite_recit {
+                humains[t].croire(&essai, besoin, cr.valeur, c.confiance[2], Origine::Raconte);
+            }
+        }
+    }
+    let heures: f64 = humains.iter().map(|h| h.heures_essai).sum();
+    sortie.heures_essai_par_jour = heures / (humains.len() as f64 * c.jours.max(1) as f64);
+    sortie.croyances_par_humain = humains.iter().map(|h| h.croyances.iter().map(Vec::len).sum::<usize>()).sum::<usize>() as f64 / humains.len() as f64;
+    sortie
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::milieux::provisoires;
+    use cairn_matiere::catalogue::depart;
+    use cairn_matiere::gestes::{Surchauffe, TALON_FAVORABLE};
+
+    fn constantes(jours: u64) -> Constantes {
+        Constantes {
+            humains: 25,
+            jours,
+            heures_libres_par_jour: 4.0,
+            cout_essai_h: 1.0,
+            gain_a_priori: 0.1,
+            confiance: [1.0, 0.5, 0.25],
+            seuil_confiance: 0.5,
+            p_voir: 0.2,
+            fidelite_recit: 0.5,
+            aire_km2: 210.0,
+            efficacite_allumage: 1.0,
+            coups_os: (2.0, 6.0),
+            rayon_bord_galet_mm: 1.0,
+        }
+    }
+
+    fn reglages() -> Reglages {
+        Reglages { talon: TALON_FAVORABLE, rayon_eclat_um: 1.0, emousse_um: 5.0, surchauffe: Surchauffe::Bord, e_ref_os_j: 24.9, exposant_talon: 2.0 }
+    }
+
+    #[test]
+    fn un_essai_qui_vaut_le_meilleur_n_est_pas_prefere_a_un_inconnu() {
+        let c = constantes(1);
+        let mut h = Humain {
+            id: 0,
+            femme: true,
+            portes: BTreeMap::new(),
+            croyances: Default::default(),
+            index: Default::default(),
+            meilleur: BESOINS.iter().map(|b| (*b, 0.89)).collect(),
+            essais: 0,
+            heures_essai: 0.0,
+            cache: None,
+            gain_a_priori: c.gain_a_priori,
+            seuil_confiance: c.seuil_confiance,
+        };
+        let z: Signature = (0, 0, 0, 0, false, 0, false);
+        let connu: SignatureEssai = (Geste::Frapper, z, Some(z));
+        let inconnu: SignatureEssai = (Geste::Lier, z, Some(z));
+        h.croire(&connu, Besoin::BriserOs, 0.89, 1.0, Origine::Propre);
+        assert!(h.espoir(&connu, Besoin::BriserOs, &c) <= h.espoir(&inconnu, Besoin::BriserOs, &c));
+        h.croire(&connu, Besoin::Couper, 3.0, 1.0, Origine::Propre);
+        assert!((h.espoir(&connu, Besoin::Couper, &c) - (3.0 - 0.89)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn les_poids_rapides_valent_l_espoir_fois_la_base_de_n_h() {
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let c = constantes(1);
+        let mut u0 = || 0.5;
+        let objets = objets_bruts(foret, &mats, TALON_FAVORABLE, 1.0, (2.0, 6.0), &mut u0);
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance };
+        let sigs: Vec<Signature> = objets.iter().map(signature).collect();
+        let n = objets.len();
+        let total: usize = par_geste(n).iter().sum();
+        let sig = |k: usize| -> SignatureEssai { let (g, ops) = decoder(n, k); signature_essai(g, &sigs, &ops) };
+        h.croire(&sig(5), Besoin::Couper, 3.0, 1.0, Origine::Propre);
+        h.croire(&sig(400), Besoin::Couper, 0.0, 1.0, Origine::Propre);
+        let rapides = poids_modele(&h, &sigs, Besoin::Couper, &c);
+        assert_eq!(rapides.len(), total);
+        for (k, rapide) in rapides.iter().enumerate() {
+            let (g, ops) = decoder(n, k);
+            // Le décodage est une liste de tous les essais, sans doublon.
+            assert!(ops.iter().all(|i| *i < n) && (ops.len() == 1 || ops[0] != ops[1]));
+            let attendu = h.espoir(&sig(k), Besoin::Couper, &c) / (5.0 * par_geste(n)[Geste::TOUS.iter().position(|x| *x == g).unwrap()] as f64);
+            assert!((rapide - attendu).abs() < 1e-15, "essai {k}");
+        }
+        let tous: std::collections::BTreeSet<(Geste, Vec<usize>)> = (0..total).map(|k| decoder(n, k)).collect();
+        assert_eq!(tous.len(), total);
+    }
+
+    #[test]
+    fn qui_a_tout_essaye_sans_gain_n_essaie_plus() {
+        let c = constantes(1);
+        let z: Signature = (0, 0, 0, 0, false, 0, false);
+        let mut h = Humain {
+            id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(),
+            meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
+            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance,
+        };
+        let sigs = vec![z, z];
+        h.cache = Some(Cache { sigs: sigs.clone(), poids: BESOINS.map(|b| poids_modele(&h, &sigs, b, &c)) });
+        assert!(manques_avec_espoir(&h).iter().all(|m| (*m - 0.5).abs() < 1e-12), "tout reste à essayer");
+        // Tous les essais à portée (les mêmes signatures) sont crus sans valeur, pour tous les besoins.
+        for g in Geste::TOUS {
+            let e: SignatureEssai = (g, z, if g.arite() == 2 { Some(z) } else { None });
+            for b in BESOINS {
+                h.croire(&e, b, 0.0, 1.0, Origine::Propre);
+            }
+        }
+        assert_eq!(manques_avec_espoir(&h), [0.0; 4], "plus d'espoir : il n'essaie plus");
+    }
+
+    #[test]
+    fn une_run_est_deterministe_et_trouve_l_eclat_en_foret() {
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let a = run(42, foret, &mats, &reglages(), &constantes(10), Mode::Modele, None);
+        let b = run(42, foret, &mats, &reglages(), &constantes(10), Mode::Modele, None);
+        assert_eq!(a, b);
+        let besoins: Vec<Besoin> = a.decouvertes.iter().map(|d| d.besoin).collect();
+        assert!(besoins.contains(&Besoin::Couper) && besoins.contains(&Besoin::Percer), "{:?}", a.decouvertes);
+        // Une seule découverte par besoin (couper et percer, nées du même éclat), dans les premiers jours.
+        assert_eq!(a.decouvertes.len(), 2, "{:?}", a.decouvertes);
+        assert!(a.decouvertes.iter().all(|d| d.jour < 10), "{:?}", a.decouvertes);
+    }
+
+    #[test]
+    fn la_physique_neutre_ne_decouvre_rien_et_la_steppe_non_plus() {
+        let mats = depart();
+        let m = provisoires();
+        assert!(run(42, &m[0], &mats, &reglages(), &constantes(3), Mode::Neutre, None).decouvertes.is_empty());
+        assert!(run(42, &m[1], &mats, &reglages(), &constantes(3), Mode::Modele, None).decouvertes.is_empty());
+    }
+
+    #[test]
+    fn le_nul_au_hasard_tourne_et_differe_du_modele() {
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let modele = run(42, foret, &mats, &reglages(), &constantes(3), Mode::Modele, None);
+        let nh = run(42, foret, &mats, &reglages(), &constantes(3), Mode::Hasard(0), Some(&modele.calendrier));
+        assert_eq!(nh.essais, modele.essais, "même nombre d'essais (J1-nuls.md §2)");
+        assert_eq!(nh.calendrier, modele.calendrier);
+        assert!(nh.essais > 0 && nh != modele);
+    }
+}

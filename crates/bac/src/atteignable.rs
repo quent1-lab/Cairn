@@ -10,7 +10,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cairn_core::Portable;
 
 use cairn_matiere::besoins::{self, FACTEUR_EXPOSITION_FEU};
 use cairn_matiere::gestes::{Geste, Reglages, physique};
@@ -19,9 +18,9 @@ use cairn_matiere::lois::l5_main::FORCE_MAIN_FEMME_N;
 use cairn_matiere::{MatId, Materiau, Objet};
 
 use crate::milieux::Milieu;
+use crate::signature::{WEBER, cran, signature as cle};
 
-/// La fraction de Weber de la force (Jones 1989) : un gain plus petit ne se perçoit pas.
-pub const WEBER: f64 = 0.07;
+
 /// La grille des tirages de la physique.
 pub const GRILLE_U: [f64; 4] = [0.05, 0.35, 0.65, 0.95];
 /// La peau qui sert de cible à B1 et B2 (peau de cerf fraîche, catalogue).
@@ -86,33 +85,19 @@ impl Table {
     }
 }
 
-/// L'indice d'une grandeur sur la grille de Weber (log de base 1 + Weber).
-fn cran(x: f64) -> i64 {
-    if x <= 0.0 { i64::MIN } else { (x.ln_p() / (1.0 + WEBER).ln_p()).floor() as i64 }
-}
-
-/// La clé qui dédoublonne deux objets indiscernables.
-fn cle(o: &Objet) -> (u32, i64, i64, i64, bool, i64, bool) {
-    let (mat, masse) = o.parts[0];
-    (
-        mat.0,
-        cran(masse),
-        (o.etat.chauffe_max_c / 50.0).floor() as i64,
-        o.forme.arete.map_or(i64::MIN, |a| cran(a.rayon_um)),
-        o.forme.talon.is_some(),
-        (o.etat.coups_recus * 10.0).floor() as i64,
-        o.forme.coups_requis.is_some(),
-    )
-}
-
 /// Ce que vaut un objet pour chaque besoin, dans un milieu donné.
 pub fn mesures(o: &Objet, materiaux: &[Materiau], milieu: &Milieu, reglages: &Reglages) -> BTreeMap<Besoin, f64> {
+    mesures_pour(o, materiaux, milieu, reglages, FORCE_MAIN_FEMME_N)
+}
+
+/// Les mêmes mesures, pour une main de force donnée (L5 : selon le sexe de l'humain).
+pub fn mesures_pour(o: &Objet, materiaux: &[Materiau], milieu: &Milieu, reglages: &Reglages, force_main_n: f64) -> BTreeMap<Besoin, f64> {
     let peau = materiaux.iter().find(|m| m.id == PEAU_CIBLE).expect("peau cible au catalogue");
     let v_centre = (VITESSE_COUP_MIN + VITESSE_COUP_MAX) / 2.0;
     let r = besoins::isolation(o, materiaux);
     BTreeMap::from([
-        (Besoin::Couper, besoins::couper(o, peau, FORCE_MAIN_FEMME_N, reglages.emousse_um).valeur),
-        (Besoin::Percer, besoins::percer(o, peau, FORCE_MAIN_FEMME_N, reglages.emousse_um).valeur),
+        (Besoin::Couper, besoins::couper(o, peau, force_main_n, reglages.emousse_um).valeur),
+        (Besoin::Percer, besoins::percer(o, peau, force_main_n, reglages.emousse_um).valeur),
         (Besoin::BriserOs, besoins::briser_os(o, v_centre, reglages.e_ref_os_j).valeur),
         (Besoin::Chaleur, if r > 0.0 { besoins::garder_chaleur(milieu.t_air_c, 0.0, r, 0.0, 0.0, 1.0, FACTEUR_EXPOSITION_FEU.0).valeur } else { 0.0 }),
     ])
