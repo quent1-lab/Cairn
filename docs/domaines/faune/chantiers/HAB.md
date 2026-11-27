@@ -171,3 +171,52 @@ elle, têtes de chaque espèce dans une maille où l'autre a des têtes (`*_shar
   ou plus (la démographie domine).
 - **P2** : plus de 80 % des têtes de chaque espèce vivent dans une maille partagée aux ans 8-12.
 - **P3** : satiété de l'espèce hors de chez elle ≈ 0,6 × celle de l'espèce chez elle (rapport 0,5-0,7).
+
+## Étape 2b — mesuré (Pi, `c8c8e07`, fini le 2026-11-27 à 4 h 38, heure de Paris ; `out/hab2b/`, `hab2b.py`)
+
+Régime : boîte d'un seul biome (prairie : 75-100 % de prairie ou steppe ; forêt : 76-95 % de forêt), cerfs et
+aurochs posés à parts égales, sans prédateurs, 12 ans, 4 seeds. Tests de `cairn-sim` : 384 verts, 0 rouge
+(`eb0fcd0`, mode debug).
+
+| boîte | seed | part des cerfs an 1 → 4 → 8 → 10 → 12 | satiété ans 8-12, cerfs chez eux / hors | aurochs chez eux / hors | charge ans 8-12 |
+|---|---|---|---|---|---|
+| prairie | 42 | 50 → 60 → 70 → 77 → 83 % | 1,00 / 0,71 | 1,00 / 0,63 | 0,65 |
+| prairie | 7 | 50 → 60 → 69 → 74 → 77 % | — / 0,69 | 1,00 / — | 0,64 |
+| prairie | 1337 | 50 → 60 → 70 → 75 → 82 % | 0,87 / 0,71 | 1,00 / 0,50 | 0,69 |
+| prairie | 2024 | 50 → 60 → 69 → 74 → 78 % | — / 0,70 | 1,00 / — | 0,59 |
+| forêt | 42 | 50 → 61 → 72 → 100 → 100 % | 1,00 / 0,57 | — / 0,60 | 1,12 |
+| forêt | 7 | 50 → 61 → 72 → 89 → 95 % | 1,00 / 0,70 | 1,00 / 0,62 | 0,81 |
+| forêt | 1337 | 50 → 61 → 72 → 98 → 100 % | 0,99 / 0,54 | — / 0,60 | 1,20 |
+| forêt | 2024 | 50 → 61 → 72 → 90 → 95 % | 1,00 / 0,80 | 1,00 / 0,62 | 0,83 |
+
+**Prédictions.**
+- **P1** (l'espèce chez elle l'emporte dans les deux biomes) : **réfutée en prairie sur 4/4** : les cerfs, hors de
+  leur habitat (satiété 0,69-0,71), y croissent plus vite que les aurochs chez eux (satiété 1,00) et font 77-83 % des
+  têtes à l'an 12. En forêt, les cerfs l'emportent (95-100 %). La même espèce mène dans les deux biomes : jusqu'à
+  l'an 12, **la démographie domine**. Réserve : la prairie n'est pas saturée (charge 0,59-0,69) ; en forêt, les
+  aurochs s'effondrent quand la charge atteint ≈ 1 (ans 8-10).
+- **P2** (plus de 80 % des têtes en maille partagée) : tenue pour l'espèce minoritaire (99-100 %) ; les cerfs
+  majoritaires de la forêt en sont à 16-80 %.
+- **P3** (satiété hors habitat ≈ 0,5-0,7 de celle de chez soi) : **tenue** (cerfs 0,54-0,71, aurochs 0,50-0,63).
+
+**Lecture** : hors de son habitat, une bête trouve 0,6-0,7 de sa ration, au-dessus de l'entretien (0,585) : en
+abondance, cela ne lui coûte rien, et le cerf (0,45 jeune par adulte et par an) distance l'aurochs (0,23) partout.
+Quand la maille sature, l'arithmétique s'inverse : une bête hors habitat ne s'entretient que si la part commune
+reste au-dessus de 0,585 / 0,6 ≈ 0,975, une bête chez elle tient jusqu'à 0,585. Deux défauts, donc, tous deux par
+construction : (1) **hors habitat ne coûte rien tant qu'il y a à manger** ; (2) **le troupeau pâture sans regarder
+le biome**, si bien que l'habitat minoritaire d'une boîte mixte peut se vider dans le biome majoritaire (source et
+puits), ce qui expliquerait le déclin « chez eux » des cerfs de 7 et 2024 (contre-lecture, point 3).
+
+## Étape 2c — à saturation, et la source qui se vide (banc et prédictions écrits avant, 2026-11-27)
+
+**Banc** (`c8c8e07`, Pi, 8 runs, ≈ 5-6 h) : `cap_nature <seed> prairie 30 … 16 boite sansloups deux` et
+`cap_nature <seed> foret+prairie 30 … 16 boite sansloups`, seeds 42, 7, 1337, 2024.
+
+**Prédictions** :
+- **Q1** (prairie seule, 30 ans) : après la saturation (charge → 1), les cerfs hors habitat s'effondrent et les
+  aurochs restent, sur 4/4 : cerfs sous 20 % des têtes à l'an 30. Réfutée si les cerfs dépassent 50 % à l'an 30 sur
+  2 seeds ou plus.
+- **Q2** (boîte mixte, l'espèce qui perd, ans 15-30) : sa satiété **chez elle** reste ≥ 0,9 pendant qu'elle décline,
+  et sa satiété hors de chez elle passe sous 0,585 : l'habitat minoritaire est une source qui se vide dans un puits.
+  Réfutée si sa satiété chez elle tombe sous 0,7 pendant le déclin (elle a faim chez elle : c'est la concurrence de
+  l'autre espèce dans son propre biome).
