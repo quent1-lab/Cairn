@@ -841,3 +841,8 @@ volonté n'a pas d'hiver (a + m = 0,93 < 1). L'entretien saisonnier ne passe pas
 qui perdent ~10 kg l'hiver) ; rouvrir si Parker & Robbins 1984 ou un entretien adulte mesuré été/hiver
 devient lisible, ou avec NEI (coût de la marche dans la neige). HIV-2 (persistance du fourrage par nature)
 n'a pas été ouvert ; il repasse par la porte s'il revient.
+
+> **2026-11-27, renvoi (HAB)** : le compteur `obs_off_habitat` sur lequel reposait l'observation du 2026-11-10
+> (« les cerfs maigres sont dans leur habitat 98-99 % du temps ») restait près de zéro : remis à zéro à chaque
+> scission, jamais moyenné à la fusion (corrigé en `eb0fcd0`, `../chantiers/HAB.md`, étape 2). La conclusion « la
+> satiété de 0,6-0,7 vient de la part de leur maille » est donc **à revérifier** au point.
