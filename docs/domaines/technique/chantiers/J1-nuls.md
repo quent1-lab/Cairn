@@ -90,6 +90,11 @@ Chaque constante a un **statut** :
 | propriétés des matériaux | physique | milieu de la fourchette | fourchette (balayage continu, C9) | passe 2 |
 | juges des besoins (résistance d'une peau, énergie qui brise un os, isolation, bilan thermique) | physique | à sourcer | fourchette ; **jamais libre** (`J1.md` §2 bis) | passes 3 et 6 |
 | force du corps (préhension) | physique | 487 N (hommes), 291 N (femmes) | Hadza 35 kg (σ 5,6) à 49,7 kg | Tomkinson 2025 ; PMC3234546 |
+| talon d'un rognon (PD, EPA), tiré par bloc | forme brute, non sourcée | **deux bouts** : favorable PD 3-8 mm, EPA 65-80° ; défavorable PD 10-25 mm, EPA 80-110° | — | décision de la session sim, 2026-11-27 (`J1-code.md` §2 bis) |
+| rayon du bord d'un galet | forme brute, non sourcée | **deux bouts** : 0,5 et 2 mm | — | idem |
+| rayon du tranchant d'un éclat neuf (L4) | physique, non sourcé | **deux bouts** : 1 et 5 µm | — | registre, L4 |
+| masse d'un galet | sourcée | tirée, uniforme 0,028-0,698 kg | — | Li 2025 ; Dapena 2006 ; Pickering 2006 |
+| température atteinte en chauffant | sourcée en haut, posée en bas | tirée, uniforme 100-900 °C | — | Kozowyk 2017 (feu jusqu'à 900 °C) |
 | pression de vapeur de l'air (L7) | physique, non sourcée par milieu | 0 et 1,5 kPa, **les deux bouts** | 0-1,5 kPa | pas de climat d'humidité par milieu dans J1 ; effet faible (≈ 5 W/m² à 1 kPa, `J1-registre.md`, L7) |
 | facteur d'exposition d'un corps au feu (B4) | physique, non sourcé | 0,25 et 0,5, **les deux bouts** | 0,25-0,5 | la part de la surface du corps tournée vers le feu ; 0,5 : une face entière (`J1-registre.md`, mesures des besoins) |
 | rayon du tranchant émoussé (L4) | physique, non mesuré | 5 et 20 µm, **les deux bouts** (pas de centre : la conclusion se lit aux deux) | 5-20 µm | McCarthy 2007 ne mesure pas le rayon de sa lame émoussée ; 5 µm est la borne de l'étude de 2010 (`J1-registre.md`, L4) |

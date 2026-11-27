@@ -58,6 +58,47 @@ de l'humain, du numéro d'essai et du rang), aucun flux consommé dans l'ordre.
 9. **Relecture de la crate par la session sim** (déterminisme, physique), puis la même run refaite sur la
    VM et la Pi : mêmes bits.
 
+## 2 bis. Le pas 5 : la physique des gestes et les formes brutes (proposition du 2026-11-27, à relire)
+
+**`physique(geste, opérandes, tirages)`**, dans `cairn-matiere` (`gestes.rs`), la seule fonction que
+le modèle et les témoins appellent :
+- **frapper** (un objet tenu, une cible posée, cible immobile : domaine de L2) :
+  - cible avec K_Ic et un talon : la force du choc (L2, vitesse tirée dans 4,28-9,0 m/s, L3) contre la
+    force que demande l'éclat (L1). Si elle suffit, un **éclat** naît : masse de L1, une arête et une
+    pointe au rayon d'un tranchant neuf. Le bloc perd cette masse, et son talon suivant est tiré dans la
+    même distribution que celle du rognon ;
+  - cible os : le coup s'ajoute à L6 ; l'os cède au juge de B3 (la moelle) ;
+  - sinon : rien.
+- **chauffer** (un objet, s'il y a un feu à portée) : la température atteinte est tirée dans 100-900 °C,
+  900 étant le feu de Kozowyk 2017 et 100 la borne basse, posée. Elle s'inscrit dans l'état
+  (`chauffe_max_c`), puis L10, L11 et L12 la lisent. Le feu lui-même sert B4 par L8.
+- **frotter, lier, mouiller ou sécher** : aucun effet en v1 (registre §3).
+- Chaque essai rapporte les lois sorties de leur domaine.
+
+**Les formes brutes**, au plan des constantes (`J1-nuls.md` §4), **aux deux bouts**. Décision de la
+session sim, 2026-11-27 : une seule valeur posée déciderait à elle seule de C1. **Un critère à verdict
+qui change de sens entre les deux bouts d'une forme brute n'a pas de verdict : il est rapporté.**
+
+| Forme | Bout favorable | Bout défavorable | Raison |
+|---|---|---|---|
+| talon d'un rognon (PD, EPA), tiré par bloc | PD 3-8 mm, EPA 65-80° | PD 10-25 mm, EPA 80-110° (en partie hors du domaine de L1, voulu) | non sourcé |
+| rayon du bord d'un galet | 0,5 mm | 2 mm | non sourcé ; « le galet ne coupe pas » tient au-delà de 0,7 mm |
+| rayon du tranchant d'un éclat neuf | 1 µm | 5 µm | non sourcé (registre, L4) |
+| masse d'un galet, tirée | uniforme 0,028-0,698 kg | — | la fourchette des expériences lues ; le rayon de contact se dérive de la masse et de la masse volumique (une sphère) |
+| coups requis pour un os | humérus 1, radius 2 | humérus 4, radius 15 | Pickering ; centre : 2 et 6 |
+
+**L'espace atteignable** énumère les suites de 1, 2 puis 3 gestes sur les matières brutes de chaque
+milieu, aux deux bouts des formes, sur une grille au pas de la fraction de Weber pour les grandeurs
+continues. Le nombre d'états se compte avant d'annoncer une durée. **La table de vacuité** donne :
+- la part des coups qui détachent un éclat, par bout (C1) ;
+- S(11)/S(10), puisque le catalogue n'a que 11 matières : il n'y a pas de second jeu de 10 matières
+  sourcées, et C2 reste rapporté ;
+- les chemins par besoin (C3) ;
+- le Jaccard des trois milieux (C4) ;
+- S maximal ;
+- les dépendances des critères à verdict aux biais déjà nommés (quartzite et grès sans éclat, confort
+  de L7, surchauffe de L10).
+
 ## 3. Les valeurs du point central à écrire avant toute run
 Le plan des constantes (`J1-nuls.md` §4) laisse quatre centres « à fixer avec la loi » : le temps hors
 subsistance (entre ≈ 18 h/sem, Aché, et ≈ 30 h/sem, Agta), la fidélité d'une transmission, la vitesse
