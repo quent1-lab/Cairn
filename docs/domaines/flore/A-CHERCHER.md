@@ -3,6 +3,9 @@
 Sources que ni le `sourceur` ni l'utilisateur n'ont trouvées. Un PDF, un lien ou une capture du tableau suffit, collé dans
 la conversation. Ce qui est trouvé passe dans `SOURCES.md` et sort de cette liste.
 
+> **2026-11-27** : l'utilisateur n'a pas trouvé ce qui reste dans cette liste ; la recherche est close. Un manque
+> se remplace, quand un chantier en a besoin, par une fourchette sourcée jugée aux deux bouts (règle 11).
+
 ## La perte de l'herbe sur pied (HER, `chantiers/HER.md`)
 
 | # | Ce qu'il faut | À quoi ça sert | Où le chercher |

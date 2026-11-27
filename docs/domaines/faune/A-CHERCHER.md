@@ -3,6 +3,9 @@
 Sources que le `sourceur` n'a pas trouvées ou n'a pas pu ouvrir. Un PDF, un lien ou une capture du tableau suffit,
 collé dans la conversation. Ce qui est trouvé passe dans `SOURCES.md` et sort de cette liste.
 
+> **2026-11-27** : l'utilisateur n'a pas trouvé ce qui reste dans cette liste ; la recherche est close. Un manque
+> se remplace, quand un chantier en a besoin, par une fourchette sourcée jugée aux deux bouts (règle 11).
+
 ## Ce qui sépare cerf et aurochs : leur régime (HAB, `chantiers/HAB.md`)
 
 | # | Ce qu'il faut | À quoi ça sert | Où le chercher |
