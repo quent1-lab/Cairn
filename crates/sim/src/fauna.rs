@@ -1837,6 +1837,26 @@ const PASTURE_PROBES: [(i64, i64); 9] = [
     (GRAZE_SAMPLE_TILES, -GRAZE_SAMPLE_TILES), (-GRAZE_SAMPLE_TILES, -GRAZE_SAMPLE_TILES),
 ];
 
+/// La sonde vers laquelle un troupeau sauvage pâture ce tick, parmi les neuf de
+/// [`PASTURE_PROBES`], pour un tirage `draw`.
+///
+/// HAB (a) : le troupeau ne garde que les sondes où il trouve le plus de sa
+/// ration (son facteur d'habitat sur le sol de la sonde), et le tirage choisit
+/// parmi elles. Quand toutes se valent — loin de tout bord, presque partout —,
+/// le tirage choisit exactement la même sonde qu'avant. Aucune constante : la
+/// bête compare ce que vaut chaque touffe pour elle (le cerf en forêt le jour,
+/// les bovins vers le milieu ouvert, `SOURCES.md`, « Choix de l'habitat »).
+pub(crate) fn wild_pasture(world: &mut World, here: (i64, i64), species: Species, draw: u32) -> (i64, i64) {
+    let mut value = [0.0f32; 9];
+    for (k, &(dx, dy)) in PASTURE_PROBES.iter().enumerate() {
+        value[k] = species.habitat_factor(world.ground(here.0 + dx, here.1 + dy).biome);
+    }
+    let best = value.iter().copied().fold(f32::MIN, f32::max);
+    let kept: Vec<usize> = (0..9).filter(|&k| value[k] == best).collect();
+    let (dx, dy) = PASTURE_PROBES[kept[(draw as usize) % kept.len()]];
+    (here.0 + dx, here.1 + dy)
+}
+
 fn best_pasture(
     world: &mut World,
     rng: &mut Pcg32,
@@ -2175,8 +2195,7 @@ pub fn update_herds(
                 best_pasture(world, &mut rng, (pos.x, pos.y), stats)
             } else {
                 let here = (pos.x.floor() as i64, pos.y.floor() as i64);
-                let (dx, dy) = PASTURE_PROBES[(rng.next_u32() as usize) % PASTURE_PROBES.len()];
-                ((here.0 + dx, here.1 + dy), 0)
+                (wild_pasture(world, here, herd.species, rng.next_u32()), 0)
             };
             let _ = biomass;
             #[cfg(feature = "profile")]
@@ -3680,6 +3699,44 @@ mod tests {
         a.absorb(&b);
         assert!((a.obs_off_habitat - 0.75).abs() < 1e-6, "hors habitat après fusion : {}", a.obs_off_habitat);
         assert!((a.obs_bare - 0.375).abs() < 1e-6, "maille rase après fusion : {}", a.obs_bare);
+    }
+
+    /// HAB (a) : au bord de son habitat, un troupeau sauvage pâture vers une
+    /// sonde où il trouve toute sa ration (facteur d'habitat 1), quel que soit
+    /// le tirage ; loin de tout bord, le tirage choisit comme avant.
+    #[test]
+    fn au_bord_de_son_habitat_le_troupeau_pature_chez_lui() {
+        let mut world = World::new(WorldSeed(42), 256);
+        let f = |world: &mut World, p: (i64, i64)| Species::Deer.habitat_factor(world.ground(p.0, p.1).biome);
+        // Un point de bord pour le cerf : parmi ses neuf sondes, de la forêt et autre chose.
+        // Un bord forêt / milieu ouvert de la seed 42, trouvé par une bissection
+        // sur le sol des troupeaux (le balayage prend 8 minutes en debug) ; si
+        // le monde change, l'assertion suivante le dit.
+        let here = (915_707i64, 1_060_000i64);
+        let probes: Vec<f32> = PASTURE_PROBES.iter().map(|&(dx, dy)| f(&mut world, (here.0 + dx, here.1 + dy))).collect();
+        let home = probes.iter().filter(|&&w| w >= 1.0).count();
+        assert!(home > 0 && home < 9 && probes.iter().all(|&w| w >= 0.6), "plus un bord : {probes:?}");
+        for draw in 0..9u32 {
+            let t = wild_pasture(&mut world, here, Species::Deer, draw);
+            assert!(f(&mut world, t) >= 1.0, "tirage {draw} : sonde {t:?} hors habitat, au bord {here:?}");
+        }
+        // Loin de tout bord (toutes les sondes au même facteur), le tirage
+        // choisit la sonde comme avant (le même indice).
+        let mut inside = None;
+        'scan2: for y in (here.1 - 20_000..here.1 + 20_000).step_by(1_000) {
+            for x in (here.0 - 20_000..here.0 + 20_000).step_by(1_000) {
+                let v0 = f(&mut world, (x, y));
+                if PASTURE_PROBES.iter().all(|&(dx, dy)| f(&mut world, (x + dx, y + dy)) == v0) {
+                    inside = Some((x, y));
+                    break 'scan2;
+                }
+            }
+        }
+        let p = inside.expect("un point loin de tout bord");
+        for draw in 0..18u32 {
+            let (dx, dy) = PASTURE_PROBES[draw as usize % 9];
+            assert_eq!(wild_pasture(&mut world, p, Species::Deer, draw), (p.0 + dx, p.1 + dy));
+        }
     }
 
     /// CAP 3.2 : à 35 % de réserves, les jeunes meurent de faim, pas les
