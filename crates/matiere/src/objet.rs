@@ -3,7 +3,7 @@
 //!
 //! La forme ne dit que ce que les lois du registre lisent : l'arête et la pointe (L4 : leur rayon),
 //! le talon d'un bloc qu'on taille (L1 : épaisseur et angle), la taille caractéristique d'un
-//! percuteur (L2 : son rayon) et la masse (L3).
+//! percuteur (L2 : son rayon). La masse n'est écrite qu'une fois, dans les parts ([`Objet::masse`]).
 
 use crate::propriete::MatId;
 
@@ -33,7 +33,6 @@ pub struct Talon {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Forme {
-    pub masse_kg: f64,
     /// Rayon de courbure de la face qui frappe ou reçoit un coup (L2), mm.
     pub rayon_contact_mm: f64,
     pub longueur_mm: f64,
@@ -60,4 +59,28 @@ pub struct Objet {
     pub etat: Etat,
     /// 0 neuf ; l'usure n'a pas encore de loi (frotter n'en a pas, `J1-registre.md` §3).
     pub usure: f64,
+}
+
+impl Objet {
+    /// La masse de l'objet, kg : la somme de ses parts (une seule vérité, L2 et L3 la lisent).
+    pub fn masse(&self) -> f64 {
+        self.parts.iter().map(|(_, m)| m).sum()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_masse_vient_des_parts() {
+        let o = Objet {
+            id: ObjId(1),
+            parts: vec![(MatId(0), 0.25), (MatId(4), 0.125)],
+            forme: Forme { rayon_contact_mm: 30.0, longueur_mm: 80.0, arete: None, pointe: None, talon: None },
+            etat: Etat { chauffe_max_c: 20.0, humidite: 0.0 },
+            usure: 0.0,
+        };
+        assert_eq!(o.masse(), 0.375);
+    }
 }

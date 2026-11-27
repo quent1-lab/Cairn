@@ -68,6 +68,15 @@ une run.
 - C8b est rapporté en version 1 (pas de prédiction à écrire) ;
 - le classement : l'utilisateur classe d'abord sa part, l'agent classeur ensuite (`J1-classeur.md` §0).
 
+## 4 bis. Limites connues des types, pour J3 (relecture de la session sim, 2026-11-27)
+- **L'état** ne garde que la chauffe maximale et l'humidité : une matière organique fraîche (peau,
+  écorce, bois vert) se dégrade avec le temps, ce que l'humidité ne dit pas.
+- **`TemperatureTransformation`** n'admet qu'une valeur par matériau : une matière à deux
+  transformations (écorce chauffée puis carbonisée) ne tient pas ; une transformation est peut-être
+  plutôt une loi du registre qu'une propriété.
+- **`Grandeur::source` est une chaîne statique** : un matériau ne se crée pas à l'exécution ; le
+  matériau inventé de C8a s'écrit en dur.
+
 ## 5. Ce que ce plan a pu manquer
 - **La durée d'une run n'est pas connue** : si elle dépasse quelques secondes, les ≈ 1 500 runs vont sur
   la Pi, avec l'accord de la session sim.
