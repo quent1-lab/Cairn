@@ -143,6 +143,44 @@ Hertz seulement) ; coup oblique (20-40°) : des éclats jusqu'à 16 mm et plus. 
 8-11 mm avec ce coup (la force du choc, ≈ 21 kN, dépasse les ≈ 2 kN de L1) : **le second compteur
 réfute le critère de force seul**. Ce qui limite est l'énergie du coup, pas sa force de pointe.
 
+## 2 quater. La bande et l'essai (pas 6) : conception proposée le 2026-11-27, à relire avant le code
+
+Le choix de l'essai est ce que C1b juge ; aucun document ne l'écrivait encore. Proposition :
+
+1. **Le temps.** Chaque adulte a chaque jour ses heures hors subsistance (le plan des constantes, aux
+   deux bouts). **La part qu'il donne aux essais émerge** (décision du 2026-11-24) : à chaque heure libre,
+   il essaie avec une probabilité égale à **son plus grand manque** (ci-dessous), sinon il se repose.
+   Rien ne la règle sur le chiffre des Hadza (0,5-1,1 h/j), qui la juge seulement, en ordre de grandeur.
+   Un essai coûte un temps (constante libre, 1 h, ×0,5-×2).
+2. **Le manque d'un besoin**, pour un humain : 1 − (la meilleure mesure qu'il croit pouvoir atteindre
+   avec ce qu'il a ou ce qu'il sait faire), borné à [0, 1]. La mesure vaut 1 pour la pratique sourcée
+   (`besoins.rs`) : un besoin servi ne manque plus. Pour la chaleur, la mesure se calcule dans l'air du
+   milieu ; le manque naît donc du climat (débat, second tour, point 6), pas d'un poids posé.
+3. **Le choix**, en deux temps :
+   - **le besoin** : tiré en proportion des manques ;
+   - **le geste et les opérandes** : parmi les essais applicables aux objets à portée, chacun reçoit un
+     **espoir** sur ce besoin : la valeur que les croyances de l'humain lui attribuent (essai déjà vu,
+     fait ou raconté sur des objets de même signature de propriétés), et, sans croyance, un **espoir a
+     priori** (constante libre, ×0,5-×2). L'essai est tiré en proportion de l'espoir. Le modèle ne lit
+     jamais de nom : une signature est faite des propriétés et de la forme au pas de Weber.
+4. **L'observation** : la mesure vraie de l'objet obtenu, sur chaque besoin, avec un bruit relatif
+   égal à la fraction de Weber (`J1-nuls.md`). Elle devient une **croyance** : sujet (signature des
+   opérandes et du geste), besoin, valeur observée, confiance (nombre d'observations concordantes),
+   origine (essai propre, vu, raconté).
+5. **La rétention** : une croyance est gardée si sa confiance atteint le seuil (constante libre, 0,5 ;
+   en v1, la confiance d'une observation propre vaut 1, d'une observation vue 0,5, d'un récit 0,25 :
+   trois constantes libres). Un objet utile (mesure observée ≥ la meilleure brute + une fraction de
+   Weber) est **gardé** par l'humain, et son geste devient un savoir-faire.
+6. **La transmission** : chaque essai a des témoins (les membres du camp présents, tirés avec la
+   probabilité de voir faire, constante libre, 0,2) ; chaque témoin reçoit la croyance avec l'origine
+   « vu ». Le soir, une croyance retenue se raconte à un membre tiré au hasard, avec une fidélité (libre).
+7. **Les nuls** reprennent tout cela, sauf le point 3 (`J1-nuls.md`). N-H tire le geste et les opérandes
+   au hasard, mais il **garde les points 1 et 2** : il essaie quand il manque, avec le même nombre
+   d'essais que le modèle (repris humain par humain et jour par jour).
+
+**Constantes libres ajoutées** : l'espoir a priori, les trois confiances d'origine. Elles entrent au
+plan des constantes (`J1-nuls.md` §4) à ×0,5-×2 avant la première run.
+
 ## 3. Les valeurs du point central à écrire avant toute run
 Le plan des constantes (`J1-nuls.md` §4) laisse quatre centres « à fixer avec la loi » : le temps hors
 subsistance (entre ≈ 18 h/sem, Aché, et ≈ 30 h/sem, Agta), la fidélité d'une transmission, la vitesse
