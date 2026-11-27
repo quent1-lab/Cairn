@@ -90,6 +90,7 @@ Chaque constante a un **statut** :
 | propriétés des matériaux | physique | milieu de la fourchette | fourchette (balayage continu, C9) | passe 2 |
 | juges des besoins (résistance d'une peau, énergie qui brise un os, isolation, bilan thermique) | physique | à sourcer | fourchette ; **jamais libre** (`J1.md` §2 bis) | passes 3 et 6 |
 | force du corps (préhension) | physique | 487 N (hommes), 291 N (femmes) | Hadza 35 kg (σ 5,6) à 49,7 kg | Tomkinson 2025 ; PMC3234546 |
+| rayon du tranchant émoussé (L4) | physique, non mesuré | 5 et 20 µm, **les deux bouts** (pas de centre : la conclusion se lit aux deux) | 5-20 µm | McCarthy 2007 ne mesure pas le rayon de sa lame émoussée ; 5 µm est la borne de l'étude de 2010 (`J1-registre.md`, L4) |
 | seuil de différence perçue | physique | 0,07 (force) | 0,07-0,14 | Jones 1989 ; poids 1/7 |
 | coût d'un essai (heures) | libre | 1 h | 0,5-2 h | aucune |
 | bruit d'observation (écart type relatif) | physique | égal à la fraction de Weber | celle du seuil perçu (balayés ensemble) | lié au seuil perçu |
