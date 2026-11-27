@@ -10,3 +10,4 @@ pub mod l4_amorce;
 pub mod l5_main;
 pub mod l6_os;
 pub mod l7_bilan;
+pub mod l8_feu;
