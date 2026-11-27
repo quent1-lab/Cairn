@@ -115,6 +115,13 @@ par le relevé au point. Ce n'est pas la carte : `worldgen.biome` (fourrage et h
 (habitat d'un troupeau vivant) diffèrent sur 34 points sur 16 384 (seed 42, `2b9eed4`). Cause lue dans le code :
 une fille née d'une scission part de `Herd::new` (compteur à 0) et `Herd::absorb` ne moyenne pas le compteur, alors
 que les groupes de 2,7-3,3 têtes (GRP-1b, `edaa54a`, 2026-11-06) se scindent et fusionnent sans cesse : le
-compteur, ajouté le 2026-11-10 (`d3ed55f`), n'a jamais le temps de monter. Vérification en cours (2 ans, seed 7,
-les deux compteurs dans le même CSV). **Conséquence** : la suspension de HAB du 2026-11-10 (« les cerfs maigres sont
+compteur, ajouté le 2026-11-10 (`d3ed55f`), n'a jamais le temps de monter. Vérifié (Pi, seed 7, 2 ans) : au point, 15,5 % puis 25 % des cerfs
+hors habitat sur les deux cartes ; compteur d'avant 0,6 % puis 0,9 %. **Conséquence** : la suspension de HAB du 2026-11-10 (« les cerfs maigres sont
 dans leur habitat 98-99 % du temps ») reposait sur ce compteur.
+
+**Correction du compteur** (`eb0fcd0`, observation seule) : `Herd::absorb` moyenne `obs_off_habitat` et `obs_bare`
+à proportion des têtes, la fille d'une scission garde ceux de sa mère. Test `la_fusion_garde_le_temps_hors_habitat_des_deux_groupes`
+vu échouer avant (0 au lieu de 0,75). Même run (seed 7, 2 ans) : têtes identiques au relevé près ; le compteur donne
+10 % puis 23 % hors habitat, contre 15,5 % et 25 % au point (une moyenne glissante de 90 jours suit avec retard une
+part qui monte). Rejeu T0 : humains, société, terre et effectifs identiques sur 9/9, empreintes faune et domaine
+changées (les champs sont dans la forme `Debug` des troupeaux, jamais relus) : **T0 refigé à `eb0fcd0`**.
