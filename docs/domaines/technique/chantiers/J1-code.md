@@ -99,6 +99,42 @@ continues. Le nombre d'états se compte avant d'annoncer une durée. **La table 
 - les dépendances des critères à verdict aux biais déjà nommés (quartzite et grès sans éclat, confort
   de L7, surchauffe de L10).
 
+## 2 ter. Résultat du pas 5 : la table de vacuité (2026-11-27, commit de ce paragraphe)
+
+Mesuré par `cargo run --release -p cairn-bac --example vacuite -- 3` : espace atteignable à 3 gestes,
+tirages sur une grille de 4 valeurs, avec feu, milieux **provisoires** (`crates/bac/src/milieux.rs` ;
+forêt et côte ont du silex, la steppe non) ; sortie brute dans `out/j1/vacuite_p3.txt` (hors git).
+
+| Milieu | Talon | Surchauffe | Part des coups qui détachent un éclat (tout percuteur / pierre ≥ 0,3 kg) | Découvertes possibles par besoin (couper, percer, os, chaleur) |
+|---|---|---|---|---|
+| forêt | favorable | bord / gâté | 0,88 / **1,00** ; 0,87 / **1,00** | oui, oui, non, non |
+| forêt | défavorable | bord / gâté | 0,80 / **1,00** ; 0,75 / **1,00** | oui, oui, non, non |
+| côte | les deux | les deux | 0,79-0,91 / **1,00** | oui, oui, non, non |
+| steppe | les deux | les deux | aucun coup possible (pas de roche taillable) | **non, non, non, non** |
+
+Le rayon du tranchant d'un éclat (1 ou 5 µm) et le bord d'un galet (0,5 ou 2 mm) ne changent rien.
+
+**Ce que la table établit** :
+1. **C1 est vide par construction** (comme l'avait prévu la session sim) : avec un percuteur de pierre
+   d'au moins 0,3 kg, **tout coup** sur un silex à talon détache un éclat, aux deux bouts du talon ;
+   les échecs ne viennent que des percuteurs légers (bois, éclat, galet de 28 g). L1 n'a pas de mode
+   d'échec : au bout défavorable, les éclats naissent hors domaine (EPA jusqu'à 110°).
+2. **Un seul chemin de découverte, une seule loi porteuse** : couper et percer par un éclat de silex
+   (L1, L4) ; les variantes (chauffer avant, frapper deux fois) sont des suites du même chemin. Briser un
+   os : le meilleur galet brut vaut déjà 0,89 et rien ne le dépasse. Garder la chaleur : la fourrure
+   brute est la meilleure (1,15 à 0 °C, **0,98 en steppe à −10 °C**, sous le seuil), aucune
+   transformation ne l'améliore. **S maximal : 2 besoins servis**, dans un milieu qui a du silex.
+3. **La steppe provisoire n'a rien** : sans silex, et la quartzite et le grès sans ténacité au
+   catalogue, aucun coup ne détache d'éclat. Tout critère y est vide.
+4. **C4 ne tient qu'à la présence du silex** : Jaccard forêt / côte 1,00, forêt / steppe 0,00.
+5. **Dépendances des critères à verdict** : C1b (le choix de l'essai contre N-H) se réduit au temps
+   mis à trouver « frapper un silex avec une pierre » ; il dépend de la présence du silex (point 3) et
+   de l'absence de ténacité de la quartzite. La surchauffe (bord ou gâté) ne change pas les besoins
+   servis. Le biais de confort de L7 ne joue pas : aucune découverte de chaleur n'est possible.
+
+**Question posée à la session sim avant d'écrire la bande** (point d'arrêt). La v1, même réduite,
+n'a qu'une découverte possible par milieu à silex, et aucune ailleurs.
+
 ## 3. Les valeurs du point central à écrire avant toute run
 Le plan des constantes (`J1-nuls.md` §4) laisse quatre centres « à fixer avec la loi » : le temps hors
 subsistance (entre ≈ 18 h/sem, Aché, et ≈ 30 h/sem, Agta), la fidélité d'une transmission, la vitesse

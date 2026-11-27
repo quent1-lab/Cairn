@@ -109,11 +109,12 @@ mod tests {
             forme: Forme {
                 rayon_contact_mm: 35.0,
                 longueur_mm: 60.0,
+                coups_requis: None,
                 arete: arete.map(|r| Arete { angle_deg: 40.0, longueur_mm: 30.0, rayon_um: r }),
                 pointe: pointe.map(|r| Pointe { rayon_um: r }),
                 talon: None,
             },
-            etat: Etat { chauffe_max_c: 20.0, humidite: 0.0 },
+            etat: Etat { chauffe_max_c: 20.0, humidite: 0.0, coups_recus: 0.0 },
             usure: 0.0,
         }
     }

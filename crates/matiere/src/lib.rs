@@ -10,6 +10,7 @@
 
 pub mod besoins;
 pub mod catalogue;
+pub mod gestes;
 pub mod lois;
 pub mod objet;
 pub mod propriete;

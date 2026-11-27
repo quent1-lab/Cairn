@@ -1,0 +1,14 @@
+[package]
+name = "cairn-bac"
+version.workspace = true
+edition.workspace = true
+
+# Le bac à sable de la technique (J1, `docs/domaines/technique/chantiers/J1-code.md`) : la bande,
+# les essais, les croyances, les témoins, l'espace atteignable et le harnais des runs.
+[dependencies]
+cairn-core.workspace = true
+cairn-matiere.workspace = true
+cairn-journal.workspace = true
+
+[lints.clippy]
+disallowed_methods = "deny"

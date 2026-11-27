@@ -36,6 +36,9 @@ pub struct Forme {
     /// Rayon de courbure de la face qui frappe ou reçoit un coup (L2), mm.
     pub rayon_contact_mm: f64,
     pub longueur_mm: f64,
+    /// Un os long : le juge de B3, le nombre de coups de référence qui l'ouvre (L6). `None` : pas un
+    /// os à moelle (ou déjà ouvert).
+    pub coups_requis: Option<f64>,
     pub arete: Option<Arete>,
     pub pointe: Option<Pointe>,
     pub talon: Option<Talon>,
@@ -48,6 +51,8 @@ pub struct Etat {
     pub chauffe_max_c: f64,
     /// 0 sec, 1 frais ou trempé.
     pub humidite: f64,
+    /// Les coups de référence déjà reçus par un os (L6).
+    pub coups_recus: f64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -77,8 +82,8 @@ mod tests {
         let o = Objet {
             id: ObjId(1),
             parts: vec![(MatId(0), 0.25), (MatId(4), 0.125)],
-            forme: Forme { rayon_contact_mm: 30.0, longueur_mm: 80.0, arete: None, pointe: None, talon: None },
-            etat: Etat { chauffe_max_c: 20.0, humidite: 0.0 },
+            forme: Forme { rayon_contact_mm: 30.0, longueur_mm: 80.0, coups_requis: None, arete: None, pointe: None, talon: None },
+            etat: Etat { chauffe_max_c: 20.0, humidite: 0.0, coups_recus: 0.0 },
             usure: 0.0,
         };
         assert_eq!(o.masse(), 0.375);
