@@ -7,3 +7,4 @@ récente en bas. Remplace, pour ce domaine, `docs/archives/JOURNAL.md` (archive,
 - 2026-11-25 — J1, passe 8 : seize sources trouvées par l'utilisateur, relues ; juges trouvés pour percer, briser un os (en coups) et se couvrir ; couper en partie (épaisseur de peau) ; le feu sans juge ; lois candidates de l'éclat et de la foudre ; liste des manques révisée.
 - 2026-11-25 — J1, passe 9 : sept sources de plus ; couper devient jugeable (peau de cerf 1,6 mm : 8-17 N lame neuve, 21-43 N émoussée) ; feu mesuré (10 ± 3 kW) mais part rayonnée manquante ; silex ×1,8 de force ; loi de contact de Hertz.
 - 2026-11-25 — J1, passe 10 : les cinq juges trouvés (part rayonnée du feu 12-30 %, seconde main ; fémur 11-39 J ; oisiveté des Aché) ; plus rien de bloquant dans les sources.
+- 2026-11-27 — J1, passe 11 : module du silex (74,8 GPa) et sa ténacité ; distance annuelle d'une bande (145 km, seconde main) ; la loi de contact a ses modules.

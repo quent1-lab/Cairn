@@ -365,3 +365,17 @@ relu ici.
   Catalogne ≈ 1 pour 1 000. Prairie et steppe : non trouvées.
 - **Non trouvés en passe 10** : rayon de pointe d'un éclat de silex en µm ; module du silex ;
   aire annuelle d'une bande (Kelly 2013 payant) ; allumage en prairie et en steppe.
+
+**Passe 11** (2026-11-27 : deux fichiers de l'utilisateur pour J1, dans `out/sources/technique/` ; le
+reste de son envoi, faune et flore, est passé à la session sim).
+- **Silex : raideur et résistance** (lu ; Nickel et Schmidt 2022, PLOS ONE, tableau 1 ; Schmidt et al.
+  2019, Archaeol Anthropol Sci 11:2489, tableaux 2-3). Silex VC-12-05 non chauffé : **module d'Young
+  74,8 ± 0,9 GPa** ; résistance en flexion 166,5 ± 21,7 MPa (σ₀ = 189 MPa pour 30 mm³, Weibull m = 2,6) ;
+  **ténacité K_Ic 1,71-1,77 MPa·m^½**. Chauffé à 250-350 °C : 75,9-76,4 GPa, K_Ic 1,32 à 250 °C. Silcrètes :
+  67-89 GPa, ± 11-16 GPa entre éprouvettes. Avec le quartzite (50-90 GPa) et le grès (5-50 GPa) de la
+  passe 10, la loi de contact de Hertz a ses modules.
+- **Distance parcourue par an** (classeur, D-PLACE B014 d'après Binford 2001, 105 sociétés, non relu ici) :
+  médiane **145 km/an** ; 161 km/an sous 40° de latitude, 103 au-delà. Ce n'est pas une surface : l'aire
+  annuelle (Kelly 2013, tableau 4.1) manque toujours.
+- **Non trouvés en passe 11** : rayon de pointe d'un éclat de silex ; énergie d'un coup qui brise un os de
+  gibier frais ; aire annuelle d'une bande ; allumage par la foudre en prairie et en steppe.
