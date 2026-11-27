@@ -132,8 +132,16 @@ Le rayon du tranchant d'un éclat (1 ou 5 µm) et le bord d'un galet (0,5 ou 2 m
    de l'absence de ténacité de la quartzite. La surchauffe (bord ou gâté) ne change pas les besoins
    servis. Le biais de confort de L7 ne joue pas : aucune découverte de chaleur n'est possible.
 
-**Question posée à la session sim avant d'écrire la bande** (point d'arrêt). La v1, même réduite,
-n'a qu'une découverte possible par milieu à silex, et aucune ailleurs.
+**Décision de l'utilisateur (2026-11-27, `../CONTEXTE.md`)** : la v1 telle quelle. Les milieux restent
+provisoires ; **C4 en dépend et est rapporté, sans verdict** ; C1 est rapporté vide sauf limite sourcée.
+
+**L'angle limite, cherché dans les sources lues (2026-11-27)** : aucun angle extérieur au-delà duquel
+l'éclat ne part pas (Dibble et Rezek 2009 ; Li et al. 2022 et suppléments ; Dogandžić 2020). **Mais Li
+et al. 2025, figure 8 (lue)**, montre un échec que L1 et L2 ne savent pas produire : bille de 133 g à
+4,81 m/s (1,54 J) sur du verre, coup droit (0°) : **aucun éclat au-delà d'un talon de 8 mm** (un cône de
+Hertz seulement) ; coup oblique (20-40°) : des éclats jusqu'à 16 mm et plus. L1 et L2 prédisent un éclat à
+8-11 mm avec ce coup (la force du choc, ≈ 21 kN, dépasse les ≈ 2 kN de L1) : **le second compteur
+réfute le critère de force seul**. Ce qui limite est l'énergie du coup, pas sa force de pointe.
 
 ## 3. Les valeurs du point central à écrire avant toute run
 Le plan des constantes (`J1-nuls.md` §4) laisse quatre centres « à fixer avec la loi » : le temps hors

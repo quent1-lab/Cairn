@@ -36,3 +36,9 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      la version 2.
   8. **Le verdict se prend au point central du plan.** Les 20 autres points sont rapportés ; un point ne
      fait manquer le critère que s'il manque dans le mauvais sens.
+- **2026-11-27, après la table de vacuité de J1** (transmise par la session sim) : **la v1 telle quelle**.
+  La table (`chantiers/J1-code.md` §2 ter) montre une seule découverte possible, frapper un silex avec une
+  pierre, que tout coup réussit ; rien en steppe provisoire. La v1 se finit quand même : elle teste le
+  harnais et le choix des essais (C1b, C6, C7, C8a, C9), et son code resservira à la v2. Le K_Ic de la
+  quartzite et les matières par milieu vont à la v2 ; les milieux restent provisoires, et les critères qui
+  en dépendent (C4) sont rapportés. Un angle limite de l'éclat n'entre que si une source le donne.
