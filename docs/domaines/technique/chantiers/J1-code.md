@@ -42,7 +42,8 @@ de l'humain, du numéro d'essai et du rang), aucun flux consommé dans l'ordre.
    de Weber) et la **table de vacuité** : part des coups qui détachent un éclat (C1), S(20)/S(10)
    atteignable (C2), chemins par besoin (C3), Jaccard des trois milieux (C4), **S maximal** (la
    prédiction de C1 se réécrit dessus). **Vérifier aussi** qu'aucun critère à verdict (C1b, C6, C7, C8a, C9) ne dépend
-   de l'absence d'éclats de quartzite et de grès (aucun K_Ic sourcé) ; sinon, une fourchette aux deux
+   de l'absence d'éclats de quartzite et de grès (aucun K_Ic sourcé), ni du biais de confort de L7
+   (la peau à sa température de confort exagère le besoin de chaleur) ; sinon, une fourchette aux deux
    bouts. **Point d'arrêt** : la table et **la liste des critères encore
    actifs** sont publiées et envoyées à la session sim **avant** d'écrire la bande (débat des seuils,
    second tour, points 4 et 6).
