@@ -50,7 +50,8 @@ pour chaque jour, pour chaque humain h (dans l'ordre des identifiants),
         sur ce qui est rencontré)
     résultat ← physique(g, opérandes, maîtrise de h, u(physique, h, n, ·))
     pour chaque besoin b : observé_b ← mesure_b(résultat) × (1 + bruit · z(observation, h, n, b))
-    croyances, rétention, transmission : exactement comme le modèle
+    croyances, rétention, transmission : exactement comme le modèle (N-H a donc la transmission :
+    l'avantage du modèle ne peut pas venir de ce qui se voit et se raconte, `J1-code.md` §2 quater)
 ```
 **Nombre** : 20 runs N-H par graine (étiquette de choix suffixée 0 à 19).
 

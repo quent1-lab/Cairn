@@ -175,9 +175,13 @@ Le choix de l'essai est ce que C1b juge ; aucun document ne l'écrivait encore. 
 3. **Le choix**, en deux temps :
    - **le besoin** : tiré en proportion des manques ;
    - **le geste et les opérandes** : parmi les essais applicables aux objets à portée, chacun reçoit un
-     **espoir** sur ce besoin : la valeur que les croyances de l'humain lui attribuent (essai déjà vu,
-     fait ou raconté sur des objets de même signature de propriétés), et, sans croyance, un **espoir a
-     priori** (constante libre, ×0,5-×2). L'essai est tiré en proportion de l'espoir. Le modèle ne lit
+     **espoir** sur ce besoin, qui est un **gain attendu sur le meilleur actuel** de l'humain pour ce
+     besoin (relecture de la session sim : une valeur ferait répéter sans fin ce qu'on sait déjà) :
+     max(0, v − meilleur), v la valeur que ses croyances donnent à l'essai (essai fait, vu ou raconté sur
+     des objets de même signature de propriétés) pondérée par leur confiance ; sans croyance, un **gain
+     espéré a priori** (constante libre, ×0,5-×2). L'essai est tiré en proportion de l'espoir. Test prévu :
+     un humain qui croit qu'un essai vaut exactement son meilleur actuel ne le refait pas plus souvent
+     qu'un essai inconnu. Le modèle ne lit
      jamais de nom : une signature est faite des propriétés et de la forme au pas de Weber.
 4. **L'observation** : la mesure vraie de l'objet obtenu, sur chaque besoin, avec un bruit relatif
    égal à la fraction de Weber (`J1-nuls.md`). Elle devient une **croyance** : sujet (signature des
@@ -194,7 +198,28 @@ Le choix de l'essai est ce que C1b juge ; aucun document ne l'écrivait encore. 
    au hasard, mais il **garde les points 1 et 2** : il essaie quand il manque, avec le même nombre
    d'essais que le modèle (repris humain par humain et jour par jour).
 
-**Constantes libres ajoutées** : l'espoir a priori, les trois confiances d'origine. Elles entrent au
+**Ce que C1b peut montrer (prédiction écrite avant le code, relecture de la session sim, point 2).**
+Avant toute croyance, le modèle tire comme N-H (même a priori partout). Son avantage ne peut venir que :
+- (a) **de ne pas refaire ce qui a échoué** : à la signature près, un tirage sans remise contre un tirage
+  avec remise. Pour N essais applicables dont s réussissent, le premier succès vient en moyenne au
+  N/s-ième essai avec remise, au (N+1)/(s+1)-ième sans remise ;
+- (b) de la transmission, **nulle ici** : N-H a les mêmes croyances, la même rétention et la même
+  transmission que le modèle (`J1-nuls.md` §2).
+Ordres de grandeur, depuis la table de vacuité (forêt, talon favorable) : une dizaine d'objets bruts,
+N ≈ 300 essais applicables (frapper, frotter, lier sur ≈ 90 paires ordonnées, chauffer et humidifier sur
+≈ 10 objets), s ≈ 6 (un percuteur de pierre sur le rognon de silex) : premier éclat au ≈ 50ᵉ essai pour
+N-H, au ≈ 43ᵉ pour le modèle. Avec 25 humains qui essaient presque à chaque heure libre (le manque de
+couper vaut 0,88), **la première découverte vient dans les premières heures, pour les deux**. Or c'est
+la seule (S maximal : couper et percer, nés du même éclat ; les chemins qui la répètent ne font pas une
+performance distincte). Sur 25 ans (≈ 30 000 heures libres), le **rapport d'aires attendu est
+1 + (≈ 0,3 h) / (≈ 30 000 h) ≈ 1,000 01**, bien sous la prédiction d'origine (1,5-3). Par graine, le modèle
+dépasse la médiane de N-H un peu plus d'une fois sur deux (≈ 13/24), et le CV des aires de N-H est
+quasi nul : **prédiction : C1b manqué en v1, par construction** (une seule découverte, trouvée tout de
+suite par tous). Au talon défavorable (s plus petit), l'écart grandit mais reste de l'ordre des heures
+sur 25 ans. **Si la run donne nettement plus que (a)**, c'est un bug ou un mécanisme non écrit ; **si elle
+donne moins**, le bruit de Weber ou les signatures mélangent les essais.
+
+**Constantes libres ajoutées** : le gain espéré a priori, les trois confiances d'origine. Elles entrent au
 plan des constantes (`J1-nuls.md` §4) à ×0,5-×2 avant la première run.
 
 ## 3. Les valeurs du point central à écrire avant toute run
