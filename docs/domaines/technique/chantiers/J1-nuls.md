@@ -1,7 +1,9 @@
-# J1 — les modèles nuls et le plan des constantes (version 2.1, 2026-11-24, avant le code)
+# J1 — les modèles nuls et le plan des constantes (version 2.2, 2026-11-27, avant la première run)
 
 Version 2 après le premier tour de contre-lecture (`J1.md` §5) : tous les besoins jugés, pseudo-code,
-tirages indexés, temps hors subsistance (v2.1), feux en trois grandeurs, plan recompté.
+tirages indexés, temps hors subsistance (v2.1), feux en trois grandeurs, plan recompté. **Version 2.2
+(2026-11-27)** : les centres de la v1 écrits avant la première run (relecture de la session sim) ; les
+constantes sans objet en v1 dites, avec leur raison.
 
 Figés par le commit de ce fichier. Les nuls sont des **témoins** : on ne les améliore pas après
 avoir vu une run. Une révision (version 2, datée) n'est permise que pour un défaut de
@@ -84,7 +86,7 @@ Chaque constante a un **statut** :
 
 | Constante | Statut | Centre | Bornes du balayage | Source ou raison |
 |---|---|---|---|---|
-| **temps hors subsistance** par semaine et par adulte | sourcée (condition) | à fixer aux deux bouts | haut ≈ 30 h/sem de loisir diurne (Agta) ; bas : le loisir n'est pas chiffré ailleurs (!Kung : 40-44,5 h/sem de travail total) | `SOURCES.md` ; second tour, point 1 : **la part consacrée aux essais émerge** (décision de l'utilisateur, 2026-11-24) ; le temps de fabrication mesuré la valide en ordre de grandeur |
+| **temps hors subsistance** par jour et par adulte | sourcée (condition) | **3,3 h/j**, moyenne géométrique des deux bouts (plan en échelle logarithmique) | 2,6 h/j (Aché en forêt : 155 min d'oisiveté sur 705, Hawkes 1987, seconde main) ; 4,3 h/j (Agta : ≈ 30 h/sem de loisir diurne, Dyble 2019, seconde main) | `SOURCES.md` ; **la part consacrée aux essais émerge** (décision de l'utilisateur, 2026-11-24) ; le temps de fabrication des Hadza la juge en ordre de grandeur |
 | taille de la bande | sourcée | 25 | 13-41 (hors balayage : J1 n'en dépend pas au premier ordre) | Marlowe 2005 (médiane 27) |
 | aire parcourue en un an | sourcée | ≈ 210 km² (calcul) | 80-210 km² (calcul depuis la densité) | à sourcer directement |
 | feux naturels : départs par km² et par an, surface d'un feu, durée | sourcée, par milieu | boréal ≈ 1 départ / 1 000 km² / an ; tempéré, steppe, côte non trouvés | **échelle logarithmique** (débat, point 7), bornes de la source ; un milieu sans source n'a pas de feu naturel calibré, et ce manque est écrit | `CADRAGE.md` §20.1-20.2, `SOURCES.md` |
@@ -102,12 +104,15 @@ Chaque constante a un **statut** :
 | seuil de différence perçue | physique | 0,07 (force) | 0,07-0,14 | Jones 1989 ; poids 1/7 |
 | coût d'un essai (heures) | libre | 1 h | 0,5-2 h | aucune |
 | bruit d'observation (écart type relatif) | physique | égal à la fraction de Weber | celle du seuil perçu (balayés ensemble) | lié au seuil perçu |
-| seuil de confiance d'une croyance | libre | 0,5 | 0,25-1,0 (borne haute ramenée à 0,9) | C1 se lit en fonction de lui |
+| seuil de confiance d'une croyance | libre | 0,5 (2026-11-27) | 0,25-1,0 (borne haute ramenée à 0,9) | C1 se lit en fonction de lui |
 | gain minimal d'une découverte | physique | = fraction de Weber | celle du seuil perçu | `PLAN-WEB.md` §1.3 |
-| probabilité de voir faire (par essai, par témoin présent) | libre | 0,2 | 0,1-0,4 | aucune |
-| fidélité d'une transmission | libre | à fixer avec la loi | ×0,5-×2 | aucune |
-| vitesse d'apprentissage d'un geste (maîtrise) | libre | à fixer avec la loi | ×0,5-×2 | aucune |
-| abondance d'une matière dans un milieu | libre | à fixer par milieu | ×0,5-×2 | pas de source par milieu |
+| probabilité de voir faire (par essai, par témoin présent) | libre | 0,2 (2026-11-27) | 0,1-0,4 | aucune |
+| fidélité d'un récit (une croyance retenue passe le soir) | libre | **0,5** (2026-11-27) | 0,25-1,0 | aucune |
+| vitesse d'apprentissage d'un geste (maîtrise) | **sans objet en v1** | — | — | aucune loi du registre ne lit la maîtrise : une valeur ferait croire qu'elle compte |
+| abondance d'une matière dans un milieu | **sans objet en v1** | — | — | la matière brute du milieu est neuve et toute présente chaque jour (simplification de la v1, `J1-code.md` §2 quater) ; la présence par milieu reste provisoire |
+| gain espéré a priori d'un essai inconnu | libre | **0,1** (2026-11-27) | 0,05-0,2 | aucune |
+| confiance d'une observation selon son origine (propre, vue, racontée) | libre | **1 / 0,5 / 0,25** (2026-11-27) | ×0,5-×2 chacune | aucune |
+| efficacité d'allumage de la foudre (L9) | sourcée | **1,0 pour 1 000 impacts** (Palouse, toutes végétations : 0,93 feu pour 0,94 impact) | 0,3-2,4 | Palouse 2019 |
 | horizon | définition | 25 ans | — | une génération |
 | graines | définition | 8 par milieu | — | règle 7 (au moins 4) |
 
