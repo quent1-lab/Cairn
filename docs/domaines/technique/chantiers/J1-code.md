@@ -267,6 +267,18 @@ diff <(sed 's/"machine":"[^"]*",//' out/j1/comparaison/sumer.jsonl) <(sed 's/"ma
 **VM (2026-11-27)** : modèle 7 959 essais, aire 15 430, 2 découvertes, empreinte `5ac1947dbbbf5f60` ;
 N-H(0) 7 959 essais, aire 15 054, 2 découvertes, empreinte `9b62aaf8a1df0b91`.
 
+## 2 sexies. Où reprendre (2026-11-27, avant un `/clear`)
+Fait : pas 1 à 8 (`cairn-journal`, `cairn-matiere`, `cairn-bac` ; dernier commit de code `9c6a974`), la
+prédiction de C8a par l'utilisateur et sa lecture (`J1.md` §3.3, `1f3265d`). Reste, dans l'ordre :
+1. **coder C8a** : la roche inventée en dur, sans nom dans le modèle (`catalogue`, une fonction à part),
+   ajoutée aux trois milieux pour ces runs seulement ; dans `Sortie`, par matériau : coups et éclats au
+   percuteur de pierre ≥ 0,3 kg, premier éclat gardé, éclats gardés ; un exemple `c8a_j1` (modèle et 20 N-H
+   sur 8 graines × 3 milieux, point central) et le verdict des points 1 à 4 de `J1.md` §3.3 ; l'envoyer à
+   la session sim avant le commit ;
+2. **pas 9** : la session sim lance `comparaison_j1` sur la Pi et compare au bit (§2 quinquies) ;
+3. **le banc** (`banc_j1`, sur la Pi, par la session sim) ; puis le classement : l'utilisateur range sa
+   part des fiches (`out/j1/fiches.md`), l'agent `classeur` range tout, κ ; enfin le rapport de J1.
+
 ## 3. Les valeurs du point central à écrire avant toute run
 Le plan des constantes (`J1-nuls.md` §4) laisse quatre centres « à fixer avec la loi » : le temps hors
 subsistance (entre ≈ 18 h/sem, Aché, et ≈ 30 h/sem, Agta), la fidélité d'une transmission, la vitesse
