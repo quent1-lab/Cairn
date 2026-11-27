@@ -237,3 +237,44 @@ Têtes par km² de boîte, cerfs / aurochs (part des cerfs) :
 charge 0,99-1,19). Le facteur n'agit qu'une fois la prairie saturée, comme le dit la contre-lecture (point 1) : avant,
 la démographie mène ; après, l'arithmétique du partage. Les 37-49 aurochs /km² d'une prairie pleine sont l'ordre
 de grandeur du champ (25-61 /km², `LOU.md`) : ce que tient la nourriture seule.
+
+## Étape 2c — mesuré, boîte mixte (Pi, `c8c8e07`, fini le 2026-11-27 vers 12 h 30, heure de Paris ; `out/hab2c/foret+prairie_*.csv`)
+
+L'espèce qui perd (aurochs sur 42 et 1337, cerfs sur 7 et 2024), têtes et satiété médiane :
+
+| seed | têtes an 12 → 20 → 30 | hors habitat an 12 → 30 | satiété chez elle, ans 12-30 | satiété hors de chez elle, ans 12-30 |
+|---|---|---|---|---|
+| 42 (aurochs) | 4 146 → 2 972 → 2 420 | 21 → 18 % | 1,00 | 0,38-0,55 |
+| 1337 (aurochs) | 5 712 → 4 283 → 3 586 | 24 → 16 % | 0,99-1,00 | 0,20-0,34 |
+| 7 (cerfs) | 37 920 → 10 094 → 2 417 | 70 → 23 % | 1,00 | 0,61-0,69 |
+| 2024 (cerfs) | 41 600 → 17 053 → 3 582 | 70 → 21 % | 0,94-1,00 | 0,61-0,70 |
+
+**Q2.** Première moitié **tenue sur 4/4** : l'espèce qui perd est bien nourrie chez elle (satiété 0,94-1,00) pendant
+tout son déclin ; elle n'a pas faim dans son propre biome. Seconde moitié **tenue pour les aurochs** (0,20-0,55 hors
+de chez eux, sous l'entretien) et **réfutée pour les cerfs** (0,61-0,70 hors de chez eux, juste au-dessus de 0,585).
+Les cerfs de 7 et 2024 déclinent **chez eux** (≈ 12 500 têtes en forêt à l'an 12, ≈ 2 800 à l'an 30) sans avoir faim
+ni chez eux ni ailleurs : ce qui les fait reculer n'est pas la faim du moment. Restent, non départagés : le départ
+des jeunes vers la prairie (une source qui se vide), une reproduction faible à une satiété d'entretien (réserves
+qui ne remontent pas, conceptions selon la condition), l'hiver. Le relevé qui tranche : naissances, morts et passages
+d'un biome à l'autre, par espèce (contre-lecture, points 3 et 6).
+
+**Ce que HAB sait** (2026-11-27) : la coexistence manque par construction. (1) Hors de son habitat, une bête trouve
+0,6 de sa ration, au-dessus de son entretien : tant qu'il y a à manger, cela ne lui coûte rien, et le cerf, qui fait
+deux fois plus de jeunes, envahit tout (prairie seule : 121-130 cerfs /km² à l'an 15). (2) Le troupeau pâture vers une
+sonde tirée au hasard : il ne choisit pas son habitat, et l'espèce minoritaire se répand chez l'autre. (3) À
+saturation, la part commune d'une maille favorise l'espèce chez elle (1/0,6) : dans une prairie pleine, l'aurochs
+gagne, à 37-49 têtes /km², ce que tient la nourriture seule.
+
+## Questions à l'utilisateur (2026-11-27)
+1. **La forme.** Ce qui manque est double : un coût réel à manger hors de son milieu (votre vision : le régime), et un
+   troupeau qui choisit où il mange. Ordre proposé, un changement à la fois :
+   - **(a) d'abord le choix de la pâture** : le troupeau évalue ses sondes selon ce qu'il peut y manger (au lieu d'en
+     tirer une au hasard), avec le facteur actuel ; petit, réversible, et c'est un comportement réel (les ongulés
+     choisissent leur habitat). Le banc dira si la coexistence apparaît par cela seul ;
+   - **(b) ensuite le régime** : chaque fourrage (herbe, feuilles et rameaux) vaut une énergie par kilo selon
+     l'espèce, avec une ingestion compensatrice bornée par la panse (la seule forme qu'appuie une source, le
+     chevreuil) ; le régime devient une sortie, comparée aux parts de terrain. Cela demande des stocks par type de
+     fourrage dans chaque maille, donc de revenir sur « un seul stock par maille » (CADRAGE §35.3), et les sources
+     R1-R4 (`../A-CHERCHER.md`).
+2. **Le critère.** Écrit avant tout code : cerfs et aurochs coexistent sur 4/4 seeds dans la boîte mixte, et dans la
+   boîte aux espèces échangées, à 30 ans, sans prédateurs ; chacun majoritaire dans son biome.
