@@ -39,7 +39,8 @@ fn main() {
     let mut centre: Vec<Ligne> = Vec::new();
     for point in points(jours).into_iter().filter(|p| tout || p.nom == "centre") {
         let t = std::time::Instant::now();
-        let lignes = executer(&point, &milieux, &mats, graines, fils, |l: &Ligne| {
+        let lignes = executer(&point, &milieux, &mats, graines, fils);
+        for l in &lignes {
             let e = Enregistrement::new("run_j1", &machine)
                 .avec("commit", Valeur::Texte(commit.clone()))
                 .avec("point", Valeur::Texte(l.point.into()))
@@ -54,7 +55,7 @@ fn main() {
                 .avec("jours_feu", Valeur::Entier(l.sortie.jours_feu as i64))
                 .avec("duree_s", Valeur::Nombre(l.duree_s));
             ajouter(&fichier, &e).expect("journal");
-        });
+        }
         let _ = writeln!(rapport, "\n== point {} ({:.0} s)", point.nom, t.elapsed().as_secs_f64());
         // Ce que rend chaque famille de runs.
         let mut familles: BTreeMap<&str, Vec<&Ligne>> = BTreeMap::new();

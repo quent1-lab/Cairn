@@ -246,6 +246,27 @@ calendrier du modèle. Test du cas à trois gestes (un seul applicable : il est 
 **Constantes libres ajoutées** : le gain espéré a priori, les trois confiances d'origine. Elles entrent au
 plan des constantes (`J1-nuls.md` §4) à ×0,5-×2 avant la première run.
 
+## 2 quinquies. Le pas 9 : la même run sur la VM et la Pi (commande écrite le 2026-11-27)
+
+La session sim lance la run sur la Pi (la Pi lui est réservée) et compare. Commande, depuis la racine du
+dépôt au commit de ce paragraphe :
+
+```
+cargo run --release -p cairn-bac --example comparaison_j1
+```
+
+Elle fait tourner la première graine de la forêt provisoire, 365 jours, au point central : le modèle,
+puis N-H(0) sur son calendrier. Elle écrit `out/j1/comparaison/<machine>.jsonl`, deux lignes, sans
+durée, avec une empreinte de tout ce que la run rend (essais, aire, découvertes, calendrier, hors
+domaine, croyances, heures). Comparaison, le champ `machine` ôté :
+
+```
+diff <(sed 's/"machine":"[^"]*",//' out/j1/comparaison/sumer.jsonl) <(sed 's/"machine":"[^"]*",//' out/j1/comparaison/<pi>.jsonl)
+```
+
+**VM (2026-11-27)** : modèle 7 959 essais, aire 15 430, 2 découvertes, empreinte `5ac1947dbbbf5f60` ;
+N-H(0) 7 959 essais, aire 15 054, 2 découvertes, empreinte `9b62aaf8a1df0b91`.
+
 ## 3. Les valeurs du point central à écrire avant toute run
 Le plan des constantes (`J1-nuls.md` §4) laisse quatre centres « à fixer avec la loi » : le temps hors
 subsistance (entre ≈ 18 h/sem, Aché, et ≈ 30 h/sem, Agta), la fidélité d'une transmission, la vitesse

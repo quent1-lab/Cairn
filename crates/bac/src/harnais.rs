@@ -93,11 +93,13 @@ pub fn temoins() -> Vec<Mode> {
 }
 
 /// Fait tourner un point sur `graines` graines par milieu, sur `fils` fils.
-pub fn executer(point: &Point, milieux: &[Milieu], materiaux: &[Materiau], graines: usize, fils: usize, mut journal: impl FnMut(&Ligne) + Send) -> Vec<Ligne> {
+/// Rend les lignes **triées** (milieu, graine, mode) : le journal s'écrit depuis elles, jamais dans
+/// l'ordre où les fils finissent (relecture de la session sim : deux runs identiques donnent alors le
+/// même fichier).
+pub fn executer(point: &Point, milieux: &[Milieu], materiaux: &[Materiau], graines: usize, fils: usize) -> Vec<Ligne> {
     let unites: Vec<(usize, usize)> = (0..milieux.len()).flat_map(|m| (0..graines).map(move |k| (m, k))).collect();
     let suivante = AtomicUsize::new(0);
     let lignes = Mutex::new(Vec::new());
-    let journal = Mutex::new(&mut journal);
     std::thread::scope(|s| {
         for _ in 0..fils.max(1) {
             s.spawn(|| {
@@ -114,12 +116,6 @@ pub fn executer(point: &Point, milieux: &[Milieu], materiaux: &[Materiau], grain
                             let t = Instant::now();
                             let sortie = run(g, milieu, materiaux, &point.reglages, &point.constantes, mode, Some(&modele.calendrier));
                             faites.push(Ligne { point: point.nom, milieu: milieu.nom, graine: g, mode, sortie, duree_s: t.elapsed().as_secs_f64() });
-                        }
-                    }
-                    {
-                        let mut j = journal.lock().expect("journal");
-                        for l in &faites {
-                            (**j)(l);
                         }
                     }
                     lignes.lock().expect("lignes").extend(faites);
