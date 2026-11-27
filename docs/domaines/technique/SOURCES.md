@@ -390,3 +390,14 @@ reste de son envoi, faune et flore, est passé à la session sim).
 - **Masse d'un percuteur** : non trouvée par le sourceur ; le registre prend les masses des
   expériences déjà lues (Li 2025 : billes de 28 à 261 g ; Dapena 2006 : 625 g ; Pickering 2006 : 611
   et 698 g).
+
+## Attestations : os brisé et feu (table des attestations de J1, 2026-11-27 ; `sourceur` pour la session sim ; tout de seconde main)
+
+- Bouri (Éthiopie), ≈ 2,5 Ma : marques de découpe et fractures au percuteur sur des os de bovidés · de Heinzelin et al. 1999, Science 284:625-629 (extraits qui le citent ; fourchette non trouvée)
+- Gona (OGS-6, OGS-7), ≈ 2,6 Ma : marques de découpe associées à l'Oldowayen ; pas de marque de percussion pour la moelle dans ce qui a été lu · Semaw 2000 ([USP](https://edisciplinas.usp.br/pluginfile.php/6085314/mod_resource/content/1/The%20worlds%20oldest%20stone%20artefacts%20from%20Gone%2C%20Ethiopia_their%20implications%20for%20understanding%20stone%20technology%20and%20patterns%20of%20human%20evolution%20between%202%2C6-1%2C5%20million%20years%20ago%20%28Semaw%202000%29.pdf), extrait)
+- Kanjera South (Kenya), ≈ 2,0 Ma : humérus de bovidé à deux encoches de percuteur, diaphyse à marque de percussion · Ferraro et al. 2013, PLoS ONE ([PMC3636145](https://pmc.ncbi.nlm.nih.gov/articles/PMC3636145), légende de figure)
+- Dikika, ≈ 3,39 Ma, **débattu** : marques de découpe et de percussion (McPherron et al. 2010, Nature, [doi](https://www.doi.org/10.1038/NATURE09248)) ; attribuées au piétinement par Domínguez-Rodrigo et al. (PNAS 2010 ; J. Archaeol. Sci. 2012)
+- Feu : « part significative du répertoire technique dès ≈ 300-400 ka », 141 sites européens ; candidats les plus anciens Beeches Pit et Schöningen, ≈ 400 ka · Roebroeks et Villa 2011, PNAS 108:5209 ([PMC3069174](https://pmc.ncbi.nlm.nih.gov/articles/PMC3069174), extrait) ; usage **habituel** seulement vers la fin du Pléistocène supérieur, avant « sporadique et opportuniste » · Sandgathe et al. 2011, PNAS 108:E298 ([PMC3141990](https://pmc.ncbi.nlm.nih.gov/articles/PMC3141990), début lu)
+- Qesem (Israël), ≈ 300 ka : feu répété, épais dépôt de cendres de bois (Shahack-Gross ; [Weizmann](https://wis-wander.weizmann.ac.il/node/1505), communiqué) ; Vértesszőlős (MIS 13) et Beeches Pit, plus anciens foyers européens acceptés (Scott et Hosfield 2021, [Reading](https://centaur.reading.ac.uk/96890/1/Scott%20%26%20Hosfield%202021_Final%20Submission.pdf))
+- **Débattus** : Gesher Benot Ya'aqov ≈ 790 ka (Goren-Inbar et al. 2004, Science 304:725 ; 2 % des silex et du bois brûlés) ; Wonderwerk ≈ 1,0 Ma (Berna et al. 2012, PNAS 109:E1215 ; cendres végétales et os brûlés sur place)
+- Non trouvé : fourchettes d'erreur de Bouri, Dikika, Kanjera, Qesem, GBY, Wonderwerk ; Olduvai FLK Zinj ; Bolomor ; Abric Romaní ; textes intégraux.

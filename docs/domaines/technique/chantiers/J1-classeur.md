@@ -104,23 +104,21 @@ sont complétées avant le classement ou retirées.
 | Technique (nom d'observateur) | Besoin | Geste · matériau | Plus ancienne attestation (`SOURCES.md`) | Classe |
 |---|---|---|---|---|
 | éclat tranchant par percussion | séparer une chair | percussion · conchoïdale | Ledi-Geraru 2,61-2,58 Ma, solide (Lomekwi 3,3 Ma débattu) | A1 |
-| os brisé au percuteur | briser un os | percussion · roche tenace | à sourcer (Oldowayen supposé) | A1 si confirmé |
+| os brisé au percuteur | briser un os | percussion · roche tenace | Bouri ≈ 2,5 Ma, marques de percussion (de Heinzelin 1999) ; Kanjera South ≈ 2,0 Ma ; Dikika ≈ 3,39 Ma débattu | A1, marquée « plus ancienne débattue » |
 | raclage d'une peau | se couvrir | abrasion · conchoïdale | Neumark-Nord ≈ 200 ka (`CADRAGE.md` §18.2) | A1 |
-| emmanchement au brai | à sourcer (sinon retirée) | chauffe + liaison · résine, bois, conchoïdale | Campitello ≥ 191 ka, isolé (§18.2) ; plus ancienne solide à sourcer | A1 si une attestation solide ≥ 45 ka |
-| colle composite (ocre et gomme) | à sourcer (sinon retirée) | liaison · résine, ocre | Sibudu ≈ 61-70 ka, solide | A1 |
 | traitement thermique de la pierre | séparer une chair | chauffe + percussion · conchoïdale | Pinnacle Point ≈ 164 ka débattu, ≈ 72 ka solide | A1 |
 | litière végétale | garder la chaleur | liaison · fibre | Sibudu 77 ka, solide | A1 |
-| feu entretenu | garder la chaleur | chauffe · bois | ≈ 400-300 ka, débattu (§18.2) ; **plus ancienne solide à sourcer** | A1 si une attestation solide ≥ 45 ka |
+| feu entretenu | garder la chaleur | chauffe · bois | Beeches Pit ≈ 400 ka, Qesem ≈ 300 ka ; « part significative du répertoire dès ≈ 300-400 ka » (Roebroeks et Villa 2011) ; plus anciens débattus : Gesher Benot Ya'aqov ≈ 790 ka, Wonderwerk ≈ 1,0 Ma ; usage **habituel** contesté avant la fin du Pléistocène (Sandgathe et al. 2011) | A1, marquée « plus ancienne débattue » |
 | alène en os | percer une peau | abrasion · os | Blombos 76-71 ka (§18.2) | A1 |
 | aiguille | se couvrir | abrasion · os | Strashnaya 44-19 ka ; Denisova ≈ 50 ka, isolée | A2, marquée « plus ancienne débattue » |
-| cordelette | transporter, se couvrir | liaison · fibre | Abri du Maras 52-41 ka (§18.2, à vérifier) | au seuil |
-| contenant en coquille d'œuf | transporter de l'eau | percussion · coquille | non confirmé (Diepkloof ≈ 60 ka : coquilles gravées) | à sourcer |
-| vannerie | transporter des graines | liaison · fibre | Pavlov I ≈ 26 ka, solide | A2 |
-| argile cuite | à sourcer (sinon retirée) | chauffe · argile | Dolní Věstonice ≈ 26-27 ka, solide | A2 |
-| poterie | transporter de l'eau | chauffe · argile | Xianrendong 20-19 ka, solide | A2 |
 
 Hors des besoins de J1 (aucune fiche ne leur correspondra) : épieu (Schöningen 337-300 ka),
-bâton à fouir (Poggetti Vecchi > 170 ka), pointe emmanchée.
+bâton à fouir (Poggetti Vecchi > 170 ka), pointe emmanchée ; et, **retirées le 2026-11-27 par la session sim**
+(relecture avant le premier classement : leur besoin n'est pas un besoin de la v1, ou n'est pas sourcé) : emmanchement au brai, colle composite (ocre et gomme), cordelette, contenant en coquille d'œuf, vannerie, argile cuite, poterie. Leurs
+attestations restent dans `SOURCES.md` et l'historique de git.
+
+**Relue par la session sim le 2026-11-27** : les deux lignes « à sourcer » qui touchent un besoin de la v1 sont
+complétées (os brisé, feu entretenu : `SOURCES.md`, « Attestations : os brisé et feu », de seconde main).
 
 Une entrée dont l'attestation solide chevauche 45 ka (une fourchette qui contient 45 ka) se range
 par la **médiane de cette fourchette**, et la fiche est cochée « au seuil » (rapportée à part).
