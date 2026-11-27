@@ -4,3 +4,5 @@
 //! (`hors_domaine`), pour que le harnais compte ces essais.
 
 pub mod l1_eclat;
+pub mod l2_choc;
+pub mod l3_coup;
