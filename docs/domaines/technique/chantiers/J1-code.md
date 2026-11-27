@@ -10,7 +10,7 @@ l'utilisateur, 2026-11-27) : elle teste le harnais, les lois et le choix de l'es
 | Crate | Contenu | Dépend de | Qui l'écrit, qui la relit |
 |---|---|---|---|
 | `cairn-matiere` (nouvelle) | `Materiau` (identifiant opaque + table de propriétés : identifiant, unité, valeur, fourchette, source) ; `Objet` (matériaux, forme naïve, état, usure) ; les **primitives** (choc, pression, frottement, apport de chaleur, immersion ou séchage, liaison) ; les **lois L1-L12 en fonctions pures** ; les **mesures des besoins** (juges B1-B4) | `cairn-core` (façade `Portable`) | session web ; **relue par la session sim** (c'est la physique que le monde reprendra à J3) |
-| `cairn-journal` (nouvelle) | enregistrements JSON Lines en ajout seul, champ `machine` obligatoire, un fichier par machine (`ARCHITECTURE.md` §8) : run de J1, verdict, point de série | `serde` (déjà au dépôt) | session web |
+| `cairn-journal` (nouvelle) | enregistrements JSON Lines en ajout seul, champ `machine` obligatoire, un fichier par machine (`ARCHITECTURE.md` §8) : run de J1, verdict, point de série | rien : des objets **plats** écrits et relus à la main, sans `serde_json` (règle 2 ; remarque de la session sim, 2026-11-27) | session web |
 | `cairn-bac` (nouvelle, le bac à sable) | la bande (25), le temps hors subsistance, l'**essai**, l'observation bruitée, les **croyances**, la **transmission** ; le modèle et les témoins N-H, N-H restreint, N-G, N-0 (pseudo-code de `J1-nuls.md`) ; l'**espace atteignable** ; le harnais des runs ; l'export anonymisé des fiches pour le classeur | `cairn-matiere`, `cairn-journal` | session web ; relue par la session sim avant le premier banc |
 
 **Question à la session sim** : `cairn-matiere` sera partagée avec le monde à J3. Est-ce que je l'écris

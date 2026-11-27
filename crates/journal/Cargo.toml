@@ -1,0 +1,12 @@
+[package]
+name = "cairn-journal"
+version.workspace = true
+edition.workspace = true
+
+# Le journal typé du suivi (ARCHITECTURE.md §8) : des enregistrements plats en JSON Lines, en
+# ajout seul, un fichier par machine. Écrit à la main, sans serde_json (règle 2 : un
+# enregistrement plat s'écrit et se relit en une centaine de lignes).
+[dependencies]
+
+[lints.clippy]
+disallowed_methods = "deny"

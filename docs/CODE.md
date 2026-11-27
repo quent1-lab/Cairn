@@ -113,6 +113,10 @@ Un fil `simulation` possède le `Sim` (pas de verrou : personne d'autre n'y touc
 
 **Le suivi privé** (`suivi.rs`, SUI, 2026-11-26) : `/suivi/` (page dans le binaire, `crates/server/suivi/index.html`) et `/api/suivi`, servis seulement à la machine et à Tailscale (`private_peer` : 127.0.0.0/8, ::1, 100.64.0.0/10, fd7a:115c:a1e0::/48 ; 404 sinon). Rien n'est recopié : à chaque requête où `main` ou les sorties ont bougé, le serveur relit par `git show main:…` le tableau du plan (§1), les `CHANTIERS.md` (état par signe, liste ou tableau) et les `HISTORIQUE.md` (entrées datées) de tous les domaines, J0 (verdicts de T0) et J1 (préalables, critères), puis les sorties brutes des bancs (`CAIRN_SORTIES`, défaut `~/Cairn/out` : `j0/t0/*.csv`, `j0/cout/*.txt`) ; une puce d'historique sans date part dans `illisibles`, montrée telle quelle. `CAIRN_DEPOT` : un dossier du dépôt (défaut : le dossier courant).
 
+### 1.7 ter Le journal (`cairn-journal`, J1 pas 1, 2026-11-27)
+
+Le journal typé du suivi (`docs/ARCHITECTURE.md` §8) : un enregistrement est **un objet JSON plat sur une ligne**, ajouté en fin de fichier (`ajouter`, une écriture par ligne). En tête, deux champs obligatoires : `genre` et `machine` ; puis les champs dans l'ordre (texte, entier, nombre, booléen ; un nombre s'écrit toujours avec un point ou un exposant et se relit aux mêmes bits ; un nombre non fini est refusé). Écrit et relu à la main (`Lecteur`), sans `serde_json` (règle 2). Un fichier par machine. Premier usage prévu : les runs et verdicts de J1 (`docs/domaines/technique/chantiers/J1-code.md`).
+
 ### 1.8 La divinité et le récit
 
 **Foi** (`faith`) : individuelle, née d'avoir été témoin d'une intervention, transmise par la parole, décroissante. **Interventions** (`divine::invoke`) : foudre, fertilité, peste, pluie, sécheresse, révélation (à un individu), signe — chacune ambivalente par le lieu choisi. **Culte** (`cult`) : l'agrégat des croyances des membres d'un clan, recalculé à la demande. **Chronique** (`chronicle`) : le journal de ce qui fait date, raconté avec des noms dérivés de la seed (`names`).
