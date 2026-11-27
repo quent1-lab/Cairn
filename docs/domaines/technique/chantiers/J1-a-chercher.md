@@ -18,3 +18,11 @@ rayonnée 12-30 % ; modules du quartzite et du grès ; allumage en Tasmanie, Cat
 américain. Passe 9 : peau de cerf 1,6 mm ; acuité selon le rayon ; feu 10 ± 3 kW ; silex ×1,8 de
 force ; loi de Hertz. Passe 8 : acuité d'une lame ; coup de percuteur ; coups par os ; loi de
 l'éclat ; renne ; fabrication et subsistance ; foudre de la Palouse ; métabolisme.
+
+## Pour la version 2 (décision de l'utilisateur, 2026-11-27 ; rien de pressé)
+Règle : chaque geste a une loi sourcée, sinon il sort de G. À chercher, quand J1 v1 aura tourné :
+- **le transport du feu** (un tison porté : durée, distance ; ethnographie des chasseurs-cueilleurs) ;
+- **le rayon d'arête d'un éclat selon le grain de la roche** (silex, quartzite, basalte) ;
+- **frotter** : l'abrasion d'un os ou d'un bois (vitesse d'usure, une alène polie) ;
+- **lier** : la résistance d'un lien de fibre ou de tendon, d'un emmanchement au brai ;
+- **sécher** : le séchage d'une peau (durée, perte d'eau).

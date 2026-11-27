@@ -112,8 +112,11 @@ d'apprentissage, abondance : **10**, soit 21 points. Chaque point : 8 graines ×
 la Pi si la session sim l'accepte. Les propriétés des matériaux ont leur propre balayage continu (C9), qui
 ne croise pas ce plan.
 
-**Les critères** se lisent **à chaque point du plan** : un critère qui ne tient qu'au centre ne
-tient pas.
+**Les critères** (décision de l'utilisateur, 2026-11-27, `../CONTEXTE.md`) : le verdict se prend
+**au point central** ; les 20 autres points sont rapportés, et un point ne fait manquer un critère que
+s'il manque dans le mauvais sens. **La version 1 réduite ne tourne qu'au point central** (24 graines ×
+(modèle + 20 N-H + 20 N-H restreint + 20 N-G) + 24 N-0 ≈ 1 500 runs) ; le plan entier revient en
+version 2.
 
 ## 5. La machine qui fait foi
 Depuis DET-2 et REJ (2026-11-24), le monde et le client se rejouent au bit près sur la VM, la Pi

@@ -129,8 +129,9 @@ mêmes** ? J1 ne cherche pas un rythme : le monde peut inventer plus vite que la
 ### 1.4 Critères (révisés après deux tours de contre-lecture, `docs/PLAN.md` §5.1)
 Plus de seuil absolu sans référence. Chaque critère est une **comparaison aux modèles nuls**,
 une **loi d'échelle** ou une **contre-épreuve**. Il compte s'il va **dans le même sens sur
-chaque graine**, au moins 4 graines par milieu (règle 7 ; 8 prévues), à chaque point du plan
-des constantes.
+chaque graine**, au moins 4 graines par milieu (règle 7 ; 8 prévues). Le verdict se prend au point
+central du plan des constantes, les autres points étant rapportés (décision de l'utilisateur,
+2026-11-27 ; règle et seuils chiffrés : `technique/chantiers/J1.md` §3.1).
 
 **Critères qui peuvent réfuter J1**
 

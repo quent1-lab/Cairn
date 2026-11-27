@@ -9,3 +9,4 @@ récente en bas. Remplace, pour ce domaine, `docs/archives/JOURNAL.md` (archive,
 - 2026-11-25 — J1, passe 10 : les cinq juges trouvés (part rayonnée du feu 12-30 %, seconde main ; fémur 11-39 J ; oisiveté des Aché) ; plus rien de bloquant dans les sources.
 - 2026-11-27 — J1, passe 11 : module du silex (74,8 GPa) et sa ténacité ; distance annuelle d'une bande (145 km, seconde main) ; la loi de contact a ses modules.
 - 2026-11-27 — J1 : recherche des sources close (quatre points introuvables, chacun remplacé par une fourchette jugée aux deux bouts, `chantiers/J1-a-chercher.md`).
+- 2026-11-27 — J1, seuils v3 chiffrés, débattus (deux tours) et validés : version 1 réduite au point central (harnais, lois, choix de l'essai) ; version 2 avec la règle « chaque geste a une loi sourcée ».

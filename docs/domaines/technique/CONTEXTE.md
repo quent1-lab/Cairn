@@ -26,3 +26,13 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      sous-agent classe toutes les fiches ; l'utilisateur relit (`chantiers/J1-classeur.md` §0).
   5. **Prédiction de C8a** (le matériau inventé) : écrite par l'utilisateur. La session sim ne
      classe plus les fiches.
+- **2026-11-27, seuils de J1** (réponses aux questions 6 à 8 de `chantiers/J1.md` §4, après deux tours
+  de contradicteur) :
+  6. **Voie (c)** : une **version 1 réduite** d'abord. Elle teste le harnais, les lois et le choix de
+     l'essai, pas l'émergence, et tourne au seul point central. Pour la **version 2**, une règle
+     indépendante des critères : **chaque geste a une loi sourcée, sinon il sort de G**. On ne choisit
+     pas de lois pour faire passer un critère.
+  7. **Le transport du feu et le lien entre le grain d'une roche et son rayon d'arête** : à sourcer pour
+     la version 2.
+  8. **Le verdict se prend au point central du plan.** Les 20 autres points sont rapportés ; un point ne
+     fait manquer le critère que s'il manque dans le mauvais sens.
