@@ -9,6 +9,7 @@
 //! pures de ces types, chacune tirée du registre (`J1-registre.md`) et d'aucun autre endroit.
 
 pub mod catalogue;
+pub mod lois;
 pub mod objet;
 pub mod propriete;
 

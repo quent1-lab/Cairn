@@ -1,0 +1,6 @@
+//! Les lois du registre (`docs/domaines/technique/chantiers/J1-registre.md` §2), en fonctions
+//! pures. Une loi = une entrée du registre, son équation et sa source ; aucune loi ici qui n'y soit
+//! écrite. Hors de son domaine mesuré, une loi se prolonge continûment (registre §2 bis) et le dit
+//! (`hors_domaine`), pour que le harnais compte ces essais.
+
+pub mod l1_eclat;
