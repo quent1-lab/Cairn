@@ -9,15 +9,16 @@ spécification, jamais après avoir vu une run ; les runs déjà faites sont alo
 
 ## 1. Les besoins retenus et leurs juges
 
-Cinq besoins sont jugés ; **transporter** sort de la version 1 (aucun juge sourcé pour un contenant).
+Quatre besoins sont jugés ; **transporter** sort de la version 1 (aucun juge sourcé pour un contenant).
+Révision 1.1 (2026-11-27, débat des seuils, point 4) : « se couvrir » et « se chauffer au feu » ne sont
+pas deux besoins mais **deux chemins d'un même besoin**, garder la chaleur, jugé par un seul bilan (L7).
 
 | Besoin | Juge (propriété de la cible) | Valeur, aux deux bouts | Source |
 |---|---|---|---|
 | **B1 couper** une peau ou une chair | force d'amorce de coupe de la peau, par enfoncement | **F = 2 · BSI · t · J** ; peau de cerf fraîche t = 1,6 mm, J = 13-27 kJ/m² : 8-17 N (BSI 0,2) à 21-43 N (BSI 0,5) | McCarthy 2007 (lu) ; Naffa (lu) ; Purslow 1983 (seconde main) |
 | **B2 percer** une peau | force de perforation | lame 8-18 N ; objet mousse 24-29 N | Ní Annaidh (lu) |
 | **B3 briser un os** pour la moelle | nombre de coups d'un percuteur de 0,6-0,7 kg | humérus 1-4, radius 2-15 (cerf) ; en énergie, pont L3 : 20-110 J et 40-420 J cumulés | Pickering et Egeland 2006 (lu) |
-| **B4 se couvrir** | bilan thermique du corps : la perte à travers la couverture ne dépasse pas la production | voir L7 | Scholander 1950 (lu) ; ISO 8996 (seconde main) ; L7 |
-| **B5 se chauffer au feu** | flux reçu d'un feu, ajouté au bilan de B4 | 95-240 W/m² à 1 m, 24-60 W/m² à 2 m (feu de 10 kW) | Robinson (lu) ; Tihay, Tewarson (seconde main) |
+| **B4 garder la chaleur** | bilan thermique du corps (L7) : la perte ne dépasse pas la production ; deux chemins, la couverture (R) et le feu (flux reçu, 95-240 W/m² à 1 m, 24-60 W/m² à 2 m pour 10 kW) | voir L7 et L8 | Scholander 1950 (lu) ; ISO 8996 (seconde main) ; Robinson (lu) ; Tihay, Tewarson (seconde main) |
 
 B2 et B1 relèvent de la même physique (l'amorce d'une fissure dans la peau) : la loi L4 les sert
 tous deux, et la perforation mesurée (B2) en est le **second compteur** (règle 5) : L4 donne 8-17 N
@@ -30,7 +31,7 @@ pour une pointe de BSI 0,2, Ní Annaidh mesure 8-18 N à la lame.
 | L1 | **détacher un éclat** | masse : ln m[g] = −4,85 + 2,01 ln PD[mm] + 0,049 EPA[°] (écart ×1,8) ; force seuil : ln F[lbf] = 4,54 + 0,60 ln m ; silex ×1,8 en force, masse à ×1,34 ; la vitesse du coup ne compte pas | PD 1,5-19 mm, EPA 55-95°, éclats 0,1-59 g ; matière conchoïdale seulement | Dibble et Rezek 2009 ; Li et al. 2022 et son CSV (ajustement de la session web) ; Dogandžić 2020 (lu) | **F6** (nouveau, ouvert) : le pic de 2,0 kN pour un éclat de verre (Dibble et Rezek 2009 §3.3) |
 | L2 | **le coup donne une force** (choc de Hertz) | F(δ) = (4/3) E* √R δ^(3/2) ; l'énergie du coup s'y dépense : δ_max = (15 m v² / 16 E* √R)^(2/5), F_max = (4/3) E* √R δ_max^(3/2) ; 1/E* = (1−ν₁²)/E₁ + (1−ν₂²)/E₂ | contact élastique jusqu'à la rupture ; ν des roches siliceuses non sourcé, (1−ν²) pris à 1 (erreur < 4 % pour ν ≤ 0,2) | F(δ) : Wikipédia « Contact mechanics » (lu), qui cite Johnson 1985 ; δ_max et F_max : conservation de l'énergie (dérivée ici) ; modules : silex 74,8 GPa, quartzite 50-90, grès 5-50 | un éclat de verre se détache dès 1,5 J (Li 2025) |
 | L3 | **énergie d'un coup** | E = ½ m v² ; v = 4,3 à 9,0 m/s selon le tailleur ; m = masse de l'objet tenu | percuteur tenu à la main, 0,03-0,7 kg | Dapena 2006 (lu) ; Bril (cité par Li 2025) | coup de taille de Dapena : 21,5-25,3 J à 0,625 kg |
-| L4 | **amorcer une coupe ou une perforation** | F = 2 · BSI · t · J ; BSI d'un tranchant neuf 0,2, émoussé 0,5 ; BSI croît avec le rayon de pointe (≈ linéaire de 1 à 5 µm) | coupe par enfoncement (mode I) ; pas la coupe glissée | McCarthy 2007 et 2010 (lus) | **B2** : la perforation mesurée (Ní Annaidh) |
+| L4 | **amorcer une coupe ou une perforation** | F = 2 · BSI · t · J ; BSI d'un tranchant neuf 0,2, émoussé 0,5 ; la force d'amorce croît à peu près linéairement avec le rayon de pointe (McCarthy 2010 : ≈ 4,5 N à 1 µm sur PU) ; rayon d'un tranchant d'éclat : 1 et 5 µm, aux deux bouts (non sourcé, introuvable) | coupe par enfoncement (mode I) ; pas la coupe glissée | McCarthy 2007 et 2010 (lus) | **B2** : la perforation mesurée (Ní Annaidh) |
 | L5 | **la main pousse et frappe** | force de poussée bornée par la préhension, 291 N (femmes) à 487 N (hommes) | | Tomkinson 2025 ; PMC3234546 (passe 2) | — |
 | L6 | **briser un os** | l'os cède quand le nombre de coups atteint le juge de B3, chacun d'une énergie au moins égale à celle du coup de référence (L3, 21-28 J) ; un coup plus faible ne compte qu'en proportion de son énergie | os longs de cerf, décharnés, sur enclume | Pickering et Egeland 2006 (lu) ; hypothèse de pont écrite | contrôles : fémur de porc ½ F δ ≈ 16 J ; col du fémur 11-39 J |
 | L7 | **bilan thermique** (B4, B5) | le corps tient si la perte sèche (T_peau − T_air) / (R_couverture + R_air) ne dépasse pas M − (respiration + diffusion cutanée), flux du feu (L8) ajouté ; M = 65 (repos) à 165 W/m² (travail moyen) ; T_peau = 35,7 − 0,0275 M (31,2-33,9 °C) ; R_air = 0,72 clo = 0,112 m²·K/W (air calme, corps nu) ; respiration et diffusion par les formules d'ISO 7730 (≈ 25 W/m² au repos, 36 au travail moyen) ; fourrure ≈ proportionnelle à son épaisseur (renne 0,93-1,04 m²·K/W pour 31-38 mm), peau tannée 0,35 | air calme (< 0,2 m/s) ; le vent (h_c d'ASHRAE, tableau 6) hors de la version 1 | Scholander 1950 (figure lue) ; ISO 8996 (seconde main) ; ASHRAE Fundamentals 2017 ch. 9, tableau 7 (lu en partie) ; T_peau (Doherty et Arens, seconde main) ; ISO 7730 (formules de seconde main) ; Rangifer (seconde main) | **second compteur** : la loi donne une température critique du corps nu au repos de ≈ 29 °C, la source dit ≈ 28 °C (passe 2) |
@@ -48,6 +49,24 @@ la taille, c'est la géométrie (épaisseur du talon, angle extérieur dans 55-9
 loi a été mesurée. Le contact élastique s'arrête à la rupture : F_max n'est atteinte que si l'éclat ne
 part pas avant. Question ouverte pour le contradicteur : un coup qui ne détache rien, dans ce registre,
 ne peut venir que d'une géométrie hors domaine.
+
+## 2 bis. Hors du domaine d'une loi (débat des seuils, axe 2)
+
+Aucune loi ne s'arrête au bord de son domaine par une porte : hors domaine, elle **se prolonge
+continûment** (même équation), et le harnais **compte les essais faits hors domaine** dans chaque run ;
+C9 balaie les bords (règle 10 : une porte tout ou rien doit être une impossibilité physique).
+- **L1** : hors de PD 1,5-19 mm et d'EPA 55-95°, l'équation est prolongée ; la part d'éclats hors
+  domaine est rapportée. Aucun drapeau « conchoïdal » : L1 s'applique à toute roche dont le registre
+  donne E et K_Ic (verre, obsidienne, silex, basalte suivent la même relation, Dogandžić 2020) ; la
+  force suit K_Ic (L10).
+- **L4** : au-delà de 5 µm de rayon, la force d'amorce est prolongée linéairement ; ramenée à la
+  peau (J et t de B1, ≈ ×3,9 par rapport au PU), la pente est d'environ 5 N par µm : un bord de
+  galet (rayon de l'ordre du mm) demanderait des milliers de newtons, au-delà de la force de la main
+  (L5, ≤ 487 N) **pour tout rayon supérieur à ≈ 90 µm**. Le galet ne coupe donc pas, quel que soit
+  son rayon exact au-delà de cette valeur : le résultat ne dépend pas d'une constante libre.
+- **L7** : air calme seulement ; le vent n'est pas dans la version 1 (limite écrite, `J1.md` §5).
+- **L8** : un feu dure tant qu'il a du bois, à 2,1 kg/h (même source) ; l'entretenir, c'est y
+  remettre du bois. Le transporter n'a pas de loi : un feu reste où il est.
 
 ## 3. Les gestes et ce qui leur manque
 
@@ -74,8 +93,9 @@ rupture, module d'élasticité ; Wood Handbook), os de cerf (B3), peau de cerf (
 écorce de bouleau (L12), ocre jaune (L11). Abondance par milieu : libre (`J1-nuls.md` §4).
 
 ## 5. Ce que ce registre a pu manquer
-- **Aucune loi ne fait un tranchant d'un objet qui n'est pas un éclat** (os brisé, bois fendu) : C3
-  devra trouver ses deux chemins ailleurs (B4 et B5 : couverture et feu), comme le prédit le plan.
+- **Aucune loi ne fait un tranchant d'un objet qui n'est pas un éclat** (os brisé, bois fendu), et
+  aucune transformation n'améliore une couverture (la peau tannée, 0,35, isole moins que la fourrure
+  brute, 0,93) : chaque besoin n'a qu'un chemin de découverte (débat des seuils, point 4 ; `J1.md` §3.1, C3).
 - **L6 repose sur un pont** (le coup de bris vaut le coup de taille) ; trois mesures indirectes le
   soutiennent en ordre de grandeur, aucune ne le prouve.
 - **L4 ne connaît pas la coupe glissée** (le geste de boucherie réel), plus facile que
