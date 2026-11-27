@@ -15,7 +15,9 @@
 //!
 //! Lecture seule : rien de ce qu'il relève ne touche la trajectoire.
 //!
-//! Usage : `cargo run --release -p cairn-sim --example cap_nature -- [seeds] [biomes] [années] [out.csv] [côté en mailles] [boite] [sansloups]`
+//! Usage : `cargo run --release -p cairn-sim --example cap_nature -- [seeds] [biomes] [années] [out.csv] [côté en mailles] [boite] [sansloups] [deux]`
+//! (« deux » : cerfs et aurochs posés en alternance d'un site à l'autre, quel que soit
+//! le biome — HAB, contre-lecture de l'étape 2, point 4 : une boîte d'un seul biome)
 //! (seeds et biomes séparés par des virgules ; biomes parmi
 //! foret,taiga,toundra,prairie,steppe,savane ; « foret+prairie » : un carré
 //! où chacun des deux couvre au moins un quart des centres de maille et les
@@ -110,6 +112,8 @@ fn main() {
     let boxed = args.next().is_some_and(|s| s == "boite");
     // Témoin sans prédateurs (7ᵉ argument « sansloups »).
     let wolves = !args.next().is_some_and(|s| s == "sansloups");
+    // Les deux espèces en alternance (8ᵉ argument « deux »).
+    let both = args.next().is_some_and(|s| s == "deux");
     if let Some(dir) = std::path::Path::new(&out).parent() {
         std::fs::create_dir_all(dir).unwrap();
     }
@@ -124,7 +128,8 @@ fn main() {
          mothers,nursing_c,others_c,mothers_lowsat,nursing_c_lowsat,others_c_lowsat,\
          rut_mothers,rut_mothers_c,rut_calves,rut_others,rut_others_c,conceived_mothers,conceived_others,mothers_starved,sq_load_eff,\
          aurochs_heads,lions,att_deer,att_aurochs,att_gazelle,att_reindeer,kill_deer,kill_aurochs,kill_gazelle,kill_reindeer,\
-         deer_off,aurochs_off,deer_mix,aurochs_mix,deer_off_ground,aurochs_off_ground"
+         deer_off,aurochs_off,deer_mix,aurochs_mix,deer_off_ground,aurochs_off_ground,\
+         deer_shared,aurochs_shared,deer_sat_home,deer_sat_off,aur_sat_home,aur_sat_off"
     )
     .unwrap();
 
@@ -146,13 +151,27 @@ fn main() {
 
             // Placement : `SITE_HEADS` têtes tous les 1,5 km, en groupes (GRP-1a).
             let pas = km_to_tiles(1.5);
+            let mut site = 0usize;
             let mut gy = y0 + pas / 2.0;
             while gy < y0 + span {
                 let mut gx = x0 + pas / 2.0;
                 while gx < x0 + span {
                     let tile = sim.world.tile(gx as i64, gy as i64);
                     if tile.is_walkable() && tile.biomass > 0 {
-                        sim.spawn_heads(gx, gy, fauna::SITE_HEADS);
+                        if both {
+                            let sp = if site % 2 == 0 { fauna::Species::Deer } else { fauna::Species::Aurochs };
+                            let mut left = fauna::SITE_HEADS;
+                            let mut k = 0.0f64;
+                            while left > 0.0 {
+                                let a = k * 2.399_963;
+                                sim.spawn_herd_species(gx + a.cos_p() * 25.0 * k.min(1.0), gy + a.sin_p() * 25.0 * k.min(1.0), left.min(fauna::HERD_START), sp);
+                                left -= fauna::HERD_START;
+                                k += 1.0;
+                            }
+                            site += 1;
+                        } else {
+                            sim.spawn_heads(gx, gy, fauna::SITE_HEADS);
+                        }
                     }
                     gx += pas;
                 }
@@ -306,6 +325,10 @@ fn main() {
                 let (mut deer_off, mut aurochs_off, mut deer_mix, mut aurochs_mix) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
                 // Le même, sur le sol que lit le modèle (`world.ground`).
                 let (mut deer_off_g, mut aurochs_off_g) = (0.0f32, 0.0f32);
+                // Satiété par espèce chez elle et hors de chez elle, et têtes de
+                // chaque maille par espèce (HAB, contre-lecture, points 1-3).
+                let mut sat = [[0.0f32; 2]; 2];
+                let mut zone_heads: BTreeMap<(i64, i64), [f32; 2]> = BTreeMap::new();
                 let mut deer_below = [0.0f32; 4];
                 // Condition par troupeau (HIV, observation) : têtes de cerf sous 0,2,
                 // 0,5 et 0,8 de réserves ; et, chez les troupeaux maigres (< 0,5) et
@@ -329,6 +352,15 @@ fn main() {
                     let off = h.species.habitat_factor(sim.world.worldgen().biome(p.x.floor() as i64, p.y.floor() as i64)) < 1.0;
                     let mix = mixed.contains(&fauna::range_zone((p.x, p.y)));
                     let off_g = h.species.habitat_factor(sim.world.ground(p.x.floor() as i64, p.y.floor() as i64).biome) < 1.0;
+                    let sp = match h.species {
+                        fauna::Species::Deer => Some(0),
+                        fauna::Species::Aurochs => Some(1),
+                        _ => None,
+                    };
+                    if let Some(i) = sp {
+                        sat[i][off_g as usize] += h.satiation.min(1.0) * h.population;
+                        zone_heads.entry(fauna::range_zone((p.x, p.y))).or_insert([0.0; 2])[i] += h.population;
+                    }
                     if h.species == fauna::Species::Aurochs {
                         aurochs += h.population;
                         aurochs_off += h.population * off as u8 as f32;
@@ -389,6 +421,19 @@ fn main() {
                         sq_sat += h.population * h.satiation.min(1.0);
                     }
                 }
+                // Têtes de chaque espèce dans une maille où l'autre a des têtes.
+                let (mut deer_shared, mut aurochs_shared) = (0.0f32, 0.0f32);
+                for z in zone_heads.values() {
+                    if z[0] > 0.0 && z[1] > 0.0 {
+                        deer_shared += z[0];
+                        aurochs_shared += z[1];
+                    }
+                }
+                let mean_sat = |i: usize, off: usize, n: f32| if n > 0.0 { sat[i][off] / n } else { f32::NAN };
+                let deer_sat_home = mean_sat(0, 0, deer - deer_off_g);
+                let deer_sat_off = mean_sat(0, 1, deer_off_g);
+                let aur_sat_home = mean_sat(1, 0, aurochs - aurochs_off_g);
+                let aur_sat_off = mean_sat(1, 1, aurochs_off_g);
                 let (mut predators, mut packs) = (0.0f32, 0usize);
                 let (mut p_cond, mut p_meat, mut p_young) = (0.0f32, 0.0f32, 0.0f32);
                 let mut lions = 0.0f32;
@@ -442,7 +487,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0},{deer_off_g:.0},{aurochs_off_g:.0}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0},{deer_off_g:.0},{aurochs_off_g:.0},{deer_shared:.0},{aurochs_shared:.0},{deer_sat_home:.3},{deer_sat_off:.3},{aur_sat_home:.3},{aur_sat_off:.3}",
                     day + 1,
                     occ.len(),
                     f.growth,

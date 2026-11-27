@@ -103,7 +103,7 @@ Part des têtes **hors de l'habitat de leur espèce** (biome de la tuile du trou
 - **H2** (la moitié de l'espèce perdante en maille mixte) : **réfutée** (4-12 % ; les mailles mixtes sont 6 % de
   la boîte).
 
-**Lecture** : chaque espèce déborde dans le biome de l'autre, où sa satiété vaut 0,6 × la part de sa maille. Tant
+**Lecture** *(retirée le 2026-11-27 : le facteur s'annule en pénurie dans une maille à une espèce, contre-lecture, points 1, 3, 5)* : chaque espèce déborde dans le biome de l'autre, où sa satiété vaut 0,6 × la part de sa maille. Tant
 que le fourrage abonde (charge < 0,6), 0,6 suffit à l'entretien (0,585) ; quand la charge approche 1, la part de la
 maille baisse et seule l'espèce chez elle (facteur 1) tient : l'espèce la plus nombreuse dans le biome majoritaire
 de la boîte gagne, et ses têtes hors habitat mangent le fourrage de l'autre dans le biome minoritaire. Sur 7 et 2024,
@@ -125,3 +125,49 @@ vu échouer avant (0 au lieu de 0,75). Même run (seed 7, 2 ans) : têtes identi
 10 % puis 23 % hors habitat, contre 15,5 % et 25 % au point (une moyenne glissante de 90 jours suit avec retard une
 part qui monte). Rejeu T0 : humains, société, terre et effectifs identiques sur 9/9, empreintes faune et domaine
 changées (les champs sont dans la forme `Debug` des troupeaux, jamais relus) : **T0 refigé à `eb0fcd0`**.
+
+## Étape 2 — contre-lecture (contradicteur, 2026-11-27, premier tour)
+1. **Le facteur s'annule en pénurie dans une maille à une espèce** : demande `ration × f` (`fauna.rs` l. 2056), part
+   `mangé / voulu` (l. 547), satiété `part × f` (l. 2303) ; en pénurie, satiété = stock ÷ (têtes × ration), sans f.
+   Le facteur ne joue qu'**en abondance** (satiété plafonnée à 0,6) et **dans une maille partagée** (part commune :
+   l'espèce chez elle reçoit 1/0,6 = 1,67 fois plus par tête). — **Retenu, vérifié dans le code** : ma lecture
+   (« quand la charge approche 1, seule l'espèce chez elle tient ») inversait le régime où le facteur agit. Le
+   mécanisme candidat devient le **partage** de la maille.
+2. **H2 est mal posée** : ce qui met en commun, c'est une maille où les deux espèces mangent, pas une maille aux
+   tuiles mixtes. — **Retenu** : relever la part des têtes dans une maille où l'autre espèce a de la demande.
+3. **Les cerfs se répartissent comme la surface** (70 % hors forêt pour 74-75 % de prairie ; 34-40 % pour 28-32 %) ;
+   sur 7 et 2024 ils fondent plus vite dans leur forêt qu'en prairie, contre « ils y meurent de faim d'abord ». —
+   **Retenu** : la phrase est retirée ; relever la satiété par espèce et par biome.
+4. **La démographie n'est pas exclue** (même entretien ; le cerf croît plus vite, dépasse puis s'effondre). —
+   **Retenu** : boîtes d'un seul biome (prairie, puis forêt) avec les deux espèces, 4 seeds, 12 ans. Si la même
+   espèce gagne dans les deux, c'est la démographie ; si c'est l'espèce chez elle, c'est le facteur.
+5. **`sq_load` est sur le carré** et l'exclusion a lieu à 0,85-0,88. — **Retenu** : la phrase « charge < 0,6 » est
+   retirée avec la lecture du point 1.
+6. **« Suffit à l'entretien » ne veut pas dire « fait vivre »** (réserves qui ne montent pas, lactation). —
+   **Retenu** : la satiété par biome le dira en partie ; naissances par biome plus tard.
+7. **La correction du compteur rouvre aussi HIV-1b** (« la satiété de 0,6-0,7 vient de la part de leur maille »). —
+   **Retenu** : à noter dans `HIV.md` ; relevé au point des cerfs maigres à refaire.
+8. **Pièges de la direction** : (a) des parts fixes de régime font une porte tout ou rien ; le régime est une
+   **sortie** (l'habitat le fait varier plus que la saison) ; (b) HER : un seul stock par maille (§35.3), les rameaux
+   n'ont pas de perte sourcée ; (c) écrire avant que la coexistence doit tenir sur 4/4 seeds, boîte échangée
+   comprise ; le recouvrement réel bovins / cervidés peut approcher 90 % (Putman, daim) ; (d) le champ agrégé, le
+   bétail ancré, les défrichements. — **Retenu** : la forme se pose à l'utilisateur avec ces pièges ; la forme
+   appuyée par la seule source (chevreuil : 0,87 d'énergie, l'animal compense) est une **valeur par type de fourrage
+   selon l'espèce, avec une compensation bornée par la panse**, le régime étant une sortie.
+
+**Axe retenu, un changement, une chose** : avant toute forme nouvelle, savoir si l'exclusion tient au facteur dans
+les mailles partagées ou à la démographie (point 4).
+
+## Étape 2b — un seul biome, deux espèces (banc et prédictions écrits avant, 2026-11-27)
+
+**Banc** : `cap_nature <seed> {prairie,foret} 12 … 16 boite sansloups deux` : une boîte d'un seul biome (≥ 75 % des
+centres de maille), cerfs et aurochs posés en alternance d'un site à l'autre (25 têtes tous les 1,5 km), sans
+prédateurs, 12 ans, seeds 42, 7, 1337, 2024, Pi. Nouvelles colonnes : satiété par espèce chez elle et hors de chez
+elle, têtes de chaque espèce dans une maille où l'autre a des têtes (`*_shared`).
+
+**Prédictions** (lecture du point 1 : dans une maille partagée, l'espèce chez elle reçoit 1,67 fois plus par tête) :
+- **P1** : en prairie, les aurochs l'emportent sur 4/4 seeds (cerfs < 25 % des têtes à l'an 12 et en baisse aux ans
+  10-12) ; en forêt, les cerfs l'emportent sur 4/4. Réfutée si la même espèce gagne dans les deux biomes sur 2 seeds
+  ou plus (la démographie domine).
+- **P2** : plus de 80 % des têtes de chaque espèce vivent dans une maille partagée aux ans 8-12.
+- **P3** : satiété de l'espèce hors de chez elle ≈ 0,6 × celle de l'espèce chez elle (rapport 0,5-0,7).
