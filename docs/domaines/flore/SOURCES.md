@@ -41,3 +41,7 @@ Trouvé par le sous-agent `sourceur`, **tout de seconde main** (extraits de rech
   Larsen et al. 2021, Rangeland Ecol. Manage. 76(1), doi:10.1016/j.rama.2021.02.010.
 - Non trouvé (liste à chercher : `A-CHERCHER.md`) : taux de chute du mort sur pied vers la litière ; persistance des rameaux d'hiver et du lichen ; série
   mensuelle de Hays (ORNL DAAC doi:10.3334/ORNLDAAC/208, compte Earthdata).
+
+## Perte de l'herbe sur pied, texte d'origine (HER, 2026-11-27 ; fourni par l'utilisateur, `out/sources/faune_flore/Sims_Lovell_Hervey_1971_…pdf`)
+
+- Prairie à herbes de sable (Nouveau-Mexique ou alentours), une seule année (1960-61), deux sites : *sandy plains* −28 % de juillet à octobre (≈ 37 g/m²) puis −7 % d'octobre à avril, soit −35 % ; *deep sand* −29 % (≈ 25 g/m²) puis −22 % (≈ 20 g/m²), soit −50 % ; disparition depuis le pic ≈ 0,14 g/m²/jour ; production apparente nette 144 g/m² (*sandy plains*) et 90 g/m² (*deep sand*) ; ne compte pas la persistance d'une année sur l'autre · Sims, Lovell et Hervey 1971, J. Range Manage. 24(1):55-59, doi:10.2307/3896067 (valeurs du classeur de l'utilisateur ; c'est la source d'origine des 300 j de la persistance d'avant HER)
