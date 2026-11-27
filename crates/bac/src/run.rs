@@ -28,8 +28,34 @@ pub enum Mode {
     Modele,
     /// Le nul au hasard, run n°i (0 à 19).
     Hasard(u64),
+    /// Le nul au hasard restreint aux gestes qui ont une loi en v1 (frapper, chauffer), run n°i :
+    /// rapporté à côté de N-H, pour voir ce que C1b doit aux gestes sans effet (débat des seuils).
+    HasardRestreint(u64),
+    /// Le nul glouton, run n°i (`J1-nuls.md` §3).
+    Glouton(u64),
     /// La physique neutre : aucun geste ne change rien.
     Neutre,
+}
+
+/// Les gestes qui ont une loi en v1 (`J1-registre.md` §3).
+pub const GESTES_AVEC_LOI: [bool; 5] = [true, false, true, false, false];
+
+/// Le choix de N-H (`J1-nuls.md` §2) : un geste parmi les applicables et permis, puis ses opérandes,
+/// uniformément. `ux(k)` rend les tirages du choix.
+pub fn choix_hasard(n: usize, permis: [bool; 5], ux: impl Fn(u64) -> f64) -> (Geste, Vec<usize>) {
+    let tailles = par_geste(n);
+    let gestes: Vec<usize> = (0..5).filter(|k| tailles[*k] > 0 && permis[*k]).collect();
+    let kg = gestes[tirer(&vec![1.0; gestes.len()], ux(0))];
+    let e = ((ux(1) * tailles[kg] as f64) as usize).min(tailles[kg] - 1);
+    decoder(n, tailles[..kg].iter().sum::<usize>() + e)
+}
+
+/// L'état du nul glouton pour un humain (`J1-nuls.md` §3) : par besoin, son meilleur objet et sa
+/// valeur observée, et les essais déjà faits depuis cet objet (avec leur meilleure valeur observée).
+#[derive(Debug, Clone, Default)]
+struct Glouton {
+    meilleur: [Option<(Objet, f64)>; 4],
+    essayes: [BTreeMap<SignatureEssai, f64>; 4],
 }
 
 /// Les constantes d'une run (le plan des constantes, `J1-nuls.md` §4).
@@ -273,6 +299,8 @@ fn tirer(poids: &[f64], x: f64) -> usize {
 pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Reglages, c: &Constantes, mode: Mode, calendrier: Option<&[u8]>) -> Sortie {
     let run_id = match mode {
         Mode::Hasard(i) => i + 1,
+        Mode::HasardRestreint(i) => 1001 + i,
+        Mode::Glouton(i) => 2001 + i,
         Mode::Modele | Mode::Neutre => 0,
     };
     let mut u_bruts = { let mut k = 0u64; move || { k += 1; u(graine, Usage::Monde, 0, 0, 0, k) } };
@@ -300,6 +328,18 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
             Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance }
         })
         .collect();
+    // Le glouton part, pour chaque besoin, de la meilleure matière brute, observée.
+    let mut gloutons: Vec<Glouton> = vec![Glouton::default(); humains.len()];
+    if let Mode::Glouton(_) = mode {
+        for (h, g) in gloutons.iter_mut().enumerate() {
+            let force = humains[h].force_main();
+            for b in BESOINS {
+                let (k_obj, o) = bruts.iter().enumerate().max_by(|(_, x), (_, y)| mesure(x, force)[&b].total_cmp(&mesure(y, force)[&b])).expect("bruts");
+                let z = normal(|k| u(graine, Usage::Observation, 0, h as u64, u64::MAX, 1000 * k_obj as u64 + 100 * b as u64 + k));
+                g.meilleur[b as usize] = Some((o.clone(), mesure(o, force)[&b] * (1.0 + WEBER * z)));
+            }
+        }
+    }
     let mut sortie = Sortie { essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains] };
     let mut trouvees: BTreeMap<(Besoin, i64), ()> = BTreeMap::new();
     let departs_par_jour = departs_par_an(c.aire_km2, DENSITE_FOUDRE_PALOUSE, c.efficacite_allumage) / 365.0;
@@ -350,13 +390,26 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         debug_assert!(poids == &poids_modele(&humains[h], &sigs, b, c), "le cache des poids diverge du calcul complet");
                         decoder(n, tirer(poids, ux(1)))
                     }
-                    Mode::Hasard(_) => {
-                        // `J1-nuls.md` §2 : un geste parmi les applicables, puis ses opérandes.
-                        let tailles = par_geste(n);
-                        let gestes: Vec<usize> = (0..5).filter(|k| tailles[*k] > 0).collect();
-                        let kg = gestes[tirer(&vec![1.0; gestes.len()], ux(0))];
-                        let e = ((ux(1) * tailles[kg] as f64) as usize).min(tailles[kg] - 1);
-                        decoder(n, tailles[..kg].iter().sum::<usize>() + e)
+                    Mode::Hasard(_) => choix_hasard(n, [true; 5], ux),
+                    Mode::HasardRestreint(_) => choix_hasard(n, GESTES_AVEC_LOI, ux),
+                    Mode::Glouton(_) => {
+                        // `J1-nuls.md` §3 : les besoins à tour de rôle ; parmi les essais qui touchent
+                        // son meilleur objet pour ce besoin, un essai pas encore fait, sinon le meilleur
+                        // des essais faits.
+                        let b = BESOINS[(humains[h].essais % 4) as usize];
+                        let g = &gloutons[h];
+                        let (m_obj, _) = g.meilleur[b as usize].as_ref().expect("meilleur initial");
+                        let im = a_portee.iter().position(|o| o.id == m_obj.id).expect("meilleur à portée");
+                        let total: usize = par_geste(n).iter().sum();
+                        let candidats: Vec<(Geste, Vec<usize>)> = (0..total).map(|k| decoder(n, k)).filter(|(_, ops)| ops.contains(&im)).collect();
+                        let neufs: Vec<&(Geste, Vec<usize>)> =
+                            candidats.iter().filter(|(gg, ops)| !g.essayes[b as usize].contains_key(&signature_essai(*gg, &sigs, ops))).collect();
+                        if neufs.is_empty() {
+                            let valeur = |(gg, ops): &(Geste, Vec<usize>)| g.essayes[b as usize][&signature_essai(*gg, &sigs, ops)];
+                            candidats.iter().max_by(|x, y| valeur(x).total_cmp(&valeur(y))).expect("au moins un essai").clone()
+                        } else {
+                            neufs[tirer(&vec![1.0; neufs.len()], ux(1))].clone()
+                        }
                     }
                 };
                 let ops: Vec<Objet> = idx.iter().map(|i| a_portee[*i].clone()).collect();
@@ -377,7 +430,30 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 let obtenus: Vec<Objet> =
                     res.nouveaux.iter().cloned().chain(res.apres.iter().zip(&ops).filter(|(a, b)| a != b).map(|(a, _)| a.clone())).collect();
                 let force = humains[h].force_main();
-                if obtenus.is_empty() {
+                if let Mode::Glouton(_) = mode {
+                    // Le glouton n'a ni croyances ni transmission : il observe le besoin du tour et
+                    // garde le meilleur objet.
+                    let b = BESOINS[((humains[h].essais - 1) % 4) as usize];
+                    let mut meilleur_obs: Option<(f64, usize)> = None;
+                    for (k_obj, o) in obtenus.iter().enumerate() {
+                        let z = normal(|k| u(graine, Usage::Observation, 0, h as u64, n_essai, 1000 * k_obj as u64 + 100 * b as u64 + k));
+                        let observe = mesure(o, force)[&b] * (1.0 + WEBER * z);
+                        if meilleur_obs.is_none_or(|(v, _)| observe > v) {
+                            meilleur_obs = Some((observe, k_obj));
+                        }
+                    }
+                    let gl = &mut gloutons[h];
+                    let e = gl.essayes[b as usize].entry(sig_essai).or_insert(0.0);
+                    *e = e.max(meilleur_obs.map_or(0.0, |(v, _)| v));
+                    if let Some((v, k_obj)) = meilleur_obs
+                        && v > gl.meilleur[b as usize].as_ref().map_or(0.0, |(_, mv)| *mv)
+                    {
+                        gl.meilleur[b as usize] = Some((obtenus[k_obj].clone(), v));
+                        gl.essayes[b as usize].clear();
+                        humains[h].portes.insert(b, obtenus[k_obj].clone());
+                    }
+                }
+                if obtenus.is_empty() && !matches!(mode, Mode::Glouton(_)) {
                     // Rien n'a changé : l'essai est cru sans valeur, pour lui et pour qui l'a vu.
                     for (kb, b) in BESOINS.iter().enumerate() {
                         humains[h].croire(&sig_essai, *b, 0.0, c.confiance[0], Origine::Propre);
@@ -389,6 +465,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                     }
                 }
                 let mut garder = Vec::new();
+                let glouton = matches!(mode, Mode::Glouton(_));
                 for (k_obj, o) in obtenus.iter().enumerate() {
                     let vrai = mesure(o, force);
                     // Le harnais compte les découvertes avec une main de référence (la plus faible),
@@ -397,14 +474,16 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                     for (kb, b) in BESOINS.iter().enumerate() {
                         let z = normal(|k| u(graine, Usage::Observation, 0, h as u64, n_essai, 1000 * k_obj as u64 + 100 * kb as u64 + k));
                         let observe = vrai[b] * (1.0 + WEBER * z);
-                        humains[h].croire(&sig_essai, *b, observe, c.confiance[0], Origine::Propre);
-                        // Les témoins du camp voient faire.
-                        for (t, ht) in humains.iter_mut().enumerate() {
-                            if t != h && u(graine, Usage::Transmission, 0, t as u64, n_essai, (h as u64) << 8 | kb as u64) < c.p_voir {
-                                ht.croire(&sig_essai, *b, observe, c.confiance[1], Origine::Vu);
+                        if !glouton {
+                            humains[h].croire(&sig_essai, *b, observe, c.confiance[0], Origine::Propre);
+                            // Les témoins du camp voient faire.
+                            for (t, ht) in humains.iter_mut().enumerate() {
+                                if t != h && u(graine, Usage::Transmission, 0, t as u64, n_essai, (h as u64) << 8 | kb as u64) < c.p_voir {
+                                    ht.croire(&sig_essai, *b, observe, c.confiance[1], Origine::Vu);
+                                }
                             }
                         }
-                        if observe >= humains[h].meilleur[b] * (1.0 + WEBER) {
+                        if !glouton && observe >= humains[h].meilleur[b] * (1.0 + WEBER) {
                             humains[h].meilleur.insert(*b, observe);
                             humains[h].cache = None; // les gains attendus de ce besoin changent tous
                             garder.push((*b, k_obj));
@@ -421,8 +500,8 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 sortie.aire += sortie.decouvertes.len() as f64;
             }
         }
-        // Le soir, chacun raconte une croyance retenue à un membre tiré au hasard.
-        for h in 0..humains.len() {
+        // Le soir, chacun raconte une croyance retenue à un membre tiré au hasard (pas le glouton).
+        for h in 0..if matches!(mode, Mode::Glouton(_)) { 0 } else { humains.len() } {
             let retenue = |cr: &Croyance| cr.confiance >= c.seuil_confiance;
             let toutes = || humains[h].croyances.iter().enumerate().flat_map(|(kb, m)| m.iter().map(move |(e, cr)| ((e, BESOINS[kb]), cr)));
             let n = toutes().filter(|(_, cr)| retenue(cr)).count();
@@ -523,6 +602,37 @@ mod tests {
         }
         let tous: std::collections::BTreeSet<(Geste, Vec<usize>)> = (0..total).map(|k| decoder(n, k)).collect();
         assert_eq!(tous.len(), total);
+    }
+
+    #[test]
+    fn le_cas_a_trois_gestes_du_nul_au_hasard() {
+        // `J1-nuls.md` §2 : avec trois gestes dont un seul applicable, il est choisi à chaque essai.
+        // Restreint à frapper et chauffer, avec un seul objet à portée, seul chauffer s'applique.
+        for k in 0..200u64 {
+            let ux = |r: u64| u(7, Usage::Choix, 1, 0, k, r);
+            assert_eq!(choix_hasard(1, GESTES_AVEC_LOI, ux).0, Geste::Chauffer);
+            let (g, ops) = choix_hasard(1, [true; 5], ux);
+            assert!(g.arite() == 1 && ops == vec![0], "un seul objet : un geste à un objet");
+            assert!(GESTES_AVEC_LOI[Geste::TOUS.iter().position(|x| *x == choix_hasard(5, GESTES_AVEC_LOI, ux).0).unwrap()]);
+        }
+    }
+
+    #[test]
+    fn les_temoins_tournent_au_calendrier_du_modele() {
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let c = constantes(10);
+        let modele = run(42, foret, &mats, &reglages(), &c, Mode::Modele, None);
+        for mode in [Mode::HasardRestreint(0), Mode::Glouton(0), Mode::Neutre] {
+            let t = run(42, foret, &mats, &reglages(), &c, mode, Some(&modele.calendrier));
+            assert_eq!(t.calendrier, modele.calendrier, "{mode:?}");
+            assert_eq!(t, run(42, foret, &mats, &reglages(), &c, mode, Some(&modele.calendrier)), "{mode:?} déterministe");
+            if mode == Mode::Neutre {
+                assert!(t.decouvertes.is_empty());
+            } else {
+                assert!(t.decouvertes.iter().any(|d| d.besoin == Besoin::Couper), "{mode:?} : {:?}", t.decouvertes);
+            }
+        }
     }
 
     #[test]

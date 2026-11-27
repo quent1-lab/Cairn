@@ -238,6 +238,11 @@ graines sur un cœur. Le temps d'essai qui émerge : **0,88 h par humain et par 
 (Hadza : 0,5-1,1), puis presque rien (tout est connu) : 0,04 h/j sur 25 ans. Premier éclat au 445ᵉ essai
 de la bande pour le modèle, au 29ᵉ pour N-H(0) au même calendrier : le pile ou face de la prédiction.
 
+**Réalisé (pas 7)** : `Mode::HasardRestreint` (N-H sur les seuls gestes qui ont une loi, frapper et
+chauffer), `Mode::Glouton` (`J1-nuls.md` §3 : besoins à tour de rôle, un essai neuf touchant son meilleur
+objet, sinon le meilleur des essais faits ; ni croyance ni transmission), `Mode::Neutre` ; tous au
+calendrier du modèle. Test du cas à trois gestes (un seul applicable : il est choisi à chaque essai).
+
 **Constantes libres ajoutées** : le gain espéré a priori, les trois confiances d'origine. Elles entrent au
 plan des constantes (`J1-nuls.md` §4) à ×0,5-×2 avant la première run.
 
