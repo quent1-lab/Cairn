@@ -87,11 +87,12 @@ impl Table {
 
 /// Ce que vaut un objet pour chaque besoin, dans un milieu donné.
 pub fn mesures(o: &Objet, materiaux: &[Materiau], milieu: &Milieu, reglages: &Reglages) -> BTreeMap<Besoin, f64> {
-    mesures_pour(o, materiaux, milieu, reglages, FORCE_MAIN_FEMME_N)
+    mesures_pour(o, materiaux, milieu, reglages, FORCE_MAIN_FEMME_N, 0.0)
 }
 
 /// Les mêmes mesures, pour une main de force donnée (L5 : selon le sexe de l'humain).
-pub fn mesures_pour(o: &Objet, materiaux: &[Materiau], milieu: &Milieu, reglages: &Reglages, force_main_n: f64) -> BTreeMap<Besoin, f64> {
+/// `pa_pa` : la pression de vapeur de l'air (L7, plan des constantes).
+pub fn mesures_pour(o: &Objet, materiaux: &[Materiau], milieu: &Milieu, reglages: &Reglages, force_main_n: f64, pa_pa: f64) -> BTreeMap<Besoin, f64> {
     let peau = materiaux.iter().find(|m| m.id == PEAU_CIBLE).expect("peau cible au catalogue");
     let v_centre = (VITESSE_COUP_MIN + VITESSE_COUP_MAX) / 2.0;
     let r = besoins::isolation(o, materiaux);
@@ -99,7 +100,7 @@ pub fn mesures_pour(o: &Objet, materiaux: &[Materiau], milieu: &Milieu, reglages
         (Besoin::Couper, besoins::couper(o, peau, force_main_n, reglages.emousse_um).valeur),
         (Besoin::Percer, besoins::percer(o, peau, force_main_n, reglages.emousse_um).valeur),
         (Besoin::BriserOs, besoins::briser_os(o, v_centre, reglages.e_ref_os_j).valeur),
-        (Besoin::Chaleur, if r > 0.0 { besoins::garder_chaleur(milieu.t_air_c, 0.0, r, 0.0, 0.0, 1.0, FACTEUR_EXPOSITION_FEU.0).valeur } else { 0.0 }),
+        (Besoin::Chaleur, if r > 0.0 { besoins::garder_chaleur(milieu.t_air_c, pa_pa, r, 0.0, 0.0, 1.0, FACTEUR_EXPOSITION_FEU.0).valeur } else { 0.0 }),
     ])
 }
 

@@ -36,6 +36,7 @@ fn main() {
         efficacite_allumage: 1.0,
         coups_os: (2.0, 6.0),
         rayon_bord_galet_mm: 1.0,
+        pa_pa: 0.0,
     };
     let t = Instant::now();
     let s = match mode {

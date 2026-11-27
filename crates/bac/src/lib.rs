@@ -2,6 +2,7 @@
 //! atteignable (pas 5), la bande et ses essais (pas 6).
 
 pub mod atteignable;
+pub mod harnais;
 pub mod milieux;
 pub mod run;
 pub mod signature;

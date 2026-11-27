@@ -253,6 +253,18 @@ d'apprentissage d'un geste, l'abondance des matières par milieu. Ils s'écriven
 (version 2.2, datée) au pas 6, avant la première run, avec leur raison ; aucun ne se règle après avoir vu
 une run.
 
+**Le point central de la v1 et les bouts (accord de la session sim, 2026-11-27, écrit avant la run)** :
+- les six constantes continues « aux deux bouts » prennent au centre leur **moyenne géométrique** :
+  émoussé 10 µm, tranchant d'éclat 2,2 µm, bord de galet 1 mm, exposant du talon k = 2,5, exposition au
+  feu 0,35 ; la pression de vapeur prend 0,75 kPa, **moyenne arithmétique**, faute de mieux (un bout vaut
+  0, sans moyenne géométrique) ;
+- les deux discrètes : au centre, **talon favorable** et **surchauffe au bord** ; les deux autres bouts
+  (talon défavorable, silex gâté) ne tournent que sur **les runs du modèle** (24 par bout) ;
+- **condition** : si, sur les runs du modèle, un critère à verdict (C6, C7, C8a, C9) change de valeur
+  entre le centre et un bout discret au-delà de son bruit entre graines, les témoins de ce bout sont
+  lancés à leur tour, et ce critère reste sans verdict jusque-là. À surveiller surtout pour C8a (le
+  matériau inventé peut dépendre du talon ou de k).
+
 ## 4. Ce qui doit exister avant le premier banc (pas avant le code)
 - la **prédiction de C8a** par l'utilisateur, une fois le matériau inventé décrit (ses propriétés, pas
   son nom) ;

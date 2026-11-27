@@ -76,6 +76,8 @@ pub struct Constantes {
     pub efficacite_allumage: f64,
     pub coups_os: (f64, f64),
     pub rayon_bord_galet_mm: f64,
+    /// Pression de vapeur de l'air, Pa (L7).
+    pub pa_pa: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -202,6 +204,11 @@ pub struct Decouverte {
     /// Le rang de l'essai dans la bande, quand elle est née.
     pub essai_bande: u64,
     pub valeur: f64,
+    /// Le geste et les matériaux des opérandes de l'essai qui l'a faite (pour les fiches du classeur).
+    pub geste: Geste,
+    pub matieres: Vec<cairn_matiere::MatId>,
+    /// La plus haute température subie par l'objet, °C (la moitié scellée en a besoin).
+    pub chauffe_max_c: f64,
 }
 
 /// Ce qu'une run rend.
@@ -305,7 +312,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
     };
     let mut u_bruts = { let mut k = 0u64; move || { k += 1; u(graine, Usage::Monde, 0, 0, 0, k) } };
     let bruts = objets_bruts(milieu, materiaux, reglages.talon, c.rayon_bord_galet_mm, c.coups_os, &mut u_bruts);
-    let mesure = |o: &Objet, force: f64| mesures_pour(o, materiaux, milieu, reglages, force);
+    let mesure = |o: &Objet, force: f64| mesures_pour(o, materiaux, milieu, reglages, force, c.pa_pa);
     // La meilleure valeur vraie d'une matière brute, par besoin (le seuil d'une découverte).
     let mut brute: BTreeMap<Besoin, f64> = BESOINS.iter().map(|b| (*b, 0.0)).collect();
     for o in &bruts {
@@ -490,7 +497,16 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         }
                         // Le harnais compte les découvertes sur la valeur vraie.
                         if reference[b] >= brute[b] * (1.0 + WEBER) && reference[b] > 0.0 && trouvees.insert((*b, cran(reference[b])), ()).is_none() {
-                            sortie.decouvertes.push(Decouverte { besoin: *b, jour, humain: h as u64, essai_bande: sortie.essais, valeur: reference[b] });
+                            sortie.decouvertes.push(Decouverte {
+                                besoin: *b,
+                                jour,
+                                humain: h as u64,
+                                essai_bande: sortie.essais,
+                                valeur: reference[b],
+                                geste,
+                                matieres: ops.iter().map(|o| o.parts[0].0).collect(),
+                                chauffe_max_c: o.etat.chauffe_max_c,
+                            });
                         }
                     }
                 }
@@ -545,6 +561,7 @@ mod tests {
             efficacite_allumage: 1.0,
             coups_os: (2.0, 6.0),
             rayon_bord_galet_mm: 1.0,
+            pa_pa: 0.0,
         }
     }
 
