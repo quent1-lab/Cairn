@@ -30,7 +30,7 @@ Deux sessions Claude travaillent en même temps sur Cairn. Chacune se reconnaît
 |---|---|---|
 | Dossier | `~/Cairn` (branche `main`) | `~/Cairn-web` (worktree, branche `web`) |
 | Session (tmux, service, pilote) | `cairn-sim` (`claude@cairn-sim.service`) | `cairn-web` (`claude@cairn-web.service`) |
-| Territoire | `crates/{core,worldgen,sim}`, bancs, la Pi, `docs/domaines/` sauf `interface/` | `crates/client/`, `crates/server/` (affichage, diffusion), `docs/domaines/interface/`, `docs/domaines/STYLE.md` |
+| Territoire | `crates/{core,worldgen,sim}`, bancs, la Pi, `docs/domaines/` sauf `interface/` | `crates/client/`, `crates/server/` (affichage, diffusion), `docs/domaines/interface/`, `docs/domaines/STYLE.md` ; pour J1, `crates/{matiere,journal,bac}` (relus par la session sim ; `cairn-matiere` devient partagée à J3) |
 
 1. **Territoire.** On ne modifie que son territoire. `crates/protocol` et les types de `sim` que lit le client sont **partagés** : un changement se demande à l'utilisateur et se fait côté sim. La session web ne change **aucun comportement simulé** (règle 1, déterminisme) : elle affiche ce que la simulation produit.
 2. **Git.** La session web ne commite que sur `web`, dans `~/Cairn-web`, et ne touche jamais `~/Cairn`. Elle se **rebase sur `main`** avant chaque fin de chantier (`git rebase main` : `main` est la branche locale commune aux deux worktrees). L'intégration dans `main` se fait par **avance rapide** (`git merge --ff-only web`), depuis `~/Cairn`, par la session sim, quand la session web rend un travail (la session sim pilote la session web : elle lui envoie ses tâches par message et relit son rendu, décision de l'utilisateur, `docs/CADRAGE.md` §24). Poussée : seulement sur demande de l'utilisateur, pour les deux.
