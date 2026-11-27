@@ -220,3 +220,20 @@ puits), ce qui expliquerait le déclin « chez eux » des cerfs de 7 et 2024 (co
   et sa satiété hors de chez elle passe sous 0,585 : l'habitat minoritaire est une source qui se vide dans un puits.
   Réfutée si sa satiété chez elle tombe sous 0,7 pendant le déclin (elle a faim chez elle : c'est la concurrence de
   l'autre espèce dans son propre biome).
+
+## Étape 2c — mesuré, prairie seule (Pi, `c8c8e07`, 2026-11-27 ; `out/hab2c/prairie_*.csv`)
+
+Têtes par km² de boîte, cerfs / aurochs (part des cerfs) :
+
+| seed | an 10 | an 15 | an 20 | an 25 | an 30 |
+|---|---|---|---|---|---|
+| 42 | 46,9 / 13,7 (77 %) | 121 / 17,5 (87 %) | 45,9 / 24,0 (66 %) | 20,2 / 33,3 (38 %) | 6,4 / 37,4 (15 %) |
+| 7 | 44,6 / 15,8 (74 %) | 43,6 / 28,0 (61 %) | 0 / 42,3 | 0 / 44,6 | 0 / 41,8 |
+| 1337 | 46,7 / 15,3 (75 %) | 130 / 18,9 (87 %) | 56,5 / 27,2 (67 %) | 20,2 / 37,9 (35 %) | 6,4 / 49,2 (12 %) |
+| 2024 | 44,6 / 15,8 (74 %) | 51,1 / 28,7 (64 %) | 0 / 48,3 | 0 / 43,9 | 0 / 48,0 |
+
+**Q1 tenue sur 4/4** (cerfs à 0-15 % des têtes à l'an 30) : les cerfs hors habitat montent jusqu'à la saturation
+(121-130 /km² à l'an 15 sur 42 et 1337), puis s'effondrent ; les aurochs restent seuls, à 37-49 /km² (satiété 0,85-1,00,
+charge 0,99-1,19). Le facteur n'agit qu'une fois la prairie saturée, comme le dit la contre-lecture (point 1) : avant,
+la démographie mène ; après, l'arithmétique du partage. Les 37-49 aurochs /km² d'une prairie pleine sont l'ordre
+de grandeur du champ (25-61 /km², `LOU.md`) : ce que tient la nourriture seule.
