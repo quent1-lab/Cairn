@@ -8,8 +8,8 @@ calculable (3 unités, moins de 30).
 | groupe | définition | classe |
 |---|---|---|
 | G1 (23) | couper une peau ; éclat de silex détaché au percuteur de roche dure conchoïdale (quartzite, silex) | A1 |
-| G2 (18) | couper une peau ; le même éclat détaché au percuteur d'os, de bois ou de grès | P, marque selon le percuteur : d (os, grès), p (bois) |
-| G3 (55) | percer une peau ; la pointe d'un éclat de silex détaché par percussion | A1 |
+| G2 (17) | couper une peau ; le même éclat détaché au percuteur d'os, de bois ou de grès | P, marque selon le percuteur : d (os, grès), p (bois) |
+| G3 (56) | percer une peau ; la pointe d'un éclat de silex détaché par percussion | A1 |
 
 ## Fiche par fiche
 
