@@ -131,6 +131,16 @@ Deux moitiés (`PLAN-WEB.md` §1.3, deuxième tour point 4) :
   au classement seulement. C'est elle qui juge X. La session sim évite les thèmes de la moitié
   ouverte (listés dans `J1.md` §2), sans quoi elle ne serait pas indépendante.
 
+### 5 bis. La moitié scellée, ouverte le 2026-11-28 (au classement de la v1)
+Écrite par la session sim le 2026-11-27, hors git ; son empreinte SHA-256 (`6ee887ea…57267`, `J1.md`) est celle du
+fichier recopié ici. Un fait juge X seulement si la fiche porte ce qu'il contredit.
+
+| # | Fait | Ce qu'il déclare | Source (degré de lecture) |
+|---|---|---|---|
+| S1 | Éclats de silex enfouis sous des foyers de chêne vert (5,2-5,8 kg de bois, surface à 800-840 °C au pic) : silex de Bergerac, cupules thermiques sur 32 % (n = 8 sur 25) en couche 1 et 4 sur 25 en couche 2, fissures internes sur 24 % en couche 1 ; silex du Miocène de Madrid : aucune cupule ; éclats posés sur les cendres (≈ 600 °C) : aucune cupule | une chauffe sous un foyer **endommage une part** des éclats d'un silex sensible (jusqu'à un tiers) ; **n'endommage pas tout** silex | Bustos-Pérez et Baena Preysler, Lithic Studies, https://journals.ed.ac.uk/lithicstudies/article/download/1396/1994?inline=1 (lu en entier) |
+| S2 | Allumer un amadou (Fomes fomentarius) en frappant ou frottant un silex contre de la **pyrite** donne des gerbes d'étincelles ; aucune expérience contrôlée ne montre un allumage silex contre silex | un feu obtenu en frappant **deux silex** n'a **aucun appui expérimental** (contradiction faible : absence de preuve) | Sorensen, Claud et Soressi 2018, Sci. Rep., https://pmc.ncbi.nlm.nih.gov/articles/PMC6053370 (lu) |
+| S3 | Fourrure de renne du Svalbard en soufflerie : légèrement mouillée, pas de perte de chaleur accrue ; sous une forte pluie simulée, la perte augmente fortement | **mouiller** une fourrure ne la rend **jamais plus isolante** ; trempée, elle isole beaucoup moins | Rangifer 24(1) 2004, doi:10.7557/2.24.1.262, https://doaj.org/article/b354b445ba034db8b3700d12dc36b2f4 (résumé) |
+
 ## 6. L'accord entre les deux classeurs
 - **Mesure** : κ de Cohen sur les quatre classes, entre l'utilisateur et l'agent, **sur la partie
   rangée par l'utilisateur**, avant sa relecture. L'unité est la fiche, ou le groupe quand
