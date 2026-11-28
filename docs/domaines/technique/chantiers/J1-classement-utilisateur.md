@@ -111,3 +111,25 @@ calculable (3 unités, moins de 30).
 | F094 | G3 | A1 |
 | F095 | G1 | A1 |
 | F096 | G2 | P-d |
+
+## L'agent classeur, lot 1 (2026-11-28, `55abf5d`, contexte neuf, 30 fiches F001-F030)
+
+**30 fiches sur 30 en P, marque d, sans doute ; aucun X** (aucune fiche ne touche S1-S3). Raison donnée, la même
+partout : **aucune entrée de la table (§4) n'a le besoin des fiches**. L'éclat tranchant par percussion porte
+« séparer une chair », les fiches « couper une peau » ; pour « percer une peau », la seule entrée est l'alène en os
+(abrasion · os), alors que les fiches frappent un silex. L'agent écrit que la technique est « sans doute attestée,
+mais la table ne le dit pas » : il applique le guide à la lettre, comme sa consigne le veut. Source devinée :
+« modèle » 20 fois, « nul » 10 fois (non comparée à la clé, sans objet ici : toutes les fiches sont la même).
+
+**Comparaison** avec l'utilisateur sur ces 30 fiches : G1 (A1) contre P ; G3 (A1) contre P ; G2 (P) contre P, mais
+marque d partout contre d / p selon le percuteur. **Désaccord sur les 25 fiches de G1 et G3, par le vocabulaire des
+besoins, pas par le jugement.**
+
+**Lots 2 à 4 non lancés** (décision de la session sim) : le lot 1 contient les trois groupes, les 66 fiches restantes
+sont les mêmes trois signatures, et la cause du désaccord est trouvée ; les relancer coûterait trois appels pour
+rien d'autre. La procédure a fait ce qu'on attendait d'un rodage : elle a trouvé un défaut du guide.
+
+**Le défaut, pour la v2** : la table des attestations (§4) et les juges de la v1 n'emploient pas les mêmes mots pour
+les besoins (« séparer une chair », « se couvrir » contre « couper une peau », « garder la chaleur ») ; et la table n'a
+pas d'entrée pour percer avec la pointe d'un éclat ni pour le percuteur tendre. À corriger par une révision du guide
+(§6) **avant** le classement de la v2 : une liste fermée de besoins, la même dans les juges, les fiches et la table.
