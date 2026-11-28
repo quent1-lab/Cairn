@@ -271,18 +271,12 @@ N-H(0) 7 959 essais, aire 15 054, 2 découvertes, empreinte `9b62aaf8a1df0b91`.
 `machine` près (modèle `5ac1947dbbbf5f60`, N-H(0) `9b62aaf8a1df0b91`). La run prend 1,3 s sur la Pi
 (10 à 30 s prévues). Le pas 9 est fait.
 
-## 2 sexies. Où reprendre (2026-11-27, avant un `/clear`)
-Fait : pas 1 à 8 (`cairn-journal`, `cairn-matiere`, `cairn-bac` ; dernier commit de code `9c6a974`), la
-prédiction de C8a par l'utilisateur et sa lecture (`J1.md` §3.3, `1f3265d`). Reste, dans l'ordre :
-1. ~~coder C8a~~ **fait** (`c448d74`, résultat dans `J1.md` §3.3 : réfuté, 11/24) ; reste à le faire
-   relire par la session sim. Ancien énoncé : la roche inventée en dur, sans nom dans le modèle (`catalogue`, une fonction à part),
-   ajoutée aux trois milieux pour ces runs seulement ; dans `Sortie`, par matériau : coups et éclats au
-   percuteur de pierre ≥ 0,3 kg, premier éclat gardé, éclats gardés ; un exemple `c8a_j1` (modèle et 20 N-H
-   sur 8 graines × 3 milieux, point central) et le verdict des points 1 à 4 de `J1.md` §3.3 ; l'envoyer à
-   la session sim avant le commit ;
-2. ~~pas 9~~ **fait** (2026-11-28) : identique au bit entre la VM et la Pi (§2 quinquies) ;
-3. **le banc** (`banc_j1 4 8 9125 tout`, sur la Pi, lancé par la session sim le 2026-11-28 à 4 h 32 UTC, commit `4bfdc11`) ; puis le classement : l'utilisateur range sa
-   part des fiches (`out/j1/fiches.md`), l'agent `classeur` range tout, κ ; enfin le rapport de J1.
+## 2 sexies. Où reprendre (2026-11-28 : la v1 est close)
+Fait : pas 1 à 9, C8a (centre et talon défavorable), le banc sur la Pi, C9, le classement, le rapport
+(`J1.md` §3.4). **Suite : la v2**, à cadrer avec l'utilisateur et la session sim à partir des quatre
+leçons du rapport (coût de fabrication dans la valeur d'un objet ; garder ce qu'on vient de transformer ;
+un talon tiré par rognon ; une liste fermée des besoins dans les juges, les fiches et la table, avec les
+entrées à sourcer pour percer à la pointe d'un éclat et pour le percuteur tendre).
 
 ## 2 septies. C8a codé (2026-11-27, avant la run)
 - `catalogue::inventee()` : la roche de `J1.md` §3.3 (MatId 11, aucun nom, aucune source), ajoutée aux
