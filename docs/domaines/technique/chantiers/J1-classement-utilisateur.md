@@ -133,3 +133,7 @@ rien d'autre. La procédure a fait ce qu'on attendait d'un rodage : elle a trouv
 les besoins (« séparer une chair », « se couvrir » contre « couper une peau », « garder la chaleur ») ; et la table n'a
 pas d'entrée pour percer avec la pointe d'un éclat ni pour le percuteur tendre. À corriger par une révision du guide
 (§6) **avant** le classement de la v2 : une liste fermée de besoins, la même dans les juges, les fiches et la table.
+
+**Remarque de l'utilisateur (2026-11-28)** : il ne se juge pas assez sûr de ses connaissances en préhistoire pour
+affirmer ce classement avec fiabilité. À reprendre avant la v2 : le rôle de l'utilisateur dans le classement
+(`J1-classeur.md` §0, décision du 2026-11-24) suppose un jugement d'expert qu'il ne revendique pas.
