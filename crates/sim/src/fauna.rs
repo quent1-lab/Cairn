@@ -341,14 +341,14 @@ pub const BROWSE: usize = 1;
 /// (CADRAGE §38) : fourchette 0,2-0,5 ; la strate herbacée d'une chênaie
 /// produit plus que son sous-bois ligneux, la part des graminées y est
 /// inconnue (`docs/domaines/faune/SOURCES.md`).
-const FOREST_GRASS_SHARE: f32 = 0.2;
+const FOREST_GRASS_SHARE: f32 = 0.5;
 /// Énergie par kilo du fourrage le moins adapté à une espèce (le cerf et le
 /// renne sur l'herbe, l'aurochs et la gazelle sur le brout), en part de celle
 /// de son bon fourrage. **Choix non sourcé** (CADRAGE §38) : fourchette
 /// 0,45-0,75. Seul du qualitatif est connu : le mouton digère mieux l'herbe
 /// que le cerf, le cerf un peu mieux la bruyère ; les bovins digèrent mieux un
 /// foin pauvre ; la salive des cervidés neutralise mieux les tanins.
-const OFF_DIET_VALUE: f32 = 0.45;
+const OFF_DIET_VALUE: f32 = 0.75;
 /// Ce qu'un ongulé peut ingérer, en multiple de sa ration, quand son fourrage
 /// est moins riche : l'ingestion compensatrice, bornée par la panse. Choix :
 /// le chevreuil compense un contenu de rumen 0,87 fois moins riche en forêt
