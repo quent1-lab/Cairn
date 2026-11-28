@@ -346,3 +346,16 @@ une run.
   relecture par la session sim au pas 2, pas seulement à la fin.
 - **L'espace atteignable peut être trop grand** (paramètres continus) : le nombre d'états se compte avant
   d'annoncer une durée (débat du 2026-11-24, second tour, point 5).
+
+## 2 octies. Le balayage C9 (2026-11-28)
+`crates/matiere/examples/c9_balayage.rs` : 40 grandeurs (les entrées des lois L1-L4, L6-L12, plages qui
+débordent les domaines), pas de 1 %, puis de 0,1 % autour d'une variation suspecte (`J1.md` §3.1).
+**Prédiction de la session web, écrite avant de le lancer** : aucun saut. Les lois sont des formules
+continues, des interpolations (L10) et des rampes bornées (L11, L12) ; les bords de domaine ne changent
+que le drapeau « hors domaine ». La prédiction de `J1.md` §3.1 (« un saut à la première version ») est
+l'autre bout.
+
+**Résultat** (commit de ce paragraphe ; `out/j1/c9.txt`, hors git) : **46 grandeurs, aucune variation
+suspecte, aucun saut.** Le détecteur est contrôlé avant les lois : une marche donne un saut ; une rampe
+raide (sur 0,3 %) est suspecte mais n'est pas un saut ; un coude et une rampe bornée ne sont rien.
+Limite : chaque entrée est balayée seule, les autres à une valeur typique (coupes à une dimension).
