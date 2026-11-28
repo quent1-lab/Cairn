@@ -267,6 +267,10 @@ diff <(sed 's/"machine":"[^"]*",//' out/j1/comparaison/sumer.jsonl) <(sed 's/"ma
 **VM (2026-11-27)** : modèle 7 959 essais, aire 15 430, 2 découvertes, empreinte `5ac1947dbbbf5f60` ;
 N-H(0) 7 959 essais, aire 15 054, 2 découvertes, empreinte `9b62aaf8a1df0b91`.
 
+**Pi (2026-11-28, session sim, binaire construit à `9c6a974`)** : **identique au bit** à la VM, au champ
+`machine` près (modèle `5ac1947dbbbf5f60`, N-H(0) `9b62aaf8a1df0b91`). La run prend 1,3 s sur la Pi
+(10 à 30 s prévues). Le pas 9 est fait.
+
 ## 2 sexies. Où reprendre (2026-11-27, avant un `/clear`)
 Fait : pas 1 à 8 (`cairn-journal`, `cairn-matiere`, `cairn-bac` ; dernier commit de code `9c6a974`), la
 prédiction de C8a par l'utilisateur et sa lecture (`J1.md` §3.3, `1f3265d`). Reste, dans l'ordre :
@@ -276,8 +280,8 @@ prédiction de C8a par l'utilisateur et sa lecture (`J1.md` §3.3, `1f3265d`). R
    percuteur de pierre ≥ 0,3 kg, premier éclat gardé, éclats gardés ; un exemple `c8a_j1` (modèle et 20 N-H
    sur 8 graines × 3 milieux, point central) et le verdict des points 1 à 4 de `J1.md` §3.3 ; l'envoyer à
    la session sim avant le commit ;
-2. **pas 9** : la session sim lance `comparaison_j1` sur la Pi et compare au bit (§2 quinquies) ;
-3. **le banc** (`banc_j1`, sur la Pi, par la session sim) ; puis le classement : l'utilisateur range sa
+2. ~~pas 9~~ **fait** (2026-11-28) : identique au bit entre la VM et la Pi (§2 quinquies) ;
+3. **le banc** (`banc_j1 4 8 9125 tout`, sur la Pi, lancé par la session sim le 2026-11-28 à 4 h 32 UTC, commit `4bfdc11`) ; puis le classement : l'utilisateur range sa
    part des fiches (`out/j1/fiches.md`), l'agent `classeur` range tout, κ ; enfin le rapport de J1.
 
 ## 2 septies. C8a codé (2026-11-27, avant la run)
