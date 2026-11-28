@@ -308,3 +308,44 @@ n'agit qu'au bord.
   aurochs 11-53 %).
 - **A2** : le critère (§37.3 : coexistence, chacun majoritaire dans son biome, boîte mixte et échangée, 4/4) n'est
   **pas** atteint par (a) seul : au plus 1 seed sur 4 dans chaque boîte. Réfutée si 3/4 ou plus.
+
+## HAB (a) — mesuré (Pi, `51f2259` contre le témoin `9e21bff` et 2c `c8c8e07`, fini le 2026-11-28 à 5 h 28, heure de Paris ; `out/haba/`, `out/haba/haba.py`)
+
+Régime : boîte mixte forêt + prairie de 1 024 km², sans prédateurs ni humains, j135, 30 ans, 4 seeds ; boîte
+mixte (placement par biome) et boîte **échangée** (chaque site reçoit l'espèce de l'autre biome). Coût : +2 à +8 %
+de durée par run (9 sondes lues au lieu d'une). Tests : 385 verts. Rejeu T0 : diffère dès le jour 1 sur 9/9
+(comportement changé, attendu) ; **T0 refigé à `51f2259`** (précédent : `out/j0/t0_avant_hab_a/`).
+
+Têtes à l'an 30 par biome, cerfs / aurochs (forêt | prairie), et critère §37.3 (chacun majoritaire chez lui) :
+
+| boîte | seed | sans (a) | avec (a) |
+|---|---|---|---|
+| mixte | 42 | 62 722 / 431 \| 39 118 / 1 989 ✗ | 43 697 / 1 900 \| **10 064 / 8 444 ✗** |
+| mixte | 1337 | 51 238 / 574 \| 45 867 / 3 012 ✗ | 35 146 / 2 170 \| **12 692 / 10 666 ✗** |
+| mixte | 7 | 1 869 / 5 620 \| 548 / 30 782 ✗ | 7 674 / 3 282 \| 1 139 / 32 443 ✓ |
+| mixte | 2024 | 2 838 / 5 288 \| 744 / 33 074 ✗ | 7 630 / 3 444 \| 1 410 / 34 905 ✓ |
+| échangée | 42 | 60 992 / 638 \| 38 178 / 2 739 ✗ | 52 964 / 2 823 \| 6 234 / 10 344 ✓ |
+| échangée | 1337 | 50 270 / 760 \| 44 952 / 3 442 ✗ | 36 656 / 2 640 \| 9 259 / 11 694 ✓ |
+| échangée | 7 | 18 310 / 1 878 \| 50 221 / 16 308 ✗ | 9 662 / 3 172 \| 2 144 / 32 062 ✓ |
+| échangée | 2024 | 15 016 / 1 804 \| 43 950 / 18 832 ✗ | 12 193 / 2 958 \| 2 963 / 34 565 ✓ |
+
+Sur 42 et 1337 (boîte mixte), les cerfs reculent en prairie (16 240 → 10 064 et 18 378 → 12 692 des ans 20 à 30) et
+les aurochs y montent (7 396 → 8 444 ; 8 892 → 10 666) : le croisement n'a pas eu lieu à l'an 30.
+
+**Prédictions.**
+- **A1** (la part hors habitat baisse d'au moins un tiers à l'an 12, 4/4) : **tenue pour les aurochs** (−36 à
+  −64 %, 8/8 runs), **pas pour les cerfs** (mixte −17 à −32 % ; échangée −38 et −32 % sur 42 et 1337, −6 et −9 % sur
+  7 et 2024, là où la prairie fait les trois quarts de la boîte).
+- **A2** (le critère atteint au plus sur 1 seed sur 4 par boîte) : **réfutée** : 2/4 dans la boîte mixte, 4/4 dans
+  la boîte échangée (0/4 et 0/4 sans (a)). Choisir sa touffe à 40 m fait plus que prévu : la sélection répétée à
+  chaque pas, au bord, suffit à trier les deux espèces en 30 ans.
+- **Critère du CADRAGE §37.3** (4/4 dans les deux boîtes) : **non atteint** (6/8), en approche sur les deux seeds
+  qui manquent.
+
+**Ce que j'ai pu manquer** : 30 ans ne disent pas si la boîte mixte de 42 et 1337 croise ou s'arrête juste avant ;
+le choix lit le facteur d'habitat, qui reste le défaut (1) (hors habitat ne coûte rien en abondance) : (a) trie les
+espèces par le mouvement, sans donner de coût réel à vivre ailleurs ; les cerfs gardent 20-72 % de leurs têtes en
+prairie à l'an 12, la sélection des cerfs reste faible là où la forêt est rare ; aucun prédateur ni humain.
+
+**Suite** (CADRAGE §37.1) : (b) le régime par type de fourrage, qui donne un coût réel à manger ailleurs ; ses
+sources restent minces (R1, brout, Pianka introuvables ; strate herbacée 743-940 kg/ha/an ; isotopes de l'aurochs).
