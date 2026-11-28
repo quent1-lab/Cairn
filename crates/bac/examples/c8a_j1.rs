@@ -11,8 +11,10 @@
 //!    deux roches donnent un éclat à chaque coup (décision de l'utilisateur, 2026-11-27, avant la run) ;
 //! 4. sans silex : des éclats de la roche inventée gardés (la bande coupe grâce à elle).
 //!
-//! Usage : cargo run --release -p cairn-bac --example c8a_j1 -- [fils] [graines par milieu] [jours]
-//! Sorties (hors git) : out/j1/c8a/journal.jsonl (une ligne par run), out/j1/c8a/rapport.txt.
+//! Usage : cargo run --release -p cairn-bac --example c8a_j1 -- [fils] [graines par milieu] [jours] [centre|defavorable]
+//! `defavorable` : le bout « talon défavorable » (condition de `J1-code.md` §3), modèle et 20 N-H aussi.
+//! Sorties (hors git) : out/j1/c8a/ (centre) ou out/j1/c8a_defavorable/ : journal.jsonl (une ligne par
+//! run), rapport.txt.
 
 use std::fmt::Write as _;
 
@@ -22,6 +24,7 @@ use cairn_bac::run::{Mode, Sortie, Taille};
 use cairn_journal::{Enregistrement, Valeur, ajouter};
 use cairn_matiere::MatId;
 use cairn_matiere::catalogue::{depart, inventee};
+use cairn_matiere::gestes::{Reglages, TALON_DEFAVORABLE};
 
 const SILEX: MatId = MatId(0);
 
@@ -60,6 +63,7 @@ fn main() {
     let fils: usize = a.next().and_then(|s| s.parse().ok()).unwrap_or(1);
     let graines: usize = a.next().and_then(|s| s.parse().ok()).unwrap_or(8);
     let jours: u64 = a.next().and_then(|s| s.parse().ok()).unwrap_or(25 * 365);
+    let defavorable = a.next().as_deref() == Some("defavorable");
     let machine = std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).unwrap_or_else(|_| "inconnue".into());
     let commit = std::process::Command::new("git")
         .args(["rev-parse", "--short", "HEAD"])
@@ -80,17 +84,23 @@ fn main() {
         })
         .collect();
     let (reglages, constantes) = centre(jours);
-    let point = Point { nom: "centre", reglages, constantes, temoins: true };
+    let point = if defavorable {
+        Point { nom: "talon défavorable", reglages: Reglages { talon: TALON_DEFAVORABLE, ..reglages }, constantes, temoins: true }
+    } else {
+        Point { nom: "centre", reglages, constantes, temoins: true }
+    };
+    let dossier = if defavorable { "out/j1/c8a_defavorable" } else { "out/j1/c8a" };
     let nh: Vec<Mode> = (0..20).map(Mode::Hasard).collect();
     let t0 = std::time::Instant::now();
     let lignes = executer_avec(&point, &milieux, &mats, graines, fils, &nh);
 
-    std::fs::create_dir_all("out/j1/c8a").expect("out/j1/c8a");
-    let fichier = std::path::PathBuf::from("out/j1/c8a/journal.jsonl");
+    std::fs::create_dir_all(dossier).expect("dossier de sortie");
+    let fichier = std::path::PathBuf::from(format!("{dossier}/journal.jsonl"));
     let _ = std::fs::remove_file(&fichier);
     for l in &lignes {
         let mut e = Enregistrement::new("c8a_j1", &machine)
             .avec("commit", Valeur::Texte(commit.clone()))
+            .avec("point", Valeur::Texte(l.point.into()))
             .avec("milieu", Valeur::Texte(l.milieu.into()))
             .avec("graine", Valeur::Texte(format!("{:016x}", l.graine)))
             .avec("mode", Valeur::Texte(format!("{:?}", l.mode)))
@@ -111,7 +121,7 @@ fn main() {
     }
 
     let mut r = String::new();
-    let _ = writeln!(r, "C8a · commit {commit} · machine {machine} · {graines} graines × {} milieux · {jours} jours · {fils} fils · {:.0} s", milieux.len(), t0.elapsed().as_secs_f64());
+    let _ = writeln!(r, "C8a · point {} · commit {commit} · machine {machine} · {graines} graines × {} milieux · {jours} jours · {fils} fils · {:.0} s", point.nom, milieux.len(), t0.elapsed().as_secs_f64());
     let _ = writeln!(r, "par graine, le modèle : points 1 2 3 4 (· : sans objet) ; gardés inventée / silex ; premier gardé (rang d'essai) ; part des coups lourds (légers) qui détachent ; N-H : graines-runs où tout tient");
     let mut graines_v: Vec<(&str, u64)> = lignes.iter().map(|l| (l.milieu, l.graine)).collect();
     graines_v.dedup();
@@ -175,5 +185,5 @@ fn main() {
     let verdict = if tenues * 24 >= 19 * total.max(1) { "tient" } else { "réfuté" };
     let _ = writeln!(r, "C8a : {tenues}/{total} graines où l'usage suit la prédiction (seuil 19/24) : {verdict} ; N-H : {nh_tenues}/{nh_total} runs");
     print!("{r}");
-    std::fs::write("out/j1/c8a/rapport.txt", &r).expect("rapport");
+    std::fs::write(format!("{dossier}/rapport.txt"), &r).expect("rapport");
 }
