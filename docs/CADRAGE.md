@@ -1602,3 +1602,17 @@ de son entretien ; le troupeau sauvage pâture vers une sonde tirée au hasard.
    stock par maille » (§35.3) est revue.
 3. **Critère** : cerfs et aurochs coexistent dans la boîte mixte et dans la boîte aux espèces échangées, sur 4/4 seeds,
    à 30 ans, sans prédateurs, chacun majoritaire dans son biome.
+
+## 38. Décisions de l'utilisateur sur HAB (b) (2026-11-28)
+
+HAB (b) (`docs/domaines/faune/chantiers/HAB.md`, « HAB (b) — lecture et forme proposée ») : aucune valeur chiffrée de
+l'herbe et du brout pour un bovin et un cerf (`docs/domaines/faune/SOURCES.md`, 2026-11-28) ; la porte B ne passe pas
+sur les entrées. **L'utilisateur ouvre HAB (b) quand même** (dérogation à la règle 11, notée ici).
+1. **Forme** (celle du §37.1, détaillée par Claude dans `HAB.md` et présentée avec les questions ; l'utilisateur n'a
+   tranché que l'ouverture et les valeurs) : deux stocks par maille, herbe et brout ; chaque espèce mange d'abord le fourrage qui lui rapporte le
+   plus, puis l'autre dans ce qui reste de sa panse (1,15 fois la ration) ; satiété = énergie ÷ besoin ; le régime est
+   une sortie ; `habitat_factor` quitte le calcul.
+2. **Valeur du fourrage le moins adapté** (le cerf et le renne sur l'herbe, l'aurochs et la gazelle sur le brout) :
+   **0,45 à 0,75**, banc aux deux bouts.
+3. **Part d'herbe par biome** : forêt tempérée **0,2 à 0,5** (deux bouts) ; prairie, steppe, savane 0,85 ; taïga 0,2 ;
+   toundra 0,35 ; déserts 0,3. Renne mangeur de brout comme le cerf, gazelle mangeuse d'herbe comme l'aurochs.

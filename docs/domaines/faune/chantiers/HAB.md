@@ -349,3 +349,178 @@ prairie à l'an 12, la sélection des cerfs reste faible là où la forêt est r
 
 **Suite** (CADRAGE §37.1) : (b) le régime par type de fourrage, qui donne un coût réel à manger ailleurs ; ses
 sources restent minces (R1, brout, Pianka introuvables ; strate herbacée 743-940 kg/ha/an ; isotopes de l'aurochs).
+
+## HAB (b) — le régime par type de fourrage : lecture et forme proposée (2026-11-28)
+
+**Lu dans le code** (`fauna.rs`, `field.rs`, `sim/champ.rs`) : un seul stock de fourrage par maille
+(`Rangeland::stocks`, `Dormant::stock`), une production par biome (`accessible_forage_g_m2_yr`) ; la demande d'un
+troupeau vaut `ration × habitat_factor` (biome de sa tuile en voie B, moyenne des seize échantillons en voie A) ; la
+part trouvée est commune à toute la maille, et la satiété vaut `part × habitat_factor`. `wild_pasture` (HAB (a)) lit
+le facteur sur le sol des sondes.
+
+**Sources** (`SOURCES.md`, « Digestion de l'herbe et du brout selon l'espèce », 2026-11-28) : aucune valeur d'un bovin
+et d'un cerf sur les deux fourrages. Qualitatif seulement : le mouton digère mieux l'herbe que le cerf, le cerf un peu
+mieux la bruyère ; les bovins digèrent mieux un foin pauvre que le mouton ; la salive des cervidés neutralise mieux
+les tanins ; le cerf mulet compense le brout en remplissant davantage sa panse ; l'ingestion des bovins est plafonnée
+par l'encombrement sous ≈ 67 % de digestibilité. Les écarts de digestibilité entre espèces sur un même fourrage sont
+faibles ; ce qui diffère le plus est l'ingestion (cerf ≈ 2 × mouton ; élaphe 67 contre sambar 36 g/kg^0,75 à
+digestibilité égale).
+
+**Porte B** (règle 11) : (1) le phénomène est réel et sourcé qualitativement (cerf : concentrés 50-75 % ; bovins : surtout
+de l'herbe ; isotopes : partage cervidés / aurochs) ; son absence se lit dans le code (un seul stock). (2) **Les entrées
+ne sont pas sourcées en fourchette** : ni la valeur de chaque fourrage selon l'espèce, ni la panse, ni la part d'herbe
+de chaque biome. La porte ne passe pas sur (2) ; l'ouvrir est une dérogation, comme HER (CADRAGE §35).
+
+**Ce que le mécanisme change, lu par construction** (avant tout banc) :
+- **Le partage des ressources** : dans une maille mêlée, le cerf mange d'abord le brout, l'aurochs d'abord l'herbe ;
+  aujourd'hui ils se disputent un seul stock, si bien qu'une maille ne garde qu'un vainqueur. Deux espèces limitées
+  par deux ressources différentes, chacune meilleure sur la sienne : c'est la forme classique de la coexistence.
+- **Le coût de manger ailleurs**, seul, à faible densité : la part de ses besoins couverte panse pleine, `P × a`
+  (`a` la valeur du fourrage le moins adapté, `P` la panse en multiple de la ration). Au-dessus de l'entretien
+  (0,585), une espèce seule sur le mauvais fourrage se maintient, comme avec le facteur 0,6 d'aujourd'hui.
+- **À saturation**, la part commune est proportionnelle à la demande en kilos : si la panse ne plafonne pas
+  (`P × a ≥ 1`), l'espèce moins adaptée demande plus de kilos et reçoit **la même énergie** que l'autre ; l'avantage
+  de l'espèce adaptée n'existe que si `P × a < 1`.
+
+**Forme proposée** (à décider avec l'utilisateur) :
+1. Deux stocks par maille : **herbe** (graminées, laîches) et **brout** (dicotylédones : feuilles, rameaux, herbacées à
+   larges feuilles ; le lichen y va faute d'un troisième stock). La production totale de chaque biome ne change pas
+   (un changement, une chose) ; seule la part d'herbe se pose par biome.
+2. Pour chaque espèce, son fourrage vaut 1 et l'autre `a` (énergie par kilo relative) ; ingestion jusqu'à `P` fois
+   la ration ; le troupeau mange d'abord ce qui lui rapporte le plus, puis l'autre dans ce qui reste de sa panse ;
+   chaque passe partage le stock au prorata des demandes ; satiété = énergie ingérée ÷ besoin. Le régime (kilos de
+   chaque fourrage) est une sortie.
+3. `habitat_factor` disparaît du calcul (et le 0,35 des déserts avec lui) ; `wild_pasture` lit ce que la sonde vaut
+   pour l'espèce : `part d'herbe × valeur de l'herbe + part de brout × valeur du brout` du biome de la sonde.
+4. Banc aux deux bouts de chaque fourchette posée, boîte mixte et échangée, 4 seeds, 30 ans, critère du CADRAGE §37.3.
+
+## HAB (b) — décisions, code, banc et prédictions (écrits avant le code, 2026-11-28)
+
+**Décisions de l'utilisateur** (CADRAGE §38) : ouvert malgré la porte B ; fourrage le moins adapté à 0,45-0,75 ; part
+d'herbe de la forêt tempérée 0,2-0,5, les autres biomes à une valeur posée.
+
+**Code** (un mécanisme : le régime ; tout ce qui lisait `habitat_factor` pour manger le quitte) :
+- `Rangeland` : deux stocks par maille (`[herbe, brout]`), même loi de pousse et de perte (HER) pour les deux ; la
+  production d'un biome se partage selon sa part d'herbe (`grass_share`) ; le total ne change pas.
+- `share_forage` (une fonction pure, voie B et champ) : chaque espèce de la maille demande d'abord son meilleur
+  fourrage, `ration` kilos, au prorata des demandes ; puis, pour ce qui manque d'énergie, l'autre fourrage, dans ce
+  qui reste de sa panse (`PANSE` = 1,15 × la ration ; choix : le chevreuil compense un fourrage 0,87 fois moins riche,
+  1/0,87 ≈ 1,15) ; satiété = énergie ÷ besoin.
+- `wild_pasture` lit la valeur du mélange du biome de la sonde pour l'espèce (`part d'herbe × valeur + part de brout ×
+  valeur`, 0 sans fourrage) ; l'ordre forêt / prairie de chaque espèce est celui de (a).
+- `habitat_factor` ne reste qu'en observation (`obs_off_habitat`, mois du champ).
+- Observation : kilos d'herbe et de brout mangés par espèce (`Rangeland::diet`), lus par `cap_nature`.
+- Choix non sourcés en plus des décisions : forêt tropicale comme la forêt tempérée ; lichen dans le brout ; l'ordre
+  strict (l'espèce dont c'est le fourrage se sert avant celle qui y vient en second, à chaque tick).
+
+**Variantes** : **B** (valeur 0,45, forêt 0,2 : les régimes les plus séparés) et **H** (0,75 ; 0,5 : les moins
+séparés). Les coins croisés (0,45 ; 0,5) et (0,75 ; 0,2) ne sont pas mesurés.
+
+**Banc** : `cap_nature <seed> foret+prairie 30 … 16 boite sansloups [echange]`, seeds 42, 7, 1337, 2024, sur la Pi ;
+témoin : HAB (a) (`51f2259`, tableau ci-dessus).
+
+**Lu par construction** (à saturation, chaque maille d'un seul biome, l'espèce dont c'est le fourrage se servant
+d'abord) : les têtes que nourrit un biome valent `part du fourrage ÷ ration`. Prairie : aurochs 0,85/12 ≈ 0,071,
+cerfs (brout seul) 0,15/3 = 0,050, rapport cerfs/aurochs ≈ **0,7** aux deux bouts ; forêt : cerfs/aurochs ≈ (0,8/3) ÷
+(0,2/12) = **16** (B), (0,5/3) ÷ (0,5/12) = **4** (H). La valeur `a` n'agit qu'hors saturation ; à saturation, l'ordre
+strict donne le fourrage à son spécialiste.
+
+**Prédictions** :
+- **B1** (critère §37.3) : atteint sur **4/4 seeds dans les deux boîtes, aux deux bouts**. Réfutée si une seule run
+  manque (16 runs).
+- **B2** (prairie) : cerfs/aurochs à l'an 30 entre **0,4 et 1,0** sur les 16 runs. Réfutée au-dessus de 1,0 (le
+  critère tombe) ou sous 0,2 (les cerfs ne vivraient pas du brout de la prairie).
+- **B3** (forêt) : cerfs/aurochs à l'an 30 **≥ 8 en B**, **entre 2 et 8 en H**. Réfutée sous 1 ou si H ≥ B sur une
+  seed.
+- **B4** (le régime en sortie, ans 10-30, toute la boîte) : la part d'herbe des cerfs **sous 15 %** aux deux bouts,
+  sous la fourchette de terrain (29-50 %, `SOURCES.md`) ; celle des aurochs **au-dessus de 90 %**. Ce serait la trace
+  de l'ordre strict et de l'absence de saison dans la qualité du brout (Dumont 2005 : le cerf passe à l'herbe l'hiver).
+  Réfutée si la part d'herbe des cerfs entre dans 29-50 %.
+- **B5** (la nature hors boîte ne casse pas) : sur le banc `extinctions_champ` (domaine de référence, 4 seeds, froid et
+  tempéré, 10 ans), aucune espèce présente dans le témoin ne disparaît en B ni en H.
+
+**Seuil de décision** :
+| B1 | B4 | Suite |
+|---|---|---|
+| tenue aux deux bouts | — | (b) reste ; valeur gardée à décider avec l'utilisateur (milieu ou un bout) ; T0 refigé |
+| tenue à un bout | — | l'écart va à l'utilisateur avec les chiffres ; rien n'est gardé seul |
+| réfutée aux deux bouts | — | lecture par maille et par mois avant toute décision |
+| — | tenue (régime trop pur) | à l'utilisateur : la saison de la qualité du brout, ou un ordre moins strict, est un autre chantier |
+
+**Correction de la lecture par construction, avant tout banc** (2026-11-28, vue en écrivant le test) : la préséance du
+spécialiste ne vaut **que dans le tick**. La pousse arrive une fois par jour ; dès que son fourrage du jour manque, une
+espèce se rabat sur l'autre (dans sa panse) et peut le vider pour les ticks suivants. Ce qui donne l'avantage au
+spécialiste sur la journée est son rendement : tant qu'un fourrage dure, l'autre espèce n'en tire au plus que
+`P × a` de ses besoins par tick (0,52 en B, 0,86 en H), lui 1. À l'équilibre (satiété du spécialiste ≈ l'entretien,
+0,585), l'autre n'en tire que ≈ 0,585 × `P × a` (0,30 en B, 0,50 en H), sous l'entretien : il est exclu du fourrage où
+il rend moins, aux deux bouts. Les rapports de têtes de B2 et B3 restent l'ordre attendu ; « l'ordre strict donne le
+fourrage à son spécialiste » était faux. **B4 révisée** (avant le banc) : les cerfs se rabattent sur l'herbe chaque
+jour où leur brout manque, et les aurochs sont rares en forêt : part d'herbe des cerfs **entre 5 et 40 %**, des aurochs
+**au-dessus de 75 %** ; réfutée hors de ces fourchettes. La B4 d'origine (cerfs sous 15 %) reposait sur l'ordre strict.
+
+## HAB (b) — pré-mortem (contradicteur, 2026-11-28, premier tour) et réponses
+1. **B1 tout ou rien à l'an 30 sur une tendance qui va déjà dans le bon sens** (42 et 1337 convergeaient sous (a)). —
+   **Retenu** : on juge aussi l'année du croisement et la pente de la part minoritaire des ans 20 à 30, seed par seed
+   contre le témoin ; la boîte mixte de 42 et 1337 est prolongée à 45 ans pour le témoin (a), B et H (6 runs).
+2. **B2 et B3 non recalculées après la correction du tick** ; en H, la coexistence dans une même maille est possible ;
+   la fenêtre 2-8 de B3 (H) est déjà remplie par le témoin sur 7 et 2024. — **Retenu** : un intégrateur à une maille
+   (`share_forage`, pousse du jour, démographie des troupeaux ; exemple `hab_maille`) donne B2 et B3 par variante avant
+   le banc ; elles sont réécrites en écart au témoin, seed par seed.
+3. **Équilibre stationnaire dans un régime saisonnier** (règle 1). — **Retenu** : l'intégrateur relève la satiété par
+   mois et par espèce.
+4. **`wild_pasture` est un second changement** (`biome_value` ignore la quantité ; le désert vaut 0,835 pour le cerf en
+   B, la taïga passe devant la forêt en H). — **Retenu** : `wild_pasture` garde le facteur d'habitat dans (b) (un
+   changement, une chose) ; une sonde qui lirait ce qu'elle porte (quantité et valeur) est un autre mécanisme, à cadrer
+   avec l'utilisateur. Noté aussi : en abondance, une bête hors de son biome trouve maintenant toute sa ration (le
+   coût de vivre ailleurs n'existe plus qu'à saturation) ; c'est la vision du CADRAGE §36.2 (le biome n'agit que par ce
+   qu'il fait pousser), à dire à l'utilisateur.
+5. **Deux entrées bougent ensemble.** — **Retenu** : l'intégrateur sépare les quatre coins ; si un seul bout échoue au
+   banc, les deux coins croisés tournent sur la boîte en échec (8 runs).
+6. **B5 ne regarde qu'un bout** (les disparitions) ; cerf et renne, aurochs et gazelle gardent un régime commun. —
+   **Retenu** : B5 relève aussi le maximum de chaque espèce et son rapport au témoin. Les paires au même régime sont
+   une limite écrite (elles se disputent un stock, comme avant).
+7. **Le régime n'est compté qu'en voie B et mêle où vivent les cerfs et ce qu'ils mangent** ; pas de second compteur ;
+   le test du tick vérifie un cas extrême. — **Retenu** : régime séparé entre mailles surtout herbeuses et surtout
+   ligneuses ; second compteur (énergie par les kilos et leur valeur, contre têtes × ration × satiété lue sur chaque
+   troupeau) ; un test de grandeur sur `share_forage` (non-spécialiste à `P × a` quand son fourrage manque). Le champ
+   (voie A) ne compte pas le régime : la boîte est toute en voie B (limite écrite).
+8. **Cas limites** : précision des f32 sur les gros stocks (≈ 0,03 kg au pas pour 4·10⁵ kg ; un petit troupeau retire
+   0,6 kg par tick) ; la baisse d'appétit d'hiver du cerf n'entre pas dans sa demande (il retire sa ration entière).
+   — **Noté** : la précision touche le compteur, pas la satiété ; l'appétit d'hiver hors de la demande est antérieur à
+   HAB (voisin à relever, pas changé ici).
+
+## HAB (b) — intégrateur à une maille (VM, arbre de travail avant le commit du banc, 2026-11-28 ; `out/habb/maille_*.csv`, exemple `hab_maille`)
+
+Régime : une maille de forêt tempérée et une de prairie (≥ 15/16 échantillons) près du point de référence, et un mélange
+moitié-moitié ; cerfs et aurochs à 44 têtes chacun au jour 135, sans déplacement ni prédateurs, 30 ans ; partage et
+démographie de la simulation ; quatre coins (valeur `a` 0,45 / 0,75 ; part d'herbe de la forêt `g` 0,2 / 0,5).
+
+Têtes à l'an 30, cerfs / aurochs :
+
+| seed | forêt (0,45 ; 0,2) | forêt (0,45 ; 0,5) | forêt (0,75 ; 0,2) | forêt (0,75 ; 0,5) | prairie (0,45) | prairie (0,75) |
+|---|---|---|---|---|---|---|
+| 42 | 135 / 21 | 18 / 51 | **0** / 58 | **0** / 63 | 34 / 157 | 30 / 159 |
+| 7 | 186 / 7 | 73 / 18 | 70 / 10 | 78 / 19 | 77 / 114 | **250 / 67** |
+| 1337 | 162 / 23 | 23 / 55 | **0** / 65 | **0** / 71 | 0 / 211 | 0 / 222 |
+| 2024 | 117 / 9 | 120 / 31 | 62 / 35 | 44 / 46 | 64 / 126 | 86 / 137 |
+
+- Seul le coin (0,45 ; 0,2) donne chaque espèce majoritaire chez elle sur 4/4 seeds. Une forêt plus herbeuse (0,5) ou
+  un brout qui vaut plus pour l'aurochs (0,75) lui donne la forêt sur 42 et 1337 ; au coin H, les cerfs s'y éteignent.
+- **Pourquoi** (satiété par mois, seed 42, forêt) : les deux espèces sont tenues par l'hiver (satiété 0,15-0,21 au cœur
+  de l'hiver, le stock sur pied est un réservoir) ; l'aurochs a l'herbe à lui seul (il la prend en premier, les cerfs
+  n'en ont presque jamais : 0-5 % de leur régime) et le brout en second ; le cerf n'a que le brout. Sur 7 et 2024, où
+  l'hiver pèse moins, les cerfs gardent la forêt aux quatre coins.
+- **Voisin relevé, antérieur à HAB** : le cerf retire sa ration entière l'hiver mais n'en profite qu'à son appétit du
+  jour (`eaten`, baisse de 0,34 au solstice) : il gaspille un tiers de ce qu'il prend au cœur de l'hiver, au moment où la
+  concurrence se joue. Non corrigé ici (un changement, une chose) ; à proposer à l'utilisateur.
+
+**Prédictions révisées par l'intégrateur** (avant le banc ; remplacent B1-B4 là où elles diffèrent) :
+- **B1-B** (bout B, 0,45 ; 0,2) : critère tenu sur **au moins 3/4** dans chaque boîte (le mouvement et la lenteur de 42
+  et 1337 sous (a) peuvent coûter une seed). Réfutée sous 3/4.
+- **B1-H** (bout H, 0,75 ; 0,5) : critère tenu sur **au plus 1/4** dans chaque boîte ; sur 42 et 1337, les aurochs
+  majoritaires en forêt à l'an 30. Réfutée si 2/4 ou plus.
+- **B3** : cerfs/aurochs en forêt à l'an 30, rapport au témoin (a) **au moins ×1,5** en B sur 4/4 ; **sous ×0,5** en H sur
+  42 et 1337.
+- **B4** : part d'herbe des cerfs (ans 10-30, boîte) **sous 10 %** aux deux bouts, sous la fourchette de terrain
+  (29-50 %) : la marque de l'ordre des passes ; aurochs au-dessus de 75 %.
+- B2 (prairie) et B5 inchangées ; B5 relève aussi le maximum par espèce.

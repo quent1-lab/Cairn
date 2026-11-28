@@ -1041,11 +1041,13 @@ impl Bord {
                 self.extinctions += u64::from((prev & !m).count_ones());
             }
             species.insert(*z, m);
-            let r = self.stock_range.entry(*z).or_insert((d.stock, d.stock));
-            *r = (r.0.min(d.stock), r.1.max(d.stock));
+            let kg = d.stock[0] + d.stock[1];
+            let r = self.stock_range.entry(*z).or_insert((kg, kg));
+            *r = (r.0.min(kg), r.1.max(kg));
         }
         self.species_prev = species;
         for (z, &(kg, _)) in sim.rangeland.stocks() {
+            let kg = kg[0] + kg[1];
             let r = self.stock_range.entry(*z).or_insert((kg, kg));
             *r = (r.0.min(kg), r.1.max(kg));
         }
@@ -1101,12 +1103,12 @@ impl Bord {
                 *live_heads.entry(z).or_default().entry(format!("{:?}", h.species)).or_default() += h.population;
             }
         }
-        let live_stock: BTreeMap<(i64, i64), f32> = sim.rangeland.stocks().map(|(z, &(kg, _))| (*z, kg)).collect();
+        let live_stock: BTreeMap<(i64, i64), f32> = sim.rangeland.stocks().map(|(z, &(kg, _))| (*z, kg[0] + kg[1])).collect();
         for z in self.domain.zones() {
             let (alive, kg, heads) = match sim.fauna_field.dormant(z) {
                 Some(d) => {
                     let heads: Vec<String> = d.herds.iter().map(|h| format!("{:?}:{:.1}", h.species, h.population)).collect();
-                    (0, Some(d.stock), heads.join(";"))
+                    (0, Some(d.stock[0] + d.stock[1]), heads.join(";"))
                 }
                 None => {
                     let heads: Vec<String> = live_heads

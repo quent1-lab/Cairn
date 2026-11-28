@@ -41,6 +41,13 @@ const SIDE_ZONES: i64 = 6;
 const SAMPLE_DAYS: u64 = 5;
 const START_DAY: u64 = 135;
 
+/// Énergie reçue par l'herbivore `i` (kg de bon fourrage) : Σ kilos × valeur
+/// du régime relevé (HAB (b)) ; premier des deux compteurs.
+fn energy_kg(sim: &Sim, i: usize) -> f64 {
+    let v = fauna::HERBIVORES[i].forage_value();
+    (0..2).map(|o| (0..2).map(|t| sim.rangeland.diet[o][i][t] * f64::from(v[t])).sum::<f64>()).sum()
+}
+
 fn biome_of(name: &str) -> Biome {
     match name {
         "foret" => Biome::TemperateForest,
@@ -133,7 +140,10 @@ fn main() {
          rut_mothers,rut_mothers_c,rut_calves,rut_others,rut_others_c,conceived_mothers,conceived_others,mothers_starved,sq_load_eff,\
          aurochs_heads,lions,att_deer,att_aurochs,att_gazelle,att_reindeer,kill_deer,kill_aurochs,kill_gazelle,kill_reindeer,\
          deer_off,aurochs_off,deer_mix,aurochs_mix,deer_off_ground,aurochs_off_ground,\
-         deer_shared,aurochs_shared,deer_sat_home,deer_sat_off,aur_sat_home,aur_sat_off"
+         deer_shared,aurochs_shared,deer_sat_home,deer_sat_off,aur_sat_home,aur_sat_off,\
+         deer_kg_grass_open,deer_kg_browse_open,aurochs_kg_grass_open,aurochs_kg_browse_open,\
+         deer_kg_grass_wood,deer_kg_browse_wood,aurochs_kg_grass_wood,aurochs_kg_browse_wood,\
+         deer_energy_kg,deer_energy_herds,aurochs_energy_kg,aurochs_energy_herds"
     )
     .unwrap();
 
@@ -497,7 +507,7 @@ fn main() {
                 // les mailles du carré sont vivantes.
                 let sq_forage = zones
                     .iter()
-                    .map(|&z| sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, z, sim.time))
+                    .map(|&z| sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, z, sim.time).iter().sum::<f32>())
                     .sum::<f32>()
                     / area_km2;
                 let occ_density = if occ.is_empty() { 0.0 } else { heads / (occ.len() as f32 * 4.0) };
@@ -505,7 +515,7 @@ fn main() {
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0},{deer_off_g:.0},{aurochs_off_g:.0},{deer_shared:.0},{aurochs_shared:.0},{deer_sat_home:.3},{deer_sat_off:.3},{aur_sat_home:.3},{aur_sat_off:.3}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0},{deer_off_g:.0},{aurochs_off_g:.0},{deer_shared:.0},{aurochs_shared:.0},{deer_sat_home:.3},{deer_sat_off:.3},{aur_sat_home:.3},{aur_sat_off:.3},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}",
                     day + 1,
                     occ.len(),
                     f.growth,
@@ -566,7 +576,19 @@ fn main() {
                     f.hunt.kills_by[0],
                     f.hunt.kills_by[1],
                     f.hunt.kills_by[2],
-                    f.hunt.kills_by[3]
+                    f.hunt.kills_by[3],
+                    sim.rangeland.diet[0][0][0],
+                    sim.rangeland.diet[0][0][1],
+                    sim.rangeland.diet[0][1][0],
+                    sim.rangeland.diet[0][1][1],
+                    sim.rangeland.diet[1][0][0],
+                    sim.rangeland.diet[1][0][1],
+                    sim.rangeland.diet[1][1][0],
+                    sim.rangeland.diet[1][1][1],
+                    energy_kg(&sim, 0),
+                    sim.rangeland.fed[0],
+                    energy_kg(&sim, 1),
+                    sim.rangeland.fed[1]
                 )
                 .unwrap();
                 csv.flush().unwrap();

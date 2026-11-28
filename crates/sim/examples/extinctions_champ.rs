@@ -126,9 +126,9 @@ fn main() {
             let mut by_class: BTreeMap<u32, [f64; 4]> = BTreeMap::new();
             let mut forage_class = [0.0f64; 4];
             for (z, d) in sim.fauna_field.dormant_zones() {
-                forage += f64::from(d.stock);
+                forage += f64::from(d.stock[0] + d.stock[1]);
                 let c = class.get(z).copied().unwrap_or(0);
-                forage_class[c] += f64::from(d.stock);
+                forage_class[c] += f64::from(d.stock[0] + d.stock[1]);
                 let mut seen = 0u32;
                 for h in d.herds.iter().filter(|h| h.population > 0.0) {
                     let b = h.species as u32;

@@ -327,6 +327,114 @@ pub fn accessible_forage_g_m2_yr(biome: Biome) -> f32 {
     }
 }
 
+/// Les deux fourrages d'une maille (HAB (b), `docs/domaines/faune/chantiers/HAB.md`) :
+/// l'**herbe** (graminées, laîches) et le **brout** (dicotylédones : feuilles,
+/// rameaux, herbacées à larges feuilles ; le lichen y va faute d'un troisième
+/// stock), en kg de matière sèche.
+pub type Forage = [f32; 2];
+/// Indice de l'herbe dans un [`Forage`].
+pub const GRASS: usize = 0;
+/// Indice du brout dans un [`Forage`].
+pub const BROWSE: usize = 1;
+
+/// Part d'herbe de la forêt (tempérée et tropicale). **Choix non sourcé**
+/// (CADRAGE §38) : fourchette 0,2-0,5 ; la strate herbacée d'une chênaie
+/// produit plus que son sous-bois ligneux, la part des graminées y est
+/// inconnue (`docs/domaines/faune/SOURCES.md`).
+const FOREST_GRASS_SHARE: f32 = 0.2;
+/// Énergie par kilo du fourrage le moins adapté à une espèce (le cerf et le
+/// renne sur l'herbe, l'aurochs et la gazelle sur le brout), en part de celle
+/// de son bon fourrage. **Choix non sourcé** (CADRAGE §38) : fourchette
+/// 0,45-0,75. Seul du qualitatif est connu : le mouton digère mieux l'herbe
+/// que le cerf, le cerf un peu mieux la bruyère ; les bovins digèrent mieux un
+/// foin pauvre ; la salive des cervidés neutralise mieux les tanins.
+const OFF_DIET_VALUE: f32 = 0.45;
+/// Ce qu'un ongulé peut ingérer, en multiple de sa ration, quand son fourrage
+/// est moins riche : l'ingestion compensatrice, bornée par la panse. Choix :
+/// le chevreuil compense un contenu de rumen 0,87 fois moins riche en forêt
+/// (König 2020) ; 1/0,87 ≈ 1,15. Le cerf mulet compense le brout en remplissant
+/// davantage sa panse ; l'ingestion des bovins est plafonnée par
+/// l'encombrement sous ≈ 67 % de digestibilité (`SOURCES.md`).
+pub const PANSE_RATION: f32 = 1.15;
+
+/// Part d'herbe dans ce que fait pousser un biome (HAB (b)), le reste étant du
+/// brout. **Choix posés** (CADRAGE §38) : prairie, steppe, savane 0,85 ; taïga
+/// 0,2 ; toundra 0,35 (le renne y mange 21-36 % de graminoïdes) ; déserts 0,3 ;
+/// forêt [`FOREST_GRASS_SHARE`].
+pub fn grass_share(biome: Biome) -> f32 {
+    use Biome::*;
+    match biome {
+        Grassland | Steppe | Savanna => 0.85,
+        TemperateForest | TropicalForest => FOREST_GRASS_SHARE,
+        Taiga => 0.2,
+        Tundra => 0.35,
+        HotDesert | ColdDesert => 0.3,
+        Ocean | Coast | Glacier => 0.0,
+    }
+}
+
+/// Les herbivores, dans l'ordre des demandes d'une maille ([`ByHerbivore`]).
+pub const HERBIVORES: [Species; 4] = [Species::Deer, Species::Aurochs, Species::Gazelle, Species::Reindeer];
+/// Une grandeur par herbivore, dans l'ordre de [`HERBIVORES`].
+pub type ByHerbivore = [f32; 4];
+
+/// Les bêtes d'une maille mangent pendant un tick (HAB (b)). `want` : ce que
+/// chaque espèce doit ingérer ce tick, en kg de son bon fourrage (rations ×
+/// têtes × durée du tick). Chaque espèce demande d'abord le fourrage qui lui
+/// rapporte le plus, autant qu'il en faut ; puis, pour l'énergie qui manque,
+/// l'autre fourrage, dans ce qui reste de sa panse ([`PANSE_RATION`]). À
+/// chaque passe, un fourrage se partage au prorata des demandes. Renvoie la
+/// satiété de chaque espèce (énergie ingérée ÷ besoin, 0-1 ; 1 sans demande) et
+/// les kilos de chaque fourrage qu'elle a mangés (son régime, une sortie).
+pub fn share_forage(stock: &mut Forage, want: &ByHerbivore) -> (ByHerbivore, [Forage; 4]) {
+    share_forage_with(stock, want, &HERBIVORES.map(Species::forage_value), PANSE_RATION)
+}
+
+/// [`share_forage`] pour des valeurs de fourrage et une panse données (le même
+/// calcul ; l'intégrateur à une maille de HAB (b) y essaie les bouts des
+/// fourchettes sans recompiler).
+pub fn share_forage_with(stock: &mut Forage, want: &ByHerbivore, values: &[Forage; 4], panse: f32) -> (ByHerbivore, [Forage; 4]) {
+    let mut energy = [0.0f32; 4];
+    let mut room: ByHerbivore = std::array::from_fn(|i| panse * want[i]);
+    let mut eaten = [[0.0f32; 2]; 4];
+    for pass in 0..2 {
+        let mut ask = [[0.0f32; 2]; 4];
+        let mut total = [0.0f32; 2];
+        for i in 0..4 {
+            if want[i] <= 0.0 {
+                continue;
+            }
+            let v = values[i];
+            let best = if v[BROWSE] > v[GRASS] { BROWSE } else { GRASS };
+            let t = if pass == 0 { best } else { 1 - best };
+            if v[t] <= 0.0 {
+                continue;
+            }
+            let a = ((want[i] - energy[i]).max(0.0) / v[t]).min(room[i]);
+            ask[i][t] = a;
+            total[t] += a;
+        }
+        let mut part = [0.0f32; 2];
+        for t in 0..2 {
+            if total[t] > 0.0 {
+                part[t] = (stock[t] / total[t]).min(1.0);
+                stock[t] = (stock[t] - total[t] * part[t]).max(0.0);
+            }
+        }
+        for i in 0..4 {
+            let v = values[i];
+            for t in 0..2 {
+                let got = ask[i][t] * part[t];
+                energy[i] += got * v[t];
+                room[i] -= got;
+                eaten[i][t] += got;
+            }
+        }
+    }
+    let satiety = std::array::from_fn(|i| if want[i] > 0.0 { (energy[i] / want[i]).min(1.0) } else { 1.0 });
+    (satiety, eaten)
+}
+
 /// La maille de pâturage qui contient `pos`.
 pub fn range_zone(pos: (f64, f64)) -> (i64, i64) {
     (
@@ -344,14 +452,23 @@ pub struct Rangeland {
     /// Ce que chaque maille produit les jours de croissance (CAP 3.1b) : pur
     /// du worldgen et du climat, mis en cache.
     pastures: std::collections::BTreeMap<(i64, i64), Pasture>,
-    /// Le fourrage sur pied de chaque maille broutée, et le dernier jour
-    /// intégré.
-    stocks: std::collections::BTreeMap<(i64, i64), (f32, u64)>,
+    /// Le fourrage sur pied de chaque maille broutée (herbe, brout), et le
+    /// dernier jour intégré.
+    stocks: std::collections::BTreeMap<(i64, i64), (Forage, u64)>,
     /// Les seize biomes d'échantillon de chaque maille, purs du worldgen
     /// (AGR-1a) : la production, le pâturage et le champ (création, habitat)
     /// lisent les mêmes points ; lus une fois au lieu de trois (≈ 175 µs la
     /// lecture sur la Pi).
     biomes: std::collections::BTreeMap<(i64, i64), [Biome; ZONE_SAMPLES]>,
+    /// Observation (HAB (b)) : kilos d'herbe et de brout mangés par chaque
+    /// herbivore ([`HERBIVORES`]) depuis le début, en voie B, dans les mailles
+    /// surtout herbeuses (`[0]` : la pousse d'herbe au moins égale à celle du
+    /// brout) et surtout ligneuses (`[1]`). La simulation ne le lit pas.
+    pub diet: [[[f64; 2]; 4]; 2],
+    /// Observation (HAB (b), second compteur) : énergie reçue par chaque
+    /// herbivore depuis le début, lue sur chaque troupeau (têtes × ration ×
+    /// satiété, kg de bon fourrage) ; doit égaler Σ kilos × valeur de `diet`.
+    pub fed: [f64; 4],
 }
 
 /// Échantillons d'une maille (4 × 4).
@@ -367,14 +484,14 @@ pub fn zone_sample(zone: (i64, i64), k: usize) -> (i64, i64) {
     (x, y)
 }
 
-/// Production saisonnière d'une maille : kg MS par jour de croissance, et ce
+/// Production saisonnière d'une maille : kg MS (herbe, brout) par jour de croissance, et ce
 /// qu'il faut pour savoir quels jours poussent (température moyenne des terres,
 /// ordonnée du centre). Même règle de saison que la cueillette.
 #[derive(Clone, Copy, Debug)]
 struct Pasture {
-    /// kg par unité de poids de pousse (POU-1 : un jour produit
-    /// `per_weight × Climate::growth_weight`).
-    per_weight: f32,
+    /// kg d'herbe et de brout par unité de poids de pousse (POU-1 : un jour
+    /// produit `per_weight × Climate::growth_weight`).
+    per_weight: Forage,
     /// Jours de croissance par an (0 : ne pousse jamais ; 360 : sans saison).
     growing_days: u32,
     mean_temp: f64,
@@ -398,7 +515,7 @@ const FORAGE_PERSISTENCE_COLD_DAYS: f32 = 600.0;
 impl Rangeland {
     /// Le fourrage sur pied de chaque maille broutée et son dernier jour
     /// intégré, dans l'ordre des mailles (observation : le témoin T0).
-    pub fn stocks(&self) -> impl Iterator<Item = (&(i64, i64), &(f32, u64))> {
+    pub fn stocks(&self) -> impl Iterator<Item = (&(i64, i64), &(Forage, u64))> {
         self.stocks.iter()
     }
 
@@ -431,9 +548,11 @@ impl Rangeland {
         }
         let biomes = self.zone_biomes(worldgen, zone);
         let p = {
-            let (mut g_m2_yr, mut temp, mut land) = (0.0f32, 0.0f64, 0u32);
+            let (mut g_m2_yr, mut temp, mut land) = ([0.0f32; 2], 0.0f64, 0u32);
             for (k, &biome) in biomes.iter().enumerate() {
-                g_m2_yr += accessible_forage_g_m2_yr(biome);
+                let f = accessible_forage_g_m2_yr(biome);
+                g_m2_yr[GRASS] += f * grass_share(biome);
+                g_m2_yr[BROWSE] += f * (1.0 - grass_share(biome));
                 if accessible_forage_g_m2_yr(biome) > 0.0 {
                     let (x, y) = zone_sample(zone, k);
                     temp += worldgen.mean_temperature(x, y, worldgen.elevation(x, y));
@@ -452,7 +571,7 @@ impl Rangeland {
             // reste celui de la saison moyenne.
             let w = climate.expected_annual_growth_weight(mean_temp, y);
             // g/m²/an → kg/km²/an (×1 000), sur 4 km², répartis sur les jours qui poussent.
-            let per_weight = if w > 0.0 { (f64::from(g_m2_yr / n * 1000.0 * RANGE_ZONE_KM2) / w) as f32 } else { 0.0 };
+            let per_weight = g_m2_yr.map(|g| if w > 0.0 { (f64::from(g / n * 1000.0 * RANGE_ZONE_KM2) / w) as f32 } else { 0.0 });
             Pasture { per_weight, growing_days, mean_temp, x, y }
         };
         self.pastures.insert(zone, p);
@@ -468,14 +587,14 @@ impl Rangeland {
         climate: &Climate,
         zone: (i64, i64),
         today: u64,
-    ) -> &mut (f32, u64) {
+    ) -> &mut (Forage, u64) {
         let p = self.pasture(worldgen, climate, zone);
-        let stock = self.stocks.entry(zone).or_insert((f32::NAN, today));
+        let stock = self.stocks.entry(zone).or_insert(([f32::NAN; 2], today));
         // Première visite, ou plus d'un an sans visite : la maille porte une
         // année de pousse sans broutage, rejouée sur les 360 jours qui
         // précèdent, jours négatifs compris (contre-lecture, point 8 : rejouée
         // depuis le jour 0, la maille visitée au jour 135 n'en avait que 135).
-        if stock.0.is_nan() || today.saturating_sub(stock.1) > 360 {
+        if stock.0[GRASS].is_nan() || today.saturating_sub(stock.1) > 360 {
             *stock = (fresh_stock(climate, &p, today), today);
         }
         while stock.1 < today {
@@ -499,21 +618,21 @@ impl Rangeland {
 
     /// Le fourrage sur pied d'une maille qui n'a jamais été broutée : une
     /// année de pousse sans broutage avant `day` (CHA-5, mailles du champ).
-    pub fn initial_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), day: u64) -> f32 {
+    pub fn initial_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), day: u64) -> Forage {
         let p = self.pasture(worldgen, climate, zone);
         fresh_stock(climate, &p, day)
     }
 
     /// Un jour de la vie du fourrage sur pied (perte, puis pousse du jour
     /// `day`), pour le rejeu d'une maille dormante (CHA-5).
-    pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: f32, day: u64) -> f32 {
+    pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: Forage, day: u64) -> Forage {
         let p = self.pasture(worldgen, climate, zone);
         grow_one_day(climate, &p, kg, day as i64)
     }
 
     /// Retire le fourrage sur pied de `zone`, avancé jusqu'à `today` : la
     /// maille s'endort et le champ le garde (CHA-5).
-    pub fn take_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), today: u64) -> f32 {
+    pub fn take_stock(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), today: u64) -> Forage {
         let kg = self.stock(worldgen, climate, zone, today).0;
         self.stocks.remove(&zone);
         kg
@@ -521,30 +640,35 @@ impl Rangeland {
 
     /// Rend à `zone` le fourrage que le champ a fait vivre jusqu'au jour
     /// `day` : la maille se réveille (CHA-5).
-    pub fn put_stock(&mut self, zone: (i64, i64), kg: f32, day: u64) {
+    pub fn put_stock(&mut self, zone: (i64, i64), kg: Forage, day: u64) {
         self.stocks.insert(zone, (kg, day));
     }
 
     /// Les bêtes de la maille `zone` broutent pendant un tick, pour une demande
-    /// de `demand_kg_day` (somme des rations, kg/jour). Elles prennent leur
-    /// ration tant qu'il reste du fourrage sur pied. Renvoie la part de leur
-    /// ration qu'elles trouvent (0–1).
+    /// de `demand_kg_day` par herbivore (somme des rations, kg/jour) : chaque
+    /// espèce mange d'abord son bon fourrage, puis l'autre dans sa panse
+    /// ([`share_forage`], HAB (b)). Renvoie la satiété de chaque espèce (0–1).
     pub fn graze(
         &mut self,
         worldgen: &cairn_worldgen::WorldGen,
         climate: &Climate,
         zone: (i64, i64),
         time: SimTime,
-        demand_kg_day: f32,
-    ) -> f32 {
-        if demand_kg_day <= 0.0 {
-            return 1.0;
+        demand_kg_day: &ByHerbivore,
+    ) -> ByHerbivore {
+        if demand_kg_day.iter().all(|&d| d <= 0.0) {
+            return [1.0; 4];
         }
+        let pw = self.pasture(worldgen, climate, zone).per_weight;
+        let open = usize::from(pw[GRASS] < pw[BROWSE]);
         let stock = self.stock(worldgen, climate, zone, time.tick / cairn_core::TICKS_PER_DAY);
-        let want = demand_kg_day * DT_DAYS;
-        let eaten = want.min(stock.0);
-        stock.0 -= eaten;
-        eaten / want
+        let want = demand_kg_day.map(|d| d * DT_DAYS);
+        let (satiety, eaten) = share_forage(&mut stock.0, &want);
+        for (diet, kg) in self.diet[open].iter_mut().zip(eaten) {
+            diet[GRASS] += f64::from(kg[GRASS]);
+            diet[BROWSE] += f64::from(kg[BROWSE]);
+        }
+        satiety
     }
 
     /// Jours de croissance par an de la maille `zone` (0 à 360), pur du
@@ -586,7 +710,7 @@ impl Rangeland {
         climate: &Climate,
         zone: (i64, i64),
         time: SimTime,
-    ) -> f32 {
+    ) -> Forage {
         let saved = self.stocks.get(&zone).copied();
         let kg = self.stock(worldgen, climate, zone, time.tick / cairn_core::TICKS_PER_DAY).0;
         match saved {
@@ -623,8 +747,8 @@ impl Rangeland {
 /// Une année de pousse sans broutage, rejouée sur les 360 jours qui précèdent
 /// `today` (`today − 359 ..= today` ; avant le jour 0, le temps qu'il faisait
 /// existe : l'anomalie et la saison se lisent sur des jours négatifs).
-fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
-    let mut kg = 0.0f32;
+fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> Forage {
+    let mut kg = [0.0f32; 2];
     for d in today as i64 - 359..=today as i64 {
         kg = grow_one_day(climate, p, kg, d);
     }
@@ -632,10 +756,12 @@ fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> f32 {
 }
 
 /// Perte d'un jour, rapide ou lente selon la température du jour (HER), puis
-/// la pousse du jour `day`, selon sa lumière et sa chaleur (POU-1).
-fn grow_one_day(climate: &Climate, p: &Pasture, kg: f32, day: i64) -> f32 {
+/// la pousse du jour `day`, selon sa lumière et sa chaleur (POU-1) ; la même
+/// loi pour l'herbe et le brout (HER, CADRAGE §35.3).
+fn grow_one_day(climate: &Climate, p: &Pasture, kg: Forage, day: i64) -> Forage {
     let t = climate.day_temperature(p.mean_temp, p.x, p.y, day);
-    kg * forage_keep(t) + p.per_weight * climate.growth_weight_at(t, p.y, day) as f32
+    let (keep, w) = (forage_keep(t), climate.growth_weight_at(t, p.y, day) as f32);
+    [kg[GRASS] * keep + p.per_weight[GRASS] * w, kg[BROWSE] * keep + p.per_weight[BROWSE] * w]
 }
 
 /// La part du fourrage sur pied qui reste au bout d'un jour de température
@@ -749,12 +875,11 @@ impl Species {
         }
     }
 
-    /// À quel point ce biome nourrit l'espèce (0–1). Plein dans son habitat,
-    /// médiocre ailleurs : ce facteur module la satiété (donc la démographie),
-    /// si bien qu'un troupeau hors de son biome **fond peu à peu et se cantonne
-    /// à sa niche** — une borne d'aire de répartition *émergente*, sans qu'aucune
-    /// règle ne dise « ne va pas là ». Les prédateurs suivent la proie : leur
-    /// « pâture » est la viande, ce facteur ne les concerne pas (toujours 1).
+    /// Le biome préféré de l'espèce (1), ou non (0,6 là où pousse de l'herbe,
+    /// 0,35 ailleurs). Depuis HAB (b), il ne règle plus ce que mange une bête
+    /// (son régime : [`Species::forage_value`], [`share_forage`]) ; il reste le
+    /// choix de la pâture ([`wild_pasture`]) et des observations (temps hors
+    /// habitat, mois du champ). Toujours 1 pour un prédateur.
     pub fn habitat_factor(self, biome: Biome) -> f32 {
         use Biome::*;
         if self.is_predator() {
@@ -776,6 +901,24 @@ impl Species {
                 Grassland | Steppe | Savanna | TemperateForest | TropicalForest | Taiga => 0.6,
                 _ => 0.35,
             }
+        }
+    }
+
+    /// Rang de l'espèce dans [`HERBIVORES`] (`None` pour un prédateur).
+    pub fn herbivore_index(self) -> Option<usize> {
+        HERBIVORES.iter().position(|&s| s == self)
+    }
+
+    /// L'énergie d'un kilo d'herbe et d'un kilo de brout pour l'espèce, en
+    /// part de celle de son bon fourrage (HAB (b)) : le cerf et le renne
+    /// mangent d'abord le brout (cerf : concentrés 50-75 % du régime ; renne :
+    /// lichens et arbrisseaux), l'aurochs et la gazelle l'herbe ; l'autre vaut
+    /// [`OFF_DIET_VALUE`]. Rien pour un prédateur.
+    pub fn forage_value(self) -> Forage {
+        match self {
+            Species::Deer | Species::Reindeer => [OFF_DIET_VALUE, 1.0],
+            Species::Aurochs | Species::Gazelle => [1.0, OFF_DIET_VALUE],
+            Species::Wolf | Species::CaveLion => [0.0, 0.0],
         }
     }
 
@@ -1074,8 +1217,9 @@ pub struct Herd {
     /// n'en sort pas pour brouter — la fidélité au site des ongulés.
     pub home: Option<(f64, f64)>,
     /// Observation seule (HIV, condition par troupeau) : part récente du
-    /// temps passé hors du biome préféré, et sur une maille rase (part de la
-    /// maille sous 0,24), en moyennes glissantes de [`HERD_OBS_DAYS`] jours.
+    /// temps passé hors du biome préféré, et sur une maille rase (satiété
+    /// sous 0,24 ; part de la maille avant HAB (b)), en moyennes glissantes de
+    /// [`HERD_OBS_DAYS`] jours.
     /// La simulation ne les lit pas.
     pub obs_off_habitat: f32,
     pub obs_bare: f32,
@@ -1842,7 +1986,8 @@ const PASTURE_PROBES: [(i64, i64); 9] = [
 ///
 /// HAB (a) : le troupeau ne garde que les sondes où il trouve le plus de sa
 /// ration (son facteur d'habitat sur le sol de la sonde), et le tirage choisit
-/// parmi elles. Quand toutes se valent — loin de tout bord, presque partout —,
+/// parmi elles. HAB (b) n'y touche pas (pré-mortem, point 4) : une sonde qui
+/// lirait ce qu'elle porte est un autre mécanisme. Quand toutes se valent — loin de tout bord, presque partout —,
 /// le tirage choisit exactement la même sonde qu'avant. Aucune constante : la
 /// bête compare ce que vaut chaque touffe pour elle (le cerf en forêt le jour,
 /// les bovins vers le milieu ouvert, `SOURCES.md`, « Choix de l'habitat »).
@@ -2066,20 +2211,21 @@ pub fn update_herds(
     // têtes qui y paissent, chacune à ce qu'elle peut manger.
     #[cfg(feature = "profile")]
     let t0 = std::time::Instant::now();
-    let mut demand: std::collections::BTreeMap<(i64, i64), f32> = std::collections::BTreeMap::new();
-    // Hors de sa niche, un troupeau ne mange qu'une part de sa ration (facteur
-    // d'habitat) : c'est elle qu'il demande à la maille, pas sa ration entière
-    // (contre-lecture du jalon 3.1-3.2 : il retirait le reste pour rien).
+    // Par espèce (HAB (b)) : chacune mange son régime ; ce qu'elle retire de
+    // la maille est ce qu'elle mange, panse comprise (`share_forage`).
+    let mut demand: std::collections::BTreeMap<(i64, i64), ByHerbivore> = std::collections::BTreeMap::new();
     for (_, (herd, pos)) in fauna.query::<(&Herd, &Position)>().iter() {
-        let biome = world.ground(pos.x.floor() as i64, pos.y.floor() as i64).biome;
-        *demand.entry(range_zone((pos.x, pos.y))).or_insert(0.0) +=
-            herd.forage_heads() * herd.species.daily_ration_kg() * herd.species.habitat_factor(biome);
+        if let Some(i) = herd.species.herbivore_index() {
+            demand.entry(range_zone((pos.x, pos.y))).or_insert([0.0; 4])[i] +=
+                herd.forage_heads() * herd.species.daily_ration_kg();
+        }
     }
     // Ce que chaque maille offre ce tick : les bêtes y broutent le fourrage sur
-    // pied (CAP 3.1b), une fois par maille, avant que chacune ne lise sa part.
-    let food: std::collections::BTreeMap<(i64, i64), f32> = demand
+    // pied (CAP 3.1b), une fois par maille, avant que chacune ne lise sa
+    // satiété.
+    let food: std::collections::BTreeMap<(i64, i64), ByHerbivore> = demand
         .iter()
-        .map(|(&zone, &d)| (zone, range.graze(world.worldgen(), climate, zone, time, d)))
+        .map(|(&zone, d)| (zone, range.graze(world.worldgen(), climate, zone, time, d)))
         .collect();
     // Et ce que la saison y dit (CAP 3.2) : le reverdissement ne se lit qu'au
     // premier tick du jour, pour n'ouvrir qu'une saison des naissances.
@@ -2308,21 +2454,27 @@ pub fn update_herds(
             detail[3] += t0.elapsed().as_nanos() as u64;
         }
 
-        // — Le pays : la part de ration que sa maille offre, **que le troupeau
-        //   ait brouté ou fui** (un fuyard chronique qui y échappait montait à
-        //   un million de têtes à l'an 5, chantier de dérive G), pondérée par
-        //   l'adéquation du biome à l'espèce — ce qui cantonne chaque espèce à
-        //   sa niche, sans règle « ne va pas là ». La maille se lit à la
-        //   position de début de tour, celle qui a servi à compter sa demande.
+        // — Le pays : la satiété que sa maille donne à son espèce, **que le
+        //   troupeau ait brouté ou fui** (un fuyard chronique qui y échappait
+        //   montait à un million de têtes à l'an 5, chantier de dérive G) ; ce
+        //   que l'espèce y trouve dépend de son régime et de ce que la maille
+        //   fait pousser (HAB (b)). La maille se lit à la position de début de
+        //   tour, celle qui a servi à compter sa demande.
         #[cfg(feature = "profile")]
         let t0 = std::time::Instant::now();
-        let zone_share = food.get(&range_zone(start)).copied().unwrap_or(1.0);
+        let satiety = match (food.get(&range_zone(start)), herd.species.herbivore_index()) {
+            (Some(f), Some(i)) => f[i],
+            _ => 1.0,
+        };
         let spring = springs.get(&range_zone(start)).copied().unwrap_or(Spring::None);
         let habitat = herd.species.habitat_factor(here_tile.biome);
-        herd.satiation = (zone_share * habitat).min(1.0);
+        herd.satiation = satiety.min(1.0);
+        if let Some(i) = herd.species.herbivore_index() {
+            range.fed[i] += f64::from(herd.forage_heads() * herd.species.daily_ration_kg() * DT_DAYS * herd.satiation);
+        }
         let k = DT_DAYS / HERD_OBS_DAYS;
         herd.obs_off_habitat += (f32::from(u8::from(habitat < 1.0)) - herd.obs_off_habitat) * k;
-        herd.obs_bare += (f32::from(u8::from(zone_share < 0.24)) - herd.obs_bare) * k;
+        herd.obs_bare += (f32::from(u8::from(satiety < 0.24)) - herd.obs_bare) * k;
         #[cfg(feature = "profile")]
         {
             prof[3] += t0.elapsed().as_nanos() as u64;
@@ -3498,10 +3650,11 @@ mod tests {
         let zone = taiga_zone(&sim);
         let (wg, climate, range) = (sim.world.worldgen(), &sim.climate, &mut sim.rangeland);
         // Production annuelle (kg/j sur 365 j) ramenée à l'année du jeu (360 j).
+        // Des cerfs seuls (HAB (b)) : la taïga leur donne surtout du brout.
         let demand = range.production(wg, zone) * 365.0 / 360.0;
         let (mut min_f, mut max_f) = (f32::MAX, 0.0f32);
         for tick in 0..2 * 360 * 24u64 {
-            let f = range.graze(wg, climate, zone, SimTime { tick }, demand);
+            let f = range.graze(wg, climate, zone, SimTime { tick }, &[demand, 0.0, 0.0, 0.0])[0];
             if tick >= 360 * 24 {
                 min_f = min_f.min(f);
                 max_f = max_f.max(f);
@@ -3541,11 +3694,12 @@ mod tests {
         assert!(n > 60.0, "la taïga a un hiver ({n} jours)");
         // L'hiver : pas de pousse, la perte seule.
         let k0 = 1.0e6f32;
-        let mut kg = k0;
+        let mut kg = [k0; 2];
         for d in first_cold..green_up {
             kg = grow_one_day(climate, &p, kg, d);
         }
-        let reste = kg / k0;
+        assert_eq!(kg[GRASS], kg[BROWSE], "herbe et brout suivent la même loi");
+        let reste = kg[GRASS] / k0;
         let attendu = (-n / 600.0).exp();
         assert!(
             (reste / attendu - 1.0).abs() < 1e-3,
@@ -3556,7 +3710,7 @@ mod tests {
         // Un jour chaud : la perte de 180 j (la pousse s'ajoute, elle ne dépend pas du stock).
         let warm = green_up + 30;
         assert!(t(warm) > GROWTH_THRESHOLD_C);
-        let perte = (grow_one_day(climate, &p, k0, warm) - grow_one_day(climate, &p, 0.0, warm)) / k0;
+        let perte = (grow_one_day(climate, &p, [k0; 2], warm)[GRASS] - grow_one_day(climate, &p, [0.0; 2], warm)[GRASS]) / k0;
         assert!((perte / (-1.0f32 / 180.0).exp() - 1.0).abs() < 1e-4, "un jour chaud garde {perte:.5}");
     }
 
@@ -3567,17 +3721,19 @@ mod tests {
         let (wg, climate) = (sim.world.worldgen(), &sim.climate);
         for day in [135u64, 495] {
             let mut land = Rangeland::default();
-            let a = land.peek_stock(wg, climate, zone, SimTime { tick: day * 24 });
+            let a: f32 = land.peek_stock(wg, climate, zone, SimTime { tick: day * 24 }).iter().sum();
             let p = land.pasture(wg, climate, zone);
-            let mut b = 0.0f32;
+            let mut b = [0.0f32; 2];
             for d in day as i64 - 359..=day as i64 {
                 b = grow_one_day(climate, &p, b, d);
             }
+            let b: f32 = b.iter().sum();
             // Depuis le jour 0 seulement : ce que l'ancien rejeu donnait.
-            let mut tronque = 0.0f32;
+            let mut tronque = [0.0f32; 2];
             for d in 0..=day as i64 {
                 tronque = grow_one_day(climate, &p, tronque, d);
             }
+            let tronque: f32 = tronque.iter().sum();
             assert!(
                 (a / b - 1.0).abs() < 0.01,
                 "maille vierge au jour {day} : {a:.0} kg ; un an de pousse : {b:.0} kg (depuis le jour 0 : {tronque:.0})"
@@ -3601,7 +3757,7 @@ mod tests {
         let demand = 10.0 * range.production(wg, zone) * 365.0 / 360.0;
         let (mut sum, mut n) = (0.0f32, 0u32);
         for tick in 0..60 * 24u64 {
-            let f = range.graze(wg, climate, zone, SimTime { tick }, demand);
+            let f = range.graze(wg, climate, zone, SimTime { tick }, &[demand, 0.0, 0.0, 0.0])[0];
             if tick >= 40 * 24 {
                 sum += f;
                 n += 1;
@@ -3699,6 +3855,31 @@ mod tests {
         a.absorb(&b);
         assert!((a.obs_off_habitat - 0.75).abs() < 1e-6, "hors habitat après fusion : {}", a.obs_off_habitat);
         assert!((a.obs_bare - 0.375).abs() < 1e-6, "maille rase après fusion : {}", a.obs_bare);
+    }
+
+    /// HAB (b), la grandeur du partage dans un tick : devant le seul brout, le
+    /// cerf (son fourrage) a toute sa ration, l'aurochs `PANSE_RATION ×
+    /// OFF_DIET_VALUE` de la sienne, en mangeant toute sa panse ; quand le brout
+    /// ne suffit qu'au cerf, il passe d'abord ; l'herbe abondante, chacun sa
+    /// ration de son fourrage et rien de l'autre.
+    #[test]
+    fn le_partage_donne_a_chacun_selon_son_regime() {
+        let (d, a) = (Species::Deer.herbivore_index().unwrap(), Species::Aurochs.herbivore_index().unwrap());
+        let mut want = [0.0f32; 4];
+        want[d] = 1.0;
+        want[a] = 1.0;
+        let mut stock = [0.0, 1.0e6];
+        let (sat, kg) = share_forage(&mut stock, &want);
+        assert!((sat[d] - 1.0).abs() < 1e-6 && (kg[d][BROWSE] - 1.0).abs() < 1e-6, "cerf : {sat:?} {kg:?}");
+        assert!((sat[a] - PANSE_RATION * OFF_DIET_VALUE).abs() < 1e-5, "aurochs : satiété {}", sat[a]);
+        assert!((kg[a][BROWSE] - PANSE_RATION).abs() < 1e-5, "aurochs : {} kg de brout", kg[a][BROWSE]);
+        let mut stock = [0.0, 1.0];
+        let (sat, _) = share_forage(&mut stock, &want);
+        assert!((sat[d] - 1.0).abs() < 1e-6 && sat[a] == 0.0 && stock[BROWSE] == 0.0, "brout rare : {sat:?}");
+        let mut stock = [1.0e6, 1.0e6];
+        let (sat, kg) = share_forage(&mut stock, &want);
+        assert_eq!(sat, [1.0; 4]);
+        assert!(kg[d][GRASS] == 0.0 && kg[a][BROWSE] == 0.0 && (kg[a][GRASS] - 1.0).abs() < 1e-6, "{kg:?}");
     }
 
     /// HAB (a) : au bord de son habitat, un troupeau sauvage pâture vers une
@@ -4813,7 +4994,7 @@ mod ano_tests {
         for zone in [sans_hiver.expect("maille sans hiver"), avec_hiver.expect("maille à hiver")] {
             let npp = land.production(&wg, zone) * 365.0;
             let years = 40u64;
-            let total: f32 = (0..years * 360).map(|d| land.grow_day(&wg, &climate, zone, 0.0, d)).sum();
+            let total: f32 = (0..years * 360).map(|d| land.grow_day(&wg, &climate, zone, [0.0; 2], d).iter().sum::<f32>()).sum();
             let ratio = total / years as f32 / npp;
             println!("maille {zone:?} : {} jours de saison moyenne, production / NPP = {ratio:.3}", land.growing_days(&wg, &climate, zone));
             assert!((0.97..1.03).contains(&ratio), "maille {zone:?} : production moyenne / NPP = {ratio:.3}");

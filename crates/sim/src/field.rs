@@ -31,8 +31,8 @@ use cairn_core::{Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
 
 use crate::climate::Climate;
 use crate::fauna::{
-    FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES, Rangeland, SITE_HEADS,
-    Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, herd_life_tick,
+    ByHerbivore, FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, Forage, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES,
+    Rangeland, SITE_HEADS, Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, herd_life_tick, share_forage,
 };
 use crate::salt;
 
@@ -98,12 +98,12 @@ impl Domain {
     }
 }
 
-/// Une maille dormante : son fourrage sur pied et ses têtes, par espèce, au
-/// soir du jour `day`.
+/// Une maille dormante : son fourrage sur pied (herbe, brout) et ses têtes,
+/// par espèce, au soir du jour `day`.
 #[derive(Debug, Clone)]
 pub struct Dormant {
     pub day: u64,
-    pub stock: f32,
+    pub stock: Forage,
     pub herds: Vec<Herd>,
 }
 
@@ -117,8 +117,8 @@ pub struct FieldFlows {
 
 /// Observation (HER, après la clôture) : par espèce (`Species as u32`) et par
 /// mois de l'année (`(jour mod 360) / 30` ; le mois 0 est le cœur de l'hiver au
-/// nord), les têtes·jours, les têtes·jours rationnées (part du fourrage < 1),
-/// la somme des têtes·jours × part du fourrage, la somme des têtes·jours ×
+/// nord), les têtes·jours, les têtes·jours rationnées (satiété < 1 ; part du
+/// fourrage avant HAB (b)), la somme des têtes·jours × satiété, la somme des têtes·jours ×
 /// facteur d'habitat, et les adultes morts de faim. La simulation ne la lit
 /// pas ; `None` par défaut (hors du témoin T0).
 pub type FieldMonths = BTreeMap<(u32, u32), [f64; 5]>;
@@ -224,8 +224,9 @@ pub fn split(herd: &Herd) -> Vec<Herd> {
         .collect()
 }
 
-/// Ce que mange une espèce dans la maille : la moyenne de son facteur
-/// d'habitat sur les échantillons qui portent du fourrage.
+/// La moyenne du facteur d'habitat de l'espèce sur les échantillons de la
+/// maille qui portent du fourrage. Observation seule depuis HAB (b) (mois du
+/// champ) : ce que mange une espèce passe par son régime.
 pub fn habitat(biomes: &[cairn_worldgen::Biome; ZONE_SAMPLES], species: Species) -> f32 {
     let (mut sum, mut n) = (0.0f32, 0u32);
     for &biome in biomes {
@@ -315,20 +316,15 @@ impl FaunaField {
             let spring = range.spring(worldgen, climate, zone, day);
             let pd = crate::fauna::photo_day(climate, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
             for t in 0..TICKS_PER_DAY {
-                let demand: f32 = d
-                    .herds
-                    .iter()
-                    .zip(&hab)
-                    .map(|(h, f)| h.forage_heads() * h.species.daily_ration_kg() * f)
-                    .sum();
-                let share = if demand > 0.0 {
-                    let want = demand * DT_DAYS;
-                    let eaten = want.min(d.stock);
-                    d.stock -= eaten;
-                    eaten / want
-                } else {
-                    1.0
-                };
+                // Le même partage qu'en voie B (HAB (b)) : chaque espèce son
+                // régime, dans sa panse.
+                let mut want: ByHerbivore = [0.0; 4];
+                for h in &d.herds {
+                    if let Some(i) = h.species.herbivore_index() {
+                        want[i] += h.forage_heads() * h.species.daily_ration_kg() * DT_DAYS;
+                    }
+                }
+                let (satiety, _) = share_forage(&mut d.stock, &want);
                 let sp = match spring {
                     Spring::Continuous => Spring::Continuous,
                     Spring::GreenUp if t == 0 => Spring::GreenUp,
@@ -339,7 +335,8 @@ impl FaunaField {
                         continue;
                     }
                     let heads = f64::from(h.population);
-                    let life = herd_life_tick(h, (share * f).min(1.0), sp, pd);
+                    let share = h.species.herbivore_index().map_or(1.0, |k| satiety[k]);
+                    let life = herd_life_tick(h, share, sp, pd);
                     if let Some(m) = months.as_mut() {
                         let w = heads * f64::from(DT_DAYS);
                         let e = m.entry((h.species as u32, (day % 360 / 30) as u32)).or_default();
@@ -486,7 +483,7 @@ impl FaunaField {
     /// Endort une maille vivante dont les troupeaux sauvages et le fourrage
     /// ont vécu jusqu'au soir du jour `through` (la veille du jour où la passe
     /// tourne) : ils deviennent un compte par espèce.
-    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: f32, through: u64) {
+    pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: Forage, through: u64) {
         self.live.remove(&zone);
         let mut d = Dormant { day: through, stock, herds: Vec::new() };
         for h in herds {
@@ -632,7 +629,7 @@ mod domaine_fini {
             lazy.replay_through(wg, climate, &mut range_l, seed, z, days);
             let (a, b) = (daily.dormant(z).expect("maille du domaine"), lazy.dormant(z).unwrap());
             assert_eq!(a.day, days, "maille {z:?} pas à jour");
-            assert_eq!(a.stock.to_bits(), b.stock.to_bits(), "fourrage de {z:?}");
+            assert_eq!(a.stock.map(f32::to_bits), b.stock.map(f32::to_bits), "fourrage de {z:?}");
             assert_eq!(format!("{:?}", a.herds), format!("{:?}", b.herds), "têtes de {z:?}");
             game += a.herds.len();
         }
@@ -670,7 +667,7 @@ mod domaine_fini {
             FaunaField::replay(&mut flows, &mut None, &mut hab_d, wg, climate, &mut range_d, seed, zone, &mut daily, day);
         }
         assert!(lazy.herds.iter().all(|h| h.species != Species::Deer), "le cerf seul n'est pas mort : le test ne verrait rien");
-        assert_eq!(lazy.stock.to_bits(), daily.stock.to_bits(), "fourrage : {} d'un coup, {} jour par jour", lazy.stock, daily.stock);
+        assert_eq!(lazy.stock.map(f32::to_bits), daily.stock.map(f32::to_bits), "fourrage : {:?} d'un coup, {:?} jour par jour", lazy.stock, daily.stock);
         assert_eq!(format!("{:?}", lazy.herds), format!("{:?}", daily.herds));
     }
 }

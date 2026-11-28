@@ -1959,26 +1959,68 @@ mod tests {
         );
     }
 
-    /// CAP 3.2, contre-lecture : un troupeau hors de sa niche ne profite que
-    /// d'une part de sa ration (facteur d'habitat) ; il ne doit retirer du
-    /// fourrage de sa maille que ce qu'il en profite, sans quoi il affame ses
-    /// voisins pour rien.
+    /// CAP 3.2, contre-lecture : un troupeau ne retire de sa maille que ce
+    /// qu'il mange, sans quoi il affame ses voisins pour rien. Depuis HAB (b) :
+    /// devant un fourrage abondant, sa ration de son bon fourrage, et rien de
+    /// l'autre.
     #[test]
-    fn un_troupeau_hors_de_sa_niche_ne_retire_que_ce_qu_il_mange() {
+    fn un_troupeau_ne_retire_que_ce_qu_il_mange() {
+        for species in [fauna::Species::Deer, fauna::Species::Aurochs] {
+            let (mut sim, home) = scenario_setup(11, 0, 0);
+            let (x, y) = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+            sim.spawn_herd_species(x, y, 40.0, species);
+            // Au jour 135, comme les scènes : la maille porte du fourrage sur pied.
+            sim.time.tick = 135 * TICKS_PER_DAY;
+            let zone = fauna::range_zone((x, y));
+            let time = sim.time;
+            let avant = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time);
+            let seed = sim.world.seed();
+            fauna::update_herds(
+                &mut sim.fauna,
+                &mut sim.world,
+                &sim.climate,
+                time,
+                seed,
+                &[],
+                &mut sim.fauna_stats,
+                &mut sim.rangeland,
+                None,
+            );
+            let apres = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time);
+            let v = species.forage_value();
+            let (bon, autre) = if v[fauna::BROWSE] > v[fauna::GRASS] { (fauna::BROWSE, fauna::GRASS) } else { (fauna::GRASS, fauna::BROWSE) };
+            assert!(avant[bon] > 100.0 * 40.0 * species.daily_ration_kg(), "la maille n'est pas abondante : {avant:?}");
+            let attendu = 40.0 * species.daily_ration_kg() / 24.0;
+            let pris = avant[bon] - apres[bon];
+            assert!(
+                (pris / attendu - 1.0).abs() < 0.05 && avant[autre] == apres[autre],
+                "{species:?} : {pris:.2} kg de son fourrage retirés en un tick pour {attendu:.2} mangés ; l'autre {:?} → {:?}",
+                avant[autre],
+                apres[autre]
+            );
+        }
+    }
+
+    /// HAB (b) : quand des aurochs en surnombre rasent une maille d'un coup,
+    /// quelques cerfs y gardent leur ration ce tick-là : ils prennent le brout
+    /// avant que les aurochs ne s'y rabattent. Avant (un seul stock), ils
+    /// n'avaient que la part commune, un dixième, et le facteur d'habitat
+    /// par-dessus. (Le tick suivant, il ne reste rien à personne : la
+    /// préséance ne vaut que dans le tick.)
+    #[test]
+    fn dans_une_maille_rasee_par_les_aurochs_les_cerfs_prennent_d_abord_le_brout() {
         let (mut sim, home) = scenario_setup(11, 0, 0);
-        let (x, y) = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
-        let biome = sim.world.tile(home.0, home.1).biome;
-        let species = [fauna::Species::Gazelle, fauna::Species::Deer, fauna::Species::Aurochs, fauna::Species::Reindeer]
-            .into_iter()
-            .find(|s| s.habitat_factor(biome) < 1.0)
-            .expect("une espèce hors de sa niche");
-        let habitat = species.habitat_factor(biome);
-        sim.spawn_herd_species(x, y, 40.0, species);
-        // Au jour 135, comme les scènes : la maille porte du fourrage sur pied.
+        // La maille du point de départ : toute maille qui porte du fourrage
+        // porte du brout (la prairie en a 15 %), assez pour cinq cerfs.
+        let zone = fauna::range_zone((home.0 as f64 + 0.5, home.1 as f64 + 0.5));
+        let c = crate::field::zone_center(zone);
+        sim.spawn_herd_species(c.0, c.1, 5.0, fauna::Species::Deer);
         sim.time.tick = 135 * TICKS_PER_DAY;
-        let zone = fauna::range_zone((x, y));
         let time = sim.time;
-        let avant = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time);
+        // Dix fois le fourrage sur pied de la maille, demandé en un tick.
+        let stock: f32 = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time).iter().sum();
+        let aurochs = 10.0 * stock * 24.0 / 12.0;
+        sim.spawn_herd_species(c.0 + 4.0, c.1, aurochs, fauna::Species::Aurochs);
         let seed = sim.world.seed();
         fauna::update_herds(
             &mut sim.fauna,
@@ -1991,12 +2033,17 @@ mod tests {
             &mut sim.rangeland,
             None,
         );
-        let apres = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time);
-        let attendu = 40.0 * species.daily_ration_kg() * habitat / 24.0;
+        let after: f32 = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time).iter().sum();
+        assert!(after < 0.01 * stock, "la maille n'est pas rasée : {after:.0} kg sur {stock:.0}");
+        let mut deer = Vec::new();
+        for (_, h) in sim.fauna.query::<&Herd>().iter() {
+            if h.species == fauna::Species::Deer {
+                deer.push(h.satiation);
+            }
+        }
         assert!(
-            avant - apres <= 1.05 * attendu,
-            "{species:?} hors niche (habitat {habitat}) : {:.2} kg retirés en un tick, {attendu:.2} mangés",
-            avant - apres
+            !deer.is_empty() && deer.iter().all(|&s| s >= 0.99),
+            "la maille rasée par {aurochs:.0} aurochs laisse aux cerfs {deer:?} de leur ration"
         );
     }
 
