@@ -61,3 +61,5 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 - 2026-11-25 (LOU, porte B des loups) : la porte passe ; **l'herbe d'abord** (persistance de l'herbe de l'année, HER,
   domaine `flore`), puis les loups en **meutes entières** sur tout le domaine, vérifiées contre le modèle fin. Détail :
   `chantiers/LOU.md`, `docs/CADRAGE.md` §34.
+- 2026-11-26 (HAB rouvert, décisions de l'utilisateur, `docs/CADRAGE.md` §36) : l'habitat d'abord, avant B0 et la voie B de LOU ; ce qui sépare les espèces est leur **régime** (ce que chacune mange), sourcé ; le biome n'agit qu'à travers ce qu'il fait pousser. LOU reprend après HAB, à (b) B0. Détail : `chantiers/HAB.md`, `chantiers/LOU.md`.
+- 2026-11-27 (HAB, forme, décisions de l'utilisateur, `docs/CADRAGE.md` §37) : **la pâture d'abord** (a), puis le régime (b) ; **stocks par type de fourrage** (herbe ; feuilles et rameaux) dans chaque maille pour (b) (la règle « un seul stock par maille », §35.3, est revue) ; **critère** : cerfs et aurochs coexistent dans la boîte mixte et la boîte aux espèces échangées, 4/4 seeds, 30 ans, sans prédateurs, chacun majoritaire dans son biome. Détail : `chantiers/HAB.md`.
