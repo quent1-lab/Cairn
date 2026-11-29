@@ -524,3 +524,59 @@ Têtes à l'an 30, cerfs / aurochs :
 - **B4** : part d'herbe des cerfs (ans 10-30, boîte) **sous 10 %** aux deux bouts, sous la fourchette de terrain
   (29-50 %) : la marque de l'ordre des passes ; aurochs au-dessus de 75 %.
 - B2 (prairie) et B5 inchangées ; B5 relève aussi le maximum par espèce.
+
+## HAB (b) — mesuré (Pi, B `d222f00`, H `2e5f91b`, témoin (a) `51f2259` ; boîtes finies le 2026-11-29 vers 22 h, heure de Paris, sauf H échangée 7 et 2024 en cours ; `out/habb/`, `out/habb/habb.py`)
+
+Régime : celui de (a) (boîte forêt + prairie de 1 024 km², sans prédateurs ni humains, j135, 4 seeds, mixte et échangée) ;
+boîte mixte de 42 et 1337 prolongée à 45 ans pour (a) et B. Lecture : dernier relevé de l'an, biome du sol des troupeaux
+(`*_off_ground`) pour (a) comme pour (b) ; les chiffres de (a) diffèrent de quelques pour cent du tableau de (a)
+ci-dessus (autre relevé de l'an), sans changer un verdict.
+
+Têtes à l'an 30, cerfs / aurochs (forêt | prairie), et critère §37.3 :
+
+| boîte | seed | (a) | B (0,45 ; 0,2) | H (0,75 ; 0,5) |
+|---|---|---|---|---|
+| mixte | 42 | 42 215 / 1 929 \| 8 114 / 7 924 ✗ | 29 604 / 4 523 \| 8 121 / 8 817 ✓ | 15 792 / 7 792 \| 4 745 / 10 280 ✓ |
+| mixte | 7 | 6 103 / 2 314 \| 574 / 27 673 ✓ | 1 784 / 1 581 \| 11 830 / 24 737 ✓ | 375 / 2 317 \| 4 646 / 26 486 ✗ |
+| mixte | 1337 | 30 061 / 1 695 \| 10 327 / 9 780 ✗ | 15 249 / 2 999 \| 9 098 / 11 310 ✓ | 59 / 8 890 \| 761 / 15 553 ✗ |
+| mixte | 2024 | 6 765 / 3 654 \| 1 326 / 29 495 ✓ | 4 200 / 3 217 \| 10 360 / 27 198 ✓ | 313 / 4 465 \| 2 984 / 29 673 ✗ |
+| échangée | 42 | 33 340 / 1 553 \| 5 119 / 9 328 ✓ | 20 065 / 3 440 \| 6 411 / 9 567 ✓ | 1 418 / 10 300 \| 978 / 11 281 ✗ |
+| échangée | 7 | 6 851 / 1 417 \| 932 / 27 756 ✓ | 5 697 / 2 385 \| 16 052 / 23 443 ✓ | en cours |
+| échangée | 1337 | 27 412 / 1 853 \| 7 322 / 10 645 ✓ | 19 400 / 4 180 \| 8 405 / 12 300 ✓ | 49 / 9 035 \| 446 / 15 428 ✗ |
+| échangée | 2024 | 8 604 / 1 984 \| 1 307 / 30 385 ✓ | 6 592 / 2 965 \| 16 278 / 26 130 ✓ | en cours |
+
+**Le croisement** (boîte mixte, critère tenu sans retour jusqu'à l'an 45) : (a) dès l'an **32** sur 42 et sur 1337 ; B dès
+l'an **27** (42) et **24** (1337). À l'an 45, (a) et B tiennent tous deux le critère sur ces deux seeds.
+
+**Régime** (kilos des ans 10 à 30, toute la boîte) : herbe des cerfs, B : mixte 0,3-13,9 %, échangée 1,6-8,8 % (42,
+1337) et 42-45 % (7, 2024, où les cerfs vivent en prairie) ; H : 0-20 % et 63-65 % ; aurochs 80-100 % d'herbe.
+**Compteurs** : énergie par les kilos × valeur et par les troupeaux (têtes × ration × satiété) égales à 10⁻⁵ près
+dans les 16 runs.
+
+**Prédictions** :
+- **B1-B** (critère au moins 3/4 par boîte) : **tenue**, **4/4 et 4/4** à l'an 30 (le critère du CADRAGE §37.3 est
+  atteint au bout B).
+- **B1-H** (au plus 1/4 par boîte) : **tenue** pour l'instant (mixte 1/4 ; échangée 0/2, deux runs en cours) ; sur 42 et
+  1337, les aurochs sont majoritaires en forêt (sauf 42 mixte), les cerfs presque éteints sur 1337.
+- **B3** (cerfs/aurochs en forêt, au moins ×1,5 le témoin en B) : **réfutée** : ×0,30 (42), ×0,43 (7), ×0,29 (1337), ×0,71
+  (2024) ; les aurochs doublent en forêt (ils y ont l'herbe à eux et le brout en second), les cerfs passent en prairie
+  quand la prairie domine la boîte (7 : 574 → 11 830 ; 2024 : 1 326 → 10 360). En H, sous ×0,5 sur 42 et 1337 : tenue.
+- **B2** (prairie, cerfs/aurochs entre 0,4 et 1,0) : tenue sauf 2024 mixte (0,38, au-dessus du seuil de réfutation 0,2).
+- **B4** (herbe des cerfs sous 10 %) : **réfutée en partie** : 1337 mixte 13,9 %, échangée 7 et 2024 42-45 % ; ailleurs
+  sous 10 % ; là où les cerfs vivent en forêt, ils ne mangent presque pas d'herbe, sous la fourchette de terrain
+  (29-50 %). Aurochs au-dessus de 75 % : tenue.
+- **B5** (le champ hors boîte) : en cours.
+
+**Lecture** : le critère tient au bout B et tombe au bout H, comme l'intégrateur l'avait dit. Mais **(a) seul l'atteint
+aussi, trois ans plus tard** (an 32 sur 42 et 1337) : ce que (b) apporte au critère est d'avancer le croisement de 5 à 8
+ans ; ce qu'il change surtout est la répartition (aurochs ×2 en forêt, cerfs nombreux en prairie là où elle domine) et
+le régime, qui devient une sortie. Le résultat dépend fortement de deux valeurs non sourcées : à 0,75, les cerfs
+perdent la forêt. Seuil de décision : « tenue à un bout » → à l'utilisateur, rien n'est gardé seul.
+
+**Ce que j'ai pu manquer** : le coin croisé (0,45 ; 0,5) n'est pas au banc (l'intégrateur l'y voit échouer sur 42 et
+1337) ; aucun prédateur ni humain ; une boîte par seed ; le gaspillage d'hiver du cerf (voisin antérieur) pèse dans la
+concurrence d'hiver et n'est pas séparé ; la saison de la qualité du brout manque (Dumont 2005) ; l'ordre des passes
+fait que l'aurochs prend toujours l'herbe le premier, ce qui retire l'herbe aux cerfs de forêt.
+
+**Décisions de l'utilisateur** (2026-11-29, CADRAGE §39) : (b) gardé au bout bas, sous réserve de B5 ; prochain pas : la
+demande d'hiver du cerf suit son appétit, avant LOU.

@@ -1616,3 +1616,12 @@ sur les entrées. **L'utilisateur ouvre HAB (b) quand même** (dérogation à la
    **0,45 à 0,75**, banc aux deux bouts.
 3. **Part d'herbe par biome** : forêt tempérée **0,2 à 0,5** (deux bouts) ; prairie, steppe, savane 0,85 ; taïga 0,2 ;
    toundra 0,35 ; déserts 0,3. Renne mangeur de brout comme le cerf, gazelle mangeuse d'herbe comme l'aurochs.
+
+## 39. Décisions de l'utilisateur après la mesure de HAB (b) (2026-11-29)
+
+HAB (b) (`docs/domaines/faune/chantiers/HAB.md`, « HAB (b) — mesuré ») : critère du §37.3 tenu au bout bas (8/8), tombé
+au bout haut ; (a) seul l'atteint vers l'an 32.
+1. **(b) gardé au bout bas** (valeur du fourrage le moins adapté 0,45 ; forêt à 0,2 d'herbe), sous réserve du contrôle
+   hors boîte (B5). Le régime trop pur des cerfs de forêt est un chantier à part.
+2. **Prochain pas** : corriger la demande d'hiver du cerf (il prélève sa ration entière et n'en profite qu'à son
+   appétit), avant LOU.
