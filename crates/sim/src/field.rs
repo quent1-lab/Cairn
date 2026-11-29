@@ -318,10 +318,11 @@ impl FaunaField {
             for t in 0..TICKS_PER_DAY {
                 // Le même partage qu'en voie B (HAB (b)) : chaque espèce son
                 // régime, dans sa panse.
+                // À l'appétit du jour (HIV-1c).
                 let mut want: ByHerbivore = [0.0; 4];
                 for h in &d.herds {
                     if let Some(i) = h.species.herbivore_index() {
-                        want[i] += h.forage_heads() * h.species.daily_ration_kg() * DT_DAYS;
+                        want[i] += h.forage_heads() * h.species.daily_ration_kg() * h.species.appetite_at(pd) * DT_DAYS;
                     }
                 }
                 let (satiety, _) = share_forage(&mut d.stock, &want);
@@ -335,7 +336,7 @@ impl FaunaField {
                         continue;
                     }
                     let heads = f64::from(h.population);
-                    let share = h.species.herbivore_index().map_or(1.0, |k| satiety[k]);
+                    let share = h.species.herbivore_index().map_or(1.0, |k| satiety[k] * h.species.appetite_at(pd));
                     let life = herd_life_tick(h, share, sp, pd);
                     if let Some(m) = months.as_mut() {
                         let w = heads * f64::from(DT_DAYS);

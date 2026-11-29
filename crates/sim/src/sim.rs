@@ -1990,7 +1990,9 @@ mod tests {
             let v = species.forage_value();
             let (bon, autre) = if v[fauna::BROWSE] > v[fauna::GRASS] { (fauna::BROWSE, fauna::GRASS) } else { (fauna::GRASS, fauna::BROWSE) };
             assert!(avant[bon] > 100.0 * 40.0 * species.daily_ration_kg(), "la maille n'est pas abondante : {avant:?}");
-            let attendu = 40.0 * species.daily_ration_kg() / 24.0;
+            // À l'appétit du jour (HIV-1c : celui du cerf baisse hors de l'été).
+            let a = species.appetite_at(fauna::photo_day(&sim.climate, y as i64, 135));
+            let attendu = 40.0 * species.daily_ration_kg() * a / 24.0;
             let pris = avant[bon] - apres[bon];
             assert!(
                 (pris / attendu - 1.0).abs() < 0.05 && avant[autre] == apres[autre],
@@ -1999,6 +2001,42 @@ mod tests {
                 apres[autre]
             );
         }
+    }
+
+    /// HIV-1c : au solstice d'hiver, le cerf mange au plus son appétit du
+    /// jour (HIV-1b) ; il ne retire de sa maille que ce qu'il mange. Avant :
+    /// sa ration entière, dont un tiers perdu.
+    #[test]
+    fn l_hiver_le_cerf_ne_retire_que_son_appetit() {
+        let (mut sim, home) = scenario_setup(11, 0, 0);
+        let (x, y) = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        sim.spawn_herd_species(x, y, 40.0, fauna::Species::Deer);
+        let day = (0..360u64).find(|&d| fauna::photo_day(&sim.climate, home.1, d) == 180).expect("un solstice d'hiver");
+        sim.time.tick = (360 + day) * TICKS_PER_DAY;
+        let zone = fauna::range_zone((x, y));
+        let time = sim.time;
+        let avant = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time);
+        assert!(avant[fauna::BROWSE] > 100.0 * 40.0 * 3.0, "la maille n'est pas abondante : {avant:?}");
+        let seed = sim.world.seed();
+        fauna::update_herds(
+            &mut sim.fauna,
+            &mut sim.world,
+            &sim.climate,
+            time,
+            seed,
+            &[],
+            &mut sim.fauna_stats,
+            &mut sim.rangeland,
+            None,
+        );
+        let apres = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time);
+        let a = fauna::appetite(fauna::DEER_APPETITE_DROP, 180);
+        let attendu = 40.0 * fauna::Species::Deer.daily_ration_kg() * a / 24.0;
+        let pris = avant[fauna::BROWSE] - apres[fauna::BROWSE];
+        assert!(
+            (pris / attendu - 1.0).abs() < 0.05,
+            "au solstice d'hiver (appétit {a:.2}), {pris:.2} kg de brout retirés en un tick pour {attendu:.2} mangés"
+        );
     }
 
     /// HAB (b) : quand des aurochs en surnombre rasent une maille d'un coup,
@@ -2035,6 +2073,9 @@ mod tests {
         );
         let after: f32 = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time).iter().sum();
         assert!(after < 0.01 * stock, "la maille n'est pas rasée : {after:.0} kg sur {stock:.0}");
+        // La part de la ration qui entre dans le bilan est l'appétit du jour
+        // (HIV-1c) quand la demande est servie.
+        let a = fauna::Species::Deer.appetite_at(fauna::photo_day(&sim.climate, c.1 as i64, 135));
         let mut deer = Vec::new();
         for (_, h) in sim.fauna.query::<&Herd>().iter() {
             if h.species == fauna::Species::Deer {
@@ -2042,7 +2083,7 @@ mod tests {
             }
         }
         assert!(
-            !deer.is_empty() && deer.iter().all(|&s| s >= 0.99),
+            !deer.is_empty() && deer.iter().all(|&s| s >= 0.99 * a),
             "la maille rasée par {aurochs:.0} aurochs laisse aux cerfs {deer:?} de leur ration"
         );
     }

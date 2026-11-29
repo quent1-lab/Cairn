@@ -11,7 +11,9 @@
 //! coin et an (têtes, régime), puis la satiété moyenne par mois des dix
 //! dernières années.
 //!
-//! Usage : `cargo run --release -p cairn-sim --example hab_maille -- [seed] [années]`
+//! Usage : `cargo run --release -p cairn-sim --example hab_maille -- [seed] [années] [avant-hiv1c]`
+//! (« avant-hiv1c » : la demande à la ration entière toute l'année, comme avant HIV-1c ;
+//! par défaut, la demande suit l'appétit du jour, comme la simulation.)
 
 use cairn_core::{TICKS_PER_DAY, WorldSeed};
 use cairn_sim::fauna::{self, Forage, Herd, Species, GRASS, BROWSE};
@@ -53,6 +55,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let seed: u64 = args.next().map_or(42, |s| s.parse().unwrap());
     let years: u64 = args.next().map_or(30, |s| s.parse().unwrap());
+    let hiv1c = !args.next().is_some_and(|s| s == "avant-hiv1c");
     let mut sim = Sim::new(WorldSeed(seed), 256);
     let forest = find_zone(&mut sim, Biome::TemperateForest);
     let prairie = find_zone(&mut sim, Biome::Grassland);
@@ -97,7 +100,8 @@ fn main() {
                         let mut want = [0.0f32; 4];
                         for (i, h) in herds.iter().enumerate() {
                             if h.population > 0.0 {
-                                want[i] = h.forage_heads() * h.species.daily_ration_kg() / TICKS_PER_DAY as f32;
+                                let a = if hiv1c { h.species.appetite_at(pd) } else { 1.0 };
+                                want[i] = h.forage_heads() * h.species.daily_ration_kg() * a / TICKS_PER_DAY as f32;
                             }
                         }
                         let (sat, kg) = fauna::share_forage_with(&mut stock, &want, &values, fauna::PANSE_RATION);
@@ -117,7 +121,8 @@ fn main() {
                                 sat_month[i][m] += f64::from(sat[i] * h.population);
                                 n_month[i][m] += f64::from(h.population);
                             }
-                            fauna::herd_life_tick(h, sat[i], sp, pd);
+                            let food = if hiv1c { sat[i] * h.species.appetite_at(pd) } else { sat[i] };
+                            fauna::herd_life_tick(h, food, sp, pd);
                             if h.population < fauna::HERD_MIN {
                                 h.population = 0.0;
                             }

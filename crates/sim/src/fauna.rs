@@ -933,6 +933,12 @@ impl Species {
         }
     }
 
+    /// L'appétit du jour (part de la ration d'été, HIV-1b) au jour `photo_day`
+    /// ([`appetite`]) ; 1 pour une espèce sans baisse d'hiver.
+    pub fn appetite_at(self, photo_day: u32) -> f32 {
+        appetite(self.appetite_drop(), photo_day)
+    }
+
     /// Baisse d'appétit au solstice d'hiver (HIV-1b, voir [`appetite`]). Le
     /// cerf seul : renne (sources contradictoires), aurochs et gazelle (aucune
     /// source) gardent un appétit constant.
@@ -2212,12 +2218,16 @@ pub fn update_herds(
     #[cfg(feature = "profile")]
     let t0 = std::time::Instant::now();
     // Par espèce (HAB (b)) : chacune mange son régime ; ce qu'elle retire de
-    // la maille est ce qu'elle mange, panse comprise (`share_forage`).
+    // la maille est ce qu'elle mange, panse comprise (`share_forage`), à son
+    // appétit du jour (HIV-1c : le cerf mange moins l'hiver, il ne prend pas
+    // plus).
+    let today = time.tick / cairn_core::TICKS_PER_DAY;
     let mut demand: std::collections::BTreeMap<(i64, i64), ByHerbivore> = std::collections::BTreeMap::new();
     for (_, (herd, pos)) in fauna.query::<(&Herd, &Position)>().iter() {
         if let Some(i) = herd.species.herbivore_index() {
+            let pd = photo_day(climate, pos.y as i64, today);
             demand.entry(range_zone((pos.x, pos.y))).or_insert([0.0; 4])[i] +=
-                herd.forage_heads() * herd.species.daily_ration_kg();
+                herd.forage_heads() * herd.species.daily_ration_kg() * herd.species.appetite_at(pd);
         }
     }
     // Ce que chaque maille offre ce tick : les bêtes y broutent le fourrage sur
@@ -2468,7 +2478,10 @@ pub fn update_herds(
         };
         let spring = springs.get(&range_zone(start)).copied().unwrap_or(Spring::None);
         let habitat = herd.species.habitat_factor(here_tile.biome);
-        herd.satiation = satiety.min(1.0);
+        // La satiété est relative à la demande, faite à l'appétit du jour
+        // (HIV-1c) ; ce qui entre dans le bilan est la part de la ration.
+        let appetite_now = herd.species.appetite_at(photo_day(climate, start.1 as i64, today));
+        herd.satiation = (satiety * appetite_now).min(1.0);
         if let Some(i) = herd.species.herbivore_index() {
             range.fed[i] += f64::from(herd.forage_heads() * herd.species.daily_ration_kg() * DT_DAYS * herd.satiation);
         }

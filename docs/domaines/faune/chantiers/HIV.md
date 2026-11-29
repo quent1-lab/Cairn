@@ -846,3 +846,41 @@ n'a pas été ouvert ; il repasse par la porte s'il revient.
 > (« les cerfs maigres sont dans leur habitat 98-99 % du temps ») restait près de zéro : remis à zéro à chaque
 > scission, jamais moyenné à la fusion (corrigé en `eb0fcd0`, `../chantiers/HAB.md`, étape 2). La conclusion « la
 > satiété de 0,6-0,7 vient de la part de leur maille » est donc **à revérifier** au point.
+
+## HIV-1c — la demande d'hiver du cerf suit son appétit (ouvert le 2026-11-29, décision de l'utilisateur, CADRAGE §39)
+
+**Lecture** (`fauna.rs`, `update_herds` ; `field.rs`, `FaunaField::replay`) : la demande d'un troupeau à sa maille est
+`têtes × ration`, toute l'année ; HIV-1b plafonne ce qui entre dans le bilan du cerf à son appétit du jour (`eaten` :
+`min(f, A)`, `A` = 0,66 au solstice d'hiver), sans toucher à ce qu'il retire (HIV-1b le notait : « c'est HIV-1c, à
+décider à part »). Écart à la référence : un cerf qui mange moins l'hiver (Freudenberger 1994, ingestion à volonté) ne
+retire pas plus que ce qu'il mange ; aujourd'hui il gaspille jusqu'à un tiers de ce qu'il prend, au moment où le
+fourrage d'hiver est un réservoir disputé (HAB (b), intégrateur : les deux espèces sont tenues par l'hiver). **Classe :
+bug** (incohérence entre deux mécanismes en place), par construction ; aucune valeur nouvelle.
+
+**Changement** : la demande du cerf devient `têtes × ration × A(photo_day)` (voie B et champ) ; la part qui entre dans le
+bilan devient `satiété × A` (la satiété rendue par `share_forage` est relative à la demande). Quand la maille suffit,
+rien ne change pour le cerf (`A`, comme avant) ; seul ce qu'il retire baisse. Renne, aurochs, gazelle : `A` = 1,
+inchangés.
+
+**Test** (à voir échouer avant) : un troupeau de cerfs seul, au solstice d'hiver de sa latitude, devant un fourrage
+abondant, retire `40 × 3 × 0,66 / 24` kg de brout en un tick (avant : `40 × 3 / 24`).
+
+**Test** : vu échouer avant le correctif (5,00 kg retirés en un tick pour 3,30 mangés) ; vert après. Deux tests de HAB (b)
+au jour 135 (`un_troupeau_ne_retire_que_ce_qu_il_mange`, `…prennent_d_abord_le_brout`) attendent maintenant l'appétit du
+jour du cerf (0,71 au jour 135 à cette latitude). Suite complète verte.
+
+**Intégrateur à une maille** (`hab_maille`, coin B de HAB (b), 30 ans, `out/habb/hiv1c_*.csv`), cerfs / aurochs à
+l'an 30, avant → après : forêt 42 135/21 → 182/20 ; 7 186/7 → 185/7 ; 1337 162/23 → 218/22 ; 2024 117/9 → 241/12 ;
+prairie : cerfs +5 à +19 %, aurochs 0 à +12 % ; mixte : 42 88 → 99, 1337 31 → 40, 2024 164 → 192 cerfs, mais 7 213 → 146.
+
+**Prédictions** (banc des boîtes de HAB (b), même régime, 30 ans, 4 seeds, mixte et échangée, contre `d222f00`) :
+- **C1** : cerfs en forêt à l'an 30 **au moins +15 %** sur au moins 3 seeds sur 4 dans chaque boîte. Réfutée s'ils
+  baissent sur 2 seeds ou plus dans une boîte.
+- **C2** : aurochs en forêt à l'an 30 **entre −20 % et +35 %** sur 4/4 (l'aurochs ne change pas de demande ; il ne
+  perd que le fourrage que le cerf ne gaspille plus). Réfutée hors.
+- **C3** : le critère du CADRAGE §37.3 reste tenu sur **8/8**. Réfutée s'il manque une boîte.
+- **C4** : aurochs en prairie à l'an 30 **à ±10 %** sur 4/4 (le cerf y prend peu).
+- Les compteurs d'énergie concordent (la demande et la satiété changent ensemble).
+
+**Seuil** : C1 et C3 tenues → gardé, T0 refigé ; C3 réfutée → à l'utilisateur ; C1 réfutée → lecture par mois avant
+toute décision.
