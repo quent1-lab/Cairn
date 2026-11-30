@@ -287,3 +287,82 @@ biome). L'ordre de la suite est une question à l'utilisateur.
 2. **Ce qui sépare les espèces est leur régime**, sourcé.
 LOU reprend après HAB, à (b) B0 ; la boîte aux espèces échangées et les runs jumelles (contre-lecture, points 1 et 5)
 se décideront selon ce que HAB change.
+
+## LOU (b) — la référence de B0 dans le modèle fin (écrit avant, 2026-11-30, `e58d29c`)
+
+**Pourquoi** : B0 juge la voie B contre le modèle fin, sur la même boîte, par l'effet des prédateurs et la pente.
+L'effet mesuré en LOU (a) (`748362a`) est périmé : il dépendait de la place de la proie dans une communauté qui ne
+tenait pas (exclusion compétitive, point 3). Depuis HAB (a), HAB (b) et HIV-1c, cerfs et aurochs coexistent dans la
+boîte sans prédateurs (critère §37.3 8/8, `HIV.md`). La référence se refait sur le modèle en place.
+
+**Banc** : `cap_nature <seed> foret+prairie <années> … 16 boite avecloups [x|echange]`, seeds 42, 7, 1337, 2024,
+boîte mixte et échangée, `e58d29c`, le binaire des boîtes de HIV-1c (`out/bin/hiv1c/`) : le bras sans prédateurs existe
+au même commit et au même binaire (`out/hiv1c/hiv1c_*.csv`). 30 ans, sauf la boîte échangée de 7 et de 2024, menée à
+**45 ans dans les deux bras** (leur transitoire n'est pas fini, pré-mortem point 1) : 10 runs, 4 en parallèle (≈ 14 h).
+Régime : celui de LOU (a) (disque de 1 024 km² dont la faune ne sort pas, sans humains ni immigration, j135, une meute
+par ≈ 200 km² au jour 0, 40 % de lions en prairie). Les deux boîtes d'une seed partagent le monde et la spirale des
+meutes : on compte **4/4 par boîte**, pas 8 boîtes indépendantes (pré-mortem point 4).
+
+**Le bras sans prédateurs, lu avant** (`e58d29c`, ans 21-29) : le rapport cerfs/aurochs **en forêt** est plat sur 42,
+7, 1337, 2024 mixte et 42, 1337 échangée (pente du log entre −0,020 et +0,002 par an) ; il **baisse encore** dans la
+boîte échangée de 7 (7,9 → 2,3, −0,15 par an) et de 2024 (4,2 → 2,0, −0,10 par an) : les aurochs y gagnent encore la
+forêt. En **prairie**, cerfs et aurochs sont presque à égalité sur 42 et 1337 mixte : le critère §37.3 tient à l'an 30
+(C3 de HIV-1c), mais pas sur la moyenne des ans 21-29 (cerfs de prairie 9 121 contre 8 464 aurochs sur 42). Le critère
+« d'un seul relevé » ne sert donc pas de témoin à L3 (pré-mortem point 2).
+
+**Grandeurs** (`out/lou/lou_b.py`) :
+- E = (sans − avec) ÷ sans, par espèce et par biome du sol (`*_off_ground`), sur la moyenne des ans 21-29, par blocs de
+  3 ans et, pour les deux boîtes longues, sur les ans 36-44 ;
+- les **deux rapports de biome** (cerfs/aurochs en forêt, aurochs/cerfs en prairie), avec et sans, et leur pente ;
+- les prédateurs par km² et les lions (part des prédateurs) ;
+- le **taux de prise par tête et par an** de chaque espèce (prises ÷ têtes moyennes), qui servira de second compteur à
+  B0.
+
+**Plancher de bruit** : l'écart-type relatif des moyennes annuelles des ans 21-29 du bras sans prédateurs, **tendance
+retirée** (résidus d'une droite sur le log). Les années sont autocorrélées : ce plancher est un minimum. Règle écrite
+avant : un |E| sous **deux fois** le plancher est « non établi » ; une boîte qui en dépend ira, si la décision en
+dépend, à deux runs jumelles (cela demande un tirage de faune séparé du monde, absent de `cap_nature` : un ajout et un
+rejeu d'abord).
+
+**Prédictions** (4/4 par boîte, sauf mention) :
+- **L1** (cerfs, toute la boîte) : E entre **+5 et +30 %**, positif 4/4 dans chaque boîte. Réfutée si E > 50 % sur une
+  boîte, ou négatif sur 2 seeds d'une boîte. Issue : E > 30 % → lire la densité de prédateurs (l'autre bout : trop
+  nombreux) avant B0.
+- **L2** (aurochs, toute la boîte) : E entre **−5 et +15 %**, sous E cerf sur 4/4 par boîte. Réfutée si E > 25 % sur une
+  boîte. Issue : lire les prises par espèce et la part des lions.
+- **L3** (la coexistence, par les rapports de biome, ans 21-29 ; 36-44 pour les deux boîtes longues) : chaque rapport
+  qui est au-dessus de 1 sans prédateurs le reste avec, sur au moins 3/4 par boîte. Les points fragiles : la forêt de 7
+  et 2024 mixte (1,6-1,9 sans prédateurs) et la prairie de 42 et 1337 mixte (proche de 1). Réfutée si la forêt bascule
+  aux aurochs sur 2 seeds d'une boîte.
+- **L4** (prédateurs) : vivants à l'an 30 sur 4/4 par boîte ; 0,02-0,08 /km² aux ans 21-29. Réfutée s'ils s'éteignent
+  sur 2 seeds d'une boîte ou dépassent 0,15 /km².
+- **L5** (taux de prise par tête et par an) : cerf **2 à 8 %**, aurochs **sous 1 %** (LOU (a) : réussite 18 % contre
+  2,5 % ; 87-103 aurochs pris par an pour ≈ 37 000). Réfutée si l'aurochs dépasse 2 % sur une seed.
+- **L6** (l'espèce minoritaire de chaque biome : aurochs de forêt, cerfs de prairie ; LOU (a) : E 91-97 % sur la
+  minoritaire) : E aurochs de forêt entre **0 et +40 %** ; E cerfs de prairie entre **+10 et +60 %**, plus fort dans la
+  boîte échangée de 7 et 2024, où les cerfs vivent surtout en prairie avec les lions. Réfutée si l'une des deux tombe
+  de plus de 80 % sur 2 seeds d'une boîte (la chute de LOU (a) revient).
+
+**Seuil de décision** : L3 et L6 tenues → la référence de B0 est fixée ; on passe à la forme de la voie B (questions
+à l'utilisateur : meutes au jour 0, dispersion, `daily_predator_immigration`, et les lions dans la voie B). L3 réfutée
+ou la chute de L6 revenue (les prédateurs défont la coexistence) → à l'utilisateur avant toute voie B. L1 ou L2
+réfutées seules → lire la densité de prédateurs et les prises avant B0, sans rien régler.
+
+**Pré-mortem** (contradicteur, 2026-11-30, un tour) :
+1. **Transitoire pas fini dans la fenêtre 21-29 ; la pente manque.** — **Retenu** : pente lue dans le bras sans (plate
+   sur 6/8, en baisse sur la boîte échangée de 7 et 2024) ; ces deux boîtes vont à 45 ans dans les deux bras ; pentes
+   et blocs de 3 ans dans les grandeurs.
+2. **L3 sans témoin sur sa statistique.** — **Retenu** : le critère sur la moyenne ne tient pas sans prédateurs sur 42
+   et 1337 mixte ; L3 se juge par rapports de biome, avec contre sans.
+3. **Plancher de bruit d'une seule run, autocorrélé.** — **Retenu** : tendance retirée, seuil à deux fois le plancher,
+   jumelles si une décision en dépend (le tirage de faune séparé du monde n'existe pas encore).
+4. **Témoin valide si binaire identique ; 8 boîtes = 4 mondes.** — **Retenu** : même binaire (aucun ajout avant ce
+   banc) ; seuils à 4/4 par boîte.
+5. **La minoritaire manque.** — **Retenu** : L6.
+6. **Prises par biome du lieu de prise et réponse fonctionnelle par maille.** — **Retenu pour B0, pas pour ce banc** :
+   l'instrument sera ajouté avec la voie B, et le bras fin de B0 se refera avec lui (un compteur des deux côtés) ; ici,
+   le taux de prise par tête (L5), lisible dans les colonnes actuelles, sans changer de binaire.
+7. **Les lions.** — **Retenu** : part des lions relevée par boîte ; la question « la voie B porte-t-elle les lions »
+   va à l'utilisateur avec la forme de la voie B.
+8. **Prédictions qui ne discriminent pas.** — **Retenu** : L5 devient le taux de prise par tête ; L4 revient à 0,08 ;
+   issues écrites pour L1 et L2.
