@@ -885,19 +885,19 @@ prairie : cerfs +5 à +19 %, aurochs 0 à +12 % ; mixte : 42 88 → 99, 1337 31 
 **Seuil** : C1 et C3 tenues → gardé, T0 refigé ; C3 réfutée → à l'utilisateur ; C1 réfutée → lecture par mois avant
 toute décision.
 
-**Mesuré** (Pi, `e58d29c` contre B `d222f00`, boîtes de HAB (b), 30 ans ; boîte échangée de 2024 lue à l'an 29 fini
-pour la moyenne, l'an 30 étant partiel au relevé ; `out/hiv1c/`, `out/hiv1c/hiv1c.py`). Cerfs / aurochs en forêt, puis
+**Mesuré** (Pi, `e58d29c` contre B `d222f00`, boîtes de HAB (b), 30 ans, finies le 2026-11-30 à 10 h 46,
+heure de Paris ; `out/hiv1c/`, `out/hiv1c/hiv1c.py`). Cerfs / aurochs en forêt, puis
 aurochs en prairie, à l'an 30, écart à B :
 
 | boîte | 42 | 7 | 1337 | 2024 |
 |---|---|---|---|---|
 | mixte | −16 % / −25 % ; +1 % | +52 % / +5 % ; −3 % | +67 % / +33 % ; +3 % | +11 % / −5 % ; −1 % |
-| échangée | +54 % / +21 % ; −3 % | −16 % / −23 % ; −1 % | +26 % / +1 % ; −5 % | −36 % / −29 % ; +9 % |
+| échangée | +54 % / +21 % ; −3 % | −16 % / −23 % ; −1 % | +26 % / +1 % ; −5 % | −6 % / +8 % ; +2 % |
 
 - **C1** : **réfutée dans la boîte échangée** (baisse sur 7 et 2024) ; mixte 2/4 au-dessus de +15 %, une baisse (42).
-- **C2** : **réfutée** (5/8 dans la fourchette ; −25 %, −23 %, −29 %).
+- **C2** : **réfutée** (6/8 dans la fourchette ; −25 %, −23 %).
 - **C3** : **tenue, 8/8** (le critère du CADRAGE §37.3 reste atteint partout).
-- **C4** : **tenue, 8/8** (−5 à +9 %).
+- **C4** : **tenue, 8/8** (−5 à +3 %).
 - Compteurs d'énergie : égaux à 5·10⁻⁹ près.
 
 **Lecture par mois et sur dix ans** (seuil : C1 réfutée). L'an 30 est un seul relevé d'une grandeur qui oscille (règle
@@ -916,5 +916,6 @@ cerf rationné voudrait plus que son appétit d'hiver ne le dit, ce que la deman
 « l'aurochs prend l'herbe le premier » (le régime du cerf quand l'herbe manque, chantier à part, CADRAGE §39). Aucun
 prédateur ni humain ; une seule boîte par seed.
 
-**Décision de l'utilisateur** (2026-11-30, CADRAGE §40) : HIV-1c gardé ; T0 refigé à `e58d29c` ; le partage au prorata
+**Décision de l'utilisateur** (2026-11-30, CADRAGE §40) : HIV-1c gardé ; T0 refigé à `e58d29c` (rejeu : diffère dès le jour 1 sur 9/9, attendu ; précédent
+`out/j0/t0_avant_hab_b/`, `51f2259`) ; le partage au prorata
 de la demande rejoint le chantier du régime du cerf quand l'herbe manque. HIV-1c clos.
