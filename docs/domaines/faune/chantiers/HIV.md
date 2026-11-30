@@ -884,3 +884,37 @@ prairie : cerfs +5 à +19 %, aurochs 0 à +12 % ; mixte : 42 88 → 99, 1337 31 
 
 **Seuil** : C1 et C3 tenues → gardé, T0 refigé ; C3 réfutée → à l'utilisateur ; C1 réfutée → lecture par mois avant
 toute décision.
+
+**Mesuré** (Pi, `e58d29c` contre B `d222f00`, boîtes de HAB (b), 30 ans ; boîte échangée de 2024 lue à l'an 29 fini
+pour la moyenne, l'an 30 étant partiel au relevé ; `out/hiv1c/`, `out/hiv1c/hiv1c.py`). Cerfs / aurochs en forêt, puis
+aurochs en prairie, à l'an 30, écart à B :
+
+| boîte | 42 | 7 | 1337 | 2024 |
+|---|---|---|---|---|
+| mixte | −16 % / −25 % ; +1 % | +52 % / +5 % ; −3 % | +67 % / +33 % ; +3 % | +11 % / −5 % ; −1 % |
+| échangée | +54 % / +21 % ; −3 % | −16 % / −23 % ; −1 % | +26 % / +1 % ; −5 % | −36 % / −29 % ; +9 % |
+
+- **C1** : **réfutée dans la boîte échangée** (baisse sur 7 et 2024) ; mixte 2/4 au-dessus de +15 %, une baisse (42).
+- **C2** : **réfutée** (5/8 dans la fourchette ; −25 %, −23 %, −29 %).
+- **C3** : **tenue, 8/8** (le critère du CADRAGE §37.3 reste atteint partout).
+- **C4** : **tenue, 8/8** (−5 à +9 %).
+- Compteurs d'énergie : égaux à 5·10⁻⁹ près.
+
+**Lecture par mois et sur dix ans** (seuil : C1 réfutée). L'an 30 est un seul relevé d'une grandeur qui oscille (règle
+8) : sur 42 mixte et 7 échangée, cerfs et aurochs de forêt baissent ensemble, signe d'une phase. Moyenne des ans 21-29,
+écart à B, cerfs en forêt : mixte +23 %, +31 %, +23 %, +12 % ; échangée +26 %, +1 %, +31 %, −9 % ; aurochs en forêt
+entre −6 % et +23 % sur 8/8. **Ce qui reste** est un effet réel sur la boîte échangée de 7 et de 2024, celles où les cerfs
+vivent surtout en prairie, au contact des aurochs sur l'herbe : cerfs en prairie −23 % et −16 %, aurochs en prairie +13 %
+et +9 %. Par mois (ans 21-29), au creux de la fin d'hiver, la satiété des aurochs chez eux monte (7 : 0,42 → 0,50 et
+0,24 → 0,30 ; 2024 : 0,50 → 0,55) et ce qui nourrit les cerfs en prairie baisse (0,39 → 0,36, 0,30 → 0,27). Le mécanisme :
+le partage est **proportionnel aux demandes** (HAB (b)) ; quand le fourrage manque, le cerf qui demande moins reçoit une
+part moindre, et l'aurochs, dont la demande ne change pas, prend la différence. Avant HIV-1c, le cerf d'hiver tirait de
+son gaspillage un poids dans le partage.
+
+**Ce que j'ai pu manquer** : la pondération du partage par la demande est un choix de HAB (b), non sourcé ; au creux, un
+cerf rationné voudrait plus que son appétit d'hiver ne le dit, ce que la demande ne voit pas. C'est le même voisin que
+« l'aurochs prend l'herbe le premier » (le régime du cerf quand l'herbe manque, chantier à part, CADRAGE §39). Aucun
+prédateur ni humain ; une seule boîte par seed.
+
+**Décision de l'utilisateur** (2026-11-30, CADRAGE §40) : HIV-1c gardé ; T0 refigé à `e58d29c` ; le partage au prorata
+de la demande rejoint le chantier du régime du cerf quand l'herbe manque. HIV-1c clos.

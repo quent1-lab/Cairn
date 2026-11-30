@@ -1625,3 +1625,13 @@ au bout haut ; (a) seul l'atteint vers l'an 32.
    hors boîte (B5). Le régime trop pur des cerfs de forêt est un chantier à part.
 2. **Prochain pas** : corriger la demande d'hiver du cerf (il prélève sa ration entière et n'en profite qu'à son
    appétit), avant LOU.
+
+## 40. Décision de l'utilisateur après la mesure de HIV-1c (2026-11-30)
+
+HIV-1c (`docs/domaines/faune/chantiers/HIV.md`, « HIV-1c », mesuré) : le critère du §37.3 reste tenu (8/8) ; cerfs de
+forêt +12 à +31 % sur 6 boîtes sur 8 (moyenne des ans 21-29) ; sur la boîte échangée de 7 et de 2024, les cerfs de
+prairie perdent 16 à 23 % au profit des aurochs, parce que le partage, au prorata des demandes, donne moins au cerf qui
+demande moins en fin d'hiver. Contrôle hors boîte de HAB (b) (B5) tenu.
+1. **HIV-1c gardé** ; T0 refigé à `e58d29c`.
+2. Le partage au prorata de la demande rejoint le chantier à part du régime du cerf quand l'herbe manque (§39).
+3. Prochain pas : LOU (§34).
