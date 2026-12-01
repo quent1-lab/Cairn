@@ -1819,6 +1819,12 @@ mod tests {
         let kills: f64 = (0..4).map(|k| col(fauna::RESP_KILLS + k)).sum();
         assert_eq!((attacks, kills), (hunt1.attacks as f64, hunt1.kills as f64));
         assert!(hunt1.kills > 0, "aucune prise en 6 jours : le test ne regarde rien");
+        // Perçu suppose à portée d'odorat ; une proie trouvée suppose un troupeau perçu.
+        for row in r.functional.values() {
+            assert!(row[fauna::RESP_IN_DISC] >= row[fauna::RESP_PERCEIVED]);
+            assert!(row[fauna::RESP_ANY_IN_DISC] >= row[fauna::RESP_ANY_PERCEIVED]);
+            assert!(row[fauna::RESP_ANY_PERCEIVED] >= row[fauna::RESP_FOUND]);
+        }
         assert!(r.groups.values().map(|g| g[1]).sum::<f64>() > 0.0);
         for (&(id, year), y) in &r.numerical {
             let end = f64::from(y.first) + y.born - y.died_background - y.died_starved - y.dispersers;

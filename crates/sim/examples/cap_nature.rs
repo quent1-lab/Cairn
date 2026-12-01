@@ -335,7 +335,7 @@ fn main() {
                 writeln!(
                     f,
                     "#f,an,vue,classe,affame,tenue,trouvee,att_cerf,att_aur,att_gaz,att_ren,pris_cerf,pris_aur,pris_gaz,pris_ren,\
-                     g_cerf,g_aur,g_gaz,g_ren,t_cerf,t_aur,t_gaz,t_ren\n\
+                     g_cerf,g_aur,g_gaz,g_ren,t_cerf,t_aur,t_gaz,t_ren,disque,percus,un_disque,un_percu\n\
                      #g,an,espece,couvert,tetes,groupes\n\
                      #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin"
                 )

@@ -3146,7 +3146,16 @@ pub const RESP_ATTACKS: usize = 3;
 pub const RESP_KILLS: usize = 7;
 pub const RESP_GROUPS: usize = 11;
 pub const RESP_HEADS: usize = 15;
-pub const RESP_LEN: usize = 19;
+/// Parmi les ticks affamés sans proie tenue : Σ des troupeaux à moins de
+/// l'odorat (0,4 km), Σ de ceux que la meute perçoit (`perceives`), ticks où
+/// au moins un est à moins de l'odorat, ticks où au moins un est perçu ; sans
+/// regarder à qui est le troupeau ni s'il vient d'être attaqué (la proie
+/// trouvée, [`RESP_FOUND`], les regarde).
+pub const RESP_IN_DISC: usize = 19;
+pub const RESP_PERCEIVED: usize = 20;
+pub const RESP_ANY_IN_DISC: usize = 21;
+pub const RESP_ANY_PERCEIVED: usize = 22;
+pub const RESP_LEN: usize = 23;
 
 /// Une année d'une meute (observation, LOU (c)) : loups·jours, prises (têtes),
 /// viande gagnée (kg), naissances, morts de fond, morts de faim, dispersants,
@@ -3359,6 +3368,26 @@ pub fn update_packs(
                 for (k, c) in zone.iter().enumerate() {
                     row[RESP_GROUPS + k] += c.1 / km2;
                     row[RESP_HEADS + k] += c.0 / km2;
+                }
+                if held.is_none() {
+                    let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward;
+                    let sight = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64));
+                    let near = near.get_or_init(|| CellIndex::new(PACK_SMELL_TILES, herds.iter().map(|h| h.pos)));
+                    let (mut in_disc, mut seen) = (0.0, 0.0);
+                    for i in near.around(here) {
+                        let h = &herds[i];
+                        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+                        if d2 <= PACK_SMELL_TILES * PACK_SMELL_TILES {
+                            in_disc += 1.0;
+                        }
+                        if perceives(here, h.pos, PACK_SMELL_TILES, sight, wind) {
+                            seen += 1.0;
+                        }
+                    }
+                    row[RESP_IN_DISC] += in_disc;
+                    row[RESP_PERCEIVED] += seen;
+                    row[RESP_ANY_IN_DISC] += f64::from(u8::from(in_disc > 0.0));
+                    row[RESP_ANY_PERCEIVED] += f64::from(u8::from(seen > 0.0));
                 }
             }
             pack.quarry = nearest.map(|(_, h)| h.entity);

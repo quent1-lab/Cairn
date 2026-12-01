@@ -553,3 +553,15 @@ parallèle, ≈ 3 h 30-4 h.
   uniforme). Réfutée sous 0,5 dans une classe. Issue : sous 0,7, la rencontre en espérance surestime ; la voie B
   donnerait plus de prises au même gibier, à corriger par la structure (pas par un facteur) avant B0.
 - **R3** (réponse numérique) : 10-14 prises par loup et par an (LOU (b) : 10-14) ; naissances par meute et par an ≤ 4,8.
+
+**Essai d'un an** (Pi, `b418b7d`, boîte mixte 42, `out/lou_c/essai/`) : T0 identique 9/9 ; CSV identique avec et sans
+instrument, et identique au début de `loub_mixte_42.csv` (R0 en partie) ; surcoût 158 s contre 153 s. (`195db98` lisait
+le biome au générateur pour chaque troupeau et chaque heure : 5 825 s pour l'an 1, mesuré ; corrigé en `b418b7d`.)
+Premier signal, un an, une seed : parmi les ticks affamés, la part où une proie est trouvée est **0,12-0,34** là où
+`1 − exp(−G · A)` donne 0,55-0,97 (rapport 0,15-0,37 dans les classes de plus de 500 ticks) ; jamais de proie tenue
+(l'attaque suit la perception dans le même tick) ; groupes : cerfs 2,1 à découvert, 3,0 sous couvert ; aurochs 2,8 à
+découvert, 1,8 sous couvert ; 15 prises par loup et par an. Si les 30 ans le confirment, **R2 est réfutée** : la
+rencontre en espérance sur une maille uniforme donnerait 3 à 7 fois trop de rencontres. Autres explications à séparer
+avant la run longue : les troupeaux fuient la meute (ils la sentent de plus loin qu'elle ne les sent), la meute erre là
+où le gibier est rare dans sa maille, le territoire et la proie déjà testée. D'où, ajoutés à l'instrument : par tick
+affamé, les troupeaux à moins de 0,4 km et ceux perçus, sans regarder le territoire ni la proie testée.
