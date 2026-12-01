@@ -711,9 +711,8 @@ mixtes, ans 21-29, contre la référence (`9076221`, CSV identiques à LOU (b)) 
   0,02-0,08 ; sous la réfutation de L4, 0,15).
 - **C1d réfutée** : part des aurochs attaqués +0,04 et +0,12 sur 7 et 2024, −0,01 et −0,05 sur 42 et 1337.
 - **Ce que (c1) change au monde** : les « deux régimes » de LOU (b) disparaissent ; partout 0,09-0,15 prédateur /km²
-  et des cerfs abaissés de 23 à 60 % ; les aurochs de 42 ne gagnent plus que 12 % (25 % avant). Le nombre de loups a
-  bondi là où il était bas (7, 2024) sans que les prises par heure affamée bougent : il passe par le cerf, deux fois plus
-  souvent trouvé. La part perdue au territoire monte avec les meutes (0,49-0,63) : c'est (c2), en cours.
+  et des cerfs abaissés de 23 à 60 % ; les aurochs de 42 ne gagnent plus que 12 % (25 % avant). Le nombre de prédateurs a
+  bondi là où il était bas (7, 2024) : ce sont des lions (ci-dessous). La part perdue au territoire monte avec les meutes (0,49-0,63) : c'est (c2), en cours.
 
 **Les prédateurs en plus sont des lions** (lu dans `#n`, ans 21-29, meutes·ans par espèce) : sur 7 et 2024, aucune
 meute de lions dans la référence, 142 et 213 meutes·ans de lions avec (c1) ; sur 42, des loups seulement ; sur 1337,
