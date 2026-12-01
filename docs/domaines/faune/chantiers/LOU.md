@@ -633,3 +633,11 @@ qui détecte le premier) et le territoire ; les deux sont des mécanismes du mod
 **Ce qui change** : la voie B ne peut pas recopier le modèle fin tel quel sans recopier deux défauts probables (le
 premier regard donné au troupeau par l'ordre des pas ; l'errance qui sort du territoire). Ce sont des mécanismes en
 amont de B0 (règle 9.2).
+
+## Décisions de l'utilisateur (2026-12-01, `docs/CADRAGE.md` §43)
+1. **Le modèle fin d'abord** : (c1) la rencontre à portée égale ne dépend plus de l'ordre des pas ; (c2) l'errance reste
+   dans le territoire, qui rétrécit quand les meutes se serrent ; chacune avec test vu échouer et mesure ; puis la
+   référence refaite (avec le profil en anneaux et le rang du tick affamé, débat points 2-3), puis B0.
+2. **La fuite à distance gardée et sourcée** (distances d'alerte face au loup ; rencontres par loup et par jour).
+
+**Prochain pas** : les sources (sourceur) ; puis (c1), lecture fine de l'ordre des pas et test de reproduction.

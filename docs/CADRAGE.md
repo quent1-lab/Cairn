@@ -1658,3 +1658,15 @@ rencontre un compte avec la probabilité `1 − exp(−G · A)` (groupes par km�
 2. **Immigration des meutes retirée quand un domaine est posé** ; gardée sans domaine (tests, anciennes scènes).
 3. **Dispersion sur la terre ferme**, 16-40 km gardés (même direction, distance raccourcie jusqu'à la terre), en étape à
    part avant la run sur l'île ; la distance réelle (80-160 km) en chantier à part, après lecture des sources.
+
+## 43. Décisions de l'utilisateur après la référence fine des meutes (2026-12-01)
+
+LOU (c) (i) (`docs/domaines/faune/chantiers/LOU.md`, « référence du modèle fin mesurée » et débat) : à découvert, la
+meute affamée trouve 3-11 % des cerfs et 14-40 % des aurochs qu'une rencontre sur gibier immobile lui donnerait ; la
+part des troupeaux perçus perdue (territoire) suit le nombre de loups.
+1. **Corriger le modèle fin avant la voie B**, en étapes séparées (test vu échouer, mesure) : (1) à portée égale, la
+   rencontre ne dépend plus de l'ordre des pas ; (2) l'errance reste dans le territoire de la meute, qui rétrécit quand
+   les meutes se serrent. Puis la référence refaite, puis B0.
+2. **La fuite à distance est gardée et sourcée** : distances d'alerte réelles du cerf et de l'aurochs (bison, wapiti)
+   face au loup, et un taux de rencontre de terrain (rencontres par loup et par jour), qui jugera si le modèle compte
+   la fuite deux fois avec le taux de réussite de terrain. Les rayons d'alerte ne changent que si la source le dit.
