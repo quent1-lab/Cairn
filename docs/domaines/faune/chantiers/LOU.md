@@ -423,3 +423,32 @@ chaque régime) ; la forêt de 42 à 1,08 est au bord, et 30 ans ne disent pas s
 par espèce, pas par biome du lieu de prise ; la boîte mixte de 1337 a des lions (42 en moyenne), l'échangée aucun, et
 les deux disent la même chose (les lions ne font pas le résultat) ; le choix de la proie selon le gain manque toujours
 (la meute prend le plus proche), ce qui pèse sur la part des aurochs pris.
+
+**Contre-lecture** (contradicteur, 2026-12-01, un tour ; mesures gratuites dans les mêmes CSV, `e58d29c`) :
+1. **« La baisse ne vient pas des seules prises » est déduit.** — **Retenu, mesuré** : sur 42, les cerfs avec prédateurs
+   sont **moins** nourris (satiété chez eux 0,67 contre 0,74 ; échangée 0,66 contre 0,73) et les aurochs mangent plus en
+   forêt (+48 % et +30 % de kilos) : deux compteurs dans le même sens, la compétition par le fourrage joue sur 42. Sur
+   1337, satiété égale (0,58 / 0,58), condition un peu meilleure : là, les prises seules suffisent. Mécanisme établi sur
+   42, pas sur 1337. La boîte à cerfs seuls (≈ 8 h) n'est pas lancée : les deux compteurs départagent déjà.
+2. **« Deux régimes selon la densité » n'est pas monotone** (1337 a plus de prédateurs que 42 et un effet trois fois
+   moindre ; les aurochs gagnent sur 42 et perdent sur 1337). — **Retenu** : la lecture devient « l'effet dépend de la
+   seed (le monde de la boîte) » ; « deux régimes » est retiré comme loi ; 2 mondes par cas, sous la règle 7.
+3. **« Densité fixée par la proie » non isolée du départ.** — **Retenu en partie** : meutes en même état partout
+   (condition 0,83-0,87, 1,0-2,1 jours de viande, 10-14 prises par prédateur et par an) ; la différence passe par les
+   jeunes (39-59 sur 42 et 1337 contre 10-20 sur 7 et 2024). Compatible avec une densité tenue par la proie ; le départ à
+   deux densités (≈ 4 runs) n'est pas lancé.
+4. **Bruit et E pas sur la même statistique.** — **Retenu, recalculé** sur le relevé de fin d'an : cerfs 2-12 %, aurochs
+   1-4 %. Non établis (sous 2 fois le bruit) : E cerf de 7 mixte (+6 %), 2024 mixte (−3 %), 2024 et 7 échangées (+11 %,
+   +1 %). Établis : 42 (cerfs, aurochs), 1337 (cerfs, aurochs).
+5. **Ce que B0 devra rendre est mal posé** (états finaux chaotiques, densité de prédateurs non appariée). — **Retenu** :
+   B0 se jugera d'abord sur le **mécanisme** (réponse fonctionnelle : prises par prédateur selon la densité de proies par
+   maille ; réponse numérique : jeunes et morts des meutes selon les prises), avec l'instrument par maille dans les deux
+   modèles ; le signe de E vient ensuite, tolérance écrite avant.
+6. **« Le plus proche » ne se traduit pas dans un compte.** — **Retenu** : la règle de choix de la proie de la voie B
+   s'écrit avant B0, avec l'écart prédit sur la part des aurochs pris.
+7. **La référence repose sur le partage au prorata de la demande**, ouvert (§40.2), qui est le canal de la compétition par
+   le fourrage (point 1 : il joue sur 42). — **Retenu** : juger B0 sur le mécanisme (point 5) rend la référence
+   indépendante du partage ; l'ordre (voie B ou partage d'abord) va à l'utilisateur.
+8. **Horizon** : le rapport de forêt avec prédateurs baisse encore. — **Retenu, mesuré** (blocs de 3 ans, ans 18-29) :
+   42 mixte 1,83 → 1,10, 42 échangée ≈ 1,1 plat, 2024 échangée 2,30 → 1,03 à l'an 45 ; ailleurs ≥ 1,2. **L3 tient à un
+   fil** : la forêt peut basculer aux aurochs au-delà de l'horizon sur 42 et 2024.
