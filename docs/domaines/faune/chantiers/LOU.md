@@ -604,3 +604,32 @@ couvert venté (1), couvert calme (2) ; G : groupes par km² de la maille de la 
 **Ce que cela change pour la voie B** : une rencontre en espérance sur une maille uniforme donnerait 2 à 5 fois plus de
 proies trouvées que le modèle fin au même gibier, surtout à découvert. Ce qui manque au compte, c'est la fuite (le gibier
 qui détecte le premier) et le territoire ; les deux sont des mécanismes du modèle fin, pas des facteurs.
+
+## Débat (2026-12-01, contre-lecture de LOU (c) (i), un tour)
+1. **« Le gibier sent la meute de plus loin et fuit » : l'aurochs a la même portée que la meute (0,4 km) et il est
+   appauvri aussi ; l'ordre des pas donne au troupeau le premier regard** (la meute regarde la photo puis se déplace ;
+   les troupeaux réagissent à sa nouvelle position avant qu'elle regarde de nouveau). — **Retenu, mesuré** (gratuit,
+   ans 21-29, découvert, classes 4-7, par seed) : attaques par heure affamée ÷ `1 − exp(−g · 0,5)` de l'espèce : cerf
+   (rayon d'alerte 0,7 km) **0,03-0,11** au-dessus d'1 groupe /km², aurochs (0,4 km) **0,14-0,40**, même sens 4/4.
+   La portée joue (le cerf 3 à 6 fois plus appauvri) **et** l'aurochs, à portée égale, l'est encore : compatible avec
+   l'ordre des pas, à démontrer par un test. Les rayons d'alerte (cerf 0,7, aurochs 0,4, gazelle 1 km) sont sans source.
+2. **Le disque a un plancher constant (0,5-0,8 troupeau) même dans une maille sans groupe** : G de la maille est la
+   mauvaise échelle (débord sur les mailles voisines, troupeaux essoufflés, troupeaux qui arrivent en fuyant). —
+   **Retenu** : profil en anneaux autour des meutes affamées, repues et de points au hasard, pour la prochaine mesure.
+3. **Les heures affamées surreprésentent les lieux vides** (la meute qui trouve vite sort de la faim ; la meute qui
+   digère reste sur place et fait fuir). — **Retenu** : rang du tick dans la série affamée, même mesure que 2.
+4. **La moitié perdue tient au territoire, et l'errance bornée à 8 km fixes quelle que soit la densité des meutes
+   serait un défaut voisin.** — **Retenu, mesuré** (gratuit) : la part perdue suit le nombre de loups, 4/4 dans le même
+   sens (42 : 0,29 à 29 loups·ans → 0,50-0,56 à 80-93 ; 1337 : 0,33 à 40 → 0,55 à 119 ; 2024 : 0,25 à 18 → 0,46 à 42 ;
+   7 : 0,20-0,35 à 8-41). Une meute réelle reste dans son territoire, qui rétrécit quand les meutes se serrent.
+5. **« 2 à 5 fois plus de proies trouvées » n'est pas « 2 à 5 fois plus de prises »** : la digestion borne les prises
+   (R3 tient) ; la rencontre ne joue que par le temps passé affamé et la mort de faim. — **Retenu** : B0 se jugera sur
+   les prises et la faim par loup, seed par seed.
+6. **Agrégat sur 4 seeds et toutes saisons ; G compte les cerfs de la forêt voisine.** — **Retenu** : tableau par seed
+   (fait pour les points 1 et 4) ; régime de la boîte ≠ celui de l'île (densité des meutes).
+7. **Le taux de réussite pris au terrain (Mech 1966 : 6 tués sur 77 orignaux testés) contient déjà les fuites de la
+   proie** ; la fuite avant rencontre les compte peut-être une seconde fois. — **Question à l'utilisateur.**
+
+**Ce qui change** : la voie B ne peut pas recopier le modèle fin tel quel sans recopier deux défauts probables (le
+premier regard donné au troupeau par l'ordre des pas ; l'errance qui sort du territoire). Ce sont des mécanismes en
+amont de B0 (règle 9.2).
