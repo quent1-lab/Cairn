@@ -1753,6 +1753,24 @@ pub const WOLF_RATION_KG_DAY: f32 = 4.5;
 /// signal de saison de sa maille. Renvoie le nombre de loups qui partent
 /// (dispersion).
 pub fn pack_tick(pack: &mut Pack, meat_kg: f32, spring: Spring) -> f32 {
+    pack_tick_obs(pack, meat_kg, spring).dispersers
+}
+
+/// Ce qu'un tick de [`pack_tick`] a fait à la meute (observation, LOU (c)) :
+/// loups partis, nés, morts de fond et morts de faim. Les morts sont partagées
+/// entre fond et faim au prorata des deux taux ; le calcul de la meute n'en
+/// dépend pas.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PackTickFlows {
+    pub dispersers: f32,
+    pub born: f32,
+    pub died_background: f32,
+    pub died_starved: f32,
+}
+
+/// [`pack_tick`], avec ce qu'il a fait (observation, LOU (c)).
+pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring) -> PackTickFlows {
+    let mut obs = PackTickFlows::default();
     // La carcasse : ce que la meute a tué ; les corbeaux en prennent leur part.
     pack.meat += meat_kg;
     pack.meat = (pack.meat - RAVEN_KG_DAY * DT_DAYS).max(0.0);
@@ -1809,12 +1827,22 @@ pub fn pack_tick(pack: &mut Pack, meat_kg: f32, spring: Spring) -> f32 {
         young += born;
         pack.bearing -= born;
         pack.bearing_ticks -= 1;
+        obs.born = born;
+    }
+    // Observation : la part de fond et la part de faim des morts du tick.
+    for (n, bg, starv) in [
+        (adults, WOLF_ADULT_DEATH / year, starvation(c, HERD_STARVING_CONDITION)),
+        (young, WOLF_PUP_DEATH / year, starvation(c, YOUNG_STARVING_CONDITION)),
+    ] {
+        obs.died_background += n.max(0.0) * bg * DT_DAYS;
+        obs.died_starved += n.max(0.0) * starv * DT_DAYS;
     }
     adults -= adults * (WOLF_ADULT_DEATH / year + starvation(c, HERD_STARVING_CONDITION)) * DT_DAYS;
     young -= young * (WOLF_PUP_DEATH / year + starvation(c, YOUNG_STARVING_CONDITION)) * DT_DAYS;
     pack.young = young.max(0.0);
     pack.population = adults.max(0.0) + pack.young;
-    dispersers
+    obs.dispersers = dispersers;
+    obs
 }
 
 /// Probabilité qu'une attaque de la meute tue sa proie (CAP 3.3) : elle croît
@@ -3084,6 +3112,78 @@ impl FaunaStats {
 
 /// Le système des meutes : poursuite du gibier, prises, démographie.
 /// Renvoie les prises à appliquer aux troupeaux et les meutes à retirer.
+/// Observation (LOU (c), CADRAGE §41.1) : ce que font les meutes selon le
+/// gibier de leur maille, pour juger la voie B contre le modèle fin par le
+/// **même calcul** des deux côtés. La simulation ne la lit pas ; `None` par
+/// défaut (hors du témoin T0).
+#[derive(Debug, Clone, Default)]
+pub struct PackResponse {
+    /// Réponse fonctionnelle, par (vue, classe de densité) : la vue au lieu de
+    /// la meute (`RESPONSE_OPEN`, `RESPONSE_COVER_WIND`, `RESPONSE_COVER_CALM`),
+    /// la classe des groupes par km² de sa maille, toutes espèces
+    /// ([`density_class`]). Chaque tick de meute affamée y ajoute
+    /// [`RESP_HUNGRY`] 1, [`RESP_HELD`] ou [`RESP_FOUND`] 1 (proie tenue, ou
+    /// perçue ce tick), et la densité de sa maille par espèce
+    /// ([`RESP_GROUPS`], [`RESP_HEADS`] : groupes et têtes par km²) ; une
+    /// attaque et une prise s'ajoutent par espèce ([`RESP_ATTACKS`],
+    /// [`RESP_KILLS`]).
+    pub functional: std::collections::BTreeMap<(u8, u8), [f64; RESP_LEN]>,
+    /// Réponse numérique, par (meute, an).
+    pub numerical: std::collections::BTreeMap<(u64, u64), PackYear>,
+    /// Taille des groupes sauvages, par (espèce, sous couvert) : Σ têtes et
+    /// Σ groupes, relevés chaque heure (la taille moyenne est leur rapport).
+    pub groups: std::collections::BTreeMap<(u8, u8), [f64; 2]>,
+}
+
+pub const RESPONSE_OPEN: u8 = 0;
+pub const RESPONSE_COVER_WIND: u8 = 1;
+pub const RESPONSE_COVER_CALM: u8 = 2;
+pub const RESP_HUNGRY: usize = 0;
+pub const RESP_HELD: usize = 1;
+pub const RESP_FOUND: usize = 2;
+pub const RESP_ATTACKS: usize = 3;
+pub const RESP_KILLS: usize = 7;
+pub const RESP_GROUPS: usize = 11;
+pub const RESP_HEADS: usize = 15;
+pub const RESP_LEN: usize = 19;
+
+/// Une année d'une meute (observation, LOU (c)) : loups·jours, prises (têtes),
+/// viande gagnée (kg), naissances, morts de fond, morts de faim, dispersants,
+/// effectif au premier et au dernier tick vus dans l'année.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PackYear {
+    pub species: u8,
+    pub wolf_days: f64,
+    pub kills: f64,
+    pub meat_kg: f64,
+    pub born: f64,
+    pub died_background: f64,
+    pub died_starved: f64,
+    pub dispersers: f64,
+    pub first: f32,
+    pub last: f32,
+}
+
+/// Classe d'une densité de groupes par km² : 0 sans groupe ; puis une classe
+/// par doublement, 1 sous 0,25 /km², 2 de 0,25 à 0,5… 9 de 32 à 64, 10 au-delà.
+pub fn density_class(groups_km2: f64) -> u8 {
+    if groups_km2 <= 0.0 {
+        return 0;
+    }
+    let (mut class, mut bound) = (1u8, 0.25f64);
+    while groups_km2 >= bound && class < 10 {
+        class += 1;
+        bound *= 2.0;
+    }
+    class
+}
+
+/// Aire d'une maille de pâturage, km².
+fn zone_km2() -> f64 {
+    (RANGE_ZONE_TILES / km_to_tiles(1.0)).powi_p(2)
+}
+
+#[allow(clippy::too_many_arguments)]
 pub fn update_packs(
     fauna: &mut hecs::World,
     world: &World,
@@ -3094,6 +3194,7 @@ pub fn update_packs(
     climate: &Climate,
     time: SimTime,
     seed: WorldSeed,
+    mut response: Option<&mut PackResponse>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
     let day = time.tick / cairn_core::TICKS_PER_DAY;
@@ -3143,6 +3244,23 @@ pub fn update_packs(
     // Les troupeaux à bout de souffle, pour le partage des acquisitions.
     let winded: std::collections::BTreeSet<hecs::Entity> =
         fauna.query::<&Herd>().iter().filter(|(_, h)| h.flee_ticks > 0).map(|(e, _)| e).collect();
+    // Observation (LOU (c)) : groupes et têtes par maille et par espèce, et la
+    // taille des groupes sauvages selon le couvert. Rien n'est lu par la meute.
+    let mut census: std::collections::BTreeMap<(i64, i64), [(f64, f64); 4]> = std::collections::BTreeMap::new();
+    if let Some(r) = response.as_deref_mut() {
+        for h in herds {
+            let k = (h.species as usize).min(3);
+            let c = &mut census.entry(range_zone(h.pos)).or_default()[k];
+            c.0 += f64::from(h.population);
+            c.1 += 1.0;
+            if h.tameness <= 0.0 {
+                let cover = sight_tiles(world.worldgen().biome(h.pos.0.floor() as i64, h.pos.1.floor() as i64)).is_finite();
+                let g = r.groups.entry((k as u8, u8::from(cover))).or_default();
+                g[0] += f64::from(h.population);
+                g[1] += 1.0;
+            }
+        }
+    }
 
     for (entity, (id, pack, pos)) in fauna.query_mut::<(&FaunaId, &mut Pack, &mut Position)>() {
         // — Les meutes restent en simulation FINE, toujours.
@@ -3226,6 +3344,29 @@ pub fn update_packs(
                 (false, Some((_, h))) if winded.contains(&h.entity) => hunt.acquired_winded += 1,
                 (false, Some(_)) => hunt.acquired_fresh += 1,
             }
+            if let Some(r) = response.as_deref_mut() {
+                let here = (pos.x, pos.y);
+                let cover = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64)).is_finite();
+                let view = match (cover, crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward) {
+                    (false, _) => RESPONSE_OPEN,
+                    (true, Some(_)) => RESPONSE_COVER_WIND,
+                    (true, None) => RESPONSE_COVER_CALM,
+                };
+                let zone = census.get(&range_zone(here)).copied().unwrap_or_default();
+                let km2 = zone_km2();
+                let groups: f64 = zone.iter().map(|c| c.1).sum::<f64>() / km2;
+                let row = r.functional.entry((view, density_class(groups))).or_insert([0.0; RESP_LEN]);
+                row[RESP_HUNGRY] += 1.0;
+                match (held.is_some(), nearest.is_some()) {
+                    (true, _) => row[RESP_HELD] += 1.0,
+                    (false, true) => row[RESP_FOUND] += 1.0,
+                    _ => {}
+                }
+                for (k, c) in zone.iter().enumerate() {
+                    row[RESP_GROUPS + k] += c.1 / km2;
+                    row[RESP_HEADS + k] += c.0 / km2;
+                }
+            }
             pack.quarry = nearest.map(|(_, h)| h.entity);
             if nearest.is_none() {
                 // — Rien en vue : la meute erre dans son domaine (1b), au pas
@@ -3270,9 +3411,27 @@ pub fn update_packs(
                     hunt.attacks += 1;
                     let prey = (herd.species as usize).min(3);
                     hunt.attacks_by[prey] += 1;
+                    // La classe de la maille de la meute, comme au relevé du tick affamé.
+                    let resp_key = response.as_ref().map(|_| {
+                        let here = (pos.x, pos.y);
+                        let cover = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64)).is_finite();
+                        let view = match (cover, crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward) {
+                            (false, _) => RESPONSE_OPEN,
+                            (true, Some(_)) => RESPONSE_COVER_WIND,
+                            (true, None) => RESPONSE_COVER_CALM,
+                        };
+                        let zone = census.get(&range_zone(here)).copied().unwrap_or_default();
+                        (view, density_class(zone.iter().map(|c| c.1).sum::<f64>() / zone_km2()))
+                    });
+                    if let (Some(r), Some(key)) = (response.as_deref_mut(), resp_key) {
+                        r.functional.entry(key).or_insert([0.0; RESP_LEN])[RESP_ATTACKS + prey] += 1.0;
+                    }
                     if rng.next_f32() < attack_success(pack.population, herd.species) {
                         hunt.kills += 1;
                         hunt.kills_by[prey] += 1;
+                        if let (Some(r), Some(key)) = (response.as_deref_mut(), resp_key) {
+                            r.functional.entry(key).or_insert([0.0; RESP_LEN])[RESP_KILLS + prey] += 1.0;
+                        }
                         let taken = herd.population.min(1.0);
                         pack.last_kills = taken;
                         meat_kg += taken * herd.species.edible_kcal() / 1_200.0;
@@ -3299,7 +3458,24 @@ pub fn update_packs(
             Spring::GreenUp if !first_tick => Spring::None,
             s => s,
         };
-        let dispersers = pack_tick(pack, meat_kg, spring);
+        let before = pack.population;
+        let flows = pack_tick_obs(pack, meat_kg, spring);
+        let dispersers = flows.dispersers;
+        if let Some(r) = response.as_deref_mut() {
+            let y = r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default();
+            if y.wolf_days == 0.0 {
+                y.species = pack.species as u8;
+                y.first = before;
+            }
+            y.wolf_days += f64::from(before) * f64::from(DT_DAYS);
+            y.kills += f64::from(pack.last_kills);
+            y.meat_kg += f64::from(meat_kg);
+            y.born += f64::from(flows.born);
+            y.died_background += f64::from(flows.died_background);
+            y.died_starved += f64::from(flows.died_starved);
+            y.dispersers += f64::from(flows.dispersers);
+            y.last = pack.population;
+        }
         if pack.population < PACK_MIN {
             doomed.push(entity);
         }
@@ -4504,6 +4680,7 @@ mod tests {
             &sim.climate,
             time,
             seed,
+            None,
         );
         sim.time.tick += 1;
         kills
@@ -4623,7 +4800,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };

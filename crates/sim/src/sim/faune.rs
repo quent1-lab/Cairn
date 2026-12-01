@@ -18,6 +18,7 @@ impl Sim {
                 &self.climate,
                 time,
                 self.world.seed(),
+                self.pack_response.as_mut(),
             );
         (pred_kills, dead_packs, pack_fissions)
     }

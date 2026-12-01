@@ -359,6 +359,9 @@ pub struct Sim {
     /// Le bilan des têtes de gibier depuis la dernière lecture (CHA-5,
     /// observation seule : le banc le lit et le remet à zéro).
     pub fauna_flows: crate::fauna::FaunaFlows,
+    /// Observation des meutes (LOU (c)) : réponses fonctionnelle et numérique,
+    /// taille des groupes. `None` par défaut ; un banc l'allume.
+    pub pack_response: Option<crate::fauna::PackResponse>,
     /// **Scène de banc seulement** (CAP 3.3) : un disque (centre, rayon en
     /// tuiles) dont la faune sauvage ne sort pas — troupeaux, meutes et
     /// dispersants y sont ramenés au bord. `None` par défaut : la simulation
@@ -513,6 +516,7 @@ impl Sim {
             fauna_reach: crate::fauna::FAUNA_PERIMETER_TILES,
             allow_fauna_immigration: true,
             fauna_flows: Default::default(),
+            pack_response: None,
             fauna_box: None,
             abandons: Vec::new(),
             next_agent_id: 0,
@@ -1767,6 +1771,63 @@ mod tests {
             "{before:.0} prédateurs sur un même territoire en sont à {after:.0} après 60 jours : \
              rien ne borne le prédateur sinon sa proie"
         );
+    }
+
+    /// LOU (c) : l'instrument des meutes est une observation. Allumé, il ne
+    /// change pas un bit de la trajectoire ; ses prises concordent avec
+    /// `HuntFlows`, et le bilan de chaque meute (effectif du début, naissances,
+    /// morts, dispersants) retombe sur son effectif de fin (règle 5).
+    #[test]
+    fn l_instrument_des_meutes_ne_change_rien_et_concorde() {
+        let scene = |observe: bool| {
+            let (mut sim, home) = scenario_setup(11, 0, 0);
+            let side = fauna::RANGE_ZONE_TILES;
+            let zone = fauna::range_zone((home.0 as f64, home.1 as f64));
+            let center = ((zone.0 as f64 + 0.5) * side, (zone.1 as f64 + 0.5) * side);
+            for i in 0..40 {
+                let angle = i as f64 * 0.7;
+                let r = 30.0 + (i % 8) as f64 * 40.0;
+                let (x, y) = (center.0 + angle.cos_p() * r, center.1 + angle.sin_p() * r);
+                if sim.world.tile(x as i64, y as i64).is_walkable() {
+                    sim.spawn_herd_species(x, y, 5.0, fauna::Species::Deer);
+                }
+            }
+            for i in 0..3 {
+                let angle = i as f64 * 2.1;
+                sim.spawn_pack(center.0 + angle.cos_p() * 200.0, center.1 + angle.sin_p() * 200.0, 6.0);
+            }
+            if observe {
+                sim.pack_response = Some(Default::default());
+            }
+            for _ in 0..6 * TICKS_PER_DAY {
+                sim.step();
+            }
+            let packs: Vec<String> =
+                sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter().map(|(_, t)| format!("{t:?}")).collect();
+            let herds: Vec<String> =
+                sim.fauna.query::<(&FaunaId, &Herd, &Position)>().iter().map(|(_, t)| format!("{t:?}")).collect();
+            (packs, herds, sim.fauna_flows.hunt, sim.pack_response)
+        };
+        let (p0, h0, hunt0, _) = scene(false);
+        let (p1, h1, hunt1, r) = scene(true);
+        assert_eq!((p0, h0), (p1, h1), "l'instrument a changé la trajectoire");
+        assert_eq!(hunt0, hunt1);
+        let r = r.unwrap();
+        let col = |c: usize| -> f64 { r.functional.values().map(|row| row[c]).sum() };
+        assert_eq!(col(fauna::RESP_HUNGRY), hunt1.hungry as f64);
+        let attacks: f64 = (0..4).map(|k| col(fauna::RESP_ATTACKS + k)).sum();
+        let kills: f64 = (0..4).map(|k| col(fauna::RESP_KILLS + k)).sum();
+        assert_eq!((attacks, kills), (hunt1.attacks as f64, hunt1.kills as f64));
+        assert!(hunt1.kills > 0, "aucune prise en 6 jours : le test ne regarde rien");
+        assert!(r.groups.values().map(|g| g[1]).sum::<f64>() > 0.0);
+        for (&(id, year), y) in &r.numerical {
+            let end = f64::from(y.first) + y.born - y.died_background - y.died_starved - y.dispersers;
+            assert!(
+                (end - f64::from(y.last)).abs() < 1e-3 * f64::from(y.first).max(1.0),
+                "meute {id}, an {year} : bilan {end} contre {} à la fin",
+                y.last
+            );
+        }
     }
 
     /// GRP-1b : un grand groupe se défait en quelques heures. Les groupes de

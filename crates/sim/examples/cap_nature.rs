@@ -321,10 +321,44 @@ fn main() {
             let started = std::time::Instant::now();
             let mut year_rows: Vec<(f32, f32, f32)> = Vec::new();
             sim.fauna_flows = Default::default();
+            // L'instrument des meutes (LOU (c)) : `CAIRN_REPONSE=<préfixe>` l'allume et écrit
+            // `<préfixe>_<seed>_<biomes>.csv` : `#f` (réponse fonctionnelle, par an du banc),
+            // `#g` (taille des groupes, par an du banc), `#n` (réponse numérique, par meute et par
+            // an du calendrier, en fin de run). Observation seule.
+            let mut reponse = std::env::var("CAIRN_REPONSE").ok().map(|base| {
+                sim.pack_response = Some(Default::default());
+                let path = format!("{base}_{seed}_{name}.csv");
+                if let Some(dir) = std::path::Path::new(&path).parent() {
+                    std::fs::create_dir_all(dir).unwrap();
+                }
+                let mut f = std::fs::File::create(&path).unwrap();
+                writeln!(
+                    f,
+                    "#f,an,vue,classe,affame,tenue,trouvee,att_cerf,att_aur,att_gaz,att_ren,pris_cerf,pris_aur,pris_gaz,pris_ren,\
+                     g_cerf,g_aur,g_gaz,g_ren,t_cerf,t_aur,t_gaz,t_ren\n\
+                     #g,an,espece,couvert,tetes,groupes\n\
+                     #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin"
+                )
+                .unwrap();
+                f
+            });
 
             for day in 0..years * 360 {
                 for _ in 0..TICKS_PER_DAY {
                     sim.step();
+                }
+                if let (Some(f), true) = (reponse.as_mut(), (day + 1) % 360 == 0) {
+                    let r = sim.pack_response.as_mut().unwrap();
+                    let year = (day + 1) / 360;
+                    for (&(view, class), row) in &r.functional {
+                        let cells: Vec<String> = row.iter().map(|v| format!("{v}")).collect();
+                        writeln!(f, "#f,{year},{view},{class},{}", cells.join(",")).unwrap();
+                    }
+                    for (&(sp, cover), g) in &r.groups {
+                        writeln!(f, "#g,{year},{sp},{cover},{},{}", g[0], g[1]).unwrap();
+                    }
+                    r.functional.clear();
+                    r.groups.clear();
                 }
                 // Profil des phases (feature `profile`), tous les 30 jours.
                 #[cfg(feature = "profile")]
@@ -612,6 +646,17 @@ fn main() {
                         started.elapsed().as_secs_f64()
                     );
                     year_rows.clear();
+                }
+            }
+            if let Some(f) = reponse.as_mut() {
+                for (&(id, year), y) in &sim.pack_response.as_ref().unwrap().numerical {
+                    writeln!(
+                        f,
+                        "#n,{id},{year},{},{},{},{},{},{},{},{},{},{}",
+                        y.species, y.wolf_days, y.kills, y.meat_kg, y.born, y.died_background, y.died_starved,
+                        y.dispersers, y.first, y.last
+                    )
+                    .unwrap();
                 }
             }
         }
