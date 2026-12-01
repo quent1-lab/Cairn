@@ -715,6 +715,10 @@ mixtes, ans 21-29, contre la référence (`9076221`, CSV identiques à LOU (b)) 
   bondi là où il était bas (7, 2024) sans que les prises par heure affamée bougent : il passe par le cerf, deux fois plus
   souvent trouvé. La part perdue au territoire monte avec les meutes (0,49-0,63) : c'est (c2), en cours.
 
-**Ce que j'ai pu manquer** : une run par seed (le nombre de loups dépend aussi du tirage) ; le mécanisme qui fait
-croître les loups sans plus de prises par loup n'est pas isolé (les jeunes : naissances et survie par meute, à lire dans
-`#n`) ; la densité de 0,145 /km² se compare à des populations de terrain tenues par moins de proies.
+**Les prédateurs en plus sont des lions** (lu dans `#n`, ans 21-29, meutes·ans par espèce) : sur 7 et 2024, aucune
+meute de lions dans la référence, 142 et 213 meutes·ans de lions avec (c1) ; sur 42, des loups seulement ; sur 1337,
+loups en hausse (157 → 251), lions stables. Par loup, rien ne change (naissances 0,60-0,91, faim 0,27-0,52, viande
+3,5-4,1 kg par jour, 4/4 à 10 % près). Le bond de 7 et 2024 est un **effet de fondation** : les lignées de lions
+posées au jour 0 survivent au démarrage quand elles trouvent leur proie à portée égale.
+
+**Ce que j'ai pu manquer** : une run par seed (la survie d'une lignée de lions au démarrage est un tirage) ; la densité de 0,145 /km² se compare à des populations de terrain tenues par moins de proies.
