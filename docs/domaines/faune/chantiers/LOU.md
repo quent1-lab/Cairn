@@ -538,7 +538,7 @@ sauvages par (espèce, couvert). `pack_tick_obs` rend ce que fait `pack_tick` au
 `HuntFlows`, bilan de chaque meute (début + nés − morts − dispersants = fin) à 10⁻³. Banc : `CAIRN_REPONSE=<préfixe>`
 sur `cap_nature`. Rejeu T0 identique 9/9 (Pi, `195db98`).
 
-**Mesure** : les 4 boîtes mixtes de LOU (b) (seeds 42, 7, 1337, 2024, 30 ans, `195db98`), instrument allumé ; Pi, 4 en
+**Mesure** : les 4 boîtes mixtes de LOU (b) (seeds 42, 7, 1337, 2024, 30 ans ; lancée à `9076221`, voir l'essai), instrument allumé ; Pi, 4 en
 parallèle, ≈ 3 h 30-4 h.
 
 **Prédictions** :
@@ -565,3 +565,42 @@ rencontre en espérance sur une maille uniforme donnerait 3 à 7 fois trop de re
 avant la run longue : les troupeaux fuient la meute (ils la sentent de plus loin qu'elle ne les sent), la meute erre là
 où le gibier est rare dans sa maille, le territoire et la proie déjà testée. D'où, ajoutés à l'instrument : par tick
 affamé, les troupeaux à moins de 0,4 km et ceux perçus, sans regarder le territoire ni la proie testée.
+
+## LOU (c) (i) — référence du modèle fin mesurée (Pi, `9076221`, fini le 2026-12-01 vers 15 h, heure de Paris ; `out/lou_c/`, `out/lou/lou_c.py`)
+
+Régime : les 4 boîtes mixtes de LOU (b) (1 024 km², sans humains, j135, 30 ans), instrument allumé ; ans 21-29, les 4
+seeds sommées (≈ 1,2 M ticks de meute affamée) ; ans 1-5 pour l'autre bout (peu de meutes). Vue : découvert (0),
+couvert venté (1), couvert calme (2) ; G : groupes par km² de la maille de la meute.
+
+| vue | G /km² | ticks affamés | trouvé | `1 − exp(−G·A)` | rapport | troupeaux à < 0,4 km | G · π · 0,4² | rapport | trouvé ÷ ≥ 1 perçu |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1,3 | 28 689 | 0,23 | 0,49 | 0,47 | 0,66 | 0,68 | 0,97 | 0,57 |
+| 0 | 2,9 | 43 379 | 0,21 | 0,76 | 0,28 | 0,80 | 1,45 | 0,55 | 0,50 |
+| 0 | 6,1 | 146 605 | 0,20 | 0,95 | 0,21 | 0,57 | 3,04 | **0,19** | 0,56 |
+| 0 | 10,4 | 160 453 | 0,26 | 0,99 | 0,26 | 0,75 | 5,23 | **0,14** | 0,61 |
+| 1 | 2,9 | 129 287 | 0,21 | 0,47 | 0,44 | 1,31 | 1,44 | 0,91 | 0,49 |
+| 1 | 5,9 | 272 456 | 0,29 | 0,72 | 0,40 | 1,99 | 2,94 | 0,67 | 0,51 |
+| 1 | 10,1 | 178 353 | 0,40 | 0,89 | 0,45 | 3,20 | 5,06 | 0,63 | 0,52 |
+| 2 | 5,9 | 18 877 | 0,11 | 0,54 | 0,21 | 2,28 | 2,96 | 0,77 | 0,51 |
+| 2 | 10,2 | 13 938 | 0,16 | 0,74 | 0,21 | 3,93 | 5,13 | 0,77 | 0,46 |
+
+- **R0 tenue** : CSV identiques au bit près à `loub_mixte_*.csv` (4/4) ; T0 identique 9/9.
+- **R1 tenue en partie** (taille des groupes, ans 21-29) : cerfs 3,7-5,6 sous couvert (au-dessus de 2,5-4 sur 1337 et
+  42), 4,3-6,6 à découvert ; aurochs 4,6-5,3 à découvert, 2,9-3,3 sous couvert ; dans 2-8. Ans 1-5 : 2,1-3,4.
+- **R2 réfutée** : rapport trouvé ÷ formule 0,21-0,47 dans toutes les classes de G ≥ 1,3 (sous 0,5 dans la plupart).
+  Trois causes séparées par l'instrument :
+  1. **À découvert, le disque autour de la meute affamée est vide** : 0,6-0,8 troupeau à moins de 0,4 km **quelle que
+     soit la densité** (G de 1,3 à 17), contre 0,7 à 8,6 attendus ; le rapport tombe à 0,11-0,19 au-dessus de 6
+     groupes /km². Sous couvert, 0,6-0,9. Lecture : les troupeaux sentent la meute de plus loin qu'elle ne les sent
+     à découvert (vue au rayon de l'espèce, 0,4-1 km, contre 0,4 km pour la meute) et fuient ; sous couvert, les
+     deux portées se valent (200 m). Le gibier fait le vide autour du prédateur, et la réponse fonctionnelle à
+     découvert est **plate** : 0,20-0,26 proie trouvée par heure affamée de G = 0,25 à 17.
+  2. **La moitié des ticks où un troupeau est perçu ne donnent pas de proie** (0,46-0,61) : troupeau d'une autre meute
+     (territoire) ou attaqué à l'instant ; 0,15-0,35 seulement aux ans 1-5, quand les meutes sont peu nombreuses.
+  3. Sous couvert un jour calme, l'aire vue est petite (0,13 km²) : ≥ 1 troupeau perçu dans 14-34 % des ticks.
+- **R3 tenue** : 10,5-12,9 prises par loup et par an ; 0,6-0,9 naissance par loup et par an. La faim tue plus de loups
+  que le fond (0,27-0,52 contre 0,26 par loup et par an).
+
+**Ce que cela change pour la voie B** : une rencontre en espérance sur une maille uniforme donnerait 2 à 5 fois plus de
+proies trouvées que le modèle fin au même gibier, surtout à découvert. Ce qui manque au compte, c'est la fuite (le gibier
+qui détecte le premier) et le territoire ; les deux sont des mécanismes du modèle fin, pas des facteurs.
