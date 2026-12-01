@@ -686,3 +686,35 @@ fois dehors (essai : la meute franchit d'un pas puis revient) ; sous 5 % quand l
 - **C2b** : proies trouvées par heure affamée en hausse de 20 à 80 % ; prises par loup à ±15 % (la digestion borne) ;
   morts de faim par loup en baisse ; prédateurs par km² en hausse.
 - **C2c** : la taille moyenne d'un territoire (1 024 km² ÷ meutes) reste dans 30-300 km².
+
+## LOU (c1) — mesuré (Pi, `8870a11`, fini le 2026-12-01 vers 22 h, heure de Paris ; `out/lou_c1/`, `out/lou/lou_c_cmp.py`)
+
+T0 diffère dès le jour 1 sur les 9 scènes (attendu : changement de comportement ; à refiger à la clôture). Boîtes
+mixtes, ans 21-29, contre la référence (`9076221`, CSV identiques à LOU (b)) :
+
+| seed | trouvé / heure affamée | perdu (territoire) | rapport cerf | rapport aurochs | part des aurochs attaqués | prédateurs /km² | prises / loup / an | faim / loup / an | E cerf | E aurochs |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 42 | 0,231 → 0,250 | 0,48 → 0,56 | 0,05 → 0,11 | 0,22 → 0,21 | 0,60 → 0,59 | 0,072 → 0,110 | 11,8 → 12,1 | 0,44 → 0,40 | +61 → +60 % | −25 → −12 % |
+| 7 | 0,284 → 0,289 | 0,28 → 0,49 | 0,04 → 0,09 | 0,29 → 0,30 | 0,74 → 0,78 | 0,029 → **0,089** | 10,5 → 9,5 | 0,27 → 0,31 | +5 → **+38 %** | +3 → +7 % |
+| 1337 | 0,221 → 0,213 | 0,53 → 0,63 | 0,07 → 0,12 | 0,18 → 0,15 | 0,50 → 0,45 | 0,108 → 0,145 | 12,9 → 13,8 | 0,52 → 0,50 | +26 → +34 % | +20 → +46 % |
+| 2024 | 0,258 → 0,283 | 0,44 → 0,53 | 0,04 → 0,09 | 0,31 → 0,28 | 0,63 → 0,75 | 0,038 → **0,112** | 11,9 → 9,8 | 0,29 → 0,33 | −1 → **+23 %** | +2 → +5 % |
+
+(« Rapport » : attaques par heure affamée ÷ `1 − exp(−g · 0,5)` de l'espèce, découvert, classes 4-7.)
+
+- **C1a réfutée** : le rapport des aurochs ne bouge pas (0,15-0,30 ; sous 0,3 sur 42 et 1337). L'ordre des pas
+  n'était pas ce qui vidait le disque à portée égale : il reste un autre appauvrissement (débat, points 2-3 : où est la
+  meute quand elle a faim, le plancher du disque, la maille comme échelle), à lire par le profil en anneaux.
+- **C1b tenue** : le cerf reste sous 0,3 (0,09-0,12), mais le rapport **double** 4/4 : pour le cerf, l'ordre des pas
+  comptait.
+- **C1c réfutée en partie** : prises par loup dans ±15 % sur 3 seeds (2024 : −18 %) ; morts de faim **inchangées**
+  (pas de baisse) ; prédateurs **×1,3 à ×3,1** (prédit +10 à +50 %), jusqu'à 0,145 /km² (au-dessus du terrain,
+  0,02-0,08 ; sous la réfutation de L4, 0,15).
+- **C1d réfutée** : part des aurochs attaqués +0,04 et +0,12 sur 7 et 2024, −0,01 et −0,05 sur 42 et 1337.
+- **Ce que (c1) change au monde** : les « deux régimes » de LOU (b) disparaissent ; partout 0,09-0,15 prédateur /km²
+  et des cerfs abaissés de 23 à 60 % ; les aurochs de 42 ne gagnent plus que 12 % (25 % avant). Le nombre de loups a
+  bondi là où il était bas (7, 2024) sans que les prises par heure affamée bougent : il passe par le cerf, deux fois plus
+  souvent trouvé. La part perdue au territoire monte avec les meutes (0,49-0,63) : c'est (c2), en cours.
+
+**Ce que j'ai pu manquer** : une run par seed (le nombre de loups dépend aussi du tirage) ; le mécanisme qui fait
+croître les loups sans plus de prises par loup n'est pas isolé (les jeunes : naissances et survie par meute, à lire dans
+`#n`) ; la densité de 0,145 /km² se compare à des populations de terrain tenues par moins de proies.
