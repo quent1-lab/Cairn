@@ -3398,12 +3398,25 @@ pub fn update_packs(
                 //   vue sur tout le pays, qui fait ses rencontres : elles
                 //   deviennent rares quand le gibier l'est. —
                 let mut rng = Pcg32::new(tick_seed, id.0 ^ 0x5EED_0F_A11);
+                // Elle reste dans son territoire (LOU (c2)) : un pas qui la
+                // mènerait plus près du centre d'une autre meute, chez qui
+                // elle ne chasse pas (`owns`), la fait tourner vers le sien,
+                // comme au-delà de 8 km. Son territoire rétrécit quand les
+                // meutes se serrent ; les 8 km ne bornent qu'une meute seule.
                 let (hx, hy) = (home.0 - pos.x, home.1 - pos.y);
+                let toward_home = hy.atan2_p(hx) as f32;
                 pack.heading = if hx.hypot_p(hy) > PREDATOR_TERRITORY_TILES {
-                    hy.atan2_p(hx) as f32
+                    toward_home
                 } else {
                     pack.heading + (rng.next_f32() - 0.5) * std::f32::consts::FRAC_PI_3
                 };
+                let ahead = (
+                    pos.x + f64::from(pack.heading.cos_p()) * PACK_ROAM_STEP_TILES,
+                    pos.y + f64::from(pack.heading.sin_p()) * PACK_ROAM_STEP_TILES,
+                );
+                if !owns(entity, home, ahead) {
+                    pack.heading = toward_home;
+                }
                 let dir = (f64::from(pack.heading.cos_p()), f64::from(pack.heading.sin_p()));
                 pursue(world.worldgen(), pos, dir, PACK_ROAM_STEP_TILES);
             }

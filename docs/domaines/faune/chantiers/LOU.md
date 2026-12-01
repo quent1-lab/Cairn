@@ -665,3 +665,24 @@ qui déborde en debug (en release, un jour faux au seul jour 0) ; préexistant, 
 - **C1c** : prises par loup et par an à ±15 % de la référence (la digestion borne) ; morts de faim par loup en baisse
   (0,27-0,52 → plus bas) ; prédateurs par km² en hausse de 10 à 50 %.
 - **C1d** : la part des aurochs dans les attaques monte, 4/4.
+
+## LOU (c2) — l'errance dans le territoire (2026-12-01)
+
+**Lecture** (`update_packs`, errance) : une meute ne chasse que les troupeaux de son territoire (plus proches de son
+centre que de tout autre, `owns`), mais son errance n'était bornée qu'à 8 km de son centre, quel que soit le voisin.
+Dans les boîtes (≈ 20 meutes sur 1 024 km², territoires de ≈ 4 km de rayon), elle passait une bonne part de son temps
+chez les autres, à ignorer toute proie (part des troupeaux perçus perdue : 0,25-0,35 avec peu de loups, 0,45-0,56 avec
+beaucoup, 4/4). **Défaut par construction** (référence : la réalité, où une meute reste dans son territoire et où le
+territoire rétrécit quand les ongulés abondent, Jędrzejewski 2007, Kittle 2015, `SOURCES.md`).
+
+**Correctif** : un pas d'errance qui la mènerait hors de son territoire la fait tourner vers son centre, comme au-delà de
+8 km ; les 8 km ne bornent plus qu'une meute seule. Aucune constante nouvelle. Test `une_meute_erre_dans_son_territoire`
+(deux meutes affamées sans gibier, centres à 6 km) : **31 % des heures chez la voisine avant** ; 9 % avec un retour une
+fois dehors (essai : la meute franchit d'un pas puis revient) ; sous 5 % quand le pas est testé avant d'être fait.
+
+**Mesure** (c2 seul, après c1) : les 4 boîtes mixtes, 30 ans, contre (c1). **Prédictions** (ans 21-29, par seed) :
+- **C2a** : la part perdue (1 − trouvé ÷ ≥ 1 perçu) tombe sous 0,25 (de 0,45-0,56 sur 42 et 1337), 4/4 ; elle ne suit
+  plus le nombre de loups.
+- **C2b** : proies trouvées par heure affamée en hausse de 20 à 80 % ; prises par loup à ±15 % (la digestion borne) ;
+  morts de faim par loup en baisse ; prédateurs par km² en hausse.
+- **C2c** : la taille moyenne d'un territoire (1 024 km² ÷ meutes) reste dans 30-300 km².

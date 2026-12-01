@@ -1776,6 +1776,39 @@ mod tests {
         );
     }
 
+    /// LOU (c2) : une meute erre dans son territoire, la part du pays plus
+    /// proche de son centre que de tout autre. Deux meutes affamées, sans
+    /// gibier, centres à 6 km : la frontière passe à 3 km de chacune. Avant
+    /// (c2), l'errance n'était bornée qu'à 8 km du centre, quel que soit le
+    /// voisin : une meute passait une bonne part de son temps chez l'autre, où
+    /// elle ne chasse pas (débat de LOU (c), point 4 : la part des troupeaux
+    /// perçus perdue suit le nombre de loups).
+    #[test]
+    fn une_meute_erre_dans_son_territoire() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        sim.allow_fauna_immigration = false;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let a = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let b = (a.0 + cairn_core::km_to_tiles(6.0), a.1);
+        let ida = sim.spawn_pack(a.0, a.1, 5.0);
+        sim.spawn_pack(b.0, b.1, 5.0);
+        let (mut ticks, mut abroad) = (0u32, 0u32);
+        for _ in 0..20 * TICKS_PER_DAY {
+            sim.step();
+            for (_, (fid, _, p)) in sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
+                if *fid == ida {
+                    let d2 = |c: (f64, f64)| (p.x - c.0).powi_p(2) + (p.y - c.1).powi_p(2);
+                    ticks += 1;
+                    abroad += u32::from(d2(b) < d2(a));
+                }
+            }
+        }
+        assert!(ticks > 0);
+        let part = f64::from(abroad) / f64::from(ticks);
+        assert!(part < 0.05, "la meute a passé {:.0} % de ses heures chez sa voisine", part * 100.0);
+    }
+
     /// LOU (c1) : à portée égale, la rencontre ne dépend pas de l'ordre des
     /// pas. Un aurochs (alerte 0,4 km) et une meute (odorat 0,4 km), à
     /// découvert, à 0,7 km l'un de l'autre ; la meute marche droit sur lui
