@@ -366,3 +366,60 @@ réfutées seules → lire la densité de prédateurs et les prises avant B0, sa
    va à l'utilisateur avec la forme de la voie B.
 8. **Prédictions qui ne discriminent pas.** — **Retenu** : L5 devient le taux de prise par tête ; L4 revient à 0,08 ;
    issues écrites pour L1 et L2.
+
+## LOU (b) — référence de B0 mesurée (Pi, `e58d29c`, fini le 2026-12-01 à 5 h 35, heure de Paris ; `out/lou_b/`, `out/lou/lou_b.py`)
+
+Régime : celui écrit plus haut (boîtes de HAB (b), avec prédateurs contre le bras sans de HIV-1c, même binaire ; boîte
+échangée de 7 et 2024 à 45 ans dans les deux bras). E = (sans − avec) ÷ sans, moyenne des ans 21-29 (36-44 pour les
+deux boîtes longues) ; « aurF » : aurochs de forêt, « cerfP » : cerfs de prairie ; rapports de biome avec / sans.
+
+| boîte | seed | E cerf | E aurochs | bruit cerf / aur | E aurF | E cerfP | forêt cerfs/aurochs | prairie aurochs/cerfs | prédateurs /km² | prises /tête /an, cerf / aur |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mixte | 42 | **+63 %** | −25 % | 10 / 1 % | **−62 %** | +16 % | **1,26** / 8,47 | 1,19 / 0,93 | 0,072 | 4,7 / 0,99 % |
+| mixte | 7 | +6 % | +4 % | 17 / 2 % | −5 % | +2 % | 1,39 / 1,86 | 1,61 / 1,67 | 0,029 | 1,3 / 0,33 % |
+| mixte | 1337 | +25 % | +18 % | 6 / 1 % | −11 % | −18 % | 3,22 / 6,75 | **0,61** / 0,98 | 0,108 (42 lions) | 4,9 / 1,59 % |
+| mixte | 2024 | −3 % | +2 % | 12 / 1 % | −12 % | −7 % | 1,30 / 1,66 | 1,78 / 1,96 | 0,038 | 2,0 / 0,32 % |
+| échangée | 42 | **+60 %** | −20 % | 2 / 1 % | **−69 %** | +5 % | **1,08** / 7,43 | 1,17 / 1,12 | 0,078 | 4,8 / 1,07 % |
+| échangée | 7 (36-44) | +1 % | +3 % | 4 / 1 % | −3 % | −3 % | 1,65 / 2,00 | 1,54 / 1,64 | 0,020 | 1,1 / 0,18 % |
+| échangée | 1337 | +19 % | +23 % | 7 / 1 % | −11 % | −19 % | 3,77 / 6,78 | **0,56** / 1,01 | 0,103 | 4,6 / 1,49 % |
+| échangée | 2024 (36-44) | +11 % | +2 % | 14 / 1 % | −5 % | +8 % | 1,24 / 1,60 | 2,23 / 2,10 | 0,036 | 2,0 / 0,34 % |
+
+(Ans 21-29 pour les deux boîtes longues : 7 : E cerf +16 %, forêt 2,78 / 4,09 ; 2024 : +2 %, 2,97 / 3,17 ; leur rapport de
+forêt baisse encore jusqu'à l'an 30, puis se stabilise vers 1,2-2,0.) Prédateurs vivants à la fin sur 8/8.
+
+**Deux régimes, selon la densité de prédateurs, elle-même fixée par la proie** :
+1. **Peu de prédateurs** (7, 2024 : 0,02-0,04 /km², là où l'aurochs domine la boîte et ne se laisse presque pas
+   prendre, 0,2-0,3 % par tête et par an) : effets sous le bruit ou à peine au-dessus (E cerf −3 à +11 %, E aurochs
+   +2 à +4 %).
+2. **Beaucoup de prédateurs** (42, 1337 : 0,07-0,11 /km², là où le cerf abonde) : le cerf baisse de 19 à 63 % ; et
+   l'autre espèce **gagne le biome du cerf** : les aurochs de forêt **augmentent** de 62-69 % sur 42 (rapport de forêt
+   8,5 → 1,26 et 7,4 → 1,08, la forêt au bord du basculement). Sur 1337, ce sont les aurochs de prairie qui baissent
+   (−26 à −33 %, prises 1,5-1,6 % par tête et par an), et la prairie bascule aux cerfs (0,98 → 0,61 ; 1,01 → 0,56). Avec
+   4,7 % de cerfs pris par an, la baisse de 60 % ne vient pas des seules prises : les aurochs remplissent la forêt que les
+   cerfs laissent, et le fourrage manque ensuite aux cerfs (**compétition apparente, puis par le fourrage**).
+
+**Prédictions** :
+- **L1** (E cerf +5 à +30 %, positif 4/4 par boîte) : **réfutée** (42 : +63 % et +60 %, au-dessus de 50 % ; 2024 mixte
+  −3 %). Issue écrite : la densité de prédateurs est lue : 42 à 0,072-0,078 /km², **dans** la fourchette de terrain ;
+  ce n'est pas « trop de loups », c'est le report des aurochs sur la forêt.
+- **L2** (E aurochs −5 à +15 %) : hors fourchette sur 42 (−25 %, −20 % : les aurochs **gagnent**) et 1337 (+18 %,
+  +23 %), sans franchir la réfutation (25 %) ; sous E cerf sauf 1337 échangée. Pas tenue.
+- **L3** (les rapports de biome restent du même côté) : **tenue** en forêt (8/8, mais 1,08 et 1,26 sur 42) ; en prairie,
+  la boîte échangée de 1337 bascule (1,01 → 0,56 ; sans prédateurs elle était à égalité) ; 3/4 dans la boîte échangée.
+- **L4** (vivants 4/4 ; 0,02-0,08 /km²) : vivants 8/8 ; 1337 au-dessus (0,103-0,108), sous la réfutation (0,15).
+- **L5** (prises par tête et par an : cerf 2-8 %, aurochs sous 1 %) : cerf 1,0-4,9 % (sous 2 % sur 7 et 2024) ; aurochs
+  au-dessus de 1 % sur 42 et 1337 (1,0-1,6 %), sous la réfutation (2 %). Pas tenue aux deux bouts.
+- **L6** (la minoritaire de chaque biome) : la chute de LOU (a) **ne revient pas** (aucune baisse au-delà de 19 %) ; mais
+  le sens est faux pour les aurochs de forêt : les prédateurs les **font croître** (−3 à −69 % d'E), au lieu de les
+  abaisser de 0 à 40 %.
+
+**Seuil** : L3 tenue (la forêt reste aux cerfs partout), la chute de L6 ne revient pas → la référence de B0 est fixée ;
+L1 réfutée → densité et prises lues (ci-dessus), rien n'est réglé. Ce que B0 devra rendre : **les deux régimes** (effet
+nul sous 0,04 /km², effet fort et report des aurochs sur la forêt vers 0,07-0,11 /km²), et la densité de prédateurs
+fixée par la proie.
+
+**Ce que j'ai pu manquer** : une seule run par seed, et la densité de prédateurs se confond avec la seed (deux seeds de
+chaque régime) ; la forêt de 42 à 1,08 est au bord, et 30 ans ne disent pas si elle bascule ; les prises sont comptées
+par espèce, pas par biome du lieu de prise ; la boîte mixte de 1337 a des lions (42 en moyenne), l'échangée aucun, et
+les deux disent la même chose (les lions ne font pas le résultat) ; le choix de la proie selon le gain manque toujours
+(la meute prend le plus proche), ce qui pèse sur la part des aurochs pris.
