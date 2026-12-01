@@ -1635,3 +1635,16 @@ demande moins en fin d'hiver. Contrôle hors boîte de HAB (b) (B5) tenu.
 1. **HIV-1c gardé** ; T0 refigé à `e58d29c`.
 2. Le partage au prorata de la demande rejoint le chantier à part du régime du cerf quand l'herbe manque (§39).
 3. Prochain pas : LOU (§34).
+
+## 41. Décisions de l'utilisateur sur la voie B des loups (2026-12-01)
+
+LOU (b) (`docs/domaines/faune/chantiers/LOU.md`, « référence de B0 mesurée » et contre-lecture) : dans le modèle fin,
+l'effet des prédateurs dépend du monde (cerfs −60 % et forêt presque prise par les aurochs sur 42, effet nul sur 7 et
+2024) ; sur 42, le report passe par le partage du fourrage au prorata de la demande (ouvert, §40.2).
+1. **Ordre : la voie B maintenant**, **jugée au mécanisme** : B0 compare voie B et modèle fin par la réponse
+   fonctionnelle (prises par prédateur selon la densité de proies, par maille) et la réponse numérique (jeunes et morts
+   des meutes selon les prises), avec le même instrument des deux côtés ; le signe de l'effet sur les effectifs vient
+   ensuite, tolérance écrite avant. Le partage du fourrage et le choix de la proie selon le gain viennent après.
+2. **Loups et lions** dans la voie B, avec la répartition par biome du modèle fin.
+3. **Meutes au jour 0 posées selon les proies** : une meute par surface au prorata du gibier de chaque région (comme
+   dans les boîtes, une par ≈ 200 km²) ; naissances, dispersion et morts font la suite.

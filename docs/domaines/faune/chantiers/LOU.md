@@ -452,3 +452,15 @@ les deux disent la même chose (les lions ne font pas le résultat) ; le choix d
 8. **Horizon** : le rapport de forêt avec prédateurs baisse encore. — **Retenu, mesuré** (blocs de 3 ans, ans 18-29) :
    42 mixte 1,83 → 1,10, 42 échangée ≈ 1,1 plat, 2024 échangée 2,30 → 1,03 à l'an 45 ; ailleurs ≥ 1,2. **L3 tient à un
    fil** : la forêt peut basculer aux aurochs au-delà de l'horizon sur 42 et 2024.
+
+## Décisions de l'utilisateur (2026-12-01, `docs/CADRAGE.md` §41)
+1. **La voie B maintenant, jugée au mécanisme** (réponses fonctionnelle et numérique, même instrument dans les deux
+   modèles ; le signe de E ensuite, tolérance écrite avant) ; le partage du fourrage et le choix de la proie après.
+2. **Loups et lions** dans la voie B.
+3. **Meutes au jour 0 posées selon les proies** (une par ≈ 200 km², au prorata du gibier).
+
+**Prochain pas : LOU (c)** — lire le code (`pack_tick`, la chasse, `daily_predator_immigration`, le rejeu du champ
+`field.rs`), écrire la forme de la voie B (déplacement de maille en maille, rencontre dans le compte, règle de choix de
+la proie et écart prédit sur la part des aurochs, sort de l'immigration, passage d'une meute du champ à la zone
+vivante), l'instrument par maille (prises par prédateur selon la densité de proies ; jeunes et morts des meutes) en
+commit d'observation seule avec rejeu T0 identique, puis B0.
