@@ -20,6 +20,19 @@ impl Sim {
                 self.world.seed(),
                 self.pack_response.as_mut(),
             );
+        // Observation (LOU (c)) : la taille des groupes sauvages selon le
+        // couvert, une fois par jour, sur le sol déjà lu par les troupeaux.
+        if let Some(r) = self.pack_response.as_mut()
+            && time.tick.is_multiple_of(TICKS_PER_DAY)
+        {
+            for h in herds.iter().filter(|h| h.tameness <= 0.0) {
+                let ground = self.world.ground(h.pos.0.floor() as i64, h.pos.1.floor() as i64).biome;
+                let cover = fauna::sight_tiles(ground).is_finite();
+                let g = r.groups.entry(((h.species as usize).min(3) as u8, u8::from(cover))).or_default();
+                g[0] += f64::from(h.population);
+                g[1] += 1.0;
+            }
+        }
         (pred_kills, dead_packs, pack_fissions)
     }
 

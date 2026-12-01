@@ -3131,7 +3131,8 @@ pub struct PackResponse {
     /// Réponse numérique, par (meute, an).
     pub numerical: std::collections::BTreeMap<(u64, u64), PackYear>,
     /// Taille des groupes sauvages, par (espèce, sous couvert) : Σ têtes et
-    /// Σ groupes, relevés chaque heure (la taille moyenne est leur rapport).
+    /// Σ groupes, relevés au premier tick de chaque jour, le couvert lu sur le
+    /// sol du troupeau (`World::ground`) ; la taille moyenne est leur rapport.
     pub groups: std::collections::BTreeMap<(u8, u8), [f64; 2]>,
 }
 
@@ -3244,21 +3245,14 @@ pub fn update_packs(
     // Les troupeaux à bout de souffle, pour le partage des acquisitions.
     let winded: std::collections::BTreeSet<hecs::Entity> =
         fauna.query::<&Herd>().iter().filter(|(_, h)| h.flee_ticks > 0).map(|(e, _)| e).collect();
-    // Observation (LOU (c)) : groupes et têtes par maille et par espèce, et la
-    // taille des groupes sauvages selon le couvert. Rien n'est lu par la meute.
+    // Observation (LOU (c)) : groupes et têtes par maille et par espèce. Rien
+    // n'est lu par la meute. (La taille des groupes : `Sim::pas_meutes`.)
     let mut census: std::collections::BTreeMap<(i64, i64), [(f64, f64); 4]> = std::collections::BTreeMap::new();
-    if let Some(r) = response.as_deref_mut() {
+    if response.is_some() {
         for h in herds {
-            let k = (h.species as usize).min(3);
-            let c = &mut census.entry(range_zone(h.pos)).or_default()[k];
+            let c = &mut census.entry(range_zone(h.pos)).or_default()[(h.species as usize).min(3)];
             c.0 += f64::from(h.population);
             c.1 += 1.0;
-            if h.tameness <= 0.0 {
-                let cover = sight_tiles(world.worldgen().biome(h.pos.0.floor() as i64, h.pos.1.floor() as i64)).is_finite();
-                let g = r.groups.entry((k as u8, u8::from(cover))).or_default();
-                g[0] += f64::from(h.population);
-                g[1] += 1.0;
-            }
         }
     }
 
