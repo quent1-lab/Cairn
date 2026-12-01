@@ -464,3 +464,65 @@ les deux disent la même chose (les lions ne font pas le résultat) ; le choix d
 la proie et écart prédit sur la part des aurochs, sort de l'immigration, passage d'une meute du champ à la zone
 vivante), l'instrument par maille (prises par prédateur selon la densité de proies ; jeunes et morts des meutes) en
 commit d'observation seule avec rejeu T0 identique, puis B0.
+
+## LOU (c) — lecture du code et forme de la voie B (2026-12-01, `main` `86e8be7`)
+
+**Ce que fait le code** (`fauna.rs` `update_packs` l. 3087-3330, `pack_tick` l. 1755, `sim/champ.rs`, `field.rs`) :
+- Une meute vit partout (rien ne la retire hors des mailles vivantes) ; à chaque tick (une heure), si l'estomac est vide
+  et la carcasse finie, elle regarde **en un point** les troupeaux discrets de son territoire (plus proches de son centre
+  que de tout autre) : vus à 0,4 km en terrain ouvert, à 0,2 km sous couvert plus 0,4 km dans un cône de 45° sous le vent
+  (`perceives`). Le plus proche est attaqué dans le même tick (rayon d'attaque 0,5 km > odorat 0,4 km) : une attaque par
+  rencontre, réussie avec `attack_success` (taille de la meute, espèce de la proie), une bête entière. Sinon elle erre à
+  0,75 km par tick, ramenée vers son centre au-delà de 8 km. Les lions suivent les mêmes lois que les loups (seule leur
+  dangerosité pour l'humain diffère).
+- Loin des humains, les mailles dormantes n'ont **pas de troupeaux discrets** : un compte par espèce (`Dormant::herds`),
+  rejoué à minuit jusqu'à la veille. Une meute qui y erre ne voit rien et meurt de faim ; les meutes ne naissent que par
+  `daily_predator_immigration` (6 % par jour, près d'un troupeau discret, donc près des humains) et par la dispersion.
+- **Défaut trouvé** : la dispersion pose les jeunes à 16-40 km sans regarder le sol ; sur l'île, une meute fille posée en
+  mer ne peut plus bouger (`pursue` refuse l'eau) et meurt de faim. Le commentaire donne 16-40 km « parce que le monde
+  simulé autour des humains est plus petit » (réel : 80-160 km) ; le domaine fait maintenant 200 km.
+
+**Forme proposée** (un seul chemin de code : la meute regarde les troupeaux discrets si sa maille est vivante, le compte
+sinon ; près des humains, rien ne change) :
+1. **Rencontre dans un compte** : la même vérification en un point que le modèle fin, en espérance. Chaque tick, une meute
+   affamée dans une maille dormante de son territoire (centre de la maille plus proche de son centre que de tout autre)
+   rencontre au moins un groupe avec la probabilité `1 − exp(−G · A)`, `G` les groupes par km² de la maille (toutes
+   espèces), `A` l'aire vue au même instant par `perceives` : π · 0,4² = 0,50 km² à découvert ; π · 0,2² + ¼ de
+   l'anneau 0,2-0,4 = 0,22 km² sous couvert un jour de vent, 0,13 km² sans vent. Aucune constante nouvelle sauf la
+   taille des groupes (question 1).
+2. **Choix de la proie** : le plus proche, sans regarder l'espèce, se traduit par un tirage au prorata des groupes de
+   chaque espèce dans la maille. Écart prédit sur la part des aurochs attaqués : nul si les groupes des deux espèces
+   sont mêlés dans la maille ; le modèle fin les sépare un peu (chacun pâture chez lui, HAB (a)) ; prédiction : part des
+   aurochs en voie B égale à celle du fin à ±5 points dans la boîte mixte.
+3. **L'attaque** : inchangée (`attack_success`, une bête, `tested` remplacé par « une attaque par tick »). La prise
+   retire une tête du compte (jeunes et naissances à venir au prorata, comme `apply_kills`) ; le compte, au soir de la
+   veille, rejoue le jour suivant sans elle.
+4. **Errance** : inchangée (cap qui dérive, retour au centre au-delà de 8 km) ; pas de poursuite dans un compte.
+5. **Au jour 0** (décision §41.3) : une meute de `PACK_START` par ≈ 200 km² de terre, sites tirés au prorata des têtes
+   de gibier des mailles, espèce par `predator_for_biome` (lions à 40 % en prairie, steppe, savane, désert chaud).
+6. **Immigration** : retirée quand un domaine est posé (l'île n'a pas d'ailleurs ; jour 0 et dispersion font les
+   meutes) ; gardée sans domaine (tests, anciennes scènes) (question 2).
+7. **Ordre des étapes** (règle 4) : (i) l'instrument, observation seule, rejeu T0 identique ; (ii) la boîte en comptes
+   pour B0 (exemple seulement) ; (iii) la rencontre dans un compte ; B0 ; (iv) l'île : jour 0, immigration, dispersion
+   sur la terre (question 3), chacune en commit à part.
+
+**Instrument** (les deux modèles, même calcul) : à chaque tick de meute affamée, la maille où elle est, ses têtes et ses
+groupes par km² et par espèce ; rencontre, espèce attaquée, prise. Rangé par classe de densité de groupes : ticks
+affamés, rencontres, attaques et prises par espèce (réponse fonctionnelle). Par meute et par an : prises par loup,
+naissances, morts de fond et de faim, dispersants (réponse numérique).
+
+**Prédiction, écrite avant** : aux densités de la boîte (≈ 15 groupes de cerfs par km² à découvert, ≈ 4 sous couvert),
+la rencontre est presque certaine à chaque tick (`1 − exp(−7,5)`, `1 − exp(−0,8 à −1,9)` sous couvert) : une meute de
+cinq attend surtout de digérer (≈ 5 attaques par cerf tué). Les prises par loup et par an en voie B seront donc celles
+du fin à ±15 % ; la formule de rencontre (pré-mortem, point 7) ne décide qu'**en dessous d'≈ 2 groupes /km²**, là où le
+fin a peu d'échantillons. Ce qui pourra séparer les deux modèles : la fuite et les troupeaux épuisés (repris plusieurs
+fois de suite dans le fin), les groupes rassemblés sur la meilleure pâture, la taille des groupes. Réfutée si l'écart
+des prises par loup dépasse 25 % sur 2 seeds sur 4.
+
+## Décisions de l'utilisateur (2026-12-01, `docs/CADRAGE.md` §42)
+1. **Groupes d'un compte** : la taille moyenne produite par le modèle fin, par espèce, relevée par l'instrument (i) et
+   figée avant B0.
+2. **Immigration retirée** quand un domaine est posé.
+3. **Dispersion sur la terre ferme**, 16-40 km gardés, en étape à part (iv) ; la distance réelle plus tard.
+
+**Prochain pas** : (i) l'instrument, observation seule, T0 identique.

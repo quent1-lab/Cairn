@@ -1648,3 +1648,13 @@ l'effet des prédateurs dépend du monde (cerfs −60 % et forêt presque prise 
 2. **Loups et lions** dans la voie B, avec la répartition par biome du modèle fin.
 3. **Meutes au jour 0 posées selon les proies** : une meute par surface au prorata du gibier de chaque région (comme
    dans les boîtes, une par ≈ 200 km²) ; naissances, dispersion et morts font la suite.
+
+## 42. Décisions de l'utilisateur sur la forme de la voie B (2026-12-01)
+
+LOU (c) (`docs/domaines/faune/chantiers/LOU.md`, « lecture du code et forme de la voie B ») : loin des humains, une meute
+rencontre un compte avec la probabilité `1 − exp(−G · A)` (groupes par km², aire vue par `perceives`).
+1. **Taille des groupes d'un compte** : celle que le modèle fin produit pour chaque espèce, relevée par l'instrument et
+   figée avant B0.
+2. **Immigration des meutes retirée quand un domaine est posé** ; gardée sans domaine (tests, anciennes scènes).
+3. **Dispersion sur la terre ferme**, 16-40 km gardés (même direction, distance raccourcie jusqu'à la terre), en étape à
+   part avant la run sur l'île ; la distance réelle (80-160 km) en chantier à part, après lecture des sources.
