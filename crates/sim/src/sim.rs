@@ -944,7 +944,7 @@ impl Sim {
         self.pas_prises(kills, meutes);
         self.end("4b prises", _ph);
         let _ph = phase(); // 4c menaces
-        let threats = self.pas_menaces();
+        let threats = self.pas_menaces(&photo);
         self.end("4c menaces", _ph);
         // 4 quater. Le relais du champ (sommeils, dépôts, réveils), avant que
         // les troupeaux vivent le premier tick du jour.
@@ -1760,16 +1760,75 @@ mod tests {
         }
         let predators = |sim: &Sim| -> f32 { sim.fauna.query::<&Pack>().iter().map(|(_, p)| p.population).sum() };
         let before = predators(&sim);
-        // 60 jours : sans recrutement, la famine (0,02/j) laisse ~30 % des
-        // prédateurs ; sans territoire, bien nourris, ils croissent.
+        // 60 jours : sans recrutement, la famine en laisse environ la moitié
+        // (mesuré : 39,7 sur 80 avant LOU (c1), 40,2 après ; le « ~30 % »
+        // d'origine était périmé, le seuil de 0,5 au bord) ; sans territoire,
+        // bien nourris, ils croissent. Le seuil sépare le déclin de la
+        // croissance.
         for _ in 0..60 * TICKS_PER_DAY {
             sim.step();
         }
         let after = predators(&sim);
         assert!(
-            after < 0.5 * before,
+            after < 0.6 * before,
             "{before:.0} prédateurs sur un même territoire en sont à {after:.0} après 60 jours : \
              rien ne borne le prédateur sinon sa proie"
+        );
+    }
+
+    /// LOU (c1) : à portée égale, la rencontre ne dépend pas de l'ordre des
+    /// pas. Un aurochs (alerte 0,4 km) et une meute (odorat 0,4 km), à
+    /// découvert, à 0,7 km l'un de l'autre ; la meute marche droit sur lui
+    /// (son centre est loin à l'est : au-delà de 8 km, elle y revient sans
+    /// dériver) et arrive à 50 m. Au tick suivant, l'un ou l'autre peut
+    /// percevoir le premier : les deux regardent la même photo, la meute
+    /// attaque. Avant (c1), le troupeau voyait la meute à sa place d'après
+    /// son pas, celle que la meute n'avait pas encore regardée, et fuyait.
+    #[test]
+    fn a_portee_egale_la_meute_qui_approche_rencontre_l_aurochs() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        sim.allow_fauna_immigration = false;
+        let origin = crate::scenario::reference_seed_point();
+        let step = fauna::RANGE_ZONE_TILES / 2.0 / 40.0; // 25 m
+        // Une ligne de 800 m à découvert et praticable, la plus proche du point
+        // de référence (anneaux de 4 km) : le biome d'abord, la tuile ensuite.
+        let open = |sim: &Sim, x: f64, y: f64| {
+            let (tx, ty) = (x.floor() as i64, y.floor() as i64);
+            fauna::sight_tiles(sim.world.worldgen().biome(tx, ty)).is_infinite() && sim.world.worldgen().elevation(tx, ty) > 0.0
+        };
+        let span = cairn_core::km_to_tiles(0.8);
+        let n = (span / step) as i64;
+        let ring = cairn_core::km_to_tiles(4.0);
+        let candidates = (0..120i64).flat_map(|r| {
+            (-r..=r).flat_map(move |dy| (-r..=r).map(move |dx| (dx, dy))).filter(move |&(dx, dy)| dx.abs() == r || dy.abs() == r)
+        });
+        let mut start = None;
+        for (dx, dy) in candidates {
+            let (x, y) = (origin.0 as f64 + dx as f64 * ring, origin.1 as f64 + dy as f64 * ring);
+            if (0..=n).all(|i| open(&sim, x + i as f64 * step, y))
+                && (0..=n).all(|i| sim.world.tile((x + i as f64 * step) as i64, y as i64).is_walkable())
+            {
+                start = Some((x, y));
+                break;
+            }
+        }
+        let start = start.expect("aucune ligne de 800 m à découvert");
+        let (x, y) = start;
+        sim.spawn_herd_species(x + cairn_core::km_to_tiles(0.7), y, 5.0, fauna::Species::Aurochs);
+        let id = sim.spawn_pack(x, y, 5.0);
+        for (_, (fid, p)) in sim.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
+            if *fid == id {
+                p.home = Some((x + cairn_core::km_to_tiles(20.0), y));
+            }
+        }
+        for _ in 0..3 {
+            sim.step();
+        }
+        assert!(
+            sim.fauna_flows.hunt.attacks >= 1,
+            "la meute arrivée à 50 m d'un aurochs ne l'a pas attaqué : {:?}",
+            sim.fauna_flows.hunt
         );
     }
 

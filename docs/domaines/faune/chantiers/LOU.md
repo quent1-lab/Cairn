@@ -641,3 +641,27 @@ amont de B0 (règle 9.2).
 2. **La fuite à distance gardée et sourcée** (distances d'alerte face au loup ; rencontres par loup et par jour).
 
 **Prochain pas** : les sources (sourceur) ; puis (c1), lecture fine de l'ordre des pas et test de reproduction.
+
+## LOU (c1) — la rencontre à portée égale (2026-12-01)
+
+**Lecture** (`sim.rs` `step`, `sim/faune.rs`) : la meute cherche sa proie sur la photo du début du tick
+(`pas_meutes`), puis se déplace ; `pas_menaces` donnait ensuite aux troupeaux la position des meutes **après** ce pas.
+Un troupeau que la meute approche la voit donc à sa nouvelle place avant qu'elle regarde de nouveau, et fuit : à portée
+égale (aurochs 0,4 km, meute 0,4 km), le troupeau a toujours le premier regard quand c'est la meute qui s'approche.
+**Défaut par construction** (référence : la réalité, où deux portées égales détectent ensemble).
+
+**Correctif** : `pas_menaces` lit les meutes sur la photo du début du tick, celle que la meute a regardée. Les menaces
+humaines ne changent pas (même défaut probable pour le chasseur humain, qui agit au pas 2 avant que les troupeaux
+réagissent : **voisin à lire**, il touche les prises des humains). Test `a_portee_egale_la_meute_qui_approche_rencontre_l_aurochs`
+(sim.rs) : aurochs à 0,7 km d'une meute qui marche droit sur lui, à découvert ; **vu échouer avant** (3 heures
+affamées, aucune attaque), passe après. Trouvé au passage : `Rangeland::spring` au jour 0 calcule `day.wrapping_sub(1)`,
+qui déborde en debug (en release, un jour faux au seul jour 0) ; préexistant, non corrigé.
+
+**Mesure** (un changement : c1 seul) : les 4 boîtes mixtes, 30 ans, instrument allumé, contre la référence de `9076221`.
+**Prédictions** (écrites avant ; ans 21-29, découvert, classes 4-7, par seed) :
+- **C1a** : aurochs, attaques par heure affamée ÷ `1 − exp(−g · 0,5)` passe de 0,14-0,40 à **≥ 0,5**, 4/4. Réfutée si
+  sous 0,3 sur 2 seeds : il resterait un autre appauvrissement à portée égale (débat, points 2-3).
+- **C1b** : cerf (alerte 0,7 km) reste **sous 0,3** : le cerf voit la meute de plus loin, c'est la portée.
+- **C1c** : prises par loup et par an à ±15 % de la référence (la digestion borne) ; morts de faim par loup en baisse
+  (0,27-0,52 → plus bas) ; prédateurs par km² en hausse de 10 à 50 %.
+- **C1d** : la part des aurochs dans les attaques monte, 4/4.

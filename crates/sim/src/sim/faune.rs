@@ -61,13 +61,13 @@ impl Sim {
         }
     }
 
-    pub(super) fn pas_menaces(&mut self) -> Vec<(f64, f64)> {
-        let mut threats: Vec<(f64, f64)> = self
-            .fauna
-            .query::<(&Pack, &Position)>()
-            .iter()
-            .map(|(_, (_, pos))| (pos.x, pos.y))
-            .collect();
+    pub(super) fn pas_menaces(&mut self, photo: &Photo) -> Vec<(f64, f64)> {
+        // Les meutes telles que sur la photo du début du tick, celle qu'elles
+        // ont regardée pour chercher leur proie (LOU (c1)) : à portée égale, ni
+        // le troupeau ni la meute n'a le premier regard. Avant, le troupeau
+        // voyait la meute à sa place d'après son pas, qu'elle n'avait pas
+        // encore regardée, et fuyait toujours le premier.
+        let mut threats: Vec<(f64, f64)> = photo.packs.iter().map(|p| p.pos).collect();
         threats.extend(
             self.agents
                 .query::<&Position>()
