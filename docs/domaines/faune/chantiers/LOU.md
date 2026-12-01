@@ -526,3 +526,30 @@ des prises par loup dépasse 25 % sur 2 seeds sur 4.
 3. **Dispersion sur la terre ferme**, 16-40 km gardés, en étape à part (iv) ; la distance réelle plus tard.
 
 **Prochain pas** : (i) l'instrument, observation seule, T0 identique.
+
+## LOU (c) (i) — l'instrument et la référence du modèle fin (écrit avant, 2026-12-01, `195db98`)
+
+**Code** (`195db98`, observation seule) : `fauna::PackResponse` (`Sim::pack_response`, `None` par défaut, hors T0) ;
+réponse fonctionnelle par (vue, classe de densité de groupes de la maille de la meute) : ticks affamés, proie tenue,
+proie trouvée ce tick, attaques et prises par espèce, groupes et têtes par km² par espèce ; réponse numérique par
+(meute, an) : loups·jours, prises, viande, naissances, morts de fond et de faim, dispersants ; taille des groupes
+sauvages par (espèce, couvert). `pack_tick_obs` rend ce que fait `pack_tick` au même calcul. Test
+`l_instrument_des_meutes_ne_change_rien_et_concorde` : trajectoire identique allumé ou non, attaques et prises égales à
+`HuntFlows`, bilan de chaque meute (début + nés − morts − dispersants = fin) à 10⁻³. Banc : `CAIRN_REPONSE=<préfixe>`
+sur `cap_nature`. Rejeu T0 identique 9/9 (Pi, `195db98`).
+
+**Mesure** : les 4 boîtes mixtes de LOU (b) (seeds 42, 7, 1337, 2024, 30 ans, `195db98`), instrument allumé ; Pi, 4 en
+parallèle, ≈ 3 h 30-4 h.
+
+**Prédictions** :
+- **R0** : le CSV de chaque boîte est identique au bit près à `out/lou_b/loub_mixte_<seed>.csv` (`e58d29c`) ; sinon
+  l'instrument touche le monde.
+- **R1** (taille des groupes, têtes ÷ groupes, ans 21-29) : cerfs 2,5-4 sous couvert, aurochs 3-6 à découvert. Réfutée
+  hors de 2-8.
+- **R2** (ce que la rencontre en espérance devra rendre) : parmi les ticks affamés sans proie tenue, la part où une proie
+  est trouvée, comparée à `1 − exp(−G · A)` (A = 0,50 km² à découvert, 0,22 sous couvert un jour de vent, 0,13 sans
+  vent ; G la moyenne de la classe) : rapport mesuré ÷ formule entre 0,7 et 1,1 dans chaque classe d'au moins 1 000
+  ticks ; plus bas sous couvert qu'à découvert (les groupes se rassemblent sur la pâture, la maille n'est pas
+  uniforme). Réfutée sous 0,5 dans une classe. Issue : sous 0,7, la rencontre en espérance surestime ; la voie B
+  donnerait plus de prises au même gibier, à corriger par la structure (pas par un facteur) avant B0.
+- **R3** (réponse numérique) : 10-14 prises par loup et par an (LOU (b) : 10-14) ; naissances par meute et par an ≤ 4,8.
