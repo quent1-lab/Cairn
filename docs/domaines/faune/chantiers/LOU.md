@@ -781,3 +781,11 @@ loin ; l'effet sur les proies (E cerf +39 à +82 %) est celui de trop de prédat
 Ce qui manque, c'est un territoire qui naît de l'usage : le réel a le marquage (2-3 semaines), l'installation des
 dispersants hors des territoires marqués, et la lutte aux frontières (deux tiers des morts naturelles ; 12 morts pour
 121 rencontres de meutes). La boîte n'est plus le bon banc pour la densité des meutes (bord, proies surabondantes).
+
+## Décisions de l'utilisateur (2026-12-02, `docs/CADRAGE.md` §44)
+1. **Territoire né de l'usage** : (c3) le marquage remplace `owns` ; (c4) le dispersant s'installe hors des marques ;
+   (c5) la lutte aux frontières. Chacune testée et mesurée à part.
+2. **(c2b) d'abord** : dans la boîte, le dispersant qui sort part pour de bon ; la densité des meutes se juge sur l'île.
+
+**Prochain pas** : (c2b), puis (c3) (forme du marquage à écrire avant le code : où se dépose la marque, sur quelle
+grille, comment elle s'efface, ce qu'est « la plus fraîche » quand deux meutes marquent la même maille).

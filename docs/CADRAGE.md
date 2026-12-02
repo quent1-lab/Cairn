@@ -1670,3 +1670,15 @@ part des troupeaux perçus perdue (territoire) suit le nombre de loups.
 2. **La fuite à distance est gardée et sourcée** : distances d'alerte réelles du cerf et de l'aurochs (bison, wapiti)
    face au loup, et un taux de rencontre de terrain (rencontres par loup et par jour), qui jugera si le modèle compte
    la fuite deux fois avec le taux de réussite de terrain. Les rayons d'alerte ne changent que si la source le dit.
+
+## 44. Décisions de l'utilisateur sur le territoire des meutes (2026-12-02)
+
+LOU (c2) (`docs/domaines/faune/chantiers/LOU.md`, « (c2) mesuré » et débat) : chez elles, les meutes se serrent
+(territoires de 10-15 km², 1,2 à 4 fois trop de prédateurs par tonne de gibier) ; (c2) est gardé.
+1. **Un territoire qui naît de l'usage**, en trois étapes séparées, chacune testée et mesurée : (1) la meute marque où
+   elle passe (marques de 2-3 semaines, sourcées), le territoire est la terre où sa marque est la plus fraîche, il
+   remplace le partage au centre le plus proche (`owns`) ; (2) le dispersant s'installe hors des terres marquées ;
+   (3) deux meutes qui se croisent se battent, risque de mort par rencontre tiré du terrain (Yellowstone : 12 morts pour
+   121 rencontres). Aucune taille de territoire posée.
+2. **Banc** : d'abord, en étape à part, la boîte laisse partir pour de bon le dispersant qui en sort (émigré) ; on y
+   compare pas à pas ; la densité des meutes se juge ensuite sur l'île.
