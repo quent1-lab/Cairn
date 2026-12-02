@@ -850,3 +850,28 @@ vu échouer (site sur une terre marquée), passe ; une marque trop vieille ne co
 **Prédictions** (contre (c3), ans 21-29) : meutes nouvelles par an en baisse de plus de moitié (dans la boîte, les
 dispersants traversent le pays marqué et sortent) ; survie à un an des fondatrices en hausse ; prédateurs pour 100 t de
 proies en baisse, 4/4. Réfutée si les meutes nouvelles ne baissent pas sur 2 seeds.
+
+## LOU (c5) — la lutte entre meutes (forme, écrite avant le code, 2026-12-02)
+
+**Rencontre** : deux meutes à moins de l'odorat (0,4 km) l'une de l'autre sur la photo du début du tick, qui ne
+l'étaient pas au tick précédent (`Pack::rival` garde la meute au contact : une rencontre, une interaction, comme une
+proie testée). **Issue** (Cassidy et al. 2015, Yellowstone, `SOURCES.md`) : la plus nombreuse l'emporte avec des cotes
+multipliées par 2,4 par loup d'avance (« +140 % ») ; une mort pour **12 interactions sur 121** (0,099), chez la perdante.
+Tirage dérivé de la seed, du tick et des deux identifiants (aucun flux aléatoire décalé). Loups et lions s'affrontent de
+même (simplification écrite). Aucune densité posée : la lutte naît des rencontres, plus nombreuses quand les meutes se
+serrent. **Validation** (pas réglage) : part des morts naturelles des loups due à la lutte, terrain ≈ deux tiers
+(Yellowstone).
+
+**Test d'abord** : 200 paires de meutes de 5, chaque paire à 0,2 km, les paires à plus de 2 km les unes des autres ;
+un tick ; morts attendues 200 × 0,099 ≈ 20 (8-35 accepté) ; avant (c5), aucune.
+
+**(c5) codé** (2026-12-02) : `Pack::rival`, `STRIFE_DEATH` = 12/121, `STRIFE_ODDS_PER_WOLF` = 2,4 ; rencontres jugées sur
+les places du début du tick, paires triées par identifiant ; la perdante perd un adulte (un louveteau s'il n'en a plus) ;
+`HuntFlows::strife_meetings`, `strife_deaths` ; `PackYear::died_strife` (`#n`, colonne `morts_lutte`). Test
+`deux_meutes_qui_se_rencontrent_se_battent` (200 paires à 0,2 km, jour 250, adultes seuls : là où l'herbe pousse toute
+l'année une portée commence au premier tick) : **0 loup tué avant**, dans 8-35 après. Suite complète verte.
+
+**Mesure** : après (c3) et (c4), contre (c4). **Prédictions** (ans 21-29) : morts de lutte 0,05-0,3 par loup et par an ;
+part des morts naturelles due à la lutte entre 30 et 80 % (terrain ≈ deux tiers ; valide, ne règle pas) ; prédateurs
+pour 100 t de proies en baisse, 4/4. Réfutée si la lutte fait moins de 10 % des morts sur 3 seeds (les meutes ne se
+rencontrent pas : marques et territoires les séparent déjà).

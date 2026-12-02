@@ -1395,6 +1395,9 @@ pub struct Pack {
     pub bearing_ticks: u16,
     /// Ticks depuis l'ouverture de la dernière saison des naissances (saturé).
     pub since_birth_season: u32,
+    /// La meute avec qui elle était au contact au tick précédent (LOU (c5)) :
+    /// une rencontre, une interaction, tant qu'elles restent à portée.
+    pub rival: Option<u64>,
 }
 
 impl Pack {
@@ -1414,6 +1417,7 @@ impl Pack {
             bearing: 0.0,
             bearing_ticks: 0,
             since_birth_season: u32::MAX,
+            rival: None,
         }
     }
 }
@@ -3124,6 +3128,13 @@ pub type PackMarks = std::collections::BTreeMap<(i64, i64), (u64, u64)>;
 /// tourne aux deux bouts (14 et 21, porte B).
 pub const PACK_MARK_DAYS: u64 = 21;
 
+/// Lutte entre meutes (LOU (c5) ; Cassidy et al. 2015, Yellowstone,
+/// `SOURCES.md`) : une mort pour 12 interactions sur 121, chez la perdante ;
+/// la plus nombreuse l'emporte avec des cotes multipliées par 2,4 par loup
+/// d'avance (« +140 % »).
+const STRIFE_DEATH: f32 = 12.0 / 121.0;
+const STRIFE_ODDS_PER_WOLF: f32 = 2.4;
+
 /// Observation (LOU (c), CADRAGE §41.1) : ce que font les meutes selon le
 /// gibier de leur maille, pour juger la voie B contre le modèle fin par le
 /// **même calcul** des deux côtés. La simulation ne la lit pas ; `None` par
@@ -3182,6 +3193,8 @@ pub struct PackYear {
     pub died_background: f64,
     pub died_starved: f64,
     pub dispersers: f64,
+    /// Loups morts dans la lutte entre meutes (LOU (c5)).
+    pub died_strife: f64,
     pub first: f32,
     pub last: f32,
 }
@@ -3233,6 +3246,54 @@ pub fn update_packs(
     // revient au-delà de 8 km.
     for (_, (pack, pos)) in fauna.query_mut::<(&mut Pack, &Position)>() {
         pack.home.get_or_insert((pos.x, pos.y));
+    }
+    // La lutte (LOU (c5)) : deux meutes à moins de l'odorat l'une de l'autre,
+    // sur leurs places du début du tick, qui ne l'étaient pas au tick
+    // précédent, se rencontrent ; une fois sur dix environ, un loup de la
+    // perdante meurt. Tirage propre à la paire et au tick : aucun flux
+    // aléatoire n'est décalé.
+    let mut strife_dead: Vec<(u64, f32)> = Vec::new();
+    {
+        let mut all: Vec<(u64, (f64, f64), f32, Option<u64>)> = fauna
+            .query::<(&FaunaId, &Pack, &Position)>()
+            .iter()
+            .map(|(_, (id, p, pos))| (id.0, (pos.x, pos.y), p.population, p.rival))
+            .collect();
+        all.sort_by_key(|a| a.0);
+        let mut contact: std::collections::BTreeMap<u64, u64> = std::collections::BTreeMap::new();
+        for i in 0..all.len() {
+            for j in i + 1..all.len() {
+                let (a, b) = (&all[i], &all[j]);
+                let d2 = (a.1.0 - b.1.0).powi_p(2) + (a.1.1 - b.1.1).powi_p(2);
+                if d2 > PACK_SMELL_TILES * PACK_SMELL_TILES {
+                    continue;
+                }
+                contact.entry(a.0).or_insert(b.0);
+                contact.entry(b.0).or_insert(a.0);
+                if a.3 == Some(b.0) || b.3 == Some(a.0) {
+                    continue;
+                }
+                hunt.strife_meetings += 1;
+                let mut rng = Pcg32::new(tick_seed ^ 0x57_21FE, splitmix64(a.0) ^ b.0);
+                if rng.next_f32() < STRIFE_DEATH {
+                    let odds = STRIFE_ODDS_PER_WOLF.powf_p(a.2 - b.2);
+                    let loser = if rng.next_f32() < odds / (1.0 + odds) { b.0 } else { a.0 };
+                    strife_dead.push((loser, 1.0));
+                    hunt.strife_deaths += 1;
+                }
+            }
+        }
+        for (_, (id, pack)) in fauna.query_mut::<(&FaunaId, &mut Pack)>() {
+            pack.rival = contact.get(&id.0).copied();
+            for &(who, n) in &strife_dead {
+                if who == id.0 {
+                    let n = n.min(pack.population);
+                    let adults = (pack.population - pack.young).max(0.0);
+                    pack.young -= (n - adults).max(0.0);
+                    pack.population -= n;
+                }
+            }
+        }
     }
     // Le lieu `p` est-il marqué de frais par une autre meute que `me` (LOU
     // (c3)) ? Les marques telles qu'au début du tour : chaque meute juge sur
@@ -3507,7 +3568,9 @@ pub fn update_packs(
             Spring::GreenUp if !first_tick => Spring::None,
             s => s,
         };
-        let before = pack.population;
+        let strife_here: f32 = strife_dead.iter().filter(|d| d.0 == id.0).map(|d| d.1).sum();
+        // L'effectif du début du tick, avant la lutte (observation).
+        let before = pack.population + strife_here;
         let flows = pack_tick_obs(pack, meat_kg, spring);
         let dispersers = flows.dispersers;
         if let Some(r) = response.as_deref_mut() {
@@ -3523,6 +3586,7 @@ pub fn update_packs(
             y.died_background += f64::from(flows.died_background);
             y.died_starved += f64::from(flows.died_starved);
             y.dispersers += f64::from(flows.dispersers);
+            y.died_strife += f64::from(strife_here);
             y.last = pack.population;
         }
         if pack.population < PACK_MIN {
@@ -3664,6 +3728,9 @@ pub struct HuntFlows {
     /// point 2 : la meute prend le plus proche, sans regarder l'espèce).
     pub attacks_by: [u64; 4],
     pub kills_by: [u64; 4],
+    /// Rencontres entre meutes et loups tués par la lutte (LOU (c5)).
+    pub strife_meetings: u64,
+    pub strife_deaths: u64,
 }
 
 /// Un troupeau retiré parce que les humains l'ont laissé au-delà de

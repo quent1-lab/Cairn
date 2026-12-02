@@ -1783,6 +1783,44 @@ mod tests {
         );
     }
 
+    /// LOU (c5) : deux meutes qui se rencontrent se battent. 200 paires de
+    /// meutes de 5, chaque paire à 0,2 km (sous l'odorat, 0,4 km), les paires à
+    /// 3 km les unes des autres ; un tick. Une mort pour 12 interactions sur
+    /// 121 (Yellowstone) : ≈ 20 loups tués, 8 à 35 acceptés. Avant (c5),
+    /// aucune.
+    #[test]
+    fn deux_meutes_qui_se_rencontrent_se_battent() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 250); // hors de la saison des naissances
+        sim.allow_fauna_immigration = false;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let step = cairn_core::km_to_tiles(3.0);
+        let gap = cairn_core::km_to_tiles(0.2);
+        let mut pairs = 0;
+        'grid: for j in 0..60i64 {
+            for i in 0..60i64 {
+                let (x, y) = (home.0 as f64 + 0.5 + i as f64 * step, home.1 as f64 + 0.5 + j as f64 * step);
+                if sim.world.tile(x as i64, y as i64).is_walkable() && sim.world.tile((x + gap) as i64, y as i64).is_walkable() {
+                    sim.spawn_pack(x, y, 5.0);
+                    sim.spawn_pack(x + gap, y, 5.0);
+                    pairs += 1;
+                    if pairs == 200 {
+                        break 'grid;
+                    }
+                }
+            }
+        }
+        assert_eq!(pairs, 200);
+        // Les adultes seuls : là où l'herbe pousse toute l'année, une portée
+        // commence dès le premier tick (louveteaux, `Pack::young`).
+        let wolves = |sim: &Sim| -> f32 { sim.fauna.query::<&Pack>().iter().map(|(_, p)| p.population - p.young).sum() };
+        let before = wolves(&sim);
+        sim.step();
+        // La mortalité de fond d'une heure : 2 000 loups × 0,22 / 8 640 ≈ 0,05.
+        let killed = before - wolves(&sim);
+        assert!((8.0..=35.0).contains(&killed), "{killed:.1} loups tués pour 200 rencontres de meutes");
+    }
+
     /// LOU (c3) : le territoire naît de l'usage. Une meute seule erre vingt
     /// jours et marque son pays ; une autre s'installe à 3 km de son centre.
     /// La première garde la terre qu'elle marque : elle continue d'aller du
@@ -1986,7 +2024,7 @@ mod tests {
         }
         assert!(r.groups.values().map(|g| g[1]).sum::<f64>() > 0.0);
         for (&(id, year), y) in &r.numerical {
-            let end = f64::from(y.first) + y.born - y.died_background - y.died_starved - y.dispersers;
+            let end = f64::from(y.first) + y.born - y.died_background - y.died_starved - y.dispersers - y.died_strife;
             assert!(
                 (end - f64::from(y.last)).abs() < 1e-3 * f64::from(y.first).max(1.0),
                 "meute {id}, an {year} : bilan {end} contre {} à la fin",
