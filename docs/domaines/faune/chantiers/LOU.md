@@ -721,3 +721,37 @@ loups en hausse (157 → 251), lions stables. Par loup, rien ne change (naissanc
 posées au jour 0 survivent au démarrage quand elles trouvent leur proie à portée égale.
 
 **Ce que j'ai pu manquer** : une run par seed (la survie d'une lignée de lions au démarrage est un tirage) ; la densité de 0,145 /km² se compare à des populations de terrain tenues par moins de proies.
+
+## LOU (c2) — mesuré (Pi, `6171f19`, fini le 2026-12-02 vers 2 h, heure de Paris ; `out/lou_c2/`)
+
+Boîtes mixtes, ans 21-29, (c1) → (c2) :
+
+| seed | perdu (territoire) | trouvé / heure affamée | rapport cerf / aurochs | meutes | territoire moyen | prédateurs /km² | lions (meutes·ans) | prises / loup / an | faim / loup / an | E cerf | E aurochs |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 42 | 0,56 → 0,17 | 0,250 → 0,272 | 0,11 / 0,21 → 0,18 / 0,27 | 11,7 → 33,9 | **15 km²** | 0,110 → **0,269** | 0 | 12,1 → 14,2 | 0,40 → 0,51 | +60 → +53 % | −12 → +32 % |
+| 7 | 0,49 → 0,10 | 0,289 → 0,334 | 0,09 / 0,30 → 0,08 / 0,46 | 10,0 → 37,2 | **13 km²** | 0,089 → **0,293** | 142 → 340 | 9,5 → 6,1 | 0,31 → 0,37 | +38 → **+82 %** | +7 → +4 % |
+| 1337 | 0,63 → 0,18 | 0,213 → 0,251 | 0,12 / 0,15 → 0,19 / 0,30 | 19,0 → 45,1 | **11 km²** | 0,145 → **0,338** | 93 → 524 | 13,8 → 12,6 | 0,50 → 0,58 | +34 → +63 % | +46 → +54 % |
+| 2024 | 0,53 → 0,14 | 0,283 → 0,321 | 0,09 / 0,28 → 0,11 / 0,39 | 12,1 → 48,7 | **10 km²** | 0,112 → **0,405** | 213 → 361 | 9,8 → 8,8 | 0,33 → 0,38 | +23 → +39 % | +5 → +16 % |
+
+- **C2a tenue** : part perdue 0,10-0,18 (sous 0,25, 4/4).
+- **C2b réfutée** : trouvé par heure affamée +6 à +18 % (prédit +20 à +80 %) ; prises par loup hors de ±15 % sur 42
+  (+17 %) et 7 (−36 %) ; morts de faim **en hausse** 4/4 (prédit en baisse) ; prédateurs ×2,4 à ×3,6.
+- **C2c réfutée** : territoire moyen **10-15 km²** (prédit 30-300 ; terrain 116-310 km² à Białowieża) ; prédateurs
+  0,27-0,41 /km², au-dessus de la réfutation de L4 (0,15) et 3 à 8 fois le terrain (0,02-0,08 ; Yellowstone nord au
+  plus haut ≈ 0,1).
+
+**Lecture** : (c2) a ôté ce qui espaçait les meutes sans qu'on l'ait écrit. Avant, une meute errait à 8 km de son centre
+et passait la moitié de son temps chez les voisines, à ne rien chasser : cette perte bornait le nombre de meutes. Une
+fois chacune chez elle, rien n'empêche une meute de s'installer à 2 km d'une autre : le dispersant fonde là où il
+tombe (16-40 km, sans regarder si le pays est occupé), et son centre se taille une cellule dans les territoires voisins.
+Les territoires rétrécissent jusqu'à ce que la faim borne (morts de faim en hausse, prises par loup en baisse sur 7).
+Le réel a deux mécanismes absents ici : **le dispersant s'installe en pays libre** (marquage du territoire, Peters et
+Mech 1975, à sourcer) et **les meutes voisines se tuent** (lutte entre meutes, une grande part de la mortalité
+naturelle à Yellowstone, à sourcer). Défaut en amont : **la densité des meutes**, dans le modèle fin comme dans la voie B.
+
+Meutes distinctes vues dans l'année (`#n`) : 5 au jour 0, 10-15 à l'an 3, 47-56 à l'an 15, 64-114 aux ans 21-29 ;
+plateau sur 42 et 1337 vers l'an 21, encore en hausse sur 7 et 2024 (le « territoire moyen » du tableau, 1 024 km² ÷
+meutes·ans par an, est donc un majorant).
+
+**Ce que j'ai pu manquer** : une run par seed ; le plateau n'est pas atteint sur 7 et 2024 ; la boîte de 1 024 km² sans sortie retient les dispersants qui, sur l'île ou au réel, partiraient au
+loin ; l'effet sur les proies (E cerf +39 à +82 %) est celui de trop de prédateurs, pas une conclusion sur les loups.
