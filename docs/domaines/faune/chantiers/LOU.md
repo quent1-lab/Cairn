@@ -895,3 +895,27 @@ T0 de `8ed7974` identique 9/9 à celui de `6171f19` (c2b ne touche que la boîte
   Sans lui, moins de meutes, plus grandes (≈ 6 loups), qui ne meurent presque plus de faim (0,02-0,09 par loup et par
   an) : le nombre de prédateurs baisse peu sur trois seeds, parce que chaque meute grossit. La densité reste 2 à 3 fois
   le terrain par tonne de proies sur 42 et 1337. Ce qui reste à faire est bien (c3)-(c5).
+
+## LOU (c3) — mesuré (Pi, `4892fed`, 14 et 21 jours, fini le 2026-12-02 vers 20 h, heure de Paris ; `out/lou_c3/`, `out/lou/lou_terr.py`)
+
+T0 diffère (attendu). Ans 21-29 :
+
+| seed | meutes·ans / an (c2b → 21 j / 14 j) | prédateurs /km² | pour 100 t de proies | perdu | E cerf |
+|---|---|---|---|---|---|
+| 42 | 44,8 → 40,4 / 38,1 | 0,253 → 0,228 / 0,210 | 2,93 → 2,23 / 1,74 | 0,14 → 0,15 / 0,15 | +39 → +39 / +27 % |
+| 7 | 37,6 → 47,4 / 29,4 | 0,211 → 0,261 / 0,167 | 0,97 → 1,22 / 0,75 | 0,08 → 0,10 / 0,07 | +73 → +50 / +42 % |
+| 1337 | 44,7 → 48,6 / 44,1 | 0,267 → 0,275 / 0,258 | 3,00 → 3,32 / 2,55 | 0,12 → 0,16 / 0,14 | +45 → +50 / +17 % |
+| 2024 | 14,0 → 28,8 / 13,9 | 0,076 → 0,155 / 0,076 | 0,31 → 0,66 / 0,31 | 0,05 → 0,08 / 0,05 | +32 → +31 / +21 % |
+
+- **M1 tenue en partie** : part perdue sous 0,25 (4/4, deux bouts) ; meutes nouvelles 1,0-6,8 par an, pas en baisse nette.
+- **M2 réfutée** : à 21 jours, les prédateurs par tonne **montent** sur 3 seeds ; à 14 jours, ils baissent sur 3 ; sens
+  opposés sur 7 et 1337 : la conclusion ne tient pas aux deux bouts (porte B). Et 14 jours donne **moins** de prédateurs
+  que 21 sur 4/4 (prédit l'inverse).
+- **M3 non tenue** : territoires 21-35 km² (73 sur 2024 à 14 jours), à peine plus grands qu'en (c2b).
+- **Lecture** : le marquage seul ne change pas la densité au-delà de ce qu'une run par seed sépare (les écarts entre
+  14 et 21 jours sont du même ordre que ceux avec (c2b)). Attendu en partie : sans (c4), le dispersant fonde toujours
+  où il tombe, et sans (c5), une meute posée chez une autre ne paie rien. (c3) est gardé comme base de (c4) et (c5),
+  à 21 jours (milieu haut de la fourchette ; les deux bouts ne se distinguent pas du bruit).
+
+**Ce que j'ai pu manquer** : une run par seed ne sépare pas un effet de 20 % ; il faudrait des runs jumelles (tirage
+de faune séparé du monde, absent de `cap_nature`) pour juger un mécanisme de cette taille.
