@@ -802,3 +802,38 @@ disque émigre (`FaunaFlows::predators_emigrated`) au lieu d'être ramenée sur 
   le serrement vient de la seule installation sans regard.
 - **B2** : le territoire moyen monte au-dessus de 25 km², reste sous 100 (rien ne les espace encore).
 - **B3** : E cerf baisse avec les prédateurs, 4/4.
+
+## LOU (c3) — le marquage remplace le partage au centre le plus proche (forme, écrite avant le code, 2026-12-02)
+
+**Grille** : la maille de pâturage (2 km, `range_zone`), celle des comptes de la voie B. Une table
+`maille → (meute, jour de la dernière marque)` (`BTreeMap`, déterminisme).
+**Marquer** : chaque heure, une meute marque la maille où elle est (sa marque remplace l'ancienne, de quiconque).
+**Fraîcheur** : une marque compte `PACK_MARK_DAYS` jours (sourcé 2-3 semaines : `SOURCES.md`, NPS Yellowstone ; porte
+B : le banc aux deux bouts, **14 et 21 jours**) ; au-delà, la maille est libre.
+**Chasser** (remplace `owns`) : une meute prend un troupeau si la maille du troupeau n'est pas marquée de frais par une
+autre (la sienne ou libre). **Errer** (remplace `owns` dans (c2)) : un pas qui entrerait dans une maille marquée de frais
+par une autre la fait tourner vers son centre ; les 8 km restent la borne d'une meute seule. La proie déjà tenue suit la
+même règle (comme avec `owns`).
+**Ce qui n'est pas dans (c3)** : où s'installe un dispersant (c4, il fonde toujours où il tombe) ; la lutte (c5).
+**Coût** : une écriture et quelques lectures par meute et par heure ; ≈ 10 000 mailles au plus sur l'île.
+
+**Test d'abord** : deux meutes affamées, centres à 6 km, sans gibier ; on marque d'avance, de frais, les mailles autour
+de la meute B ; la meute A ne doit entrer dans aucune maille marquée de frais par B, et y entre dès que la marque a
+plus de `PACK_MARK_DAYS` jours. Un troupeau posé dans une maille marquée de frais par B n'est pas pris par A.
+
+**(c3) codé** (2026-12-02) : `fauna::PackMarks` (`Sim::pack_marks`), `PACK_MARK_DAYS` = 21 (`Sim::pack_mark_days`,
+banc : `CAIRN_MARQUE_JOURS`) ; `owns` et les centres retirés du partage ; chaque meute marque, après son pas, la maille
+où elle est ; les marques du tick s'écrivent après la boucle (ordre d'itération sans effet). Test
+`une_meute_garde_le_pays_qu_elle_marque` (une meute seule erre 20 jours, une autre s'installe à 3 km de son centre ; la
+première doit passer plus de 15 % de ses heures du côté de la nouvelle) : **0 % avant** (code de `8ed7974`, compilé à
+part), passe après. Le test de (c2) est redéfini sur la terre marquée (heures finies sur une maille marquée de frais par
+la voisine, sous 5 %).
+
+**Mesure** : les 4 boîtes mixtes, 30 ans, à 14 et à 21 jours (8 runs), contre (c2b). **Prédictions** (ans 21-29) :
+- **M1** : la part perdue (troupeaux perçus sur une terre marquée par une autre) reste sous 0,25 ; les meutes nouvelles
+  par an baissent encore (une fondatrice posée chez une résidente ne peut errer que sur sa propre maille et meurt de
+  faim) ; survie à un an des fondatrices en baisse.
+- **M2** : prédateurs pour 100 t de proies plus bas qu'en (c2b), 4/4, aux deux bouts ; à 14 jours plus haut qu'à 21
+  (les marques s'effacent plus vite, la terre se libère plus vite). Réfutée si 14 et 21 jours donnent des sens opposés
+  sur 2 seeds : la conclusion ne tiendrait pas aux deux bouts (porte B).
+- **M3** : le territoire moyen monte au-delà de celui de (c2b), reste sous 200 km² (la lutte manque).

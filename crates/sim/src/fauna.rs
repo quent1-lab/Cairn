@@ -3112,6 +3112,18 @@ impl FaunaStats {
 
 /// Le système des meutes : poursuite du gibier, prises, démographie.
 /// Renvoie les prises à appliquer aux troupeaux et les meutes à retirer.
+/// Les marques des meutes (LOU (c3), CADRAGE §44) : pour chaque maille de
+/// pâturage, la meute qui l'a marquée en dernier (`FaunaId`) et le jour de sa
+/// marque. Le territoire d'une meute est la terre où sa marque est la plus
+/// fraîche : il naît de là où elle passe, et rétrécit quand une voisine
+/// marque plus souvent.
+pub type PackMarks = std::collections::BTreeMap<(i64, i64), (u64, u64)>;
+
+/// Jours pendant lesquels une marque compte : les marques odorantes restent
+/// détectables 2 à 3 semaines (NPS Yellowstone, `SOURCES.md`) ; le banc
+/// tourne aux deux bouts (14 et 21, porte B).
+pub const PACK_MARK_DAYS: u64 = 21;
+
 /// Observation (LOU (c), CADRAGE §41.1) : ce que font les meutes selon le
 /// gibier de leur maille, pour juger la voie B contre le modèle fin par le
 /// **même calcul** des deux côtés. La simulation ne la lit pas ; `None` par
@@ -3204,6 +3216,8 @@ pub fn update_packs(
     climate: &Climate,
     time: SimTime,
     seed: WorldSeed,
+    marks: &mut PackMarks,
+    mark_days: u64,
     mut response: Option<&mut PackResponse>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
@@ -3215,23 +3229,19 @@ pub fn update_packs(
     let mut fissions = Vec::new();
     stats.herds_alive(herds);
 
-    // Les domaines tels qu'au début du tour : chaque meute juge à qui
-    // appartient un troupeau sur la même photo, quel que soit l'ordre
-    // d'itération. Une meute nouvelle s'installe là où elle est.
+    // Une meute nouvelle s'installe là où elle est : son centre, où elle
+    // revient au-delà de 8 km.
     for (_, (pack, pos)) in fauna.query_mut::<(&mut Pack, &Position)>() {
         pack.home.get_or_insert((pos.x, pos.y));
     }
-    let homes: Vec<(hecs::Entity, (f64, f64))> = fauna
-        .query::<&Pack>()
-        .iter()
-        .map(|(e, p)| (e, p.home.unwrap_or((0.0, 0.0))))
-        .collect();
-    // Le troupeau `h` est-il sur le domaine de la meute `me` (plus proche de
-    // son centre que de tout autre) ?
-    let owns = |me: hecs::Entity, home: (f64, f64), h: (f64, f64)| -> bool {
-        let d2 = (home.0 - h.0).powi_p(2) + (home.1 - h.1).powi_p(2);
-        homes.iter().all(|&(e, o)| e == me || (o.0 - h.0).powi_p(2) + (o.1 - h.1).powi_p(2) >= d2)
+    // Le lieu `p` est-il marqué de frais par une autre meute que `me` (LOU
+    // (c3)) ? Les marques telles qu'au début du tour : chaque meute juge sur
+    // la même table, quel que soit l'ordre d'itération ; les marques du tour
+    // s'écrivent après.
+    let foreign = |me: u64, p: (f64, f64)| -> bool {
+        marks.get(&range_zone(p)).is_some_and(|&(who, d)| who != me && day < d + mark_days)
     };
+    let mut marked: Vec<((i64, i64), u64)> = Vec::new();
     // Les troupeaux par case et par entité (VOA-4) : une meute ne perçoit
     // rien au-delà de son odorat, et ne cherche sa proie tenue que par son
     // entité ; elle ne parcourt plus tous les troupeaux du monde. L'index par
@@ -3306,7 +3316,7 @@ pub fn update_packs(
         if pack.stomach <= 0.0 && pack.meat <= 0.0 {
             let home = pack.home.unwrap_or((pos.x, pos.y));
             let held = pack.quarry.and_then(|q| {
-                by_entity(q).filter(|h| owns(entity, home, h.pos)).and_then(|h| {
+                by_entity(q).filter(|h| !foreign(id.0, h.pos)).and_then(|h| {
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
                     (d2 <= PACK_GIVE_UP_TILES * PACK_GIVE_UP_TILES).then_some((d2, h))
                 })
@@ -3328,7 +3338,7 @@ pub fn update_packs(
                 let near = near.get_or_init(|| CellIndex::new(PACK_SMELL_TILES, herds.iter().map(|h| h.pos)));
                 for i in near.around(here) {
                     let h = &herds[i];
-                    if !owns(entity, home, h.pos) || pack.tested == Some(h.entity) {
+                    if foreign(id.0, h.pos) || pack.tested == Some(h.entity) {
                         continue;
                     }
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
@@ -3398,11 +3408,11 @@ pub fn update_packs(
                 //   vue sur tout le pays, qui fait ses rencontres : elles
                 //   deviennent rares quand le gibier l'est. —
                 let mut rng = Pcg32::new(tick_seed, id.0 ^ 0x5EED_0F_A11);
-                // Elle reste dans son territoire (LOU (c2)) : un pas qui la
-                // mènerait plus près du centre d'une autre meute, chez qui
-                // elle ne chasse pas (`owns`), la fait tourner vers le sien,
-                // comme au-delà de 8 km. Son territoire rétrécit quand les
-                // meutes se serrent ; les 8 km ne bornent qu'une meute seule.
+                // Elle reste dans son territoire (LOU (c2), (c3)) : un pas qui
+                // la mènerait sur une terre marquée de frais par une autre
+                // meute, où elle ne chasse pas, la fait tourner vers son
+                // centre, comme au-delà de 8 km. Les 8 km ne bornent qu'une
+                // meute seule.
                 let (hx, hy) = (home.0 - pos.x, home.1 - pos.y);
                 let toward_home = hy.atan2_p(hx) as f32;
                 pack.heading = if hx.hypot_p(hy) > PREDATOR_TERRITORY_TILES {
@@ -3414,7 +3424,7 @@ pub fn update_packs(
                     pos.x + f64::from(pack.heading.cos_p()) * PACK_ROAM_STEP_TILES,
                     pos.y + f64::from(pack.heading.sin_p()) * PACK_ROAM_STEP_TILES,
                 );
-                if !owns(entity, home, ahead) {
+                if foreign(id.0, ahead) {
                     pack.heading = toward_home;
                 }
                 let dir = (f64::from(pack.heading.cos_p()), f64::from(pack.heading.sin_p()));
@@ -3482,6 +3492,9 @@ pub fn update_packs(
             }
         }
 
+        // Elle marque la maille où elle se trouve (LOU (c3)).
+        marked.push((range_zone((pos.x, pos.y)), id.0));
+
         // La rencontre, telle qu'elle a eu lieu : densité locale de proies
         // appariée aux prises du tick. Placé **après** le calcul des prises et
         // **avant** la démographie, seul instant où les deux sont vrais
@@ -3533,6 +3546,9 @@ pub fn update_packs(
                 condition: pack.condition,
             });
         }
+    }
+    for (zone, who) in marked {
+        marks.insert(zone, (who, day));
     }
     (kills, doomed, fissions)
 }
@@ -4719,6 +4735,8 @@ mod tests {
             &sim.climate,
             time,
             seed,
+            &mut sim.pack_marks,
+            PACK_MARK_DAYS,
             None,
         );
         sim.time.tick += 1;
@@ -4839,7 +4857,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };

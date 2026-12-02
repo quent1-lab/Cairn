@@ -18,6 +18,8 @@ impl Sim {
                 &self.climate,
                 time,
                 self.world.seed(),
+                &mut self.pack_marks,
+                self.pack_mark_days,
                 self.pack_response.as_mut(),
             );
         // Observation (LOU (c)) : la taille des groupes sauvages selon le

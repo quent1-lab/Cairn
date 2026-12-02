@@ -362,6 +362,11 @@ pub struct Sim {
     /// Observation des meutes (LOU (c)) : réponses fonctionnelle et numérique,
     /// taille des groupes. `None` par défaut ; un banc l'allume.
     pub pack_response: Option<crate::fauna::PackResponse>,
+    /// Les marques des meutes (LOU (c3)) : le territoire de chacune.
+    pub pack_marks: crate::fauna::PackMarks,
+    /// Jours pendant lesquels une marque compte (`fauna::PACK_MARK_DAYS` ; un
+    /// banc le change pour tourner aux deux bouts de la fourchette sourcée).
+    pub pack_mark_days: u64,
     /// **Scène de banc seulement** (CAP 3.3) : un disque (centre, rayon en
     /// tuiles) dont la faune sauvage ne sort pas — troupeaux, meutes et
     /// dispersants y sont ramenés au bord. `None` par défaut : la simulation
@@ -517,6 +522,8 @@ impl Sim {
             allow_fauna_immigration: true,
             fauna_flows: Default::default(),
             pack_response: None,
+            pack_marks: Default::default(),
+            pack_mark_days: crate::fauna::PACK_MARK_DAYS,
             fauna_box: None,
             abandons: Vec::new(),
             next_agent_id: 0,
@@ -1776,6 +1783,41 @@ mod tests {
         );
     }
 
+    /// LOU (c3) : le territoire naît de l'usage. Une meute seule erre vingt
+    /// jours et marque son pays ; une autre s'installe à 3 km de son centre.
+    /// La première garde la terre qu'elle marque : elle continue d'aller du
+    /// côté de la nouvelle. Avec le partage au centre le plus proche (`owns`,
+    /// avant (c3)), la nouvelle prenait d'emblée tout ce qui était plus près
+    /// d'elle, sans coût, et la première n'y allait plus.
+    #[test]
+    fn une_meute_garde_le_pays_qu_elle_marque() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        sim.allow_fauna_immigration = false;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let a = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let ida = sim.spawn_pack(a.0, a.1, 5.0);
+        for _ in 0..20 * TICKS_PER_DAY {
+            sim.step();
+        }
+        let b = (a.0 + cairn_core::km_to_tiles(3.0), a.1);
+        sim.spawn_pack(b.0, b.1, 5.0);
+        let (mut ticks, mut toward_b) = (0u32, 0u32);
+        for _ in 0..10 * TICKS_PER_DAY {
+            sim.step();
+            for (_, (fid, _, p)) in sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
+                if *fid == ida {
+                    let d2 = |c: (f64, f64)| (p.x - c.0).powi_p(2) + (p.y - c.1).powi_p(2);
+                    ticks += 1;
+                    toward_b += u32::from(d2(b) < d2(a));
+                }
+            }
+        }
+        assert!(ticks > 0);
+        let part = f64::from(toward_b) / f64::from(ticks);
+        assert!(part > 0.15, "la meute établie n'a passé que {:.0} % de ses heures du côté de la nouvelle", part * 100.0);
+    }
+
     /// LOU (c2b) : la boîte d'un banc ne crée pas d'habitat sur son bord. Une
     /// meute fille posée hors du disque quitte la boîte (elle émigre) ; posée
     /// dedans, elle naît. Avant, elle était ramenée sur le cercle et y fondait
@@ -1798,13 +1840,14 @@ mod tests {
         assert_eq!(packs(&sim), 1);
     }
 
-    /// LOU (c2) : une meute erre dans son territoire, la part du pays plus
-    /// proche de son centre que de tout autre. Deux meutes affamées, sans
-    /// gibier, centres à 6 km : la frontière passe à 3 km de chacune. Avant
-    /// (c2), l'errance n'était bornée qu'à 8 km du centre, quel que soit le
-    /// voisin : une meute passait une bonne part de son temps chez l'autre, où
-    /// elle ne chasse pas (débat de LOU (c), point 4 : la part des troupeaux
-    /// perçus perdue suit le nombre de loups).
+    /// LOU (c2), redéfini par (c3) : une meute erre dans son territoire, et
+    /// n'entre pas sur une terre que sa voisine a marquée de frais. Deux meutes
+    /// affamées, sans gibier, centres à 6 km. (c2) a été vu échouer avec le
+    /// partage au centre le plus proche (31 % des heures de l'autre côté de la
+    /// médiatrice avant (c2), sous 5 % après) ; depuis (c3), le territoire est
+    /// la terre marquée, et le test compte les heures où la meute finit son
+    /// pas sur une maille marquée de frais par l'autre (marques lues avant le
+    /// pas : la meute marque à son tour la maille où elle arrive).
     #[test]
     fn une_meute_erre_dans_son_territoire() {
         let mut sim = Sim::new(WorldSeed(42), 64);
@@ -1814,21 +1857,23 @@ mod tests {
         let a = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
         let b = (a.0 + cairn_core::km_to_tiles(6.0), a.1);
         let ida = sim.spawn_pack(a.0, a.1, 5.0);
-        sim.spawn_pack(b.0, b.1, 5.0);
+        let idb = sim.spawn_pack(b.0, b.1, 5.0);
         let (mut ticks, mut abroad) = (0u32, 0u32);
         for _ in 0..20 * TICKS_PER_DAY {
+            let before = sim.pack_marks.clone();
+            let day = sim.time.tick / TICKS_PER_DAY;
             sim.step();
             for (_, (fid, _, p)) in sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
                 if *fid == ida {
-                    let d2 = |c: (f64, f64)| (p.x - c.0).powi_p(2) + (p.y - c.1).powi_p(2);
                     ticks += 1;
-                    abroad += u32::from(d2(b) < d2(a));
+                    let mark = before.get(&fauna::range_zone((p.x, p.y)));
+                    abroad += u32::from(mark.is_some_and(|&(who, d)| who == idb.0 && day < d + sim.pack_mark_days));
                 }
             }
         }
         assert!(ticks > 0);
         let part = f64::from(abroad) / f64::from(ticks);
-        assert!(part < 0.05, "la meute a passé {:.0} % de ses heures chez sa voisine", part * 100.0);
+        assert!(part < 0.05, "la meute a fini {:.0} % de ses heures sur une terre marquée de frais par sa voisine", part * 100.0);
     }
 
     /// LOU (c1) : à portée égale, la rencontre ne dépend pas de l'ordre des

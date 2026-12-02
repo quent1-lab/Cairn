@@ -321,6 +321,11 @@ fn main() {
             let started = std::time::Instant::now();
             let mut year_rows: Vec<(f32, f32, f32)> = Vec::new();
             sim.fauna_flows = Default::default();
+            // La durée d'une marque de meute (LOU (c3)) : `CAIRN_MARQUE_JOURS`
+            // (défaut `fauna::PACK_MARK_DAYS`), pour tourner aux deux bouts.
+            if let Some(d) = std::env::var("CAIRN_MARQUE_JOURS").ok().and_then(|v| v.parse().ok()) {
+                sim.pack_mark_days = d;
+            }
             // L'instrument des meutes (LOU (c)) : `CAIRN_REPONSE=<préfixe>` l'allume et écrit
             // `<préfixe>_<seed>_<biomes>.csv` : `#f` (réponse fonctionnelle, par an du banc),
             // `#g` (taille des groupes, par an du banc), `#n` (réponse numérique, par meute et par
