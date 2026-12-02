@@ -726,12 +726,12 @@ posées au jour 0 survivent au démarrage quand elles trouvent leur proie à por
 
 Boîtes mixtes, ans 21-29, (c1) → (c2) :
 
-| seed | perdu (territoire) | trouvé / heure affamée | rapport cerf / aurochs | meutes | territoire moyen | prédateurs /km² | lions (meutes·ans) | prises / loup / an | faim / loup / an | E cerf | E aurochs |
+| seed | perdu (territoire) | trouvé / heure affamée | rapport cerf / aurochs | meutes·ans par an | territoire moyen | prédateurs /km² | lions (meutes·ans) | prises / loup / an | faim / loup / an | E cerf | E aurochs |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 42 | 0,56 → 0,17 | 0,250 → 0,272 | 0,11 / 0,21 → 0,18 / 0,27 | 11,7 → 33,9 | **15 km²** | 0,110 → **0,269** | 0 | 12,1 → 14,2 | 0,40 → 0,51 | +60 → +53 % | −12 → +32 % |
-| 7 | 0,49 → 0,10 | 0,289 → 0,334 | 0,09 / 0,30 → 0,08 / 0,46 | 10,0 → 37,2 | **13 km²** | 0,089 → **0,293** | 142 → 340 | 9,5 → 6,1 | 0,31 → 0,37 | +38 → **+82 %** | +7 → +4 % |
-| 1337 | 0,63 → 0,18 | 0,213 → 0,251 | 0,12 / 0,15 → 0,19 / 0,30 | 19,0 → 45,1 | **11 km²** | 0,145 → **0,338** | 93 → 524 | 13,8 → 12,6 | 0,50 → 0,58 | +34 → +63 % | +46 → +54 % |
-| 2024 | 0,53 → 0,14 | 0,283 → 0,321 | 0,09 / 0,28 → 0,11 / 0,39 | 12,1 → 48,7 | **10 km²** | 0,112 → **0,405** | 213 → 361 | 9,8 → 8,8 | 0,33 → 0,38 | +23 → +39 % | +5 → +16 % |
+| 42 | 0,56 → 0,17 | 0,250 → 0,272 | 0,11 / 0,21 → 0,18 / 0,27 | 27,9 → 68,2 | **15 km²** | 0,110 → **0,269** | 0 | 12,1 → 14,2 | 0,40 → 0,51 | +60 → +53 % | −12 → +32 % |
+| 7 | 0,49 → 0,10 | 0,289 → 0,334 | 0,09 / 0,30 → 0,08 / 0,46 | 23,3 → 78,3 | **13 km²** | 0,089 → **0,293** | 142 → 340 | 9,5 → 6,1 | 0,31 → 0,37 | +38 → **+82 %** | +7 → +4 % |
+| 1337 | 0,63 → 0,18 | 0,213 → 0,251 | 0,12 / 0,15 → 0,19 / 0,30 | 38,2 → 89,1 | **11 km²** | 0,145 → **0,338** | 93 → 524 | 13,8 → 12,6 | 0,50 → 0,58 | +34 → +63 % | +46 → +54 % |
+| 2024 | 0,53 → 0,14 | 0,283 → 0,321 | 0,09 / 0,28 → 0,11 / 0,39 | 28,0 → 105,6 | **10 km²** | 0,112 → **0,405** | 213 → 361 | 9,8 → 8,8 | 0,33 → 0,38 | +23 → +39 % | +5 → +16 % |
 
 - **C2a tenue** : part perdue 0,10-0,18 (sous 0,25, 4/4).
 - **C2b réfutée** : trouvé par heure affamée +6 à +18 % (prédit +20 à +80 %) ; prises par loup hors de ±15 % sur 42
@@ -750,8 +750,8 @@ Mech 1975, à sourcer) et **les meutes voisines se tuent** (lutte entre meutes, 
 naturelle à Yellowstone, à sourcer). Défaut en amont : **la densité des meutes**, dans le modèle fin comme dans la voie B.
 
 Meutes distinctes vues dans l'année (`#n`) : 5 au jour 0, 10-15 à l'an 3, 47-56 à l'an 15, 64-114 aux ans 21-29 ;
-plateau sur 42 et 1337 vers l'an 21, encore en hausse sur 7 et 2024 (le « territoire moyen » du tableau, 1 024 km² ÷
-meutes·ans par an, est donc un majorant).
+plateau sur 42 et 1337 vers l'an 21, encore en hausse sur 7 et 2024 (le « territoire moyen » du tableau est 1 024 km² ÷ meutes·ans par an ; la colonne « meutes » de la première version
+du tableau comptait les meutes distinctes des 9 ans ÷ 9, faux, corrigé le 2026-12-02).
 
 **Ce que j'ai pu manquer** : une run par seed ; le plateau n'est pas atteint sur 7 et 2024 ; la boîte de 1 024 km² sans sortie retient les dispersants qui, sur l'île ou au réel, partiraient au
 loin ; l'effet sur les proies (E cerf +39 à +82 %) est celui de trop de prédateurs, pas une conclusion sur les loups.
@@ -875,3 +875,23 @@ l'année une portée commence au premier tick) : **0 loup tué avant**, dans 8-3
 part des morts naturelles due à la lutte entre 30 et 80 % (terrain ≈ deux tiers ; valide, ne règle pas) ; prédateurs
 pour 100 t de proies en baisse, 4/4. Réfutée si la lutte fait moins de 10 % des morts sur 3 seeds (les meutes ne se
 rencontrent pas : marques et territoires les séparent déjà).
+
+## LOU (c2b) — mesuré (Pi, `8ed7974`, fini le 2026-12-02 vers 12 h 30, heure de Paris ; `out/lou_c2b/`)
+
+T0 de `8ed7974` identique 9/9 à celui de `6171f19` (c2b ne touche que la boîte des bancs). Ans 21-29, (c2) → (c2b) :
+
+| seed | meutes nouvelles / an | survie à un an | meutes·ans / an | taille moyenne | prédateurs /km² | pour 100 t de proies | faim / loup / an | prises / loup / an | E cerf |
+|---|---|---|---|---|---|---|---|---|---|
+| 42 | 28,6 → **4,9** | 0,21 → 0,59 | 68 → 45 | 4,1 → 5,8 | 0,269 → 0,253 | 3,0 → ≈ 2,6 | 0,51 → **0,09** | 14,2 → 16,0 | +53 → +39 % |
+| 7 | 31,5 → **3,9** | 0,25 → 0,68 | 78 → 38 | 3,9 → 5,8 | 0,293 → 0,211 | 1,5 → ≈ 1,0 | 0,37 → 0,06 | 6,1 → 6,9 | +82 → +73 % |
+| 1337 | 40,5 → **4,4** | 0,22 → 0,69 | 89 → 45 | 3,9 → 6,2 | 0,338 → 0,267 | 4,8 → ≈ 3,2 | 0,58 → 0,07 | 12,6 → 14,3 | +63 → +45 % |
+| 2024 | 42,4 → **1,2** | 0,27 → 1,00 | 106 → 14 | 3,9 → 5,8 | 0,405 → **0,076** | 2,0 → ≈ 0,4 | 0,38 → 0,02 | 8,8 → 9,7 | +39 → +32 % |
+
+- **B1 tenue en partie** : meutes nouvelles ≤ 12 (4/4) ; mais les prédateurs ne baissent que de 6 à 28 % sur 3 seeds
+  (prédit 40-80 %) ; 2024 −81 %. Pas réfutée (sous 20 % sur une seule seed).
+- **B2 mitigée** : territoire moyen 23-27 km² sur 3 seeds (sous 25 sur 42 et 1337), 73 km² sur 2024.
+- **B3 tenue** : E cerf en baisse 4/4.
+- **Lecture** : le bord fabriquait les meutes (28-42 fondations par an, dont trois sur quatre mouraient dans l'année).
+  Sans lui, moins de meutes, plus grandes (≈ 6 loups), qui ne meurent presque plus de faim (0,02-0,09 par loup et par
+  an) : le nombre de prédateurs baisse peu sur trois seeds, parce que chaque meute grossit. La densité reste 2 à 3 fois
+  le terrain par tonne de proies sur 42 et 1337. Ce qui reste à faire est bien (c3)-(c5).
