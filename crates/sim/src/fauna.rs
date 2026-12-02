@@ -3536,11 +3536,8 @@ pub fn update_packs(
             //   Direction et distance dérivées de la position, sans RNG :
             //   `update_packs` n'en tire aucun, et en introduire un décalerait
             //   les flux aléatoires en aval. —
-            let angle = (pos.x * 0.7 + pos.y * 1.3).rem_euclid(std::f64::consts::TAU);
-            let frac = (pos.x * 0.37 + pos.y * 0.61).rem_euclid(1.0);
-            let d = km_to_tiles(16.0 + 24.0 * frac);
             fissions.push(PackFission {
-                pos: (pos.x + angle.cos_p() * d, pos.y + angle.sin_p() * d),
+                pos: dispersal_site((pos.x, pos.y), marks, day, mark_days),
                 population: dispersers,
                 species: pack.species,
                 condition: pack.condition,
@@ -3551,6 +3548,34 @@ pub fn update_packs(
         marks.insert(zone, (who, day));
     }
     (kills, doomed, fissions)
+}
+
+/// Distance au-delà de laquelle un dispersant cesse de chercher : la classe
+/// des longues dispersions commence à 200 km (Scandinavie, `SOURCES.md`).
+/// Dans une boîte ou sur une île, le bord arrive avant.
+const DISPERSAL_SEARCH_MAX_TILES: f64 = km_to_tiles(200.0);
+
+/// Où les dispersants d'une meute en `pos` fondent la leur (CAP 3.3) : à
+/// 16-40 km, direction et distance dérivées de la position, sans RNG
+/// (`update_packs` n'en tire aucun, et en introduire un décalerait les flux
+/// aléatoires en aval). **Hors des terres marquées** (LOU (c4)) : si la
+/// maille d'arrivée est marquée de frais par une meute (la leur comprise),
+/// ils continuent dans la même direction, maille par maille, jusqu'à une
+/// terre libre, au plus jusqu'à 200 km ; au-delà, ils s'arrêtent là (le bord
+/// d'une boîte ou d'une île arrive avant).
+pub fn dispersal_site(pos: (f64, f64), marks: &PackMarks, day: u64, mark_days: u64) -> (f64, f64) {
+    let angle = (pos.0 * 0.7 + pos.1 * 1.3).rem_euclid(std::f64::consts::TAU);
+    let frac = (pos.0 * 0.37 + pos.1 * 0.61).rem_euclid(1.0);
+    let dir = (angle.cos_p(), angle.sin_p());
+    let mut d = km_to_tiles(16.0 + 24.0 * frac);
+    loop {
+        let site = (pos.0 + dir.0 * d, pos.1 + dir.1 * d);
+        let taken = marks.get(&range_zone(site)).is_some_and(|&(_, m)| day < m + mark_days);
+        if !taken || d >= DISPERSAL_SEARCH_MAX_TILES {
+            return site;
+        }
+        d += RANGE_ZONE_TILES;
+    }
 }
 
 /// Une meute fille, à faire naître par l'appelant — `fauna` ne connaît pas
@@ -4711,6 +4736,29 @@ mod tests {
 
     /// Une meute et un troupeau de cerfs au contact (200 m), sur une terre du
     /// foyer de référence : le banc d'essai des tests de chasse (CAP 3.3).
+    /// LOU (c4) : le dispersant fonde hors des terres marquées de frais.
+    /// Toute la terre à moins de 60 km est marquée d'hier par une autre meute :
+    /// le site doit tomber sur une maille libre. Une marque trop vieille ne
+    /// compte plus : le site est alors le premier point d'arrivée.
+    #[test]
+    fn le_dispersant_fonde_hors_des_terres_marquees() {
+        let pos = (12_345.0, -6_789.0);
+        let z0 = range_zone(pos);
+        let mut marks = PackMarks::new();
+        for dy in -30..=30 {
+            for dx in -30..=30 {
+                marks.insert((z0.0 + dx, z0.1 + dy), (7, 99));
+            }
+        }
+        let fresh = |m: &PackMarks, p: (f64, f64), day: u64| {
+            m.get(&range_zone(p)).is_some_and(|&(_, d)| day < d + PACK_MARK_DAYS)
+        };
+        let site = dispersal_site(pos, &marks, 100, PACK_MARK_DAYS);
+        assert!(!fresh(&marks, site, 100), "le dispersant fonde sur une terre marquée de frais : {site:?}");
+        let old = dispersal_site(pos, &PackMarks::new(), 100, PACK_MARK_DAYS);
+        assert_eq!(dispersal_site(pos, &marks, 99 + PACK_MARK_DAYS, PACK_MARK_DAYS), old);
+    }
+
     fn hunt_scene() -> (Sim, hecs::Entity, Vec<HerdView>) {
         let mut sim = Sim::new(WorldSeed(42), 64);
         let h = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());

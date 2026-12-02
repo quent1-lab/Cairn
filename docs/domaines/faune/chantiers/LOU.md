@@ -837,3 +837,16 @@ la voisine, sous 5 %).
   (les marques s'effacent plus vite, la terre se libère plus vite). Réfutée si 14 et 21 jours donnent des sens opposés
   sur 2 seeds : la conclusion ne tiendrait pas aux deux bouts (porte B).
 - **M3** : le territoire moyen monte au-delà de celui de (c2b), reste sous 200 km² (la lutte manque).
+
+## LOU (c4) — le dispersant s'installe hors des terres marquées (2026-12-02)
+
+**Correctif** (`fauna::dispersal_site`) : le point d'arrivée reste à 16-40 km (§42.3) ; s'il tombe sur une maille marquée
+de frais par une meute (la sienne comprise), le dispersant continue dans la même direction, maille par maille, jusqu'à
+une terre libre, au plus 200 km (classe des longues dispersions, Scandinavie) ; le bord de la boîte (émigration, (c2b))
+ou de l'île arrive avant. Test `le_dispersant_fonde_hors_des_terres_marquees` (toute la terre à 60 km marquée d'hier) :
+vu échouer (site sur une terre marquée), passe ; une marque trop vieille ne compte plus. Suite complète verte.
+
+**Mesure** : après (c3), à la valeur de marque que (c3) aura gardée (21 jours, ou les deux bouts si (c3) ne tranche pas).
+**Prédictions** (contre (c3), ans 21-29) : meutes nouvelles par an en baisse de plus de moitié (dans la boîte, les
+dispersants traversent le pays marqué et sortent) ; survie à un an des fondatrices en hausse ; prédateurs pour 100 t de
+proies en baisse, 4/4. Réfutée si les meutes nouvelles ne baissent pas sur 2 seeds.
