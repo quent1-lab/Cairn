@@ -1776,6 +1776,28 @@ mod tests {
         );
     }
 
+    /// LOU (c2b) : la boîte d'un banc ne crée pas d'habitat sur son bord. Une
+    /// meute fille posée hors du disque quitte la boîte (elle émigre) ; posée
+    /// dedans, elle naît. Avant, elle était ramenée sur le cercle et y fondait
+    /// une meute : 84 % des meutes filles (dispersion de 16-40 km, disque de
+    /// 18 km de rayon).
+    #[test]
+    fn une_meute_fille_hors_de_la_boite_emigre() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        sim.fauna_box = Some((c, cairn_core::km_to_tiles(18.0)));
+        let packs = |sim: &Sim| sim.fauna.query::<&Pack>().iter().count();
+        let fille = |pos| fauna::PackFission { pos, population: 2.0, species: fauna::Species::Wolf, condition: 0.8 };
+        let dehors = (c.0 + cairn_core::km_to_tiles(30.0), c.1);
+        sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(dehors)]));
+        assert_eq!(packs(&sim), 0, "la meute fille posée à 30 km du centre est née dans la boîte");
+        assert_eq!(sim.fauna_flows.predators_emigrated, 2.0);
+        sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(c)]));
+        assert_eq!(packs(&sim), 1);
+    }
+
     /// LOU (c2) : une meute erre dans son territoire, la part du pays plus
     /// proche de son centre que de tout autre. Deux meutes affamées, sans
     /// gibier, centres à 6 km : la frontière passe à 3 km de chacune. Avant

@@ -3586,6 +3586,9 @@ pub struct FaunaFlows {
     /// Têtes arrivées par l'immigration, et prédateurs arrivés de même.
     pub immigrated: f64,
     pub predators_immigrated: f64,
+    /// Loups des meutes filles posées hors de la boîte d'un banc, qui
+    /// émigrent au lieu de naître sur son bord (LOU (c2b)).
+    pub predators_emigrated: f64,
     /// Tirages d'immigration de meute qui passent la chance du jour, et leurs
     /// refus : site hors des terres (au-delà du bord de l'île), sol
     /// infranchissable dans les terres (lac, rivière), meute déjà trop proche

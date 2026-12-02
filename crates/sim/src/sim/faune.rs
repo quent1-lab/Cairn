@@ -52,6 +52,15 @@ impl Sim {
         // des troupeaux).
         // Les dispersants (CAP 3.3) partent avec les réserves de leur meute.
         for f in pack_fissions {
+            // La boîte d'un banc (LOU (c2b)) : la meute fille posée hors du
+            // disque le quitte pour de bon, au lieu d'être ramenée sur le bord,
+            // où elle fondait une meute sur un habitat que le banc invente.
+            if let Some((c, r)) = self.fauna_box
+                && (f.pos.0 - c.0).hypot_p(f.pos.1 - c.1) > r
+            {
+                self.fauna_flows.predators_emigrated += f64::from(f.population);
+                continue;
+            }
             let id = self.spawn_pack_species(f.pos.0, f.pos.1, f.population, f.species);
             for (_, (fid, p)) in self.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
                 if *fid == id {

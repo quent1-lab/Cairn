@@ -789,3 +789,16 @@ dispersants hors des territoires marqués, et la lutte aux frontières (deux tie
 
 **Prochain pas** : (c2b), puis (c3) (forme du marquage à écrire avant le code : où se dépose la marque, sur quelle
 grille, comment elle s'efface, ce qu'est « la plus fraîche » quand deux meutes marquent la même maille).
+
+## LOU (c2b) — la boîte laisse partir ses dispersants (2026-12-02)
+
+**Correctif** (`sim/faune.rs`, `pas_prises`) : dans la boîte d'un banc (`Sim::fauna_box`), une meute fille posée hors du
+disque émigre (`FaunaFlows::predators_emigrated`) au lieu d'être ramenée sur le cercle. Hors des bancs, rien ne change
+(T0 identique attendu). Test `une_meute_fille_hors_de_la_boite_emigre`, vu échouer avant.
+
+**Mesure** : les 4 boîtes mixtes, 30 ans, contre (c2). **Prédictions** (ans 21-29) :
+- **B1** : meutes nouvelles par an de 28-42 à **≤ 12** ; prédateurs /km² en baisse de 40 à 80 % (de 0,27-0,41) ;
+  prédateurs pour 100 t de proies ≤ 2. Réfutée si la baisse est sous 20 % sur 3 seeds : le bord n'était pas la cause,
+  le serrement vient de la seule installation sans regard.
+- **B2** : le territoire moyen monte au-dessus de 25 km², reste sous 100 (rien ne les espace encore).
+- **B3** : E cerf baisse avec les prédateurs, 4/4.
