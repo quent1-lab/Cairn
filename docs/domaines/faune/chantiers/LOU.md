@@ -755,3 +755,29 @@ meutes·ans par an, est donc un majorant).
 
 **Ce que j'ai pu manquer** : une run par seed ; le plateau n'est pas atteint sur 7 et 2024 ; la boîte de 1 024 km² sans sortie retient les dispersants qui, sur l'île ou au réel, partiraient au
 loin ; l'effet sur les proies (E cerf +39 à +82 %) est celui de trop de prédateurs, pas une conclusion sur les loups.
+
+## Débat (2026-12-02, contre-lecture de (c1)-(c2), un tour ; mesures gratuites dans les mêmes sorties)
+1. **La boîte fait naître les meutes sur son bord** : disque de 18 km de rayon, dispersion de 16-40 km, la meute fille
+   posée dehors est ramenée sur le cercle. — **Retenu, calculé** : 84 % des meutes filles tombent hors du disque (centres
+   uniformes, tirage de Monte-Carlo). Une part des 10-15 km² est un effet de la boîte. Le même défaut guette l'île
+   (§42.3 : raccourcir jusqu'à la terre empile les meutes sur la côte).
+2. **« 3 à 8 fois le terrain » compare deux régimes** : la boîte porte 7-25 t d'ongulés par km² (Białowieża 1,1-3,3).
+   — **Retenu, mesuré** : prédateurs pour 100 t de proies : référence 0,13-0,86, (c1) 0,43-1,56, (c2) **1,46-4,83** ;
+   terrain ≈ 1,1-1,3 (Białowieża 2,5 loups /100 km² sur 2,3 t ; Yellowstone nord ≈ 5 sur ≈ 4 t, ordre de grandeur).
+   Rapporté au gibier, (c1) est dans le réel, (c2) au-dessus de 1,2 à 4 fois. Et la proie de la boîte (25 à 60 têtes
+   par km²) est elle-même hors du terrain : défaut en amont, chez les herbivores (déjà connu, NIC).
+3. **Les lions brouillent** : — **Retenu, mesuré** : loups seuls en (c2) 0,12-0,27 /km² (42 : 0,27 sans lions ; 7 :
+   0,15 ; 1337 : 0,12 ; 2024 : 0,25) ; la hausse touche les deux espèces.
+4. **`owns` est une porte tout ou rien** (une meute ne chasse jamais hors de sa cellule ; un nouveau venu prend la
+   moitié de la cellule voisine sans coût, le résident ne défend rien). — **Retenu** : c'est le mécanisme à remplacer.
+5. **Ce qui fait naître les meutes** : — **Retenu, mesuré** : meutes nouvelles par an ×3 en (c2) (28-42 contre 8-17),
+   **survie à un an en baisse** (0,21-0,27 contre 0,30-0,40) ; dispersants par loup inchangés. Ce n'est pas la survie des
+   fondatrices qui monte : il y a plus de résidents qui vivent, donc plus de dispersants, et chacun fonde sans regarder.
+6. **La meute vide sa petite cellule** : — **Retenu, mesuré** : troupeaux à moins de 0,4 km par heure affamée 2,2-2,4
+   en (c1), **0,87-1,00** en (c2), 4/4 ; ≥ 1 perçu 0,57-0,60 → 0,31-0,38. Le gibier fuit et la meute ne sort plus.
+7. **Pas d'équilibre sur 7 et 2024 ; une run par seed.** — **Retenu**, écrit plus haut.
+
+**Ce qui change** : (c2) est gardé (revenir à (c1) garderait un défaut parce qu'il donne un chiffre plausible, règle 10).
+Ce qui manque, c'est un territoire qui naît de l'usage : le réel a le marquage (2-3 semaines), l'installation des
+dispersants hors des territoires marqués, et la lutte aux frontières (deux tiers des morts naturelles ; 12 morts pour
+121 rencontres de meutes). La boîte n'est plus le bon banc pour la densité des meutes (bord, proies surabondantes).
