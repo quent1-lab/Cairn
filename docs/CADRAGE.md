@@ -1682,3 +1682,15 @@ LOU (c2) (`docs/domaines/faune/chantiers/LOU.md`, « (c2) mesuré » et débat) 
    121 rencontres). Aucune taille de territoire posée.
 2. **Banc** : d'abord, en étape à part, la boîte laisse partir pour de bon le dispersant qui en sort (émigré) ; on y
    compare pas à pas ; la densité des meutes se juge ensuite sur l'île.
+
+## 45. Décisions de l'utilisateur après (c1)-(c5) (2026-12-03)
+
+LOU (`docs/domaines/faune/chantiers/LOU.md`, « (c5) mesuré » et débat du 2026-12-03) : les corrections du modèle fin
+des meutes sont faites et testées, mais leur effet sur la densité a été lu dans une phase de croissance, sans bruit
+connu ; la mortalité de fond du loup compte deux fois la faim et la lutte.
+1. **L'outil de mesure d'abord** : runs jumelles (tirage de la faune séparé du monde) et jugement sur un niveau (60 ans,
+   médiane et minimum des 15 dernières années) ; mesurer le modèle actuel (4 seeds × 2 jumelles) pour connaître le
+   bruit et le niveau des loups ; ensuite la mortalité de fond, la référence fine et B0.
+2. **La mortalité de fond ne compte pas l'homme moderne** : maladies, accidents, vieillesse ; ni faim, ni lutte, ni
+   piégeage ou chasse ; la part des causes humaines est à sourcer. Les humains de Cairn tueront des loups par leurs
+   propres actes s'ils le font.

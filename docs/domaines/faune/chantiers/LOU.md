@@ -988,3 +988,11 @@ Ans 21-29, (c4) → (c5) :
 **Ce qui change** : la série (c1)-(c5) a corrigé des défauts par construction, chacun vu échouer puis passer ; mais ce
 qu'ils font à la densité n'est pas encore mesuré dans le bon régime. Il manque l'outil : un horizon où les prédateurs
 plafonnent, jugé sur un niveau, et des runs jumelles pour connaître le bruit.
+
+## Décisions de l'utilisateur (2026-12-03, `docs/CADRAGE.md` §45)
+1. **L'outil de mesure d'abord** (runs jumelles ; 60 ans jugés sur un niveau) ; puis le modèle actuel mesuré (bruit et
+   niveau) ; puis le fond, la référence fine, B0.
+2. **Le fond sans l'homme moderne** (à sourcer).
+
+**Prochain pas** : lire comment `cap_nature` tire la faune (seed du monde, placement des troupeaux et des meutes, flux
+aléatoires de la faune) pour séparer un tirage de faune sans toucher au monde ; observation seule, T0 identique.
