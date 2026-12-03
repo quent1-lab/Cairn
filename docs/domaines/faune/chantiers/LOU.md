@@ -1017,3 +1017,46 @@ vu échouer) ; remplacé par l'ensemble des paires au contact (`Sim::pack_contac
 - **N2** : l'écart entre jumelles (médiane des prédateurs, ans 46-60) est sous 25 % sur 3 seeds sur 4. Au-dessus : un
   effet de moins de 25 % ne se lit pas avec deux runs par seed.
 - **N3** : prédateurs pour 100 t de proies 0,4-2,5 ; morts de lutte sous 10 % des morts (fond inchangé).
+
+## L'outil de mesure — mesuré (Pi, `a999e34`, fini le 2026-12-03 vers minuit, heure de Paris ; `out/bruit/`, `out/lou/lou_bruit.py`)
+
+Boîte mixte, marques de 21 jours, lutte ; 4 seeds × tirages 0 et 1 ; ans 46-60, médianes annuelles :
+
+| seed | tirage | prédateurs méd / min | pente du log / an | prédateurs /km² | pour 100 t de proies | cerfs | aurochs | faim / lutte / fond par loup et par an | part de la lutte | rencontres / an |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 42 | 0 | 211 / 197 | −0,1 % | 0,206 | 1,70 | 8 377 | 16 284 | 0,04 / 0,02 / 0,27 | 5 % | 33 |
+| 42 | 1 | 217 / 208 | 0,0 % | 0,212 | 1,78 | 8 925 | 16 106 | 0,06 / 0,02 / 0,27 | 5 % | 44 |
+| 7 | 0 | 211 / 197 | −0,1 % | 0,206 | 0,99 | 78 | 30 513 | 0,03 / 0,02 / 0,26 | 6 % | 39 |
+| 7 | 1 | 209 / 174 | +1,9 % | 0,204 | 0,96 | 180 | 31 093 | 0,04 / 0,02 / 0,26 | 7 % | 39 |
+| 1337 | 0 | 296 / 277 | 0,0 % | 0,289 | 3,14 | 24 372 | 9 258 | 0,04 / 0,03 / 0,27 | 10 % | 105 |
+| 1337 | 1 | 275 / 265 | +0,7 % | 0,269 | 2,32 | 26 369 | 12 393 | 0,02 / 0,04 / 0,27 | 13 % | 113 |
+| 2024 | 0 | 160 / 154 | −0,4 % | 0,156 | 0,66 | 507 | 34 616 | 0,03 / 0,02 / 0,26 | 7 % | 23 |
+| 2024 | 1 | 192 / 173 | −1,2 % | 0,187 | 0,80 | 729 | 34 335 | 0,02 / 0,02 / 0,26 | 5 % | 32 |
+
+Écart entre jumelles (|t0 − t1| ÷ moyenne des deux), médianes des ans 46-60 : prédateurs 3 % (42), 1 % (7), 7 % (1337),
+18 % (2024) ; cerfs 6 %, 79 %, 8 %, 36 % ; aurochs 1 %, 2 %, 29 %, 1 %.
+
+- **N1 tenue, 8/8** : pente sous 2 % par an partout (7 tirage 1 au bord, +1,9 %). Les prédateurs plafonnent entre l'an 35
+  et l'an 45 ; le plateau (0,16-0,29 /km²) est au-dessus des ans 21-29 de (c5) (0,11-0,22) : la contre-lecture avait
+  raison, les comparaisons de (c3)-(c5) lisaient une croissance.
+- **N2 tenue, 4/4** : les prédateurs d'une seed varient de 1-18 % d'un tirage à l'autre. **Seuil retenu pour la suite** :
+  un effet sur les prédateurs compte s'il dépasse l'écart des jumelles de sa seed et va dans le même sens sur les 4 seeds
+  (au plus ≈ 20 %). Les proies sont bien plus bruitées là où une espèce est rare (cerfs à 78-729 têtes sur 7 et 2024 :
+  79 % et 36 %) : un effet sur l'espèce rare ne se lit pas avec deux runs.
+- **N3 réfutée en partie** : prédateurs pour 100 t de proies 0,66-3,14, au-dessus de 2,5 sur 1337 tirage 0 (3,14) ;
+  part de la lutte 5-13 %, au-dessus de 10 % sur 1337 (les deux tirages). 1337 est la seed où les cerfs dominent
+  (24-26 000 têtes) : plus de meutes, plus serrées (105-113 rencontres par an contre 23-44 ailleurs).
+- **Le fond fait toujours ≈ 80 % des morts** (0,26-0,27 par loup et par an, contre 0,02-0,06 de faim et 0,02-0,04 de
+  lutte) : au plateau aussi, c'est lui qui fixe le nombre de loups. Le défaut du double compte (c5) est confirmé dans le
+  bon régime : c'est le pas suivant (CADRAGE §45.2).
+- **Cerfs presque éteints sur 7 et 2024** (78-729 têtes dans 1 024 km², aurochs à 30-35 000) : la compétition apparente de
+  LOU (a) va jusqu'au bout en 60 ans. À relire après le fond : un fond plus bas donne plus de loups, donc peut-être la même
+  extinction plus tôt, sur plus de seeds.
+
+**Ce que j'ai pu manquer** : deux tirages ne donnent qu'un écart, pas une distribution ; l'écart de 2024 (18 %) peut
+être le bas d'une dispersion plus large. La boîte fermée laisse émigrer les dispersants : le niveau dépend de sa taille,
+et la densité se jugera sur l'île (§44.2). Le plateau des prédateurs coexiste avec une proie rare qui décline encore
+(cerfs de 7 et 2024) : un plateau des loups n'est pas un équilibre du système.
+
+**Prochain pas** : la mortalité de fond sans l'homme moderne (part humaine des morts de loups à sourcer, porte B aux deux
+bouts de la survie 0,61-0,78), mesurée avec cet outil (60 ans, jumelles, ans 46-60).
