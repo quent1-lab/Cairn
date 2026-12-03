@@ -938,3 +938,27 @@ Ans 21-29, (c3, 21 j) → (c4) :
 - Territoires 28-50 km² ; morts de faim 0,01-0,05 par loup et par an.
 - **Lecture** : l'installation hors des terres marquées est le premier mécanisme de la série qui abaisse la densité dans
   le même sens sur les 4 seeds. Dans la boîte, un dispersant qui traverse le pays marqué en sort (émigre).
+
+## LOU (c5) — mesuré (Pi, `6251be1`, fini le 2026-12-03 vers 4 h, heure de Paris ; `out/lou_c5/`)
+
+Ans 21-29, (c4) → (c5) :
+
+| seed | meutes·ans / an | prédateurs /km² | pour 100 t | morts de lutte / loup / an | part de la lutte dans les morts | faim | fond | E cerf |
+|---|---|---|---|---|---|---|---|---|
+| 42 | 34,2 → 30,6 | 0,209 → 0,184 | 2,09 → 1,67 | 0,02 | 4 % | 0,06 | 0,27 | +33 → +47 % |
+| 7 | 30,9 → 23,3 | 0,183 → 0,136 | 0,83 → 0,61 | 0,01 | 4 % | 0,01 | 0,27 | +56 → +42 % |
+| 1337 | 37,1 → 36,2 | 0,228 → 0,218 | 1,90 → 1,83 | 0,03 | 10 % | 0,03 | 0,27 | +20 → +9 % |
+| 2024 | 20,4 → 20,4 | 0,108 → 0,111 | 0,43 → 0,45 | 0,01 | 3 % | 0,01 | 0,27 | +26 → +20 % |
+
+- **Morts de lutte 0,01-0,03 par loup et par an** (prédit 0,05-0,3) ; part des morts naturelles 3-10 %, sous 10 % sur 3
+  seeds : **réfutée** (terrain : deux tiers à Yellowstone). Prédateurs par tonne en baisse sur 2 seeds, égaux sur 2.
+- **Ce que la réfutation montre** (lu dans les sources déjà rangées) : la mortalité de fond du loup, `WOLF_ADULT_DEATH`
+  = 0,22, vient de la survie des adultes de Superior National Forest (0,78), où **malnutrition et luttes font à parts
+  égales 58 % des morts d'adultes** (Mech 1977, `SOURCES.md`). Le modèle simule maintenant les deux (la faim par les
+  réserves, la lutte par (c5)) **et** les garde dans le fond : il les compte deux fois. Le fond des seules causes non
+  simulées serait ≈ 0,22 × 0,42 ≈ 0,09. Avec un fond de 0,27 par loup et par an, la lutte et la faim n'ont presque
+  rien à tuer : c'est le fond qui fixe le nombre de loups (défaut par construction, règle 10 : une valeur posée là où
+  le mécanisme existe).
+- **Rencontres** : 0,01-0,03 mort × 121/12 ≈ 0,6-1,8 rencontre par meute et par an (déduit, non instrumenté ; à
+  instrumenter si la suite en dépend). Les 12 morts pour 121 interactions de Cassidy comptent les interactions observées ;
+  les deux tiers des morts viennent des loups suivis au collier : les deux chiffres ne se comparent pas directement.
