@@ -919,3 +919,22 @@ T0 diffère (attendu). Ans 21-29 :
 
 **Ce que j'ai pu manquer** : une run par seed ne sépare pas un effet de 20 % ; il faudrait des runs jumelles (tirage
 de faune séparé du monde, absent de `cap_nature`) pour juger un mécanisme de cette taille.
+
+## LOU (c4) — mesuré (Pi, `57de116`, marques de 21 jours, fini le 2026-12-03 vers 0 h 30, heure de Paris ; `out/lou_c4/`)
+
+Ans 21-29, (c3, 21 j) → (c4) :
+
+| seed | meutes nouvelles / an | survie à un an | meutes·ans / an | prédateurs /km² | pour 100 t de proies | E cerf | E aurochs |
+|---|---|---|---|---|---|---|---|
+| 42 | 4,6 → 2,1 | 0,81 → 0,82 | 40,4 → 34,2 | 0,228 → 0,209 | 2,23 → 2,09 | +39 → +33 % | +28 → +34 % |
+| 7 | 4,9 → 1,6 | 0,74 → 1,00 | 47,4 → 30,9 | 0,261 → 0,183 | 1,22 → 0,83 | +50 → +56 % | +1 → −3 % |
+| 1337 | 6,8 → 3,2 | 0,63 → 0,46 | 48,6 → 37,1 | 0,275 → 0,228 | 3,32 → 1,90 | +50 → +20 % | +48 → +29 % |
+| 2024 | 2,6 → 1,8 | 0,86 → 1,00 | 28,8 → 20,4 | 0,155 → 0,108 | 0,66 → 0,43 | +31 → +26 % | +5 → 0 % |
+
+- **Meutes nouvelles** : en baisse 4/4, de plus de moitié sur 3 seeds (2024 : −31 %) ; prédiction tenue (non réfutée).
+- **Survie à un an des fondatrices** : en hausse sur 2 seeds, égale sur 1, en baisse sur 1337 ; prédiction non tenue.
+- **Prédateurs pour 100 t de proies** : en baisse 4/4 (−6 à −43 %), tenue ; 0,43-2,09, contre ≈ 1,1-1,3 au terrain
+  (ordre de grandeur) : dans le réel sur 7 et 2024, ≈ 1,6-1,9 fois sur 42 et 1337.
+- Territoires 28-50 km² ; morts de faim 0,01-0,05 par loup et par an.
+- **Lecture** : l'installation hors des terres marquées est le premier mécanisme de la série qui abaisse la densité dans
+  le même sens sur les 4 seeds. Dans la boîte, un dispersant qui traverse le pays marqué en sort (émigre).
