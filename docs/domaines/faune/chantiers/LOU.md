@@ -962,3 +962,29 @@ Ans 21-29, (c4) → (c5) :
 - **Rencontres** : 0,01-0,03 mort × 121/12 ≈ 0,6-1,8 rencontre par meute et par an (déduit, non instrumenté ; à
   instrumenter si la suite en dépend). Les 12 morts pour 121 interactions de Cassidy comptent les interactions observées ;
   les deux tiers des morts viennent des loups suivis au collier : les deux chiffres ne se comparent pas directement.
+
+## Débat (2026-12-03, contre-lecture de (c2b)-(c5), un tour)
+1. **Les ans 21-29 lisent une croissance, pas un niveau.** — **Retenu, mesuré** (journaux, prédateurs aux ans 10, 15,
+   20, 25, 30) : en hausse encore entre l'an 25 et l'an 30 dans 11 runs sur 16 (ex. (c3) seed 7 : 254 → 319 → 400 ;
+   (c5) seed 7 : 130 → 156 → 206 ; 2024 dans toutes les variantes) ; plateau sur (c2b) 42, (c4) 42 et 7. Les écarts
+   entre variantes peuvent être des croissances décalées : **les classements de (c3), (c4), (c5) ne sont pas établis**
+   (règles 8 et 11.A.2).
+2. **La lutte manque de rencontres, pas de victimes** : avec un fond de 0,09, sa part resterait 9-20 %. Causes non
+   exclues : (c3) détourne les meutes des terres marquées, le contact n'a lieu qu'au liseré ; la portée de contact est
+   l'odorat sur une proie ; la photo horaire manque deux meutes qui se croisent. — **Retenu** : exporter
+   `strife_meetings` et la distance à la meute la plus proche ; un test de deux meutes qui se croisent à leur vitesse ;
+   un taux de terrain d'interactions par meute et par an à sourcer.
+3. **Le fond à 0,09 mêle deux échantillons** (survie 0,78 sur 50 ans ; partage de Mech 1977 sur 1968-76, cerfs en
+   déclin), et les 42 % restants comprennent des loups tués par l'homme ; la mort en dispersion n'est pas modélisée ;
+   fourchette de survie 0,61-0,78 (porte B : deux bouts) ; un fond plus bas risque un dépassement puis un effondrement.
+   — **Retenu** : le fond attend les points 1 et 2 ; question à l'utilisateur sur ce que « non simulé » compte.
+4. **(c4) abaisse peut-être par une fuite propre à la boîte** (le dispersant qui traverse le pays marqué sort) ; un 4/4
+   a une chance sur 16. — **Retenu** : la densité se juge sur l'île (§44.2), pas dans la boîte.
+5. **(c3) : 14 jours donne moins de prédateurs que 21 sur 4/4**, contraire à la prédiction, non expliqué ; le bruit n'a
+   jamais été mesuré. — **Retenu** (point 1 : peut-être des phases de croissance différentes).
+6. **Le contact ne garde qu'une rivale** : trois meutes au contact peuvent se battre chaque heure. — **Retenu** : test à
+   trois meutes, une rencontre par paire attendue.
+
+**Ce qui change** : la série (c1)-(c5) a corrigé des défauts par construction, chacun vu échouer puis passer ; mais ce
+qu'ils font à la densité n'est pas encore mesuré dans le bon régime. Il manque l'outil : un horizon où les prédateurs
+plafonnent, jugé sur un niveau, et des runs jumelles pour connaître le bruit.
