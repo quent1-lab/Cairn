@@ -1060,3 +1060,34 @@ et la densité se jugera sur l'île (§44.2). Le plateau des prédateurs coexist
 
 **Prochain pas** : la mortalité de fond sans l'homme moderne (part humaine des morts de loups à sourcer, porte B aux deux
 bouts de la survie 0,61-0,78), mesurée avec cet outil (60 ans, jumelles, ans 46-60).
+
+## Le fond sans l'homme moderne (2026-12-04, CADRAGE §45.2)
+
+**Défaut par construction** (LOU (c5), confirmé au plateau) : `WOLF_ADULT_DEATH` = 0,22 est toute la mortalité des
+adultes de Superior National Forest, faim et luttes comprises, que le modèle simule aussi. **Le fond ne garde que les
+causes non simulées hors homme moderne** (maladies, accidents, blessures par les proies, vieillesse).
+
+**Fourchette** (`SOURCES.md`, « morts par cause » ; aucune part chiffrée des maladies ni des accidents n'a été trouvée) :
+- **bout haut 0,09** : 0,22 × 0,42 (Superior NF, la part hors faim et luttes ; elle contient encore les morts par
+  l'homme, donc c'est un plafond) ;
+- **bout bas 0,05** : Gates of the Arctic, mortalité non humaine ≈ 0,11 par an, « surtout » des luttes : le reste est
+  sous la moitié. Denali concorde en ordre de grandeur (42 % de morts naturelles inconnues, luttes et faim comprises).
+- Statu quo 0,22, hors fourchette : toute valeur dedans est plus proche du réel (règle 11.B.3).
+Valeur dans le code : le bout haut (0,09), le plus proche du statu quo, jusqu'à la mesure. Les louveteaux
+(`WOLF_PUP_DEATH` = 0,30, un choix) et le lion (même fonction) ne changent pas : un changement, une chose (voisins notés).
+
+**Test** : `une_meute_nourrie_ne_perd_que_ses_morts_non_simulees` — une meute de 6 adultes nourrie à sa ration, sans
+naissance ni rivale, perd au plus 0,10 adulte par adulte et par an (0,22 avant : doit échouer).
+
+**Mesure** : `CAIRN_FOND` = 0,05 et 0,09 ; 4 seeds, tirage 0, 60 ans, boîte mixte ; Pi ; jugé sur les ans 46-60 contre
+le tirage 0 de l'outil de mesure (`out/bruit/`), bruit = l'écart des jumelles de chaque seed (1-18 %).
+**Prédictions** (écrites avant) :
+- **F1** : plus de prédateurs aux deux bouts, 4/4, au-delà de l'écart des jumelles ; +20 à +80 % (la faim et la lutte
+  compensent en partie). Réfutée si l'effet est sous le bruit sur 2 seeds ou plus : la nourriture et la lutte tenaient
+  déjà le nombre, et le fond ne le fixait pas.
+- **F2** : la faim et la lutte passent d'environ 20 % des morts (louveteaux compris) à 40 % ou plus, aux deux bouts, 4/4
+  (terrain : 58 % des morts d'adultes à Superior NF, deux tiers par les luttes à Yellowstone).
+- **F3** : les aurochs baissent au-delà de leur bruit (1-2 %) sur 3 seeds au moins ; les cerfs rares de 7 et 2024 ne se
+  relèvent pas.
+- **F4** : les prédateurs plafonnent encore (pente des ans 46-60 sous 2 % par an sur 6 runs sur 8), sans effondrement.
+  Sinon : dépassement puis chute (contre-lecture, point 3), à lire avant toute conclusion.
