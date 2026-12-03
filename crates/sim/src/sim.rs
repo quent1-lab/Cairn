@@ -367,6 +367,13 @@ pub struct Sim {
     /// Jours pendant lesquels une marque compte (`fauna::PACK_MARK_DAYS` ; un
     /// banc le change pour tourner aux deux bouts de la fourchette sourcée).
     pub pack_mark_days: u64,
+    /// Tirage de la faune (LOU, runs jumelles, CADRAGE §45) : 0 par défaut,
+    /// la faune tire sur la seed du monde ; un autre nombre donne une faune
+    /// jumelle dans le même monde (même terre, même climat, mêmes humains).
+    pub fauna_draw: u64,
+    /// Les paires de meutes au contact au tick précédent (LOU (c5)) : une
+    /// rencontre par paire tant qu'elles restent au contact.
+    pub pack_contacts: std::collections::BTreeSet<(u64, u64)>,
     /// **Scène de banc seulement** (CAP 3.3) : un disque (centre, rayon en
     /// tuiles) dont la faune sauvage ne sort pas — troupeaux, meutes et
     /// dispersants y sont ramenés au bord. `None` par défaut : la simulation
@@ -524,6 +531,8 @@ impl Sim {
             pack_response: None,
             pack_marks: Default::default(),
             pack_mark_days: crate::fauna::PACK_MARK_DAYS,
+            fauna_draw: 0,
+            pack_contacts: Default::default(),
             fauna_box: None,
             abandons: Vec::new(),
             next_agent_id: 0,
@@ -655,7 +664,7 @@ impl Sim {
     /// du prochain troupeau.
     fn herbivore_here(&mut self, x: f64, y: f64) -> fauna::Species {
         let biome = self.world.tile(x.floor() as i64, y.floor() as i64).biome;
-        let mut rng = Pcg32::new(self.world.seed().derive(salt::FAUNA), self.next_fauna_id);
+        let mut rng = Pcg32::new(self.fauna_seed().derive(salt::FAUNA), self.next_fauna_id);
         fauna::Species::herbivore_for_biome(biome, &mut rng)
     }
 
@@ -699,11 +708,21 @@ impl Sim {
         id
     }
 
+    /// La seed des tirages de la faune : celle du monde, ou sa jumelle si
+    /// `fauna_draw` n'est pas nul (runs jumelles des bancs).
+    pub fn fauna_seed(&self) -> WorldSeed {
+        if self.fauna_draw == 0 {
+            self.world.seed()
+        } else {
+            WorldSeed(self.world.seed().0 ^ cairn_core::splitmix64(self.fauna_draw))
+        }
+    }
+
     /// Fait naître une meute dont l'espèce de prédateur est choisie selon le
     /// biome (le loup partout, le lion des cavernes en terrain ouvert).
     pub fn spawn_pack(&mut self, x: f64, y: f64, population: f32) -> FaunaId {
         let biome = self.world.tile(x.floor() as i64, y.floor() as i64).biome;
-        let mut rng = Pcg32::new(self.world.seed().derive(salt::FAUNA), self.next_fauna_id);
+        let mut rng = Pcg32::new(self.fauna_seed().derive(salt::FAUNA), self.next_fauna_id);
         let species = fauna::Species::predator_for_biome(biome, &mut rng);
         let id = FaunaId(self.next_fauna_id);
         self.next_fauna_id += 1;
@@ -1781,6 +1800,61 @@ mod tests {
             "{before:.0} prédateurs sur un même territoire en sont à {after:.0} après 60 jours : \
              rien ne borne le prédateur sinon sa proie"
         );
+    }
+
+    /// Runs jumelles (CADRAGE §45) : un autre tirage de la faune change la vie
+    /// des troupeaux et des meutes, pas le monde ; le tirage 0 est celui de
+    /// toujours.
+    #[test]
+    fn une_faune_jumelle_vit_autrement_dans_le_meme_monde() {
+        let scene = |draw: u64| {
+            let mut sim = Sim::new(WorldSeed(42), 64);
+            crate::scenario::start_on_day(&mut sim, 135);
+            sim.allow_fauna_immigration = false;
+            sim.fauna_draw = draw;
+            let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+            let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+            for i in 0..30 {
+                let a = i as f64 * 0.7;
+                sim.spawn_herd_species(c.0 + a.cos_p() * 300.0, c.1 + a.sin_p() * 300.0, 5.0, fauna::Species::Deer);
+            }
+            sim.spawn_pack(c.0, c.1, 5.0);
+            for _ in 0..3 * TICKS_PER_DAY {
+                sim.step();
+            }
+            let herds: Vec<String> = sim.fauna.query::<(&Herd, &Position)>().iter().map(|(_, t)| format!("{t:?}")).collect();
+            let land = sim.world.worldgen().biome(c.0 as i64, c.1 as i64);
+            (herds, land)
+        };
+        let (h0, b0) = scene(0);
+        let (h1, b1) = scene(1);
+        assert_ne!(h0, h1, "le tirage de la faune jumelle n'a rien changé");
+        assert_eq!(b0, b1, "le monde a changé avec la faune");
+        assert_eq!(scene(0).0, h0);
+    }
+
+    /// LOU (c5), contre-lecture point 6 : une rencontre par paire tant
+    /// qu'elles restent au contact. Trois meutes repues (elles ne bougent pas)
+    /// à 0,1 km les unes des autres, un jour : trois rencontres, pas une par
+    /// heure.
+    #[test]
+    fn trois_meutes_au_contact_se_rencontrent_une_fois_par_paire() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 250);
+        sim.allow_fauna_immigration = false;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let d = cairn_core::km_to_tiles(0.1);
+        for p in [c, (c.0 + d, c.1), (c.0, c.1 + d)] {
+            sim.spawn_pack(p.0, p.1, 5.0);
+        }
+        for (_, pack) in sim.fauna.query_mut::<&mut Pack>() {
+            pack.stomach = 10.0;
+        }
+        for _ in 0..TICKS_PER_DAY {
+            sim.step();
+        }
+        assert_eq!(sim.fauna_flows.hunt.strife_meetings, 3);
     }
 
     /// LOU (c5) : deux meutes qui se rencontrent se battent. 200 paires de

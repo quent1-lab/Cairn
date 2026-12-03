@@ -153,6 +153,10 @@ fn main() {
             let mut sim = Sim::new(WorldSeed(seed), scenario::REFERENCE_CAPACITY);
             scenario::start_on_day(&mut sim, START_DAY);
             sim.allow_fauna_immigration = false;
+            // Runs jumelles (CADRAGE §45) : `CAIRN_FAUNE=<n>` tire la faune
+            // autrement dans le même monde (0 ou absent : le tirage de toujours).
+            // Posé avant tout placement : l'espèce des meutes en dépend.
+            sim.fauna_draw = std::env::var("CAIRN_FAUNE").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
             let Some(corner) = find_square(&sim, &biome, side_zones) else {
                 println!("seed {seed} {name} : aucun carré trouvé");
                 continue;
@@ -330,6 +334,8 @@ fn main() {
             // `<préfixe>_<seed>_<biomes>.csv` : `#f` (réponse fonctionnelle, par an du banc),
             // `#g` (taille des groupes, par an du banc), `#n` (réponse numérique, par meute et par
             // an du calendrier, en fin de run). Observation seule.
+            // Rencontres entre meutes et loups tués, cumulés sur l'an du banc (LOU (c5)).
+            let mut strife_year = (0u64, 0u64);
             let mut reponse = std::env::var("CAIRN_REPONSE").ok().map(|base| {
                 sim.pack_response = Some(Default::default());
                 let path = format!("{base}_{seed}_{name}.csv");
@@ -342,6 +348,7 @@ fn main() {
                     "#f,an,vue,classe,affame,tenue,trouvee,att_cerf,att_aur,att_gaz,att_ren,pris_cerf,pris_aur,pris_gaz,pris_ren,\
                      g_cerf,g_aur,g_gaz,g_ren,t_cerf,t_aur,t_gaz,t_ren,disque,percus,un_disque,un_percu\n\
                      #g,an,espece,couvert,tetes,groupes\n\
+                     #l,an,rencontres_meutes,morts_lutte\n\
                      #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin,morts_lutte"
                 )
                 .unwrap();
@@ -362,6 +369,8 @@ fn main() {
                     for (&(sp, cover), g) in &r.groups {
                         writeln!(f, "#g,{year},{sp},{cover},{},{}", g[0], g[1]).unwrap();
                     }
+                    writeln!(f, "#l,{year},{},{}", strife_year.0, strife_year.1).unwrap();
+                    strife_year = (0, 0);
                     r.functional.clear();
                     r.groups.clear();
                 }
@@ -631,6 +640,8 @@ fn main() {
                 )
                 .unwrap();
                 csv.flush().unwrap();
+                strife_year.0 += sim.fauna_flows.hunt.strife_meetings;
+                strife_year.1 += sim.fauna_flows.hunt.strife_deaths;
                 sim.fauna_flows = Default::default();
                 year_rows.push((sq_density, sq_load, predators));
                 if (day + 1) % 360 == 0 {

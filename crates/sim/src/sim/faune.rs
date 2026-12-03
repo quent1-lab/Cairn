@@ -7,6 +7,7 @@ use super::*;
 impl Sim {
     pub(super) fn pas_meutes(&mut self, time: SimTime, photo: &Photo) -> MeutesIssue {
         let herds = &photo.herds;
+        let fauna_seed = self.fauna_seed();
         let (pred_kills, dead_packs, pack_fissions) =
             fauna::update_packs(
                 &mut self.fauna,
@@ -17,9 +18,10 @@ impl Sim {
                 &mut self.rangeland,
                 &self.climate,
                 time,
-                self.world.seed(),
+                fauna_seed,
                 &mut self.pack_marks,
                 self.pack_mark_days,
+                &mut self.pack_contacts,
                 self.pack_response.as_mut(),
             );
         // Observation (LOU (c)) : la taille des groupes sauvages selon le
@@ -94,7 +96,7 @@ impl Sim {
         // paient, à séparer de leur coût propre (chantier du coût d'un troupeau).
         #[cfg(feature = "profile")]
         let generated_before = self.world.generated;
-        let seed = self.world.seed();
+        let seed = self.fauna_seed();
         // Le bord de la faune (D′) suit les humains : il n'existe que dans un
         // monde ouvert et habité.
         let fence_humans: Vec<(f64, f64)> = if self.allow_fauna_immigration {

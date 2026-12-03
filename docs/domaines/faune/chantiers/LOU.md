@@ -854,8 +854,8 @@ proies en baisse, 4/4. Réfutée si les meutes nouvelles ne baissent pas sur 2 s
 ## LOU (c5) — la lutte entre meutes (forme, écrite avant le code, 2026-12-02)
 
 **Rencontre** : deux meutes à moins de l'odorat (0,4 km) l'une de l'autre sur la photo du début du tick, qui ne
-l'étaient pas au tick précédent (`Pack::rival` garde la meute au contact : une rencontre, une interaction, comme une
-proie testée). **Issue** (Cassidy et al. 2015, Yellowstone, `SOURCES.md`) : la plus nombreuse l'emporte avec des cotes
+l'étaient pas au tick précédent (une rencontre, une interaction, comme une proie testée ; d'abord `Pack::rival`,
+remplacé le 2026-12-03 par l'ensemble des paires au contact, `Sim::pack_contacts`). **Issue** (Cassidy et al. 2015, Yellowstone, `SOURCES.md`) : la plus nombreuse l'emporte avec des cotes
 multipliées par 2,4 par loup d'avance (« +140 % ») ; une mort pour **12 interactions sur 121** (0,099), chez la perdante.
 Tirage dérivé de la seed, du tick et des deux identifiants (aucun flux aléatoire décalé). Loups et lions s'affrontent de
 même (simplification écrite). Aucune densité posée : la lutte naît des rencontres, plus nombreuses quand les meutes se
@@ -996,3 +996,24 @@ plafonnent, jugé sur un niveau, et des runs jumelles pour connaître le bruit.
 
 **Prochain pas** : lire comment `cap_nature` tire la faune (seed du monde, placement des troupeaux et des meutes, flux
 aléatoires de la faune) pour séparer un tirage de faune sans toucher au monde ; observation seule, T0 identique.
+
+## L'outil de mesure : runs jumelles et niveau (2026-12-03, CADRAGE §45)
+
+**Code** : `Sim::fauna_draw` (0 par défaut : rien ne change) et `Sim::fauna_seed` : les tirages de la faune (espèce d'une
+meute ou d'un troupeau à la naissance, `update_packs`, `update_herds`) partent de la seed du monde mêlée au tirage ; le
+monde (terre, climat, vent) ne change pas. Banc : `CAIRN_FAUNE=<n>`. Test
+`une_faune_jumelle_vit_autrement_dans_le_meme_monde`. Lignes `#l` du banc : rencontres entre meutes et morts de lutte
+par an (le dernier relevé de 5 jours de l'an compte dans l'an suivant).
+**Défaut corrigé au passage** (contre-lecture, point 6) : `Pack::rival` ne gardait qu'une rivale ; trois meutes au
+contact faisaient 23 rencontres en un jour au lieu de 3 (test `trois_meutes_au_contact_se_rencontrent_une_fois_par_paire`,
+vu échouer) ; remplacé par l'ensemble des paires au contact (`Sim::pack_contacts`).
+
+**Mesure** : le modèle actuel (marques de 21 jours, lutte), 4 seeds × 2 tirages (0 et 1), 60 ans, boîte mixte ; Pi,
+4 en parallèle, ≈ 15 h. **Jugement sur un niveau** : ans 46-60, médiane et minimum annuels ; pente du log sur ces
+15 ans ; bruit = écart entre jumelles.
+**Prédictions** :
+- **N1** : les prédateurs plafonnent avant l'an 45 dans au moins 6 runs sur 8 (pente des ans 46-60 sous 2 % par an).
+  Sinon : l'horizon ne suffit pas, à lire avant toute conclusion.
+- **N2** : l'écart entre jumelles (médiane des prédateurs, ans 46-60) est sous 25 % sur 3 seeds sur 4. Au-dessus : un
+  effet de moins de 25 % ne se lit pas avec deux runs par seed.
+- **N3** : prédateurs pour 100 t de proies 0,4-2,5 ; morts de lutte sous 10 % des morts (fond inchangé).

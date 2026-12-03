@@ -1395,9 +1395,6 @@ pub struct Pack {
     pub bearing_ticks: u16,
     /// Ticks depuis l'ouverture de la dernière saison des naissances (saturé).
     pub since_birth_season: u32,
-    /// La meute avec qui elle était au contact au tick précédent (LOU (c5)) :
-    /// une rencontre, une interaction, tant qu'elles restent à portée.
-    pub rival: Option<u64>,
 }
 
 impl Pack {
@@ -1417,7 +1414,6 @@ impl Pack {
             bearing: 0.0,
             bearing_ticks: 0,
             since_birth_season: u32::MAX,
-            rival: None,
         }
     }
 }
@@ -3231,6 +3227,7 @@ pub fn update_packs(
     seed: WorldSeed,
     marks: &mut PackMarks,
     mark_days: u64,
+    contacts: &mut std::collections::BTreeSet<(u64, u64)>,
     mut response: Option<&mut PackResponse>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
@@ -3254,13 +3251,15 @@ pub fn update_packs(
     // aléatoire n'est décalé.
     let mut strife_dead: Vec<(u64, f32)> = Vec::new();
     {
-        let mut all: Vec<(u64, (f64, f64), f32, Option<u64>)> = fauna
+        let mut all: Vec<(u64, (f64, f64), f32)> = fauna
             .query::<(&FaunaId, &Pack, &Position)>()
             .iter()
-            .map(|(_, (id, p, pos))| (id.0, (pos.x, pos.y), p.population, p.rival))
+            .map(|(_, (id, p, pos))| (id.0, (pos.x, pos.y), p.population))
             .collect();
         all.sort_by_key(|a| a.0);
-        let mut contact: std::collections::BTreeMap<u64, u64> = std::collections::BTreeMap::new();
+        // Les paires au contact ce tick ; une paire déjà au contact au tick
+        // précédent (`contacts`) ne se rencontre pas de nouveau.
+        let mut now: std::collections::BTreeSet<(u64, u64)> = std::collections::BTreeSet::new();
         for i in 0..all.len() {
             for j in i + 1..all.len() {
                 let (a, b) = (&all[i], &all[j]);
@@ -3268,9 +3267,8 @@ pub fn update_packs(
                 if d2 > PACK_SMELL_TILES * PACK_SMELL_TILES {
                     continue;
                 }
-                contact.entry(a.0).or_insert(b.0);
-                contact.entry(b.0).or_insert(a.0);
-                if a.3 == Some(b.0) || b.3 == Some(a.0) {
+                now.insert((a.0, b.0));
+                if contacts.contains(&(a.0, b.0)) {
                     continue;
                 }
                 hunt.strife_meetings += 1;
@@ -3283,8 +3281,8 @@ pub fn update_packs(
                 }
             }
         }
+        *contacts = now;
         for (_, (id, pack)) in fauna.query_mut::<(&FaunaId, &mut Pack)>() {
-            pack.rival = contact.get(&id.0).copied();
             for &(who, n) in &strife_dead {
                 if who == id.0 {
                     let n = n.min(pack.population);
@@ -4852,6 +4850,7 @@ mod tests {
             seed,
             &mut sim.pack_marks,
             PACK_MARK_DAYS,
+            &mut sim.pack_contacts,
             None,
         );
         sim.time.tick += 1;
@@ -4972,7 +4971,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };
