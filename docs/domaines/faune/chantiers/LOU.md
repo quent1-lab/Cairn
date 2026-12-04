@@ -1091,3 +1091,7 @@ le tirage 0 de l'outil de mesure (`out/bruit/`), bruit = l'écart des jumelles d
   relèvent pas.
 - **F4** : les prédateurs plafonnent encore (pente des ans 46-60 sous 2 % par an sur 6 runs sur 8), sans effondrement.
   Sinon : dépassement puis chute (contre-lecture, point 3), à lire avant toute conclusion.
+
+**Codé** (`be7cde1`) : `WOLF_ADULT_DEATH` = 0,09, `Sim::pack_adult_death`, banc `CAIRN_FOND` ; test vu échouer (0,220 adulte
+par adulte et par an), puis passer ; suite `cairn-sim` verte (398). Lancé sur la Pi le 2026-12-04 vers 3 h, heure de Paris
+(`out/q_fond.sh`, `out/fond/`), ≈ 15 h.
