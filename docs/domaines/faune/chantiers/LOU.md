@@ -1095,3 +1095,45 @@ le tirage 0 de l'outil de mesure (`out/bruit/`), bruit = l'écart des jumelles d
 **Codé** (`be7cde1`) : `WOLF_ADULT_DEATH` = 0,09, `Sim::pack_adult_death`, banc `CAIRN_FOND` ; test vu échouer (0,220 adulte
 par adulte et par an), puis passer ; suite `cairn-sim` verte (398). Lancé sur la Pi le 2026-12-04 vers 3 h, heure de Paris
 (`out/q_fond.sh`, `out/fond/`), ≈ 15 h.
+
+## Le fond sans l'homme moderne — mesuré (Pi, `be7cde1`, fini le 2026-12-04 à 18 h 40, heure de Paris ; `out/fond/`, `out/lou/lou_fond.py`)
+
+Ans 46-60, médianes annuelles ; référence : tirage 0 de l'outil de mesure (fond 0,22, `a999e34`) ; Δ contre elle, bruit =
+écart des jumelles de la seed. « Fond » par loup et par an compte les louveteaux (`WOLF_PUP_DEATH` 0,30 inchangé).
+
+| seed | fond adulte | prédateurs méd / min | pente / an | Δ prédateurs (bruit) | pour 100 t | cerfs | aurochs (Δ) | faim / lutte / fond | part faim + lutte |
+|---|---|---|---|---|---|---|---|---|---|
+| 42 | 0,22 | 211 / 197 | −0,1 % | — (3 %) | 1,70 | 8 377 | 16 284 | 0,04 / 0,02 / 0,27 | 19 % |
+| 42 | 0,05 | 305 / 271 | +0,8 % | **+44 %** | 2,56 | 10 657 | 15 089 (−7 %) | 0,03 / 0,01 / 0,15 | 23 % |
+| 42 | 0,09 | 266 / 246 | +1,2 % | **+26 %** | 2,55 | 12 858 | 12 914 (−21 %) | 0,05 / 0,02 / 0,19 | 27 % |
+| 7 | 0,22 | 211 / 197 | −0,1 % | — (1 %) | 0,99 | 78 | 30 513 | 0,03 / 0,02 / 0,26 | 15 % |
+| 7 | 0,05 | 489 / 477 | +0,2 % | **+132 %** | 2,57 | 1 132 | 27 013 (−11 %) | 0,02 / 0,01 / 0,15 | 18 % |
+| 7 | 0,09 | 315 / 287 | +0,8 % | **+49 %** | 1,46 | 96 | 30 666 (+1 %) | 0,02 / 0,01 / 0,18 | 17 % |
+| 1337 | 0,22 | 296 / 277 | 0,0 % | — (7 %) | 3,14 | 24 372 | 9 258 | 0,04 / 0,03 / 0,27 | 22 % |
+| 1337 | 0,05 | 286 / 273 | −0,4 % | −3 % | 4,58 | 10 545 | 7 121 (−23 %) | 0,07 / 0,03 / 0,15 | 40 % |
+| 1337 | 0,09 | 298 / 268 | −1,4 % | +1 % | 5,98 | 12 646 | 4 936 (−47 %) | 0,08 / 0,03 / 0,19 | 36 % |
+| 2024 | 0,22 | 160 / 154 | −0,4 % | — (18 %) | 0,66 | 507 | 34 616 | 0,03 / 0,02 / 0,26 | 15 % |
+| 2024 | 0,05 | 424 / 393 | +0,5 % | **+165 %** | 1,95 | 1 272 | 30 708 (−11 %) | 0,03 / 0,01 / 0,15 | 20 % |
+| 2024 | 0,09 | 284 / 250 | +0,7 % | **+77 %** | 1,23 | 1 136 | 32 850 (−5 %) | 0,02 / 0,01 / 0,19 | 16 % |
+
+- **F1 tenue sur 3 seeds sur 4, aux deux bouts** : +26 à +165 % sur 42, 7, 2024 (au-delà du bruit) ; **rien sur 1337**
+  (−3 %, +1 %, sous 7 %). L'amplitude dépasse +80 % au bout bas sur 7 et 2024. Le fond fixait le nombre de loups là où
+  l'aurochs domine ; là où le cerf domine (1337), la nourriture le fixe déjà : la faim y double (0,04 → 0,07-0,08).
+- **F2 réfutée** : la faim et la lutte font 16-40 % des morts, pas 40 % ou plus. Explication **déduite** (non
+  instrumentée) : le fond par loup (0,15-0,19) est fait aux trois quarts par les louveteaux (0,05 × (1 − p) + 0,30 × p
+  = 0,15 donne p ≈ 0,4 de louveteaux dans les loups·ans) ; `WOLF_PUP_DEATH` = 0,30 (un choix) porte le même double compte
+  (la faim des louveteaux est simulée par `YOUNG_STARVING_CONDITION`). L'émigration hors de la boîte, autre sortie, n'est
+  pas dans les morts.
+- **F3 tenue aux deux bouts** (3 seeds sur 4 au-delà du bruit des aurochs : 1 %, 2 %, 29 %, 1 %) : 0,05 : −7, −11, −23 (sous
+  le bruit de 1337), −11 % ; 0,09 : −21, +1, −47, −5 %. Les cerfs rares de 7 et 2024 restent rares (96-1 272 têtes).
+- **F4 tenue** : pente sous 2 % par an sur 8 runs sur 8, sans effondrement ; maximum à l'an 56-60 sur 4 runs (croissance
+  lente non exclue).
+- **Prédateurs pour 100 t de proies : 1,2-6,0**, au-dessus du terrain (≈ 1,1-1,3) sur 6 runs sur 8 ; 1337 à 4,6-6,0, ses
+  aurochs fondant sous des loups dont le nombre ne bouge pas.
+
+**Valeur gardée** : 0,09 (bout haut, le plus proche du statu quo ; les deux bouts disent le même sens). La sensibilité est
+forte (7 : +49 % ou +132 % selon le bout) : le nombre de loups dépend encore d'une constante là où l'aurochs domine.
+
+**Ce que j'ai pu manquer** : un seul tirage par bout ; les louveteaux comptés par déduction, pas instrumentés ; l'émigration
+hors de la boîte (`predators_emigrated`) non lue ; 1337 bouge ses aurochs de −23 à −47 % sans changer ses loups : la part
+des aurochs dans les prises n'est pas lue ici ; la densité se juge sur l'île (§44.2).
