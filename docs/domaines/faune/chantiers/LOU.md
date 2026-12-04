@@ -1137,3 +1137,43 @@ forte (7 : +49 % ou +132 % selon le bout) : le nombre de loups dépend encore d'
 **Ce que j'ai pu manquer** : un seul tirage par bout ; les louveteaux comptés par déduction, pas instrumentés ; l'émigration
 hors de la boîte (`predators_emigrated`) non lue ; 1337 bouge ses aurochs de −23 à −47 % sans changer ses loups : la part
 des aurochs dans les prises n'est pas lue ici ; la densité se juge sur l'île (§44.2).
+
+## Débat (2026-12-04, contre-lecture de l'outil de mesure et du fond, un tour)
+Décomposition par espèce : `out/lou/lou_espece.py` (lignes `#n`, ans 46-60).
+1. **La colonne « prédateurs » mêle loups et lions, et `CAIRN_FOND` a changé le fond des deux** (`update_packs` passe
+   `adult_death` à toutes les meutes) ; la composition bascule d'une run à l'autre (7 : 20 loups / 180 lions à 0,22,
+   234 / 65 à 0,09 ; 2024 à 0,09 : 28 / 241). — **Retenu en partie** : la phrase « le lion ne change pas » était fausse
+   (corrigée ci-dessous) ; le lion a maintenant un fond de 0,09 sans source. **Écarté** comme autre explication de F1 :
+   dans le code, le lion est un loup sous un autre nom (mêmes constantes, même `pack_tick_obs`, même chasse ; seule
+   `danger()` diffère, inutilisée) ; ses taux par bête sont ceux du loup à 0,01-0,02 près. Le total est donc la grandeur
+   du mécanisme ; l'espèce est une étiquette tirée à la naissance. Le lion avec ses propres constantes reste un voisin.
+2. **1337 : « la nourriture le fixe » est contredit** : la biomasse de proies est à peu près divisée par deux (cerfs
+   −48 à −57 %, aurochs −23 à −47 %) et les prédateurs restent à 286-298. — **Retenu** : la phrase est retirée ; à 1337
+   les meutes deviennent moins nombreuses et plus grosses (48 → 36-40 meutes·ans par an, taille 5,9 → 7,1-7,9) ;
+   saturation des territoires possible, non mesurée.
+3. **Rapport de 4,6-6,0 pour 100 t : une réponse numérique absente** (les prédateurs ne suivent pas leurs proies). —
+   **Retenu comme question**, à mesurer (prises par prédateur selon la densité de proies) ; la référence de terrain
+   ≈ 1,1-1,3 reste un ordre de grandeur à sourcer.
+4. **F2 était mal posée** (morts d'adultes au terrain contre morts louveteaux compris au modèle) et **la dispersion est la
+   première sortie** : par bête et par an, naissances 0,47-0,71 ; fond 0,15-0,27 ; faim 0,02-0,08 ; lutte 0,01-0,04 ;
+   **dispersion 0,26-0,39**. — **Retenu** : F2 ne prouve rien ; la déduction de p est retirée.
+5. **Le nombre de prédateurs sort de constantes** (portée 4,8, dispersion 75 % / 8 %, fond), pas de la nourriture : la faim
+   reste à 0,02-0,08 par bête et par an quel que soit le fond. — **Retenu, c'est la conclusion qui compte** : la portée
+   et la dispersion sont des taux de terrain posés en entrée (règle 10 : ils valident, ils ne règlent pas). À mesurer
+   avant de trancher : bilan fermé par meute (naissances = morts par cause et par classe + dispersants installés,
+   émigrés ou morts + variation du stock) et condition des meutes.
+6. **La lutte par bête baisse quand les prédateurs augmentent** (0,02 → 0,01 ; rencontres ×1,8 pour prédateurs ×2,3 sur
+   7). — **Retenu** comme voisin (densité-dépendance de la lutte, Cubaynes et al. 2014 à chiffrer).
+7. **F4 : le seuil de 2 % par an laisse passer une croissance.** — **Retenu, mesuré** : médiane des ans 56-60 contre
+   51-55 : −11 à +6 % sur 11 runs sur 12 (dans le bruit des jumelles, −11 à +6 %) ; **42 à 0,09 : +10 %** (bruit 3 %),
+   encore en croissance.
+8. **Garder 0,09, mais pas au nom de F1.** — **Retenu** : 0,09 reste dans le code comme valeur sourcée (plafond de la
+   fourchette), pas comme résultat validé.
+
+**Correction** : la conception disait « les louveteaux et le lion ne changent pas » ; le fond des lions adultes a changé
+avec celui des loups (même fonction, même constante).
+
+**Ce qui change** : le fond est corrigé (double compte retiré), mais le nombre de prédateurs dans la boîte reste fixé par
+des constantes de démographie (portée, dispersion, fond), pas par ce que les meutes mangent. **Prochain pas** (observation
+seule, T0 inchangé) : le bilan fermé par meute et par classe d'âge, et le sort des dispersants ; puis la question à
+l'utilisateur sur la portée et la dispersion posées en entrée.
