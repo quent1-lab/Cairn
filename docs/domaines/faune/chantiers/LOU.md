@@ -1207,3 +1207,14 @@ mortalité ne sont pas simulées) : voir la réponse du 2026-12-04.
 **Décision de l'utilisateur** (2026-12-04, CADRAGE §46) : **la mort en dispersion d'abord** ; la part qui disperse reste
 posée pour l'instant. **Prochain pas** : sourcer la survie des dispersants (par jour ou par km de recherche, causes), lire
 comment `dispersal_site` et la fission posent la meute fille, puis concevoir la mort en route.
+
+## La mort en dispersion : ce que disent les sources (2026-12-04, `SOURCES.md`, « dispersants »)
+- **Hors homme moderne, un dispersant meurt à peu près comme un résident** : survie non différente (Boyd & Pletscher
+  1999) ; 90 % de leurs morts sont humaines. À Gates of the Arctic (Adams 2008, lu), les morts naturelles hors loups font
+  0,020 par an, inconnues 0,030, tués par des loups 0,063 ; un dispersant reste seul 4-7 mois. Une mortalité de dispersion
+  posée en constante, sans homme moderne, ferait ≈ 1-2 % des dispersants : **pas un frein**.
+- **Ce qui freine les dispersants au réel est ce qu'ils vivent** : des mois seuls ou à deux, à chasser sans meute, à
+  traverser des territoires tenus (les luttes, 0,063 par an à Gates, d'octobre à mars). Le modèle n'en simule rien : les
+  dispersants **sautent** d'un coup sur le premier pays libre (`dispersal_site`), en groupe, sans route ni délai.
+- **Au passage** : le tableau 5 d'Adams place le fond des causes non simulées à 0,02-0,05 par an ; le code garde 0,09
+  (plafond de Superior NF qui contient encore des morts humaines). À reprendre plus tard (un changement à la fois).
