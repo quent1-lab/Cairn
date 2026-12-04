@@ -237,10 +237,16 @@ const WOLF_STOMACH_KG: f32 = 10.0;
 /// en moyenne, 14,1 kg/j ; Kaczensky et al. 2005, Yukon).
 const RAVEN_KG_DAY: f32 = 14.0;
 
-/// Mortalité de fond annuelle : adultes (survie 0,78, Superior National
-/// Forest), louveteaux (choix ; 40-60 % meurent la première année, la faim
-/// faisant le reste).
-const WOLF_ADULT_DEATH: f32 = 0.22;
+/// Mortalité de fond annuelle des adultes : les seules morts **non simulées**
+/// hors homme moderne (maladies, accidents, blessures par les proies,
+/// vieillesse ; CADRAGE §45.2). La faim (réserves) et les luttes entre meutes
+/// (LOU (c5)) sont simulées : les garder ici les comptait deux fois (0,22
+/// avant, toute la mortalité de Superior National Forest). Fourchette sourcée
+/// 0,05-0,09 (`SOURCES.md`, « morts par cause ») ; le bout haut, 0,22 × 0,42
+/// (la part hors faim et luttes de Mech 1977), jusqu'à la mesure (LOU).
+/// Louveteaux : un choix (40-60 % meurent la première année, la faim faisant
+/// le reste).
+pub const WOLF_ADULT_DEATH: f32 = 0.09;
 const WOLF_PUP_DEATH: f32 = 0.30;
 /// Petits par portée, une portée par meute et par an (Yellowstone, 4,8).
 const WOLF_LITTER: f32 = 4.8;
@@ -1753,7 +1759,7 @@ pub const WOLF_RATION_KG_DAY: f32 = 4.5;
 /// signal de saison de sa maille. Renvoie le nombre de loups qui partent
 /// (dispersion).
 pub fn pack_tick(pack: &mut Pack, meat_kg: f32, spring: Spring) -> f32 {
-    pack_tick_obs(pack, meat_kg, spring).dispersers
+    pack_tick_obs(pack, meat_kg, spring, WOLF_ADULT_DEATH).dispersers
 }
 
 /// Ce qu'un tick de [`pack_tick`] a fait à la meute (observation, LOU (c)) :
@@ -1768,8 +1774,10 @@ pub struct PackTickFlows {
     pub died_starved: f32,
 }
 
-/// [`pack_tick`], avec ce qu'il a fait (observation, LOU (c)).
-pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring) -> PackTickFlows {
+/// [`pack_tick`], avec ce qu'il a fait (observation, LOU (c)) ; `adult_death`
+/// est la mortalité de fond des adultes ([`WOLF_ADULT_DEATH`] ; un banc la
+/// change pour tourner aux deux bouts de la fourchette).
+pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring, adult_death: f32) -> PackTickFlows {
     let mut obs = PackTickFlows::default();
     // La carcasse : ce que la meute a tué ; les corbeaux en prennent leur part.
     pack.meat += meat_kg;
@@ -1831,13 +1839,13 @@ pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring) -> PackTickF
     }
     // Observation : la part de fond et la part de faim des morts du tick.
     for (n, bg, starv) in [
-        (adults, WOLF_ADULT_DEATH / year, starvation(c, HERD_STARVING_CONDITION)),
+        (adults, adult_death / year, starvation(c, HERD_STARVING_CONDITION)),
         (young, WOLF_PUP_DEATH / year, starvation(c, YOUNG_STARVING_CONDITION)),
     ] {
         obs.died_background += n.max(0.0) * bg * DT_DAYS;
         obs.died_starved += n.max(0.0) * starv * DT_DAYS;
     }
-    adults -= adults * (WOLF_ADULT_DEATH / year + starvation(c, HERD_STARVING_CONDITION)) * DT_DAYS;
+    adults -= adults * (adult_death / year + starvation(c, HERD_STARVING_CONDITION)) * DT_DAYS;
     young -= young * (WOLF_PUP_DEATH / year + starvation(c, YOUNG_STARVING_CONDITION)) * DT_DAYS;
     pack.young = young.max(0.0);
     pack.population = adults.max(0.0) + pack.young;
@@ -3228,6 +3236,7 @@ pub fn update_packs(
     marks: &mut PackMarks,
     mark_days: u64,
     contacts: &mut std::collections::BTreeSet<(u64, u64)>,
+    adult_death: f32,
     mut response: Option<&mut PackResponse>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
@@ -3569,7 +3578,7 @@ pub fn update_packs(
         let strife_here: f32 = strife_dead.iter().filter(|d| d.0 == id.0).map(|d| d.1).sum();
         // L'effectif du début du tick, avant la lutte (observation).
         let before = pack.population + strife_here;
-        let flows = pack_tick_obs(pack, meat_kg, spring);
+        let flows = pack_tick_obs(pack, meat_kg, spring, adult_death);
         let dispersers = flows.dispersers;
         if let Some(r) = response.as_deref_mut() {
             let y = r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default();
@@ -4750,6 +4759,29 @@ mod tests {
         assert!((2.5..=5.0).contains(&partis), "{partis:.2} loups dispersés au second reverdissement (attendu ~0,75 × 4 petits survivants + 0,08 × 5)");
     }
 
+    /// LOU, fond sans l'homme moderne (CADRAGE §45.2) : la faim (réserves) et
+    /// les luttes (LOU (c5)) sont simulées ; le fond ne garde que les morts
+    /// non simulées (maladies, accidents, vieillesse ; 0,05-0,09 par an,
+    /// `SOURCES.md`). Une meute nourrie, sans naissance ni rivale, ne perd donc
+    /// pas plus de 0,10 adulte par adulte et par an (0,22 quand le fond
+    /// recomptait la faim et les luttes).
+    #[test]
+    fn une_meute_nourrie_ne_perd_que_ses_morts_non_simulees() {
+        let mut pack = Pack::new(6.0, Species::Wolf);
+        let (mut morts, mut adultes_jours) = (0.0f64, 0.0f64);
+        for _ in 0..360u64 {
+            for _ in 0..24 {
+                // Sa ration, plus la part des corbeaux : la meute n'a jamais faim.
+                let meat = (pack.population * WOLF_RATION_KG_DAY + RAVEN_KG_DAY) / 24.0;
+                adultes_jours += f64::from(pack.population - pack.young) / 24.0;
+                let f = pack_tick_obs(&mut pack, meat, Spring::None, WOLF_ADULT_DEATH);
+                morts += f64::from(f.died_background + f.died_starved);
+            }
+        }
+        let taux = morts / (adultes_jours / 360.0);
+        assert!(taux <= 0.10, "une meute nourrie perd {taux:.3} adulte par adulte et par an");
+    }
+
     #[test]
     fn une_meute_sans_proie_s_eteint() {
         let mut pack = Pack::new(8.0, Species::Wolf);
@@ -4851,6 +4883,7 @@ mod tests {
             &mut sim.pack_marks,
             PACK_MARK_DAYS,
             &mut sim.pack_contacts,
+            WOLF_ADULT_DEATH,
             None,
         );
         sim.time.tick += 1;
@@ -4971,7 +5004,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };

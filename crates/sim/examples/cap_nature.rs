@@ -330,6 +330,11 @@ fn main() {
             if let Some(d) = std::env::var("CAIRN_MARQUE_JOURS").ok().and_then(|v| v.parse().ok()) {
                 sim.pack_mark_days = d;
             }
+            // La mortalité de fond des loups adultes (LOU, fond sans l'homme moderne) :
+            // `CAIRN_FOND` (défaut `fauna::WOLF_ADULT_DEATH`), pour tourner aux deux bouts.
+            if let Some(f) = std::env::var("CAIRN_FOND").ok().and_then(|v| v.parse().ok()) {
+                sim.pack_adult_death = f;
+            }
             // L'instrument des meutes (LOU (c)) : `CAIRN_REPONSE=<préfixe>` l'allume et écrit
             // `<préfixe>_<seed>_<biomes>.csv` : `#f` (réponse fonctionnelle, par an du banc),
             // `#g` (taille des groupes, par an du banc), `#n` (réponse numérique, par meute et par

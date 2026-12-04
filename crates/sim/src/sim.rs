@@ -367,6 +367,9 @@ pub struct Sim {
     /// Jours pendant lesquels une marque compte (`fauna::PACK_MARK_DAYS` ; un
     /// banc le change pour tourner aux deux bouts de la fourchette sourcée).
     pub pack_mark_days: u64,
+    /// Mortalité de fond des loups adultes (`fauna::WOLF_ADULT_DEATH` ; un banc
+    /// la change pour tourner aux deux bouts de la fourchette sourcée).
+    pub pack_adult_death: f32,
     /// Tirage de la faune (LOU, runs jumelles, CADRAGE §45) : 0 par défaut,
     /// la faune tire sur la seed du monde ; un autre nombre donne une faune
     /// jumelle dans le même monde (même terre, même climat, mêmes humains).
@@ -531,6 +534,7 @@ impl Sim {
             pack_response: None,
             pack_marks: Default::default(),
             pack_mark_days: crate::fauna::PACK_MARK_DAYS,
+            pack_adult_death: crate::fauna::WOLF_ADULT_DEATH,
             fauna_draw: 0,
             pack_contacts: Default::default(),
             fauna_box: None,
