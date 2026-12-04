@@ -1177,3 +1177,29 @@ avec celui des loups (même fonction, même constante).
 des constantes de démographie (portée, dispersion, fond), pas par ce que les meutes mangent. **Prochain pas** (observation
 seule, T0 inchangé) : le bilan fermé par meute et par classe d'âge, et le sort des dispersants ; puis la question à
 l'utilisateur sur la portée et la dispersion posées en entrée.
+
+## Bilan fermé de la boîte (2026-12-04, contre-lecture point 5 ; `out/lou/lou_bilan.py`, lignes `#n` déjà écrites)
+
+Par bête et par an, ans 46-60. Installés = effectif de départ des meutes nées dans la boîte ; émigrés = dispersants −
+installés ; dissous = reste effacé d'une meute sous `PACK_MIN`. Le bilan (stock de l'an 46 + entrées − sorties − stock de
+l'an 60) ferme à 3-12 bêtes près sur 15 ans (pour 2 500-4 500 bêtes·ans) : deux compteurs qui concordent.
+
+| seed | fond | nés | fond | faim | lutte | dissous | installés | **émigrés** | Δ stock / an |
+|---|---|---|---|---|---|---|---|---|---|
+| 42 | 0,22 / 0,05 / 0,09 | 0,67 / 0,47 / 0,54 | 0,27 / 0,15 / 0,19 | 0,04 / 0,03 / 0,05 | 0,02 / 0,01 / 0,02 | ≤ 0,01 | 0,02-0,03 | **0,33 / 0,25 / 0,26** | +2 à +6 |
+| 7 | idem | 0,66 / 0,47 / 0,53 | 0,26 / 0,15 / 0,18 | 0,02-0,03 | 0,01-0,02 | ≤ 0,01 | 0,01-0,02 | **0,33 / 0,28 / 0,29** | +2 à +5 |
+| 1337 | idem | 0,69 / 0,50 / 0,56 | 0,27 / 0,15 / 0,19 | 0,04 / 0,07 / 0,08 | 0,03 | 0,01 | 0,03-0,04 | **0,34 / 0,25 / 0,27** | −2 à −7 |
+| 2024 | idem | 0,63 / 0,47 / 0,53 | 0,26 / 0,15 / 0,19 | 0,02-0,03 | 0,01-0,02 | ≤ 0,01 | 0,01-0,03 | **0,30 / 0,26 / 0,29** | +1 à +5 |
+
+- **La première sortie de la boîte est l'émigration** : 0,25-0,34 par bête et par an, 45-55 % des sorties ; le fond
+  30-45 % ; la faim et la lutte 5-20 %. Presque aucun dispersant ne s'installe dans la boîte (0,01-0,04) : elle est pleine,
+  et (c4) envoie les dispersants hors du pays marqué, donc dehors.
+- **Le nombre de prédateurs dans la boîte est donc fixé par la portée (4,8 × condition), la part qui part (75 % des
+  yearlings, 8 % des adultes) et le fond** : trois constantes, la nourriture n'y entre que par la faim (5-15 % des
+  sorties). La boîte ne peut pas juger la régulation des loups par leurs proies : ce qu'elle mesure, c'est une
+  production de dispersants qui s'écoule par son bord.
+- Sur l'île, l'émigration n'existe pas (pays fini) et la mort en dispersion n'est pas modélisée : les dispersants
+  fonderaient des meutes partout où la terre n'est pas marquée, et le nombre de meutes suivrait la surface libre.
+
+**Question à l'utilisateur** (règle 10 : la part qui disperse est un taux de terrain posé en entrée ; la dispersion et sa
+mortalité ne sont pas simulées) : voir la réponse du 2026-12-04.
