@@ -1694,3 +1694,12 @@ connu ; la mortalité de fond du loup compte deux fois la faim et la lutte.
 2. **La mortalité de fond ne compte pas l'homme moderne** : maladies, accidents, vieillesse ; ni faim, ni lutte, ni
    piégeage ou chasse ; la part des causes humaines est à sourcer. Les humains de Cairn tueront des loups par leurs
    propres actes s'ils le font.
+
+## 46. La mort en dispersion d'abord (2026-12-04)
+
+LOU (« Bilan fermé de la boîte ») : dans la boîte, les prédateurs sortent surtout par émigration (45-55 % des sorties),
+puis par le fond (30-45 %) ; la faim et la lutte 5-20 %. Leur nombre vient de la portée, de la part qui disperse
+(75 % / 8 %) et du fond, pas de la nourriture ; sur l'île, rien ne tuerait un dispersant.
+1. **La mort en dispersion d'abord** : mécanisme réel absent ; un dispersant qui cherche un pays libre risque la mort
+   (à sourcer, porte B aux deux bouts). La part qui disperse reste 75 % / 8 % pour l'instant ; qu'elle naisse de l'usage
+   (nourriture par loup, taille de la meute) reste ouvert pour après.

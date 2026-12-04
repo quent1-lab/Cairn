@@ -1203,3 +1203,7 @@ l'an 60) ferme à 3-12 bêtes près sur 15 ans (pour 2 500-4 500 bêtes·ans) : 
 
 **Question à l'utilisateur** (règle 10 : la part qui disperse est un taux de terrain posé en entrée ; la dispersion et sa
 mortalité ne sont pas simulées) : voir la réponse du 2026-12-04.
+
+**Décision de l'utilisateur** (2026-12-04, CADRAGE §46) : **la mort en dispersion d'abord** ; la part qui disperse reste
+posée pour l'instant. **Prochain pas** : sourcer la survie des dispersants (par jour ou par km de recherche, causes), lire
+comment `dispersal_site` et la fission posent la meute fille, puis concevoir la mort en route.
