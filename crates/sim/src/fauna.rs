@@ -1401,6 +1401,13 @@ pub struct Pack {
     pub bearing_ticks: u16,
     /// Ticks depuis l'ouverture de la dernière saison des naissances (saturé).
     pub since_birth_season: u32,
+    /// Des dispersants qui cherchent un pays (LOU, CADRAGE §46.2) : sans
+    /// territoire, ils voyagent jusqu'à une terre que nulle autre meute n'a
+    /// marquée de frais ; ils ne marquent pas et ne mettent pas bas en route.
+    pub seeking: bool,
+    /// D'où les dispersants sont partis (observation : la distance à leur
+    /// installation).
+    pub origin: Option<(f64, f64)>,
 }
 
 impl Pack {
@@ -1420,6 +1427,8 @@ impl Pack {
             bearing: 0.0,
             bearing_ticks: 0,
             since_birth_season: u32::MAX,
+            seeking: false,
+            origin: None,
         }
     }
 }
@@ -1825,7 +1834,7 @@ pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring, adult_death:
         adults += young - dispersers;
         young = 0.0;
         // Une portée, s'il reste un couple.
-        if adults >= 2.0 {
+        if adults >= 2.0 && !pack.seeking {
             pack.bearing = WOLF_LITTER * c;
             pack.bearing_ticks = BIRTH_WINDOW_DAYS * cairn_core::TICKS_PER_DAY as u16;
         }
@@ -3199,6 +3208,13 @@ pub struct PackYear {
     pub dispersers: f64,
     /// Loups morts dans la lutte entre meutes (LOU (c5)).
     pub died_strife: f64,
+    /// Dispersants (CADRAGE §46.2) : loups·jours passés en route, effectif à
+    /// l'installation, effectif sorti de la boîte d'un banc.
+    pub seeking_days: f64,
+    pub settled: f64,
+    /// Distance en ligne droite du départ à l'installation, km.
+    pub settled_km: f64,
+    pub emigrated: f64,
     pub first: f32,
     pub last: f32,
 }
@@ -3249,9 +3265,12 @@ pub fn update_packs(
     stats.herds_alive(herds);
 
     // Une meute nouvelle s'installe là où elle est : son centre, où elle
-    // revient au-delà de 8 km.
+    // revient au-delà de 8 km. Des dispersants en route n'ont pas de centre
+    // (CADRAGE §46.2).
     for (_, (pack, pos)) in fauna.query_mut::<(&mut Pack, &Position)>() {
-        pack.home.get_or_insert((pos.x, pos.y));
+        if !pack.seeking {
+            pack.home.get_or_insert((pos.x, pos.y));
+        }
     }
     // La lutte (LOU (c5)) : deux meutes à moins de l'odorat l'une de l'autre,
     // sur leurs places du début du tick, qui ne l'étaient pas au tick
@@ -3369,6 +3388,23 @@ pub fn update_packs(
         // 10 927 prédateurs en 90 jours, contre 13 et 109 attendus.
         pack.last_kills = 0.0;
 
+        // — Les dispersants en route (CADRAGE §46.2) : sur une terre que nulle
+        //   autre meute n'a marquée de frais, ils s'installent ; jusque-là ils
+        //   n'ont pas de territoire, et chassent où ils passent. —
+        if pack.seeking && !foreign(id.0, (pos.x, pos.y)) {
+            pack.seeking = false;
+            pack.home = Some((pos.x, pos.y));
+            if let Some(r) = response.as_deref_mut() {
+                let y = r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default();
+                y.settled += f64::from(pack.population);
+                if let Some(o) = pack.origin {
+                    y.settled_km = (pos.x - o.0).hypot_p(pos.y - o.1) / km_to_tiles(1.0);
+                }
+            }
+        }
+        let seeking = pack.seeking;
+        let foreign = |me: u64, p: (f64, f64)| !seeking && foreign(me, p);
+
         // — La proie choisie d'abord : on la garde tant qu'elle vit et qu'elle
         //   reste à portée d'obstination. C'est ce qui permet d'épuiser un
         //   gibier plus rapide que soi. —
@@ -3481,9 +3517,10 @@ pub fn update_packs(
                 // meute, où elle ne chasse pas, la fait tourner vers son
                 // centre, comme au-delà de 8 km. Les 8 km ne bornent qu'une
                 // meute seule.
+                // Des dispersants n'ont pas de centre : leur cap dérive.
                 let (hx, hy) = (home.0 - pos.x, home.1 - pos.y);
                 let toward_home = hy.atan2_p(hx) as f32;
-                pack.heading = if hx.hypot_p(hy) > PREDATOR_TERRITORY_TILES {
+                pack.heading = if !seeking && hx.hypot_p(hy) > PREDATOR_TERRITORY_TILES {
                     toward_home
                 } else {
                     pack.heading + (rng.next_f32() - 0.5) * std::f32::consts::FRAC_PI_3
@@ -3560,8 +3597,20 @@ pub fn update_packs(
             }
         }
 
-        // Elle marque la maille où elle se trouve (LOU (c3)).
-        marked.push((range_zone((pos.x, pos.y)), id.0));
+        // Des dispersants rassasiés, la carcasse finie, poursuivent leur route
+        // au pas de voyage, le cap dérivant comme dans l'errance.
+        if seeking && pack.meat <= 0.0 && pack.stomach > 0.0 {
+            let mut rng = Pcg32::new(tick_seed, id.0 ^ 0x5EED_0F_A11);
+            pack.heading += (rng.next_f32() - 0.5) * std::f32::consts::FRAC_PI_3;
+            let dir = (f64::from(pack.heading.cos_p()), f64::from(pack.heading.sin_p()));
+            pursue(world.worldgen(), pos, dir, PACK_ROAM_STEP_TILES);
+        }
+
+        // Elle marque la maille où elle se trouve (LOU (c3)) ; des dispersants
+        // en route ne marquent pas.
+        if !seeking {
+            marked.push((range_zone((pos.x, pos.y)), id.0));
+        }
 
         // La rencontre, telle qu'elle a eu lieu : densité locale de proies
         // appariée aux prises du tick. Placé **après** le calcul des prises et
@@ -3594,6 +3643,9 @@ pub fn update_packs(
             y.died_starved += f64::from(flows.died_starved);
             y.dispersers += f64::from(flows.dispersers);
             y.died_strife += f64::from(strife_here);
+            if pack.seeking {
+                y.seeking_days += f64::from(before) * f64::from(DT_DAYS);
+            }
             y.last = pack.population;
         }
         if pack.population < PACK_MIN {
@@ -3604,14 +3656,15 @@ pub fn update_packs(
             //   jeunes partent fonder une meute à 16-40 km (le réel va à
             //   80-160 km ; le monde simulé autour des humains est plus petit).
             //   Là où le territoire est plein, ils n'auront pas de proies.
-            //   Direction et distance dérivées de la position, sans RNG :
-            //   `update_packs` n'en tire aucun, et en introduire un décalerait
-            //   les flux aléatoires en aval. —
+            //   Ils partent d'ici et voyagent jusqu'à une terre libre
+            //   (CADRAGE §46.2) ; le cap de départ est dérivé de la position,
+            //   sans RNG : en tirer un décalerait les flux aléatoires en aval. —
             fissions.push(PackFission {
-                pos: dispersal_site((pos.x, pos.y), marks, day, mark_days),
+                pos: (pos.x, pos.y),
                 population: dispersers,
                 species: pack.species,
                 condition: pack.condition,
+                heading: (pos.x * 0.7 + pos.y * 1.3).rem_euclid(std::f64::consts::TAU) as f32,
             });
         }
     }
@@ -3619,34 +3672,6 @@ pub fn update_packs(
         marks.insert(zone, (who, day));
     }
     (kills, doomed, fissions)
-}
-
-/// Distance au-delà de laquelle un dispersant cesse de chercher : la classe
-/// des longues dispersions commence à 200 km (Scandinavie, `SOURCES.md`).
-/// Dans une boîte ou sur une île, le bord arrive avant.
-const DISPERSAL_SEARCH_MAX_TILES: f64 = km_to_tiles(200.0);
-
-/// Où les dispersants d'une meute en `pos` fondent la leur (CAP 3.3) : à
-/// 16-40 km, direction et distance dérivées de la position, sans RNG
-/// (`update_packs` n'en tire aucun, et en introduire un décalerait les flux
-/// aléatoires en aval). **Hors des terres marquées** (LOU (c4)) : si la
-/// maille d'arrivée est marquée de frais par une meute (la leur comprise),
-/// ils continuent dans la même direction, maille par maille, jusqu'à une
-/// terre libre, au plus jusqu'à 200 km ; au-delà, ils s'arrêtent là (le bord
-/// d'une boîte ou d'une île arrive avant).
-pub fn dispersal_site(pos: (f64, f64), marks: &PackMarks, day: u64, mark_days: u64) -> (f64, f64) {
-    let angle = (pos.0 * 0.7 + pos.1 * 1.3).rem_euclid(std::f64::consts::TAU);
-    let frac = (pos.0 * 0.37 + pos.1 * 0.61).rem_euclid(1.0);
-    let dir = (angle.cos_p(), angle.sin_p());
-    let mut d = km_to_tiles(16.0 + 24.0 * frac);
-    loop {
-        let site = (pos.0 + dir.0 * d, pos.1 + dir.1 * d);
-        let taken = marks.get(&range_zone(site)).is_some_and(|&(_, m)| day < m + mark_days);
-        if !taken || d >= DISPERSAL_SEARCH_MAX_TILES {
-            return site;
-        }
-        d += RANGE_ZONE_TILES;
-    }
 }
 
 /// Une meute fille, à faire naître par l'appelant — `fauna` ne connaît pas
@@ -3657,6 +3682,8 @@ pub struct PackFission {
     pub species: Species,
     /// Les réserves des dispersants, celles de leur meute.
     pub condition: f32,
+    /// Le cap de leur départ (radians).
+    pub heading: f32,
 }
 
 /// Applique les prises (prédation + chasse humaine) aux troupeaux. L'ordre du
@@ -4833,29 +4860,6 @@ mod tests {
 
     /// Une meute et un troupeau de cerfs au contact (200 m), sur une terre du
     /// foyer de référence : le banc d'essai des tests de chasse (CAP 3.3).
-    /// LOU (c4) : le dispersant fonde hors des terres marquées de frais.
-    /// Toute la terre à moins de 60 km est marquée d'hier par une autre meute :
-    /// le site doit tomber sur une maille libre. Une marque trop vieille ne
-    /// compte plus : le site est alors le premier point d'arrivée.
-    #[test]
-    fn le_dispersant_fonde_hors_des_terres_marquees() {
-        let pos = (12_345.0, -6_789.0);
-        let z0 = range_zone(pos);
-        let mut marks = PackMarks::new();
-        for dy in -30..=30 {
-            for dx in -30..=30 {
-                marks.insert((z0.0 + dx, z0.1 + dy), (7, 99));
-            }
-        }
-        let fresh = |m: &PackMarks, p: (f64, f64), day: u64| {
-            m.get(&range_zone(p)).is_some_and(|&(_, d)| day < d + PACK_MARK_DAYS)
-        };
-        let site = dispersal_site(pos, &marks, 100, PACK_MARK_DAYS);
-        assert!(!fresh(&marks, site, 100), "le dispersant fonde sur une terre marquée de frais : {site:?}");
-        let old = dispersal_site(pos, &PackMarks::new(), 100, PACK_MARK_DAYS);
-        assert_eq!(dispersal_site(pos, &marks, 99 + PACK_MARK_DAYS, PACK_MARK_DAYS), old);
-    }
-
     fn hunt_scene() -> (Sim, hecs::Entity, Vec<HerdView>) {
         let mut sim = Sim::new(WorldSeed(42), 64);
         let h = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());

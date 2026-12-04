@@ -55,22 +55,37 @@ impl Sim {
         // Les meutes filles naissent après coup : `update_packs` emprunte
         // l'ECS, et `spawn_pack_species` y écrit (même patron que la fission
         // des troupeaux).
-        // Les dispersants (CAP 3.3) partent avec les réserves de leur meute.
+        // Les dispersants (CAP 3.3) partent avec les réserves de leur meute,
+        // et voyagent jusqu'à une terre libre (CADRAGE §46.2).
         for f in pack_fissions {
-            // La boîte d'un banc (LOU (c2b)) : la meute fille posée hors du
-            // disque le quitte pour de bon, au lieu d'être ramenée sur le bord,
-            // où elle fondait une meute sur un habitat que le banc invente.
-            if let Some((c, r)) = self.fauna_box
-                && (f.pos.0 - c.0).hypot_p(f.pos.1 - c.1) > r
-            {
-                self.fauna_flows.predators_emigrated += f64::from(f.population);
-                continue;
-            }
             let id = self.spawn_pack_species(f.pos.0, f.pos.1, f.population, f.species);
             for (_, (fid, p)) in self.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
                 if *fid == id {
                     p.condition = f.condition;
+                    p.seeking = true;
+                    p.heading = f.heading;
+                    p.origin = Some(f.pos);
                 }
+            }
+        }
+        // La boîte d'un banc (LOU (c2b)) : des dispersants qui en sortent la
+        // quittent pour de bon, au lieu de chercher un pays sur un habitat que
+        // le banc invente.
+        if let Some((c, r)) = self.fauna_box {
+            let year = self.time.tick / TICKS_PER_DAY / cairn_core::DAYS_PER_YEAR;
+            let gone: Vec<(hecs::Entity, u64, f32)> = self
+                .fauna
+                .query::<(&FaunaId, &Pack, &Position)>()
+                .iter()
+                .filter(|(_, (_, p, pos))| p.seeking && (pos.x - c.0).hypot_p(pos.y - c.1) > r)
+                .map(|(e, (id, p, _))| (e, id.0, p.population))
+                .collect();
+            for (e, id, n) in gone {
+                self.fauna_flows.predators_emigrated += f64::from(n);
+                if let Some(r) = self.pack_response.as_mut() {
+                    r.numerical.entry((id, year)).or_default().emigrated += f64::from(n);
+                }
+                let _ = self.fauna.despawn(e);
             }
         }
     }

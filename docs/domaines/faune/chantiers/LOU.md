@@ -1218,3 +1218,31 @@ comment `dispersal_site` et la fission posent la meute fille, puis concevoir la 
   dispersants **sautent** d'un coup sur le premier pays libre (`dispersal_site`), en groupe, sans route ni délai.
 - **Au passage** : le tableau 5 d'Adams place le fond des causes non simulées à 0,02-0,05 par an ; le code garde 0,09
   (plafond de Superior NF qui contient encore des morts humaines). À reprendre plus tard (un changement à la fois).
+
+## Les dispersants voyagent (2026-12-04, CADRAGE §46.2)
+
+**Défaut par construction** : les dispersants sautaient d'un coup, en groupe, à 16-40 km puis au premier pays libre
+(`dispersal_site`) ; ni route, ni délai, ni risque. Au réel, ils passent 1-265 jours en route (4-7 mois seuls à Gates),
+chassent sans meute, traversent des territoires tenus (`SOURCES.md`, « dispersants »).
+**Code** : `Pack::seeking` ; la meute fille naît là où est sa meute, avec un cap tiré de la position, sans centre ; elle
+erre au pas de voyage (cap qui dérive, comme l'errance), aussi quand elle est rassasiée ; elle chasse où elle passe (pas
+de territoire), ne marque pas, ne met pas bas ; elle rencontre les meutes comme toute meute (lutte de (c5)). Elle
+s'installe (centre posé) sur la première maille que nulle autre meute n'a marquée de frais. Dans la boîte d'un banc, des
+dispersants qui en sortent émigrent. `dispersal_site` et son test (c4) sont retirés ; la règle « hors des terres
+marquées » vit dans l'installation. Instrument : `#n` gagne `jours_route`, `installes`, `emigres`, `km_installation`.
+**Test** : `un_dispersant_voyage_puis_s_installe_hors_des_marques` (disque marqué de 12 km : vu échouer, installés à
+0,0 km de leur départ ; passe après).
+**Ce qui reste posé** : les dispersants partent ensemble (au réel, surtout seuls) ; la part qui part (75 % / 8 %).
+
+**Mesure** : fond 0,09, 4 seeds, tirage 0, 60 ans, boîte mixte, Pi ; ans 46-60 contre les runs à 0,09 de `be7cde1`
+(`out/fond/`) ; bruit = écart des jumelles (prédateurs 1-18 %).
+**Prédictions** (écrites avant) :
+- **V1** : la boîte retient ses dispersants : installés de 0,01-0,04 à 0,10 ou plus par bête et par an, émigrés de
+  0,26-0,29 à moins de 0,20, 4/4 (les terres non marquées entre les territoires sont nombreuses : (c2) mesurait des
+  territoires de 10-15 km²).
+- **V2** : plus de prédateurs dans la boîte, au-delà du bruit, sur 3 seeds au moins, et la faim plus la lutte prennent une
+  part plus grande des morts, 4/4.
+- **V3** : la mort en route est faible : faim et lutte des meutes en route sous 10 % des dispersants (sans homme moderne,
+  sources).
+- **V4** : distance d'installation médiane sous 10 km (première maille libre), contre 90-130 km au terrain. Si elle tient,
+  le pays « libre » du modèle est trop facile à trouver : les marques ne couvrent qu'une partie du territoire réel.

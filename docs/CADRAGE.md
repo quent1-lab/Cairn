@@ -1703,3 +1703,6 @@ puis par le fond (30-45 %) ; la faim et la lutte 5-20 %. Leur nombre vient de la
 1. **La mort en dispersion d'abord** : mécanisme réel absent ; un dispersant qui cherche un pays libre risque la mort
    (à sourcer, porte B aux deux bouts). La part qui disperse reste 75 % / 8 % pour l'instant ; qu'elle naisse de l'usage
    (nourriture par loup, taille de la meute) reste ouvert pour après.
+2. **Les dispersants voyagent** (même jour, après les sources : hors homme moderne, un dispersant meurt comme un
+   résident ; une constante ne tuerait que 1-2 % d'entre eux) : ils deviennent une petite meute sans territoire qui erre
+   jusqu'à un pays libre, chasse à son effectif, croise les résidents ; leur mort naît de ce qu'ils vivent (règle 10).

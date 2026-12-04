@@ -1947,13 +1947,53 @@ mod tests {
         let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
         sim.fauna_box = Some((c, cairn_core::km_to_tiles(18.0)));
         let packs = |sim: &Sim| sim.fauna.query::<&Pack>().iter().count();
-        let fille = |pos| fauna::PackFission { pos, population: 2.0, species: fauna::Species::Wolf, condition: 0.8 };
+        let fille = |pos| fauna::PackFission { pos, population: 2.0, species: fauna::Species::Wolf, condition: 0.8, heading: 0.0 };
         let dehors = (c.0 + cairn_core::km_to_tiles(30.0), c.1);
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(dehors)]));
         assert_eq!(packs(&sim), 0, "la meute fille posée à 30 km du centre est née dans la boîte");
         assert_eq!(sim.fauna_flows.predators_emigrated, 2.0);
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(c)]));
         assert_eq!(packs(&sim), 1);
+    }
+
+    /// LOU, CADRAGE §46.2 : les dispersants voyagent. Nés là où était leur
+    /// meute, au milieu d'un pays marqué de frais (disque de 12 km), ils
+    /// errent sans s'installer tant que la terre est marquée, puis s'installent
+    /// hors des marques. Avant : posés d'un coup, ils s'installaient là où ils
+    /// naissaient.
+    #[test]
+    fn un_dispersant_voyage_puis_s_installe_hors_des_marques() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        sim.allow_fauna_immigration = false;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let z0 = fauna::range_zone(c);
+        let marked = |z: (i64, i64)| (z.0 - z0.0).pow(2) + (z.1 - z0.1).pow(2) <= 36;
+        let fille = fauna::PackFission { pos: c, population: 3.0, species: fauna::Species::Wolf, condition: 1.0, heading: 0.7 };
+        sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille]));
+        let mut homes = Vec::new();
+        for _ in 0..15 * TICKS_PER_DAY {
+            // Une meute absente (id 999 999) tient le disque : marques renouvelées chaque heure.
+            let day = sim.time.tick / TICKS_PER_DAY;
+            for dy in -6..=6 {
+                for dx in -6..=6 {
+                    if dx * dx + dy * dy <= 36 {
+                        sim.pack_marks.insert((z0.0 + dx, z0.1 + dy), (999_999, day));
+                    }
+                }
+            }
+            sim.step();
+            homes = sim.fauna.query::<&Pack>().iter().map(|(_, p)| p.home).collect();
+            if homes.iter().all(|h| h.is_some_and(|h| !marked(fauna::range_zone(h)))) {
+                break;
+            }
+        }
+        assert!(!homes.is_empty(), "les dispersants sont morts en route");
+        for h in &homes {
+            let h = h.expect("les dispersants ne se sont pas installés en 15 jours");
+            assert!(!marked(fauna::range_zone(h)), "installés en pays marqué, à {:.1} km de leur départ", (h.0 - c.0).hypot(h.1 - c.1) / cairn_core::km_to_tiles(1.0));
+        }
     }
 
     /// LOU (c2), redéfini par (c3) : une meute erre dans son territoire, et

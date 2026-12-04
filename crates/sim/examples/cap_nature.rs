@@ -354,7 +354,7 @@ fn main() {
                      g_cerf,g_aur,g_gaz,g_ren,t_cerf,t_aur,t_gaz,t_ren,disque,percus,un_disque,un_percu\n\
                      #g,an,espece,couvert,tetes,groupes\n\
                      #l,an,rencontres_meutes,morts_lutte\n\
-                     #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin,morts_lutte"
+                     #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin,morts_lutte,jours_route,installes,emigres,km_installation"
                 )
                 .unwrap();
                 f
@@ -673,9 +673,9 @@ fn main() {
                 for (&(id, year), y) in &sim.pack_response.as_ref().unwrap().numerical {
                     writeln!(
                         f,
-                        "#n,{id},{year},{},{},{},{},{},{},{},{},{},{},{}",
+                        "#n,{id},{year},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
                         y.species, y.wolf_days, y.kills, y.meat_kg, y.born, y.died_background, y.died_starved,
-                        y.dispersers, y.first, y.last, y.died_strife
+                        y.dispersers, y.first, y.last, y.died_strife, y.seeking_days, y.settled, y.emigrated, y.settled_km
                     )
                     .unwrap();
                 }
