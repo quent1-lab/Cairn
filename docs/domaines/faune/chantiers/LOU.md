@@ -1323,3 +1323,8 @@ Route en jours : 2,2-4,0 jours-bête de route par dispersant.
 si le pays libre reste en cause, faire partir les dispersants **seuls** et fonder une meute à la **rencontre** de deux
 solitaires sur une terre sans marque (le nombre de meutes naît des rencontres, de la chasse en solitaire et des morts
 qui en découlent ; « partir ensemble » cesse d'être posé). Question de vision posée à l'utilisateur.
+
+**Décision de l'utilisateur** (2026-12-05, CADRAGE §47) : **les dispersants partent seuls et une meute naît de la
+rencontre de deux solitaires sur une terre sans marque** ; **la voie B se juge sur l'île**. Ordre : d'abord le témoin
+`1bfd77b` sur l'île (4 seeds, il tranche aussi la rivale « la boîte ne fuit plus », point 2), avec l'instrument des morts
+en route datées ; puis les solitaires, un changement.
