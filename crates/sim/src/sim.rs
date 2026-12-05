@@ -383,6 +383,11 @@ pub struct Sim {
     /// normale n'a pas de boîte. Sert à mesurer la nature sans humains sur une
     /// surface fixe, sans que le gibier s'étale vers un monde vide.
     pub fauna_box: Option<((f64, f64), f64)>,
+    /// **Scène de banc seulement** (LOU, CADRAGE §47.3) : le bord de la boîte
+    /// est une côte. Un dispersant qui le passe y est ramené, cap vers
+    /// l'intérieur, au lieu d'émigrer (comme sur l'île, d'où personne ne
+    /// part). `false` par défaut : la boîte ouverte de LOU (c2b).
+    pub fauna_box_closed: bool,
     /// CHA-5, observation seule : chaque abandon, que le banc lit et vide.
     pub abandons: Vec<crate::fauna::Abandon>,
     pub(crate) next_agent_id: u64,
@@ -538,6 +543,7 @@ impl Sim {
             fauna_draw: 0,
             pack_contacts: Default::default(),
             fauna_box: None,
+            fauna_box_closed: false,
             abandons: Vec::new(),
             next_agent_id: 0,
             next_fauna_id: 0,
@@ -1954,6 +1960,36 @@ mod tests {
         assert_eq!(sim.fauna_flows.predators_emigrated, 2.0);
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(c)]));
         assert_eq!(packs(&sim), 1);
+    }
+
+    /// LOU, CADRAGE §47.3 : dans la boîte fermée, le bord est une côte. La
+    /// meute fille qui le passe y est ramenée, cap vers l'intérieur, au lieu
+    /// d'émigrer. Avant : retirée et comptée parmi les émigrés.
+    #[test]
+    fn dans_la_boite_fermee_le_dispersant_revient_du_bord() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let r = cairn_core::km_to_tiles(18.0);
+        sim.fauna_box = Some((c, r));
+        sim.fauna_box_closed = true;
+        let fille = fauna::PackFission {
+            pos: (c.0 + cairn_core::km_to_tiles(30.0), c.1),
+            population: 2.0,
+            species: fauna::Species::Wolf,
+            condition: 0.8,
+            heading: 0.0,
+        };
+        sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille]));
+        assert_eq!(sim.fauna_flows.predators_emigrated, 0.0, "la boîte fermée a laissé émigrer");
+        let v: Vec<(f64, f64, f32)> =
+            sim.fauna.query::<(&Pack, &Position)>().iter().map(|(_, (p, pos))| (pos.x, pos.y, p.heading)).collect();
+        assert_eq!(v.len(), 1);
+        let (x, y, h) = v[0];
+        assert!((x - c.0).hypot(y - c.1) <= r + 1e-6, "la meute est restée hors du disque");
+        // Cap vers le centre : la meute est à l'est, elle repart vers l'ouest.
+        assert!(f64::from(h.cos()) < -0.99, "cap {h} : la meute ne repart pas vers l'intérieur");
     }
 
     /// LOU, CADRAGE §46.2 : les dispersants voyagent. Nés là où était leur

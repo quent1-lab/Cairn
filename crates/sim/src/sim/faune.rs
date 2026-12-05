@@ -71,7 +71,19 @@ impl Sim {
         // La boîte d'un banc (LOU (c2b)) : des dispersants qui en sortent la
         // quittent pour de bon, au lieu de chercher un pays sur un habitat que
         // le banc invente.
-        if let Some((c, r)) = self.fauna_box {
+        // Fermée (CADRAGE §47.3), son bord est une côte : le dispersant y est
+        // ramené et repart vers l'intérieur, comme sur l'île d'où personne ne part.
+        if let (Some((c, r)), true) = (self.fauna_box, self.fauna_box_closed) {
+            for (_, (p, pos)) in self.fauna.query_mut::<(&mut Pack, &mut Position)>() {
+                let (dx, dy) = (pos.x - c.0, pos.y - c.1);
+                let d = dx.hypot_p(dy);
+                if p.seeking && d > r {
+                    pos.x = c.0 + dx / d * r;
+                    pos.y = c.1 + dy / d * r;
+                    p.heading = (-dy).atan2_p(-dx) as f32;
+                }
+            }
+        } else if let Some((c, r)) = self.fauna_box {
             let year = self.time.tick / TICKS_PER_DAY / cairn_core::DAYS_PER_YEAR;
             let gone: Vec<(hecs::Entity, u64, f32)> = self
                 .fauna

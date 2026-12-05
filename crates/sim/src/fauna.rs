@@ -3215,6 +3215,13 @@ pub struct PackYear {
     /// Distance en ligne droite du départ à l'installation, km.
     pub settled_km: f64,
     pub emigrated: f64,
+    /// Morts en route (CADRAGE §47, débat du 2026-12-05) : fond, faim, lutte
+    /// des ticks passés à chercher ; reste effacé d'une meute en route tombée
+    /// sous `PACK_MIN`.
+    pub road_background: f64,
+    pub road_starved: f64,
+    pub road_strife: f64,
+    pub road_lost: f64,
     pub first: f32,
     pub last: f32,
 }
@@ -3645,6 +3652,12 @@ pub fn update_packs(
             y.died_strife += f64::from(strife_here);
             if pack.seeking {
                 y.seeking_days += f64::from(before) * f64::from(DT_DAYS);
+                y.road_background += f64::from(flows.died_background);
+                y.road_starved += f64::from(flows.died_starved);
+                y.road_strife += f64::from(strife_here);
+                if pack.population < PACK_MIN {
+                    y.road_lost += f64::from(pack.population);
+                }
             }
             y.last = pack.population;
         }

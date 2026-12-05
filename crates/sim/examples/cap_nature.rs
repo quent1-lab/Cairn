@@ -335,6 +335,9 @@ fn main() {
             if let Some(f) = std::env::var("CAIRN_FOND").ok().and_then(|v| v.parse().ok()) {
                 sim.pack_adult_death = f;
             }
+            // La boîte fermée (LOU, CADRAGE §47.3) : `CAIRN_BOITE_FERMEE=1`, son bord est une
+            // côte et les dispersants n'en émigrent plus.
+            sim.fauna_box_closed = std::env::var("CAIRN_BOITE_FERMEE").is_ok_and(|v| v == "1");
             // L'instrument des meutes (LOU (c)) : `CAIRN_REPONSE=<préfixe>` l'allume et écrit
             // `<préfixe>_<seed>_<biomes>.csv` : `#f` (réponse fonctionnelle, par an du banc),
             // `#g` (taille des groupes, par an du banc), `#n` (réponse numérique, par meute et par
@@ -354,7 +357,7 @@ fn main() {
                      g_cerf,g_aur,g_gaz,g_ren,t_cerf,t_aur,t_gaz,t_ren,disque,percus,un_disque,un_percu\n\
                      #g,an,espece,couvert,tetes,groupes\n\
                      #l,an,rencontres_meutes,morts_lutte\n\
-                     #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin,morts_lutte,jours_route,installes,emigres,km_installation"
+                     #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin,morts_lutte,jours_route,installes,emigres,km_installation,route_fond,route_faim,route_lutte,route_perdus"
                 )
                 .unwrap();
                 f
@@ -673,9 +676,10 @@ fn main() {
                 for (&(id, year), y) in &sim.pack_response.as_ref().unwrap().numerical {
                     writeln!(
                         f,
-                        "#n,{id},{year},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                        "#n,{id},{year},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
                         y.species, y.wolf_days, y.kills, y.meat_kg, y.born, y.died_background, y.died_starved,
-                        y.dispersers, y.first, y.last, y.died_strife, y.seeking_days, y.settled, y.emigrated, y.settled_km
+                        y.dispersers, y.first, y.last, y.died_strife, y.seeking_days, y.settled, y.emigrated, y.settled_km,
+                        y.road_background, y.road_starved, y.road_strife, y.road_lost
                     )
                     .unwrap();
                 }

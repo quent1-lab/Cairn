@@ -1717,3 +1717,7 @@ se pose sur la première maille sans marque fraîche, une fois sur deux à moins
    nombre de meutes naît des rencontres, de la chasse en solitaire et des morts de route ; « partir en groupe » cesse
    d'être posé.
 2. **La voie B se juge sur l'île** (personne n'émigre), comme la densité (§44.2), plus dans la boîte.
+3. **Correction le même jour** : sur l'île, loin des humains, le modèle fin des meutes ne voit pas les troupeaux en
+   comptes ; y juger les meutes demande d'abord la voie B (plusieurs jours). **La boîte fermée d'abord** : le bord du
+   disque devient une côte (personne n'émigre) ; témoin puis solitaires dans le modèle fin ; la voie B et l'île ensuite,
+   en recopiant un modèle fin corrigé.

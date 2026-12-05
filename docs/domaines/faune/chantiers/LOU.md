@@ -1328,3 +1328,20 @@ qui en découlent ; « partir ensemble » cesse d'être posé). Question de visi
 rencontre de deux solitaires sur une terre sans marque** ; **la voie B se juge sur l'île**. Ordre : d'abord le témoin
 `1bfd77b` sur l'île (4 seeds, il tranche aussi la rivale « la boîte ne fuit plus », point 2), avec l'instrument des morts
 en route datées ; puis les solitaires, un changement.
+
+## La boîte fermée : le témoin des solitaires (2026-12-05, CADRAGE §47.3)
+
+**Code** : `Sim::fauna_box_closed` (banc : `CAIRN_BOITE_FERMEE=1`) : le dispersant qui passe le bord y est ramené, cap
+vers le centre ; plus d'émigration. Test `dans_la_boite_fermee_le_dispersant_revient_du_bord` (vu échouer : émigré).
+Instrument : `#n` gagne `route_fond`, `route_faim`, `route_lutte` (morts des ticks passés en route) et `route_perdus`
+(reste effacé d'une meute en route tombée sous `PACK_MIN`) ; il répond aux points 1 et 5 du débat.
+**Mesure** : code des dispersants qui voyagent + boîte fermée, fond 0,09, 4 seeds × 2 jumelles (tirages 0 et 1), 60 ans,
+Pi. Jugé par phases (montée ans 1-15, pic, ans 46-60) contre la boîte ouverte (`out/route/`) ; le bruit est l'écart
+des jumelles de cette variante.
+**Prédictions** (écrites avant) :
+- **T1** : émigrés nuls (construction) ; installés ≈ dispersants, 0,20-0,30 par bête et par an aux ans 46-60.
+- **T2** : le pic des prédateurs est plus haut que dans la boîte ouverte (446-506 aux ans 15-25) sur 4/4 et arrive au
+  plus tard au même âge ; cerfs sous 300 têtes à l'an 60, 4/4.
+- **T3** : installation médiane encore sous 10 km et sous 7 jours de route (4/4) : si elle tient, la boîte ouverte ne
+  censurait pas V4 et le pays libre reste trop facile ; si elle dépasse 20 km, la censure expliquait V4.
+- **T4** : morts en route (fond + faim + lutte + perdus) sous 5 % des dispersants (4/4), la route étant courte.
