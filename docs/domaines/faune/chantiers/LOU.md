@@ -1267,8 +1267,8 @@ de 300-570 prédateurs aux ans 15-25, cerfs à 10-45 têtes à l'an 60 ; fond : 
 Route en jours : 2,2-4,0 jours-bête de route par dispersant.
 
 **Verdict** :
-- **V1 tient en substance** : émigrés de 0,26-0,29 à 0,09-0,17 (4/4 sous 0,20) ; installés de 0,01-0,03 à 0,08-0,17
-  (au-dessus de 0,10 sur 3/4, la seed 7 à 0,080). La boîte garde ses dispersants ; son bord en laisse encore partir un
+- **V1 tenue sur 3/4** (seuil écrit : 4/4) : émigrés de 0,26-0,29 à 0,09-0,17 (4/4 sous 0,20) ; installés de 0,01-0,03 à
+  0,08-0,17 (au-dessus de 0,10 sur 3/4, la seed 7 à 0,080). La boîte garde ses dispersants ; son bord en laisse encore partir un
   tiers à la moitié.
 - **V2 réfutée sur le nombre, confirmée sur les morts** : aux ans 46-60, plus de prédateurs au-delà du bruit sur une seule
   seed (7) ; deux seeds en ont moitié moins (42, 1337). La part faim + lutte passe de 0,16-0,36 à 0,43-0,50 (4/4). La
@@ -1294,3 +1294,32 @@ Route en jours : 2,2-4,0 jours-bête de route par dispersant.
   ans dirait si le couple aurochs-prédateurs restant tient.
 - Le fond 0,09 reste au-dessus des 0,02-0,05 d'Adams : le baisser ajouterait des prédateurs à un système qui dépasse
   déjà.
+
+## Débat (2026-12-05, contre-lecture des dispersants qui voyagent)
+1. **V4 censurée par la boîte** (rayon ≈ 18 km) : les dispersants qui iraient loin sortent et comptent comme émigrés (la
+   moitié) ; médiane de distance et jours de route ne portent que sur ceux qui se posent près. **Retenu** : V4 n'est pas
+   jugeable dans la boîte ; il faut la distance et la durée de tous, ou l'île (où personne n'émigre).
+2. **Autre explication : la boîte ne fuit plus** ; le saut de 16-40 km jetait presque tout dehors, la route a fermé une
+   soupape, et le pays fermé remplit toute terre non marquée faute de réponse numérique. **Retenu comme rivale** : les
+   chiffres ne la séparent pas de « pays libre trop facile » ; l'île la tranche (le fond y fuit aussi peu que la route).
+3. **Les marques sont des pointillés** (une maille de 4 km² par tick, 21 jours ; le dispersant ne teste que sa maille).
+   **Retenu, vérifié** (`out/route/`, observation) : 42-54 % des installations se font à moins de 8 km de la position de
+   la mère à la fission (`PREDATOR_TERRITORY_TILES`), donc souvent dans les trous de son territoire. Le défaut est la
+   couverture des marques autant que la rareté du pays libre. Allonger les marques ou élargir le test serait régler un
+   résultat (règle 10) : écarté comme correctif.
+4. **V2 « confirmée sur les morts » ne tient pas** : la hausse de faim + lutte vient de la chute des cerfs. **Retenu,
+   vérifié** : chez les résidents (années sans route), faim 0,04-0,05 et lutte 0,03-0,04 aux ans 10-25 (pic des
+   prédateurs), faim 0,06-0,09 et lutte 0,02-0,03 aux ans 46-60 (cerfs effondrés). V2 est réfutée sur le nombre et sur le
+   mécanisme. Au pic, la faim ne monte pas : **la réponse numérique manque**.
+5. **V3 tient par construction** : la borne basse est nulle par définition (aucune année entière en route), le 0,3 % est
+   déduit d'un risque de résident. **Retenu** : V3 non jugée ; il faut les morts datées et étiquetées « en route ».
+6. **Ans 46-60 dans un autre régime** (après l'effondrement ; bruit des jumelles mesuré dans le régime du fond).
+   **Retenu** : juger par phases (montée, pic, creux) avec les jumelles de chaque variante.
+7. **V1 assouplie a posteriori**. **Retenu** : corrigé en « tenue sur 3/4 ».
+8. **Aurochs dans les deux sens** (1337 +120 %, 7 et 2024 −38 à −44 %) : la chute des cerfs libère la place des
+   aurochs sur une seed seulement. **Retenu** comme voisin à lire ; « retombent où ils n'ont plus que l'aurochs » vaut
+   pour 42 et 1337.
+**Prochain pas proposé** : instrumenter (sort, distance et durée des émigrés ; morts en route datées), juger sur l'île ;
+si le pays libre reste en cause, faire partir les dispersants **seuls** et fonder une meute à la **rencontre** de deux
+solitaires sur une terre sans marque (le nombre de meutes naît des rencontres, de la chasse en solitaire et des morts
+qui en découlent ; « partir ensemble » cesse d'être posé). Question de vision posée à l'utilisateur.
