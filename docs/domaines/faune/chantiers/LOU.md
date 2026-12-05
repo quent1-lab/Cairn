@@ -1246,3 +1246,51 @@ marquées » vit dans l'installation. Instrument : `#n` gagne `jours_route`, `in
   sources).
 - **V4** : distance d'installation médiane sous 10 km (première maille libre), contre 90-130 km au terrain. Si elle tient,
   le pays « libre » du modèle est trop facile à trouver : les marques ne couvrent qu'une partie du territoire réel.
+
+**Mesuré** (2026-12-05, `1bfd77b` contre `be7cde1` à fond 0,09, `out/lou/lou_route.py`, sorties `out/route/` et
+`out/fond/`) ; ans 46-60, par bête et par an, sauf mention :
+
+| seed | var | préd. méd (min) | Δ préd (bruit) | cerfs | aurochs | installés | émigrés | faim | lutte | fond | part faim+lutte | km install. méd [q1-q3] | préd. an 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 42 | fond | 266 (246) | | 12 858 | 12 914 | 0,026 | 0,257 | 0,05 | 0,02 | 0,19 | 0,27 | | 152 |
+| 42 | route | 131 (63) | −51 % (3 %) | 250 | 10 398 | 0,124 | 0,096 | 0,12 | 0,03 | 0,18 | 0,46 | 5,8 [3,0-10,2] | 446 |
+| 7 | fond | 315 (287) | | 96 | 30 666 | 0,014 | 0,294 | 0,02 | 0,01 | 0,18 | 0,17 | | 103 |
+| 7 | route | 372 (337) | +18 % (1 %) | 142 | 18 990 | 0,080 | 0,172 | 0,08 | 0,05 | 0,18 | 0,43 | 7,9 [3,2-13,2] | 446 |
+| 1337 | fond | 298 (268) | | 12 646 | 4 936 | 0,033 | 0,273 | 0,08 | 0,03 | 0,19 | 0,36 | | 244 |
+| 1337 | route | 169 (119) | −43 % (7 %) | 83 | 10 884 | 0,172 | 0,093 | 0,11 | 0,07 | 0,18 | 0,50 | 5,7 [3,0-10,9] | 299 |
+| 2024 | fond | 284 (250) | | 1 136 | 32 850 | 0,015 | 0,290 | 0,02 | 0,01 | 0,19 | 0,16 | | 119 |
+| 2024 | route | 293 (238) | +3 % (18 %) | 49 | 18 307 | 0,108 | 0,129 | 0,11 | 0,04 | 0,18 | 0,45 | 9,6 [4,3-15,2] | 506 |
+
+Série (prédateurs / cerfs, ans 10, 20, 30, 40, 60) : route 42 264/23 632, 446/23 527, 369/10 810, 110/797, 174/49 ;
+fond 42 66/48 552, 152/53 980, 206/28 555, 266/17 793, 273/8 778 ; les trois autres seeds ont la même forme (route : pic
+de 300-570 prédateurs aux ans 15-25, cerfs à 10-45 têtes à l'an 60 ; fond : montée lente, cerfs à 15-7 822 à l'an 60).
+Route en jours : 2,2-4,0 jours-bête de route par dispersant.
+
+**Verdict** :
+- **V1 tient en substance** : émigrés de 0,26-0,29 à 0,09-0,17 (4/4 sous 0,20) ; installés de 0,01-0,03 à 0,08-0,17
+  (au-dessus de 0,10 sur 3/4, la seed 7 à 0,080). La boîte garde ses dispersants ; son bord en laisse encore partir un
+  tiers à la moitié.
+- **V2 réfutée sur le nombre, confirmée sur les morts** : aux ans 46-60, plus de prédateurs au-delà du bruit sur une seule
+  seed (7) ; deux seeds en ont moitié moins (42, 1337). La part faim + lutte passe de 0,16-0,36 à 0,43-0,50 (4/4). La
+  prédiction visait le mauvais régime : les prédateurs ne s'installent pas à un niveau plus haut, ils **dépassent** — 2 à
+  4 fois le fond aux ans 10-25 (4/4) — mangent les cerfs (10-250 têtes à l'an 60, 4/4) et retombent où ils n'ont plus que
+  l'aurochs à chasser. Au fond, les cerfs baissent aussi (4/4), mais lentement ; la route avance leur chute de 20-30 ans.
+- **V3 tient** : bornée entre 0,0-0,7 % des dispersants (années passées entières en route) et 20-29 % (toutes les morts
+  des années où la meute a été en route, installée ensuite comprise : borne haute grossière). Avec 2-4 jours de route par
+  dispersant et 0,3-0,5 mort par bête et par an toutes causes, la mort en route vaut ≈ 0,3 % : négligeable. L'instrument
+  ne sépare pas route et résidence dans l'année ; à affiner si la route s'allonge.
+- **V4 tient** : installation à 5,7-9,6 km de la meute mère (médiane), après 2-4 jours, contre 90-130 km et 1-265 jours au
+  terrain. **Le pays libre est trop facile à trouver** : la première maille sans marque fraîche suffit, et les marques ne
+  couvrent qu'une partie du territoire qu'une meute tient au réel. C'est maintenant ce qui fixe le nombre de prédateurs :
+  ils remplissent les trous entre les marques jusqu'à ce que les proies cèdent.
+
+**Ce que j'ai pu manquer** :
+- La boîte (disque de 1 024 km²) exporte encore 0,09-0,17 par bête et par an ; sur l'île, ce flux resterait et le
+  dépassement serait plus fort.
+- Le dépassement peut venir de la vitesse d'installation (2-4 jours), pas seulement du nombre installé : une meute fille
+  qui se pose à 6 km occupe un pays que ses proies partagent avec sa mère. Une route plus longue étalerait la croissance
+  sans forcément baisser le niveau.
+- La chute des cerfs existe déjà au fond (4/4) : la route la précipite, elle ne la crée pas. Un banc plus long que 60
+  ans dirait si le couple aurochs-prédateurs restant tient.
+- Le fond 0,09 reste au-dessus des 0,02-0,05 d'Adams : le baisser ajouterait des prédateurs à un système qui dépasse
+  déjà.
