@@ -1345,3 +1345,42 @@ des jumelles de cette variante.
 - **T3** : installation médiane encore sous 10 km et sous 7 jours de route (4/4) : si elle tient, la boîte ouverte ne
   censurait pas V4 et le pays libre reste trop facile ; si elle dépasse 20 km, la censure expliquait V4.
 - **T4** : morts en route (fond + faim + lutte + perdus) sous 5 % des dispersants (4/4), la route étant courte.
+
+**Mesuré** (2026-12-06, `f7c0b55`, Pi, `out/ferme/`, `out/lou/lou_ferme.py`) ; boîte fermée, tirages 0 / 1, contre la
+boîte ouverte (`1bfd77b`, tirage 0) ; flux par bête et par an aux ans 46-60 ; km : médiane sur toute la run :
+
+| seed | var | préd. an 15 | pic (an) | préd. méd 46-60 (min) | cerfs méd 46-60 / an 60 | aurochs | installés | émigrés | morts en route / dispersant | jours de route / dispersant | km |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 42 | ouverte | 411 | 446 (20) | 131 (63) | 250 / 49 | 10 398 | 0,124 | 0,096 | | 2,2 | 9,8 |
+| 42 | fermée t0 / t1 | 443 / 391 | 463 (20) / 423 (16) | 168 (126) / 210 (128) | 7 / 6 ; 27 / 4 | 12 983 / 14 214 | 0,197 / 0,209 | 0 | 0,079 / 0,083 | 5,6 / 6,7 | 13,4 / 12,8 |
+| 7 | ouverte | 399 | 473 (24) | 372 (337) | 142 / 45 | 18 990 | 0,080 | 0,172 | | 4,0 | 8,7 |
+| 7 | fermée t0 / t1 | 479 / 470 | 499 (17) / 492 (18) | 386 (338) / 335 (295) | 0 / 0 ; 0 / 0 | 18 231 / 16 529 | 0,212 / 0,219 | 0 | 0,158 / 0,130 | 12,4 / 11,6 | 13,1 / 12,4 |
+| 1337 | ouverte | 233 | 309 (22) | 169 (119) | 83 / 23 | 10 884 | 0,172 | 0,093 | | 2,7 | 7,3 |
+| 1337 | fermée t0 / t1 | 231 / 240 | 267 (12) / 275 (14) | 190 (172) / 216 (194) | 2 / 0 ; 15 / 4 | 10 617 / 11 116 | 0,230 / 0,228 | 0 | 0,096 / 0,105 | 7,3 / 8,4 | 10,4 / 10,9 |
+| 2024 | ouverte | 402 | 580 (23) | 293 (238) | 49 / 10 | 18 307 | 0,108 | 0,129 | | 3,7 | 8,5 |
+| 2024 | fermée t0 / t1 | 463 / 488 | 468 (16) / 562 (17) | 337 (307) / 351 (270) | 0 / 0 ; 2 / 3 | 16 958 / 18 900 | 0,195 / 0,191 | 0 | 0,119 / 0,112 | 10,7 / 10,2 | 12,3 / 11,9 |
+
+Morts en route par cause (part des dispersants) : **lutte 7-14 %**, reste effacé 0,4-1,5 %, fond 0,1-0,3 %, faim
+0-0,2 % ; par bête et par an de route, la lutte vaut 3,4-4,7 (résidents : 0,01-0,03). Bruit des jumelles (prédateurs,
+médiane 46-60) : 4-22 %.
+
+**Verdict** :
+- **T1 tenue sur 5/8 runs** (seuil 0,20-0,30) : émigrés nuls ; installés 0,19-0,23, à peine sous le seuil sur 42 t0 et
+  2024 (0,191-0,197). Presque tous les dispersants s'installent.
+- **T2 réfutée sur la hauteur du pic, tenue sur son âge et sur les cerfs** : pic plus haut que dans la boîte ouverte sur
+  3 runs sur 8 seulement (l'écart des jumelles au pic atteint 40-94 têtes) ; il arrive plus tôt (ans 12-20 contre
+  20-24, 8/8) ; cerfs à 0-6 têtes à l'an 60 (8/8, ils disparaissent). Aux ans 46-60, prédateurs de −10 à +60 %
+  contre l'ouverte, dans le bruit sur 7 et 2024.
+- **T3 réfutée** : installation à 10-13 km (8/8 au-dessus de 10 km), route de 6-12 jours-bête par dispersant contre 2-4.
+  La boîte ouverte censurait (point 1 du débat), mais peu : on reste loin des 90-130 km et des mois du terrain. **Le
+  pays libre reste trop facile à trouver.**
+- **T4 réfutée** : 8-16 % des dispersants meurent en route (seuil 5 %), presque tous **dans la lutte** en traversant les
+  territoires. La lutte de (c5) frappe à chaque contact ; un groupe qui traverse un pays plein en croise beaucoup en une
+  semaine. Au terrain (Gates, Adams 2008), les tués par des loups font 0,063 par an sur toute la population ; une
+  semaine de route en coûte ici 0,07-0,14 par dispersant. Ordre de grandeur à reprendre avec les solitaires (seuls, ils
+  perdront chaque lutte : `STRIFE_ODDS_PER_WOLF`).
+
+**Ce que j'ai pu manquer** : la boîte fermée de 1 024 km² est une petite île ; les meutes y sont serrées, et le bord
+renvoie vers le centre plein les dispersants qui l'atteignent, ce qui allonge leur route et leurs luttes. Les cerfs
+disparaissent avant la fin dans les deux boîtes : la réponse numérique (faim qui ne monte pas au pic) reste l'inconnue
+sous le dépassement, et les solitaires ne la toucheront pas directement.
