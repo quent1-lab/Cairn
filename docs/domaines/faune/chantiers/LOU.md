@@ -1384,3 +1384,71 @@ médiane 46-60) : 4-22 %.
 renvoie vers le centre plein les dispersants qui l'atteignent, ce qui allonge leur route et leurs luttes. Les cerfs
 disparaissent avant la fin dans les deux boîtes : la réponse numérique (faim qui ne monte pas au pic) reste l'inconnue
 sous le dépassement, et les solitaires ne la toucheront pas directement.
+
+## Les solitaires (2026-12-06, CADRAGE §47.1)
+
+**Sources** (`SOURCES.md`, « couples fondateurs ») : les apparentés s'évitent (2 couples apparentés sur 30 à
+Yellowstone, 5,8 % en Scandinavie) ; fonder rapporte 11 fois plus de reproduction que rejoindre. Non trouvé : la part
+des meutes fondées par deux dispersants, la part des dispersants partis seuls, la durée et la distance jusqu'au couple.
+**Code** :
+- `solitaires` : une meute qui disperse fait partir autant de solitaires que de loups entiers, l'effectif continu
+  partagé (3,4 → 3 × 1,13) ; caps écartés de l'angle d'or, sans tirage ; chacun porte sa meute natale (`Pack::natal`).
+- Fondation, au début du tour (avant la lutte) : deux solitaires de meutes natales différentes, à portée d'odorat l'un
+  de l'autre, chacun sur une maille que nulle autre meute n'a marquée de frais, fondent une meute : le plus ancien (id
+  le plus bas) reçoit l'autre (effectif, jeunes, viande, estomac ; réserves pondérées) et s'installe là. L'autre sort à
+  zéro (aucune mort comptée). Un solitaire seul ne s'installe jamais ; deux frères ne fondent pas ensemble.
+- Ce qui reste posé : la part qui disperse (75 % / 8 %) ; un solitaire ne rejoint pas une meute ni un loup territorial
+  seul (non trouvé au terrain, à reprendre si les solitaires errent trop) ; deux solitaires se battent encore s'ils se
+  croisent sur une terre marquée (la lutte de (c5) ne regarde pas qui elle oppose).
+**Tests** (vus échouer avant, sous l'ancienne règle d'installation pour les deux premiers) :
+`un_solitaire_seul_ne_s_installe_pas`, `deux_freres_ne_fondent_pas_ensemble`,
+`deux_solitaires_de_meutes_differentes_fondent_une_meute`, `la_dispersion_part_en_solitaires`. Le test de §46.2
+(`un_dispersant_voyage_puis_s_installe_hors_des_marques`) devient le garde-fou
+`en_pays_marque_deux_solitaires_ne_fondent_pas` : deux solitaires lâchés ensemble s'écartent et ne se retrouvent pas
+en 15 jours, ce qui est le mécanisme voulu.
+**Cas limite vu en écrivant les tests** : l'effectif est continu et une meute sort sous `PACK_MIN` = 1 ; un solitaire
+d'exactement 1,0 meurt au premier tick de fond. Un solitaire vit de sa marge au-dessus de 1 (0-1 loup, part de
+`dispersers / floor(dispersers)`) : au fond seul (0,09 par an), 0,13 de marge dure ≈ 1,4 an ; une seule mort de lutte
+le tue. À lire dans `route_perdus` ; si ce reste effacé domine les morts en route, la mort du solitaire est un artefact
+du continu, pas ce qu'il vit.
+**Mesure** : boîte fermée, fond 0,09, 4 seeds × tirages 0 et 1, 60 ans, Pi ; contre la boîte fermée (`out/ferme/`) ;
+par phases ; bruit = écart des jumelles (4-22 % sur les prédateurs, 40-94 têtes au pic).
+**Prédictions** (écrites avant) :
+- **S1** : la route s'allonge : jours de route par dispersant au moins triplés (6-12 → 20 ou plus) et installation
+  médiane à 15 km ou plus, 4/4.
+- **S2** : la route tue : morts en route de 8-16 % à 20-50 % des dispersants, 4/4, surtout dans la lutte (un solitaire
+  perd presque toujours contre une meute : `STRIFE_ODDS_PER_WOLF`).
+- **S3** : moins de meutes fondées : pic des prédateurs plus bas que la boîte fermée, au-delà de l'écart des jumelles,
+  sur 3 seeds au moins, et plus tardif.
+- **S4** : les cerfs tombent plus tard (au moins 10 ans de plus avant 300 têtes, 3/4), sans forcément survivre : la
+  réponse numérique manque toujours.
+- **Ce qui réfuterait le mécanisme** : des solitaires qui s'accumulent sans se trouver (plus de solitaires en route que
+  de meutes installées à l'an 30) ou des prédateurs qui s'éteignent ; l'un comme l'autre va à l'utilisateur.
+
+## Débat (2026-12-06, pré-mortem des solitaires)
+1. **Les solitaires se battent contre leur meute au départ** : nés sur la place de leur mère, ils sont au contact de
+   leur mère et de leurs frères au tick suivant ; la lutte ne regarde ni la parenté ni les marques. Contre une mère de 4,
+   un solitaire de 1,1 perd ≈ 92 % des tirages et meurt une fois sur onze dès la première heure ; le témoin (groupes)
+   le subit aussi, moins. **Retenu, défaut par construction** (un départ n'est pas une rencontre) : la lutte épargne
+   les apparentés (mère et fille, frères), commit à part, avant les solitaires ; le témoin se refait avec.
+2. **Le couple fondé peut rester stérile** : une portée exige `adults >= 2.0` ; un couple réduit sous 2 par la route
+   garde son territoire ≈ 7,7 ans sans jamais mettre bas. **Retenu** : artefact du continu, comme le point 3. Question
+   à l'utilisateur (morts entières, loup par loup).
+3. **`route_perdus` ne tranche pas** : toute mort hors lutte finit par l'effacement d'un reste proche de 1 ; un solitaire
+   de 1,1 réussit 2 % de ses attaques sur le cerf, 0,6 % sur l'aurochs : la faim mange sa marge, sa vie est réglée par
+   elle. **Retenu** : le garde-fou écrit plus haut ne vaut pas ; la mort du solitaire en continu est un artefact.
+4. **La rencontre à 0,4 km vue une fois par heure** (pas de 0,75 km : deux solitaires qui se croisent peuvent se
+   manquer) ; au terrain, l'appariement passe par les marques et les hurlements d'un loup seul fixé (à sourcer) ; « un
+   solitaire seul ne s'installe jamais » est une porte tout ou rien. **Retenu** : question à l'utilisateur (un loup seul
+   qui se fixe et marque, que trouve un solitaire de passage).
+5. **La boîte fermée plafonne les distances** (rayon ≈ 18 km, le bord renvoie vers le centre). **Retenu** : S1 se lira
+   contre des points tirés au hasard sur la terre non marquée de la boîte.
+6. **Jours de route tronqués par les morts**. **Retenu** : séparer fondateurs et morts.
+7. **Instrument** : `settled_km` ne garde que l'origine de l'aîné ; l'absorbé peut ouvrir une année parasite ; pas de
+   compteur des solitaires en route à l'an 30. **Retenu** : une ligne par solitaire (sort : fondé, absorbé, tué, effacé ;
+   jours et km), avant le banc.
+8. **Le texte dit « lutte en pays marqué », le code la fait partout**. **Retenu** : texte corrigé par le point 1.
+Vérifié par le contradicteur : déterminisme de la fondation, bilan fermé de la boîte.
+**Décision** : le banc n'est pas lancé tel quel. Ordre proposé : (i) la lutte épargne les apparentés (défaut) ; (ii) les
+réponses de l'utilisateur sur le continu et le loup seul ; (iii) l'instrument par solitaire ; (iv) témoin et solitaires
+sur le même commit (réglage de banc), 4 seeds × 2 tirages chacun.

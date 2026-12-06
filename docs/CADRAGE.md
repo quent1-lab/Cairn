@@ -1721,3 +1721,12 @@ se pose sur la première maille sans marque fraîche, une fois sur deux à moins
    comptes ; y juger les meutes demande d'abord la voie B (plusieurs jours). **La boîte fermée d'abord** : le bord du
    disque devient une côte (personne n'émigre) ; témoin puis solitaires dans le modèle fin ; la voie B et l'île ensuite,
    en recopiant un modèle fin corrigé.
+
+## 48. Les morts loup par loup ; le loup seul se fixe (2026-12-06)
+
+LOU (pré-mortem des solitaires) : l'effectif continu fait vivre un solitaire de sa marge au-dessus d'un loup et laisse
+stérile un couple tombé sous 2 ; la rencontre de deux errants à 0,4 km est rare et dépend du pas de temps.
+1. **Les morts sont des loups entiers**, tirés au hasard avec les mêmes taux moyens, pour toutes les meutes ; changement
+   à part, mesuré contre son témoin, avant les solitaires.
+2. **Le loup seul se fixe** : un solitaire sur une terre libre s'y fixe et marque ; un autre solitaire qui croise ses
+   marques le rejoint et la meute naît (seul, il ne met pas bas). Précise §47.1.

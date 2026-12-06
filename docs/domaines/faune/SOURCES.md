@@ -509,3 +509,26 @@ Tableur de l'utilisateur (`Faune_chiffres_et_sources.xlsx`, F1-F16), chiffres re
 - Nord de Yellowstone : **20-98 loups /1 000 km²** (moyenne 53) ; meutes de 9,8 loups en moyenne (jusqu'à 20) ; les territoires rétrécissent quand loups et meutes augmentent · [NPS](https://www.nps.gov/yell/learn/ys-24-1-territoriality-and-inter-pack-aggression-in-gray-wolves-shaping-a-social-carnivores-life-history.htm) (lu)
 - Białowieża (Jędrzejewski 2007) : territoires 219 km² (137-323) ; à 100 kg /km² d'ongulés, 140 km² à 40° N, 370 à 50° N, 950 à 60° N ; biomasse d'ongulés d'hiver en forêt primaire **1,1-3,3 t /km²** (moyenne 2,3) (seconde main) ; Carpates polonaises 158 km² (98-227) (seconde main)
 - Fuller et al. 2003 (loups selon la biomasse d'ongulés, 32 sites) : formule non confirmée.
+
+## Loup : formation des couples fondateurs (2026-12-06, sourceur, LOU / CADRAGE §47)
+Presque tout est de seconde main (extraits, résumés) ; textes complets non lus : Mech & Boitani 2003 ch. 1, Jimenez
+2017, Gese & Mech 1991, Treves et al. 2009 (probablement riche en distances).
+- **Évitement des apparentés** : Yellowstone, 30 couples reproducteurs naturels, 2 avec des signes de parenté ;
+  apparentement moyen légèrement négatif (vonHoldt et al. 2008, Mol Ecol, 200 loups, 1995-2004,
+  https://collaborate.princeton.edu/en/publications/the-genealogy-and-genetic-viability-of-reintroduced-yellowstone-g/ ;
+  échantillon critiqué par Jankovic et al. 2010, https://pmc.ncbi.nlm.nih.gov/articles/PMC2924148). « Wolves generally
+  avoid breeding with close relatives » (SunderRaj et al. 2022, PLoS One 17(11), lu en grande partie,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC9710779). Scandinavie : 5,8 % des paires d'immigrants étroitement
+  apparentées ; dissolution d'un couple 0,32 par an (Åkesson et al. 2022, Conserv Genet,
+  https://pub.epsilon.slu.se/27508/).
+- **Fonder contre rejoindre** : un loup qui fonde une meute a plus de 11 fois plus de chances de se reproduire qu'un
+  loup qui rejoint une meute existante (Jimenez et al. 2017, J Wildl Manage, Rocheuses 1993-2008,
+  doi 10.1002/jwmg.21238, résumé). Postes de reproducteur vacants souvent comblés par des immigrants non apparentés ou
+  des apparentés de l'ancien reproducteur ; mâles par dispersion, femelles plutôt par philopatrie (SunderRaj 2022).
+  Yellowstone : environ une meute formée et une dissoute par an (NPS, extrait).
+- **Non trouvé** : part des meutes fondées par deux dispersants qui se rencontrent (contre loup territorial seul,
+  adoption, bourgeonnement) ; part des dispersants partis seuls ; durée en jours et distance en km jusqu'au couple.
+- Voisins : Minnesota, 316 loups suivis, 75 dispersants ; dispersent 8 % des adultes, 75 % des loups d'un an, 16 % des
+  louveteaux, surtout à 11-12 mois, les deux sexes autant (Gese & Mech 1991, Can J Zool 69:2946,
+  https://www.usgs.gov/publications/dispersal-wolves-canis-lupus-northeastern-minnesota-1969-1989, résumé) ;
+  dispersion 47 % (population stable) à 83 % (en croissance), cités par Treves et al. 2009.
