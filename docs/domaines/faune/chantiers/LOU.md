@@ -1475,3 +1475,17 @@ sur le même commit (réglage de banc), 4 seeds × 2 tirages chacun.
 (`CAIRN_MORTS_ENTIERES=0 CAIRN_SOLITAIRES=0`, refait la boîte fermée avec le défaut 1 corrigé), (b) morts entières seules
 (`CAIRN_SOLITAIRES=0`), (c) les deux. (b) se juge contre (a), (c) contre (b) ; les prédictions S1-S4 valent pour (c)
 contre (b), relues pour le loup seul (ci-dessous).
+**Tests des solitaires révisés** (vus échouer avant) : `la_dispersion_part_en_solitaires` (1 groupe au lieu de 3),
+`un_solitaire_rejoint_un_loup_seul` (le solitaire passait son chemin) ; garde-fou
+`un_solitaire_ne_rejoint_ni_un_frere_ni_une_meute`. Les tests de la première version (rencontre de deux errants) sont
+retirés avec elle.
+**Prédictions** (écrites avant ; jugées par phases, bruit = écart des jumelles de chaque variante) :
+- **(b) contre (a)** : **W1** même taux moyen, mais les couples et les loups seuls durent : un loup de 1,3 vit jusqu'à
+  une mort entière (≈ 11 ans au fond seul) au lieu de 3 ans de marge ; un couple de 2,5 met bas jusqu'à la mort d'un
+  loup au lieu de tomber sous 2 en ≈ 2,5 ans. Plus de portées : pic des prédateurs plus haut au-delà du bruit sur 3/4.
+  **W2** : la part des morts dans les morts de faim et de fond inchangée à ±10 % (mêmes taux).
+- **(c) contre (b)** : **S1'** installation (seul) aussi proche qu'en (b), à ±30 % (même règle : première maille libre).
+  **S2'** une meute naît plus lentement : au moins 30 % des loups seuls fixés meurent ou restent seuls sans avoir
+  reçu de compagnon. **S3'** pic des prédateurs plus bas qu'en (b) au-delà du bruit sur 3/4, et plus tardif.
+  **S4'** cerfs sous 300 têtes au moins 10 ans plus tard qu'en (b), 3/4. **S5'** morts en route des solitaires sous
+  celles des groupes de (b) (route courte, départ sans lutte).
