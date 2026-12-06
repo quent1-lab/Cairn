@@ -1771,7 +1771,7 @@ pub const WOLF_RATION_KG_DAY: f32 = 4.5;
 /// signal de saison de sa maille. Renvoie le nombre de loups qui partent
 /// (dispersion).
 pub fn pack_tick(pack: &mut Pack, meat_kg: f32, spring: Spring) -> f32 {
-    pack_tick_obs(pack, meat_kg, spring, WOLF_ADULT_DEATH).dispersers
+    pack_tick_obs(pack, meat_kg, spring, WOLF_ADULT_DEATH, None).dispersers
 }
 
 /// Ce qu'un tick de [`pack_tick`] a fait à la meute (observation, LOU (c)) :
@@ -1788,8 +1788,10 @@ pub struct PackTickFlows {
 
 /// [`pack_tick`], avec ce qu'il a fait (observation, LOU (c)) ; `adult_death`
 /// est la mortalité de fond des adultes ([`WOLF_ADULT_DEATH`] ; un banc la
-/// change pour tourner aux deux bouts de la fourchette).
-pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring, adult_death: f32) -> PackTickFlows {
+/// change pour tourner aux deux bouts de la fourchette). Avec `draw`, les
+/// morts sont des loups entiers tirés au hasard (CADRAGE §48.1) ; sans, leur
+/// espérance (les tests de taux).
+pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring, adult_death: f32, draw: Option<&mut Pcg32>) -> PackTickFlows {
     let mut obs = PackTickFlows::default();
     // La carcasse : ce que la meute a tué ; les corbeaux en prennent leur part.
     pack.meat += meat_kg;
@@ -1849,20 +1851,51 @@ pub fn pack_tick_obs(pack: &mut Pack, meat_kg: f32, spring: Spring, adult_death:
         pack.bearing_ticks -= 1;
         obs.born = born;
     }
-    // Observation : la part de fond et la part de faim des morts du tick.
-    for (n, bg, starv) in [
-        (adults, adult_death / year, starvation(c, HERD_STARVING_CONDITION)),
-        (young, WOLF_PUP_DEATH / year, starvation(c, YOUNG_STARVING_CONDITION)),
-    ] {
-        obs.died_background += n.max(0.0) * bg * DT_DAYS;
-        obs.died_starved += n.max(0.0) * starv * DT_DAYS;
+    let (bg_a, st_a) = (adult_death / year, starvation(c, HERD_STARVING_CONDITION));
+    let (bg_y, st_y) = (WOLF_PUP_DEATH / year, starvation(c, YOUNG_STARVING_CONDITION));
+    match draw {
+        // L'espérance : des fractions de loup à chaque tick.
+        None => {
+            for (n, bg, starv) in [(adults, bg_a, st_a), (young, bg_y, st_y)] {
+                obs.died_background += n.max(0.0) * bg * DT_DAYS;
+                obs.died_starved += n.max(0.0) * starv * DT_DAYS;
+            }
+            adults -= adults * (bg_a + st_a) * DT_DAYS;
+            young -= young * (bg_y + st_y) * DT_DAYS;
+        }
+        // Des loups entiers (CADRAGE §48.1) : chaque loup meurt ou non, la
+        // fraction de loup restante tirée à son poids ; les causes en
+        // proportion de leurs taux (observation).
+        Some(rng) => {
+            for (n, bg, starv) in [(&mut adults, bg_a, st_a), (&mut young, bg_y, st_y)] {
+                let k = whole_deaths(*n, ((bg + starv) * DT_DAYS).min(1.0), rng);
+                if k > 0.0 {
+                    obs.died_background += k * bg / (bg + starv);
+                    obs.died_starved += k * starv / (bg + starv);
+                    *n -= k;
+                }
+            }
+        }
     }
-    adults -= adults * (adult_death / year + starvation(c, HERD_STARVING_CONDITION)) * DT_DAYS;
-    young -= young * (WOLF_PUP_DEATH / year + starvation(c, YOUNG_STARVING_CONDITION)) * DT_DAYS;
     pack.young = young.max(0.0);
     pack.population = adults.max(0.0) + pack.young;
     obs.dispersers = dispersers;
     obs
+}
+
+/// Les morts d'un tick parmi `n` loups, chacun avec la probabilité `p`
+/// (CADRAGE §48.1) : des loups entiers ; la fraction de loup qui reste (un
+/// effectif continu par les naissances) est tirée à son poids, et sa mort la
+/// retire entière. L'espérance reste `n · p`.
+fn whole_deaths(n: f32, p: f32, rng: &mut Pcg32) -> f32 {
+    let (mut k, mut left) = (0.0f32, n);
+    while left > 0.0 {
+        if rng.next_f32() < p * left.min(1.0) {
+            k += 1.0;
+        }
+        left -= 1.0;
+    }
+    k.min(n.max(0.0))
 }
 
 /// Probabilité qu'une attaque de la meute tue sa proie (CAP 3.3) : elle croît
@@ -3263,6 +3296,7 @@ pub fn update_packs(
     mark_days: u64,
     contacts: &mut std::collections::BTreeSet<(u64, u64)>,
     adult_death: f32,
+    whole_deaths: bool,
     mut response: Option<&mut PackResponse>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
@@ -3637,7 +3671,10 @@ pub fn update_packs(
         let strife_here: f32 = strife_dead.iter().filter(|d| d.0 == id.0).map(|d| d.1).sum();
         // L'effectif du début du tick, avant la lutte (observation).
         let before = pack.population + strife_here;
-        let flows = pack_tick_obs(pack, meat_kg, spring, adult_death);
+        // Les morts entières (CADRAGE §48.1) : un flux propre à la meute et au
+        // tick, qui ne décale aucun autre tirage.
+        let mut draw = Pcg32::new(tick_seed ^ 0xDEAD_70_11, id.0);
+        let flows = pack_tick_obs(pack, meat_kg, spring, adult_death, whole_deaths.then_some(&mut draw));
         let dispersers = flows.dispersers;
         if let Some(r) = response.as_deref_mut() {
             let y = r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default();
@@ -4820,12 +4857,36 @@ mod tests {
                 // Sa ration, plus la part des corbeaux : la meute n'a jamais faim.
                 let meat = (pack.population * WOLF_RATION_KG_DAY + RAVEN_KG_DAY) / 24.0;
                 adultes_jours += f64::from(pack.population - pack.young) / 24.0;
-                let f = pack_tick_obs(&mut pack, meat, Spring::None, WOLF_ADULT_DEATH);
+                let f = pack_tick_obs(&mut pack, meat, Spring::None, WOLF_ADULT_DEATH, None);
                 morts += f64::from(f.died_background + f.died_starved);
             }
         }
         let taux = morts / (adultes_jours / 360.0);
         assert!(taux <= 0.10, "une meute nourrie perd {taux:.3} adulte par adulte et par an");
+    }
+
+    /// CADRAGE §48.1 : un loup meurt entier. 400 meutes de 2,3 loups,
+    /// nourries, sans naissance, au fond porté à 3 par an pour voir des morts,
+    /// 30 jours : l'effectif ne bouge que d'un loup à la fois (2,3 / 1,3 /
+    /// 0,3 / 0), et le nombre de morts suit l'espérance à 10 % près. Avant :
+    /// des fractions de loup à chaque tick.
+    #[test]
+    fn un_loup_meurt_entier() {
+        let (mut morts, mut attendu) = (0.0f64, 0.0f64);
+        for k in 0..400u64 {
+            let mut pack = Pack::new(2.3, Species::Wolf);
+            let mut draw = Pcg32::new(0xC0FFEE, k);
+            for _ in 0..30 * 24 {
+                let meat = (pack.population * WOLF_RATION_KG_DAY + RAVEN_KG_DAY) / 24.0;
+                attendu += f64::from(pack.population) * 3.0 / 360.0 * f64::from(DT_DAYS);
+                let avant = pack.population;
+                pack_tick_obs(&mut pack, meat, Spring::None, 3.0, Some(&mut draw));
+                let perte = avant - pack.population;
+                assert!(perte.abs() < 1e-4 || (perte - 1.0).abs() < 1e-4 || (pack.population.abs() < 1e-4 && perte < 1.0 + 1e-4), "la meute a perdu {perte} loup en un tick");
+                morts += f64::from(perte.round());
+            }
+        }
+        assert!((morts / attendu - 1.0).abs() < 0.10, "{morts} morts pour {attendu:.1} attendues");
     }
 
     #[test]
@@ -4907,6 +4968,7 @@ mod tests {
             PACK_MARK_DAYS,
             &mut sim.pack_contacts,
             WOLF_ADULT_DEATH,
+            false,
             None,
         );
         sim.time.tick += 1;
@@ -5027,7 +5089,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };

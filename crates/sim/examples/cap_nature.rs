@@ -335,6 +335,9 @@ fn main() {
             if let Some(f) = std::env::var("CAIRN_FOND").ok().and_then(|v| v.parse().ok()) {
                 sim.pack_adult_death = f;
             }
+            // Les morts des loups (CADRAGE §48.1) : `CAIRN_MORTS_ENTIERES=0` garde le
+            // modèle d'avant (fractions de loup), pour un témoin.
+            sim.pack_whole_deaths = !std::env::var("CAIRN_MORTS_ENTIERES").is_ok_and(|v| v == "0");
             // La boîte fermée (LOU, CADRAGE §47.3) : `CAIRN_BOITE_FERMEE=1`, son bord est une
             // côte et les dispersants n'en émigrent plus.
             sim.fauna_box_closed = std::env::var("CAIRN_BOITE_FERMEE").is_ok_and(|v| v == "1");
