@@ -3258,6 +3258,10 @@ pub struct PackYear {
     pub road_starved: f64,
     pub road_strife: f64,
     pub road_lost: f64,
+    /// Le couple (CADRAGE §48.2) : effectif reçu par un loup seul, effectif
+    /// d'un solitaire qui l'a rejoint.
+    pub joined: f64,
+    pub absorbed: f64,
     pub first: f32,
     pub last: f32,
 }
@@ -3297,6 +3301,7 @@ pub fn update_packs(
     contacts: &mut std::collections::BTreeSet<(u64, u64)>,
     adult_death: f32,
     whole_deaths: bool,
+    lone_dispersers: bool,
     mut response: Option<&mut PackResponse>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
@@ -3316,6 +3321,67 @@ pub fn update_packs(
             pack.home.get_or_insert((pos.x, pos.y));
         }
     }
+    // — Le couple (CADRAGE §48.2) : un solitaire en route sur une maille que
+    //   marque de frais un loup seul fixé (moins de deux adultes), qui n'est ni
+    //   sa meute natale ni un frère, suit ses marques et le rejoint ; la meute
+    //   naît. Un loup seul en reçoit un par tour au plus. Le solitaire sort à
+    //   zéro, sans mort comptée. Ordre des ids : rien ne dépend de l'itération. —
+    if lone_dispersers {
+        let mut lone: std::collections::BTreeMap<u64, Option<u64>> = std::collections::BTreeMap::new();
+        let mut seekers: Vec<(u64, (f64, f64), Option<u64>)> = Vec::new();
+        for (_, (id, p, pos)) in fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
+            if p.seeking {
+                seekers.push((id.0, (pos.x, pos.y), p.natal));
+            } else if p.population - p.young < 2.0 {
+                lone.insert(id.0, p.natal);
+            }
+        }
+        seekers.sort_by_key(|s| s.0);
+        let mut joins: Vec<(u64, u64)> = Vec::new();
+        for (me, p, natal) in seekers {
+            let Some(&(who, d)) = marks.get(&range_zone(p)) else { continue };
+            let Some(&their_natal) = lone.get(&who) else { continue };
+            let kin = natal == Some(who) || (natal.is_some() && natal == their_natal);
+            if who != me && day < d + mark_days && !kin {
+                joins.push((who, me));
+                lone.remove(&who);
+            }
+        }
+        if !joins.is_empty() {
+            let mut gone: std::collections::BTreeMap<u64, (f32, f32, f32, f32, f32)> = std::collections::BTreeMap::new();
+            for (_, (id, p, pos)) in fauna.query_mut::<(&FaunaId, &mut Pack, &Position)>() {
+                if !joins.iter().any(|j| j.1 == id.0) {
+                    continue;
+                }
+                gone.insert(id.0, (p.population, p.young, p.meat, p.stomach, p.condition));
+                if let Some(r) = response.as_deref_mut() {
+                    // Observation : son année finit à zéro, ce qu'il a donné, d'où il venait.
+                    let y = r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default();
+                    y.last = 0.0;
+                    y.absorbed += f64::from(p.population);
+                    if let Some(o) = p.origin {
+                        y.settled_km = (pos.x - o.0).hypot_p(pos.y - o.1) / km_to_tiles(1.0);
+                    }
+                }
+                p.population = 0.0;
+                p.young = 0.0;
+                p.meat = 0.0;
+                p.stomach = 0.0;
+            }
+            for (_, (id, p)) in fauna.query_mut::<(&FaunaId, &mut Pack)>() {
+                let Some(&(_, me)) = joins.iter().find(|j| j.0 == id.0) else { continue };
+                let (n, young, meat, stomach, condition) = gone[&me];
+                p.condition = (p.condition * p.population + condition * n) / (p.population + n);
+                p.population += n;
+                p.young += young;
+                p.meat += meat;
+                p.stomach += stomach;
+                if let Some(r) = response.as_deref_mut() {
+                    r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default().joined += f64::from(n);
+                }
+            }
+        }
+    }
     // La lutte (LOU (c5)) : deux meutes à moins de l'odorat l'une de l'autre,
     // sur leurs places du début du tick, qui ne l'étaient pas au tick
     // précédent, se rencontrent ; une fois sur dix environ, un loup de la
@@ -3326,6 +3392,7 @@ pub fn update_packs(
         let mut all: Vec<(u64, (f64, f64), f32)> = fauna
             .query::<(&FaunaId, &Pack, &Position)>()
             .iter()
+            .filter(|(_, (_, p, _))| p.population > 0.0)
             .map(|(_, (id, p, pos))| (id.0, (pos.x, pos.y), p.population))
             .collect();
         all.sort_by_key(|a| a.0);
@@ -3431,6 +3498,11 @@ pub fn update_packs(
         // reconvertit en croissance à chaque tick : mesuré à 622 meutes et
         // 10 927 prédateurs en 90 jours, contre 13 et 109 attendus.
         pack.last_kills = 0.0;
+        // Le solitaire qui vient de rejoindre un loup seul (le couple) sort.
+        if pack.population <= 0.0 {
+            doomed.push(entity);
+            continue;
+        }
 
         // — Les dispersants en route (CADRAGE §46.2) : sur une terre que nulle
         //   autre meute n'a marquée de frais, ils s'installent ; jusque-là ils
@@ -3712,14 +3784,18 @@ pub fn update_packs(
             //   Ils partent d'ici et voyagent jusqu'à une terre libre
             //   (CADRAGE §46.2) ; le cap de départ est dérivé de la position,
             //   sans RNG : en tirer un décalerait les flux aléatoires en aval. —
-            fissions.push(PackFission {
-                pos: (pos.x, pos.y),
-                population: dispersers,
-                species: pack.species,
-                condition: pack.condition,
-                heading: (pos.x * 0.7 + pos.y * 1.3).rem_euclid(std::f64::consts::TAU) as f32,
-                natal: id.0,
-            });
+            let heading = (pos.x * 0.7 + pos.y * 1.3).rem_euclid(std::f64::consts::TAU) as f32;
+            let groups = if lone_dispersers { solitaires(dispersers) } else { vec![dispersers] };
+            for (k, population) in groups.into_iter().enumerate() {
+                fissions.push(PackFission {
+                    pos: (pos.x, pos.y),
+                    population,
+                    species: pack.species,
+                    condition: pack.condition,
+                    heading: heading + k as f32 * GOLDEN_ANGLE,
+                    natal: id.0,
+                });
+            }
         }
     }
     for (zone, who) in marked {
@@ -3727,6 +3803,17 @@ pub fn update_packs(
     }
     (kills, doomed, fissions)
 }
+
+/// Les dispersants d'une meute, tels qu'ils partent (CADRAGE §47.1) : seuls,
+/// autant que de loups entiers, l'effectif continu partagé entre eux.
+pub fn solitaires(dispersers: f32) -> Vec<f32> {
+    let n = dispersers.floor().max(1.0);
+    vec![dispersers / n; n as usize]
+}
+
+/// L'angle d'or (radians) : les caps de solitaires partis ensemble s'écartent
+/// sans tirage.
+const GOLDEN_ANGLE: f32 = 2.399_963;
 
 /// Une meute fille, à faire naître par l'appelant — `fauna` ne connaît pas
 /// `Sim::spawn_pack`, comme le reste du module.
@@ -3967,6 +4054,16 @@ pub fn daily_predator_draw(herds: &[(f64, f64)], seed: WorldSeed, time: SimTime)
 mod tests {
     use super::*;
     use crate::Sim;
+
+    /// CADRAGE §47.1 : les dispersants partent seuls, autant que de loups
+    /// entiers, l'effectif continu partagé entre eux. Avant : un seul groupe.
+    #[test]
+    fn la_dispersion_part_en_solitaires() {
+        let s = solitaires(3.4);
+        assert_eq!(s.len(), 3, "3,4 dispersants partent en {} groupe(s)", s.len());
+        assert!(s.iter().all(|&n| (n - 3.4 / 3.0).abs() < 1e-6));
+        assert_eq!(solitaires(1.2), vec![1.2]);
+    }
 
     /// La distance entre segments d'avant DET-3 (avec `hypot`), gardée comme référence.
     fn segment_distance(p1: (f64, f64), p2: (f64, f64), q1: (f64, f64), q2: (f64, f64)) -> f64 {
@@ -4969,6 +5066,7 @@ mod tests {
             &mut sim.pack_contacts,
             WOLF_ADULT_DEATH,
             false,
+            false,
             None,
         );
         sim.time.tick += 1;
@@ -5089,7 +5187,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, false, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };

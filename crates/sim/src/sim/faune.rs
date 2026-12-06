@@ -24,6 +24,7 @@ impl Sim {
                 &mut self.pack_contacts,
                 self.pack_adult_death,
                 self.pack_whole_deaths,
+                self.pack_solitaires,
                 self.pack_response.as_mut(),
             );
         // Observation (LOU (c)) : la taille des groupes sauvages selon le

@@ -374,6 +374,10 @@ pub struct Sim {
     /// §48.1) ; `false` : leur espérance, en fractions de loup (le modèle
     /// d'avant, gardé pour un témoin de banc).
     pub pack_whole_deaths: bool,
+    /// Les dispersants partent seuls et un loup seul fixé reçoit le solitaire
+    /// qui croise ses marques (CADRAGE §47.1, §48.2) ; `false` : ils partent
+    /// en groupe (le modèle d'avant, gardé pour un témoin de banc).
+    pub pack_solitaires: bool,
     /// Tirage de la faune (LOU, runs jumelles, CADRAGE §45) : 0 par défaut,
     /// la faune tire sur la seed du monde ; un autre nombre donne une faune
     /// jumelle dans le même monde (même terre, même climat, mêmes humains).
@@ -545,6 +549,7 @@ impl Sim {
             pack_mark_days: crate::fauna::PACK_MARK_DAYS,
             pack_adult_death: crate::fauna::WOLF_ADULT_DEATH,
             pack_whole_deaths: true,
+            pack_solitaires: true,
             fauna_draw: 0,
             pack_contacts: Default::default(),
             fauna_box: None,
@@ -1891,6 +1896,49 @@ mod tests {
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(0.0), fille(3.0)]));
         sim.step();
         assert_eq!(sim.fauna_flows.hunt.strife_meetings, 0, "les dispersants se sont battus en partant");
+    }
+
+    /// CADRAGE §48.2 : un loup seul fixé (1,3 loup, sa maille marquée) et un
+    /// solitaire en route sur ses marques. On fait un pas ; on rend
+    /// l'effectif des meutes, et lesquelles cherchent encore.
+    fn loup_seul_et_solitaire(seul: f32, natal_seul: Option<u64>, natal_solitaire: u64) -> Vec<(bool, f32)> {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 250);
+        sim.allow_fauna_immigration = false;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let id = sim.spawn_pack(c.0, c.1, seul);
+        for (_, pack) in sim.fauna.query_mut::<&mut Pack>() {
+            pack.stomach = 10.0;
+            pack.natal = natal_seul;
+        }
+        sim.pack_marks.insert(fauna::range_zone(c), (id.0, sim.time.tick / TICKS_PER_DAY));
+        // Le solitaire arrive à 1 km : même maille de 2 km, hors de l'odorat.
+        let p = (c.0 + cairn_core::km_to_tiles(0.9), c.1);
+        assert_eq!(fauna::range_zone(p), fauna::range_zone(c));
+        let s = fauna::PackFission { pos: p, population: 1.3, species: fauna::Species::Wolf, condition: 1.0, heading: 0.0, natal: natal_solitaire };
+        sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![s]));
+        sim.step();
+        let mut v: Vec<(bool, f32)> = sim.fauna.query::<&Pack>().iter().map(|(_, p)| (p.seeking, p.population)).collect();
+        v.sort_by(|a, b| a.1.total_cmp(&b.1));
+        v
+    }
+
+    /// Le solitaire qui croise les marques d'un loup seul le rejoint : la
+    /// meute naît. Avant : le solitaire passe son chemin.
+    #[test]
+    fn un_solitaire_rejoint_un_loup_seul() {
+        let v = loup_seul_et_solitaire(1.3, Some(7), 8);
+        assert_eq!(v.len(), 1, "le solitaire n'a pas rejoint le loup seul : {v:?}");
+        assert!(!v[0].0 && v[0].1 > 2.5, "{v:?}");
+    }
+
+    /// Pas entre frères (`SOURCES.md`, couples fondateurs), ni dans une meute
+    /// déjà faite (le solitaire y est un intrus).
+    #[test]
+    fn un_solitaire_ne_rejoint_ni_un_frere_ni_une_meute() {
+        assert_eq!(loup_seul_et_solitaire(1.3, Some(7), 7).len(), 2, "un frère a rejoint son frère");
+        assert_eq!(loup_seul_et_solitaire(4.0, Some(7), 8).len(), 2, "un solitaire a rejoint une meute faite");
     }
 
     /// LOU (c5) : deux meutes qui se rencontrent se battent. 200 paires de
