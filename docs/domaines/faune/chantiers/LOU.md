@@ -1452,3 +1452,26 @@ Vérifié par le contradicteur : déterminisme de la fondation, bilan fermé de 
 **Décision** : le banc n'est pas lancé tel quel. Ordre proposé : (i) la lutte épargne les apparentés (défaut) ; (ii) les
 réponses de l'utilisateur sur le continu et le loup seul ; (iii) l'instrument par solitaire ; (iv) témoin et solitaires
 sur le même commit (réglage de banc), 4 seeds × 2 tirages chacun.
+
+## Après le pré-mortem : trois changements, un banc (2026-12-06, CADRAGE §48)
+
+1. **Un départ n'est pas une rencontre** (`0386ad7`, défaut) : les paires mère-fille et frère-frère nées sur place
+   comptent comme déjà au contact ; la lutte attend qu'elles se séparent puis se retrouvent. Test
+   `des_dispersants_ne_se_battent_pas_en_partant` (vu échouer : 3 rencontres au premier tick).
+2. **Les morts loup par loup** (CADRAGE §48.1) : `pack_tick_obs` tire, chaque tick, la mort de chaque loup (la fraction
+   restante à son poids) au taux de fond plus faim ; une mort retire un loup entier. Les causes sont comptées en
+   proportion de leurs taux. Flux propre à la meute et au tick (aucun tirage décalé). `Sim::pack_whole_deaths`, vrai
+   par défaut ; banc : `CAIRN_MORTS_ENTIERES=0` pour le témoin. Les naissances restent en espérance (fractions de
+   louveteau) : l'effectif reste à virgule, mais il ne baisse que par loups entiers ; une meute de 1,3 est un loup seul.
+   Test `un_loup_meurt_entier` (vu échouer : 0,0008 loup perdu en un tick ; 400 meutes, morts à 10 % de l'espérance).
+   La lutte tuait déjà un loup entier.
+3. **Les solitaires, révisés** (CADRAGE §47.1, §48.2) : les dispersants partent seuls (`solitaires`) ; un solitaire sur
+   une maille que nulle meute n'a marquée de frais s'y fixe seul et marque (la règle d'installation de §46.2, inchangée) ;
+   seul, il ne met pas bas (`adults >= 2`). Un solitaire en route sur une maille marquée de frais par un **loup seul**
+   (adultes < 2) qui n'est pas de sa parenté (sa meute natale ou un frère) le rejoint : la meute naît. Un loup seul en
+   reçoit un par tick au plus. Banc : `CAIRN_SOLITAIRES=0` pour le témoin (dispersants en groupe). Instrument : `#n`
+   gagne `rejoints` (effectif reçu) et `absorbe` (effectif donné, sa distance au départ dans `km_installation`).
+**Banc** : un commit, trois variantes en boîte fermée, fond 0,09, 4 seeds × tirages 0 et 1, 60 ans, Pi : (a) témoin
+(`CAIRN_MORTS_ENTIERES=0 CAIRN_SOLITAIRES=0`, refait la boîte fermée avec le défaut 1 corrigé), (b) morts entières seules
+(`CAIRN_SOLITAIRES=0`), (c) les deux. (b) se juge contre (a), (c) contre (b) ; les prédictions S1-S4 valent pour (c)
+contre (b), relues pour le loup seul (ci-dessous).
