@@ -1408,6 +1408,8 @@ pub struct Pack {
     /// D'où les dispersants sont partis (observation : la distance à leur
     /// installation).
     pub origin: Option<(f64, f64)>,
+    /// La meute où ces dispersants sont nés.
+    pub natal: Option<u64>,
 }
 
 impl Pack {
@@ -1429,6 +1431,7 @@ impl Pack {
             since_birth_season: u32::MAX,
             seeking: false,
             origin: None,
+            natal: None,
         }
     }
 }
@@ -3678,6 +3681,7 @@ pub fn update_packs(
                 species: pack.species,
                 condition: pack.condition,
                 heading: (pos.x * 0.7 + pos.y * 1.3).rem_euclid(std::f64::consts::TAU) as f32,
+                natal: id.0,
             });
         }
     }
@@ -3697,6 +3701,8 @@ pub struct PackFission {
     pub condition: f32,
     /// Le cap de leur départ (radians).
     pub heading: f32,
+    /// L'identifiant de la meute qu'ils quittent.
+    pub natal: u64,
 }
 
 /// Applique les prises (prédation + chasse humaine) aux troupeaux. L'ordre du

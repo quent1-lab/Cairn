@@ -57,14 +57,28 @@ impl Sim {
         // des troupeaux).
         // Les dispersants (CAP 3.3) partent avec les réserves de leur meute,
         // et voyagent jusqu'à une terre libre (CADRAGE §46.2).
+        // Un départ n'est pas une rencontre (LOU, pré-mortem du 2026-12-06) :
+        // nés sur la place de leur meute, les dispersants sont au contact de
+        // celle-ci et de leurs frères partis avec eux ; ces paires comptent
+        // comme déjà au contact (`pack_contacts`), et la lutte attend qu'elles
+        // se séparent puis se retrouvent.
+        let mut born: Vec<(u64, u64)> = Vec::new();
         for f in pack_fissions {
             let id = self.spawn_pack_species(f.pos.0, f.pos.1, f.population, f.species);
+            for &(natal, sib) in &born {
+                if natal == f.natal {
+                    self.pack_contacts.insert((sib.min(id.0), sib.max(id.0)));
+                }
+            }
+            self.pack_contacts.insert((f.natal.min(id.0), f.natal.max(id.0)));
+            born.push((f.natal, id.0));
             for (_, (fid, p)) in self.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
                 if *fid == id {
                     p.condition = f.condition;
                     p.seeking = true;
                     p.heading = f.heading;
                     p.origin = Some(f.pos);
+                    p.natal = Some(f.natal);
                 }
             }
         }

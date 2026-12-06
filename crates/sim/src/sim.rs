@@ -1867,6 +1867,27 @@ mod tests {
         assert_eq!(sim.fauna_flows.hunt.strife_meetings, 3);
     }
 
+    /// LOU, pré-mortem du 2026-12-06 : un départ n'est pas une rencontre. Des
+    /// dispersants nés sur la place de leur meute (repue, elle ne bouge pas)
+    /// ne s'y battent pas au tick suivant, ni entre frères. Avant : trois
+    /// rencontres au premier tick (mère-fille deux fois, sœurs).
+    #[test]
+    fn des_dispersants_ne_se_battent_pas_en_partant() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 250);
+        sim.allow_fauna_immigration = false;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let mere = sim.spawn_pack(c.0, c.1, 5.0);
+        for (_, pack) in sim.fauna.query_mut::<&mut Pack>() {
+            pack.stomach = 10.0;
+        }
+        let fille = |heading| fauna::PackFission { pos: c, population: 1.5, species: fauna::Species::Wolf, condition: 1.0, heading, natal: mere.0 };
+        sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(0.0), fille(3.0)]));
+        sim.step();
+        assert_eq!(sim.fauna_flows.hunt.strife_meetings, 0, "les dispersants se sont battus en partant");
+    }
+
     /// LOU (c5) : deux meutes qui se rencontrent se battent. 200 paires de
     /// meutes de 5, chaque paire à 0,2 km (sous l'odorat, 0,4 km), les paires à
     /// 3 km les unes des autres ; un tick. Une mort pour 12 interactions sur
@@ -1953,7 +1974,7 @@ mod tests {
         let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
         sim.fauna_box = Some((c, cairn_core::km_to_tiles(18.0)));
         let packs = |sim: &Sim| sim.fauna.query::<&Pack>().iter().count();
-        let fille = |pos| fauna::PackFission { pos, population: 2.0, species: fauna::Species::Wolf, condition: 0.8, heading: 0.0 };
+        let fille = |pos| fauna::PackFission { pos, population: 2.0, species: fauna::Species::Wolf, condition: 0.8, heading: 0.0, natal: 1 };
         let dehors = (c.0 + cairn_core::km_to_tiles(30.0), c.1);
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille(dehors)]));
         assert_eq!(packs(&sim), 0, "la meute fille posée à 30 km du centre est née dans la boîte");
@@ -1980,6 +2001,7 @@ mod tests {
             species: fauna::Species::Wolf,
             condition: 0.8,
             heading: 0.0,
+            natal: 1,
         };
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille]));
         assert_eq!(sim.fauna_flows.predators_emigrated, 0.0, "la boîte fermée a laissé émigrer");
@@ -2006,7 +2028,7 @@ mod tests {
         let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
         let z0 = fauna::range_zone(c);
         let marked = |z: (i64, i64)| (z.0 - z0.0).pow(2) + (z.1 - z0.1).pow(2) <= 36;
-        let fille = fauna::PackFission { pos: c, population: 3.0, species: fauna::Species::Wolf, condition: 1.0, heading: 0.7 };
+        let fille = fauna::PackFission { pos: c, population: 3.0, species: fauna::Species::Wolf, condition: 1.0, heading: 0.7, natal: 1 };
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille]));
         let mut homes = Vec::new();
         for _ in 0..15 * TICKS_PER_DAY {
