@@ -1630,3 +1630,19 @@ Même banc que (c) : boîte fermée, morts entières, solitaires, fond 0,09, 60 
 - **R2** loups de (c) refait contre (b), espèce par espèce : installation plus proche (6-10 km contre 10-13), morts
   en route plus nombreuses (16-30 % contre 7-15 %), pic jamais plus bas au-delà du bruit ; cerfs sous 300 têtes au
   plus 7 ans plus tard qu'en (b), 3/4.
+
+## Le territoire selon les proies (CADRAGE §49.2) : lecture du code et mesure de départ
+
+**Ce que fait le code** (`update_packs`) : une meute marque la maille de 2 km où elle se trouve (marque fraîche
+21 jours) ; elle erre autour de son centre, revient au-delà de 8 km (`PREDATOR_TERRITORY_TILES`), et **tourne devant
+toute marque fraîche d'une autre meute**, quelle que soit sa faim ; un dispersant s'installe sur **la première maille
+sans marque fraîche**. Rien ne lie l'aire à ce qu'elle nourrit : la marque d'un voisin est un mur, et une maille de
+4 km² suffit à fonder.
+**Mesure de départ** (1a27995, `out/solo/`, loups et lions, la maille a un seul marqueur) : au pic, 44-122 meutes dans
+1 024 km², donc **au plus 8-23 km² par meute** ; aux ans 46-60, 25-51 meutes, au plus 20-41 km², et 14-32 prédateurs
+aux 100 km². Terrain (SOURCES.md) : 137-323 km² à Białowieża, 259-1 676 en Scandinavie, ≥ 800 à faible biomasse ;
+2,5-3 loups aux 100 km² à 40-45° N. Les territoires sont **5 à 100 fois trop petits**, sur une biomasse d'aurochs
+(8 000-19 600 têtes, 8-19 /km²) elle-même hors des fourchettes de terrain où ces relations ont été mesurées.
+**Ce que disent les sources** : l'aire baisse quand le taux de rencontre des proies monte (Jędrzejewski 2007, Kittle
+2015), la taille de meute n'y fait rien ; les loups tués par des loups le sont aux limites (Mech 1994 : 41 % à moins de
+1 km) ; aucune équation publiée. La règle 10 interdit de poser une aire : elle doit naître de ce que la meute vit.
