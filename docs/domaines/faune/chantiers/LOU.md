@@ -1617,3 +1617,16 @@ espèce). Test `un_lion_ne_rejoint_pas_un_loup_seul`, vu échouer, puis corrigé
 **Décisions de l'utilisateur** (CADRAGE §49) : les lions dispersent en groupe (les runs (c) sont refaites) ; prochain
 pas, le territoire selon les proies. Tests (vus échouer avant) : `les_lions_partent_en_groupe`,
 `un_lion_ne_rejoint_pas_un_lion_seul`.
+
+### Runs (c) refaites, lions en groupe (96c0fa3, `out/solo2/`)
+
+Même banc que (c) : boîte fermée, morts entières, solitaires, fond 0,09, 60 ans, 4 seeds × tirages 0 et 1 ; plus
+(b) seed 7 tirage 0 sur 3 ans, pour vérifier que (b) n'a pas bougé.
+**Prédictions** (écrites avant) :
+- **R0** seed 42 (aucun lion) : (c) refait est identique bit à bit à (c) de 1a27995, tirages 0 et 1 ; (b) seed 7 sur
+  3 ans identique au début de (b) de 1a27995.
+- **R1** lions de (c) refait comme les lions de (b) : morts en route 6-13 % des dispersants, installation à 10-14 km,
+  aucun lion seul fixé qui reçoive un compagnon.
+- **R2** loups de (c) refait contre (b), espèce par espèce : installation plus proche (6-10 km contre 10-13), morts
+  en route plus nombreuses (16-30 % contre 7-15 %), pic jamais plus bas au-delà du bruit ; cerfs sous 300 têtes au
+  plus 7 ans plus tard qu'en (b), 3/4.
