@@ -1744,3 +1744,6 @@ meute qui a faim (estomac vide, carcasse finie, comme pour chasser) tire sa sort
 (réserves 0,5, estomac tenu plein deux jours : aucune sortie ; vu échouer avant). Au niveau 1, une meute affamée à
 0,9 de réserves part tout de même en ~10 heures et garde sa sortie jusqu'au repas : ce bout haut lève presque le mur
 pour toute meute qui chasse, c'est voulu (le bout « dès que les réserves baissent »).
+**R0 tenu** (runs (c) refaites, 96c0fa3) : seed 42 tirage 0 (sans lions) identique bit à bit à (c) de 1a27995, sortie
+et lignes `#n` ; (b) seed 7 sur 3 ans identique au début de (b). Le reste de R0-R2 se lit à la fin du banc.
+**Banc de la frontière** : `~/cairn/out/q_front.sh` (deb2905) sur la Pi, en file derrière `q_solo2.sh`.
