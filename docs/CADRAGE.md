@@ -1742,3 +1742,12 @@ de 4 km², à 6-10 km de sa meute, sans lien entre la taille du territoire et ce
 2. **Prochain pas : le territoire selon les proies**, dans le modèle fin : un territoire grandit quand ses proies sont
    rares, ce qui éloigne l'installation et borne le nombre de meutes. Le lien est sourcé d'abord, puis mesuré contre le
    modèle en place ; la voie B attend.
+3. **Premier mécanisme du territoire : la faim passe la frontière** (décision du même jour). Une meute affamée franchit
+   les marques voisines pour chasser ; les rencontres finissent en lutte (règle en place) : l'aire naît de la faim et
+   des combats aux limites. « On fonde là où l'on mange » et « fonder exige de la place » restent possibles ensuite,
+   un mécanisme à la fois.
+4. **L'audace est une sortie qui dure** (pré-mortem, même jour) : la meute qui ose garde sa sortie jusqu'à son repas ou
+   jusqu'à son retour sur ses terres, au lieu d'un tirage à chaque heure.
+5. **L'intruse ne marque pas** : en sortie chez une voisine, la meute chasse sans marquer ; la terre reste à sa
+   propriétaire, le domaine parcouru grandit sans conquête. Plusieurs marqueurs par maille restent possibles plus tard.
+6. **Les lions suivent la même règle** que les loups ; les résultats se lisent espèce par espèce.

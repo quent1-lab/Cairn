@@ -1646,3 +1646,101 @@ aux 100 km². Terrain (SOURCES.md) : 137-323 km² à Białowieża, 259-1 676 en 
 **Ce que disent les sources** : l'aire baisse quand le taux de rencontre des proies monte (Jędrzejewski 2007, Kittle
 2015), la taille de meute n'y fait rien ; les loups tués par des loups le sont aux limites (Mech 1994 : 41 % à moins de
 1 km) ; aucune équation publiée. La règle 10 interdit de poser une aire : elle doit naître de ce que la meute vit.
+
+### La faim passe la frontière : conception, tests, prédictions (CADRAGE §49.3)
+
+**Conception** : chaque tick, une meute fixée « ose » la terre marquée de frais par une voisine avec la chance
+`1 − condition / niveau` (bornée à [0, 1]) ; ce tick-là, la marque ne l'arrête plus : elle y erre, y prend sa proie,
+y marque (la maille change de marqueur) ; la lutte se joue à la rencontre, règle en place. Tirage propre à la meute et
+au tick. `Sim::pack_hunger_border` (défaut 0 : la marque est un mur, le modèle en place), banc `CAIRN_FRONTIERE`.
+**Les deux bouts** (règle 11B : aucune source ne chiffre la propension à franchir) : **0,2**, la frontière ne cède qu'à
+la faim qui tue (`HERD_STARVING_CONDITION`) ; **1**, elle cède dès que les réserves baissent (à la condition moyenne de
+0,75-0,86 mesurée aux ans 46-60, 14-25 % des ticks). La conclusion ne compte que si elle tient aux deux bouts.
+**Tests** (vus échouer avant) : `une_meute_maigre_passe_la_frontiere` (réserves 0,25, niveau 1 : au moins la moitié
+des heures passées chez la voisine sans mur ; mesuré 7,7 % contre 7,5 % sans mur, 0 % avant). Ma prédiction écrite
+du test, « plus de 15 % », reprenait à tort les 31 % de (c2), qui mesuraient autre chose (le côté de la médiatrice) :
+réfutée, test réécrit contre le plafond sans mur mesuré dans le même montage. Garde-fou
+`une_meute_grasse_tient_la_frontiere` (réserves 1 au niveau 1, et 0,25 au niveau 0,2 : moins de 5 %).
+**Instrument** : `cap_nature` gagne `mailles_marquees` (mailles de 4 km² marquées de frais) et `terr_km2` (leur aire
+rapportée aux meutes fixées).
+**Banc** : témoin = les runs (c) refaites (96c0fa3, `out/solo2/`) ; à niveau 0, le nouveau commit doit les rendre bit
+à bit (seed 42, 1 an, vérifié en tête). Niveaux 0,2 et 1 : boîte fermée, morts entières, solitaires, 4 seeds × tirages
+0 et 1, 60 ans.
+**Prédictions** (écrites avant ; bruit = écart des jumelles ; jugées sur les loups seuls et sur loups + lions) :
+- **F1** niveau 1 : aux ans 46-60, `terr_km2` au moins 1,3 fois le témoin et moins de meutes, 3/4 ; niveau 0,2 : dans
+  le bruit (une meute entière sous 0,2 est rare).
+- **F2** niveau 1 : morts en lutte des résidents par loup-an au moins +50 % sur le témoin, 3/4 (les limites se
+  disputent, Mech 1994).
+- **F3** niveau 1 : morts de faim par loup-an plus basses qu'au témoin, 3/4 (la meute maigre trouve des proies chez la
+  voisine).
+- **F4** dans les deux cas, `terr_km2` reste sous 100 km² : ce mécanisme seul n'atteint pas les 137-1 676 km² du
+  terrain, car l'installation sur une maille libre reste permise.
+- **F5** les cerfs tombent quand même (sous 300 têtes avant l'an 40) sur 3/4 : les aurochs nourrissent toujours les
+  prédateurs.
+
+### Débat (2026-12-07, pré-mortem de « la faim passe la frontière »)
+
+1. `terr_km2` ≈ 1 024 / meutes fixées (la boîte est déjà marquée en entier) : F1 n'est qu'une prédiction, F4 est
+   géométrique (la boîte ne tient que 1 à 7 territoires de terrain), et une marque exclusive n'est pas le domaine vital
+   des télémétries → **retenu** : `terr_km2` écarté ; instrument à faire, le domaine vital simulé (mailles distinctes
+   visitées par meute sur 90 jours et sur un an) et le chevauchement (mailles visitées par deux meutes ou plus).
+2. Une audace tirée chaque heure est hachée : au premier tick sans audace, la proie tenue chez la voisine tombe et la
+   meute rentre ; le test tourne à 0,75, le banc à 0,14-0,25 → **retenu** : sondes à 0,8, 0,9, 0,95 avant le banc.
+3. Le bout 0,2 est sans doute nul (moins de 1 % des heures-meutes sous 0,2 ?) ; le niveau 1 n'est pas « la faim »
+   (audace 10 % des heures à 0,9) → **retenu** : mesurer la distribution de la condition des meutes avant de choisir
+   les bouts ; écrire avant le banc ce qu'on décide si un bout est nul.
+4. Le marqueur unique fait une conquête, pas un chevauchement ; la faim peut se propager d'une meute à l'autre, et les
+   zones tampons (Mech 1977) disparaissent → **retenu** : question de conception, à poser à l'utilisateur avec la forme
+   de l'audace (point 2).
+5. F2-F3 ont d'autres causes (moins de loups, transfert de faim) → **retenu** : relever la part des prises faites sur
+   marque étrangère.
+6. Les lions osent aussi, sans décision → **retenu** : question à l'utilisateur.
+7. Le témoin n'a pas de mesure écrite et le rejeu bit à bit évite les lions → **retenu** : lire R0-R2, ajouter seed 7
+   sur un an au niveau 0.
+8. F5 n'est pas réfutable et la relation sourcée (aire contre proies) n'est pas testée → **retenu** : corrélation de
+   rang par meute-an entre domaine vital et proies qu'il contient, signe négatif prédit, aussi sur la fenêtre du déclin.
+**Conséquence** : pas de banc tant que les points 2, 3, 4 et 6 ne sont pas tranchés.
+**Sondes du point 2** (montage du test, deux meutes affamées sans gibier ; part des heures chez la voisine, 7,5 % sans
+mur) : niveau 1 à réserves 0,8 → 2,3 % ; 0,9 → 2,3 % ; 0,95 → 0,4 % ; niveau 0,2 à réserves 0,1 → 3,3 %. L'audace
+tirée chaque heure ne rend qu'un tiers des incursions à 0,8-0,9 : hachée, sans être nulle.
+
+### Après le pré-mortem : la sortie qui dure, l'intruse qui ne marque pas (CADRAGE §49.4-6)
+
+**Décisions de l'utilisateur** : l'audace est une sortie qui dure jusqu'au repas ou au retour sur ses terres ; l'intruse
+ne marque pas ; les lions suivent la même règle.
+**Code** : `Pack::foray` (0 chez elle, 1 sortie sur ses terres, 2 passée chez une voisine) ; la chance de partir
+`1 − condition / niveau` n'est tirée que hors sortie ; en sortie, la marque d'une voisine n'arrête ni l'errance ni la
+proie, et la meute ne marque pas sur la terre d'une voisine. Au niveau 0, rien ne change (marquage et murs identiques).
+**Tests** (avant / après, montage `chez_la_voisine` ; sans mur, la meute passe 21,9 % de ses heures chez la voisine
+depuis que l'intruse ne marque plus, contre 7,5 % quand elle prenait les mailles) :
+- `une_meute_maigre_passe_la_frontiere` (réserves 0,25, niveau 1) : 0 → 10,6 % (48 % du sans-mur ; prédit « au moins
+  la moitié », **réfuté de peu** ; seuil du test 30 %) ;
+- `une_sortie_dure` (réserves 0,9, niveau 1) : tirage chaque heure 0,4 % → sortie 9,0 % (41 % ; prédit 60 %,
+  **réfuté** ; seuil 25 %). La sortie finit au retour : la meute revenue tourne vers son centre avant de repartir ;
+- `l_intruse_ne_marque_pas` : 11 mailles prises en 20 jours → 0.
+**Instruments** (`cap_nature`) : colonnes `pk_c_lt20`, `pk_c_lt50` (part des meutes fixées sous 0,2 et 0,5 de
+réserves), `pk_sortie` (en sortie), `repas`, `repas_dehors` (ticks où une meute fixée a tué, dont en sortie chez une
+voisine) ; lignes `#v` (meute, an, espèce, jours, mailles visitées dans l'an, moyenne sur 90 jours, proies par km² dans
+ces mailles, mailles partagées avec une autre meute dans l'an) : le domaine vital d'un relevé par jour, comme un collier
+VHF. `terr_km2` est retiré (≈ 1 024 / meutes fixées, pré-mortem point 1).
+**Banc** (révisé) : niveau 0 (tirage 0, avec rejeu bit à bit des colonnes communes contre `out/solo2/`, seeds 42 et 7,
+pour le témoin et ses nouveaux instruments ; bruit du témoin pris sur les jumelles de `out/solo2/`), niveaux 0,2 et 1
+(tirages 0 et 1), 4 seeds, 60 ans, boîte fermée, morts entières, solitaires : 20 runs.
+**Prédictions** (remplacent F1-F5 ; jugées par espèce, bruit = écart des jumelles) :
+- **G0** au niveau 0,2, moins de 1 % des jours-meutes sous 0,2 de réserves aux ans 46-60 sur 3/4 ; **décision écrite
+  avant** : si c'est le cas, ce bout est nul par construction, la conclusion se lit au niveau 1 seul et on le dit (la
+  règle des deux bouts ne peut pas tenir : la propension à sortir n'a pas de bout bas mesurable).
+- **G1** niveau 1 : domaine vital annuel médian des loups aux ans 46-60 au moins 1,3 fois le témoin, 3/4.
+- **G2** niveau 1 : par meute-an, domaine vital et proies par km² y sont corrélés négativement (rang de Spearman
+  < −0,2) sur 4/4 ; au témoin, |ρ| < 0,2 (l'aire y est tenue par les marques, pas par les proies).
+- **G3** niveau 1 : 5 à 30 % des repas pris en sortie chez une voisine.
+- **G4** niveau 1 : morts en lutte des résidents par loup-an au moins +50 % sur le témoin, 3/4.
+- **G5** domaine vital médian sous 137 km² partout : ce mécanisme seul n'atteint pas le terrain.
+**Essai de 2 ans** (niveau 1, seed 7, arbre de travail avant la porte de la faim) : 60-80 % des meutes fixées en
+sortie, 6,5 % des repas pris chez une voisine, domaine vital 112-144 km² par an (mailles visitées, relevé tous les
+5 jours : la ligne du banc est écrite tous les 5 jours, les flux s'y cumulent), 40-56 km² sur 90 jours. La sortie
+partait estomac plein et durait jusqu'au repas suivant : presque toute meute était « en sortie ». **Corrigé** : seule la
+meute qui a faim (estomac vide, carcasse finie, comme pour chasser) tire sa sortie ; test `une_meute_repue_ne_part_pas`
+(réserves 0,5, estomac tenu plein deux jours : aucune sortie ; vu échouer avant). Au niveau 1, une meute affamée à
+0,9 de réserves part tout de même en ~10 heures et garde sa sortie jusqu'au repas : ce bout haut lève presque le mur
+pour toute meute qui chasse, c'est voulu (le bout « dès que les réserves baissent »).
