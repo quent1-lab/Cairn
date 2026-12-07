@@ -1489,3 +1489,71 @@ retirés avec elle.
   reçu de compagnon. **S3'** pic des prédateurs plus bas qu'en (b) au-delà du bruit sur 3/4, et plus tardif.
   **S4'** cerfs sous 300 têtes au moins 10 ans plus tard qu'en (b), 3/4. **S5'** morts en route des solitaires sous
   celles des groupes de (b) (route courte, départ sans lutte).
+
+### Banc des trois variantes : mesuré (1a27995, `out/solo/`, `out/lou/lou_solo.py`, 2026-12-07)
+
+Boîte fermée, fond 0,09, 60 ans, 4 seeds ; (a) tirage 0, (b) et (c) tirages 0 et 1 (bruit = écart des jumelles).
+Prédateurs : an 15, pic (année), médiane des ans 46-60 ; cerfs : médiane 46-60, an 60, première année sous 300 après le
+pic ; morts par loup-an aux ans 46-60 (faim, lutte, fond) et part de la faim dans faim + fond sur toute la run ; route :
+morts en route par dispersant (dont lutte) ; km : médiane de l'installation ; (c) : loups seuls fixés, ceux qui ont reçu
+un compagnon, ceux encore seuls à l'an 60.
+
+| seed | var | an15 | pic (an) | 46-60 | cerfs 46-60 | an60 | <300 | faim | lutte | fond | part faim | route | dont lutte | km | fixés | reçus | seuls 60 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 42 | a | 397 | 397 (15) | 245 | 22 | 8 | 32 | 0,195 | 0,050 | 0,179 | 0,51 | 0,097 | 0,084 | 12,7 | | | |
+| 42 | b0 | 428 | 464 (23) | 180 | 443 | 117 | 55 | 0,170 | 0,037 | 0,165 | 0,53 | 0,114 | 0,103 | 12,2 | | | |
+| 42 | b1 | 422 | 422 (15) | 264 | 4 | 0 | 28 | 0,204 | 0,056 | 0,164 | 0,56 | 0,076 | 0,069 | 12,4 | | | |
+| 42 | c0 | 343 | 504 (23) | 238 | 1 | 0 | 33 | 0,184 | 0,063 | 0,179 | 0,51 | 0,180 | 0,153 | 8,6 | 1137 | 733 | 9 |
+| 42 | c1 | 320 | 454 (23) | 247 | 2 | 0 | 32 | 0,189 | 0,069 | 0,175 | 0,50 | 0,156 | 0,132 | 8,7 | 1088 | 713 | 7 |
+| 7 | a | 456 | 500 (20) | 356 | 0 | 0 | 26 | 0,162 | 0,090 | 0,175 | 0,46 | 0,148 | 0,128 | 12,7 | | | |
+| 7 | b0 | 519 | 520 (17) | 325 | 0 | 0 | 27 | 0,191 | 0,062 | 0,159 | 0,53 | 0,119 | 0,107 | 12,9 | | | |
+| 7 | b1 | 546 | 569 (19) | 397 | 0 | 0 | 24 | 0,186 | 0,076 | 0,171 | 0,51 | 0,137 | 0,122 | 13,5 | | | |
+| 7 | c0 | 396 | 803 (23) | 275 | 2 | 0 | 31 | 0,203 | 0,060 | 0,165 | 0,48 | 0,311 | 0,267 | 9,5 | 1381 | 1037 | 6 |
+| 7 | c1 | 524 | 748 (20) | 338 | 0 | 0 | 31 | 0,190 | 0,075 | 0,165 | 0,46 | 0,314 | 0,266 | 10,0 | 1440 | 1107 | 10 |
+| 1337 | a | 182 | 237 (10) | 204 | 0 | 0 | 22 | 0,160 | 0,083 | 0,170 | 0,50 | 0,069 | 0,061 | 10,3 | | | |
+| 1337 | b0 | 274 | 285 (14) | 185 | 0 | 0 | 26 | 0,216 | 0,072 | 0,154 | 0,54 | 0,062 | 0,055 | 11,0 | | | |
+| 1337 | b1 | 235 | 282 (13) | 243 | 0 | 0 | 23 | 0,171 | 0,095 | 0,169 | 0,52 | 0,085 | 0,074 | 10,0 | | | |
+| 1337 | c0 | 256 | 409 (22) | 142 | 25 | 13 | 33 | 0,168 | 0,069 | 0,169 | 0,49 | 0,218 | 0,186 | 7,4 | 952 | 547 | 2 |
+| 1337 | c1 | 345 | 411 (18) | 187 | 123 | 43 | 26 | 0,147 | 0,081 | 0,188 | 0,48 | 0,237 | 0,203 | 6,4 | 841 | 461 | 1 |
+| 2024 | a | 457 | 484 (14) | 284 | 0 | 0 | 28 | 0,190 | 0,052 | 0,173 | 0,49 | 0,124 | 0,108 | 12,1 | | | |
+| 2024 | b0 | 468 | 482 (13) | 285 | 0 | 0 | 26 | 0,215 | 0,051 | 0,176 | 0,53 | 0,081 | 0,074 | 11,4 | | | |
+| 2024 | b1 | 494 | 532 (16) | 283 | 0 | 0 | 28 | 0,211 | 0,043 | 0,168 | 0,52 | 0,106 | 0,095 | 11,9 | | | |
+| 2024 | c0 | 263 | 785 (22) | 306 | 3 | 0 | 30 | 0,222 | 0,055 | 0,154 | 0,51 | 0,255 | 0,217 | 8,9 | 1231 | 875 | 12 |
+| 2024 | c1 | 141 | 726 (23) | 281 | 1 | 0 | 32 | 0,204 | 0,052 | 0,173 | 0,49 | 0,232 | 0,198 | 9,3 | 1236 | 863 | 9 |
+
+**Verdicts** :
+- **W1 réfuté** (pic plus haut au-delà du bruit sur 1/4 seulement : 1337, +45 pour un bruit de 3 ; ailleurs l'écart
+  b−a, 0 à +69, reste dans le bruit des jumelles de (b), 42 à 50). Les morts entières ne changent pas le pic de façon
+  lisible ; la tendance va vers le haut (b ≥ a sur 8/8 runs au pic).
+- **W2 tenu de justesse** : la part de la faim passe de 0,46-0,51 à 0,51-0,56, +4 à +15 % relatifs, au-dessus de ±10 %
+  sur seed 7 seulement ; mais le sens est le même sur 8/8 : avec des morts entières, un peu plus de loups meurent de
+  faim. Explication possible, non mesurée : les petites meutes vivent plus longtemps et ce sont elles qui ont faim.
+- **S1' réfuté vers le bas** : les solitaires s'installent plus près que les groupes, 6,4-10,0 km contre 10,0-13,5,
+  −22 à −34 % (2/4 hors de ±30 %). Rien ne les éloigne : ils prennent la première maille libre, et seuls, ils sont
+  plus nombreux à en trouver une tôt.
+- **S2' tenu sur 2/4, limite sur 1, réfuté sur 1** : la part des loups seuls fixés qui n'ont jamais reçu de compagnon
+  est de 36-37 % (42), 23-25 % (7), 43-45 % (1337), 29-30 % (2024). Presque tous meurent seuls : 1 à 12 restent seuls
+  à l'an 60 sur 841-1 440.
+- **S3' réfuté à l'inverse** : le pic est **plus haut** qu'en (b) au-delà du bruit sur 3/4 (7 : 748-803 contre
+  520-569 ; 1337 : 409-411 contre 282-285 ; 2024 : 726-785 contre 482-532 ; 42 dans le bruit), et plus tardif sur 3/4
+  (ans 18-23 contre 13-19). Le départ est plus lent sur 2/4 (an 15 : 2024 141-263 contre 468-494), puis le pic monte
+  plus haut : chaque solitaire fixé est un territoire, chaque compagnon reçu fait une meute qui met bas.
+- **S4' réfuté** : les cerfs passent sous 300 têtes 3 à 7 ans plus tard qu'en (b) (ans 26-33 contre 23-28), pas
+  10 ; ils tombent à 0-3 têtes sur 6/8 runs, et seul 1337 en garde 13-43 à l'an 60.
+- **S5' réfuté à l'inverse** : 16-31 % des solitaires meurent en route, contre 6-14 % des groupes, et presque tous
+  dans la lutte (85 %). Un loup seul perd la lutte qu'un groupe tient, et chaque solitaire fait sa propre route.
+
+**Ce qui ressort** : aucune des trois variantes ne garde les cerfs dans la boîte fermée ; sur la phase 46-60, les
+prédateurs sont du même ordre (142-397) et la faim par loup aussi (0,15-0,22 par loup-an). Partir seul fait plus de
+territoires, donc plus de meutes, un pic plus haut et plus tardif. Le dépassement ne vient pas de la dispersion en
+groupe. Ce qui manque toujours est ce qui freine les loups quand les proies baissent (réponse numérique, déjà noté).
+
+**Ce que j'ai pu manquer** :
+- Le bruit de (a) n'est pas mesuré (un seul tirage) : W1 se juge sur le bruit de (b).
+- « Fixés » compte toute meute qui s'installe sans avoir été absorbée. En (c), c'est un loup seul ; mais une meute née
+  d'un solitaire et d'un compagnon, qui redisperse ensuite, ne compte qu'une fois : le compte est par identité, pas
+  par installation.
+- La lutte en route des solitaires dépend de `STRIFE_ODDS_PER_WOLF` (2,4), une constante qui n'a pas été sourcée pour
+  un loup seul face à une meute. Le chiffre de 16-31 % de morts en route n'est pas comparé au terrain.
+- Les cerfs tombent à zéro dans les trois variantes : les comparaisons de pic se font dans un monde où la proie
+  principale disparaît, ce qui n'est pas le régime d'un parc réel.
