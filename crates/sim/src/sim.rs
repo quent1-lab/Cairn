@@ -1902,12 +1902,22 @@ mod tests {
     /// solitaire en route sur ses marques. On fait un pas ; on rend
     /// l'effectif des meutes, et lesquelles cherchent encore.
     fn loup_seul_et_solitaire(seul: f32, natal_seul: Option<u64>, natal_solitaire: u64, espece: fauna::Species) -> Vec<(bool, f32)> {
+        seul_et_solitaire(seul, natal_seul, natal_solitaire, fauna::Species::Wolf, espece)
+    }
+
+    fn seul_et_solitaire(
+        seul: f32,
+        natal_seul: Option<u64>,
+        natal_solitaire: u64,
+        espece_seul: fauna::Species,
+        espece: fauna::Species,
+    ) -> Vec<(bool, f32)> {
         let mut sim = Sim::new(WorldSeed(42), 64);
         crate::scenario::start_on_day(&mut sim, 250);
         sim.allow_fauna_immigration = false;
         let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
         let c = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
-        let id = sim.spawn_pack(c.0, c.1, seul);
+        let id = sim.spawn_pack_species(c.0, c.1, seul, espece_seul);
         for (_, pack) in sim.fauna.query_mut::<&mut Pack>() {
             pack.stomach = 10.0;
             pack.natal = natal_seul;
@@ -1946,6 +1956,15 @@ mod tests {
     #[test]
     fn un_lion_ne_rejoint_pas_un_loup_seul() {
         assert_eq!(loup_seul_et_solitaire(1.3, Some(7), 8, fauna::Species::CaveLion).len(), 2, "un lion a rejoint un loup");
+    }
+
+    /// CADRAGE §49.1 : les lions dispersent en groupe, comme une coalition ;
+    /// un petit groupe de lions ne rejoint pas un lion seul, il s'installe
+    /// comme avant les solitaires. Avant : il le rejoignait.
+    #[test]
+    fn un_lion_ne_rejoint_pas_un_lion_seul() {
+        let lion = fauna::Species::CaveLion;
+        assert_eq!(seul_et_solitaire(1.3, Some(7), 8, lion, lion).len(), 2, "un lion a rejoint un lion seul");
     }
 
     /// LOU (c5) : deux meutes qui se rencontrent se battent. 200 paires de

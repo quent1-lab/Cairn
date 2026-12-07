@@ -3330,7 +3330,7 @@ pub fn update_packs(
         let mut lone: std::collections::BTreeMap<u64, (Option<u64>, Species)> = std::collections::BTreeMap::new();
         let mut seekers: Vec<(u64, (f64, f64), Option<u64>, Species)> = Vec::new();
         for (_, (id, p, pos)) in fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
-            if p.seeking {
+            if p.seeking && leaves_alone(p.species) {
                 seekers.push((id.0, (pos.x, pos.y), p.natal, p.species));
             } else if p.population - p.young < 2.0 {
                 lone.insert(id.0, (p.natal, p.species));
@@ -3785,7 +3785,7 @@ pub fn update_packs(
             //   (CADRAGE §46.2) ; le cap de départ est dérivé de la position,
             //   sans RNG : en tirer un décalerait les flux aléatoires en aval. —
             let heading = (pos.x * 0.7 + pos.y * 1.3).rem_euclid(std::f64::consts::TAU) as f32;
-            let groups = if lone_dispersers { solitaires(dispersers) } else { vec![dispersers] };
+            let groups = if lone_dispersers { solitaires(pack.species, dispersers) } else { vec![dispersers] };
             for (k, population) in groups.into_iter().enumerate() {
                 fissions.push(PackFission {
                     pos: (pos.x, pos.y),
@@ -3804,9 +3804,19 @@ pub fn update_packs(
     (kills, doomed, fissions)
 }
 
+/// Qui part seul (CADRAGE §47.1, §49.1) : le loup. Le lion part en groupe,
+/// comme une coalition de jeunes mâles, et fonde sans rencontre.
+fn leaves_alone(species: Species) -> bool {
+    species == Species::Wolf
+}
+
 /// Les dispersants d'une meute, tels qu'ils partent (CADRAGE §47.1) : seuls,
-/// autant que de loups entiers, l'effectif continu partagé entre eux.
-pub fn solitaires(dispersers: f32) -> Vec<f32> {
+/// autant que de loups entiers, l'effectif continu partagé entre eux ; en
+/// un groupe pour l'espèce qui ne part pas seule.
+pub fn solitaires(species: Species, dispersers: f32) -> Vec<f32> {
+    if !leaves_alone(species) {
+        return vec![dispersers];
+    }
     let n = dispersers.floor().max(1.0);
     vec![dispersers / n; n as usize]
 }
@@ -4059,10 +4069,17 @@ mod tests {
     /// entiers, l'effectif continu partagé entre eux. Avant : un seul groupe.
     #[test]
     fn la_dispersion_part_en_solitaires() {
-        let s = solitaires(3.4);
+        let s = solitaires(Species::Wolf, 3.4);
         assert_eq!(s.len(), 3, "3,4 dispersants partent en {} groupe(s)", s.len());
         assert!(s.iter().all(|&n| (n - 3.4 / 3.0).abs() < 1e-6));
-        assert_eq!(solitaires(1.2), vec![1.2]);
+        assert_eq!(solitaires(Species::Wolf, 1.2), vec![1.2]);
+    }
+
+    /// CADRAGE §49.1 : les lions partent en groupe, comme une coalition.
+    /// Avant : en solitaires, comme les loups.
+    #[test]
+    fn les_lions_partent_en_groupe() {
+        assert_eq!(solitaires(Species::CaveLion, 3.4), vec![3.4]);
     }
 
     /// La distance entre segments d'avant DET-3 (avec `hypot`), gardée comme référence.
