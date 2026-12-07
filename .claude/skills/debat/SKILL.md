@@ -21,7 +21,9 @@ Pas pour un jalon d'observation seule, ni pour une correction de typographie.
    un agent `general-purpose` en `model: opus` avec le corps de
    `.claude/agents/contradicteur.md` en tête de consigne — avec seulement :
    le chemin du fichier du chantier, le chemin du dossier de domaine, et la question
-   (« conteste les conclusions de la section X »). Ne rien lui résumer : il lit.
+   (« conteste les conclusions de la section X »), à laquelle s'ajoute toujours : « au
+   vu du bloc `## Cap`, ce chantier sert-il encore son but ? » (règle 12). Ne rien lui
+   résumer : il lit.
 3. À son retour, écrire dans le fichier du chantier une section
    `## Débat (<date>)` : chaque point de l'agent en une ligne, puis **ma réponse** —
    *retenu* (avec l'action : mesure à lancer, prédiction à ajouter) ou *écarté* (avec la

@@ -4,6 +4,24 @@ Ouvert le 2026-11-25 (décision de l'utilisateur, `docs/CADRAGE.md` §33.2 : la 
 Prolonge LCH (suspendu le 2026-11-09, `LCH.md`) et AGR (« Questions à l'utilisateur », point 2 ; contre-lecture du
 2026-11-25, point 3). Type **B** (règle 11) : un mécanisme absent, la prédation dans le champ agrégé.
 
+## Cap
+
+Bloc lu par le garde-fou (`.claude/garde/garde.py`, règle de l'utilisateur du 2026-12-07). Seul l'utilisateur
+accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
+- **Statut** : ouvert
+- **Sert** : la voie B des loups et des lions (meutes entières loin des humains), pour une nature qui tienne le coût du
+  globe (J2) ; jugée au mécanisme contre le modèle fin (CADRAGE §41).
+- **Ouvert le** : 2026-11-25
+- **Échéance** : 2026-12-09 (lecture du banc de la frontière)
+- **Critère de fin** : à décider avec l'utilisateur au point de cap (il penche pour mettre le modèle fin en pause
+  selon le banc de la frontière, 2026-12-07).
+- **Chaîne** : voie B ← corriger le modèle fin (§43) ← runs jumelles (§45) ← mort en dispersion (§46) ← solitaires
+  (§47) ← morts entières (§48) ← territoire selon les proies (§49)
+- **Profondeur** : 6
+- **Profondeur autorisée** : 1
+- **Dernier point de cap** : 466ef75 (2026-12-07, mise en place du garde-fou)
+- **Dérogations** : aucune écrite.
+
 ## Lecture (2026-11-25, `main` `17d8be6`)
 
 Référence : la nature réelle (les ongulés vivent sous leurs prédateurs, `SOURCES.md`) et le statu quo du modèle.
