@@ -532,3 +532,29 @@ Presque tout est de seconde main (extraits, résumés) ; textes complets non lus
   louveteaux, surtout à 11-12 mois, les deux sexes autant (Gese & Mech 1991, Can J Zool 69:2946,
   https://www.usgs.gov/publications/dispersal-wolves-canis-lupus-northeastern-minnesota-1969-1989, résumé) ;
   dispersion 47 % (population stable) à 83 % (en croissance), cités par Treves et al. 2009.
+
+## Territoire et proies (LOU, CADRAGE §49.2 ; sourceur, 2026-12-07, extraits de recherche, sources non lues en entier)
+
+- **Loup, Białowieża** (Jędrzejewski et al. 2007, Ecography 30:66-76, 4 meutes) : territoire 219 km² (137-323) ; aire
+  du territoire et des aires centrales corrélées **négativement au taux de rencontre des ongulés** ; taille de meute
+  (3-8) sans effet sur l'aire ; 2,5-3 loups/100 km² à 40-45° N, 0,7 à 60° N. Aucun coefficient trouvé.
+  https://openpolar.no/Record/crwiley:10.1111%2Fj.0906-7590.2007.04826.x
+- **Loup, Scandinavie** (Mattisson et al. 2013, Oecologia) : 259-1 676 km² ; l'élan local sans effet, l'aire baisse
+  quand le chevreuil augmente, monte avec latitude et altitude ; densité de loups ×4 sans effet sur l'aire.
+  https://link.springer.com/doi/10.1007/s00442-013-2668-x
+- **Loup, Ontario** (Kittle et al. 2015, J. Anim. Ecol. 84:1177) : qualité d'habitat (présence d'élan) inversement liée
+  à l'aire, pas la taille de meute. https://digitalcommons.usu.edu/wild_facpub/2770
+- **Loup, Amérique du Nord** (Fuller, Mech & Cochrane 2003) : relation publiée pour la **densité** (32 populations), pas
+  pour l'aire ; territoires ≥ 800 km² à faible biomasse d'ongulés. https://pubs.usgs.gov/publication/85404
+- **Loup, limites** (Mech 1994, Minnesota, 22 loups tués par des loups) : 23 % sur la limite, 41 % à moins de 1 km
+  (16 % du rayon moyen), 91 % à moins de 3,2 km. https://pubs.usgs.gov/publication/5222631 ; zones tampons comme
+  réservoirs de proies (Mech 1977, https://pubs.usgs.gov/publication/5221108), sans chiffre.
+- **Lion, Hwange** (Loveridge et al. 2009, Ecography 32:953, 12 femelles, 8 mâles) : à biomasse de troupe égale, l'aire
+  baisse quand les proies augmentent ; femelles surtout selon la taille de troupe. Aucun km² dans l'extrait.
+- **Lion, densité** (Hayward et al. 2007, Oryx, doi 10.1017/S0030605307002335) : log(densité) = −2,158 + 0,377 ×
+  log(biomasse de proies préférées), R² 0,626 (densité, pas aire ; de seconde main).
+- **Dispersion, Scandinavie** (Sand et al. 2022, SLU) : mâles 131 km (10-553), femelles 90 km (6-424) ; la distance
+  baisse quand la densité de territoires augmente (peu de variance expliquée) ; territoires vidés : 28 % repris par un
+  voisin, 62 % par un non-voisin, 10 % jamais. https://pub.epsilon.slu.se/id/document/20396780
+- **Non trouvé** : équation aire/biomasse (pente, R²) pour le loup ou le lion ; part d'aire partagée ; densité de
+  proies au lieu d'installation.

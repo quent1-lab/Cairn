@@ -1557,3 +1557,63 @@ groupe. Ce qui manque toujours est ce qui freine les loups quand les proies bais
   un loup seul face à une meute. Le chiffre de 16-31 % de morts en route n'est pas comparé au terrain.
 - Les cerfs tombent à zéro dans les trois variantes : les comparaisons de pic se font dans un monde où la proie
   principale disparaît, ce qui n'est pas le régime d'un parc réel.
+
+### Contre-lecture (2026-12-07) et trois lectures gratuites
+
+Le contradicteur (premier tour) retient le constat (pic plus haut en (c), 3/4, écart 200-280 pour un bruit de 40-50)
+et conteste le mécanisme et la conclusion :
+1. la réponse numérique existe (portée `WOLF_LITTER * c`, faim `starvation(c)`) ; ce qui garde 142-397 prédateurs
+   aux ans 46-60 sans cerfs peut être l'**aurochs** (compétition apparente) → **retenu**, lecture L1 ;
+2. le pays libre n'est borné que par la fraîcheur d'une maille de 4 km² : plafond **géométrique**, pas trophique →
+   **retenu**, lecture L2 ;
+3. une portée par meute de 2 adultes ou plus : fragmenter en couples multiplie les naissances par adulte → **retenu**
+   avec L2 (loups par meute) ;
+4. un départ lent laisse grossir les cerfs, qui nourrissent un dépassement plus fort (retard) → **retenu**, L3 ;
+5. « le dépassement ne vient pas de la dispersion en groupe » ne vaut que dans la boîte fermée → **retenu**, phrase
+   restreinte au régime ;
+6. la lutte en route (16-31 %) repose sur des constantes non sourcées pour un loup seul → **retenu** pour plus tard
+   (sourceur), le sens tient ;
+7. `predators` compte aussi les lions → **retenu**, L4 ;
+8. W2 est un effet faible mais systématique (8/8) → **retenu**, relu ainsi.
+
+**Prédictions** (écrites avant la lecture, sur les sorties existantes) :
+- **L1** aux ans 46-60, les aurochs font au moins 80 % des prises des loups, 4/4 seeds, toutes variantes.
+- **L2** au pic, (c) a au moins 1,5 fois les meutes de (b) et moins de loups par meute, 3/4.
+- **L3** l'année du pic, les cerfs de (c) dépassent ceux de (b) d'au moins 30 %, 3/4 (sinon le retard n'explique pas).
+- **L4** lions = 0 partout.
+
+**Lectures (mêmes sorties, `out/lou/lou_lire.py`, `out/lou/lou_espece.py`)** :
+- **L4 réfuté, et il défait la première lecture** : des lions des cavernes vivent dans la boîte sur 3 seeds sur 4
+  (7, 1337, 2024 ; aucun sur 42), et `predators` les compte avec les loups. Les solitaires s'appliquent aux lions aussi
+  (le code ne distingue pas l'espèce). Les verdicts W1 et S3' ci-dessus portent donc sur loups + lions. Les deux
+  espèces se partagent la boîte, et laquelle domine dépend du tirage : 2024 (b), loups 208 contre 447 et lions 308
+  contre 87 entre les jumelles. Les chiffres de la boîte fermée (T1-T4) mêlaient aussi les deux.
+- **Loups seuls, (c) contre (b)** : pic 454-504 contre 422-464 (42), 474-529 contre 215-293 (7), 161-253 contre 146-216
+  (1337), 177-690 contre 208-447 (2024). Plus haut au-delà du bruit sur 1/4 (7) ; ailleurs dans le bruit, qui atteint
+  250 têtes sur 2024. **S3' reste réfuté** (jamais plus bas), mais « pic plus haut » ne tient que pour loups + lions.
+- **Ce qui tient par espèce** : loups, installation à 6,3-9,5 km contre 10,0-12,7 (S1' réfuté vers le bas) ; morts en
+  route 16-30 % contre 7-15 %, presque toutes dans la lutte (S5' réfuté à l'inverse) ; loups seuls fixés sans compagnon
+  36 % (42), 22-24 % (7), 42-45 % (1337), 29-35 % (2024) (S2' tenu sur 2/4). Lions : la même chose (route 21-35 % contre
+  6-13 %, 7,0-11,6 km contre 9,8-13,8).
+- **L1 tenu** : aux ans 46-60, les aurochs font 86-100 % des prises (loups et lions confondus), 4/4. Les prédateurs
+  vivent des aurochs (8 000-19 600 têtes) quand les cerfs ont disparu : compétition apparente.
+- **L2 tenu pour les meutes, réfuté pour la taille** : au pic, (c) a 1,4-1,5 fois les meutes de (b) sur 3/4 (42 dans
+  le bruit), mais pas moins de bêtes par meute (6,3-6,8 contre 5,9-7,1).
+- **L3 tenu** (3/4) : l'année du pic, les cerfs de (c) dépassent ceux de (b) de 70 à 300 % (7 : 5 456-7 519 contre
+  1 549-2 488 ; 1337 : 9 025-9 529 contre 4 887-4 905 ; 2024 : 8 641-9 162 contre 5 376-5 559 ; 42 non). À l'an 15,
+  ils sont 3 à 5 fois plus nombreux en (c) (sauf 42). Le départ lent laisse les cerfs grossir, et ce stock nourrit
+  un pic plus haut et plus tardif : le retard explique au moins une part du pic, avec le nombre de meutes.
+
+**Conclusion relue** : dans la boîte fermée, partir seul ne retient pas les prédateurs ; le départ est plus lent, les
+cerfs grossissent d'abord, puis tombent quand même (sous 300 têtes aux ans 26-33 contre 23-28). Après, loups et lions
+vivent des aurochs. Ce qui manque ne se réduit pas à la réponse numérique : la proie qui disparaît ne nourrit plus,
+mais l'autre proie nourrit les prédateurs qui achèvent la première.
+**Ce que j'ai pu manquer** (ajout) : les solitaires des lions n'ont pas été décidés (CADRAGE §47 parle des loups) ; et
+la lutte entre loups et lions, si elle existe dans le code, n'a pas été lue.
+
+**Défaut trouvé à la lecture** (c6af4a0) : le bloc du couple ne regardait pas l'espèce ; un lion solitaire rejoignait
+un loup seul et l'inverse (2-4 % de l'effectif reçu sur les runs à lions, d'après `rejoints` contre `absorbe` par
+espèce). Test `un_lion_ne_rejoint_pas_un_loup_seul`, vu échouer, puis corrigé.
+**Décisions de l'utilisateur** (CADRAGE §49) : les lions dispersent en groupe (les runs (c) sont refaites) ; prochain
+pas, le territoire selon les proies. Tests (vus échouer avant) : `les_lions_partent_en_groupe`,
+`un_lion_ne_rejoint_pas_un_lion_seul`.

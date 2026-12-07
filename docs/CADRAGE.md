@@ -1730,3 +1730,15 @@ stérile un couple tombé sous 2 ; la rencontre de deux errants à 0,4 km est ra
    à part, mesuré contre son témoin, avant les solitaires.
 2. **Le loup seul se fixe** : un solitaire sur une terre libre s'y fixe et marque ; un autre solitaire qui croise ses
    marques le rejoint et la meute naît (seul, il ne met pas bas). Précise §47.1.
+
+## 49. Les lions partent en groupe ; le territoire selon les proies (2026-12-07)
+
+Après le banc des trois variantes (`LOU.md`, 1a27995) : des lions des cavernes vivent dans la boîte fermée sur 3 seeds
+sur 4 et le code leur appliquait les solitaires, que §47 ne décidait que pour les loups ; les solitaires ne retiennent
+pas les prédateurs (cerfs sous 300 têtes aux ans 26-33 contre 23-28) ; un loup s'installe sur la première maille libre
+de 4 km², à 6-10 km de sa meute, sans lien entre la taille du territoire et ce qu'il nourrit.
+1. **Les lions dispersent en groupe**, comme une coalition de jeunes mâles ; les solitaires et la rencontre ne valent
+   que pour les loups. Les runs (c) sont refaites.
+2. **Prochain pas : le territoire selon les proies**, dans le modèle fin : un territoire grandit quand ses proies sont
+   rares, ce qui éloigne l'installation et borne le nombre de meutes. Le lien est sourcé d'abord, puis mesuré contre le
+   modèle en place ; la voie B attend.
