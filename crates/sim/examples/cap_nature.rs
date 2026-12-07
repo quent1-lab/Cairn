@@ -143,7 +143,7 @@ fn main() {
          deer_shared,aurochs_shared,deer_sat_home,deer_sat_off,aur_sat_home,aur_sat_off,\
          deer_kg_grass_open,deer_kg_browse_open,aurochs_kg_grass_open,aurochs_kg_browse_open,\
          deer_kg_grass_wood,deer_kg_browse_wood,aurochs_kg_grass_wood,aurochs_kg_browse_wood,\
-         deer_energy_kg,deer_energy_herds,aurochs_energy_kg,aurochs_energy_herds"
+         deer_energy_kg,deer_energy_herds,aurochs_energy_kg,aurochs_energy_herds,mailles_marquees,pk_c_lt20,pk_c_lt50,pk_sortie,repas,repas_dehors"
     )
     .unwrap();
 
@@ -341,6 +341,10 @@ fn main() {
             // Les solitaires (CADRAGE §47.1, §48.2) : `CAIRN_SOLITAIRES=0` garde les
             // dispersants en groupe, pour un témoin.
             sim.pack_solitaires = !std::env::var("CAIRN_SOLITAIRES").is_ok_and(|v| v == "0");
+            // La faim passe la frontière (CADRAGE §49.3) : `CAIRN_FRONTIERE=<niveau>` (0 : mur).
+            if let Some(f) = std::env::var("CAIRN_FRONTIERE").ok().and_then(|v| v.parse::<f32>().ok()) {
+                sim.pack_hunger_border = f;
+            }
             // La boîte fermée (LOU, CADRAGE §47.3) : `CAIRN_BOITE_FERMEE=1`, son bord est une
             // côte et les dispersants n'en émigrent plus.
             sim.fauna_box_closed = std::env::var("CAIRN_BOITE_FERMEE").is_ok_and(|v| v == "1");
@@ -363,12 +367,20 @@ fn main() {
                      g_cerf,g_aur,g_gaz,g_ren,t_cerf,t_aur,t_gaz,t_ren,disque,percus,un_disque,un_percu\n\
                      #g,an,espece,couvert,tetes,groupes\n\
                      #l,an,rencontres_meutes,morts_lutte\n\
-                     #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin,morts_lutte,jours_route,installes,emigres,km_installation,route_fond,route_faim,route_lutte,route_perdus,rejoints,absorbe"
+                     #n,meute,an,espece,loups_jours,prises,viande_kg,nes,morts_fond,morts_faim,dispersants,debut,fin,morts_lutte,jours_route,installes,emigres,km_installation,route_fond,route_faim,route_lutte,route_perdus,rejoints,absorbe\n\
+                     #v,meute,an,espece,jours,mailles_an,mailles_90j,proies_km2,partagees"
                 )
                 .unwrap();
                 f
             });
 
+            // Le domaine vital simulé (CADRAGE §49.2, pré-mortem point 1) : les
+            // mailles de 4 km² où chaque meute fixée se trouve en fin de jour (un
+            // relevé par jour, comme un collier VHF), par an et par 90 jours, et
+            // les proies de ces mailles. Observation seule.
+            let mut dv: BTreeMap<(u64, u64), (u8, BTreeSet<(i64, i64)>, u32)> = BTreeMap::new();
+            let mut dv90: BTreeMap<(u64, u64), BTreeSet<(i64, i64)>> = BTreeMap::new();
+            let mut prey_year: BTreeMap<(u64, (i64, i64)), f64> = BTreeMap::new();
             for day in 0..years * 360 {
                 for _ in 0..TICKS_PER_DAY {
                     sim.step();
@@ -574,10 +586,34 @@ fn main() {
                     / area_km2;
                 let occ_density = if occ.is_empty() { 0.0 } else { heads / (occ.len() as f32 * 4.0) };
                 let f = sim.fauna_flows;
+                // Le territoire (CADRAGE §49.2) : mailles de 4 km² marquées de frais ;
+                // réserves et sorties des meutes fixées (§49.3, pré-mortem point 3).
+                let today = sim.time.tick / TICKS_PER_DAY;
+                let fresh = sim.pack_marks.values().filter(|&&(_, d)| today < d + sim.pack_mark_days).count();
+                let (mut settled, mut c20, mut c50, mut out) = (0u32, 0u32, 0u32, 0u32);
+                let (year, quarter) = (day as u64 / 360, day as u64 / 90);
+                for (z, &h) in &occ {
+                    *prey_year.entry((year, *z)).or_insert(0.0) += f64::from(h);
+                }
+                for (_, (id, p, pos)) in sim.fauna.query::<(&fauna::FaunaId, &Pack, &Position)>().iter() {
+                    if p.seeking {
+                        continue;
+                    }
+                    settled += 1;
+                    c20 += u32::from(p.condition < 0.2);
+                    c50 += u32::from(p.condition < 0.5);
+                    out += u32::from(p.foray > 0);
+                    let z = fauna::range_zone((pos.x, pos.y));
+                    let e = dv.entry((id.0, year)).or_insert_with(|| (p.species as u8, BTreeSet::new(), 0));
+                    e.1.insert(z);
+                    e.2 += 1;
+                    dv90.entry((id.0, quarter)).or_default().insert(z);
+                }
+                let share = |n: u32| if settled > 0 { n as f32 / settled as f32 } else { 0.0 };
                 writeln!(
                     csv,
                     "{seed},{name},{},{season},{heads:.0},{herds},{predators:.1},{packs},{sq_heads:.0},{sq_density:.2},\
-                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0},{deer_off_g:.0},{aurochs_off_g:.0},{deer_shared:.0},{aurochs_shared:.0},{deer_sat_home:.3},{deer_sat_off:.3},{aur_sat_home:.3},{aur_sat_off:.3},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}",
+                     {sq_load:.3},{sq_satiation:.3},{},{occ_density:.2},{:.1},{:.1},{:.1},{pack_condition:.3},{pack_meat_days:.2},{p_young:.2},{pack_share:.3},{pack_local:.1},{},{},{},{},{},{},{},{:.1},{:.1},{:.3},{:.2},{:.2},{:.1},{:.3},{:.1},{:.3},{:.3},{:.3},{:.3},{sq_forage:.0},{deer:.0},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.3},{:.1},{:.3},{:.1},{:.1},{:.3},{:.2},{:.2},{:.3},{:.3},{aurochs:.0},{lions:.1},{},{},{},{},{},{},{},{},{deer_off:.0},{aurochs_off:.0},{deer_mix:.0},{aurochs_mix:.0},{deer_off_g:.0},{aurochs_off_g:.0},{deer_shared:.0},{aurochs_shared:.0},{deer_sat_home:.3},{deer_sat_off:.3},{aur_sat_home:.3},{aur_sat_off:.3},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{},{:.4},{:.4},{:.4},{},{}",
                     day + 1,
                     occ.len(),
                     f.growth,
@@ -650,7 +686,13 @@ fn main() {
                     energy_kg(&sim, 0),
                     sim.rangeland.fed[0],
                     energy_kg(&sim, 1),
-                    sim.rangeland.fed[1]
+                    sim.rangeland.fed[1],
+                    fresh,
+                    share(c20),
+                    share(c50),
+                    share(out),
+                    f.hunt.meals,
+                    f.hunt.meals_abroad
                 )
                 .unwrap();
                 csv.flush().unwrap();
@@ -679,6 +721,19 @@ fn main() {
                 }
             }
             if let Some(f) = reponse.as_mut() {
+                let mut visits: BTreeMap<(u64, (i64, i64)), u32> = BTreeMap::new();
+                for (&(_, year), (_, zs, _)) in &dv {
+                    for z in zs {
+                        *visits.entry((year, *z)).or_insert(0) += 1;
+                    }
+                }
+                for (&(id, year), (sp, zs, days)) in &dv {
+                    let q: Vec<usize> = (year * 4..year * 4 + 4).filter_map(|q| dv90.get(&(id, q)).map(|z| z.len())).collect();
+                    let m90 = if q.is_empty() { 0.0 } else { q.iter().sum::<usize>() as f64 / q.len() as f64 };
+                    let prey: f64 = zs.iter().map(|z| prey_year.get(&(year, *z)).copied().unwrap_or(0.0) / 360.0).sum::<f64>() / (4.0 * zs.len() as f64);
+                    let shared = zs.iter().filter(|z| visits[&(year, **z)] > 1).count();
+                    writeln!(f, "#v,{id},{year},{sp},{days},{},{m90:.1},{prey:.2},{shared}", zs.len()).unwrap();
+                }
                 for (&(id, year), y) in &sim.pack_response.as_ref().unwrap().numerical {
                     writeln!(
                         f,
