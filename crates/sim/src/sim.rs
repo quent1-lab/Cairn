@@ -1901,7 +1901,7 @@ mod tests {
     /// CADRAGE §48.2 : un loup seul fixé (1,3 loup, sa maille marquée) et un
     /// solitaire en route sur ses marques. On fait un pas ; on rend
     /// l'effectif des meutes, et lesquelles cherchent encore.
-    fn loup_seul_et_solitaire(seul: f32, natal_seul: Option<u64>, natal_solitaire: u64) -> Vec<(bool, f32)> {
+    fn loup_seul_et_solitaire(seul: f32, natal_seul: Option<u64>, natal_solitaire: u64, espece: fauna::Species) -> Vec<(bool, f32)> {
         let mut sim = Sim::new(WorldSeed(42), 64);
         crate::scenario::start_on_day(&mut sim, 250);
         sim.allow_fauna_immigration = false;
@@ -1916,7 +1916,7 @@ mod tests {
         // Le solitaire arrive à 1 km : même maille de 2 km, hors de l'odorat.
         let p = (c.0 + cairn_core::km_to_tiles(0.9), c.1);
         assert_eq!(fauna::range_zone(p), fauna::range_zone(c));
-        let s = fauna::PackFission { pos: p, population: 1.3, species: fauna::Species::Wolf, condition: 1.0, heading: 0.0, natal: natal_solitaire };
+        let s = fauna::PackFission { pos: p, population: 1.3, species: espece, condition: 1.0, heading: 0.0, natal: natal_solitaire };
         sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![s]));
         sim.step();
         let mut v: Vec<(bool, f32)> = sim.fauna.query::<&Pack>().iter().map(|(_, p)| (p.seeking, p.population)).collect();
@@ -1928,7 +1928,7 @@ mod tests {
     /// meute naît. Avant : le solitaire passe son chemin.
     #[test]
     fn un_solitaire_rejoint_un_loup_seul() {
-        let v = loup_seul_et_solitaire(1.3, Some(7), 8);
+        let v = loup_seul_et_solitaire(1.3, Some(7), 8, fauna::Species::Wolf);
         assert_eq!(v.len(), 1, "le solitaire n'a pas rejoint le loup seul : {v:?}");
         assert!(!v[0].0 && v[0].1 > 2.5, "{v:?}");
     }
@@ -1937,8 +1937,15 @@ mod tests {
     /// déjà faite (le solitaire y est un intrus).
     #[test]
     fn un_solitaire_ne_rejoint_ni_un_frere_ni_une_meute() {
-        assert_eq!(loup_seul_et_solitaire(1.3, Some(7), 7).len(), 2, "un frère a rejoint son frère");
-        assert_eq!(loup_seul_et_solitaire(4.0, Some(7), 8).len(), 2, "un solitaire a rejoint une meute faite");
+        assert_eq!(loup_seul_et_solitaire(1.3, Some(7), 7, fauna::Species::Wolf).len(), 2, "un frère a rejoint son frère");
+        assert_eq!(loup_seul_et_solitaire(4.0, Some(7), 8, fauna::Species::Wolf).len(), 2, "un solitaire a rejoint une meute faite");
+    }
+
+    /// Un lion solitaire ne rejoint pas un loup seul : la meute naît de deux
+    /// bêtes de la même espèce. Avant : le lion se fondait dans le loup.
+    #[test]
+    fn un_lion_ne_rejoint_pas_un_loup_seul() {
+        assert_eq!(loup_seul_et_solitaire(1.3, Some(7), 8, fauna::Species::CaveLion).len(), 2, "un lion a rejoint un loup");
     }
 
     /// LOU (c5) : deux meutes qui se rencontrent se battent. 200 paires de

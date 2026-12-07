@@ -3322,27 +3322,27 @@ pub fn update_packs(
         }
     }
     // — Le couple (CADRAGE §48.2) : un solitaire en route sur une maille que
-    //   marque de frais un loup seul fixé (moins de deux adultes), qui n'est ni
-    //   sa meute natale ni un frère, suit ses marques et le rejoint ; la meute
+    //   marque de frais un loup seul fixé (moins de deux adultes) de son espèce,
+    //   qui n'est ni sa meute natale ni un frère, suit ses marques et le rejoint ; la meute
     //   naît. Un loup seul en reçoit un par tour au plus. Le solitaire sort à
     //   zéro, sans mort comptée. Ordre des ids : rien ne dépend de l'itération. —
     if lone_dispersers {
-        let mut lone: std::collections::BTreeMap<u64, Option<u64>> = std::collections::BTreeMap::new();
-        let mut seekers: Vec<(u64, (f64, f64), Option<u64>)> = Vec::new();
+        let mut lone: std::collections::BTreeMap<u64, (Option<u64>, Species)> = std::collections::BTreeMap::new();
+        let mut seekers: Vec<(u64, (f64, f64), Option<u64>, Species)> = Vec::new();
         for (_, (id, p, pos)) in fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
             if p.seeking {
-                seekers.push((id.0, (pos.x, pos.y), p.natal));
+                seekers.push((id.0, (pos.x, pos.y), p.natal, p.species));
             } else if p.population - p.young < 2.0 {
-                lone.insert(id.0, p.natal);
+                lone.insert(id.0, (p.natal, p.species));
             }
         }
         seekers.sort_by_key(|s| s.0);
         let mut joins: Vec<(u64, u64)> = Vec::new();
-        for (me, p, natal) in seekers {
+        for (me, p, natal, species) in seekers {
             let Some(&(who, d)) = marks.get(&range_zone(p)) else { continue };
-            let Some(&their_natal) = lone.get(&who) else { continue };
+            let Some(&(their_natal, their_species)) = lone.get(&who) else { continue };
             let kin = natal == Some(who) || (natal.is_some() && natal == their_natal);
-            if who != me && day < d + mark_days && !kin {
+            if who != me && day < d + mark_days && !kin && species == their_species {
                 joins.push((who, me));
                 lone.remove(&who);
             }
