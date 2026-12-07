@@ -378,6 +378,13 @@ pub struct Sim {
     /// qui croise ses marques (CADRAGE §47.1, §48.2) ; `false` : ils partent
     /// en groupe (le modèle d'avant, gardé pour un témoin de banc).
     pub pack_solitaires: bool,
+    /// La faim passe la frontière (CADRAGE §49.3) : sous ce niveau de
+    /// réserves, une meute franchit les marques fraîches d'une voisine pour
+    /// chasser, d'autant plus souvent qu'elle est maigre (chance par tick
+    /// `1 − condition / niveau`). 0 : la marque est un mur (le modèle
+    /// d'avant) ; 0,2 : seulement quand la faim tue ; 1 : dès que les
+    /// réserves baissent. Les deux bouts se mesurent au banc.
+    pub pack_hunger_border: f32,
     /// Tirage de la faune (LOU, runs jumelles, CADRAGE §45) : 0 par défaut,
     /// la faune tire sur la seed du monde ; un autre nombre donne une faune
     /// jumelle dans le même monde (même terre, même climat, mêmes humains).
@@ -550,6 +557,7 @@ impl Sim {
             pack_adult_death: crate::fauna::WOLF_ADULT_DEATH,
             pack_whole_deaths: true,
             pack_solitaires: true,
+            pack_hunger_border: 0.0,
             fauna_draw: 0,
             pack_contacts: Default::default(),
             fauna_box: None,
@@ -2167,6 +2175,121 @@ mod tests {
         assert!(ticks > 0);
         let part = f64::from(abroad) / f64::from(ticks);
         assert!(part < 0.05, "la meute a fini {:.0} % de ses heures sur une terre marquée de frais par sa voisine", part * 100.0);
+    }
+
+    /// Part des heures où la meute A finit son pas sur une terre marquée de
+    /// frais par sa voisine B (même montage que `une_meute_erre_dans_son_territoire`),
+    /// les réserves de A tenues à `condition`, la frontière à `border` ; et le
+    /// nombre de fois où une maille marquée de frais par B passe à A.
+    fn chez_la_voisine(border: f32, condition: f32) -> (f64, u32) {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        sim.allow_fauna_immigration = false;
+        sim.pack_hunger_border = border;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        let a = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+        let b = (a.0 + cairn_core::km_to_tiles(6.0), a.1);
+        let ida = sim.spawn_pack(a.0, a.1, 5.0);
+        let idb = sim.spawn_pack(b.0, b.1, 5.0);
+        let (mut ticks, mut abroad, mut taken) = (0u32, 0u32, 0u32);
+        for _ in 0..20 * TICKS_PER_DAY {
+            for (_, (fid, p)) in sim.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
+                if *fid == ida {
+                    p.condition = condition;
+                }
+            }
+            let before = sim.pack_marks.clone();
+            let day = sim.time.tick / TICKS_PER_DAY;
+            sim.step();
+            for (_, (fid, _, p)) in sim.fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
+                if *fid == ida {
+                    ticks += 1;
+                    let mark = before.get(&fauna::range_zone((p.x, p.y)));
+                    abroad += u32::from(mark.is_some_and(|&(who, d)| who == idb.0 && day < d + sim.pack_mark_days));
+                }
+            }
+            for (z, &(who, d)) in &before {
+                if who == idb.0 && day < d + sim.pack_mark_days && sim.pack_marks.get(z).is_some_and(|m| m.0 == ida.0) {
+                    taken += 1;
+                }
+            }
+        }
+        assert!(ticks > 0);
+        (f64::from(abroad) / f64::from(ticks), taken)
+    }
+
+    fn part_chez_la_voisine(border: f32, condition: f32) -> f64 {
+        chez_la_voisine(border, condition).0
+    }
+
+    /// CADRAGE §49.3 : une meute maigre (réserves à 0,25, au-dessus du seuil
+    /// où la faim tue) passe la frontière quand elle cède dès que les réserves
+    /// baissent (chance 0,75 de partir) : au moins 30 % des heures qu'elle
+    /// passe chez la voisine quand rien ne l'arrête. Mesuré 48 % (10,6 % contre
+    /// 21,9 %) ; prédit « au moins la moitié », réfuté de peu (LOU.md). Avant : 0.
+    #[test]
+    fn une_meute_maigre_passe_la_frontiere() {
+        let sans_mur = part_chez_la_voisine(1e9, 0.25);
+        let part = part_chez_la_voisine(1.0, 0.25);
+        assert!(sans_mur > 0.02, "sans mur, la meute ne va pas chez sa voisine ({:.1} %) : le montage ne mesure rien", sans_mur * 100.0);
+        assert!(part >= 0.3 * sans_mur, "la meute maigre : {:.1} % de ses heures chez sa voisine, sans mur {:.1} %", part * 100.0, sans_mur * 100.0);
+    }
+
+    /// CADRAGE §49.4 : la sortie dure. À réserves 0,9 au niveau 1 (chance de
+    /// partir 0,1 par tick), la meute passe chez sa voisine au moins 25 % des
+    /// heures qu'elle y passe sans mur. Mesuré 41 % (9,0 % contre 21,9 %) ;
+    /// prédit 60 %, réfuté (LOU.md). Avant (un tirage chaque heure) : 2 %
+    /// (0,4 %).
+    #[test]
+    fn une_sortie_dure() {
+        let sans_mur = part_chez_la_voisine(1e9, 0.9);
+        let part = part_chez_la_voisine(1.0, 0.9);
+        assert!(part >= 0.25 * sans_mur, "réserves 0,9 : {:.1} % des heures chez la voisine, sans mur {:.1} %", part * 100.0, sans_mur * 100.0);
+    }
+
+    /// CADRAGE §49.5 : en sortie, l'intruse ne marque pas ; aucune maille de
+    /// la voisine ne lui passe. Avant (elle marquait hors de ses sorties) :
+    /// 11 mailles prises en 20 jours.
+    #[test]
+    fn l_intruse_ne_marque_pas() {
+        let (part, taken) = chez_la_voisine(1.0, 0.25);
+        assert!(part > 0.02, "la meute n'est pas sortie ({:.1} %)", part * 100.0);
+        assert_eq!(taken, 0, "l'intruse a pris {taken} fois une maille de sa voisine");
+    }
+
+    /// CADRAGE §49.3 : c'est la meute affamée qui part en sortie, pour
+    /// chasser ; repue (l'estomac plein), elle ne part pas, même maigre.
+    /// Réserves 0,5 au niveau 1 (chance 0,5 par tick), estomac tenu plein
+    /// deux jours : aucune sortie. Avant : partie dès les premières heures,
+    /// elle restait en sortie jusqu'à son repas suivant.
+    #[test]
+    fn une_meute_repue_ne_part_pas() {
+        let mut sim = Sim::new(WorldSeed(42), 64);
+        crate::scenario::start_on_day(&mut sim, 135);
+        sim.allow_fauna_immigration = false;
+        sim.pack_hunger_border = 1.0;
+        let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+        sim.spawn_pack(home.0 as f64 + 0.5, home.1 as f64 + 0.5, 5.0);
+        let mut sorties = 0;
+        for _ in 0..2 * TICKS_PER_DAY {
+            for (_, p) in sim.fauna.query_mut::<&mut Pack>() {
+                p.condition = 0.5;
+                p.stomach = 10.0;
+            }
+            sim.step();
+            sorties += sim.fauna.query::<&Pack>().iter().filter(|(_, p)| p.foray > 0).count();
+        }
+        assert_eq!(sorties, 0, "la meute repue est partie en sortie");
+    }
+
+    /// Garde-fou : une meute grasse tient la frontière, et une meute maigre
+    /// aussi quand la frontière ne cède qu'à la faim qui tue (0,25 > 0,2).
+    #[test]
+    fn une_meute_grasse_tient_la_frontiere() {
+        for (border, c) in [(1.0, 1.0), (0.2, 0.25)] {
+            let part = part_chez_la_voisine(border, c);
+            assert!(part < 0.05, "frontière {border}, réserves {c} : {:.0} % des heures chez la voisine", part * 100.0);
+        }
     }
 
     /// LOU (c1) : à portée égale, la rencontre ne dépend pas de l'ordre des

@@ -1410,6 +1410,9 @@ pub struct Pack {
     pub origin: Option<(f64, f64)>,
     /// La meute où ces dispersants sont nés.
     pub natal: Option<u64>,
+    /// La sortie de la meute affamée chez une voisine (CADRAGE §49.3-4) :
+    /// 0 chez elle, 1 sortie encore sur ses terres, 2 passée chez une voisine.
+    pub foray: u8,
 }
 
 impl Pack {
@@ -1432,6 +1435,7 @@ impl Pack {
             seeking: false,
             origin: None,
             natal: None,
+            foray: 0,
         }
     }
 }
@@ -3302,6 +3306,7 @@ pub fn update_packs(
     adult_death: f32,
     whole_deaths: bool,
     lone_dispersers: bool,
+    hunger_border: f32,
     mut response: Option<&mut PackResponse>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
@@ -3519,7 +3524,23 @@ pub fn update_packs(
             }
         }
         let seeking = pack.seeking;
-        let foreign = |me: u64, p: (f64, f64)| !seeking && foreign(me, p);
+        // — La faim passe la frontière (CADRAGE §49.3-4) : sous `hunger_border`,
+        //   une meute fixée qui a faim (l'estomac vide et la carcasse finie,
+        //   comme pour chasser) part en sortie, d'autant plus souvent qu'elle
+        //   est maigre ; la sortie dure jusqu'à son repas ou jusqu'à son retour sur
+        //   ses terres après être passée chez une voisine. En sortie, la terre
+        //   marquée de frais par une voisine ne l'arrête plus : elle y erre et y
+        //   chasse, sans y marquer (§49.5) ; la lutte se joue à la rencontre.
+        //   Tirage propre à la meute et au tick : aucun flux aléatoire n'est
+        //   décalé. —
+        if !pack.seeking && pack.foray == 0 && hunger_border > 0.0 && pack.stomach <= 0.0 && pack.meat <= 0.0 {
+            let odds = (1.0 - pack.condition / hunger_border).clamp(0.0, 1.0);
+            if odds > 0.0 && Pcg32::new(tick_seed ^ 0xB0_4D_E2, id.0).next_f32() < odds {
+                pack.foray = 1;
+            }
+        }
+        let bold = pack.foray > 0;
+        let barred = |me: u64, p: (f64, f64)| !seeking && !bold && foreign(me, p);
 
         // — La proie choisie d'abord : on la garde tant qu'elle vit et qu'elle
         //   reste à portée d'obstination. C'est ce qui permet d'épuiser un
@@ -3536,7 +3557,7 @@ pub fn update_packs(
         if pack.stomach <= 0.0 && pack.meat <= 0.0 {
             let home = pack.home.unwrap_or((pos.x, pos.y));
             let held = pack.quarry.and_then(|q| {
-                by_entity(q).filter(|h| !foreign(id.0, h.pos)).and_then(|h| {
+                by_entity(q).filter(|h| !barred(id.0, h.pos)).and_then(|h| {
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
                     (d2 <= PACK_GIVE_UP_TILES * PACK_GIVE_UP_TILES).then_some((d2, h))
                 })
@@ -3558,7 +3579,7 @@ pub fn update_packs(
                 let near = near.get_or_init(|| CellIndex::new(PACK_SMELL_TILES, herds.iter().map(|h| h.pos)));
                 for i in near.around(here) {
                     let h = &herds[i];
-                    if foreign(id.0, h.pos) || pack.tested == Some(h.entity) {
+                    if barred(id.0, h.pos) || pack.tested == Some(h.entity) {
                         continue;
                     }
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
@@ -3645,7 +3666,7 @@ pub fn update_packs(
                     pos.x + f64::from(pack.heading.cos_p()) * PACK_ROAM_STEP_TILES,
                     pos.y + f64::from(pack.heading.sin_p()) * PACK_ROAM_STEP_TILES,
                 );
-                if foreign(id.0, ahead) {
+                if barred(id.0, ahead) {
                     pack.heading = toward_home;
                 }
                 let dir = (f64::from(pack.heading.cos_p()), f64::from(pack.heading.sin_p()));
@@ -3723,9 +3744,18 @@ pub fn update_packs(
         }
 
         // Elle marque la maille où elle se trouve (LOU (c3)) ; des dispersants
-        // en route ne marquent pas.
-        if !seeking {
+        // en route ne marquent pas, ni une meute en sortie chez une voisine
+        // (§49.5). La sortie finit au repas, ou au retour sur ses terres.
+        let abroad = foreign(id.0, (pos.x, pos.y));
+        if !seeking && !(bold && abroad) {
             marked.push((range_zone((pos.x, pos.y)), id.0));
+        }
+        if !seeking && meat_kg > 0.0 {
+            hunt.meals += 1;
+            hunt.meals_abroad += u64::from(bold && abroad);
+        }
+        if pack.foray > 0 {
+            pack.foray = if meat_kg > 0.0 || (pack.foray == 2 && !abroad) { 0 } else if abroad { 2 } else { 1 };
         }
 
         // La rencontre, telle qu'elle a eu lieu : densité locale de proies
@@ -3918,6 +3948,10 @@ pub struct HuntFlows {
     /// Rencontres entre meutes et loups tués par la lutte (LOU (c5)).
     pub strife_meetings: u64,
     pub strife_deaths: u64,
+    /// Ticks où une meute fixée a tué, et parmi eux ceux où elle était en
+    /// sortie chez une voisine (CADRAGE §49.3, observation).
+    pub meals: u64,
+    pub meals_abroad: u64,
 }
 
 /// Un troupeau retiré parce que les humains l'ont laissé au-delà de
@@ -5084,6 +5118,7 @@ mod tests {
             WOLF_ADULT_DEATH,
             false,
             false,
+            0.0,
             None,
         );
         sim.time.tick += 1;
@@ -5204,7 +5239,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, false, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, false, 0.0, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };
