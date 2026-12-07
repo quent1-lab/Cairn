@@ -18,9 +18,12 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Chaîne** : voie B ← corriger le modèle fin (§43) ← runs jumelles (§45) ← mort en dispersion (§46) ← solitaires
   (§47) ← morts entières (§48) ← territoire selon les proies (§49)
 - **Profondeur** : 6
-- **Profondeur autorisée** : 1
+- **Profondeur autorisée** : 6 (dérogation de l'utilisateur, 2026-12-07, jusqu'au 2026-12-09)
 - **Dernier point de cap** : 466ef75 (2026-12-07, mise en place du garde-fou)
-- **Dérogations** : aucune écrite.
+- **Dérogations** : 2026-12-07 (point de cap, réponse de l'utilisateur « jusqu'au banc ») : profondeur 6 tolérée
+  jusqu'au 2026-12-09 ; pendant l'attente, aucun nouveau mécanisme, LOU ramené à un document court et historique
+  archivé ; au 2026-12-09, lecture du banc de la frontière puis nouveau point de cap (pause du modèle fin, critère de
+  fin de la voie B).
 
 ## Lecture (2026-11-25, `main` `17d8be6`)
 
