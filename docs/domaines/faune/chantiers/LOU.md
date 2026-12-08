@@ -68,6 +68,19 @@ côtés (§41.1). Elle sert la nature du globe (J2, `docs/PLAN.md` §6) : une na
 - Lutte loup-lion et marques partagées entre espèces : règle des loups appliquée telle quelle, non sourcée.
 - Constantes de lutte (`STRIFE_ODDS_PER_WOLF`, `STRIFE_DEATH`) non sourcées pour un loup seul face à une meute.
 
+## Runs (c) refaites, lions en groupe : mesuré (96c0fa3, `out/solo2/`, `out/lou/lou_solo2.py`, 2026-12-08)
+
+- **R0 tenu** : seed 42 (sans lions) identique bit à bit à (c) de 1a27995, tirages 0 et 1.
+- **R1 tenu en partie** : aucun lion seul ne reçoit de compagnon ; installation des lions à 10,6-13,1 km (b : 9,8-13,8) ;
+  morts en route des lions 7-19 % (b : 6-13 %), un peu plus haut.
+- **R2 sans objet** : sur les 3 seeds à lions, **les loups disparaissent** (ans 46-60 : 0 loup sur 7 et 1337, 0 et 12
+  sur 2024, aux deux tirages), et les lions tiennent la boîte (médiane 187-346). En (b), loups et lions coexistaient
+  (loups 61-283). Les loups solitaires (morts en route 18-27 %, presque tous dans la lutte) perdent contre des lions
+  qui dispersent en groupe ; la lutte et les marques entre espèces suivent la règle des loups, non sourcée.
+- **Conséquence pour le banc de la frontière** (même témoin) : seule la seed 42 a des loups aux ans 46-60 ; les
+  prédictions G1-G5 se liront pour les loups sur 42 seulement, et pour les lions sur 7, 1337, 2024. Question pour le
+  point de cap : la lutte loup-lion et les marques partagées entre espèces.
+
 ## En cours : la faim passe la frontière (CADRAGE §49.3-6, deb2905)
 
 Conception, tests, pré-mortem : `LOU-historique.md`, sections « Le territoire selon les proies » et suivantes.
