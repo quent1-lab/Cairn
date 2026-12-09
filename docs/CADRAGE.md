@@ -1766,3 +1766,28 @@ sourcée) ; garde-fou : 4 prédictions réfutées, échéance du jour.
    fonctionnelle et la réponse numérique du modèle fin dans la tolérance écrite avant B0 (sur le bruit des jumelles),
    avec le même signe d'effet sur les effectifs ; puis une run de 60 ans sur l'île tient sans dérive, coût par pas
    mesuré. **Budget** : 7 jours, échéance le 2026-12-16.
+
+## 51. La voie B : la fuite, les groupes du compte, les seuils de fin (2026-12-09)
+
+LOU (`docs/domaines/faune/chantiers/LOU.md`, « Voie B — conception et tolérance de B0 », pré-mortem et forme figée hors
+échantillon) : la rencontre en espérance de §42 trouve 23 à 101 % de proies de trop ; avec la fuite, 57-89 % des heures
+affamées tombent à ±15 % du modèle fin là où les aurochs dominent, mais 26-65 % seulement là où les cerfs sont nombreux,
+faute de connaître le nombre de groupes d'un compte.
+1. **La fuite entre dans le compte** (ajout à §42) : après une attaque, la place est vide tant que la meute n'a pas
+   bougé ; à l'arrivée, les groupes qui l'ont vue venir sont partis. Les seules portées du modèle fin, aucune constante
+   nouvelle. Un bras « rencontre seule » sur une seed en contre-épreuve.
+2. **Le compte scinde et fusionne** (remplace la taille figée de §42.1) : il garde un nombre de groupes par espèce, qui
+   se scindent et fusionnent selon les règles du modèle fin ; la taille naît de la densité de la maille. Vérifié d'abord
+   sur un montage (une meute, troupeaux discrets contre compte, même densité), avant B0.
+3. **Seuils du critère de fin** : sur l'île, prédateurs, cerfs et aurochs avec une pente sous 2 % par an aux ans 46-60 ;
+   les 60 ans d'île en moins de 24 h sur la Pi.
+
+## 52. Point de cap de LOU : le gibier passe d'un compte à l'autre (2026-12-09)
+
+Garde-fou (3 prédictions réfutées : M2, B2, et le montage) ; B0 (`LOU.md`, « B0, bras de la voie B ») : la rencontre
+dans le compte reproduit le modèle fin classe par classe (−17 à +2 %), mais un compte vidé par la chasse ne se repeuple
+jamais (le cliquet) et B0 échoue sur la distribution des densités.
+1. **LOU continue, avec dérogation** : la voie B reçoit le passage du gibier d'une maille à l'autre, recopié du modèle
+   fin (la fuite après une attaque envoie des têtes dans les mailles voisines ; la pâture les fait dériver vers les
+   mailles moins chargées) : la recolonisation du PLAN, avancée. Puis les bras de la voie B de B0 sont refaits.
+   Échéance gardée au 2026-12-16, profondeur 1.
