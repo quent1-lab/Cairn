@@ -127,3 +127,48 @@ pour toute meute qui chasse, c'est voulu (le bout « dès que les réserves bais
 **R0 tenu** (runs (c) refaites, 96c0fa3) : seed 42 tirage 0 (sans lions) identique bit à bit à (c) de 1a27995, sortie
 et lignes `#n` ; (b) seed 7 sur 3 ans identique au début de (b). Le reste de R0-R2 se lit à la fin du banc.
 **Banc de la frontière** : `~/cairn/out/q_front.sh` (deb2905) sur la Pi, en file derrière `q_solo2.sh`.
+
+### La faim passe la frontière : mesuré (deb2905, `out/front/`, `out/lou/lou_front.py`, 2026-12-09)
+
+Boîte fermée, morts entières, solitaires, lions en groupe, 60 ans, 4 seeds ; niveau 0 (témoin, tirage 0, identique
+bit à bit à `out/solo2/` sur les colonnes communes, 4/4), niveaux 0,2 et 1 (tirages 0 et 1). Loups présents aux ans
+46-60 sur la seed 42 seulement (ailleurs, les lions tiennent la boîte, voir plus haut) ; lions sur 7, 1337, 2024.
+
+| seed | niveau | loups 46-60 (pic) | lions 46-60 | cerfs 46-60 (min) | aurochs 46-60 | meutes < 0,2 | repas dehors | dv loups km² | dv lions km² | lutte / faim loups |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 42 | 0 | 238 (504) | 0 | 1 (0) | 15 060 | 5,7 % | 0 | 36 | — | 0,022 / 0,115 |
+| 42 | 0,2 | 220-221 (446-549) | 0 | 13-94 (1-21) | 14 732-15 613 | 3,8-3,9 % | 2,2-2,3 % | 36-40 | — | 0,029-0,035 / 0,080-0,083 |
+| 42 | 1 | 236-260 (328-329) | 0 | 903-5 642 (142-2 608) | 16 442-16 990 | 1,3-1,4 % | 34-40 % | 88-96 | — | 0,172-0,202 / 0,007-0,011 |
+| 7 | 0 | 0 (29) | 346 | 0 (0) | 14 868 | 5,4 % | 0 | — | 36 | — |
+| 7 | 0,2 | 0-124 | 196-341 | 0 (0) | 14 114-14 872 | 4,2-4,3 % | 2,7-2,8 % | — | 36-40 | — |
+| 7 | 1 | 0 (25-53) | 299-304 | 185-282 (28-42) | 28 414-28 836 | 0,8 % | 43 % | — | 92-96 | — |
+| 1337 | 0 | 0 (76) | 195 | 8 (5) | 9 093 | 5,1 % | 0 | — | 40 | — |
+| 1337 | 0,2 | 10-112 | 122-182 | 3 (0) | 8 902-10 804 | 4,0-4,8 % | 2,0-2,6 % | — | 40-48 | — |
+| 1337 | 1 | 0-20 | 127-151 | 20-2 561 (7-89) | 3 316-12 390 | 1,7-2,8 % | 30-37 % | — | 92-96 | — |
+| 2024 | 0 | 0 (23) | 323 | 2 (0) | 15 753 | 5,2 % | 0 | — | 36 | — |
+| 2024 | 0,2 | 0-67 | 194-312 | 0-4 (0-1) | 13 141-15 468 | 3,9-4,4 % | 2,4-3,2 % | — | 40-44 | — |
+| 2024 | 1 | 0 | 285-383 | 1 636-10 796 (665-8 200) | 23 418-28 348 | 0,2-0,8 % | 35-41 % | — | 84-92 | — |
+
+(dv : domaine vital médian, mailles visitées dans l'an × 4 km², meutes-ans de 60 jours relevés ou plus, ans 46-60 ;
+lutte / faim : morts par loup-an des résidents.)
+**Verdicts** :
+- **G0 réfuté** : au niveau 0,2, 3,8-4,8 % des jours-meutes sont sous 0,2 de réserves (pas moins de 1 %) ; le bout bas
+  n'est pas nul par construction, mais son effet est petit : 2-3 % des repas pris dehors, domaine vital 36-48 km²
+  contre 36-40, cerfs aussi bas qu'au témoin.
+- **G1 tenu au niveau 1** : domaine vital ×2,4-2,7 (loups, 42) et ×2,3-2,6 (lions, 3/3) ; au niveau 0,2, ×1,0-1,2.
+- **G2 réfuté** : la corrélation négative entre domaine vital et proies par km² existe **déjà au témoin** (loups
+  ρ = −0,59 ; lions −0,14 à −0,35), et le niveau 1 ne la renforce pas (loups −0,46 à −0,50 ; lions −0,07 à −0,66).
+- **G3 réfuté vers le haut** : 30-43 % des repas pris en sortie chez une voisine au niveau 1 (prédit 5-30 %).
+- **G4 tenu** : morts en lutte des loups résidents ×8-9 au niveau 1 (0,17-0,20 contre 0,022 par loup-an) ; la faim
+  tombe de 0,115 à 0,007-0,011.
+- **G5 tenu** : domaine vital médian 84-96 km² au plus, sous les 137 km² du terrain.
+- **F5 (gardé des prédictions d'avant) réfuté** : au niveau 1, **les cerfs tiennent** sur 4/4 seeds (médiane des ans
+  46-60 : 185 à 10 796 sur 7 runs sur 8 ; seul 1337 tirage 1 tombe à 20), contre 0-8 au témoin et au niveau 0,2. Le pic
+  des loups baisse (42 : 328 contre 504). Les aurochs doublent sur 7 et 2024 (23 000-29 000 contre 15 000-16 000). Bruit
+  des jumelles énorme (cerfs 42 : 903 contre 5 642 ; 1337 : 2 561 contre 20).
+**Règle des deux bouts** : l'effet sur les cerfs et sur l'aire ne tient qu'au niveau 1, pas à 0,2. Par la règle 11 B.2,
+la conclusion « la faim qui passe la frontière garde les cerfs » ne compte pas ; elle dit seulement qu'au bout haut
+(une meute affamée sort dès que ses réserves baissent), le modèle fin garde ses cerfs et double ses domaines vitaux.
+**Ce que j'ai pu manquer** : pourquoi les cerfs tiennent n'est pas mesuré : moins de loups au pic (lutte ×8), proies
+prises chez la voisine (zones tampons qui ne sont plus des refuges, mais plus de prédateurs par mur ?), ou aurochs qui
+doublent et nourrissent autrement ; les loups ne sont lisibles que sur une seed.
