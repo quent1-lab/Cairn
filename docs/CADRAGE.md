@@ -1751,3 +1751,18 @@ de 4 km², à 6-10 km de sa meute, sans lien entre la taille du territoire et ce
 5. **L'intruse ne marque pas** : en sortie chez une voisine, la meute chasse sans marquer ; la terre reste à sa
    propriétaire, le domaine parcouru grandit sans conquête. Plusieurs marqueurs par maille restent possibles plus tard.
 6. **Les lions suivent la même règle** que les loups ; les résultats se lisent espèce par espèce.
+
+## 50. Point de cap de LOU : le modèle fin en pause (2026-12-09)
+
+Banc de la frontière (`LOU.md`, deb2905) : au niveau 1, les cerfs tiennent sur 4/4 seeds et les domaines vitaux
+doublent ; au niveau 0,2, presque rien ; les lions éliminent les loups sur 3 seeds sur 4 (lutte entre espèces non
+sourcée) ; garde-fou : 4 prédictions réfutées, échéance du jour.
+1. **Le modèle fin est mis en pause**, figé comme référence de la voie B, **avec la frontière au bout haut** (niveau 1
+   par défaut) ; dérogation à la règle des deux bouts (règle 11 B.2), comme HER. La lutte et les marques entre loups et
+   lions, la densité des aurochs et les autres limites sont écrites dans `LOU.md` et restent hors du chantier.
+2. **LOU est recadré sur la voie B** (son but de départ, §34.2, §41) : échéance, critère de fin et profondeur à écrire
+   au nouveau bloc `## Cap`.
+3. **Critère de fin de LOU (voie B)** : dans la boîte fermée (4 seeds × 2 tirages), la voie B reproduit la réponse
+   fonctionnelle et la réponse numérique du modèle fin dans la tolérance écrite avant B0 (sur le bruit des jumelles),
+   avec le même signe d'effet sur les effectifs ; puis une run de 60 ans sur l'île tient sans dérive, coût par pas
+   mesuré. **Budget** : 7 jours, échéance le 2026-12-16.

@@ -10,20 +10,17 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`, règle de l'utilisateur du 2
 accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Statut** : ouvert
 - **Sert** : la voie B des loups et des lions (meutes entières loin des humains), pour une nature qui tienne le coût du
-  globe (J2) ; jugée au mécanisme contre le modèle fin (CADRAGE §41).
-- **Ouvert le** : 2026-11-25
-- **Échéance** : 2026-12-09 (lecture du banc de la frontière)
-- **Critère de fin** : à décider avec l'utilisateur au point de cap (il penche pour mettre le modèle fin en pause
-  selon le banc de la frontière, 2026-12-07).
-- **Chaîne** : voie B ← corriger le modèle fin (§43) ← runs jumelles (§45) ← mort en dispersion (§46) ← solitaires
-  (§47) ← morts entières (§48) ← territoire selon les proies (§49)
-- **Profondeur** : 6
-- **Profondeur autorisée** : 6 (dérogation de l'utilisateur, 2026-12-07, jusqu'au 2026-12-09)
-- **Dernier point de cap** : 5c30a78 (2026-12-07, réponse « jusqu'au banc »)
-- **Dérogations** : 2026-12-07 (point de cap, réponse de l'utilisateur « jusqu'au banc ») : profondeur 6 tolérée
-  jusqu'au 2026-12-09 ; pendant l'attente, aucun nouveau mécanisme, LOU ramené à un document court et historique
-  archivé ; au 2026-12-09, lecture du banc de la frontière puis nouveau point de cap (pause du modèle fin, critère de
-  fin de la voie B).
+  globe (J2) ; jugée au mécanisme contre le modèle fin (CADRAGE §41), figé en pause comme référence (§50.1).
+- **Ouvert le** : 2026-11-25 ; recadré sur la voie B le 2026-12-09 (§50)
+- **Échéance** : 2026-12-16
+- **Critère de fin** : dans la boîte fermée (4 seeds × 2 tirages), la voie B reproduit la réponse fonctionnelle et la
+  réponse numérique du modèle fin dans la tolérance écrite avant B0, même signe d'effet sur les effectifs ; puis une
+  run de 60 ans sur l'île tient sans dérive, coût par pas mesuré (§50.3).
+- **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
+- **Profondeur** : 1
+- **Profondeur autorisée** : 1
+- **Dernier point de cap** : COMMIT (2026-12-09, recadrage sur la voie B)
+- **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
 
 ## But et forme
 
@@ -67,6 +64,10 @@ côtés (§41.1). Elle sert la nature du globe (J2, `docs/PLAN.md` §6) : une na
 - La faim des loups ne monte pas quand les proies baissent (0,15-0,22 mort par loup-an aux ans 46-60).
 - Lutte loup-lion et marques partagées entre espèces : règle des loups appliquée telle quelle, non sourcée.
 - Constantes de lutte (`STRIFE_ODDS_PER_WOLF`, `STRIFE_DEATH`) non sourcées pour un loup seul face à une meute.
+- Avec des lions qui dispersent en groupe, les loups solitaires disparaissent sur 3 seeds sur 4 (96c0fa3) : la
+  compétition loup-lion est décidée par une règle de lutte non sourcée.
+- La frontière (§49.3-6) n'agit qu'au bout haut ; gardée ainsi par décision (§50.1). Pourquoi les cerfs tiennent alors
+  n'est pas mesuré (lutte au pic, repas pris dehors, aurochs qui doublent).
 
 ## Runs (c) refaites, lions en groupe : mesuré (96c0fa3, `out/solo2/`, `out/lou/lou_solo2.py`, 2026-12-08)
 
@@ -81,7 +82,7 @@ côtés (§41.1). Elle sert la nature du globe (J2, `docs/PLAN.md` §6) : une na
   prédictions G1-G5 se liront pour les loups sur 42 seulement, et pour les lions sur 7, 1337, 2024. Question pour le
   point de cap : la lutte loup-lion et les marques partagées entre espèces.
 
-## En cours : la faim passe la frontière (CADRAGE §49.3-6, deb2905)
+## La faim passe la frontière (CADRAGE §49.3-6, deb2905) — fait, en pause avec le modèle fin (§50)
 
 Conception, tests, pré-mortem : `LOU-historique.md`, sections « Le territoire selon les proies » et suivantes.
 ### Après le pré-mortem : la sortie qui dure, l'intruse qui ne marque pas (CADRAGE §49.4-6)
