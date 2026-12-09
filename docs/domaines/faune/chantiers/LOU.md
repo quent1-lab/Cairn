@@ -316,3 +316,7 @@ deux côtés (têtes ÷ taille figée), ans 46-60 :
   0,61. Toutes classes : 0,385 / 0,318 / 0,474 ; prises 647 / 603 / 607. En voie B, 1 159 heures affamées sous couvert
   dans des mailles sans gibier (classe 0 : 294 au fin) : un compte vide le reste, le gibier ne passe pas d'une maille à
   l'autre (le cliquet du pré-mortem, point 5).
+- **T0 avec la voie B éteinte** (`9ebb260` contre `a94a807`, 9 scènes, 90 jours) : les empreintes `faune` et `domaine`
+  diffèrent dès le jour 1, parce que le témoin hache la forme `Debug` des meutes et des comptes, qui portent deux
+  champs nouveaux (`Pack::seen_at`, `Dormant::groups`). Humains, société, terre, effectifs de faune et chunks sont
+  identiques au bit près sur les 9 scènes : rien de simulé n'a changé. T0 se refige à la clôture (déjà prévu).
