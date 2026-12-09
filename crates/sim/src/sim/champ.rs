@@ -34,6 +34,31 @@ impl Sim {
         self.fauna_field.set_domain(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, domain);
     }
 
+    /// Le banc de la voie B (LOU, CADRAGE §51) : chaque troupeau sauvage est
+    /// versé dans le compte de sa maille au soir de la veille, avec le
+    /// fourrage de la maille ; un troupeau est un groupe. Ensuite, les comptes
+    /// vivent chaque jour (`fauna_counts_replay`) et les meutes y chassent
+    /// (`pack_counts`). À appeler au premier tick d'un jour, scène posée.
+    pub fn fauna_to_counts(&mut self) {
+        let through = (self.time.tick / TICKS_PER_DAY).saturating_sub(1);
+        let mut by_zone: BTreeMap<(i64, i64), Vec<(hecs::Entity, Herd)>> = BTreeMap::new();
+        for (e, (h, p)) in self.fauna.query::<(&Herd, &Position)>().iter() {
+            if h.anchor.is_none() && h.tameness <= 0.0 {
+                by_zone.entry(fauna::range_zone((p.x, p.y))).or_default().push((e, *h));
+            }
+        }
+        for (z, list) in by_zone {
+            let herds: Vec<Herd> = list.iter().map(|(_, h)| *h).collect();
+            for (e, _) in list {
+                let _ = self.fauna.despawn(e);
+            }
+            let stock = self.rangeland.take_stock(self.world.worldgen(), &self.climate, z, through);
+            self.fauna_field.sleep(z, &herds, stock, through);
+        }
+        self.fauna_counts_replay = true;
+        self.pack_counts = true;
+    }
+
     /// La passe du champ, au premier tick du jour, **avant** que les troupeaux
     /// vivent ce tick (`pas_troupeaux`) : une maille qui s'endort ou reçoit un
     /// égaré est datée du soir de la veille, jusqu'où ses troupeaux ont vécu,
@@ -51,6 +76,12 @@ impl Sim {
 
     pub(super) fn pas_champ(&mut self, time: SimTime) {
         let seed = self.world.seed();
+        // Le banc de la voie B (la boîte en comptes, §51) : sans humains, les
+        // comptes vivent jusqu'à la veille, chaque jour.
+        if time.tick.is_multiple_of(TICKS_PER_DAY) && self.fauna_counts_replay {
+            let today = time.tick / TICKS_PER_DAY;
+            self.fauna_field.replay_all(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, today.saturating_sub(1));
+        }
         if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
             // Le domaine fini (AGR-1b) : chaque maille dormante vit jusqu'à la
             // veille, qu'un humain approche ou non (le réveil l'y aurait menée).

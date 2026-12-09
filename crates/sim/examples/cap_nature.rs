@@ -348,6 +348,15 @@ fn main() {
             // La boîte fermée (LOU, CADRAGE §47.3) : `CAIRN_BOITE_FERMEE=1`, son bord est une
             // côte et les dispersants n'en émigrent plus.
             sim.fauna_box_closed = std::env::var("CAIRN_BOITE_FERMEE").is_ok_and(|v| v == "1");
+            // La voie B (LOU, CADRAGE §51) : `CAIRN_VOIE_B=1` verse chaque troupeau dans le
+            // compte de sa maille, et les meutes chassent dans les comptes, avec la fuite ;
+            // `CAIRN_VOIE_B=seule` : la rencontre seule de §42 (contre-épreuve).
+            if let Ok(v) = std::env::var("CAIRN_VOIE_B")
+                && (v == "1" || v == "seule")
+            {
+                sim.fauna_to_counts();
+                sim.pack_count_flight = v == "1";
+            }
             // L'instrument des meutes (LOU (c)) : `CAIRN_REPONSE=<préfixe>` l'allume et écrit
             // `<préfixe>_<seed>_<biomes>.csv` : `#f` (réponse fonctionnelle, par an du banc),
             // `#g` (taille des groupes, par an du banc), `#n` (réponse numérique, par meute et par
@@ -521,6 +530,28 @@ fn main() {
                         sq_demand += h.population * h.species.daily_ration_kg();
                         sq_demand_eff += h.forage_heads() * h.species.daily_ration_kg();
                         sq_sat += h.population * h.satiation.min(1.0);
+                    }
+                }
+                // La voie B : les têtes des comptes (ni réserves ni satiété par troupeau).
+                for (&z, d) in sim.fauna_field.dormant_zones() {
+                    for h in &d.herds {
+                        heads += h.population;
+                        let i = match h.species {
+                            fauna::Species::Deer => 0,
+                            fauna::Species::Aurochs => 1,
+                            _ => continue,
+                        };
+                        if i == 0 {
+                            deer += h.population;
+                        } else {
+                            aurochs += h.population;
+                        }
+                        zone_heads.entry(z).or_insert([0.0; 2])[i] += h.population;
+                        *occ.entry(z).or_insert(0.0) += h.population;
+                        if in_square(cairn_sim::field::zone_center(z)) {
+                            sq_heads += h.population;
+                            sq_demand += h.population * h.species.daily_ration_kg();
+                        }
                     }
                 }
                 // Têtes de chaque espèce dans une maille où l'autre a des têtes.

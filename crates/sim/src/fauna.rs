@@ -1413,6 +1413,9 @@ pub struct Pack {
     /// La sortie de la meute affamée chez une voisine (CADRAGE §49.3-4) :
     /// 0 chez elle, 1 sortie encore sur ses terres, 2 passée chez une voisine.
     pub foray: u8,
+    /// Sa place au début du tick précédent, où le gibier l'a vue (voie B, la
+    /// fuite dans le compte, CADRAGE §51.1).
+    pub seen_at: Option<(f64, f64)>,
 }
 
 impl Pack {
@@ -1436,6 +1439,7 @@ impl Pack {
             origin: None,
             natal: None,
             foray: 0,
+            seen_at: None,
         }
     }
 }
@@ -3285,6 +3289,43 @@ pub fn density_class(groups_km2: f64) -> u8 {
 }
 
 /// Aire d'une maille de pâturage, km².
+/// Voie B (CADRAGE §42, §51.1) : l'aire, km², où une meute perçoit le gibier
+/// à l'instant (`perceives`) : le disque de sa vue (bornée par son odorat), et
+/// par vent le quart de l'anneau jusqu'à l'odorat (le cône de 45°).
+pub fn count_seen_km2(sight_km: f64, wind: bool) -> f64 {
+    let r = PACK_SMELL_TILES / km_to_tiles(1.0);
+    let s = sight_km.min(r);
+    let pi = std::f64::consts::PI;
+    pi * s * s + if wind { (pi * r * r - pi * s * s) / 4.0 } else { 0.0 }
+}
+
+/// Voie B, la fuite (CADRAGE §51.1) : la part de cette aire (km²) où le
+/// gibier a vu la meute à sa place d'avant, à `moved_km` d'ici, dans son rayon
+/// d'alerte borné par la vue (`rho_km`), et s'est enfui. Le cône d'odeur est
+/// compté pour un quart de son anneau.
+pub fn count_fled_km2(sight_km: f64, wind: bool, rho_km: f64, moved_km: f64) -> f64 {
+    let r = PACK_SMELL_TILES / km_to_tiles(1.0);
+    let s = sight_km.min(r);
+    let disc = lens_km2(s, rho_km, moved_km);
+    disc + if wind { (lens_km2(r, rho_km, moved_km) - disc) / 4.0 } else { 0.0 }
+}
+
+/// Aire commune de deux disques de rayons `a` et `b` dont les centres sont à
+/// `d` (mêmes unités).
+fn lens_km2(a: f64, b: f64, d: f64) -> f64 {
+    let pi = std::f64::consts::PI;
+    if a <= 0.0 || b <= 0.0 || d >= a + b {
+        return 0.0;
+    }
+    if d <= (a - b).abs() {
+        return pi * a.min(b).powi_p(2);
+    }
+    let x = a * a * ((d * d + a * a - b * b) / (2.0 * d * a)).acos_p();
+    let y = b * b * ((d * d + b * b - a * a) / (2.0 * d * b)).acos_p();
+    let z = 0.5 * ((-d + a + b) * (d + a - b) * (d - a + b) * (d + a + b)).sqrt();
+    x + y - z
+}
+
 fn zone_km2() -> f64 {
     (RANGE_ZONE_TILES / km_to_tiles(1.0)).powi_p(2)
 }
@@ -3308,6 +3349,7 @@ pub fn update_packs(
     lone_dispersers: bool,
     hunger_border: f32,
     mut response: Option<&mut PackResponse>,
+    mut counts: Option<(&mut crate::field::FaunaField, bool)>,
 ) -> (Vec<Kill>, Vec<hecs::Entity>, Vec<PackFission>) {
     let tick_seed = seed.derive(salt::PREDATION) ^ splitmix64(time.tick);
     let day = time.tick / cairn_core::TICKS_PER_DAY;
@@ -3508,6 +3550,9 @@ pub fn update_packs(
             doomed.push(entity);
             continue;
         }
+        // Où le gibier l'a vue au tick d'avant (voie B, la fuite) : sa place du
+        // début de ce tick-là.
+        let prev = pack.seen_at.replace((pos.x, pos.y));
 
         // — Les dispersants en route (CADRAGE §46.2) : sur une terre que nulle
         //   autre meute n'a marquée de frais, ils s'installent ; jusque-là ils
@@ -3556,17 +3601,66 @@ pub fn update_packs(
         });
         if pack.stomach <= 0.0 && pack.meat <= 0.0 {
             let home = pack.home.unwrap_or((pos.x, pos.y));
-            let held = pack.quarry.and_then(|q| {
+            // — La voie B (CADRAGE §34.2, §42, §51) : dans une maille dont le
+            //   gibier est un compte, la meute rencontre un groupe du compte
+            //   au lieu de regarder des troupeaux. —
+            let zone_here = range_zone((pos.x, pos.y));
+            let in_count = counts.as_ref().is_some_and(|(f, _)| f.dormant(zone_here).is_some());
+            let mut count_census: Option<[(f64, f64); 4]> = None;
+            let mut count_hit: Option<(usize, Species)> = None;
+            if in_count {
+                let (field, flight) = counts.as_ref().map(|(f, fl)| (&**f, *fl)).expect("compte");
+                let d = field.dormant(zone_here).expect("compte");
+                let mut c = [(0.0, 0.0); 4];
+                for (h, g) in d.herds.iter().zip(&d.groups) {
+                    let k = (h.species as usize).min(3);
+                    c[k].0 += f64::from(h.population) / zone_km2();
+                    c[k].1 += f64::from(*g) / zone_km2();
+                }
+                count_census = Some(c);
+                if !barred(id.0, (pos.x, pos.y)) {
+                    let here = (pos.x, pos.y);
+                    let sight_km = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64)) / km_to_tiles(1.0);
+                    let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward.is_some();
+                    let moved = prev.map(|p| (p.0 - here.0).hypot_p(p.1 - here.1) / km_to_tiles(1.0));
+                    let mut w: Vec<(usize, Species, f64)> = Vec::new();
+                    for (i, (h, g)) in d.herds.iter().zip(&d.groups).enumerate() {
+                        if h.population < HERD_MIN || h.species.herbivore_index().is_none() {
+                            continue;
+                        }
+                        let rho = (h.species.flee_radius() / km_to_tiles(1.0)).min(sight_km);
+                        let fled = match (flight, moved) {
+                            (true, Some(dist)) => count_fled_km2(sight_km, wind, rho, dist),
+                            _ => 0.0,
+                        };
+                        let area = (count_seen_km2(sight_km, wind) - fled).max(0.0);
+                        w.push((i, h.species, f64::from(*g) / zone_km2() * area));
+                    }
+                    let lambda: f64 = w.iter().map(|x| x.2).sum();
+                    let mut rng = Pcg32::new(tick_seed ^ 0xC0_47_E5, id.0);
+                    if lambda > 0.0 && rng.next_f64() < 1.0 - (-lambda).exp_p() {
+                        let mut u = rng.next_f64() * lambda;
+                        for &(i, sp, x) in &w {
+                            count_hit = Some((i, sp));
+                            if u < x {
+                                break;
+                            }
+                            u -= x;
+                        }
+                    }
+                }
+            }
+            let held = if in_count { None } else { pack.quarry.and_then(|q| {
                 by_entity(q).filter(|h| !barred(id.0, h.pos)).and_then(|h| {
                     let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
                     (d2 <= PACK_GIVE_UP_TILES * PACK_GIVE_UP_TILES).then_some((d2, h))
                 })
-            });
+            }) };
 
             // Sinon seulement, le gibier le plus proche : départage par distance
             // puis ordre de la liste (construite dans l'ordre d'itération) →
             // déterministe.
-            let nearest = held.or_else(|| {
+            let nearest = if in_count { None } else { held.or_else(|| {
                 // On ne prend pour proie que ce qu'on sent ou voit (1b) : le
                 // vent porte l'odeur, le couvert borne la vue (VEN-2).
                 let here = (pos.x, pos.y);
@@ -3590,9 +3684,10 @@ pub fn update_packs(
                     }
                 }
                 best.map(|(d2, i)| (d2, &herds[i]))
-            });
+            }) };
             hunt.hungry += 1;
             match (held.is_some(), nearest) {
+                _ if count_hit.is_some() => hunt.acquired_fresh += 1,
                 (true, _) => hunt.held += 1,
                 (false, None) => hunt.roaming += 1,
                 (false, Some((_, h))) if winded.contains(&h.entity) => hunt.acquired_winded += 1,
@@ -3606,12 +3701,13 @@ pub fn update_packs(
                     (true, Some(_)) => RESPONSE_COVER_WIND,
                     (true, None) => RESPONSE_COVER_CALM,
                 };
-                let zone = census.get(&range_zone(here)).copied().unwrap_or_default();
-                let km2 = zone_km2();
+                // Dans un compte, ses têtes et ses groupes, déjà par km².
+                let km2 = if count_census.is_some() { 1.0 } else { zone_km2() };
+                let zone = count_census.unwrap_or_else(|| census.get(&range_zone(here)).copied().unwrap_or_default());
                 let groups: f64 = zone.iter().map(|c| c.1).sum::<f64>() / km2;
                 let row = r.functional.entry((view, density_class(groups))).or_insert([0.0; RESP_LEN]);
                 row[RESP_HUNGRY] += 1.0;
-                match (held.is_some(), nearest.is_some()) {
+                match (held.is_some(), nearest.is_some() || count_hit.is_some()) {
                     (true, _) => row[RESP_HELD] += 1.0,
                     (false, true) => row[RESP_FOUND] += 1.0,
                     _ => {}
@@ -3620,7 +3716,7 @@ pub fn update_packs(
                     row[RESP_GROUPS + k] += c.1 / km2;
                     row[RESP_HEADS + k] += c.0 / km2;
                 }
-                if held.is_none() {
+                if held.is_none() && !in_count {
                     let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward;
                     let sight = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64));
                     let near = near.get_or_init(|| CellIndex::new(PACK_SMELL_TILES, herds.iter().map(|h| h.pos)));
@@ -3642,7 +3738,7 @@ pub fn update_packs(
                 }
             }
             pack.quarry = nearest.map(|(_, h)| h.entity);
-            if nearest.is_none() {
+            if nearest.is_none() && count_hit.is_none() {
                 // — Rien en vue : la meute erre dans son domaine (1b), au pas
                 //   de voyage, un cap qui dérive au hasard ; trop loin de son
                 //   centre, elle y revient. C'est cette errance, et non une
@@ -3671,6 +3767,40 @@ pub fn update_packs(
                 }
                 let dir = (f64::from(pack.heading.cos_p()), f64::from(pack.heading.sin_p()));
                 pursue(world.worldgen(), pos, dir, PACK_ROAM_STEP_TILES);
+            }
+            if let Some((i, species)) = count_hit {
+                // L'attaque, comme sur un troupeau (une attaque, une bête) ;
+                // la prise sort du compte, jeunes et naissances au prorata.
+                pack.quarry = None;
+                pack.tested = None;
+                let mut rng = Pcg32::new(tick_seed, id.0);
+                hunt.attacks += 1;
+                let prey = (species as usize).min(3);
+                hunt.attacks_by[prey] += 1;
+                let resp_key = response.as_ref().map(|_| {
+                    let here = (pos.x, pos.y);
+                    let cover = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64)).is_finite();
+                    let view = match (cover, crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward) {
+                        (false, _) => RESPONSE_OPEN,
+                        (true, Some(_)) => RESPONSE_COVER_WIND,
+                        (true, None) => RESPONSE_COVER_CALM,
+                    };
+                    (view, density_class(count_census.unwrap_or_default().iter().map(|c| c.1).sum::<f64>()))
+                });
+                if let (Some(r), Some(key)) = (response.as_deref_mut(), resp_key) {
+                    r.functional.entry(key).or_insert([0.0; RESP_LEN])[RESP_ATTACKS + prey] += 1.0;
+                }
+                if rng.next_f32() < attack_success(pack.population, species) {
+                    hunt.kills += 1;
+                    hunt.kills_by[prey] += 1;
+                    if let (Some(r), Some(key)) = (response.as_deref_mut(), resp_key) {
+                        r.functional.entry(key).or_insert([0.0; RESP_LEN])[RESP_KILLS + prey] += 1.0;
+                    }
+                    let (field, _) = counts.as_mut().expect("compte");
+                    let taken = field.take_head(zone_here, i);
+                    pack.last_kills = taken;
+                    meat_kg += taken * species.edible_kcal() / 1_200.0;
+                }
             }
             if let Some((d2, herd)) = nearest {
                 let dist = d2.sqrt();
@@ -5120,6 +5250,7 @@ mod tests {
             false,
             0.0,
             None,
+            None,
         );
         sim.time.tick += 1;
         kills
@@ -5239,7 +5370,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, false, 0.0, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, false, 0.0, None, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };

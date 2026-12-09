@@ -387,6 +387,16 @@ pub struct Sim {
     /// (CADRAGE §50.1) : seul le bout haut change le monde (cerfs gardés,
     /// domaines doublés) ; dérogation à la règle des deux bouts.
     pub pack_hunger_border: f32,
+    /// La voie B (LOU, CADRAGE §34.2, §42, §51) : une meute dont la maille a
+    /// un compte (`FaunaField::dormant`) y chasse en rencontrant ses groupes.
+    /// Éteinte par défaut tant que B0 ne l'a pas jugée (T0 inchangé).
+    pub pack_counts: bool,
+    /// La fuite dans le compte (§51.1) : le gibier qui a vu la meute à sa place
+    /// d'avant s'est enfui. Éteinte : la rencontre seule de §42 (contre-épreuve).
+    pub pack_count_flight: bool,
+    /// Banc de la voie B (la boîte en comptes) : sans domaine ni humains, les
+    /// comptes sont rejoués chaque jour jusqu'à la veille.
+    pub fauna_counts_replay: bool,
     /// Tirage de la faune (LOU, runs jumelles, CADRAGE §45) : 0 par défaut,
     /// la faune tire sur la seed du monde ; un autre nombre donne une faune
     /// jumelle dans le même monde (même terre, même climat, mêmes humains).
@@ -560,6 +570,9 @@ impl Sim {
             pack_whole_deaths: true,
             pack_solitaires: true,
             pack_hunger_border: 1.0,
+            pack_counts: false,
+            pack_count_flight: true,
+            fauna_counts_replay: false,
             fauna_draw: 0,
             pack_contacts: Default::default(),
             fauna_box: None,
@@ -2141,6 +2154,79 @@ mod tests {
             let h = h.expect("les dispersants ne se sont pas installés en 15 jours");
             assert!(!marked(fauna::range_zone(h)), "installés en pays marqué, à {:.1} km de leur départ", (h.0 - c.0).hypot(h.1 - c.1) / cairn_core::km_to_tiles(1.0));
         }
+    }
+
+    /// Voie B (CADRAGE §42, §51) : une meute affamée dans des mailles dont le
+    /// gibier est un compte y rencontre des groupes, attaque et prend des
+    /// bêtes, qui sortent du compte. Deux compteurs : les prises des meutes et
+    /// les têtes sorties des comptes. Avant la voie B, une meute n'y voyait
+    /// rien (aucun troupeau discret) et ne prenait rien.
+    #[test]
+    fn une_meute_chasse_dans_un_compte() {
+        // Rend (attaques, prises, têtes sorties des comptes, bilan des comptes).
+        let run = |counts: bool| {
+            let mut sim = Sim::new(WorldSeed(42), 64);
+            crate::scenario::start_on_day(&mut sim, 135);
+            sim.allow_fauna_immigration = false;
+            let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+            let at = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
+            let z0 = fauna::range_zone(at);
+            let today = sim.time.tick / TICKS_PER_DAY;
+            // Cinq mailles sur cinq de cerfs, 12 têtes /km² en groupes de 4.
+            for dy in -2..=2 {
+                for dx in -2..=2 {
+                    let z = (z0.0 + dx, z0.1 + dy);
+                    let herds: Vec<Herd> = (0..12).map(|_| Herd::new(4.0, fauna::Species::Deer)).collect();
+                    let stock = sim.rangeland.take_stock(sim.world.worldgen(), &sim.climate, z, today.saturating_sub(1));
+                    sim.fauna_field.sleep(z, &herds, stock, today.saturating_sub(1));
+                }
+            }
+            sim.pack_counts = counts;
+            sim.fauna_counts_replay = true;
+            let id = sim.spawn_pack(at.0, at.1, 5.0);
+            for (_, (fid, p)) in sim.fauna.query_mut::<(&FaunaId, &mut Pack)>() {
+                if *fid == id {
+                    p.species = fauna::Species::Wolf;
+                }
+            }
+            let heads = |sim: &Sim| -> f64 {
+                (-2..=2)
+                    .flat_map(|dy| (-2..=2).map(move |dx| (dx, dy)))
+                    .filter_map(|(dx, dy)| sim.fauna_field.dormant((z0.0 + dx, z0.1 + dy)))
+                    .flat_map(|d| d.herds.iter())
+                    .map(|h| f64::from(h.population))
+                    .sum()
+            };
+            let before = heads(&sim);
+            for _ in 0..3 * TICKS_PER_DAY {
+                sim.step();
+            }
+            let f = sim.fauna_field.flows;
+            (sim.fauna_flows.hunt.attacks, sim.fauna_flows.hunt.kills, f.preyed, before + f.grown - f.preyed - heads(&sim))
+        };
+        let (attacks, kills, _, _) = run(false);
+        assert_eq!((attacks, kills), (0, 0), "sans la voie B, la meute ne voit pas le compte");
+        let (attacks, kills, preyed, gap) = run(true);
+        assert!(attacks >= 1 && kills >= 1, "{attacks} attaques, {kills} prises en 3 jours sur 12 cerfs /km²");
+        assert!((preyed - kills as f64).abs() < 1e-6, "prises {kills} contre têtes sorties des comptes {preyed}");
+        assert!(gap.abs() < 1e-3, "bilan des comptes : écart {gap}");
+    }
+
+    /// Voie B, la fuite (CADRAGE §51.1) : après une attaque, à découvert, tout
+    /// ce que la meute perçoit l'a vue ; sous couvert venté, il reste le cône
+    /// d'odeur ; à l'arrivée d'un pas de 0,75 km, l'aurochs (alerte 0,4 km) a
+    /// presque tout laissé, le cerf (0,7 km) en a fui le tiers.
+    #[test]
+    fn la_fuite_dans_le_compte_suit_les_portees_du_modele_fin() {
+        let open = fauna::count_seen_km2(f64::INFINITY, true);
+        assert!((open - std::f64::consts::PI * 0.16).abs() < 1e-9);
+        assert!((open - fauna::count_fled_km2(f64::INFINITY, true, 0.4, 0.0)).abs() < 1e-9);
+        let cover = fauna::count_seen_km2(0.2, true) - fauna::count_fled_km2(0.2, true, 0.2, 0.0);
+        assert!((cover - 0.0942).abs() < 1e-3, "sous couvert venté : {cover}");
+        assert!(fauna::count_fled_km2(0.2, false, 0.2, 0.0) - fauna::count_seen_km2(0.2, false) < 1e-12);
+        let aur = fauna::count_fled_km2(f64::INFINITY, true, 0.4, 0.75);
+        let deer = fauna::count_fled_km2(f64::INFINITY, true, 0.7, 0.75);
+        assert!(aur < 0.02 && (deer - 0.183).abs() < 2e-3, "aurochs {aur}, cerf {deer}");
     }
 
     /// LOU (c2), redéfini par (c3) : une meute erre dans son territoire, et

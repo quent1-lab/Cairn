@@ -145,6 +145,8 @@ pub fn groups_hour(heads: f32, groups: f32, area_km2: f32) -> f32 {
 pub struct FieldFlows {
     pub created: f64,
     pub grown: f64,
+    /// Têtes prises dans les comptes par les meutes de la voie B (§51).
+    pub preyed: f64,
 }
 
 /// Observation (HER, après la clôture) : par espèce (`Species as u32`) et par
@@ -510,6 +512,37 @@ impl FaunaField {
             if let Some(d) = self.dormant.get_mut(&z) {
                 Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, z, d, through);
             }
+        }
+    }
+
+    /// Une meute de la voie B prend une bête du compte `i` de la maille
+    /// `zone` (CADRAGE §42.3) : jeunes et naissances à venir au prorata, comme
+    /// `fauna::apply_kills` ; jamais plus de groupes que de têtes. Rend ce qui
+    /// a été pris.
+    pub fn take_head(&mut self, zone: (i64, i64), i: usize) -> f32 {
+        let Some(d) = self.dormant.get_mut(&zone) else { return 0.0 };
+        let h = &mut d.herds[i];
+        let taken = h.population.min(1.0);
+        let left = h.population - taken;
+        h.scale_classes(if h.population > 0.0 { left / h.population } else { 0.0 });
+        h.population = left;
+        d.groups[i] = d.groups[i].min(left.max(0.0));
+        self.flows.preyed += f64::from(taken);
+        taken
+    }
+
+    /// Fait vivre chaque maille dormante jusqu'au soir du jour `through`, hors
+    /// de tout domaine (banc de la voie B : la boîte en comptes, sans humains).
+    pub fn replay_all(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        through: u64,
+    ) {
+        for (z, d) in self.dormant.iter_mut() {
+            Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, *z, d, through);
         }
     }
 

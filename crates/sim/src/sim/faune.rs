@@ -27,6 +27,7 @@ impl Sim {
                 self.pack_solitaires,
                 self.pack_hunger_border,
                 self.pack_response.as_mut(),
+                self.pack_counts.then_some((&mut self.fauna_field, self.pack_count_flight)),
             );
         // Observation (LOU (c)) : la taille des groupes sauvages selon le
         // couvert, une fois par jour, sur le sol déjà lu par les troupeaux.
