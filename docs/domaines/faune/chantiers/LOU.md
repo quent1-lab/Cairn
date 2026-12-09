@@ -322,3 +322,11 @@ probabilité `D / L²` par voisine et par jour (L = 2 km ; D = 0,02 km²/jour, l
 cinquante part chaque jour). Par **groupes entiers** (un groupe porte la taille moyenne du compte) : une fraction de bête
 mourrait sous `HERD_MIN`. Tirage par maille, espèce et jour (aucun flux décalé) ; transferts calculés sur l'état du
 début du jour, appliqués ensuite. Le biais d'habitat et la fuite qui déplace viennent après, un à la fois.
+**Code** (`6a4b1dd`) : `FaunaField::spread_day` (`COUNT_SPREAD_KM2_DAY` = 0,02), `Sim::count_spread` (éteint par défaut ;
+la boîte en comptes l'allume, `CAIRN_PASSAGE=0` pour le témoin). Test : une maille vidée entourée de quatre comptes se
+repeuple en 60 jours, sans créer ni perdre de têtes (vu échouer : la fonction n'existait pas, un compte vide le restait).
+**Prédictions** (B0 refait, écrites avant) : **P1** les mailles occupées aux ans 46-60 remontent à 230 au moins sur 4/4
+seeds (fin : 213-283 ; voie B sans passage : 94-214) ; **P2** les heures affamées en maille vide tombent sous 10 % ;
+**P3** B0 (80 % des heures fin dans ±15 %) tient sur au moins 3 seeds sur 4 ; réfutée sinon.
+**Banc lancé** (Pi, 2026-12-09, `out/q_b0b.sh`, `6a4b1dd`, en file derrière le bras fin sans prédateurs) : voie B avec
+passage, 4 seeds × 2 tirages, et sans prédateurs (4 seeds) ; un premier run sur la VM (seed 42, tirage 0, `out/b0b_vm/`).
