@@ -20,10 +20,12 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 5281929 (2026-12-09, le gibier passe d'un compte à l'autre)
+- **Dernier point de cap** : le commit qui enregistre la dérogation du 2026-12-09 (ter)
 - **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
   2026-12-09 (§52) : 3 prédictions réfutées (M2, B2, montage) ; LOU continue, le gibier passe d'un compte à l'autre
   avant de refaire B0 ; échéance et profondeur inchangées.
+  2026-12-09 (ter) : alerte du garde-fou (1 prédiction réfutée, la diffusion ; 2 critères comptés) ; LOU continue,
+  B0 refait avec le passage entre comptes ; échéance et profondeur inchangées.
 
 ## But et forme
 
