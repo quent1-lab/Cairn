@@ -20,7 +20,7 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : le commit qui enregistre la dérogation du 2026-12-09 (ter)
+- **Dernier point de cap** : f7d583f (2026-12-09, dérogation ter)
 - **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
   2026-12-09 (§52) : 3 prédictions réfutées (M2, B2, montage) ; LOU continue, le gibier passe d'un compte à l'autre
   avant de refaire B0 ; échéance et profondeur inchangées.
