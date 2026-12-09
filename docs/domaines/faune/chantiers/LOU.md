@@ -173,3 +173,119 @@ la conclusion « la faim qui passe la frontière garde les cerfs » ne compte pa
 **Ce que j'ai pu manquer** : pourquoi les cerfs tiennent n'est pas mesuré : moins de loups au pic (lutte ×8), proies
 prises chez la voisine (zones tampons qui ne sont plus des refuges, mais plus de prédateurs par mur ?), ou aurochs qui
 doublent et nourrissent autrement ; les loups ne sont lisibles que sur une seed.
+
+## Voie B — conception et tolérance de B0 (écrit avant tout banc, 2026-12-09, `9ebb260`)
+
+**Relu dans le code** (`fauna.rs` `update_packs`, `field.rs`, `sim/champ.rs`, `sim/faune.rs`) : la forme de §42 tient
+toujours ; les mécanismes ajoutés depuis (marques, sortie de la faim, solitaires, couple, lutte, morts entières, boîte
+fermée) sont tous **dans la meute** et ne lisent pas les troupeaux : ils passent tels quels en voie B. Seule change la
+façon dont une meute affamée trouve sa proie. Une maille sans humains n'a pas de troupeaux : un compte par espèce
+(`Dormant::herds`), rejoué à minuit jusqu'à la veille.
+
+**Un seul chemin de code** : une meute affamée dont la maille a un compte (`FaunaField::dormant`) le chasse ; sinon elle
+regarde les troupeaux discrets, comme aujourd'hui. Près des humains, rien ne change ; T0 identique.
+1. **Rencontre dans le compte** (§42) : par tick, `P = 1 − exp(−Σ G_s · A_s)`, `G_s` les groupes de l'espèce par km²
+   de la maille (têtes ÷ taille figée ÷ 4 km²), `A_s` l'aire que la meute perçoit en ce lieu (`perceives`) : 0,503 km²
+   à découvert, 0,220 sous couvert venté, 0,126 sous couvert calme. Espèce tirée au prorata de `G_s · A_s`. Tirage
+   propre à la meute et au tick (aucun flux décalé). Une maille marquée de frais par une autre meute ne se chasse pas
+   (même règle `barred`).
+2. **Taille figée des groupes** (§42.1), relevée dans la référence (`out/lou/lou_b0tol.py`, ans 46-60, 8 runs) :
+   **cerf 3,28, aurochs 4,34** têtes par groupe (découvert / couvert : cerf 3,39 / 2,97, aurochs 4,83 / 3,26 ; une
+   taille par espèce, comme décidé). Gazelle et renne : absents de la boîte, à relever dans leur boîte avant l'île.
+3. **L'attaque** : inchangée (`attack_success`, une attaque par tick, une bête). La prise retire une tête du compte, jeunes
+   et naissances au prorata (`apply_kills`) ; le rejeu du lendemain part du compte diminué.
+4. **Errance, marques, sortie, lutte, dispersion, couple** : inchangés. Pas de poursuite ni de proie tenue dans un compte.
+5. **La fuite** (ajout à §42, à décider : voir la question) : la mesure du modèle fin (`out/lou/lou_b0ref.py`) montre
+   que la rencontre en espérance surestime de **+23 à +101 %** les proies trouvées dans les classes où les meutes
+   passent le plus d'heures (découvert 4-6, couvert 4-7) : le gibier qui voit la meute s'enfuit (2 km). Transposée dans
+   le compte, avec les seules portées du modèle fin, aucune constante nouvelle :
+   - **après une attaque**, les groupes qui voient la meute ont fui : tant qu'elle n'a pas bougé, `A_s` devient
+     `A − π · min(alerte_s, vue, 0,4 km)²` (0 à découvert ; 0,094 km² sous couvert venté : le cône d'odeur, où le gibier
+     ne la sent pas ; 0 calme) ;
+   - **à l'arrivée**, les groupes qui l'ont vue à sa place d'avant (rayon d'alerte de l'espèce, borné par la vue) sont
+     partis : `A_s` moins l'intersection avec ce disque (découvert : cerf 0,32 km², aurochs 0,49, renne 0,39,
+     gazelle 0,08 ; sous couvert, rien).
+6. **La boîte en comptes** (banc seul, `cap_nature`, `CAIRN_VOIE_B`) : la scène posée comme dans le modèle fin, puis
+   chaque troupeau sauvage versé dans le compte de sa maille au soir de la veille (`FaunaField::sleep`, fourrage compris) ;
+   chaque jour, les comptes sont rejoués jusqu'à la veille (`Sim::fauna_counts`, sans domaine ni humains). Même boîte,
+   mêmes meutes au départ, même boîte fermée.
+7. **Instrument** : les mêmes lignes `#f` et `#n`. En voie B, la maille de la meute donne ses groupes par le compte ;
+   `disque` et `percus` n'ont pas de sens (0) ; `#g` vide.
+
+**Prédiction de la réponse fonctionnelle**, calculée avant sur la référence (aurochs dominants ; proies trouvées par
+heure affamée, voie B ÷ fin) :
+
+| vue / classe | découvert 4 | 5 | 6 | 7 | couvert venté 4 | 5 | 6 | 7 | calme 5 | 6 | découvert 2-3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| rencontre seule (§42) | +36 % | +101 % | +76 % | +45 % | +12 % | +23 % | +27 % | +23 % | +26 % | +38 % | −20 à −68 % |
+| avec la fuite | −10 % | +12 % | −10 % | −27 % | −2 % | 0 % | −2 % | −4 % | −3 % | −7 % | −37 à −71 % |
+
+(Avec la fuite, une meute trouve `P / (1 − P_reste + P)` par heure : elle alterne place fraîche et place vidée.) Aux
+basses densités, la voie B trouvera moins : dans le modèle fin, la meute d'une maille pauvre perçoit les troupeaux de
+la maille voisine et ceux qui se serrent sur la pâture ; le compte ne connaît que la moyenne de sa maille. Ces classes
+font 1-5 % des heures affamées.
+
+**Tolérance de B0** (écrite avant, sur le bruit des jumelles de la référence, `lou_b0tol.py`) :
+- **Réponse fonctionnelle** : proies trouvées par heure affamée, par (vue, classe) d'au moins 20 000 heures des deux
+  côtés. Bruit des jumelles : médiane 2 %, 90ᵉ centile 12 %. **Tolérance ±15 %** ; B0 tient si au moins **80 % des
+  heures affamées** sont dans des classes dans la tolérance, sur **4/4 seeds aux deux tirages**. La part des aurochs dans
+  les attaques, par classe : ±0,10. Les prises par heure ne servent pas de critère (bruit des jumelles 25-124 % : elles
+  suivent la part des cerfs, qui varie d'un tirage à l'autre) ; la réussite par attaque est la même fonction des deux
+  côtés.
+- **Réponse numérique** : par meute-an résidente (60 prédateurs·jours au moins), selon la viande par prédateur et par
+  jour ; dans la classe 4-5 kg (la plupart des meutes-ans) : naissances et dispersants par prédateur-an à ±15 %, morts
+  de lutte à ±50 % (bruit 0,11-0,31) ; la médiane de la viande par prédateur-jour à ±10 %.
+- **Effet sur les effectifs** : cerfs et aurochs, médiane des ans 46-60, avec ÷ sans prédateurs, dans chaque modèle :
+  même signe, sur chaque seed-tirage où l'effet du modèle fin dépasse l'écart des jumelles sans prédateurs.
+
+**Banc B0** (boîte fermée, `foret+prairie`, 4 seeds × 2 tirages, 60 ans, défauts du modèle fin) :
+- fin sans prédateurs (le bras manquant ; avec prédateurs : `out/front/f1_*`, même code, rejoué un an pour R0) ;
+- voie B avec la rencontre seule, voie B avec la fuite, voie B sans prédateurs.
+**Prédictions** : **B1** la rencontre seule sort de la tolérance (moins de 80 % des heures dedans) sur 4/4 ; **B2** avec
+la fuite, B0 tient sur 4/4 (réfutée si une seed a moins de 80 % des heures dans ±15 %) ; **B3** réponse numérique dans
+la tolérance avec la fuite ; **B4** même signe d'effet sur les aurochs ; sur les cerfs, incertain (le compte ne les
+laisse pas choisir leur pâture ni fuir d'une maille à l'autre). **Coût** : un an de voie B mesuré avant le banc ;
+attendu sous 10 % du modèle fin.
+
+### Débat (2026-12-09, pré-mortem de la voie B et de B0, un tour)
+
+1. *Régime* : les 80 % absolvent les basses densités (−37 à −71 %), où vivront l'île et le globe. — **Retenu** : lues à
+   part (classes 1-3, et ans 1-10), avec leur propre verdict.
+2. *La fuite, jugée sur les données qui l'ont fait naître* : l'appliquer figée à une référence qu'elle n'a pas vue. —
+   **Retenu, fait** (ci-dessous). Souffle (3 h), demi-tour au mur et bord de maille manquent au compte : écrits en limites.
+3. *Rayons d'alerte non sourcés* (§43.2, `SOURCES.md` « non trouvé ») : la fuite peut se compter deux fois. — **Retenu** :
+   en limites ; `sourceur` avant l'île.
+4. *L'axe des classes diffère* (groupes réels contre têtes ÷ taille figée). — **Retenu** : la comparaison se fait sur le
+   même axe des deux côtés, les têtes de la classe ÷ la taille figée (`RESP_HEADS`).
+5. *La boîte en comptes est un cliquet* (rien ne passe d'une maille à l'autre). — **Retenu** : prédiction écrite pour le
+   bras sans prédateurs (comptes contre fin), et le critère de signe déclaré illisible si elle échoue.
+6. *Le signe peut ne rien juger* (bruit des cerfs énorme). — **Retenu** : au moins 4 cas lisibles, sinon « non jugé » ;
+   le rapport d'effet est donné à côté du signe.
+7. *Le mélange cerfs-aurochs biaise le trouvé ; qui pondère les 80 %.* — **Retenu** : pondéré par les heures du modèle
+   fin ; part prédite hors tolérance calculée avant (ci-dessous).
+8. *Coût et échéance* — **Retenu** : un an de voie B d'abord ; puis fuite et sans prédateurs ; rencontre seule sur une
+   seed ; fin sans prédateurs en parallèle, mémoire relevée.
+- *Le chantier sert-il encore son but ?* Oui, si le critère de fin peut échouer : seuils de coût par pas et de dérive à
+  écrire avant B0. — **Retenu** : question à l'utilisateur.
+
+### La forme figée hors échantillon (`out/lou/lou_b0hors.py`, sans retouche, 2026-12-09)
+
+Part des heures affamées (pondérées par le modèle fin) dont la classe tombe à ±15 % de la voie B prédite, même axe des
+deux côtés (têtes ÷ taille figée), ans 46-60 :
+
+| référence | 7 (lions, aurochs) | 2024 (lions, aurochs) | 42 (loups, cerfs) | 1337 (lions, cerfs) |
+|---|---|---|---|---|
+| niveau 1 (dans l'échantillon), fuite | 88-89 % | 76-85 % | 49-53 % | 26-43 % |
+| niveau 1, rencontre seule | 8-9 % | 6-9 % | 24-46 % | 22-40 % |
+| niveaux 0 et 0,2 (hors échantillon), fuite | 57-79 % | 75-79 % | 61-65 % | 33-45 % |
+| niveau 1, ans 1-10 (autre bout), fuite | 72-84 % | 54-89 % | 77-80 % | 42-56 % |
+
+- **La fuite tient hors échantillon** là où les aurochs dominent ; la rencontre seule n'y met que 6-25 % des heures.
+- **Ce qui manque ailleurs, c'est le nombre de groupes** : avec la taille réelle des groupes de chaque run (premier
+  tableau), la fuite tombe à ±12 % presque partout ; avec la taille figée, les seeds à cerfs sortent (sous couvert,
+  −24 à −57 %). Dans le modèle fin, la taille des groupes suit la densité (cerf : 1,5 tête à 0,25 /km², 5-7 à 8-16 /km² ;
+  aurochs : 1,8 à 4,8) et le tirage (cerf 1,4 à 4,0 selon la run). Une courbe de taille selon la densité de la boîte,
+  appliquée à la maille, fait **pire** (18-75 %) : la densité d'une maille n'est pas celle de la boîte.
+- **Basses classes** (3-16 % des heures) : −50 à −64 % avec la taille figée, −29 à −50 % avec la courbe.
+- **B2 telle qu'écrite échouerait** sur 42 et 1337 : la conception ne passe pas B0 sans une réponse sur le nombre de
+  groupes d'un compte (question à l'utilisateur).
