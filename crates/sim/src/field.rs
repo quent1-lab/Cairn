@@ -61,6 +61,8 @@ const DAY0_HEADS_PER_KM2: f32 = SITE_HEADS / (1.5 * 1.5);
 /// production de `Rangeland`.
 const SAMPLES: i64 = 4;
 const SAMPLE_KM2: f32 = 4.0 / (SAMPLES * SAMPLES) as f32;
+/// Aire d'une maille, km² (les groupes d'un compte, voie B).
+pub const ZONE_KM2: f32 = 4.0;
 
 const DT_DAYS: f32 = 1.0 / TICKS_PER_DAY as f32;
 
@@ -105,6 +107,36 @@ pub struct Dormant {
     pub day: u64,
     pub stock: Forage,
     pub herds: Vec<Herd>,
+    /// Le nombre de groupes de chaque compte, rangé comme `herds` (LOU, voie B,
+    /// CADRAGE §51.2) : une meute rencontre des groupes, pas des têtes. Il vit
+    /// par la scission et la fusion du modèle fin, en espérance
+    /// ([`groups_hour`]) ; il ne change rien aux têtes.
+    pub groups: Vec<f32>,
+}
+
+/// Une heure des groupes d'un compte de `heads` têtes en `groups` groupes, sur
+/// une maille de `area_km2` (LOU, voie B, CADRAGE §51.2) : la scission et la
+/// fusion du modèle fin, en espérance, sans tirage.
+/// - **Scission** (`fauna::update_herds`) : un groupe de n têtes (n ≥ 2) se
+///   scinde avec la probabilité `HERD_SPLIT_PER_HEAD2 · n²` par heure ; n est
+///   ici la taille moyenne.
+/// - **Fusion** (`fauna::merge_plan`) : deux groupes qui se voient (à moins de
+///   `GROUP_CONTACT_TILES`) se rejoignent ; un groupe a un voisin en vue avec la
+///   probabilité `1 − exp(−(N − 1) · π r² / aire)`, les groupes posés au hasard
+///   dans la maille ; une fusion par paire, au plus une par groupe.
+/// Un groupe compte au moins une bête : jamais plus de groupes que de têtes,
+/// jamais moins d'un s'il reste une bête.
+pub fn groups_hour(heads: f32, groups: f32, area_km2: f32) -> f32 {
+    if heads < HERD_MIN {
+        return 0.0;
+    }
+    let n_groups = groups.clamp(1.0, heads);
+    let size = heads / n_groups;
+    let split = if size >= 2.0 { n_groups * (crate::fauna::HERD_SPLIT_PER_HEAD2 * size * size).min(1.0) } else { 0.0 };
+    let r_km = crate::fauna::GROUP_CONTACT_TILES as f32 / cairn_core::km_to_tiles(1.0) as f32;
+    let seen = 1.0 - (-(n_groups - 1.0) * std::f32::consts::PI * r_km * r_km / area_km2).exp();
+    let merged = n_groups * 0.5 * seen;
+    (n_groups + split - merged).clamp(1.0, heads)
 }
 
 /// Ce que le champ a fait aux têtes (observation, bilan de CHA-5) : têtes
@@ -283,7 +315,9 @@ impl FaunaField {
             }
         }
         self.flows.created += herds.iter().map(|h| f64::from(h.population)).sum::<f64>();
-        Dormant { day: 0, stock: range.initial_stock(worldgen, climate, zone, 0), herds }
+        // Les groupes du placement d'une scène (`split`) : des groupes de `HERD_START`.
+        let groups = herds.iter().map(|h| (h.population / HERD_START).ceil().max(1.0)).collect();
+        Dormant { day: 0, stock: range.initial_stock(worldgen, climate, zone, 0), herds, groups }
     }
 
     /// Fait vivre une maille dormante jusqu'au soir du jour `through`, tick
@@ -359,6 +393,10 @@ impl FaunaField {
                         }
                     }
                 }
+                // Les groupes (voie B, §51.2) : lus par les meutes seules.
+                for (h, g) in d.herds.iter().zip(d.groups.iter_mut()) {
+                    *g = groups_hour(h.population, *g, ZONE_KM2);
+                }
                 // Un troupeau éteint quitte la maille à l'instant, comme un
                 // troupeau vivant (`update_herds` le retire au tick de sa
                 // mort) : il ne mange plus par ses jeunes, et le rang des
@@ -371,10 +409,21 @@ impl FaunaField {
                         k += 1;
                         alive[k - 1]
                     });
+                    k = 0;
+                    d.groups.retain(|_| {
+                        k += 1;
+                        alive[k - 1]
+                    });
                     d.herds.retain(|h| h.population > 0.0);
                 }
             }
         }
+        let alive: Vec<bool> = d.herds.iter().map(|h| h.population > 0.0).collect();
+        let mut k = 0;
+        d.groups.retain(|_| {
+            k += 1;
+            alive[k - 1]
+        });
         d.herds.retain(|h| h.population > 0.0);
         d.day = through;
         let after: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
@@ -486,7 +535,7 @@ impl FaunaField {
     /// tourne) : ils deviennent un compte par espèce.
     pub fn sleep(&mut self, zone: (i64, i64), herds: &[Herd], stock: Forage, through: u64) {
         self.live.remove(&zone);
-        let mut d = Dormant { day: through, stock, herds: Vec::new() };
+        let mut d = Dormant { day: through, stock, herds: Vec::new(), groups: Vec::new() };
         for h in herds {
             deposit_into(&mut d, h);
         }
@@ -534,9 +583,14 @@ impl FaunaField {
 }
 
 fn deposit_into(d: &mut Dormant, h: &Herd) {
-    match d.herds.iter_mut().find(|a| a.species == h.species) {
-        Some(a) => merge_into(a, h),
+    // Un troupeau est un groupe (voie B, §51.2).
+    match d.herds.iter().position(|a| a.species == h.species) {
+        Some(i) => {
+            merge_into(&mut d.herds[i], h);
+            d.groups[i] += 1.0;
+        }
         None => {
+            d.groups.push(1.0);
             let mut a = *h;
             a.home = None;
             a.anchor = None;
@@ -637,6 +691,29 @@ mod domaine_fini {
         assert!(game > 0, "aucun gibier dans le domaine d'essai : le test ne verrait rien");
     }
 
+    /// Voie B (CADRAGE §51.2) : les groupes d'un compte naissent de la
+    /// scission et de la fusion ; leur taille croît avec la densité, comme
+    /// dans le modèle fin (cerfs à découvert : 1,5 tête à 0,25 /km², 4,0 à
+    /// 4 /km², 7,1 à 16 /km², `LOU.md`). Partis de groupes de 5, quelle que
+    /// soit la densité.
+    #[test]
+    fn la_taille_des_groupes_d_un_compte_suit_la_densite() {
+        let size = |per_km2: f32| {
+            let heads = per_km2 * ZONE_KM2;
+            let mut g = (heads / HERD_START).max(1.0);
+            for _ in 0..30 * TICKS_PER_DAY {
+                g = groups_hour(heads, g, ZONE_KM2);
+            }
+            heads / g
+        };
+        let (low, mid, high) = (size(0.5), size(4.0), size(16.0));
+        assert!(low <= 2.0, "0,5 /km² : {low:.2} têtes par groupe");
+        assert!((2.0..=5.0).contains(&mid), "4 /km² : {mid:.2}");
+        assert!((3.5..=8.0).contains(&high) && high > mid, "16 /km² : {high:.2}");
+        assert_eq!(groups_hour(0.5, 1.0, ZONE_KM2), 0.0);
+        assert_eq!(groups_hour(3.0, 10.0, ZONE_KM2).max(1.0), groups_hour(3.0, 10.0, ZONE_KM2));
+    }
+
     /// Contre-lecture d'AGR-1, point 1 : un troupeau qui s'éteint en cours de
     /// rejeu doit quitter la maille **à l'instant**, comme un troupeau vivant
     /// (`update_herds` le despawn au tick de sa mort). Sinon il mange encore
@@ -656,6 +733,7 @@ mod domaine_fini {
                 day: 0,
                 stock: range.initial_stock(wg, climate, zone, 0),
                 herds: vec![deer, Herd::new(30.0, Species::Aurochs), Herd::new(0.9, Species::Gazelle)],
+                groups: vec![1.0, 6.0, 1.0],
             }
         };
         let days = 60;
