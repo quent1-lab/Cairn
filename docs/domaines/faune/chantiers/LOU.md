@@ -332,3 +332,9 @@ seeds (fin : 213-283 ; voie B sans passage : 94-214) ; **P2** les heures affamé
 **P3** B0 (80 % des heures fin dans ±15 %) tient sur au moins 3 seeds sur 4 ; réfutée sinon.
 **Banc lancé** (Pi, 2026-12-09, `out/q_b0b.sh`, `6a4b1dd`, en file derrière le bras fin sans prédateurs) : voie B avec
 passage, 4 seeds × 2 tirages, et sans prédateurs (4 seeds) ; un premier run sur la VM (seed 42, tirage 0, `out/b0b_vm/`).
+**Premier run** (VM, `6a4b1dd`, seed 42 tirage 0, `out/b0b_vm/` ; une run, signal) : **78 %** des heures fin dans ±15 %
+(sans passage : 43 %) ; heures affamées en maille vide 9 % (49 %) ; 256 mailles occupées (117). Médianes des ans 46-60,
+fin / voie B : prédateurs 234 / 233, aurochs 16 543 / 16 939, **cerfs 748 / 7 572**. Classes : découvert 6 −11 %,
+découvert 7 −29 %, couvert 4 +13 %, 5 +1 %, 6 −6 %, calme 5 −2 %. Part des aurochs dans les attaques plus basse
+(0,67-0,94 contre 0,87-0,99) : la voie B garde dix fois trop de cerfs. **Coût** : 6 078 s pour 60 ans sur la VM, seule
+(sans passage, 1 874 s sur la Pi à 4 de front) : la boîte pleine nourrit plus de meutes ; à mesurer sur la Pi.
