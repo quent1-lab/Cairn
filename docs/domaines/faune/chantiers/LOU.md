@@ -19,7 +19,7 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : COMMIT (2026-12-09, recadrage sur la voie B)
+- **Dernier point de cap** : 31df37e (2026-12-09, recadrage sur la voie B)
 - **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
 
 ## But et forme
