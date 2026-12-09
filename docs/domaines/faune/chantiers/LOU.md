@@ -305,3 +305,14 @@ deux côtés (têtes ÷ taille figée), ans 46-60 :
   des groupes du compte à ±30 % du fin à 1, 4 et 16 têtes /km², 3 cas sur 4 au moins par espèce ; **M2** proies trouvées
   par heure affamée, compte avec la fuite à ±15 % du fin à 4 et 16 /km² en forêt et en prairie ; **M3** sans la fuite,
   +25 % ou plus en prairie à 4 et 16 /km².
+
+### Essai d'un an (Pi, `a94a807`, `out/b0essai/`, 2026-12-09)
+
+- **R0 tenu** : le modèle fin d'aujourd'hui (défaut niveau 1) rejoue l'an 1 de `out/front/f1_t0_42.csv` au bit près.
+- **Coût** : un an de boîte en voie B 8-9 s, contre 155 s au modèle fin (≈ 5 %) ; 60 ans ≈ 9 min.
+- **Premier signal** (seed 42, tirage 0, an 1 seulement ; une run, pas une conclusion) : proies trouvées par heure
+  affamée, fin / voie B avec la fuite / rencontre seule. Découvert, classe 5 : 0,44 / 0,41 / 0,78 ; classe 6 : 0,63 /
+  0,48 / 0,90 ; classe 4 : 0,30 / 0,36 / 0,62. Couvert venté, classe 5 : 0,38 / 0,38 / 0,47 ; classe 6 : 0,55 / 0,50 /
+  0,61. Toutes classes : 0,385 / 0,318 / 0,474 ; prises 647 / 603 / 607. En voie B, 1 159 heures affamées sous couvert
+  dans des mailles sans gibier (classe 0 : 294 au fin) : un compte vide le reste, le gibier ne passe pas d'une maille à
+  l'autre (le cliquet du pré-mortem, point 5).
