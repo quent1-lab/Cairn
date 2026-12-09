@@ -350,3 +350,34 @@ seule (seed 42, tirage 0), voie B sans prédateurs (4 × 2), puis modèle fin sa
 `foret+prairie`, 60 ans, instrument allumé. Comparaison (`#f`) : chaque modèle classe par les groupes de la maille de
 la meute (le compte par ses groupes, `Dormant::groups` ; la taille figée de §42.1 est abandonnée, §51.2). Durée
 attendue : voie B ≈ 40 min en tout ; modèle fin sans prédateurs 2 × 5-6 h.
+
+### B0, bras de la voie B : mesuré (Pi, `a94a807`, `out/b0/`, `out/lou/lou_b0.py`, 2026-12-09)
+
+Ans 46-60, contre la référence fine (`out/front/f1_*`). Le bras fin sans prédateurs tourne encore (signe de l'effet).
+
+| seed, tirage | heures fin dans ±15 % | trouvé/h, classes communes | heures voie B en maille vide | mailles occupées fin / B | cerfs fin / B | aurochs fin / B | prédateurs fin / B |
+|---|---|---|---|---|---|---|---|
+| 42 t0 | 43 % | −10 à −1 % | 49 % | 279 / 117 | 748 / 11 712 | 16 543 / 12 308 | 234 / 114 |
+| 42 t1 | 43 % | −3 à +2 % | 50 % | 280 / 117 | 5 065 / 13 111 | 16 942 / 11 863 | 253 / 84 |
+| 7 t0 | 62 % | −14 à −3 % | 19 % | 282 / 207 | 258 / 2 741 | 29 520 / 29 542 | 300 / 190 |
+| 7 t1 | 62 % | −14 à −2 % | 21 % | 281 / 209 | 168 / 3 453 | 28 621 / 29 373 | 293 / 174 |
+| 1337 t0 | 23 % | −7 à −6 % | 45 % | 213 / 94 | 2 159 / 6 593 | 3 217 / 15 870 | 162 / 102 |
+| 1337 t1 | 15 % | −17 à −1 % | 46 % | 223 / 104 | 20 / 10 931 | 12 244 / 15 900 | 122 / 130 |
+| 2024 t0 | 60 % | −11 à 0 % | 23 % | 282 / 212 | 1 538 / 5 546 | 28 380 / 32 154 | 280 / 193 |
+| 2024 t1 | 54 % | −2 à +2 % | 18 % | 283 / 214 | 10 787 / 5 146 | 23 778 / 33 112 | 378 / 148 |
+
+(Médianes des ans 46-60. « Classes communes » : au moins 20 000 heures affamées des deux côtés, découvert 6, couvert
+6-7 ; mailles occupées : mailles de 4 km² portant du gibier.)
+- **B2 réfutée** : 15 à 62 % des heures fin dans la tolérance (80 % demandés). **Pas par la rencontre** : là où les deux
+  modèles passent assez d'heures dans la même classe, la voie B trouve −17 à +2 % du fin. Le fin passe ses heures dans
+  les classes 4-6 ; la voie B dans les mailles vides (18-50 %) et pleines (6-7).
+- **La cause : le cliquet** (pré-mortem, point 5). Sans prédateurs, la voie B garde ses 256 mailles ; avec, la chasse en
+  vide 40 à 160 pour de bon : un compte vidé ne se repeuple pas, le gibier ne passe pas d'une maille à l'autre. Les
+  prédateurs tombent de moitié (84-193 contre 234-378), les cerfs restent 3 à 500 fois plus nombreux qu'au fin (sauf
+  2024 t1). La part des aurochs dans les attaques sous couvert diverge aussi (fin 0,9, voie B 0,5-0,7 ; classe 7 : 0).
+- **B1** (rencontre seule, 42 t0) : les prédateurs s'éteignent (0 aux ans 46-60), 81 mailles occupées : trop de
+  rencontres d'abord, puis plus rien à manger.
+- **Coût** : 60 ans de boîte en voie B ≈ 31 min (4 runs en parallèle sur la Pi), contre ≈ 5,7 h au fin.
+- **Ce que j'ai pu manquer** : les classes communes sont surtout denses (6-7) ; la réponse aux densités basses n'y est
+  pas jugée. La part des aurochs dans les attaques sous couvert peut venir du compte (pas de choix de pâture entre
+  espèces dans la maille) autant que du cliquet.
