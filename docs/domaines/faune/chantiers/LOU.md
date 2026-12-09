@@ -15,7 +15,8 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Échéance** : 2026-12-16
 - **Critère de fin** : dans la boîte fermée (4 seeds × 2 tirages), la voie B reproduit la réponse fonctionnelle et la
   réponse numérique du modèle fin dans la tolérance écrite avant B0, même signe d'effet sur les effectifs ; puis une
-  run de 60 ans sur l'île tient sans dérive, coût par pas mesuré (§50.3).
+  run de 60 ans sur l'île tient sans dérive (prédateurs, cerfs, aurochs : pente sous 2 % par an aux ans 46-60) et
+  tourne en moins de 24 h sur la Pi (§50.3, seuils §51.3).
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
@@ -289,3 +290,18 @@ deux côtés (têtes ÷ taille figée), ans 46-60 :
 - **Basses classes** (3-16 % des heures) : −50 à −64 % avec la taille figée, −29 à −50 % avec la courbe.
 - **B2 telle qu'écrite échouerait** sur 42 et 1337 : la conception ne passe pas B0 sans une réponse sur le nombre de
   groupes d'un compte (question à l'utilisateur).
+
+### Code de la voie B (2026-12-09) et montage
+
+- `8c146fb` : les groupes d'un compte (`Dormant::groups`, `field::groups_hour`) : scission (`0,008 · n²` par heure, n
+  la taille moyenne) et fusion (un voisin en vue à 0,2 km, groupes posés au hasard dans la maille), en espérance, sans
+  tirage ; aucun effet sur les têtes. Taille d'équilibre calculée : 2,0 à 0,5-1 /km², 2,9 à 4, 3,7 à 8, 4,6 à 16
+  (modèle fin, densité de boîte : cerf 2,0-2,4 / 4,0 / 5,2 / 7,1 ; aurochs 2,0-2,3 / 3,2-3,9 / 3,2-4,0 / 4,8).
+- `a94a807` : la rencontre dans le compte et la fuite (`Sim::pack_counts`, éteint par défaut ; `pack_count_flight`),
+  la boîte en comptes (`Sim::fauna_to_counts`, `cap_nature` `CAIRN_VOIE_B=1|seule`). Tests : la meute chasse dans un
+  compte (rien sans la voie B ; prises = têtes sorties des comptes ; bilan des comptes fermé), la géométrie de la fuite.
+- **Montage** (`voie_b_montage`, §51.2) : boîte de 4 km de rayon, un biome, une espèce, une meute toujours affamée,
+  30 jours (lus aux jours 10-30) ; fin, compte avec la fuite, compte sans. Prédictions, écrites avant : **M1** taille
+  des groupes du compte à ±30 % du fin à 1, 4 et 16 têtes /km², 3 cas sur 4 au moins par espèce ; **M2** proies trouvées
+  par heure affamée, compte avec la fuite à ±15 % du fin à 4 et 16 /km² en forêt et en prairie ; **M3** sans la fuite,
+  +25 % ou plus en prairie à 4 et 16 /km².
