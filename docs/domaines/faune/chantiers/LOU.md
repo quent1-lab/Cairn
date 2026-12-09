@@ -87,95 +87,8 @@ côtés (§41.1). Elle sert la nature du globe (J2, `docs/PLAN.md` §6) : une na
 
 ## La faim passe la frontière (CADRAGE §49.3-6, deb2905) — fait, en pause avec le modèle fin (§50)
 
-Conception, tests, pré-mortem : `LOU-historique.md`, sections « Le territoire selon les proies » et suivantes.
-### Après le pré-mortem : la sortie qui dure, l'intruse qui ne marque pas (CADRAGE §49.4-6)
-
-**Décisions de l'utilisateur** : l'audace est une sortie qui dure jusqu'au repas ou au retour sur ses terres ; l'intruse
-ne marque pas ; les lions suivent la même règle.
-**Code** : `Pack::foray` (0 chez elle, 1 sortie sur ses terres, 2 passée chez une voisine) ; la chance de partir
-`1 − condition / niveau` n'est tirée que hors sortie ; en sortie, la marque d'une voisine n'arrête ni l'errance ni la
-proie, et la meute ne marque pas sur la terre d'une voisine. Au niveau 0, rien ne change (marquage et murs identiques).
-**Tests** (avant / après, montage `chez_la_voisine` ; sans mur, la meute passe 21,9 % de ses heures chez la voisine
-depuis que l'intruse ne marque plus, contre 7,5 % quand elle prenait les mailles) :
-- `une_meute_maigre_passe_la_frontiere` (réserves 0,25, niveau 1) : 0 → 10,6 % (48 % du sans-mur ; prédit « au moins
-  la moitié », **réfuté de peu** ; seuil du test 30 %) ;
-- `une_sortie_dure` (réserves 0,9, niveau 1) : tirage chaque heure 0,4 % → sortie 9,0 % (41 % ; prédit 60 %,
-  **réfuté** ; seuil 25 %). La sortie finit au retour : la meute revenue tourne vers son centre avant de repartir ;
-- `l_intruse_ne_marque_pas` : 11 mailles prises en 20 jours → 0.
-**Instruments** (`cap_nature`) : colonnes `pk_c_lt20`, `pk_c_lt50` (part des meutes fixées sous 0,2 et 0,5 de
-réserves), `pk_sortie` (en sortie), `repas`, `repas_dehors` (ticks où une meute fixée a tué, dont en sortie chez une
-voisine) ; lignes `#v` (meute, an, espèce, jours, mailles visitées dans l'an, moyenne sur 90 jours, proies par km² dans
-ces mailles, mailles partagées avec une autre meute dans l'an) : le domaine vital d'un relevé par jour, comme un collier
-VHF. `terr_km2` est retiré (≈ 1 024 / meutes fixées, pré-mortem point 1).
-**Banc** (révisé) : niveau 0 (tirage 0, avec rejeu bit à bit des colonnes communes contre `out/solo2/`, seeds 42 et 7,
-pour le témoin et ses nouveaux instruments ; bruit du témoin pris sur les jumelles de `out/solo2/`), niveaux 0,2 et 1
-(tirages 0 et 1), 4 seeds, 60 ans, boîte fermée, morts entières, solitaires : 20 runs.
-**Prédictions** (remplacent F1-F5 ; jugées par espèce, bruit = écart des jumelles) :
-- **G0** au niveau 0,2, moins de 1 % des jours-meutes sous 0,2 de réserves aux ans 46-60 sur 3/4 ; **décision écrite
-  avant** : si c'est le cas, ce bout est nul par construction, la conclusion se lit au niveau 1 seul et on le dit (la
-  règle des deux bouts ne peut pas tenir : la propension à sortir n'a pas de bout bas mesurable).
-- **G1** niveau 1 : domaine vital annuel médian des loups aux ans 46-60 au moins 1,3 fois le témoin, 3/4.
-- **G2** niveau 1 : par meute-an, domaine vital et proies par km² y sont corrélés négativement (rang de Spearman
-  < −0,2) sur 4/4 ; au témoin, |ρ| < 0,2 (l'aire y est tenue par les marques, pas par les proies).
-- **G3** niveau 1 : 5 à 30 % des repas pris en sortie chez une voisine.
-- **G4** niveau 1 : morts en lutte des résidents par loup-an au moins +50 % sur le témoin, 3/4.
-- **G5** domaine vital médian sous 137 km² partout : ce mécanisme seul n'atteint pas le terrain.
-**Essai de 2 ans** (niveau 1, seed 7, arbre de travail avant la porte de la faim) : 60-80 % des meutes fixées en
-sortie, 6,5 % des repas pris chez une voisine, domaine vital 112-144 km² par an (mailles visitées, relevé tous les
-5 jours : la ligne du banc est écrite tous les 5 jours, les flux s'y cumulent), 40-56 km² sur 90 jours. La sortie
-partait estomac plein et durait jusqu'au repas suivant : presque toute meute était « en sortie ». **Corrigé** : seule la
-meute qui a faim (estomac vide, carcasse finie, comme pour chasser) tire sa sortie ; test `une_meute_repue_ne_part_pas`
-(réserves 0,5, estomac tenu plein deux jours : aucune sortie ; vu échouer avant). Au niveau 1, une meute affamée à
-0,9 de réserves part tout de même en ~10 heures et garde sa sortie jusqu'au repas : ce bout haut lève presque le mur
-pour toute meute qui chasse, c'est voulu (le bout « dès que les réserves baissent »).
-**R0 tenu** (runs (c) refaites, 96c0fa3) : seed 42 tirage 0 (sans lions) identique bit à bit à (c) de 1a27995, sortie
-et lignes `#n` ; (b) seed 7 sur 3 ans identique au début de (b). Le reste de R0-R2 se lit à la fin du banc.
-**Banc de la frontière** : `~/cairn/out/q_front.sh` (deb2905) sur la Pi, en file derrière `q_solo2.sh`.
-
-### La faim passe la frontière : mesuré (deb2905, `out/front/`, `out/lou/lou_front.py`, 2026-12-09)
-
-Boîte fermée, morts entières, solitaires, lions en groupe, 60 ans, 4 seeds ; niveau 0 (témoin, tirage 0, identique
-bit à bit à `out/solo2/` sur les colonnes communes, 4/4), niveaux 0,2 et 1 (tirages 0 et 1). Loups présents aux ans
-46-60 sur la seed 42 seulement (ailleurs, les lions tiennent la boîte, voir plus haut) ; lions sur 7, 1337, 2024.
-
-| seed | niveau | loups 46-60 (pic) | lions 46-60 | cerfs 46-60 (min) | aurochs 46-60 | meutes < 0,2 | repas dehors | dv loups km² | dv lions km² | lutte / faim loups |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 42 | 0 | 238 (504) | 0 | 1 (0) | 15 060 | 5,7 % | 0 | 36 | — | 0,022 / 0,115 |
-| 42 | 0,2 | 220-221 (446-549) | 0 | 13-94 (1-21) | 14 732-15 613 | 3,8-3,9 % | 2,2-2,3 % | 36-40 | — | 0,029-0,035 / 0,080-0,083 |
-| 42 | 1 | 236-260 (328-329) | 0 | 903-5 642 (142-2 608) | 16 442-16 990 | 1,3-1,4 % | 34-40 % | 88-96 | — | 0,172-0,202 / 0,007-0,011 |
-| 7 | 0 | 0 (29) | 346 | 0 (0) | 14 868 | 5,4 % | 0 | — | 36 | — |
-| 7 | 0,2 | 0-124 | 196-341 | 0 (0) | 14 114-14 872 | 4,2-4,3 % | 2,7-2,8 % | — | 36-40 | — |
-| 7 | 1 | 0 (25-53) | 299-304 | 185-282 (28-42) | 28 414-28 836 | 0,8 % | 43 % | — | 92-96 | — |
-| 1337 | 0 | 0 (76) | 195 | 8 (5) | 9 093 | 5,1 % | 0 | — | 40 | — |
-| 1337 | 0,2 | 10-112 | 122-182 | 3 (0) | 8 902-10 804 | 4,0-4,8 % | 2,0-2,6 % | — | 40-48 | — |
-| 1337 | 1 | 0-20 | 127-151 | 20-2 561 (7-89) | 3 316-12 390 | 1,7-2,8 % | 30-37 % | — | 92-96 | — |
-| 2024 | 0 | 0 (23) | 323 | 2 (0) | 15 753 | 5,2 % | 0 | — | 36 | — |
-| 2024 | 0,2 | 0-67 | 194-312 | 0-4 (0-1) | 13 141-15 468 | 3,9-4,4 % | 2,4-3,2 % | — | 40-44 | — |
-| 2024 | 1 | 0 | 285-383 | 1 636-10 796 (665-8 200) | 23 418-28 348 | 0,2-0,8 % | 35-41 % | — | 84-92 | — |
-
-(dv : domaine vital médian, mailles visitées dans l'an × 4 km², meutes-ans de 60 jours relevés ou plus, ans 46-60 ;
-lutte / faim : morts par loup-an des résidents.)
-**Verdicts** :
-- **G0 réfuté** : au niveau 0,2, 3,8-4,8 % des jours-meutes sont sous 0,2 de réserves (pas moins de 1 %) ; le bout bas
-  n'est pas nul par construction, mais son effet est petit : 2-3 % des repas pris dehors, domaine vital 36-48 km²
-  contre 36-40, cerfs aussi bas qu'au témoin.
-- **G1 tenu au niveau 1** : domaine vital ×2,4-2,7 (loups, 42) et ×2,3-2,6 (lions, 3/3) ; au niveau 0,2, ×1,0-1,2.
-- **G2 réfuté** : la corrélation négative entre domaine vital et proies par km² existe **déjà au témoin** (loups
-  ρ = −0,59 ; lions −0,14 à −0,35), et le niveau 1 ne la renforce pas (loups −0,46 à −0,50 ; lions −0,07 à −0,66).
-- **G3 réfuté vers le haut** : 30-43 % des repas pris en sortie chez une voisine au niveau 1 (prédit 5-30 %).
-- **G4 tenu** : morts en lutte des loups résidents ×8-9 au niveau 1 (0,17-0,20 contre 0,022 par loup-an) ; la faim
-  tombe de 0,115 à 0,007-0,011.
-- **G5 tenu** : domaine vital médian 84-96 km² au plus, sous les 137 km² du terrain.
-- **F5 (gardé des prédictions d'avant) réfuté** : au niveau 1, **les cerfs tiennent** sur 4/4 seeds (médiane des ans
-  46-60 : 185 à 10 796 sur 7 runs sur 8 ; seul 1337 tirage 1 tombe à 20), contre 0-8 au témoin et au niveau 0,2. Le pic
-  des loups baisse (42 : 328 contre 504). Les aurochs doublent sur 7 et 2024 (23 000-29 000 contre 15 000-16 000). Bruit
-  des jumelles énorme (cerfs 42 : 903 contre 5 642 ; 1337 : 2 561 contre 20).
-**Règle des deux bouts** : l'effet sur les cerfs et sur l'aire ne tient qu'au niveau 1, pas à 0,2. Par la règle 11 B.2,
-la conclusion « la faim qui passe la frontière garde les cerfs » ne compte pas ; elle dit seulement qu'au bout haut
-(une meute affamée sort dès que ses réserves baissent), le modèle fin garde ses cerfs et double ses domaines vitaux.
-**Ce que j'ai pu manquer** : pourquoi les cerfs tiennent n'est pas mesuré : moins de loups au pic (lutte ×8), proies
-prises chez la voisine (zones tampons qui ne sont plus des refuges, mais plus de prédateurs par mur ?), ou aurochs qui
-doublent et nourrissent autrement ; les loups ne sont lisibles que sur une seed.
+Conception, mesure et verdicts (G0-G5, F5) : `LOU-historique.md`, dernière section. Au niveau 1, les cerfs tiennent sur
+4/4 seeds et les domaines vitaux doublent ; au niveau 0,2, presque rien ; gardé au bout haut par décision (§50.1).
 
 ## Voie B — conception et tolérance de B0 (écrit avant tout banc, 2026-12-09, `9ebb260`)
 
@@ -398,3 +311,14 @@ du gibier du fin, mesuré ; le biais d'habitat et le transfert par la fuite, ens
 120 jours ; variance des positions pondérée par les têtes, pente = 4 D. **Prédiction** (ordre de grandeur, calculée
 sur les lois : une scission par groupe toutes les ~15 h, un domaine refondé à ~R) : D ≈ 0,2 km²/jour pour le cerf,
 ≈ 2 km²/jour pour l'aurochs ; réfutée hors d'un facteur 5.
+**Mesuré** (VM, `0d08e48` ; `out/lacher/`, 200 têtes posées, seed 42) : variance des
+positions 0,7-0,8 km² au jour 1, 10,4-11,2 km² au jour 120, presque linéaire. **D = 0,028-0,035 km²/jour aux jours
+5-30, 0,016-0,019 aux jours 30-120**, le même pour le cerf et l'aurochs, en forêt et en prairie. **Prédiction réfutée**
+(10 à 100 fois trop haute) : le domaine vital ne porte pas le gibier loin ; la scission (fille à 0,2 km) et la marche de
+80 m/h font la diffusion, pareilles pour les deux espèces. Sur un an, le gibier du fin s'étale d'environ 5 km.
+**Le passage entre comptes** (forme) : chaque jour, après le rejeu de toutes les mailles (domaine ou boîte, toutes à la
+même date), chaque groupe d'un compte passe à une maille voisine (4 voisines, comptes dormants seulement) avec la
+probabilité `D / L²` par voisine et par jour (L = 2 km ; D = 0,02 km²/jour, la pente des jours 30-120 : un groupe sur
+cinquante part chaque jour). Par **groupes entiers** (un groupe porte la taille moyenne du compte) : une fraction de bête
+mourrait sous `HERD_MIN`. Tirage par maille, espèce et jour (aucun flux décalé) ; transferts calculés sur l'état du
+début du jour, appliqués ensuite. Le biais d'habitat et la fuite qui déplace viennent après, un à la fois.
