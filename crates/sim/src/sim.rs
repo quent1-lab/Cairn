@@ -383,7 +383,9 @@ pub struct Sim {
     /// chasser, d'autant plus souvent qu'elle est maigre (chance par tick
     /// `1 − condition / niveau`). 0 : la marque est un mur (le modèle
     /// d'avant) ; 0,2 : seulement quand la faim tue ; 1 : dès que les
-    /// réserves baissent. Les deux bouts se mesurent au banc.
+    /// réserves baissent. Les deux bouts se mesurent au banc. Défaut 1
+    /// (CADRAGE §50.1) : seul le bout haut change le monde (cerfs gardés,
+    /// domaines doublés) ; dérogation à la règle des deux bouts.
     pub pack_hunger_border: f32,
     /// Tirage de la faune (LOU, runs jumelles, CADRAGE §45) : 0 par défaut,
     /// la faune tire sur la seed du monde ; un autre nombre donne une faune
@@ -557,7 +559,7 @@ impl Sim {
             pack_adult_death: crate::fauna::WOLF_ADULT_DEATH,
             pack_whole_deaths: true,
             pack_solitaires: true,
-            pack_hunger_border: 0.0,
+            pack_hunger_border: 1.0,
             fauna_draw: 0,
             pack_contacts: Default::default(),
             fauna_box: None,
@@ -2154,6 +2156,9 @@ mod tests {
         let mut sim = Sim::new(WorldSeed(42), 64);
         crate::scenario::start_on_day(&mut sim, 135);
         sim.allow_fauna_immigration = false;
+        // Le mur des marques (c2-c3) : sans la sortie de la meute affamée
+        // (§49.3, défaut 1 depuis §50.1), que mesure `chez_la_voisine`.
+        sim.pack_hunger_border = 0.0;
         let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
         let a = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
         let b = (a.0 + cairn_core::km_to_tiles(6.0), a.1);
