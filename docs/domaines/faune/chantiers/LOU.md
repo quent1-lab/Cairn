@@ -383,3 +383,18 @@ Ans 46-60, contre la référence fine (`out/front/f1_*`). Le bras fin sans préd
 - **Ce que j'ai pu manquer** : les classes communes sont surtout denses (6-7) ; la réponse aux densités basses n'y est
   pas jugée. La part des aurochs dans les attaques sous couvert peut venir du compte (pas de choix de pâture entre
   espèces dans la maille) autant que du cliquet.
+
+### Le gibier passe d'un compte à l'autre (§52) : ce que fait le modèle fin, et la mesure d'abord
+
+**Relu** (`fauna.rs` `update_herds`) : le gibier sauvage du fin ne lit pas la charge des mailles (il ne vise plus la
+tuile la plus verte depuis le 2026-11-08). Il bouge par (1) une marche au hasard de 80 m/h dans son domaine vital
+(rayon : cerf ≈ 1 km, aurochs ≈ 3,1 km), vers une des sondes du meilleur habitat (HAB (a)) ; (2) la scission : la fille
+naît à 0,2 km et fonde son domaine où elle est ; la fusion : l'absorbé prend le domaine de l'absorbeur ; (3) la fuite
+de 2 km devant une menace, avec un domaine tiré de 5 % vers où elle mène, puis le retour au pas. La question posée à
+l'utilisateur parlait d'une dérive « vers les mailles moins chargées » : c'était faux, le fin ne le fait pas.
+**Forme visée** : les têtes d'un compte passent aux mailles voisines par une diffusion dont le coefficient D est celui
+du gibier du fin, mesuré ; le biais d'habitat et le transfert par la fuite, ensuite, un à la fois.
+**Mesure** (`voie_b_montage lacher`, VM) : sans meute, gibier posé dans le disque central de 1 km d'une boîte de 12 km,
+120 jours ; variance des positions pondérée par les têtes, pente = 4 D. **Prédiction** (ordre de grandeur, calculée
+sur les lois : une scission par groupe toutes les ~15 h, un domaine refondé à ~R) : D ≈ 0,2 km²/jour pour le cerf,
+≈ 2 km²/jour pour l'aurochs ; réfutée hors d'un facteur 5.

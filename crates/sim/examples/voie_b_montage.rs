@@ -10,7 +10,12 @@
 //! La meute ne mange jamais (estomac et carcasse remis à zéro chaque heure) :
 //! elle chasse à chaque heure, et ses prises sont rares devant le gibier.
 //!
-//! Usage : `cargo run --release -p cairn-sim --example voie_b_montage -- <fin|compte|seule> <cerf|aurochs> <foret|prairie> <têtes/km²> [seed]`
+//! Mode `lacher` (§52) : sans meute, dans une boîte de 12 km de rayon, le gibier
+//! posé dans le disque central de 1 km ; chaque jour, la variance des positions
+//! pondérée par les têtes (km²) : sa pente vaut 4 D, D le coefficient de
+//! diffusion du gibier du modèle fin.
+//!
+//! Usage : `cargo run --release -p cairn-sim --example voie_b_montage -- <fin|compte|seule|lacher> <cerf|aurochs> <foret|prairie> <têtes/km²> [seed]`
 //! Sortie (une ligne) : mode, espèce, biome, densité, taille des groupes,
 //! heures affamées, trouvées par heure (toutes vues, puis découvert, couvert
 //! venté, couvert calme).
@@ -41,13 +46,15 @@ fn main() {
     let per_km2: f64 = args.next().and_then(|v| v.parse().ok()).expect("têtes/km²");
     let seed: u64 = args.next().and_then(|v| v.parse().ok()).unwrap_or(42);
 
+    let lacher = mode == "lacher";
+    let box_km = if lacher { 12.0 } else { BOX_KM };
     let mut sim = Sim::new(WorldSeed(seed), 64);
     scenario::start_on_day(&mut sim, 135);
     sim.allow_fauna_immigration = false;
     // Le centre : la première tuile du biome visé dont le disque de la boîte
     // est à 90 % de ce biome, en spirale autour du point de référence.
     let origin = scenario::reference_seed_point();
-    let r_tiles = km_to_tiles(BOX_KM);
+    let r_tiles = km_to_tiles(box_km);
     let step = km_to_tiles(2.0) as i64;
     let mut center = None;
     'search: for ring in 0..400i64 {
@@ -83,11 +90,12 @@ fn main() {
     // terre praticable du disque.
     let area = std::f64::consts::PI * BOX_KM * BOX_KM;
     let groups = ((per_km2 * area) / 5.0).round().max(1.0) as usize;
+    let place_r = if lacher { km_to_tiles(1.0) } else { r_tiles };
     let mut rng = cairn_core::Pcg32::new(seed ^ 0xB0_0B, 7);
     let mut placed = 0;
     while placed < groups {
         let a = rng.next_f64() * std::f64::consts::TAU;
-        let r = r_tiles * rng.next_f64().sqrt();
+        let r = place_r * rng.next_f64().sqrt();
         let (x, y) = (center.0 + a.cos() * r, center.1 + a.sin() * r);
         if !sim.world.tile(x as i64, y as i64).is_walkable() {
             continue;
@@ -99,6 +107,25 @@ fn main() {
             }
         }
         placed += 1;
+    }
+    if lacher {
+        for day in 0..120u64 {
+            for _ in 0..TICKS_PER_DAY {
+                sim.step();
+            }
+            let (mut w, mut sx, mut sy, mut sxx) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+            for (_, (h, pos)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
+                let (x, y) = ((pos.x - center.0) / km_to_tiles(1.0), (pos.y - center.1) / km_to_tiles(1.0));
+                let n = f64::from(h.population);
+                w += n;
+                sx += n * x;
+                sy += n * y;
+                sxx += n * (x * x + y * y);
+            }
+            let var = sxx / w - (sx / w).powi(2) - (sy / w).powi(2);
+            println!("lacher,{species:?},{biome:?},{per_km2},{},{var:.4},{w:.1}", day + 1);
+        }
+        return;
     }
     let pack = sim.spawn_pack(center.0, center.1, 5.0);
     for (_, (fid, p)) in sim.fauna.query_mut::<(&fauna::FaunaId, &mut Pack)>() {
