@@ -320,3 +320,33 @@ deux côtés (têtes ÷ taille figée), ans 46-60 :
   diffèrent dès le jour 1, parce que le témoin hache la forme `Debug` des meutes et des comptes, qui portent deux
   champs nouveaux (`Pack::seen_at`, `Dormant::groups`). Humains, société, terre, effectifs de faune et chunks sont
   identiques au bit près sur les 9 scènes : rien de simulé n'a changé. T0 se refige à la clôture (déjà prévu).
+
+### Montage : mesuré (Pi, `5c1b257`, `out/montage/tout.csv`, 2026-12-09)
+
+Une meute toujours affamée, boîte de 50 km², jours 10-30 ; taille des groupes (fin / compte) et proies trouvées par
+heure affamée (fin / compte avec la fuite / rencontre seule) :
+
+| espèce, biome | 1 /km² | 4 /km² | 16 /km² |
+|---|---|---|---|
+| aurochs, prairie | 1,60 / 2,08 ; 0,006 / 0,048 / 0,121 | 2,25 / 2,91 ; 0,054 / 0,133 / 0,404 | 3,67 / 4,33 ; 0,217 / 0,277 / 0,802 |
+| aurochs, forêt | 1,62 / 2,08 ; 0,013 / 0,046 / 0,054 | 2,24 / 2,97 ; 0,042 / 0,117 / 0,223 | 3,58 / 4,35 ; 0,240 / 0,329 / 0,442 |
+| cerf, prairie | 1,73 / 2,07 ; 0,000 / 0,019 / 0,058 | 2,31 / 2,90 ; 0,010 / 0,044 / 0,254 | 3,80 / 4,32 ; 0,046 / 0,113 / 0,754 |
+| cerf, forêt | 1,64 / 2,06 ; 0,004 / 0,050 / 0,058 | 2,26 / 2,95 ; 0,023 / 0,100 / 0,171 | 3,59 / 4,29 ; 0,188 / 0,308 / 0,415 |
+
+- **M1 tenue** : la taille des groupes du compte est à +16 à +30 % du fin, 12 cas sur 12 (au bord à 1 et 4 /km²).
+- **M2 réfutée** : avec la fuite, le compte trouve 1,3 à 2,5 fois plus de proies que le fin à 4 et 16 /km² (×4 à ×12 à
+  1 /km²).
+- **M3 tenue** : sans la fuite, 1,9 à 16 fois le fin en prairie.
+- **Lecture, non mesurée** : ici la meute a faim à chaque heure (dans la boîte : environ une heure sur cinq). Dans le
+  modèle fin, le gibier qui la fuit part à 2 km, hors de sa maille, et son domaine se déplace (CHA-2c) : autour d'une
+  meute qui chasse sans relâche, la densité baisse et reste basse. Le compte n'a qu'une heure de mémoire, et son gibier
+  ne quitte pas la maille. Dans la boîte, une meute qui digère laisse le gibier revenir, et la classe de densité se lit
+  sur la maille de la meute, déjà vidée dans le fin : l'essai d'un an y montrait 0,41 contre 0,44 (découvert, classe 5).
+  Seul B0 dit si l'écart du montage compte au régime réel ; s'il compte, la fuite devra faire passer des têtes d'une
+  maille à l'autre (question à l'utilisateur).
+
+**Banc lancé** (Pi, 2026-12-09, `out/q_b0.sh`, `a94a807`) : B0. Voie B avec la fuite (4 seeds × 2 tirages), rencontre
+seule (seed 42, tirage 0), voie B sans prédateurs (4 × 2), puis modèle fin sans prédateurs (4 × 2) ; boîte fermée,
+`foret+prairie`, 60 ans, instrument allumé. Comparaison (`#f`) : chaque modèle classe par les groupes de la maille de
+la meute (le compte par ses groupes, `Dormant::groups` ; la taille figée de §42.1 est abandonnée, §51.2). Durée
+attendue : voie B ≈ 40 min en tout ; modèle fin sans prédateurs 2 × 5-6 h.
