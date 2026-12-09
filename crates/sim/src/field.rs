@@ -147,7 +147,14 @@ pub struct FieldFlows {
     pub grown: f64,
     /// Têtes prises dans les comptes par les meutes de la voie B (§51).
     pub preyed: f64,
+    /// Têtes passées d'un compte à un compte voisin (§52, observation).
+    pub spread: f64,
 }
+
+/// Coefficient de diffusion du gibier du modèle fin, km² par jour (LOU, §52) :
+/// mesuré par un lâcher sans meute (`voie_b_montage lacher`, jours 30-120),
+/// le même pour le cerf et l'aurochs, en forêt et en prairie (0,016-0,019).
+pub const COUNT_SPREAD_KM2_DAY: f32 = 0.02;
 
 /// Observation (HER, après la clôture) : par espèce (`Species as u32`) et par
 /// mois de l'année (`(jour mod 360) / 30` ; le mois 0 est le cœur de l'hiver au
@@ -531,6 +538,79 @@ impl FaunaField {
         taken
     }
 
+    /// Le gibier passe d'un compte à l'autre (LOU, CADRAGE §52), une fois par
+    /// jour, toutes les mailles dormantes rejouées jusqu'au soir de `day` :
+    /// chaque groupe d'un compte part vers chacune des quatre mailles voisines
+    /// avec la probabilité `D / L²` (D = [`COUNT_SPREAD_KM2_DAY`], L le côté
+    /// d'une maille), la diffusion du gibier du modèle fin. Par groupes entiers,
+    /// à la taille moyenne du compte, avec leur part des jeunes et des
+    /// naissances ; vers un compte dormant seulement (une maille vivante ou la
+    /// mer ne reçoit rien : le groupe reste). Les départs se tirent sur l'état
+    /// du début du jour (tirage par maille, espèce et jour), puis s'appliquent :
+    /// l'ordre des mailles ne change rien.
+    pub fn spread_day(&mut self, seed: WorldSeed, day: u64) {
+        let side_km = (RANGE_ZONE_TILES / cairn_core::km_to_tiles(1.0)) as f32;
+        let p = COUNT_SPREAD_KM2_DAY / (side_km * side_km);
+        const NEIGHBOURS: [(i64, i64); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        // (maille, rang du compte, voisine, groupes partis)
+        let mut moves: Vec<((i64, i64), usize, (i64, i64), f32)> = Vec::new();
+        for (&z, d) in &self.dormant {
+            for (i, (h, &g)) in d.herds.iter().zip(&d.groups).enumerate() {
+                let whole = g.floor() as u32;
+                if h.population < HERD_MIN || whole == 0 {
+                    continue;
+                }
+                let mut rng = zone_rng(seed, z, day, 0x5_9E_AD_00 ^ h.species as u64);
+                let mut out = [0u32; 4];
+                for _ in 0..whole {
+                    let u = rng.next_f32();
+                    if u < 4.0 * p {
+                        out[((u / p) as usize).min(3)] += 1;
+                    }
+                }
+                for (k, &(dx, dy)) in NEIGHBOURS.iter().enumerate() {
+                    let to = (z.0 + dx, z.1 + dy);
+                    if out[k] > 0 && self.dormant.contains_key(&to) {
+                        moves.push((z, i, to, out[k] as f32));
+                    }
+                }
+            }
+        }
+        // Les groupes partis, pris sur l'état du début du jour.
+        let mut arriving: Vec<((i64, i64), Herd, f32)> = Vec::new();
+        let mut leaving: BTreeMap<((i64, i64), usize), f32> = BTreeMap::new();
+        for &(z, i, to, k) in &moves {
+            let d = &self.dormant[&z];
+            let f = k / d.groups[i];
+            let mut h = d.herds[i];
+            h.scale_classes(f);
+            h.population *= f;
+            arriving.push((to, h, k));
+            *leaving.entry((z, i)).or_default() += f;
+        }
+        for ((z, i), f) in leaving {
+            let d = self.dormant.get_mut(&z).expect("maille");
+            let keep = (1.0 - f).max(0.0);
+            self.flows.spread += f64::from(d.herds[i].population * f.min(1.0));
+            d.herds[i].scale_classes(keep);
+            d.herds[i].population *= keep;
+            d.groups[i] *= keep;
+        }
+        for (to, h, k) in arriving {
+            let d = self.dormant.get_mut(&to).expect("voisine");
+            match d.herds.iter().position(|a| a.species == h.species) {
+                Some(j) => {
+                    merge_into(&mut d.herds[j], &h);
+                    d.groups[j] += k;
+                }
+                None => {
+                    d.herds.push(h);
+                    d.groups.push(k);
+                }
+            }
+        }
+    }
+
     /// Fait vivre chaque maille dormante jusqu'au soir du jour `through`, hors
     /// de tout domaine (banc de la voie B : la boîte en comptes, sans humains).
     pub fn replay_all(
@@ -745,6 +825,28 @@ mod domaine_fini {
         assert!((3.5..=8.0).contains(&high) && high > mid, "16 /km² : {high:.2}");
         assert_eq!(groups_hour(0.5, 1.0, ZONE_KM2), 0.0);
         assert_eq!(groups_hour(3.0, 10.0, ZONE_KM2).max(1.0), groups_hour(3.0, 10.0, ZONE_KM2));
+    }
+
+    /// Voie B (CADRAGE §52) : une maille vidée se repeuple par ses voisines, et
+    /// le passage ne crée ni ne perd de têtes. Avant, un compte vide le restait.
+    #[test]
+    fn une_maille_videe_se_repeuple_par_ses_voisines() {
+        let mut field = FaunaField::default();
+        let full = |n: f32| Dormant { day: 0, stock: [0.0; 2], herds: vec![Herd::new(n, Species::Deer)], groups: vec![n / 4.0] };
+        let c = (10, 10);
+        field.dormant.insert(c, Dormant { day: 0, stock: [0.0; 2], herds: Vec::new(), groups: Vec::new() });
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            field.dormant.insert((c.0 + dx, c.1 + dy), full(40.0));
+        }
+        let total = |f: &FaunaField| f.dormant.values().flat_map(|d| d.herds.iter()).map(|h| f64::from(h.population)).sum::<f64>();
+        let before = total(&field);
+        for day in 1..=60 {
+            field.spread_day(WorldSeed(42), day);
+        }
+        let center: f32 = field.dormant[&c].herds.iter().map(|h| h.population).sum();
+        assert!(center >= 4.0, "maille vidée : {center} têtes après 60 jours");
+        assert!((total(&field) - before).abs() < 1e-3, "têtes : {before} → {}", total(&field));
+        assert!(field.dormant.values().all(|d| d.herds.len() == d.groups.len()));
     }
 
     /// Contre-lecture d'AGR-1, point 1 : un troupeau qui s'éteint en cours de

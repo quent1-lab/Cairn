@@ -57,6 +57,7 @@ impl Sim {
         }
         self.fauna_counts_replay = true;
         self.pack_counts = true;
+        self.count_spread = true;
     }
 
     /// La passe du champ, au premier tick du jour, **avant** que les troupeaux
@@ -81,6 +82,9 @@ impl Sim {
         if time.tick.is_multiple_of(TICKS_PER_DAY) && self.fauna_counts_replay {
             let today = time.tick / TICKS_PER_DAY;
             self.fauna_field.replay_all(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, today.saturating_sub(1));
+            if self.count_spread {
+                self.fauna_field.spread_day(seed, today.saturating_sub(1));
+            }
         }
         if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
             // Le domaine fini (AGR-1b) : chaque maille dormante vit jusqu'à la
@@ -93,6 +97,9 @@ impl Sim {
                 seed,
                 today.saturating_sub(1),
             );
+            if self.count_spread {
+                self.fauna_field.spread_day(seed, today.saturating_sub(1));
+            }
             let herd_positions: Vec<(f64, f64)> = self
                 .fauna
                 .query::<(&Herd, &Position)>()

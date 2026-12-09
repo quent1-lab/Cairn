@@ -397,6 +397,9 @@ pub struct Sim {
     /// Banc de la voie B (la boîte en comptes) : sans domaine ni humains, les
     /// comptes sont rejoués chaque jour jusqu'à la veille.
     pub fauna_counts_replay: bool,
+    /// Le gibier passe d'un compte à l'autre (LOU, CADRAGE §52), chaque jour
+    /// après le rejeu des comptes. Éteint par défaut tant que B0 ne l'a pas jugé.
+    pub count_spread: bool,
     /// Tirage de la faune (LOU, runs jumelles, CADRAGE §45) : 0 par défaut,
     /// la faune tire sur la seed du monde ; un autre nombre donne une faune
     /// jumelle dans le même monde (même terre, même climat, mêmes humains).
@@ -573,6 +576,7 @@ impl Sim {
             pack_counts: false,
             pack_count_flight: true,
             fauna_counts_replay: false,
+            count_spread: false,
             fauna_draw: 0,
             pack_contacts: Default::default(),
             fauna_box: None,

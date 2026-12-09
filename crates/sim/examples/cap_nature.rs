@@ -356,6 +356,8 @@ fn main() {
             {
                 sim.fauna_to_counts();
                 sim.pack_count_flight = v == "1";
+                // Le passage entre comptes (§52) : `CAIRN_PASSAGE=0` l'éteint (témoin de B0, a94a807).
+                sim.count_spread = !std::env::var("CAIRN_PASSAGE").is_ok_and(|v| v == "0");
             }
             // L'instrument des meutes (LOU (c)) : `CAIRN_REPONSE=<préfixe>` l'allume et écrit
             // `<préfixe>_<seed>_<biomes>.csv` : `#f` (réponse fonctionnelle, par an du banc),
