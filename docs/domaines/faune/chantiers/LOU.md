@@ -20,12 +20,14 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : f7d583f (2026-12-09, dérogation ter)
+- **Dernier point de cap** : le commit qui enregistre la dérogation du 2026-12-10
 - **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
   2026-12-09 (§52) : 3 prédictions réfutées (M2, B2, montage) ; LOU continue, le gibier passe d'un compte à l'autre
   avant de refaire B0 ; échéance et profondeur inchangées.
   2026-12-09 (ter) : alerte du garde-fou (1 prédiction réfutée, la diffusion ; 2 critères comptés) ; LOU continue,
   B0 refait avec le passage entre comptes ; échéance et profondeur inchangées.
+  2026-12-10 : alerte du garde-fou (k réfutée, test de k seul) ; LOU continue, les deux corrections de la taille des
+  groupes du compte (scission par k, fusion à la cadence du fin), puis B0 refait ; échéance et profondeur inchangées.
 
 ## But et forme
 
@@ -223,20 +225,9 @@ deux côtés (têtes ÷ taille figée), ans 46-60 :
   par heure affamée, compte avec la fuite à ±15 % du fin à 4 et 16 /km² en forêt et en prairie ; **M3** sans la fuite,
   +25 % ou plus en prairie à 4 et 16 /km².
 
-### Essai d'un an (Pi, `a94a807`, `out/b0essai/`, 2026-12-09)
+### Essai d'un an (`a94a807`) — archivé
 
-- **R0 tenu** : le modèle fin d'aujourd'hui (défaut niveau 1) rejoue l'an 1 de `out/front/f1_t0_42.csv` au bit près.
-- **Coût** : un an de boîte en voie B 8-9 s, contre 155 s au modèle fin (≈ 5 %) ; 60 ans ≈ 9 min.
-- **Premier signal** (seed 42, tirage 0, an 1 seulement ; une run, pas une conclusion) : proies trouvées par heure
-  affamée, fin / voie B avec la fuite / rencontre seule. Découvert, classe 5 : 0,44 / 0,41 / 0,78 ; classe 6 : 0,63 /
-  0,48 / 0,90 ; classe 4 : 0,30 / 0,36 / 0,62. Couvert venté, classe 5 : 0,38 / 0,38 / 0,47 ; classe 6 : 0,55 / 0,50 /
-  0,61. Toutes classes : 0,385 / 0,318 / 0,474 ; prises 647 / 603 / 607. En voie B, 1 159 heures affamées sous couvert
-  dans des mailles sans gibier (classe 0 : 294 au fin) : un compte vide le reste, le gibier ne passe pas d'une maille à
-  l'autre (le cliquet du pré-mortem, point 5).
-- **T0 avec la voie B éteinte** (`9ebb260` contre `a94a807`, 9 scènes, 90 jours) : les empreintes `faune` et `domaine`
-  diffèrent dès le jour 1, parce que le témoin hache la forme `Debug` des meutes et des comptes, qui portent deux
-  champs nouveaux (`Pack::seen_at`, `Dormant::groups`). Humains, société, terre, effectifs de faune et chunks sont
-  identiques au bit près sur les 9 scènes : rien de simulé n'a changé. T0 se refige à la clôture (déjà prévu).
+Détail : `LOU-historique.md`. Coût d'un an de voie B mesuré avant le banc ; T0 inchangé hors empreintes.
 
 ### Montage : mesuré (Pi, `5c1b257`, `out/montage/tout.csv`, 2026-12-09)
 
@@ -268,36 +259,10 @@ seule (seed 42, tirage 0), voie B sans prédateurs (4 × 2), puis modèle fin sa
 la meute (le compte par ses groupes, `Dormant::groups` ; la taille figée de §42.1 est abandonnée, §51.2). Durée
 attendue : voie B ≈ 40 min en tout ; modèle fin sans prédateurs 2 × 5-6 h.
 
-### B0, bras de la voie B : mesuré (Pi, `a94a807`, `out/b0/`, `out/lou/lou_b0.py`, 2026-12-09)
+### B0 sans passage (`a94a807`, `out/b0/`) — archivé, B2 réfutée
 
-Ans 46-60, contre la référence fine (`out/front/f1_*`). Le bras fin sans prédateurs tourne encore (signe de l'effet).
-
-| seed, tirage | heures fin dans ±15 % | trouvé/h, classes communes | heures voie B en maille vide | mailles occupées fin / B | cerfs fin / B | aurochs fin / B | prédateurs fin / B |
-|---|---|---|---|---|---|---|---|
-| 42 t0 | 43 % | −10 à −1 % | 49 % | 279 / 117 | 748 / 11 712 | 16 543 / 12 308 | 234 / 114 |
-| 42 t1 | 43 % | −3 à +2 % | 50 % | 280 / 117 | 5 065 / 13 111 | 16 942 / 11 863 | 253 / 84 |
-| 7 t0 | 62 % | −14 à −3 % | 19 % | 282 / 207 | 258 / 2 741 | 29 520 / 29 542 | 300 / 190 |
-| 7 t1 | 62 % | −14 à −2 % | 21 % | 281 / 209 | 168 / 3 453 | 28 621 / 29 373 | 293 / 174 |
-| 1337 t0 | 23 % | −7 à −6 % | 45 % | 213 / 94 | 2 159 / 6 593 | 3 217 / 15 870 | 162 / 102 |
-| 1337 t1 | 15 % | −17 à −1 % | 46 % | 223 / 104 | 20 / 10 931 | 12 244 / 15 900 | 122 / 130 |
-| 2024 t0 | 60 % | −11 à 0 % | 23 % | 282 / 212 | 1 538 / 5 546 | 28 380 / 32 154 | 280 / 193 |
-| 2024 t1 | 54 % | −2 à +2 % | 18 % | 283 / 214 | 10 787 / 5 146 | 23 778 / 33 112 | 378 / 148 |
-
-(Médianes des ans 46-60. « Classes communes » : au moins 20 000 heures affamées des deux côtés, découvert 6, couvert
-6-7 ; mailles occupées : mailles de 4 km² portant du gibier.)
-- **B2 réfutée** : 15 à 62 % des heures fin dans la tolérance (80 % demandés). **Pas par la rencontre** : là où les deux
-  modèles passent assez d'heures dans la même classe, la voie B trouve −17 à +2 % du fin. Le fin passe ses heures dans
-  les classes 4-6 ; la voie B dans les mailles vides (18-50 %) et pleines (6-7).
-- **La cause : le cliquet** (pré-mortem, point 5). Sans prédateurs, la voie B garde ses 256 mailles ; avec, la chasse en
-  vide 40 à 160 pour de bon : un compte vidé ne se repeuple pas, le gibier ne passe pas d'une maille à l'autre. Les
-  prédateurs tombent de moitié (84-193 contre 234-378), les cerfs restent 3 à 500 fois plus nombreux qu'au fin (sauf
-  2024 t1). La part des aurochs dans les attaques sous couvert diverge aussi (fin 0,9, voie B 0,5-0,7 ; classe 7 : 0).
-- **B1** (rencontre seule, 42 t0) : les prédateurs s'éteignent (0 aux ans 46-60), 81 mailles occupées : trop de
-  rencontres d'abord, puis plus rien à manger.
-- **Coût** : 60 ans de boîte en voie B ≈ 31 min (4 runs en parallèle sur la Pi), contre ≈ 5,7 h au fin.
-- **Ce que j'ai pu manquer** : les classes communes sont surtout denses (6-7) ; la réponse aux densités basses n'y est
-  pas jugée. La part des aurochs dans les attaques sous couvert peut venir du compte (pas de choix de pâture entre
-  espèces dans la maille) autant que du cliquet.
+Détail : `LOU-historique.md`. 15-62 % des heures dans ±15 % ; à classe égale −17 à +2 % ; cause : le cliquet (mailles
+vidées jamais repeuplées, 18-50 % des heures affamées en maille vide, prédateurs divisés par deux). B1 : extinction.
 
 ### Le gibier passe d'un compte à l'autre (§52) : ce que fait le modèle fin, et la mesure d'abord
 
@@ -396,3 +361,21 @@ L'écart (1) des comptes sans prédateurs devient une limite écrite ; le critè
 tient. **Vérification d'abord** (`voie_b_montage fin`, VM) : k = E[n²] ÷ E[n]² des troupeaux du modèle fin. À l'équilibre
 du compte, scission (∝ k · n̄²) = fusion ; un compte qui pose k = 1 garde des groupes plus gros d'environ √k.
 **Prédiction** : k = 1,5-2,0 (les +30-40 % de la boîte) ; **réfutée si k < 1,2** (la moyenne n'est pas la cause).
+**Mesuré** (VM, `16566f7`, `out/k/`, montage fin, jours 10-30) : **k = 1,28-1,42** (aurochs prairie 1,28 / 1,36 / 1,42 à 2 / 4 /
+8 têtes/km² ; forêt 1,35 ; cerf 1,32-1,33) ; il croît avec la densité. **Prédiction réfutée** (k < 1,5) sans tomber
+sous 1,2 : la scission à la moyenne explique √k ≈ +13 à +19 % de taille, environ la moitié de l'écart du montage (+16 à
++30 %) et moins de la moitié de celui de la boîte (+30-40 %). Le reste n'est pas expliqué.
+**Correction, une chose** : le compte scinde à `0,008 · k · n̄²` par groupe, k = 1,35 mesuré dans le modèle fin (comme D,
+une propriété du modèle de référence, pas un résultat visé). Test : la taille stationnaire d'un compte de 16 aurochs sur
+4 km² passe sous 2,6 (fin 2,25 au montage ; avant, ≈ 2,9). Puis montage refait (taille) et B0 refait.
+**Test vu échouer** (avant : 2,88 têtes par groupe) ; **avec k seul : 2,62**, le test (sous 2,6, écrit avant) échoue
+encore : k ferme un tiers de l'écart.
+**La fusion** (VM, montage fin sur 90 jours, `CAIRN_JOURS=90`, lu aux jours 10-90, `out/k/f90_*`) : troupeaux stables
+(87 → 88, 138 → 131, 82 → 76), donc fusions ≈ scissions. Scission du fin **0,041-0,078** par troupeau-heure ; fusion que
+le compte prédit à pose uniforme, au même nombre de groupes, **0,083-0,140** : **les troupeaux du fin fusionnent 1,8 à
+2,0 fois moins** qu'au hasard (aurochs prairie 4 et 8 /km², cerf forêt 4 /km²). Ils sont plus espacés qu'au hasard ;
+la cause n'est pas cherchée (décision de l'utilisateur ci-dessous).
+**Point de cap (2026-12-10)** : alerte du garde-fou (3 réfutations) ; décision de l'utilisateur : **les deux
+corrections**, deux propriétés du modèle fin mesurées comme D (§52), puis B0 refait. **Correction 2** : le compte
+fusionne à `e · ½ · seen`, e = 0,52 (le rapport mesuré, 0,50-0,56). **Prédiction** : test sous 2,6 ; montage, taille du
+compte à ±10 % du fin aux 12 cas ; réfutée sinon.

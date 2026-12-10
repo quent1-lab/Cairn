@@ -1840,3 +1840,52 @@ la conclusion « la faim qui passe la frontière garde les cerfs » ne compte pa
 prises chez la voisine (zones tampons qui ne sont plus des refuges, mais plus de prédateurs par mur ?), ou aurochs qui
 doublent et nourrissent autrement ; les loups ne sont lisibles que sur une seed.
 
+
+## (Recopié de LOU.md le 2026-12-10) Essai d'un an et premier B0 de la voie B (sans passage)
+
+### Essai d'un an (Pi, `a94a807`, `out/b0essai/`, 2026-12-09)
+
+- **R0 tenu** : le modèle fin d'aujourd'hui (défaut niveau 1) rejoue l'an 1 de `out/front/f1_t0_42.csv` au bit près.
+- **Coût** : un an de boîte en voie B 8-9 s, contre 155 s au modèle fin (≈ 5 %) ; 60 ans ≈ 9 min.
+- **Premier signal** (seed 42, tirage 0, an 1 seulement ; une run, pas une conclusion) : proies trouvées par heure
+  affamée, fin / voie B avec la fuite / rencontre seule. Découvert, classe 5 : 0,44 / 0,41 / 0,78 ; classe 6 : 0,63 /
+  0,48 / 0,90 ; classe 4 : 0,30 / 0,36 / 0,62. Couvert venté, classe 5 : 0,38 / 0,38 / 0,47 ; classe 6 : 0,55 / 0,50 /
+  0,61. Toutes classes : 0,385 / 0,318 / 0,474 ; prises 647 / 603 / 607. En voie B, 1 159 heures affamées sous couvert
+  dans des mailles sans gibier (classe 0 : 294 au fin) : un compte vide le reste, le gibier ne passe pas d'une maille à
+  l'autre (le cliquet du pré-mortem, point 5).
+- **T0 avec la voie B éteinte** (`9ebb260` contre `a94a807`, 9 scènes, 90 jours) : les empreintes `faune` et `domaine`
+  diffèrent dès le jour 1, parce que le témoin hache la forme `Debug` des meutes et des comptes, qui portent deux
+  champs nouveaux (`Pack::seen_at`, `Dormant::groups`). Humains, société, terre, effectifs de faune et chunks sont
+  identiques au bit près sur les 9 scènes : rien de simulé n'a changé. T0 se refige à la clôture (déjà prévu).
+
+### B0, bras de la voie B : mesuré (Pi, `a94a807`, `out/b0/`, `out/lou/lou_b0.py`, 2026-12-09)
+
+Ans 46-60, contre la référence fine (`out/front/f1_*`). Le bras fin sans prédateurs tourne encore (signe de l'effet).
+
+| seed, tirage | heures fin dans ±15 % | trouvé/h, classes communes | heures voie B en maille vide | mailles occupées fin / B | cerfs fin / B | aurochs fin / B | prédateurs fin / B |
+|---|---|---|---|---|---|---|---|
+| 42 t0 | 43 % | −10 à −1 % | 49 % | 279 / 117 | 748 / 11 712 | 16 543 / 12 308 | 234 / 114 |
+| 42 t1 | 43 % | −3 à +2 % | 50 % | 280 / 117 | 5 065 / 13 111 | 16 942 / 11 863 | 253 / 84 |
+| 7 t0 | 62 % | −14 à −3 % | 19 % | 282 / 207 | 258 / 2 741 | 29 520 / 29 542 | 300 / 190 |
+| 7 t1 | 62 % | −14 à −2 % | 21 % | 281 / 209 | 168 / 3 453 | 28 621 / 29 373 | 293 / 174 |
+| 1337 t0 | 23 % | −7 à −6 % | 45 % | 213 / 94 | 2 159 / 6 593 | 3 217 / 15 870 | 162 / 102 |
+| 1337 t1 | 15 % | −17 à −1 % | 46 % | 223 / 104 | 20 / 10 931 | 12 244 / 15 900 | 122 / 130 |
+| 2024 t0 | 60 % | −11 à 0 % | 23 % | 282 / 212 | 1 538 / 5 546 | 28 380 / 32 154 | 280 / 193 |
+| 2024 t1 | 54 % | −2 à +2 % | 18 % | 283 / 214 | 10 787 / 5 146 | 23 778 / 33 112 | 378 / 148 |
+
+(Médianes des ans 46-60. « Classes communes » : au moins 20 000 heures affamées des deux côtés, découvert 6, couvert
+6-7 ; mailles occupées : mailles de 4 km² portant du gibier.)
+- **B2 réfutée** : 15 à 62 % des heures fin dans la tolérance (80 % demandés). **Pas par la rencontre** : là où les deux
+  modèles passent assez d'heures dans la même classe, la voie B trouve −17 à +2 % du fin. Le fin passe ses heures dans
+  les classes 4-6 ; la voie B dans les mailles vides (18-50 %) et pleines (6-7).
+- **La cause : le cliquet** (pré-mortem, point 5). Sans prédateurs, la voie B garde ses 256 mailles ; avec, la chasse en
+  vide 40 à 160 pour de bon : un compte vidé ne se repeuple pas, le gibier ne passe pas d'une maille à l'autre. Les
+  prédateurs tombent de moitié (84-193 contre 234-378), les cerfs restent 3 à 500 fois plus nombreux qu'au fin (sauf
+  2024 t1). La part des aurochs dans les attaques sous couvert diverge aussi (fin 0,9, voie B 0,5-0,7 ; classe 7 : 0).
+- **B1** (rencontre seule, 42 t0) : les prédateurs s'éteignent (0 aux ans 46-60), 81 mailles occupées : trop de
+  rencontres d'abord, puis plus rien à manger.
+- **Coût** : 60 ans de boîte en voie B ≈ 31 min (4 runs en parallèle sur la Pi), contre ≈ 5,7 h au fin.
+- **Ce que j'ai pu manquer** : les classes communes sont surtout denses (6-7) ; la réponse aux densités basses n'y est
+  pas jugée. La part des aurochs dans les attaques sous couvert peut venir du compte (pas de choix de pâture entre
+  espèces dans la maille) autant que du cliquet.
+
