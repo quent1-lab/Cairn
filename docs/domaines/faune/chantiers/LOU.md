@@ -338,3 +338,35 @@ fin / voie B : prédateurs 234 / 233, aurochs 16 543 / 16 939, **cerfs 748 / 7 5
 découvert 7 −29 %, couvert 4 +13 %, 5 +1 %, 6 −6 %, calme 5 −2 %. Part des aurochs dans les attaques plus basse
 (0,67-0,94 contre 0,87-0,99) : la voie B garde dix fois trop de cerfs. **Coût** : 6 078 s pour 60 ans sur la VM, seule
 (sans passage, 1 874 s sur la Pi à 4 de front) : la boîte pleine nourrit plus de meutes ; à mesurer sur la Pi.
+
+### B0 refait, avec le passage : mesuré (Pi, `6a4b1dd`, `out/b0b/`, bras fin sans prédateurs `out/b0/fin0_*`, 2026-12-10)
+
+Ans 46-60. Heures fin dans ±15 % / heures en maille vide / médianes fin et voie B (cerfs, aurochs, prédateurs) / effet
+des prédateurs (avec ÷ sans − 1) sur cerfs et aurochs, fin et voie B :
+
+| seed t | ±15 % | vide | cerfs fin / B | aurochs fin / B | prédateurs fin / B | effet cerfs fin / B | effet aurochs fin / B |
+|---|---|---|---|---|---|---|---|
+| 42 0 | 78 % | 9 % | 748 / 7 572 | 16 543 / 16 939 | 234 / 233 | −98 / −86 % | +9 / +36 % |
+| 42 1 | 71 % | 9 % | 5 065 / 7 443 | 16 942 / 16 932 | 253 / 235 | −89 / −86 % | +13 / +36 % |
+| 7 0 | 71 % | 10 % | 258 / 13 334 | 29 520 / 28 374 | 300 / 300 | −99 / −62 % | −4 / +6 % |
+| 7 1 | 18 % | 10 % | 168 / 19 988 | 28 621 / 27 527 | 293 / 344 | −99 / −43 % | −7 / +3 % |
+| 1337 0 | 45 % | 12 % | 2 159 / 724 | 3 217 / 19 216 | 162 / 138 | −95 / (en cours) | −82 / (en cours) |
+| 1337 1 | 39 % | 12 % | 20 / 4 302 | 12 244 / 18 680 | 122 / 178 | −100 / (en cours) | −28 / (en cours) |
+| 2024 0 | 68 % | 10 % | 1 538 / 15 864 | 28 380 / 30 939 | 280 / 287 | −91 / −56 % | −19 / +5 % |
+| 2024 1 | 51 % | 10 % | 10 787 / 18 688 | 23 778 / 30 473 | 378 / 328 | −34 / −48 % | −32 / +4 % |
+
+- **P1 tenue** (256 mailles occupées sur 4/4). **P2 tenue de justesse** (9-12 % des heures en maille vide).
+- **P3 réfutée** : 18-78 % des heures dans ±15 %, aucune seed à 80 %. L'écart est **systématique à découvert, aux
+  densités hautes** : classe 6 −5 à −19 %, classe 7 −25 à −35 % (prédit à la conception : −27 %) ; sous couvert, −12 à
+  +16 %. Plusieurs seeds sortent pour un point (7 t1 : découvert 6 à −15 %).
+- **Prédateurs justes** : 122-378 au fin, 138-344 en voie B, écart de 0 à 46 %, dans le bruit des jumelles sur 3 seeds.
+- **Réponse numérique dans la tolérance presque partout** (classe 4-5 kg) : naissances 0,56-0,70 / 0,59-0,66 (7 t1 :
+  +18 %), dispersants à ±4 %, viande médiane −8 à +5 % ; lutte +50 à +67 % sur 7, −55 % sur 1337 t0.
+- **Effet sur les effectifs** : cerfs, même signe 6/6 (bras sans prédateurs de 1337 en cours). **Aurochs, signe contraire
+  sur 7 et 2024** (fin −4 à −32 %, voie B +3 à +6 %), le même sur 42. Bruit des jumelles sans prédateurs : 0-2 %,
+  tous les cas sont lisibles. **Le critère de signe échoue pour les aurochs.**
+- **Lecture** : en voie B, les cerfs résistent aux prédateurs (−43 à −86 % contre −89 à −100 % au fin) ; les meutes en
+  tuent donc davantage (part des aurochs dans les attaques 0,6-0,8 contre 0,8-1,0), et les aurochs, moins chassés et
+  sans concurrent, gagnent. Ce qui protège les cerfs du compte n'est pas mesuré : l'aire fraîche réduite à découvert
+  (0,32 km² contre 0,49), le passage qui repeuple leurs mailles, ou le partage des espèces dans la maille.
+- **Coût** : 60 ans de boîte en voie B, 33-51 min sur la Pi à 4 de front (fin : 8,3-9,6 h pour le bras sans prédateurs).
