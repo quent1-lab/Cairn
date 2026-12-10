@@ -118,6 +118,26 @@ impl Sim {
                 let _ = self.fauna.despawn(e);
             }
         }
+        // L'île (LOU, §53.3) : la côte renvoie le dispersant vers l'intérieur.
+        if self.pack_coast_turn
+            && let Some(d) = self.fauna_field.domain()
+        {
+            let t = fauna::RANGE_ZONE_TILES;
+            let half = d.side as f64 * t / 2.0;
+            let c = (d.min.0 as f64 * t + half, d.min.1 as f64 * t + half);
+            let look = cairn_core::km_to_tiles(1.0);
+            let wg = self.world.worldgen();
+            for (_, (p, pos)) in self.fauna.query_mut::<(&mut Pack, &Position)>() {
+                if !p.seeking {
+                    continue;
+                }
+                let h = f64::from(p.heading);
+                let ahead = (pos.x + h.cos_p() * look, pos.y + h.sin_p() * look);
+                if wg.elevation(ahead.0.floor() as i64, ahead.1.floor() as i64) <= 0.0 {
+                    p.heading = (c.1 - pos.y).atan2_p(c.0 - pos.x) as f32;
+                }
+            }
+        }
     }
 
     pub(super) fn pas_menaces(&mut self, photo: &Photo) -> Vec<(f64, f64)> {

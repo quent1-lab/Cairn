@@ -395,3 +395,19 @@ l'effet sur les aurochs suit le fin sur 7 et 2024 ; réfutée sinon.
 
 **Décision de l'utilisateur (2026-12-10, CADRAGE §53)** : la voie B close sur un nouveau juge, sa dynamique (acquise à
 `d529f91`) ; limites écrites (§53.2) ; bras sans prédateurs refait avec k et e ; puis l'île, lancée au plus tard le 14.
+
+### L'île en voie B : conception (2026-12-10, écrite avant la run)
+
+**Banc** `ile_voie_b [seed] [années] [out.csv]` : domaine fini de la scène de référence (200 km, `set_domain`), sans
+humains ; tout le gibier dans les comptes, voie B complète (fuite, passage, k et e) ; pas d'immigration (§42.2).
+**Meutes au jour 0** (§41.3) : une par 200 km² de terre en moyenne, réparties entre blocs de 7 × 7 mailles au prorata
+des têtes du bloc (plus forts restes), sur la maille la plus riche du bloc ; espèce selon le biome (§41.2). Seed 42 :
+40 000 km², 200 meutes (192 loups, 8 lions), 382 850 têtes au jour 0.
+**Côte** (§53.3, `Sim::pack_coast_turn`, éteint par défaut) : un dispersant dont le cap mène en mer à moins d'un km
+repart vers le centre du domaine, comme au bord de la boîte fermée. Test : une meute fille à 0,5 km de la côte est,
+cap à l'est, repart vers l'ouest (témoin sans la règle : cap gardé). Un lac intérieur renvoie aussi vers le centre :
+limite.
+**Seuils** (§51.3) : prédateurs, cerfs et aurochs avec une pente sous 2 % par an aux ans 46-60 ; 60 ans en moins de 24 h
+sur la Pi. **Prédictions** : **I1** coût, de la boîte (1 024 km², 38-49 min pour 60 ans) à l'île (×39 en surface) :
+15-30 h sur la Pi, seule ; le seuil de 24 h est incertain ; **I2** prédateurs et aurochs sous 2 %/an ; **I3** cerfs :
+incertain (bas et bruités dans la boîte avec prédateurs). Un an d'essai sur la VM d'abord (coût, mémoire).

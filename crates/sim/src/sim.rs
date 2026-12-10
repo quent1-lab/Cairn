@@ -418,6 +418,11 @@ pub struct Sim {
     /// l'intérieur, au lieu d'émigrer (comme sur l'île, d'où personne ne
     /// part). `false` par défaut : la boîte ouverte de LOU (c2b).
     pub fauna_box_closed: bool,
+    /// **Banc de l'île** (LOU, CADRAGE §53.3) : sur le domaine fini, un
+    /// dispersant dont le cap mène en mer à moins d'un km fait demi-tour vers
+    /// le centre du domaine, comme au bord de la boîte fermée (§47.3) : de
+    /// l'île, personne ne part. `false` par défaut (T0 inchangé).
+    pub pack_coast_turn: bool,
     /// CHA-5, observation seule : chaque abandon, que le banc lit et vide.
     pub abandons: Vec<crate::fauna::Abandon>,
     pub(crate) next_agent_id: u64,
@@ -581,6 +586,7 @@ impl Sim {
             pack_contacts: Default::default(),
             fauna_box: None,
             fauna_box_closed: false,
+            pack_coast_turn: false,
             abandons: Vec::new(),
             next_agent_id: 0,
             next_fauna_id: 0,
@@ -2118,6 +2124,38 @@ mod tests {
         assert!((x - c.0).hypot(y - c.1) <= r + 1e-6, "la meute est restée hors du disque");
         // Cap vers le centre : la meute est à l'est, elle repart vers l'ouest.
         assert!(f64::from(h.cos()) < -0.99, "cap {h} : la meute ne repart pas vers l'intérieur");
+    }
+
+    /// LOU, CADRAGE §53.3 : sur l'île, la côte renvoie le dispersant vers
+    /// l'intérieur. Une meute fille née à 1 km de la côte est, cap à l'est :
+    /// avec la règle, elle repart vers l'ouest ; sans, elle garde son cap.
+    #[test]
+    fn sur_l_ile_la_cote_renvoie_le_dispersant() {
+        let cap = |turn: bool| {
+            let mut sim = Sim::new(WorldSeed(42), 64);
+            crate::scenario::start_on_day(&mut sim, 135);
+            let home = crate::scenario::find_home(&mut sim, crate::scenario::reference_seed_point());
+            sim.set_domain_sized(home, 10);
+            sim.pack_coast_turn = turn;
+            let d = sim.fauna_field.domain().expect("domaine");
+            let t = fauna::RANGE_ZONE_TILES;
+            let east = (d.min.0 + d.side) as f64 * t;
+            let y = (d.min.1 as f64 + d.side as f64 / 2.0) * t;
+            let fille = fauna::PackFission {
+                pos: (east - cairn_core::km_to_tiles(0.5), y),
+                population: 2.0,
+                species: fauna::Species::Wolf,
+                condition: 0.8,
+                heading: 0.0,
+                natal: 1,
+            };
+            sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille]));
+            let h: Vec<f32> = sim.fauna.query::<&Pack>().iter().map(|(_, p)| p.heading).collect();
+            assert_eq!(h.len(), 1);
+            f64::from(h[0]).cos()
+        };
+        assert!(cap(false) > 0.99, "témoin : sans la règle, le cap reste à l'est");
+        assert!(cap(true) < -0.9, "la côte n'a pas renvoyé le dispersant vers l'intérieur");
     }
 
     /// LOU, CADRAGE §46.2 : les dispersants voyagent. Nés là où était leur
