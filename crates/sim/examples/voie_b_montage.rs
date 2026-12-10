@@ -144,6 +144,9 @@ fn main() {
     sim.pack_response = Some(Default::default());
 
     let (mut size_sum, mut size_n) = (0.0f64, 0u32);
+    // Second moment des tailles des troupeaux du modèle fin : k = E[n²] ÷ E[n]²,
+    // ce que le compte, qui scinde à la taille moyenne, ne voit pas (LOU, B0).
+    let (mut k_sum, mut k_n) = (0.0f64, 0u32);
     for day in 0..DAYS {
         if day == SKIP_DAYS {
             sim.pack_response = Some(Default::default());
@@ -157,12 +160,17 @@ fn main() {
             }
         }
         if day >= SKIP_DAYS {
-            let (mut heads, mut n) = (0.0f64, 0.0f64);
+            let (mut heads, mut n, mut sq) = (0.0f64, 0.0f64, 0.0f64);
             for (_, (h, pos)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
                 if (pos.x - center.0).hypot(pos.y - center.1) <= r_tiles + 1.0 {
                     heads += f64::from(h.population);
                     n += 1.0;
+                    sq += f64::from(h.population).powi(2);
                 }
+            }
+            if n > 0.0 {
+                k_sum += (sq / n) / (heads / n).powi(2);
+                k_n += 1;
             }
             for (_, d) in sim.fauna_field.dormant_zones() {
                 for (h, g) in d.herds.iter().zip(&d.groups) {
@@ -186,11 +194,12 @@ fn main() {
     let found: f64 = by_view.iter().map(|v| v[1]).sum();
     let rate = |v: [f64; 2]| if v[0] > 0.0 { format!("{:.3}", v[1] / v[0]) } else { "-".into() };
     println!(
-        "{mode},{species:?},{biome:?},{per_km2},{:.2},{hungry},{:.3},{},{},{}",
+        "{mode},{species:?},{biome:?},{per_km2},{:.2},{hungry},{:.3},{},{},{},k={:.2}",
         size_sum / f64::from(size_n.max(1)),
         found / hungry.max(1.0),
         rate(by_view[0]),
         rate(by_view[1]),
-        rate(by_view[2])
+        rate(by_view[2]),
+        k_sum / f64::from(k_n.max(1))
     );
 }

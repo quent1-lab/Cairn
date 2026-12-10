@@ -389,3 +389,10 @@ Décidé par l'utilisateur : chercher la cause dans les sorties déjà là, le c
 3. **Lecture** : les meutes du compte trouvent moins d'aurochs par tête (groupes gros, surtout à découvert) ; elles en
    vivent moins, la pression qui tenait les cerfs à quelques centaines au fin retombe, et les cerfs, déjà avantagés
    sans prédateurs (1), restent par milliers. Les deux écarts de B0 (découvert dense, signe des aurochs) en découlent.
+
+### La scission du compte à la taille moyenne (décision de l'utilisateur, 2026-12-10 : les groupes d'abord)
+
+L'écart (1) des comptes sans prédateurs devient une limite écrite ; le critère de signe reste « illisible » tant qu'elle
+tient. **Vérification d'abord** (`voie_b_montage fin`, VM) : k = E[n²] ÷ E[n]² des troupeaux du modèle fin. À l'équilibre
+du compte, scission (∝ k · n̄²) = fusion ; un compte qui pose k = 1 garde des groupes plus gros d'environ √k.
+**Prédiction** : k = 1,5-2,0 (les +30-40 % de la boîte) ; **réfutée si k < 1,2** (la moyenne n'est pas la cause).
