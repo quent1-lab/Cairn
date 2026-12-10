@@ -292,3 +292,9 @@ limite.
 sur la Pi. **Prédictions** : **I1** coût, de la boîte (1 024 km², 38-49 min pour 60 ans) à l'île (×39 en surface) :
 15-30 h sur la Pi, seule ; le seuil de 24 h est incertain ; **I2** prédateurs et aurochs sous 2 %/an ; **I3** cerfs :
 incertain (bas et bruités dans la boîte avec prédateurs). Un an d'essai sur la VM d'abord (coût, mémoire).
+**Essai d'un an** (VM, seule, `a3ba9f1`, `out/ile/essai_42.*`) : **210 s** pour l'an 1, pic de mémoire 27 Mo ; 200 →
+199 meutes, prédateurs 1 021 → 1 590 ; cerfs 342 953 → 297 171, aurochs 35 250 → 33 186 ; 8 891 → 9 319 mailles
+occupées. **I1 réfutée par le bas** : 60 ans prendraient environ 3,5 h à ce coût, pas 15-30 h ; la boîte coûtait plus
+par km² (son centre de recensement, ses quatre bras de front). À relire si les prédateurs croissent.
+**Banc lancé** (Pi, 2026-12-10, `out/q_ile.sh`, `e552633`, derrière le bras sans prédateurs `b0c`) : l'île, 60 ans,
+seeds 42, 7, 1337, 2024 de front.
