@@ -385,3 +385,7 @@ taille des groupes du compte / du fin : **1 /km² 1,95-1,99 / 1,60-1,73 (+15 à 
 borne à 16 /km² de l'ancien test (3,5, une plausibilité) remplacée par le fin ±15 % (3,0-4,4). **Prédiction réfutée**
 (±10 % aux 12 cas : 4 sur 12) : k et e, mesurés à 4-8 /km², ne valent qu'autour de cette densité ; la taille du compte
 croît moins vite avec la densité que celle du fin. Les deux constantes ajustent, elles ne copient pas le mécanisme.
+**Banc lancé** (Pi, 2026-12-10, `out/q_b0c.sh`, `d529f91`) : B0, voie B avec k et e, 4 seeds × 2 tirages ; le bras sans
+prédateurs ne change pas (les groupes ne servent qu'aux meutes : `out/b0b/vb0_*`). **Prédiction** : aux ans 1-10, la
+rencontre par tête des aurochs à découvert revient à ±15 % du fin (avant : −27 à −39 %) ; aux ans 46-60, le signe de
+l'effet sur les aurochs suit le fin sur 7 et 2024 ; réfutée sinon.
