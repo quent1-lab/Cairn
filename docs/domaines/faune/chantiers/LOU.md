@@ -20,7 +20,7 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 61c1d30 (2026-12-10)
+- **Dernier point de cap** : le commit qui enregistre la décision du 2026-12-10 (bis)
 - **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
   2026-12-09 (§52) : 3 prédictions réfutées (M2, B2, montage) ; LOU continue, le gibier passe d'un compte à l'autre
   avant de refaire B0 ; échéance et profondeur inchangées.
@@ -28,6 +28,8 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
   B0 refait avec le passage entre comptes ; échéance et profondeur inchangées.
   2026-12-10 : alerte du garde-fou (k réfutée, test de k seul) ; LOU continue, les deux corrections de la taille des
   groupes du compte (scission par k, fusion à la cadence du fin), puis B0 refait ; échéance et profondeur inchangées.
+  2026-12-10 (bis) : alerte du garde-fou (4ᵉ B0, 5ᵉ prédiction réfutée) ; décision : contre-lecture par le
+  contradicteur avant tout banc, puis nouvelle question à l'utilisateur.
 
 ## But et forme
 
@@ -167,48 +169,11 @@ la tolérance avec la fuite ; **B4** même signe d'effet sur les aurochs ; sur l
 laisse pas choisir leur pâture ni fuir d'une maille à l'autre). **Coût** : un an de voie B mesuré avant le banc ;
 attendu sous 10 % du modèle fin.
 
-### Débat (2026-12-09, pré-mortem de la voie B et de B0, un tour)
+### Débat pré-mortem (2026-12-09) et forme hors échantillon — archivés
 
-1. *Régime* : les 80 % absolvent les basses densités (−37 à −71 %), où vivront l'île et le globe. — **Retenu** : lues à
-   part (classes 1-3, et ans 1-10), avec leur propre verdict.
-2. *La fuite, jugée sur les données qui l'ont fait naître* : l'appliquer figée à une référence qu'elle n'a pas vue. —
-   **Retenu, fait** (ci-dessous). Souffle (3 h), demi-tour au mur et bord de maille manquent au compte : écrits en limites.
-3. *Rayons d'alerte non sourcés* (§43.2, `SOURCES.md` « non trouvé ») : la fuite peut se compter deux fois. — **Retenu** :
-   en limites ; `sourceur` avant l'île.
-4. *L'axe des classes diffère* (groupes réels contre têtes ÷ taille figée). — **Retenu** : la comparaison se fait sur le
-   même axe des deux côtés, les têtes de la classe ÷ la taille figée (`RESP_HEADS`).
-5. *La boîte en comptes est un cliquet* (rien ne passe d'une maille à l'autre). — **Retenu** : prédiction écrite pour le
-   bras sans prédateurs (comptes contre fin), et le critère de signe déclaré illisible si elle échoue.
-6. *Le signe peut ne rien juger* (bruit des cerfs énorme). — **Retenu** : au moins 4 cas lisibles, sinon « non jugé » ;
-   le rapport d'effet est donné à côté du signe.
-7. *Le mélange cerfs-aurochs biaise le trouvé ; qui pondère les 80 %.* — **Retenu** : pondéré par les heures du modèle
-   fin ; part prédite hors tolérance calculée avant (ci-dessous).
-8. *Coût et échéance* — **Retenu** : un an de voie B d'abord ; puis fuite et sans prédateurs ; rencontre seule sur une
-   seed ; fin sans prédateurs en parallèle, mémoire relevée.
-- *Le chantier sert-il encore son but ?* Oui, si le critère de fin peut échouer : seuils de coût par pas et de dérive à
-  écrire avant B0. — **Retenu** : question à l'utilisateur.
-
-### La forme figée hors échantillon (`out/lou/lou_b0hors.py`, sans retouche, 2026-12-09)
-
-Part des heures affamées (pondérées par le modèle fin) dont la classe tombe à ±15 % de la voie B prédite, même axe des
-deux côtés (têtes ÷ taille figée), ans 46-60 :
-
-| référence | 7 (lions, aurochs) | 2024 (lions, aurochs) | 42 (loups, cerfs) | 1337 (lions, cerfs) |
-|---|---|---|---|---|
-| niveau 1 (dans l'échantillon), fuite | 88-89 % | 76-85 % | 49-53 % | 26-43 % |
-| niveau 1, rencontre seule | 8-9 % | 6-9 % | 24-46 % | 22-40 % |
-| niveaux 0 et 0,2 (hors échantillon), fuite | 57-79 % | 75-79 % | 61-65 % | 33-45 % |
-| niveau 1, ans 1-10 (autre bout), fuite | 72-84 % | 54-89 % | 77-80 % | 42-56 % |
-
-- **La fuite tient hors échantillon** là où les aurochs dominent ; la rencontre seule n'y met que 6-25 % des heures.
-- **Ce qui manque ailleurs, c'est le nombre de groupes** : avec la taille réelle des groupes de chaque run (premier
-  tableau), la fuite tombe à ±12 % presque partout ; avec la taille figée, les seeds à cerfs sortent (sous couvert,
-  −24 à −57 %). Dans le modèle fin, la taille des groupes suit la densité (cerf : 1,5 tête à 0,25 /km², 5-7 à 8-16 /km² ;
-  aurochs : 1,8 à 4,8) et le tirage (cerf 1,4 à 4,0 selon la run). Une courbe de taille selon la densité de la boîte,
-  appliquée à la maille, fait **pire** (18-75 %) : la densité d'une maille n'est pas celle de la boîte.
-- **Basses classes** (3-16 % des heures) : −50 à −64 % avec la taille figée, −29 à −50 % avec la courbe.
-- **B2 telle qu'écrite échouerait** sur 42 et 1337 : la conception ne passe pas B0 sans une réponse sur le nombre de
-  groupes d'un compte (question à l'utilisateur).
+Détail : `LOU-historique.md`. Retenus : basses densités lues à part (ans 1-10) ; rayons d'alerte non sourcés (sourceur
+avant l'île) ; même axe des classes des deux côtés ; bras sans prédateurs pour juger le cliquet, critère de signe
+illisible s'il échoue ; au moins 4 cas lisibles. Hors échantillon, la taille figée des groupes échouait (§51.2).
 
 ### Code de la voie B (2026-12-09) et montage
 
