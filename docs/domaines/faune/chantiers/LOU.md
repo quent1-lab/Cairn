@@ -389,3 +389,17 @@ croît moins vite avec la densité que celle du fin. Les deux constantes ajusten
 prédateurs ne change pas (les groupes ne servent qu'aux meutes : `out/b0b/vb0_*`). **Prédiction** : aux ans 1-10, la
 rencontre par tête des aurochs à découvert revient à ±15 % du fin (avant : −27 à −39 %) ; aux ans 46-60, le signe de
 l'effet sur les aurochs suit le fin sur 7 et 2024 ; réfutée sinon.
+
+### B0 avec k et e : mesuré (Pi, `d529f91`, `out/b0c/`, 2026-12-10)
+
+- **Proies trouvées** : 17-71 % des heures fin dans ±15 % (avant k et e : 18-78 %) ; 42 recule (78 → 48 %).
+- **Ans 1-10, à découvert** : taille des groupes d'aurochs fin / B 2,9-4,2 / 2,8-3,5 (avant : B +30-40 %) ; rencontre par
+  tête des aurochs **−10 à −22 %** (avant −27 à −39 %). **Prédiction réfutée** (±15 % : 42 et 1337 t1 seulement). Par
+  groupe, à découvert dense (classe 7), le compte reste à −23 à −33 % pour l'aurochs, −17 à −26 % pour le cerf : l'écart
+  du découvert prévu à la conception (−27 %), que la taille des groupes masquait en partie.
+- **Prédateurs** 110-433 (fin 122-378). **Effet sur les cerfs** : −87 à −97 % sur 6/8 (fin −89 à −100 %) ; 7 t1 −58 %
+  (fin −99 %), 2024 t1 −60 % (fin −34 %).
+- **Effet sur les aurochs : signe contraire sur 7, 1337 et 2024** (fin −4 à −82 %, voie B +6 à +18 %), le même sur 42.
+  **Sur 1337, la base sans prédateurs est juste** (fin 41 192-42 721 cerfs / 17 087-17 390 aurochs, voie B 41 265 /
+  16 076) : l'écart n'y vient pas du partage de l'herbe. Les meutes du compte ne font pas baisser les aurochs.
+- **Coût** : 38-49 min pour 60 ans à 4 de front.
