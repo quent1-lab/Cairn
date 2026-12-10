@@ -367,6 +367,25 @@ des prédateurs (avec ÷ sans − 1) sur cerfs et aurochs, fin et voie B :
   tous les cas sont lisibles. **Le critère de signe échoue pour les aurochs.**
 - **Lecture** : en voie B, les cerfs résistent aux prédateurs (−43 à −86 % contre −89 à −100 % au fin) ; les meutes en
   tuent donc davantage (part des aurochs dans les attaques 0,6-0,8 contre 0,8-1,0), et les aurochs, moins chassés et
-  sans concurrent, gagnent. Ce qui protège les cerfs du compte n'est pas mesuré : l'aire fraîche réduite à découvert
-  (0,32 km² contre 0,49), le passage qui repeuple leurs mailles, ou le partage des espèces dans la maille.
+  sans concurrent, gagnent. Ce qui protège les cerfs du compte : lu ci-dessous.
 - **Coût** : 60 ans de boîte en voie B, 33-51 min sur la Pi à 4 de front (fin : 8,3-9,6 h pour le bras sans prédateurs).
+
+### Pourquoi les cerfs du compte résistent : lecture des sorties (2026-12-10, `6a4b1dd`, `out/lou/lou_b0cerf*.py`)
+
+Décidé par l'utilisateur : chercher la cause dans les sorties déjà là, le critère inchangé.
+1. **Sans prédateurs, les comptes ne tiennent déjà pas le partage du modèle fin.** Médianes par tranche de 4 ans, fin /
+   voie B sans prédateurs : identiques aux ans 0-7, puis, dès que l'herbe manque (ans 8-11), **cerfs +20 à +60 %,
+   aurochs −12 à −20 %** (seeds 42, 7, 2024 ; 1337 en cours) ; bruit des jumelles fines sans prédateurs : 2-13 %.
+   La voie B part donc d'une autre base, sans meute. Le pré-mortem (point 5) déclarait alors le critère de signe
+   illisible ; B4 l'avait prévu pour les cerfs (le compte ne laisse pas le troupeau choisir sa pâture, HAB (a)).
+2. **La rencontre par groupe est juste, mais les groupes du compte sont trop gros.** À vue et classe égales, ans 1-10 :
+   par groupe, cerf −16 à +7 %, aurochs −5 à +2 % sous couvert, −15 à −29 % à découvert dense ; la **taille des groupes**
+   du compte dépasse celle du fin de **30-40 % pour l'aurochs** partout (4,2 contre 3,0 à découvert) et de 10-45 % pour le
+   cerf sous couvert. **Par tête, la rencontre manque de 18-43 % pour l'aurochs, de 4-40 % pour le cerf.** M1 (±30 %,
+   jugée au montage, une espèce, groupes posés de 5) tenait ; dans la boîte, elle sort.
+   **Cause probable, non mesurée** : le compte scinde à la taille moyenne (`0,008 · n̄²` par groupe), le fin à la taille
+   de chaque troupeau ; la scission croît comme n², et la moyenne de n² dépasse le carré de la moyenne dès que les
+   tailles varient (deux fois pour des tailles géométriques). Le compte scinde donc trop peu.
+3. **Lecture** : les meutes du compte trouvent moins d'aurochs par tête (groupes gros, surtout à découvert) ; elles en
+   vivent moins, la pression qui tenait les cerfs à quelques centaines au fin retombe, et les cerfs, déjà avantagés
+   sans prédateurs (1), restent par milliers. Les deux écarts de B0 (découvert dense, signe des aurochs) en découlent.
