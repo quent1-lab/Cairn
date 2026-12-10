@@ -368,3 +368,25 @@ l'effet sur les aurochs suit le fin sur 7 et 2024 ; réfutée sinon.
   **Sur 1337, la base sans prédateurs est juste** (fin 41 192-42 721 cerfs / 17 087-17 390 aurochs, voie B 41 265 /
   16 076) : l'écart n'y vient pas du partage de l'herbe. Les meutes du compte ne font pas baisser les aurochs.
 - **Coût** : 38-49 min pour 60 ans à 4 de front.
+
+### Débat (2026-12-10, contre-lecture, premier tour)
+
+1. *Les seeds qui échouent sont les seeds à lions* (42 seule à loups). — **Retenu, lu** : prises d'aurochs par aurochs-an,
+   ans 46-60, fin / voie B (`d529f91`) : 42 (loups) 0,058-0,063 / 0,055-0,059 (−6 %) ; 7, 2024, 1337 t1 (lions)
+   0,046-0,059 / 0,029-0,040 (**−25 à −40 %**) ; 1337 t0 (fin bistable) 0,147 / 0,040. Par prédateur-an, 3,3-4,6 contre
+   3,7-5,0. **Le défaut est la prédation des lions sur les aurochs dans le compte**, pas les aurochs en général.
+2. *La compétition, pas la prédation* (le compte mêle cerfs et aurochs dans l'herbe). — **Écarté par la lecture 1** :
+   la prédation par tête manque de 25-40 % là où le signe échoue ; la compétition peut s'y ajouter, non mesurée.
+3. *La peur coûte au fin, pas au compte* (une fuite prime sur la pâture, `update_herds`). — **Retenu en limite** : le
+   compte ne fait pas payer la fuite ; non mesuré.
+4. *Lisibilité du signe jugée sur le mauvais bruit.* — **Retenu, lu** : dispersion des jumelles fines **avec**
+   prédateurs, aurochs : 42 2 %, 7 3 % (effet −4 à −7 % : illisible), 1337 bistable (3 217 contre 12 244, effet
+   négatif des deux côtés), 2024 16 % (effet −19 à −32 %). Trois cas lisibles au plus, sous les 4 du pré-mortem :
+   **le critère de signe est « non jugé »** ; le défaut du point 1 reste, mesuré par tête.
+5. *Le bras sans prédateurs n'a pas été refait* (`spread_day` passe des groupes entiers, dont le nombre dépend de k et
+   e). — **Retenu** : la base sans prédateurs avec k et e est une déduction ; à refaire si la voie B continue (< 1 h).
+6. *k et e ajustent ; B0 est jugé dans l'échantillon ; 80 % dans ±15 % copie une référence qu'on sait fausse*
+   (prédateurs 5-25 fois trop denses, cerfs éteints, lutte loup-lion non sourcée). — **Question à l'utilisateur** (le
+   critère est sa décision, §50.3).
+7-8. *Le chantier ne sert son but qu'en changeant de juge ; chaque réfutation a ajouté un mécanisme sans revenir sur le
+   critère* (le motif de la règle 12). — **Question à l'utilisateur.** Pour tenir le 16, l'île (jusqu'à 24 h) part le 14.
