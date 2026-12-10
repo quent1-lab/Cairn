@@ -300,3 +300,30 @@ occupées. **I1 réfutée par le bas** : 60 ans prendraient environ 3,5 h à ce 
 par km² (son centre de recensement, ses quatre bras de front). À relire si les prédateurs croissent.
 **Banc lancé** (Pi, 2026-12-10, `out/q_ile.sh`, `e552633`, derrière le bras sans prédateurs `b0c`) : l'île, 60 ans,
 seeds 42, 7, 1337, 2024 de front.
+
+### L'île en voie B : mesurée (Pi, `e552633`, `out/ile/`, 2026-12-11)
+
+Quatre runs de front, 60 ans ; pentes des moyennes annuelles (log) aux ans 46-60, `out/ile/pentes.py`.
+
+| seed | meutes posées (loups/lions) | prédateurs | loups | lions | cerfs | aurochs | durée |
+|---|---|---|---|---|---|---|---|
+| 42 | 192/8 | **+4,5 %/an** (4 428 → 9 564) | −3,4 % | +4,8 % | **−4,0 %** | +0,2 % | 5,1 h |
+| 7 | 126/74 | +0,3 % (8 943 → 10 323) | −5,3 % | +0,4 % | **0** dès l'an 1 ; gazelles 293 k → 26 | −0,2 % | 9,1 h |
+| 1337 | 186/14 | **−5,8 %/an** (7 011 → 2 947) | −5,2 % | −5,9 % | **−8,7 %** | +0,3 % | 3,4 h |
+| 2024 | 156/44 | **−2,8 %/an** (10 023 → 7 831) | −3,0 % | −2,8 % | **−28 %** (377 k → 3 k) | −0,2 % | 8,7 h |
+
+**Verdict contre les seuils (§51.3)** : **coût tenu** (3,4-9,1 h pour 60 ans, quatre runs de front ; le coût suit le
+nombre de meutes, ~100 s/an à 200 meutes, ~650 s/an à 1 700 ; pic 36 Mo) ; **aurochs tenus** 4/4 (sous 0,3 %/an) ;
+**prédateurs** tenus sur 1 seed sur 4 : **I2 réfutée** ; **cerfs** en baisse sur 4/4, éteints ou presque sur 7 et
+2024 (I3 « incertain » : tranchée vers le bas). **Le critère de fin n'est pas atteint.**
+**Fait nouveau, que la boîte ne pouvait pas montrer** (une espèce de prédateur par seed) : **les lions remplacent les
+loups sur les 4 seeds**, de 4-37 % des prédateurs posés à 93-99 % à l'an 60 ; les loups baissent de 3 à 5 % par an
+aux ans 46-60 partout. Densité finale : jusqu'à 10 400 lions sur 40 000 km² (0,26/km²), loups 0,002-0,02/km².
+**Explication candidate, non mesurée** : le loup du modèle ne retient que le cerf (LOU (a) : il ne touche pas le nombre
+des aurochs) ; le lion prend l'aurochs, qui tient au plafond de sa nourriture et ne bouge pas, et le cerf en plus. Après
+la chute des cerfs (an 10-20 sur 42, 1337, 2024), le loup n'a plus rien ; le lion vit de l'aurochs, garde le cerf
+bas et le fait disparaître (compétition apparente). Ce serait une limite du modèle fin (le loup réel prend le bison),
+pas de la voie B. Ce qui la réfuterait : les prises des lions aux ans 46-60 surtout en cerfs, ou des loups qui
+déclinent aussi là où il n'y a pas de lions. L'île n'a pas d'instrument `#f` : à mesurer si on poursuit.
+**Ce que j'ai pu manquer** : le modèle fin n'a jamais tourné avec les deux espèces sur le même domaine ; rien ne dit
+qu'il ferait autrement. Le lion des pays tempérés (lion des cavernes) est une question de vision, pas de calibrage.
