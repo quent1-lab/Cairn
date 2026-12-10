@@ -13,14 +13,14 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
   globe (J2) ; jugée au mécanisme contre le modèle fin (CADRAGE §41), figé en pause comme référence (§50.1).
 - **Ouvert le** : 2026-11-25 ; recadré sur la voie B le 2026-12-09 (§50)
 - **Échéance** : 2026-12-16
-- **Critère de fin** : dans la boîte fermée (4 seeds × 2 tirages), la voie B reproduit la réponse fonctionnelle et la
-  réponse numérique du modèle fin dans la tolérance écrite avant B0, même signe d'effet sur les effectifs ; puis une
-  run de 60 ans sur l'île tient sans dérive (prédateurs, cerfs, aurochs : pente sous 2 % par an aux ans 46-60) et
-  tourne en moins de 24 h sur la Pi (§50.3, seuils §51.3).
+- **Critère de fin** : dans la boîte fermée (4 seeds × 2 tirages), la voie B reproduit la dynamique du modèle fin
+  (nombre de prédateurs, réponse numérique dans la tolérance écrite avant B0, prises par prédateur et par an ; acquis à
+  `d529f91`, limites écrites, §53) ; puis une run de 60 ans sur l'île tient sans dérive (prédateurs, cerfs, aurochs :
+  pente sous 2 % par an aux ans 46-60) et tourne en moins de 24 h sur la Pi (§50.3, seuils §51.3).
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 36571f8 (2026-12-10, bis)
+- **Dernier point de cap** : le commit qui enregistre la décision du 2026-12-10 (ter)
 - **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
   2026-12-09 (§52) : 3 prédictions réfutées (M2, B2, montage) ; LOU continue, le gibier passe d'un compte à l'autre
   avant de refaire B0 ; échéance et profondeur inchangées.
@@ -30,6 +30,8 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
   groupes du compte (scission par k, fusion à la cadence du fin), puis B0 refait ; échéance et profondeur inchangées.
   2026-12-10 (bis) : alerte du garde-fou (4ᵉ B0, 5ᵉ prédiction réfutée) ; décision : contre-lecture par le
   contradicteur avant tout banc, puis nouvelle question à l'utilisateur.
+  2026-12-10 (ter) : après la contre-lecture, la voie B close sur un nouveau juge (§53) ; l'île part au plus tard le
+  14 ; échéance et profondeur inchangées.
 
 ## But et forme
 
@@ -390,3 +392,6 @@ l'effet sur les aurochs suit le fin sur 7 et 2024 ; réfutée sinon.
    critère est sa décision, §50.3).
 7-8. *Le chantier ne sert son but qu'en changeant de juge ; chaque réfutation a ajouté un mécanisme sans revenir sur le
    critère* (le motif de la règle 12). — **Question à l'utilisateur.** Pour tenir le 16, l'île (jusqu'à 24 h) part le 14.
+
+**Décision de l'utilisateur (2026-12-10, CADRAGE §53)** : la voie B close sur un nouveau juge, sa dynamique (acquise à
+`d529f91`) ; limites écrites (§53.2) ; bras sans prédateurs refait avec k et e ; puis l'île, lancée au plus tard le 14.

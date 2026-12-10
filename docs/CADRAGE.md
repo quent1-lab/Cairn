@@ -1791,3 +1791,20 @@ jamais (le cliquet) et B0 échoue sur la distribution des densités.
    fin (la fuite après une attaque envoie des têtes dans les mailles voisines ; la pâture les fait dériver vers les
    mailles moins chargées) : la recolonisation du PLAN, avancée. Puis les bras de la voie B de B0 sont refaits.
    Échéance gardée au 2026-12-16, profondeur 1.
+
+## 53. Point de cap de LOU : la voie B close sur un nouveau juge (2026-12-10)
+
+LOU (`docs/domaines/faune/chantiers/LOU.md`, « B0 avec k et e » et « Débat (2026-12-10, contre-lecture) ») : quatre B0 et
+cinq prédictions réfutées en deux jours, une correction de plus à chaque fois ; la contre-lecture conteste le juge (une
+copie à ±15 % d'une référence qu'on sait fausse) ; la lecture qui en sort : les meutes du compte prennent autant
+d'aurochs par tête que le fin là où sont les loups (−6 %), 25 à 40 % de moins là où sont les lions.
+1. **Nouveau juge de la voie B** (remplace la première moitié du critère de fin de §50.3) : sa dynamique contre le
+   modèle fin dans la boîte fermée — nombre de prédateurs, réponse numérique dans la tolérance écrite avant B0, prises
+   par prédateur et par an. Acquis sur B0 avec k et e (`d529f91`). Le signe de l'effet sur les effectifs est « non jugé »
+   (trois cas lisibles au plus avec le bruit des jumelles avec prédateurs).
+2. **Limites écrites de la voie B** : la prédation des lions sur les aurochs du compte (−25 à −40 % par tête) ; la
+   rencontre à découvert dense (−17 à −33 % par groupe) ; k et e mesurés à 4-8 têtes/km² (taille des groupes +15 à
+   +24 % à 1 têtes/km², −15 à −19 % à 16) ; le partage de l'herbe des comptes sans prédateurs (cerfs +20 à +60 %) ; la
+   fuite qui ne coûte rien au gibier du compte.
+3. **Suite** : le bras sans prédateurs refait avec k et e ; puis la run de 60 ans sur l'île, lancée au plus tard le
+   2026-12-14 (seuils §51.3). Échéance gardée au 2026-12-16, profondeur 1.
