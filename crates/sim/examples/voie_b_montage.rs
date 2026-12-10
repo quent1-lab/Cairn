@@ -147,7 +147,12 @@ fn main() {
     // Second moment des tailles des troupeaux du modèle fin : k = E[n²] ÷ E[n]²,
     // ce que le compte, qui scinde à la taille moyenne, ne voit pas (LOU, B0).
     let (mut k_sum, mut k_n) = (0.0f64, 0u32);
-    for day in 0..DAYS {
+    // Scission attendue du fin (sa loi, appliquée à chaque troupeau) et fusion
+    // que le compte prédirait au même nombre de groupes (pose uniforme) ; le
+    // nombre de troupeaux au début et à la fin de la lecture (LOU, B0).
+    let (mut split_sum, mut merge_sum, mut herds_first, mut herds_last) = (0.0f64, 0.0f64, None, 0.0f64);
+    let days: u64 = std::env::var("CAIRN_JOURS").ok().and_then(|v| v.parse().ok()).unwrap_or(DAYS);
+    for day in 0..days {
         if day == SKIP_DAYS {
             sim.pack_response = Some(Default::default());
         }
@@ -160,15 +165,24 @@ fn main() {
             }
         }
         if day >= SKIP_DAYS {
-            let (mut heads, mut n, mut sq) = (0.0f64, 0.0f64, 0.0f64);
+            let (mut heads, mut n, mut sq, mut split) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
             for (_, (h, pos)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
                 if (pos.x - center.0).hypot(pos.y - center.1) <= r_tiles + 1.0 {
                     heads += f64::from(h.population);
                     n += 1.0;
                     sq += f64::from(h.population).powi(2);
+                    if h.population >= 2.0 {
+                        split += f64::from(fauna::HERD_SPLIT_PER_HEAD2) * f64::from(h.population).powi(2);
+                    }
                 }
             }
             if n > 0.0 {
+                let r_km = fauna::GROUP_CONTACT_TILES / km_to_tiles(1.0);
+                let per_cell = n / area * f64::from(cairn_sim::field::ZONE_KM2);
+                split_sum += split / n;
+                merge_sum += 0.5 * (1.0 - (-(per_cell - 1.0).max(0.0) * std::f64::consts::PI * r_km * r_km / f64::from(cairn_sim::field::ZONE_KM2)).exp());
+                herds_first.get_or_insert(n);
+                herds_last = n;
                 k_sum += (sq / n) / (heads / n).powi(2);
                 k_n += 1;
             }
@@ -194,12 +208,16 @@ fn main() {
     let found: f64 = by_view.iter().map(|v| v[1]).sum();
     let rate = |v: [f64; 2]| if v[0] > 0.0 { format!("{:.3}", v[1] / v[0]) } else { "-".into() };
     println!(
-        "{mode},{species:?},{biome:?},{per_km2},{:.2},{hungry},{:.3},{},{},{},k={:.2}",
+        "{mode},{species:?},{biome:?},{per_km2},{:.2},{hungry},{:.3},{},{},{},k={:.2},scission={:.4},fusion_uniforme={:.4},troupeaux={:.0}->{:.0}",
         size_sum / f64::from(size_n.max(1)),
         found / hungry.max(1.0),
         rate(by_view[0]),
         rate(by_view[1]),
         rate(by_view[2]),
-        k_sum / f64::from(k_n.max(1))
+        k_sum / f64::from(k_n.max(1)),
+        split_sum / f64::from(k_n.max(1)),
+        merge_sum / f64::from(k_n.max(1)),
+        herds_first.unwrap_or(0.0),
+        herds_last
     );
 }

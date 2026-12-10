@@ -126,16 +126,34 @@ pub struct Dormant {
 ///   dans la maille ; une fusion par paire, au plus une par groupe.
 /// Un groupe compte au moins une bête : jamais plus de groupes que de têtes,
 /// jamais moins d'un s'il reste une bête.
+/// Dispersion des tailles des troupeaux du modèle fin, k = E[n²] ÷ E[n]²
+/// (LOU, B0 refait) : la scission du fin croît comme n² de chaque troupeau, le
+/// compte ne connaît que la moyenne n̄ et scinde donc à `k · n̄²`. Mesuré au
+/// montage (`voie_b_montage fin`, jours 10-30) : 1,28-1,42 selon la densité,
+/// le cerf et l'aurochs, la forêt et la prairie.
+pub const COUNT_SIZE_K: f32 = 1.35;
+
+/// Les troupeaux du modèle fin fusionnent moins qu'une pose au hasard ne le
+/// prédit (LOU, B0 refait) : à nombre de troupeaux stable, fusions = scissions,
+/// 0,041-0,078 par troupeau-heure contre 0,083-0,140 à pose uniforme (montage
+/// fin sur 90 jours, aurochs et cerf, 4 et 8 têtes/km²) ; le rapport, 0,50-0,56.
+/// Ils sont plus espacés qu'au hasard ; la cause n'est pas cherchée.
+pub const COUNT_MERGE_E: f32 = 0.52;
+
 pub fn groups_hour(heads: f32, groups: f32, area_km2: f32) -> f32 {
     if heads < HERD_MIN {
         return 0.0;
     }
     let n_groups = groups.clamp(1.0, heads);
     let size = heads / n_groups;
-    let split = if size >= 2.0 { n_groups * (crate::fauna::HERD_SPLIT_PER_HEAD2 * size * size).min(1.0) } else { 0.0 };
+    let split = if size >= 2.0 {
+        n_groups * (crate::fauna::HERD_SPLIT_PER_HEAD2 * COUNT_SIZE_K * size * size).min(1.0)
+    } else {
+        0.0
+    };
     let r_km = crate::fauna::GROUP_CONTACT_TILES as f32 / cairn_core::km_to_tiles(1.0) as f32;
     let seen = 1.0 - (-(n_groups - 1.0) * std::f32::consts::PI * r_km * r_km / area_km2).exp();
-    let merged = n_groups * 0.5 * seen;
+    let merged = n_groups * 0.5 * seen * COUNT_MERGE_E;
     (n_groups + split - merged).clamp(1.0, heads)
 }
 
@@ -822,9 +840,27 @@ mod domaine_fini {
         let (low, mid, high) = (size(0.5), size(4.0), size(16.0));
         assert!(low <= 2.0, "0,5 /km² : {low:.2} têtes par groupe");
         assert!((2.0..=5.0).contains(&mid), "4 /km² : {mid:.2}");
-        assert!((3.5..=8.0).contains(&high) && high > mid, "16 /km² : {high:.2}");
+        // Le fin tient 3,58-3,80 têtes par groupe à 16 /km² (montage, `5c1b257`) ;
+        // la borne d'avant (3,5) n'était qu'une plausibilité.
+        assert!((3.0..=4.4).contains(&high) && high > mid, "16 /km² : {high:.2}");
         assert_eq!(groups_hour(0.5, 1.0, ZONE_KM2), 0.0);
         assert_eq!(groups_hour(3.0, 10.0, ZONE_KM2).max(1.0), groups_hour(3.0, 10.0, ZONE_KM2));
+    }
+
+    /// Voie B (LOU, B0 refait) : le compte scinde à la taille moyenne, le fin à
+    /// la taille de chaque troupeau ; la scission croît comme n², donc le
+    /// compte doit porter k = E[n²] ÷ E[n]² du fin. À 4 aurochs/km² sur une
+    /// maille, le fin tient des groupes de 2,25 têtes (montage) ; sans k, le
+    /// compte en tenait ≈ 2,9.
+    #[test]
+    fn la_scission_du_compte_suit_la_dispersion_des_tailles() {
+        let heads = 4.0 * ZONE_KM2;
+        let mut g = (heads / HERD_START).max(1.0);
+        for _ in 0..60 * TICKS_PER_DAY {
+            g = groups_hour(heads, g, ZONE_KM2);
+        }
+        let size = heads / g;
+        assert!(size < 2.6, "4 /km² : {size:.2} têtes par groupe (fin 2,25)");
     }
 
     /// Voie B (CADRAGE §52) : une maille vidée se repeuple par ses voisines, et

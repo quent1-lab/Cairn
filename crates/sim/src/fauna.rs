@@ -52,7 +52,7 @@ pub const HERD_MIN: f32 = 1.0;
 /// scinde avec la probabilité `HERD_SPLIT_PER_HEAD2 · n²` (croissance au carré
 /// de la taille, chevreuil, Pays et al. 2012). Échelle : un groupe de ~5 vit
 /// « quelques heures » (même source) — 3 h donnent 0,2 / 25.
-pub(crate) const HERD_SPLIT_PER_HEAD2: f32 = 0.008;
+pub const HERD_SPLIT_PER_HEAD2: f32 = 0.008;
 /// Portée à laquelle deux groupes de même espèce se voient et se rejoignent
 /// (GRP-1b) : ~200 m, la perception en forêt (même source ; plus loin, en
 /// terrain ouvert, non modélisé). Une scission pose la fille juste au-delà :

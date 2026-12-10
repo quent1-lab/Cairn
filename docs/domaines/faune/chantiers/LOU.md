@@ -379,3 +379,9 @@ la cause n'est pas cherchée (décision de l'utilisateur ci-dessous).
 corrections**, deux propriétés du modèle fin mesurées comme D (§52), puis B0 refait. **Correction 2** : le compte
 fusionne à `e · ½ · seen`, e = 0,52 (le rapport mesuré, 0,50-0,56). **Prédiction** : test sous 2,6 ; montage, taille du
 compte à ±10 % du fin aux 12 cas ; réfutée sinon.
+**Mesuré** (VM, `61c1d30` + k et e, `out/k2/`, montage compte, jours 10-30 ; fin : tableau du montage, `5c1b257`) :
+taille des groupes du compte / du fin : **1 /km² 1,95-1,99 / 1,60-1,73 (+15 à +24 %) ; 4 /km² 2,20-2,24 / 2,24-2,31 (−2 à
+0 %) ; 16 /km² 3,05-3,08 / 3,58-3,80 (−15 à −19 %)**. Avant : +16 à +30 % partout. Test de k tenu (2,6 → sous 2,6) ;
+borne à 16 /km² de l'ancien test (3,5, une plausibilité) remplacée par le fin ±15 % (3,0-4,4). **Prédiction réfutée**
+(±10 % aux 12 cas : 4 sur 12) : k et e, mesurés à 4-8 /km², ne valent qu'autour de cette densité ; la taille du compte
+croît moins vite avec la densité que celle du fin. Les deux constantes ajustent, elles ne copient pas le mécanisme.
