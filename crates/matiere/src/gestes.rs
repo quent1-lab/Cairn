@@ -8,13 +8,17 @@
 //!   le bloc perd sa masse et son talon suivant est retiré dans la même distribution. Conséquence
 //!   écrite (relecture de la session sim) : **un bloc ne s'épuise que par sa masse**, jamais par une
 //!   géométrie devenue mauvaise. Sur un os long, le coup s'ajoute à L6.
+//!   **Le coup visé** (J1 v2b, pas V, `physique_visee`) : le tailleur choisit l'énergie qu'il vise ;
+//!   le coup réel la suit avec une dispersion (lognormale de moyenne 1), sa vitesse plafonnée à celle
+//!   d'un coup d'expert (L3) ; un coup qui détache peut écraser le talon (L13), et le rognon n'a plus
+//!   de talon. Sans visée (`physique`), la vitesse reste tirée dans L3, comme en v1.
 //! - **chauffer** (s'il y a un feu à portée) : la température atteinte est tirée dans 100-900 °C
 //!   (Kozowyk 2017 en haut) et entre dans l'état ; L10, L11, L12 la lisent.
 //! - **frotter, lier, mouiller ou sécher** : aucun effet en v1 (registre §3).
 
 use cairn_core::Portable;
 
-use crate::lois::{l1_eclat, l10_chauffe_silex, l2_choc, l3_coup, l6_os};
+use crate::lois::{l1_eclat, l10_chauffe_silex, l13_ecrasement, l2_choc, l3_coup, l6_os};
 use crate::objet::{Arete, Forme, ObjId, Objet, Pointe, Talon};
 use crate::propriete::{Materiau, PropId};
 
@@ -72,6 +76,40 @@ pub struct Reglages {
     pub exposant_talon: f64,
 }
 
+/// Ce dont dépend l'écrasement du talon (L13), pris aux deux formes (`J1-v2b.md` §4.6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ecrasement {
+    /// L'énergie totale du coup (la mesure de Nonaka 2010).
+    Totale,
+    /// L'excès sur l'énergie que demande ce talon, plus celle du talon de référence.
+    Exces,
+}
+
+/// Le coup visé (J1 v2b, pas V) : l'énergie que le tailleur vise, lue dans ce qu'il croit, jamais
+/// dans la loi ; la dispersion d'un coup à l'autre (coefficient de variation, Nonaka 2010 : 0,37 à
+/// 0,53) ; la forme de l'écrasement.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Visee {
+    pub energie_j: f64,
+    pub cv: f64,
+    pub ecrasement: Ecrasement,
+}
+
+/// L'énergie requise du talon de référence de la forme « excès » : talon central du bout favorable
+/// (5,5 mm), silex, k = 2,5 ; les deux formes coïncident sur ce talon (`J1-v2b.md` §4.6).
+pub const REQUIS_REFERENCE_J: f64 = 3.16;
+
+/// Ce que rapporte un coup visé, pour le relevé et pour la mémoire du tailleur.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Coup {
+    /// L'énergie du coup porté, J.
+    pub energie_j: f64,
+    /// La vitesse voulue dépassait celle d'un coup d'expert : le coup est plafonné.
+    pub plafonne: bool,
+    /// Le talon a été écrasé.
+    pub ecrase: bool,
+}
+
 /// Le résultat d'un essai.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Resultat {
@@ -83,6 +121,8 @@ pub struct Resultat {
     pub os_ouvert: bool,
     /// Les lois sorties de leur domaine pendant l'essai.
     pub hors_domaine: Vec<&'static str>,
+    /// Le coup visé sur une roche à talon (pas V), s'il y en a eu un.
+    pub coup: Option<Coup>,
 }
 
 /// Un nombre dans [a, b] tiré par `u` (dans [0, 1)).
@@ -118,9 +158,25 @@ pub fn physique(
     u: &mut dyn FnMut() -> f64,
     prochain_id: &mut u64,
 ) -> Resultat {
+    physique_visee(geste, operandes, materiaux, reglages, feu, None, u, prochain_id)
+}
+
+/// La physique d'un essai dont le coup est visé (pas V) ; `visee` ne compte que pour frapper une
+/// roche à talon.
+#[allow(clippy::too_many_arguments)]
+pub fn physique_visee(
+    geste: Geste,
+    operandes: &[Objet],
+    materiaux: &[Materiau],
+    reglages: &Reglages,
+    feu: bool,
+    visee: Option<&Visee>,
+    u: &mut dyn FnMut() -> f64,
+    prochain_id: &mut u64,
+) -> Resultat {
     let mut res = Resultat { apres: operandes.to_vec(), ..Resultat::default() };
     match geste {
-        Geste::Frapper => frapper(&mut res, materiaux, reglages, u, prochain_id),
+        Geste::Frapper => frapper(&mut res, materiaux, reglages, visee, u, prochain_id),
         Geste::Chauffer if feu => {
             let t = tire(u, (100.0, 900.0));
             let e = &mut res.apres[0].etat;
@@ -131,9 +187,21 @@ pub fn physique(
     res
 }
 
-fn frapper(res: &mut Resultat, materiaux: &[Materiau], reglages: &Reglages, u: &mut dyn FnMut() -> f64, prochain_id: &mut u64) {
-    let v = tire(u, (l3_coup::VITESSE_COUP_MIN, l3_coup::VITESSE_COUP_MAX));
+fn frapper(res: &mut Resultat, materiaux: &[Materiau], reglages: &Reglages, visee: Option<&Visee>, u: &mut dyn FnMut() -> f64, prochain_id: &mut u64) {
     let masse_tenu = res.apres[0].masse();
+    // Sur une roche à talon, un coup visé : l'énergie suit la visée, avec sa dispersion, et la vitesse
+    // ne dépasse pas celle d'un coup d'expert. Ailleurs (un os, ou sans visée), la vitesse de L3.
+    let vise = visee.filter(|_| res.apres[1].forme.talon.is_some());
+    let mut plafonne = false;
+    let v = match vise {
+        Some(vi) => {
+            let e = vi.energie_j * lognormale(vi.cv, u);
+            let voulue = (2.0 * e / masse_tenu).sqrt();
+            plafonne = voulue > l3_coup::VITESSE_COUP_MAX;
+            voulue.min(l3_coup::VITESSE_COUP_MAX)
+        }
+        None => tire(u, (l3_coup::VITESSE_COUP_MIN, l3_coup::VITESSE_COUP_MAX)),
+    };
     // Un os long : le coup s'ajoute à L6.
     if let Some(requis) = res.apres[1].forme.coups_requis {
         let e = l3_coup::energie(masse_tenu, v);
@@ -183,7 +251,11 @@ fn frapper(res: &mut Resultat, materiaux: &[Materiau], reglages: &Reglages, u: &
     // de L2 reste rapportée et sert au domaine.
     let _force_rapportee = (choc.force_max_n, eclat.force_n);
     let requise = l1_eclat::energie_requise_j(talon.epaisseur_mm, kic_effectif, reglages.exposant_talon);
-    if l3_coup::energie(masse_tenu, v) < requise || masse_eclat >= cible.masse() {
+    let energie = l3_coup::energie(masse_tenu, v);
+    if vise.is_some() {
+        res.coup = Some(Coup { energie_j: energie, plafonne, ecrase: false });
+    }
+    if energie < requise || masse_eclat >= cible.masse() {
         res.hors_domaine.extend(hors);
         return;
     }
@@ -209,11 +281,38 @@ fn frapper(res: &mut Resultat, materiaux: &[Materiau], reglages: &Reglages, u: &
         usure: 0.0,
     });
     *prochain_id += 1;
-    let nouveau_talon = tirer_talon(reglages.talon, u);
+    // L13 : un coup visé qui détache peut écraser le talon ; l'éclat naît quand même (Nonaka les
+    // compte comme éclats), et le rognon n'a plus de talon.
+    let ecrase = match vise {
+        Some(vi) => {
+            let e = match vi.ecrasement {
+                Ecrasement::Totale => energie,
+                Ecrasement::Exces => energie - requise + REQUIS_REFERENCE_J,
+            };
+            let (p, h) = l13_ecrasement::chance(e, kic);
+            if h {
+                hors.push("L13");
+            }
+            u() < p
+        }
+        None => false,
+    };
+    if let Some(c) = res.coup.as_mut() {
+        c.ecrase = ecrase;
+    }
+    let nouveau_talon = if ecrase { None } else { Some(tirer_talon(reglages.talon, u)) };
     let bloc = &mut res.apres[1];
     bloc.parts[0].1 -= masse_eclat;
-    bloc.forme.talon = Some(nouveau_talon);
+    bloc.forme.talon = nouveau_talon;
     res.hors_domaine.extend(hors);
+}
+
+/// Un facteur lognormal de moyenne 1 et de coefficient de variation `cv` (Box-Muller, deux tirages).
+fn lognormale(cv: f64, u: &mut dyn FnMut() -> f64) -> f64 {
+    let s2 = (1.0 + cv * cv).ln_p();
+    let (a, b) = (u().max(f64::MIN_POSITIVE), u());
+    let z = (-2.0 * a.ln_p()).sqrt() * (2.0 * std::f64::consts::PI * b).cos_p();
+    (z * s2.sqrt() - s2 / 2.0).exp_p()
 }
 
 #[cfg(test)]
@@ -258,6 +357,45 @@ mod tests {
             i += 1;
             x
         }
+    }
+
+    #[test]
+    fn le_coup_vise_suit_l_energie_voulue() {
+        // J1 v2b, pas V : talon de 5 mm, silex, k = 2 : il faut 2,86 J. Sans dispersion (CV 0), un coup
+        // visé à 2 J ne détache pas, à 4 J si ; la vitesse de L3 tirée au hasard (≥ 5,5 J à 0,6 kg)
+        // détacherait dans les deux cas.
+        let mats = depart();
+        let talon = Talon { epaisseur_mm: 5.0, angle_exterieur_deg: 70.0 };
+        let r = reglages(TALON_FAVORABLE, Surchauffe::Bord);
+        let frappe = |e: f64, masse: f64, tir: f64| {
+            let vi = Visee { energie_j: e, cv: 0.0, ecrasement: Ecrasement::Totale };
+            let mut id = 100;
+            physique_visee(Geste::Frapper, &[galet(masse), bloc(SILEX, 1.0, Some(talon), 20.0)], &mats, &r, false, Some(&vi), &mut tirages(&[tir]), &mut id)
+        };
+        let faible = frappe(2.0, 0.6, 0.999);
+        assert!(faible.nouveaux.is_empty(), "{faible:?}");
+        assert!((faible.coup.unwrap().energie_j - 2.0).abs() < 1e-9);
+        assert_eq!(frappe(4.0, 0.6, 0.999).nouveaux.len(), 1);
+        // Un percuteur de 28 g plafonne à 9 m/s, soit 1,13 J, quoi qu'on vise.
+        let leger = frappe(100.0, 0.028, 0.999).coup.unwrap();
+        assert!(leger.plafonne && (leger.energie_j - 0.5 * 0.028 * 81.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn un_coup_qui_detache_peut_ecraser_le_talon() {
+        // L13 : tirage d'écrasement à 0, le talon est écrasé (le rognon n'en a plus) ; à 0,999, non.
+        // L'éclat naît dans les deux cas.
+        let mats = depart();
+        let talon = Talon { epaisseur_mm: 5.0, angle_exterieur_deg: 70.0 };
+        let r = reglages(TALON_FAVORABLE, Surchauffe::Bord);
+        let vi = Visee { energie_j: 6.0, cv: 0.0, ecrasement: Ecrasement::Totale };
+        let ops = [galet(0.6), bloc(SILEX, 1.0, Some(talon), 20.0)];
+        let mut id = 100;
+        let ecrase = physique_visee(Geste::Frapper, &ops, &mats, &r, false, Some(&vi), &mut tirages(&[0.0]), &mut id);
+        assert_eq!(ecrase.nouveaux.len(), 1);
+        assert!(ecrase.coup.unwrap().ecrase && ecrase.apres[1].forme.talon.is_none());
+        let intact = physique_visee(Geste::Frapper, &ops, &mats, &r, false, Some(&vi), &mut tirages(&[0.999]), &mut id);
+        assert!(!intact.coup.unwrap().ecrase && intact.apres[1].forme.talon.is_some());
     }
 
     #[test]
