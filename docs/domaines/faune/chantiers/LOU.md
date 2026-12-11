@@ -8,7 +8,7 @@ Prolonge LCH (suspendu le 2026-11-09, `LCH.md`) et AGR (« Questions à l'utilis
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`, règle de l'utilisateur du 2026-12-07). Seul l'utilisateur
 accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-11 (CADRAGE §54 : voie B acquise dans la boîte ; l'île laissée à un chantier à part)
 - **Sert** : la voie B des loups et des lions (meutes entières loin des humains), pour une nature qui tienne le coût du
   globe (J2) ; jugée au mécanisme contre le modèle fin (CADRAGE §41), figé en pause comme référence (§50.1).
 - **Ouvert le** : 2026-11-25 ; recadré sur la voie B le 2026-12-09 (§50)
@@ -32,6 +32,8 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
   contradicteur avant tout banc, puis nouvelle question à l'utilisateur.
   2026-12-10 (ter) : après la contre-lecture, la voie B close sur un nouveau juge (§53) ; l'île part au plus tard le
   14 ; échéance et profondeur inchangées.
+  2026-12-11 : point de cap après l'île (I2 réfutée, critère de fin non atteint) : LOU se clôt ; la coexistence
+  des loups et des lions sur l'île devient un chantier à part (§54).
 
 ## But et forme
 

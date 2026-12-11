@@ -1808,3 +1808,19 @@ d'aurochs par tête que le fin là où sont les loups (−6 %), 25 à 40 % de mo
    fuite qui ne coûte rien au gibier du compte.
 3. **Suite** : le bras sans prédateurs refait avec k et e ; puis la run de 60 ans sur l'île, lancée au plus tard le
    2026-12-14 (seuils §51.3). Échéance gardée au 2026-12-16, profondeur 1.
+
+## 54. Clôture de LOU : la voie B acquise dans la boîte, l'île laissée à un chantier à part (2026-12-11)
+
+LOU (`docs/domaines/faune/chantiers/LOU.md`, « L'île en voie B : mesurée ») : l'île de 60 ans (4 seeds, `e552633`)
+tient le coût (3,4-9,1 h sur la Pi) et les aurochs (sous 0,3 %/an aux ans 46-60) ; les prédateurs dérivent sur 3 seeds
+sur 4, les cerfs baissent partout et s'éteignent sur 2 ; **les lions remplacent les loups sur les 4 seeds** (93-99 % des
+prédateurs à l'an 60). Explication candidate, non mesurée : le loup du modèle fin ne retient que le cerf, le lion vit
+de l'aurochs et achève le cerf ; une limite du modèle fin, que la boîte (une espèce de prédateur par seed) ne pouvait
+pas montrer.
+1. **Décision de l'utilisateur** (point de cap) : **LOU se clôt**. La voie B est acquise sur la boîte fermée (§53.1) ;
+   la seconde moitié du critère de fin (l'île sans dérive) n'est pas atteinte et devient une limite écrite.
+2. **Chantier à part** : la coexistence des loups et des lions sur un même domaine (ce que mange chacun, la place du
+   lion en pays tempéré : question de vision à l'utilisateur), à ouvrir par sa porte (règle 11) ; premier pas, mesurer
+   les prises par espèce sur l'île avant toute correction.
+3. **Ménage de clôture** : les réglages de banc `CAIRN_MORTS_ENTIERES` et `CAIRN_SOLITAIRES` retirés avec le modèle
+   d'avant qu'ils gardaient ; `docs/CODE.md` à jour ; T0 refigé.
