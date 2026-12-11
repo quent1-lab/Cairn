@@ -4,11 +4,9 @@ Ce que le code fait aujourd'hui dans ce domaine, la référence (BRIEF ou réali
 décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 
 ## Modules
-- fauna (domaine vital
-- migration
-- pistes
-- paysage de la peur)
-- pastoral
+Le détail vit dans `docs/CODE.md` §1.4 ; ici, la liste et ce qui a changé en dernier.
+- fauna : troupeaux (domaine vital, migration, pistes, paysage de la peur ; pâture et régime par type de fourrage, HAB) ; meutes du modèle fin (`update_packs`, en pause comme référence depuis LOU : territoire par marques, lutte, dispersants qui voyagent, solitaires, morts entières) ; **voie B** (meutes entières chassant dans le compte de leur maille, groupes du compte par scission et fusion, passage du gibier d'un compte à l'autre ; LOU, clos le 2026-12-11)
+- pastoral (domestication)
 
 ## Référence
 - BRIEF : (citer la section)
