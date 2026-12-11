@@ -1851,3 +1851,17 @@ Plan du jalon : `docs/domaines/monde/chantiers/J2.md`.
 3. **Le seuil de coût reste ouvert.** L'utilisateur : la machine cible n'est pas connue (le serveur, la Pi, peut-être
    un VPS dédié) ; 20 ans par jour réel feraient 600 ans par mois, trop lent pour un monde de 10 000 ans ; un monde
    devrait évoluer en 2 ou 3 mois réels pour rester intéressant ; comment définir qu'une simulation est finie ?
+
+## 57. J2 : le rayon, le monde plan, la vitesse visée (2026-12-11)
+
+Après le pré-mortem de J2-a (`docs/domaines/monde/chantiers/J2.md`, « Débat »). Décisions de l'utilisateur :
+1. **Rayon 305,6 km** : une face du cube fait 480 km = 30 × 16 km, multiple commun des chunks (64 tuiles), des mailles
+   de 2 km et des cellules de mémoire (256 tuiles) ; ≈ 350 000 km² de terres à 30 % (300 km donnaient 29,45 × 16 km).
+2. **Le monde plan est gardé jusqu'à J2-d**, à côté du globe : témoin du refactor J2-a0 et des bancs de faune ; le
+   monde de développement (plan ou petit globe) se tranche avant J2-d.
+3. **La vitesse visée : 50 ans de jeu par jour réel**, mesurée sur la Pi (machine de mesure ; la cible, serveur ou VPS,
+   s'y rapporte par un rapport mesuré) ; **plancher : 20 ans par jour** (« déjà un bon début ») ; l'objectif se juge
+   aussi à son coût de développement. Réponse à la question du §56.3 : un monde ne finit pas (BRIEF §1, §5) ; on vise
+   une durée d'intérêt, 10 000 ans en quelques mois réels.
+4. **La nature du globe entier, sans humains, au plus un quart du budget** (choix de Claude, non sourcé) : au plus
+   432 s de calcul par année de jeu sur la Pi pour l'objectif, 1 080 s pour le plancher.

@@ -175,7 +175,7 @@ restants validés par l'utilisateur. Pas de troisième tour (règle de deux tour
 
 ## 6. J2 — le globe (session sim ; vues : session web)
 
-- Globe de **300 km de rayon**, ≈ 30 % de terres (≈ 340 000 km²), **365 jours** par an, durée du jour selon la
+- Globe de **305,6 km de rayon** (300 km avant `CADRAGE.md` §57), ≈ 30 % de terres (≈ 350 000 km²), **365 jours** par an, durée du jour selon la
   latitude.
 - **Les échelles du générateur en fonction du rayon** : M1b a mesuré des taches de biome de 17 000 à 92 000 km²
   (bandes de latitude longues d'un continent, aucune mosaïque). Critère à sourcer avant : taille des taches de forêt

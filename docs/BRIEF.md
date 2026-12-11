@@ -95,7 +95,7 @@ multijoueur (chaque joueur agissant sur son clan) [A.3].
 - **Physique et biologie de la Terre** (gravité, jour de 24 h, année de 365 jours) ; **géographie inventée**. La
   différence avec notre histoire vient de l'agencement des terres, reliefs, biomes et gisements.
 - **Cube-sphère** : six faces de grilles carrées projetées sur la sphère ; latitude réelle (climat, durée du jour,
-  saisons). **Rayon : 300 km** (≈ 470 km de l'équateur au pôle, ≈ 340 000 km² de terres à 30 %) ; la pente de
+  saisons). **Rayon : 305,6 km** (une face du cube de 480 km = 30 × 16 km, pour que chunks, mailles et cellules tombent juste ; ≈ 480 km de l'équateur au pôle, ≈ 350 000 km² de terres à 30 % ; 300 km avant `CADRAGE.md` §57) ; la pente de
   température, plus raide que sur Terre, est l'échelle du monde.
 - **Plusieurs terres séparées par des mers** : la navigation est une technique à découvrir.
 - **Dimensionner sans brider** : tout s'exprime par unité (densités au km², coût par humain-heure et par km²-heure) ;
