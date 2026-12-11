@@ -333,6 +333,19 @@ fn tirer(poids: &[f64], x: f64) -> usize {
     poids.len() - 1
 }
 
+/// Les objets à portée d'un humain : la matière brute du jour, puis ce qu'il porte (un même objet porté pour
+/// deux besoins n'y entre qu'une fois). On compare les objets entiers, pas leurs identifiants : un objet
+/// changé (un galet chauffé) garde l'identifiant de la matière brute dont il vient.
+fn objets_a_portee(bruts: &[Objet], portes: &BTreeMap<Besoin, Objet>) -> Vec<Objet> {
+    let mut a_portee = bruts.to_vec();
+    for o in portes.values() {
+        if !a_portee.contains(o) {
+            a_portee.push(o.clone());
+        }
+    }
+    a_portee
+}
+
 /// Un objet est gardé s'il améliore un besoin d'une différence perçue (`J1-code.md` §2 quater, point 5) :
 /// la mesure observée dépasse la meilleure d'une fraction de Weber, et elle n'est pas nulle (un objet qui ne
 /// vaut rien ne sert aucun besoin, même quand le meilleur vaut 0).
@@ -409,12 +422,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
             for creneau in 0..creneaux {
                 let n_essai = humains[h].essais;
                 // Les objets à portée : la matière brute du jour, puis ce qu'il porte.
-                let mut a_portee: Vec<Objet> = bruts.clone();
-                for o in humains[h].portes.values() {
-                    if !a_portee.iter().any(|x| x.id == o.id) {
-                        a_portee.push(o.clone());
-                    }
-                }
+                let a_portee: Vec<Objet> = objets_a_portee(&bruts, &humains[h].portes);
                 let sigs: Vec<Signature> = a_portee.iter().map(signature).collect();
                 // Les poids gardés d'un essai à l'autre (modèle et témoins : la règle du temps en a
                 // besoin) ; refaits quand les objets à portée ou le meilleur d'un besoin changent.
@@ -456,7 +464,9 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         let b = BESOINS[(humains[h].essais % 4) as usize];
                         let g = &gloutons[h];
                         let (m_obj, _) = g.meilleur[b as usize].as_ref().expect("meilleur initial");
-                        let im = a_portee.iter().position(|o| o.id == m_obj.id).expect("meilleur à portée");
+                        // L'objet même s'il est à portée ; sinon la matière brute du jour de même identifiant
+                        // (un rognon renouvelé, avec le talon du jour).
+                        let im = a_portee.iter().position(|o| o == m_obj).or_else(|| a_portee.iter().position(|o| o.id == m_obj.id)).expect("meilleur à portée");
                         let total: usize = par_geste(n).iter().sum();
                         let candidats: Vec<(Geste, Vec<usize>)> = (0..total).map(|k| decoder(n, k)).filter(|(_, ops)| ops.contains(&im)).collect();
                         let neufs: Vec<&(Geste, Vec<usize>)> =
@@ -768,6 +778,26 @@ mod tests {
         assert!(ameliore(0.1, 0.0));
         assert!(!ameliore(1.0, 1.0));
         assert!(ameliore(1.0 + 2.0 * WEBER, 1.0));
+    }
+
+    #[test]
+    fn un_objet_change_porte_reste_a_portee() {
+        // Défaut de la v1, trouvé au pas D de la v2a : un objet changé (un galet chauffé) garde
+        // l'identifiant de la matière brute dont il vient ; le brut du jour, de même identifiant, le masquait.
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let c = constantes(1);
+        let mut v1 = { let mut k = 0u64; move || { k += 1; u(42, Usage::Monde, 0, 0, 0, k) } };
+        let bruts = objets_bruts(foret, &mats, reglages().talon, c.rayon_bord_galet_mm, c.coups_os, &mut v1);
+        let mut chauffe = bruts[1].clone();
+        chauffe.etat.chauffe_max_c = 300.0;
+        let mut eclat = bruts[0].clone();
+        eclat.id = cairn_matiere::ObjId(PREMIER_NE);
+        let portes: BTreeMap<Besoin, Objet> = [(Besoin::Couper, eclat.clone()), (Besoin::Percer, eclat.clone()), (Besoin::BriserOs, chauffe.clone())].into_iter().collect();
+        let a = objets_a_portee(&bruts, &portes);
+        assert!(a.contains(&chauffe), "le galet chauffé porté n'est pas à portée");
+        assert_eq!(a.iter().filter(|o| **o == eclat).count(), 1, "l'éclat porté pour deux besoins n'entre qu'une fois");
+        assert_eq!(a.len(), bruts.len() + 2);
     }
 
     #[test]
