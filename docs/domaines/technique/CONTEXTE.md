@@ -101,3 +101,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
     celle du tirage ; départ à 10,1 J (novices de Nonaka), écrit comme limite faute de départ
     physiologique sourcé ; pas de montée aux deux bouts ×1,07 et ×1,5 ; dispersion aux deux bouts, CV
     0,37 et 0,53.
+  - **Choix de Claude, 2026-12-12** : le talon perçu ne sert qu'à la mémoire du coup visé, pas aux
+    croyances de valeur (mesuré : dans la signature, il rendait chaque rognon du jour nouveau, on
+    essayait à chaque créneau, une run durait cinq fois plus ; `chantiers/J1-v2b.md` §4.7).
+  - **Choix de Claude, 2026-12-12** : un talon écrasé se voit et fait viser un pas plus bas ; sans cela
+    la visée ne descendait jamais sous le départ de 10,1 J (`chantiers/J1-v2b.md` §4.8).

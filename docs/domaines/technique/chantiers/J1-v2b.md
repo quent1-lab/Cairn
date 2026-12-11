@@ -343,3 +343,37 @@ défavorable).
 d'une croyance au talon favorable stable sur le dernier tiers (fausse si pente > 10 %). Bras
 écrasement-excès contre total : au défavorable, la part des éclats à talon écrasé **plus basse d'au moins
 moitié** ; au favorable, **à ±5 points**.
+
+### 4.7 V0 mesuré sur la VM, et retiré des croyances (2026-12-12)
+Run courte `c8a_j1 2 1 730 centre temoin` (1 graine × 3 milieux, 2 ans, modèle et 20 N-H), binaire du
+pas V sans visée, avec et sans le talon dans la signature :
+
+| | sans V0 | avec V0 (`b576ebe`) |
+|---|---|---|
+| durée (VM chargée) | 620 s (en partie en concurrence) | **2 888 s** (seul) |
+| essais du modèle, côte / forêt / steppe | 28 188 / 29 634 / 6 012 | **54 750 / 54 750** / 7 288 |
+| croyances par humain, modèle, côte / forêt | 14 943 / 16 072 | **36 257 / 37 111** |
+
+- **Prédiction fausse** : durée ×1 à ×2 prédite, ×4,7 au moins mesurée (seuil ×3). Croyances ×2,4 (prédit
+  ×3 à ×14 : dans l'ordre, sous le bas à 2 ans).
+- **Ce que V0 changeait au modèle, non prévu** : 54 750, c'est chaque créneau de chaque humain (le
+  plafond). Avec le talon dans la signature, chaque rognon du jour a un talon jamais vu, donc chaque
+  frappe sur lui est un essai nouveau, d'espoir a priori positif : l'exploration ne finit jamais. Le
+  talon vu partageait les croyances de **valeur** par talon, ce que le plan ne voulait pas (V0 servait
+  à viser).
+- **Choix de Claude, 2026-12-12** (règle de cohabitation 8) : le talon perçu sort de la signature des
+  croyances et ne sert qu'à la mémoire du coup visé, rangée par essai et par talon perçu au pas de
+  Weber (`talon_percu`). C'est ce qu'a décidé l'utilisateur (« pour chaque pierre et chaque talon
+  perçus, l'énergie des coups qui ont détaché »), sans changer l'exploration. Le bras V0 disparaît du
+  banc : V0 ne change plus rien à lui seul.
+
+### 4.8 Première run courte du coup visé (VM, 2026-12-12, `99a2131` + `214b5be`)
+`c8a_j1 2 1 730 centre` (1 graine × forêt et côte, 2 ans), lu avec `scripts/j1_coup_vise.py` : témoin
+243 s, coup visé 262 s (×1,08). Silex, modèle : 1,10 coup par éclat au percuteur lourd (témoin 1,05) ;
+énergie médiane des coups qui détachent 9,5 J ; 40 % des talons écrasés ; 54 % des coups plafonnés (les
+percuteurs légers ne portent pas 10 J). **Défaut vu** : la visée ne descendait jamais. Elle part de
+10,1 J, bien au-dessus des ≈ 3 J que demande un talon favorable, chaque coup réussit, et la moyenne des
+réussites reste à 10 J : le tailleur frappe en novice pour toujours, et l'écrasement, invisible pour
+lui, ne lui coûte rien. **Choix de Claude, 2026-12-12** : un talon écrasé se voit, et le coup réussi entre
+dans la mémoire un pas plus bas (`64ca60e`, test vu rouge). La visée trouve alors son niveau entre
+l'échec (on monte) et l'écrasement (on descend), sans constante nouvelle.
