@@ -99,7 +99,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **État (2026-12-11)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 toujours figé à `b8b5d53`, rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
 
-**J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; question ouverte à l'utilisateur : la cellule de mémoire de 256 tuiles ne divise pas une face, `J2-a1.md`).
+**J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
 **Suite, session sim** : **J2-a2** (le générateur sur la sphère, la carte ; pré-mortem point 2 et 3 de `J2.md`) ; le sourceur pour J2-b (taches de forêt, pentes réelles). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`, lecture de la session web relue ; C8a au v1 rejoué sur la Pi : 11/24, l'écart v1 → v1c vient des correctifs).
 
