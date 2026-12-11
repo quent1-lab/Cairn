@@ -77,5 +77,53 @@ run, et A+B 15 à 25 min. Comptez **45 à 80 min pour les quatre runs en série*
 **Lecture** : l'en-tête de chaque `rapport.txt` (commit, machine), puis `scripts/j1_c8a_points.py
 <journal.jsonl>` pour chaque run (points du modèle et de N-H dans la même unité).
 
-## 3. Le pas C (à cadrer)
-À écrire : sources, questions, prédictions, pré-mortem.
+## 3. Le pas C : la durée d'un essai selon le geste, et son coût
+
+### 3.1 Ce que fait le code (lu à `d5705ac`, `crates/bac/src/run.rs`)
+- Un jour a `heures_libres_par_jour / cout_essai_h` = 4 créneaux d'une heure (l. 458). À chaque créneau,
+  l'humain essaie avec la probabilité de son plus grand manque, sinon il se repose (l. 509-521).
+- **Un essai, c'est un geste, un coup ou une chauffe, et une heure**, quel que soit le geste
+  (`heures_essai += cout_essai_h`, l. 586). Deux gestes seulement ont une loi : frapper et chauffer
+  (`GESTES_AVEC_LOI`, l. 42).
+- Le choix pèse chaque essai à portée par son **espoir** : le gain cru sur le meilleur objet, ou
+  `gain_a_priori` = 0,1 pour un essai pas encore assez cru (l. 167-172). Rien ne pèse le coût.
+- Un essai se reconnaît à sa signature : le geste et la signature de chaque objet, forme comprise. Frapper
+  avec un percuteur léger ou avec un lourd font donc deux essais distincts.
+
+### 3.2 Le défaut, et ce que C doit changer
+- **Référence : la réalité modélisée.** Un coup prend quelques secondes ; une chauffe de silex prend des
+  heures. Un percuteur léger qui ne détache qu'un coup sur vingt coûte plus de coups, donc plus de temps et
+  d'énergie, qu'un lourd qui détache presque à chaque coup. Dans le modèle, tout essai vaut une heure et
+  un coup : le coût ne peut départager ni deux pierres ni deux percuteurs (`J1-v2.md` §5, calcul : le
+  temps fait 400 à 600 kJ, un coup moins de 0,4 kJ).
+- **Type de chantier : B** (règle 11), un mécanisme faux par construction. Entrées à sourcer en fourchette
+  (demande au sourceur du 2026-12-11) : rythme de frappe, coups par éclat, durée d'une chauffe, coût
+  métabolique de la taille. Le rendement des bras (0,11) est déjà sourcé (`SOURCES.md` l. 416).
+- **Ce qui émerge, ce qui entre** (règle 10) : la durée d'un coup et celle d'une chauffe sont physiques,
+  elles entrent comme constantes. **Le nombre de coups d'un essai ne doit pas entrer** : il vient de la loi
+  de détachement (L3), qui dit déjà si un coup détache.
+
+### 3.3 Deux questions pour l'utilisateur (posées le 2026-12-11)
+1. **Qu'est-ce qu'un essai ?**
+   - (a) **Une séance dans le créneau d'une heure** (recommandé). On répète le geste jusqu'au premier
+     résultat (un éclat détaché) ou jusqu'à la fin de l'heure. La durée vient des coups qu'il a fallu, et le
+     coût de cette durée et de ces coups. Le reste de l'heure est perdu. Le nombre d'essais par jour ne
+     change pas, ni la durée des runs. Seul le choix change : un essai qu'on croit long ou coûteux est
+     moins tiré.
+   - (b) **Une séance, et le temps gagné sert à un autre essai.** C'est plus réel : un éclat obtenu en deux
+     minutes laisse 58 minutes pour autre chose. Mais le nombre d'essais par jour peut être multiplié par
+     10 à 50, et la durée des runs avec lui (aujourd'hui 4 à 23 min par run C8a). Il change aussi le temps
+     d'essai, donc B. Ce sont deux changements à la fois.
+   - (c) **Un coup = un essai**, d'une durée de quelques secondes. C'est le plus fin, mais il est hors de
+     portée : environ 1 000 fois plus d'essais.
+2. **Combien coûte un essai jamais fait ?** L'humain ne connaît pas la physique : le coût d'un essai, il
+   l'apprend comme sa valeur, par la moyenne de ce qu'il a observé. Pour un essai nouveau, il faut un a
+   priori, comme `gain_a_priori` pour le gain.
+   - (a) **La moyenne des coûts de ses essais déjà faits** (recommandé). Rien de nouveau à régler, et ce
+     coût évolue avec ce qu'il sait faire.
+   - (b) **Une heure entière**, le pire cas. Il freine l'exploration : un essai connu et rapide l'emporte
+     toujours sur un essai nouveau.
+   - (c) **Le coût réel, connu d'avance.** C'est le plus simple, mais l'humain saurait alors ce qu'il n'a
+     jamais vécu, ce qui contredit l'émergence.
+
+Prédictions, test rouge et pré-mortem : après les réponses et les sources.
