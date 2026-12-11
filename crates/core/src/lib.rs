@@ -2,6 +2,7 @@
 //! seed du monde, RNG déterministe, et plus tard IDs, coordonnées, config.
 
 pub mod geo;
+pub mod globe;
 pub mod hash;
 pub mod math;
 pub mod rng;

@@ -3,8 +3,11 @@
 //! Toute opération qui relie deux positions (un écart, une distance) ou qui en déplace une passe par ce module. Le
 //! monde est aujourd'hui un **plan** en coordonnées de tuiles (1 tuile = 2 m ; le nord vers les `y` décroissants) :
 //! chaque fonction fait exactement les opérations flottantes, dans le même ordre, que les calculs écrits en ligne
-//! qu'elle remplace, pour que le monde ne change pas d'un bit. Au passage au globe (J2-a1), le cube-sphère exprimera
-//! ici le voisin d'une autre face dans le plan prolongé de la face courante ; les appelants n'auront pas à changer.
+//! qu'elle remplace, pour que le monde ne change pas d'un bit. Le globe a sa géométrie dans [`crate::globe`] (J2-a1) :
+//! `delta` y rend le vecteur local vrai au point de départ (direction du grand cercle, longueur de l'arc) et `advance`
+//! transporte le cap ; le branchement de ce module sur lui est J2-d, et quelques appelants y changeront (les opérations
+//! en tuiles de grille cessent d'être des distances, `offset` devient `advance` là où un cap est gardé :
+//! `docs/domaines/monde/chantiers/J2-a1.md`, « Ce que J2-d doit faire »).
 //!
 //! Une norme calculée par l'appelant sur un écart rendu par `delta` reste juste sur la sphère : elle porte sur un
 //! vecteur local, à l'échelle d'une interaction. `distance` et `distance2` en sont les deux formes courantes.
