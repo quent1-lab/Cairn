@@ -83,3 +83,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   4. **L'ordre du pas C après le pré-mortem** (`chantiers/J1-v2b.md` §3.8) : **l'amont d'abord**. La
      vitesse des coups (L3 : 4,28-9 m/s contre 2,4-4,0 m/s à l'impact chez Bril et al. 2015) et la chance
      qu'un coup détache, puis la séance seule (C1, coût non lu), puis le coût lu (C2).
+  5. **La vitesse du coup selon la cible** (`chantiers/J1-v2b.md` §3.9) : L3 cesse de tirer la vitesse au
+     hasard ; le tailleur frappe un peu au-dessus de ce qu'il croit nécessaire, jusqu'à son maximum
+     (9 m/s), avec une dispersion à sourcer. Pas V de la v2b, avant C1. Raison : seule la fourchette de
+     Bril 2015 retrouve 1,4-2 coups par éclat, et seule celle de Dapena 2006 ouvre un talon épais ; la
+     vitesse réelle dépend de ce qu'on frappe.

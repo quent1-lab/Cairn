@@ -11,9 +11,10 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Ouvert le** : 2026-12-11
 - **Échéance** : 2026-12-18 (attribution de C8a entre A et B, puis pas C cadré, codé et mesuré) ; le feu
   entretenu reçoit son échéance après le pas C
-- **Critère de fin** : (1) C8a mesuré aux bras A et A+B, prédictions du §2 lues ; (2) le pas C (la durée
-  d'un essai selon le geste, et son coût) codé avec des entrées sourcées, mesuré en bras A+B+C contre A+B,
-  C8a refait aux deux bouts ; (3) le feu entretenu, pour juger D ; (4) le guide révisé avant tout
+- **Critère de fin** : (1) C8a mesuré aux bras A et A+B, prédictions du §2 lues (**fait**, §2.1) ; (2) le
+  pas V (la vitesse du coup selon la cible, §3.9) puis le pas C en deux bras, C1 la séance et C2 le coût
+  lu, chacun mesuré contre A+B+D aux deux bouts de la durée d'un coup, jugé par la part des essais par
+  geste contre N-H, apparié par graine (§3.8) ; (3) le feu entretenu, pour juger D ; (4) le guide révisé avant tout
   classement. L'usure et la pierre de la steppe restent dans la liste, sans place fixée (§1).
 - **Chaîne** : J1 v1 (clos) → v2a (close) → v2b
 - **Profondeur** : 1
@@ -297,3 +298,12 @@ p : chance par coup, moyenne sur le talon ; séance : part des séances qui obti
   défavorable à 9 m/s, aucune à 5,2 m/s ni avec Bril. La validation par coup (Bril) et la porte de la
   séance (le maximum, Dapena) tirent la vitesse dans deux sens.
 - Question posée à l'utilisateur (2026-12-11) : que faire de L3 avant C1.
+  **Réponse : la vitesse selon la cible** (décision de l'utilisateur, 2026-12-11). Le tailleur frappe un
+  peu au-dessus de ce qu'il croit nécessaire, jusqu'à son maximum (9 m/s, Dapena), avec une dispersion de
+  visée à sourcer. C'est un nouveau mécanisme de L3, à faire **avant C1**, comme un pas de la v2b (pas V),
+  pas comme un chantier emboîté (profondeur autorisée 1). À cadrer : ce que l'humain croit nécessaire (il
+  ne connaît pas L1 : il l'apprend du talon, par sa forme perçue), la dispersion, la validation (1,4 à 2
+  coups par éclat sur un talon favorable, Bril 2015 ; 8,3 à 9 m/s sur un gros galet, Dapena 2006).
+  Sources demandées : le contrôle de l'énergie du coup selon l'éclat visé (Nonaka, Bril et Rein 2010 ;
+  Rein, Bril et Nonaka 2013 ; Bril et al. 2010).
+
