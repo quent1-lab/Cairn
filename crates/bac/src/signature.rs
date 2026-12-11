@@ -15,7 +15,9 @@ pub fn cran(x: f64) -> i64 {
 }
 
 /// La signature d'un objet.
-pub type Signature = (u32, i64, i64, i64, bool, i64, bool);
+/// La place du talon est l'épaisseur perçue, au pas de Weber (`i64::MIN` sans talon ; J1 v2b, pas V0 :
+/// pour frapper selon la cible, il faut voir la cible).
+pub type Signature = (u32, i64, i64, i64, i64, i64, bool);
 
 pub fn signature(o: &Objet) -> Signature {
     let (mat, masse) = o.parts[0];
@@ -24,7 +26,7 @@ pub fn signature(o: &Objet) -> Signature {
         cran(masse),
         (o.etat.chauffe_max_c / 50.0).floor() as i64,
         o.forme.arete.map_or(i64::MIN, |a| cran(a.rayon_um)),
-        o.forme.talon.is_some(),
+        o.forme.talon.map_or(i64::MIN, |t| cran(t.epaisseur_mm)),
         (o.etat.coups_recus * 10.0).floor() as i64,
         o.forme.coups_requis.is_some(),
     )
