@@ -1838,3 +1838,16 @@ sous un autre nom (même attaque, mêmes constantes, même lutte), et deux préd
    biomes. Limites écrites d'ici là : le lion clone du loup, la dérive de l'île (§54).
 3. **La session sim passe à J2** (PLAN §6), avant la liste de la faune (mortalité de fond du renne et de la gazelle,
    DEP-a, recolonisation, FNA), qui attend.
+
+## 56. J2 : l'ordre des étapes, la session web, la vitesse en question (2026-12-11)
+
+Plan du jalon : `docs/domaines/monde/chantiers/J2.md`.
+1. **Décision de l'utilisateur : J2-a d'abord** (la géométrie : le générateur actuel sur le cube-sphère, échelles
+   inchangées, carte du globe en PNG), avec un pré-mortem du contradicteur sur les coordonnées de la simulation ; le
+   sourceur cherche en parallèle les tailles réelles des taches de forêt et des pentes pour J2-b. Ordre et critères
+   du plan validés.
+2. **Décision de l'utilisateur : la session web fait J1 v2 maintenant** et passe aux vues du globe quand la géométrie
+   et le protocole de J2-a sont prêts.
+3. **Le seuil de coût reste ouvert.** L'utilisateur : la machine cible n'est pas connue (le serveur, la Pi, peut-être
+   un VPS dédié) ; 20 ans par jour réel feraient 600 ans par mois, trop lent pour un monde de 10 000 ans ; un monde
+   devrait évoluer en 2 ou 3 mois réels pour rester intéressant ; comment définir qu'une simulation est finie ?
