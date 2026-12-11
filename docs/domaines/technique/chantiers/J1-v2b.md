@@ -19,7 +19,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J1 v1 (clos) → v2a (close) → v2b
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : d5705ac (2026-12-11, ouverture de la v2b)
+- **Dernier point de cap** : 3012a87 (2026-12-11, ouverture de la v2b ; d5705ac avant le rebase)
 - **Dérogations** : aucune
 
 ## 1. L'ordre (décision de l'utilisateur, 2026-12-11, transmise par la session sim)
