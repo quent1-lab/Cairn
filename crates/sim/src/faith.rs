@@ -34,7 +34,6 @@
 //! Conformément à l'arbitrage « mesurer d'abord, rétroagir après », ces deux
 //! compteurs ne **font** rien pour l'instant. Ils comptent.
 
-use cairn_core::Portable;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -102,7 +101,7 @@ impl Faith {
 pub(crate) fn witness(sim: &mut Sim, center: (f64, f64), radius: f64, boon: bool) -> usize {
     let mut count = 0usize;
     for (_, (pos, faith)) in sim.agents.query_mut::<(&Position, &mut Faith)>() {
-        if (pos.x - center.0).hypot_p(pos.y - center.1) > radius {
+        if cairn_core::geo::distance(center, pos.xy()) > radius {
             continue;
         }
         faith.fervor = (faith.fervor + WITNESS_FERVOR).min(1.0);
@@ -139,7 +138,7 @@ pub(crate) fn witness_weather(sim: &mut Sim, center: (f64, f64), radius: f64, ra
     for (_, (pos, phys, faith)) in
         sim.agents.query_mut::<(&Position, &crate::agent::Physiology, &mut Faith)>()
     {
-        if (pos.x - center.0).hypot_p(pos.y - center.1) > radius {
+        if cairn_core::geo::distance(center, pos.xy()) > radius {
             continue;
         }
         // Le besoin décide. Sans lui, ce n'est que du temps qu'il fait.
@@ -208,7 +207,7 @@ pub(crate) fn preach(sim: &mut Sim) {
         }
         let best = believers
             .iter()
-            .filter(|(_, p, _)| (pos.x - p.0).hypot_p(pos.y - p.1) <= TALK_RADIUS_TILES)
+            .filter(|(_, p, _)| cairn_core::geo::distance(*p, pos.xy()) <= TALK_RADIUS_TILES)
             .map(|(_, _, f)| *f)
             .fold(0.0f32, f32::max);
         if best <= 0.0 {

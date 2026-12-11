@@ -453,7 +453,7 @@ fn choose_destination(home: (f64, f64), band: &BandDay) -> Option<((f64, f64), C
         let game = band
             .game
             .iter()
-            .filter(|z| ((z.0 as f64 + 0.5) * side - p.0).hypot_p((z.1 as f64 + 0.5) * side - p.1) <= GAME_NEAR_TILES)
+            .filter(|z| cairn_core::geo::distance(p, cairn_core::geo::cell_center(**z, side)) <= GAME_NEAR_TILES)
             .count();
         let day = 1.0 / (1.0 + d / (WALK_TILES_PER_TICK * 24.0));
         // Le gibier vu ne s'y ajoute pas (décision de l'utilisateur, 2026-10-20) :

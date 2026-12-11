@@ -26,7 +26,6 @@
 //! tirage seedé donne sa part d'incertitude au fracas (le costaud gagne le plus
 //! souvent, pas toujours), sans casser le déterminisme.
 
-use cairn_core::Portable;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -236,7 +235,7 @@ pub(crate) fn observe_clashes(sim: &mut Sim, clashes: &[Clash]) {
         let Some(&(_, clan, pos)) = who.get(&c.attacker.0) else { continue };
         v.defense_passes += 1;
         if let Some(home) = clan.and_then(|k| homes.get(&k.0))
-            && ((pos.0 - home.0).powi_p(2) + (pos.1 - home.1).powi_p(2)).sqrt() > cairn_core::km_to_tiles(1.0)
+            && cairn_core::geo::distance2(*home, pos).sqrt() > cairn_core::km_to_tiles(1.0)
         {
             v.defense_far += 1;
         }

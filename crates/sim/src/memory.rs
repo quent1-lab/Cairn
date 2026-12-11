@@ -53,7 +53,7 @@ pub const BLOCKED_SPRING_TICKS: u64 = 2 * cairn_core::TICKS_PER_DAY;
 
 /// La cellule de mémoire couvrant une tuile.
 pub fn cell_of(tile: (i64, i64)) -> (i64, i64) {
-    (tile.0.div_euclid(MEMORY_CELL_TILES), tile.1.div_euclid(MEMORY_CELL_TILES))
+    cairn_core::geo::cell_of(tile, MEMORY_CELL_TILES)
 }
 
 /// La carte mentale d'un agent. Composant à allocations (contrairement à
@@ -449,7 +449,7 @@ pub(crate) fn exchange_knowledge(sim: &mut Sim) {
     for i in 0..views.len() {
         for j in (i + 1)..views.len() {
             let (a, b) = (&views[i], &views[j]);
-            let d2 = (a.pos.0 - b.pos.0).powi_p(2) + (a.pos.1 - b.pos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(b.pos, a.pos);
             if d2 > TALK_RADIUS_TILES * TALK_RADIUS_TILES {
                 continue;
             }

@@ -90,6 +90,12 @@ pub fn cell_of(tile: (i64, i64), side: i64) -> (i64, i64) {
     (tile.0.div_euclid(side), tile.1.div_euclid(side))
 }
 
+/// Le centre de la cellule `cell` de côté `side` (en tuiles).
+#[inline]
+pub fn cell_center(cell: (i64, i64), side: f64) -> Pos {
+    ((cell.0 as f64 + 0.5) * side, (cell.1 as f64 + 0.5) * side)
+}
+
 /// La place d'une tuile dans sa cellule de côté `side`.
 #[inline]
 pub fn within_cell(tile: (i64, i64), side: i64) -> (i64, i64) {

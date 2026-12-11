@@ -113,7 +113,7 @@ pub fn daily_regrowth(
             let c = (ox0 as f64 + half0, oy0 as f64 + half0);
             let r = cairn_core::km_to_tiles(4.0);
             let vu = humans.iter().any(|h| {
-                (h.0 - c.0).powi_p(2) + (h.1 - c.1).powi_p(2) <= r * r
+                cairn_core::geo::distance2(c, *h) <= r * r
             });
             if !vu {
                 continue;

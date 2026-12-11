@@ -18,7 +18,6 @@
 //! Cette passe ne fait que **mesurer** (proximité, pression prédatrice) et en
 //! dériver l'apprivoisement — jamais un « ce clan possède ce troupeau » scripté.
 
-use cairn_core::Portable;
 
 use cairn_core::km_to_tiles;
 
@@ -109,7 +108,7 @@ pub(crate) fn daily(sim: &mut Sim) {
 }
 
 fn dist2(a: (f64, f64), b: (f64, f64)) -> f64 {
-    (a.0 - b.0).powi_p(2) + (a.1 - b.1).powi_p(2)
+    cairn_core::geo::distance2(b, a)
 }
 
 #[cfg(test)]

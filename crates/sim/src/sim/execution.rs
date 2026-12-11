@@ -205,7 +205,7 @@ pub(super) fn resolve_shares(sim: &mut Sim, shares: &[Share]) {
             .filter(|(_, (id, p, ph))| {
                 **id != share.giver
                     && ph.hunger > 0.0
-                    && (p.x - share.pos.0).powi_p(2) + (p.y - share.pos.1).powi_p(2) <= r2
+                    && cairn_core::geo::distance2(share.pos, p.xy()) <= r2
             })
             .map(|(e, (id, _, ph))| (ph.hunger, *id, e))
             .collect();
@@ -464,7 +464,7 @@ pub(super) fn execute(
             {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
             if d2 <= best {
                 best = d2;
                 target = Some((h.id, h.pos));
@@ -683,7 +683,7 @@ pub(super) fn execute(
 pub(super) fn closest_herd(pos: &Position, herds: &[HerdView]) -> Option<HerdView> {
     let mut best: Option<(f64, HerdView)> = None;
     for h in herds {
-        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+        let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
         if best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *h));
         }
@@ -699,7 +699,7 @@ pub(super) fn closest_pack(pos: &Position, packs: &[PackView]) -> Option<PackVie
     let sight2 = cairn_core::km_to_tiles(2.0).powi_p(2);
     let mut best: Option<(f64, PackView)> = None;
     for p in packs {
-        let d2 = (pos.x - p.pos.0).powi_p(2) + (pos.y - p.pos.1).powi_p(2);
+        let d2 = cairn_core::geo::distance2(p.pos, pos.xy());
         if d2 <= sight2 && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *p));
         }
@@ -717,7 +717,7 @@ pub(super) fn closest_tame_herd(pos: &Position, herds: &[HerdView]) -> Option<He
         if h.tameness < crate::pastoral::DOMESTICATED_THRESHOLD {
             continue;
         }
-        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+        let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
         if d2 <= sight2 && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *h));
         }
@@ -906,14 +906,13 @@ pub(super) fn walk_line(world: &cairn_worldgen::WorldGen, pos: &mut Position, ta
 pub(super) fn walk_budgeted(world: &cairn_worldgen::WorldGen, pos: &mut Position, target: (i64, i64), budget: &mut f64) -> Move {
     let mut moved = false;
     while *budget > 0.0 {
-        let dx = target.0 as f64 + 0.5 - pos.x;
-        let dy = target.1 as f64 + 0.5 - pos.y;
+        let (dx, dy) = cairn_core::geo::delta(pos.xy(), (target.0 as f64 + 0.5, target.1 as f64 + 0.5));
         let dist = (dx * dx + dy * dy).sqrt();
         if dist <= ARRIVAL_TILES {
             return Move::Arrived;
         }
         let step = WALK_SAMPLE_TILES.min(dist).min(*budget);
-        let next = (pos.x + dx / dist * step, pos.y + dy / dist * step);
+        let next = cairn_core::geo::offset(pos.xy(), (dx / dist * step, dy / dist * step));
         if world.elevation(next.0.floor() as i64, next.1.floor() as i64) <= 0.0 {
             return if moved { Move::Moved } else { Move::Stuck };
         }

@@ -91,11 +91,10 @@ impl Sim {
         // ramené et repart vers l'intérieur, comme sur l'île d'où personne ne part.
         if let (Some((c, r)), true) = (self.fauna_box, self.fauna_box_closed) {
             for (_, (p, pos)) in self.fauna.query_mut::<(&mut Pack, &mut Position)>() {
-                let (dx, dy) = (pos.x - c.0, pos.y - c.1);
+                let (dx, dy) = cairn_core::geo::delta(c, pos.xy());
                 let d = dx.hypot_p(dy);
                 if p.seeking && d > r {
-                    pos.x = c.0 + dx / d * r;
-                    pos.y = c.1 + dy / d * r;
+                    (pos.x, pos.y) = cairn_core::geo::offset(c, (dx / d * r, dy / d * r));
                     p.heading = (-dy).atan2_p(-dx) as f32;
                 }
             }
@@ -105,7 +104,7 @@ impl Sim {
                 .fauna
                 .query::<(&FaunaId, &Pack, &Position)>()
                 .iter()
-                .filter(|(_, (_, p, pos))| p.seeking && (pos.x - c.0).hypot_p(pos.y - c.1) > r)
+                .filter(|(_, (_, p, pos))| p.seeking && cairn_core::geo::distance(c, pos.xy()) > r)
                 .map(|(e, (id, p, _))| (e, id.0, p.population))
                 .collect();
             for (e, id, n) in gone {
@@ -130,9 +129,10 @@ impl Sim {
                     continue;
                 }
                 let h = f64::from(p.heading);
-                let ahead = (pos.x + h.cos_p() * look, pos.y + h.sin_p() * look);
-                if wg.elevation(ahead.0.floor() as i64, ahead.1.floor() as i64) <= 0.0 {
-                    p.heading = (c.1 - pos.y).atan2_p(c.0 - pos.x) as f32;
+                let ahead = cairn_core::geo::tile_of(cairn_core::geo::offset(pos.xy(), (h.cos_p() * look, h.sin_p() * look)));
+                if wg.elevation(ahead.0, ahead.1) <= 0.0 {
+                    let (hx, hy) = cairn_core::geo::delta(pos.xy(), c);
+                    p.heading = hy.atan2_p(hx) as f32;
                 }
             }
         }
@@ -215,11 +215,10 @@ impl Sim {
         // La boîte des bancs (CAP 3.3) : rien de sauvage n'en sort.
         if let Some((c, r)) = self.fauna_box {
             let clamp = |p: &mut Position| {
-                let (dx, dy) = (p.x - c.0, p.y - c.1);
+                let (dx, dy) = cairn_core::geo::delta(c, p.xy());
                 let d = dx.hypot_p(dy);
                 if d > r {
-                    p.x = c.0 + dx / d * r;
-                    p.y = c.1 + dy / d * r;
+                    (p.x, p.y) = cairn_core::geo::offset(c, (dx / d * r, dy / d * r));
                 }
             };
             for (_, (h, p)) in self.fauna.query_mut::<(&Herd, &mut Position)>() {

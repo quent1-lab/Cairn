@@ -52,7 +52,6 @@
 //! emporte ses structures (`prune_orphans`) — un campement abandonné, comme
 //! le stock qui disparaît avec son clan.
 
-use cairn_core::Portable;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -167,7 +166,7 @@ pub struct Structure {
 pub fn hut_warmth(pos: (f64, f64), clan: Option<ClanId>, huts: &[(f64, f64, ClanId)]) -> f64 {
     let Some(clan) = clan else { return 0.0 };
     let sheltered = huts.iter().any(|&(hx, hy, hc)| {
-        hc == clan && (pos.0 - hx).hypot_p(pos.1 - hy) <= HUT_RADIUS_TILES
+        hc == clan && cairn_core::geo::distance((hx, hy), pos) <= HUT_RADIUS_TILES
     });
     if sheltered { HUT_WARMTH_C } else { 0.0 }
 }

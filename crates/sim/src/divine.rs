@@ -41,7 +41,6 @@
 //! aucun ne serait testable — on branche donc le coût quand il y aura de quoi
 //! le payer.
 
-use cairn_core::Portable;
 
 use cairn_core::km_to_tiles;
 
@@ -303,7 +302,7 @@ impl Sim {
         let center = (pos.0 as f64 + 0.5, pos.1 as f64 + 0.5);
         let (mut touched, mut killed) = (0usize, 0usize);
         for (_, (agent_pos, phys)) in self.agents.query_mut::<(&Position, &mut Physiology)>() {
-            let d = (agent_pos.x - center.0).hypot_p(agent_pos.y - center.1);
+            let d = cairn_core::geo::distance(center, agent_pos.xy());
             if d > BLESSING_RADIUS_TILES || phys.is_dead() {
                 continue;
             }
@@ -331,7 +330,7 @@ impl Sim {
         for (_, (agent_pos, phys, demo)) in
             self.agents.query_mut::<(&Position, &mut Physiology, &Demographics)>()
         {
-            let d = (agent_pos.x - point.0).hypot_p(agent_pos.y - point.1);
+            let d = cairn_core::geo::distance(point, agent_pos.xy());
             if d <= LIGHTNING_LETHAL_TILES && !phys.is_dead() {
                 // On passe par le pipeline de mort ordinaire : santé à zéro et
                 // cause inscrite. La passe de physiologie fera le reste, et la

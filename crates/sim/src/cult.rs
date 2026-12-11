@@ -32,7 +32,6 @@
 //! L'expérience du projet dit que c'est la bonne façon : trois hypothèses de
 //! calibrage social ont déjà été réfutées par la mesure au chantier des clans.
 
-use cairn_core::Portable;
 
 use crate::faith::Faith;
 use crate::sim::Sim;
@@ -156,7 +155,7 @@ impl Sim {
         }
         self.shrines
             .iter()
-            .map(|s| (s.pos, (from.0 - s.pos.0).hypot_p(from.1 - s.pos.1)))
+            .map(|s| (s.pos, cairn_core::geo::distance(s.pos, from)))
             .filter(|&(_, d)| d <= SHRINE_PULL_TILES)
             .min_by(|(_, a), (_, b)| a.total_cmp(b))
             .map(|(pos, _)| pos)

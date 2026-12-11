@@ -45,24 +45,26 @@ const NEIGHBORS: [(i64, i64); 8] = [
 /// La ligne droite de `a` à `b` reste-t-elle sur la terre ? (échantillon
 /// toutes les 2 tuiles.)
 fn segment_on_land(a: (i64, i64), b: (i64, i64), is_land: &impl Fn(i64, i64) -> bool) -> bool {
-    let (dx, dy) = ((b.0 - a.0) as f64, (b.1 - a.1) as f64);
+    let (dx, dy) = cairn_core::geo::delta_tiles(a, b);
+    let (dx, dy) = (dx as f64, dy as f64);
     let n = (dx.hypot_p(dy) / 2.0).ceil() as i64;
     (0..=n).all(|k| {
         let t = k as f64 / n.max(1) as f64;
-        is_land((a.0 as f64 + 0.5 + dx * t).floor() as i64, (a.1 as f64 + 0.5 + dy * t).floor() as i64)
+        let p = cairn_core::geo::tile_of(cairn_core::geo::offset((a.0 as f64 + 0.5, a.1 as f64 + 0.5), (dx * t, dy * t)));
+        is_land(p.0, p.1)
     })
 }
 
 /// Distance octile (heuristique admissible et **consistante** pour une grille
 /// 8-connexe) entre deux cellules, en coût ×1000.
 fn heuristic(a: (i64, i64), b: (i64, i64)) -> i64 {
-    let dx = (a.0 - b.0).abs();
-    let dy = (a.1 - b.1).abs();
+    let (dx, dy) = cairn_core::geo::delta_tiles(b, a);
+    let (dx, dy) = (dx.abs(), dy.abs());
     ORTHO * dx.max(dy) + (DIAG - ORTHO) * dx.min(dy)
 }
 
 fn to_cell(tile: (i64, i64)) -> (i64, i64) {
-    (tile.0.div_euclid(NAV_STRIDE), tile.1.div_euclid(NAV_STRIDE))
+    cairn_core::geo::cell_of(tile, NAV_STRIDE)
 }
 
 /// Tuile au centre d'une cellule — le point où l'agent vise réellement.

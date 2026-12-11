@@ -194,7 +194,8 @@ pub(crate) fn dispatch(sim: &mut Sim) {
         };
         clan.stock -= EXPEDITION_COST;
         sim.expeditions.insert(envoy, Expedition { tin, home: clan.home, returning: false });
-        let tiles = ((tin.0 - home_tile.0) as f64).hypot_p((tin.1 - home_tile.1) as f64);
+        let (dx, dy) = cairn_core::geo::delta_tiles(home_tile, tin);
+        let tiles = (dx as f64).hypot_p(dy as f64);
         departures.push((home_tile, clan.id, envoy, tiles_to_km(tiles) as f32));
     }
     for (pos, clan, envoy, km) in departures {
@@ -242,7 +243,7 @@ pub(crate) fn advance(sim: &mut Sim) {
     for (&aid, exp) in &sim.expeditions {
         let Some(&pos) = positions.get(&aid) else { continue }; // mort : nettoyé ailleurs
         let target = waypoint(exp);
-        let d = (pos.0 - (target.0 as f64 + 0.5)).hypot_p(pos.1 - (target.1 as f64 + 0.5));
+        let d = cairn_core::geo::distance((target.0 as f64 + 0.5, target.1 as f64 + 0.5), pos);
         if d <= REACH_TILES {
             if exp.returning {
                 completed.push(aid);

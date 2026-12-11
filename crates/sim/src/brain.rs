@@ -296,8 +296,7 @@ fn build_candidates(
         // l'une de l'autre en 25 ans. Rien n'interdit l'inconnu.
         let mut best: Option<(f32, (i64, i64))> = None;
         for dz in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
-            let c = ((zone.0 + dz.0) as f64 + 0.5) * side;
-            let r = ((zone.1 + dz.1) as f64 + 0.5) * side;
+            let (c, r) = cairn_core::geo::cell_center(cairn_core::geo::offset_tile(zone, dz), side);
             let share = edible_share(world, (c, r), time.tick, humans);
             if share <= share_here {
                 continue;
@@ -406,11 +405,11 @@ fn build_candidates(
         // Le chemin qu'on peut faire avant la nuit : aller jusqu'au point, puis
         // revenir au camp.
         let walkable = f64::from(agent.daylight_left_h) * WALK_TILES_PER_TICK;
-        let dist = |a: (f64, f64), b: (f64, f64)| ((a.0 - b.0).powi_p(2) + (a.1 - b.1).powi_p(2)).sqrt();
+        let dist = |a: (f64, f64), b: (f64, f64)| cairn_core::geo::distance2(b, a).sqrt();
         let mut target = None;
         let mut d = 80.0;
         while d <= max_d {
-            let pf = (home.0 + dx * d, home.1 + dy * d);
+            let pf = cairn_core::geo::offset(home, (dx * d, dy * d));
             let p = (pf.0.floor() as i64, pf.1.floor() as i64);
             if world.elevation(p.0, p.1) <= 0.0 {
                 break; // eau : on s'arrête à la dernière terre
@@ -439,7 +438,7 @@ fn build_candidates(
     {
         let mut nearest: Option<(f64, (f64, f64))> = None;
         for p in packs {
-            let d2 = (view.home.0 - p.pos.0).powi_p(2) + (view.home.1 - p.pos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(p.pos, view.home);
             if nearest.is_none_or(|(bd, _)| d2 < bd) {
                 nearest = Some((d2, p.pos));
             }
@@ -482,7 +481,7 @@ fn build_candidates(
             if tension < RAID_TENSION_THRESHOLD {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
             if d2 <= RAID_RADIUS_TILES.powi_p(2) && best.is_none_or(|(bd, _, _)| d2 < bd) {
                 best = Some((d2, h.pos, tension));
             }
@@ -580,7 +579,7 @@ fn build_candidates(
             .and_then(|m| find_human(humans, m))
             .or_else(|| kin.father.and_then(|f| find_human(humans, f)));
         if let Some(parent) = parent {
-            let d = (pos.x - parent.pos.0).hypot_p(pos.y - parent.pos.1);
+            let d = cairn_core::geo::distance(parent.pos, pos.xy());
             if d > FOLLOW_TRIGGER_TILES {
                 let score = ((d / 400.0) as f32).clamp(0.3, 1.0);
                 let target = (parent.pos.0.floor() as i64, parent.pos.1.floor() as i64);
@@ -600,7 +599,7 @@ fn build_candidates(
             if h.id == id {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
             if nearest.is_none_or(|(bd, _)| d2 < bd) {
                 nearest = Some((d2, h.pos));
             }
@@ -632,7 +631,7 @@ fn build_candidates(
     {
         // En chemin vers un nouveau camp, on rejoint le lieu choisi.
         let goal = view.heading.unwrap_or(view.home);
-        let d = (pos.x - goal.0).hypot_p(pos.y - goal.1);
+        let d = cairn_core::geo::distance(goal, pos.xy());
         // Deux raisons de rentrer, et la seconde manquait.
         //
         // 1. On s'est trop éloigné des siens (la distance au foyer).
@@ -663,7 +662,7 @@ fn build_candidates(
     //   peuples convergent, se touchent et finissent par se disputer le lieu
     //   tombe ensuite de mécanismes qui existaient déjà (§6.2).
     if let Some(shrine) = nearest_shrine(shrines, (pos.x, pos.y), agent.fervor) {
-        let d = (pos.x - shrine.0).hypot_p(pos.y - shrine.1);
+        let d = cairn_core::geo::distance(shrine, pos.xy());
         // Plus on croit, plus on marche ; et l'appel faiblit avec la distance.
         let score = agent.fervor * PILGRIMAGE_DRIVE * travel_discount(d);
         candidates.push((
@@ -703,7 +702,7 @@ fn build_candidates(
         && phys.hunger < FED_TO_FARM
         && let Some(clan_id) = clan
         && let Some(view) = clan_views.get(&clan_id)
-        && (pos.x - view.home.0).hypot_p(pos.y - view.home.1) <= RESIDENCE_RADIUS_TILES
+        && cairn_core::geo::distance(view.home, pos.xy()) <= RESIDENCE_RADIUS_TILES
     {
         let tile = world.tile(here.0, here.1);
         let cultivable = tile.is_walkable()
@@ -724,14 +723,14 @@ fn build_candidates(
         && phys.hunger < FED_TO_FARM
         && let Some(clan_id) = clan
         && let Some(view) = clan_views.get(&clan_id)
-        && (pos.x - view.home.0).hypot_p(pos.y - view.home.1) <= RESIDENCE_RADIUS_TILES
+        && cairn_core::geo::distance(view.home, pos.xy()) <= RESIDENCE_RADIUS_TILES
     {
         let mut nearest: Option<(f64, (f64, f64))> = None;
         for h in herds {
             if h.tameness < crate::pastoral::DOMESTICATED_THRESHOLD {
                 continue;
             }
-            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
             if nearest.is_none_or(|(bd, _)| d2 < bd) {
                 nearest = Some((d2, h.pos));
             }
@@ -762,14 +761,12 @@ fn build_candidates(
         let mut unknown: Vec<(i64, i64)> = Vec::new();
         for k in 0..8 {
             let angle = f64::from(k) * std::f64::consts::TAU / 8.0;
-            let target = (
-                (pos.x + angle.cos_p() * EXPLORE_LEG_TILES).floor() as i64,
-                (pos.y + angle.sin_p() * EXPLORE_LEG_TILES).floor() as i64,
-            );
+            let target =
+                cairn_core::geo::tile_of(cairn_core::geo::offset(pos.xy(), (angle.cos_p() * EXPLORE_LEG_TILES, angle.sin_p() * EXPLORE_LEG_TILES)));
             let watered = mem
                 .nearest_known_spring((target.0 as f64, target.1 as f64))
                 .is_some_and(|s| {
-                    let d2 = (s.0 - target.0).pow(2) + (s.1 - target.1).pow(2);
+                    let d2 = cairn_core::geo::distance2_tiles(target, s);
                     d2 <= EXPLORE_TETHER_TILES * EXPLORE_TETHER_TILES
                 });
             if watered
@@ -824,7 +821,7 @@ fn build_candidates(
     let mut wander_target = here;
     let mut d = 40.0;
     while d <= leg {
-        let p = ((pos.x + dx * d).floor() as i64, (pos.y + dy * d).floor() as i64);
+        let p = cairn_core::geo::tile_of(cairn_core::geo::offset(pos.xy(), (dx * d, dy * d)));
         if world.elevation(p.0, p.1) <= 0.0 {
             break; // eau : on s'arrête à la dernière terre trouvée
         }
@@ -937,7 +934,7 @@ fn nearest_herd(pos: &Position, herds: &[HerdView], sight: f32, cover: f64) -> O
     let mut best: Option<(f64, HerdView)> = None;
     let range = (HERD_SIGHT_TILES * f64::from(sight)).min(cover);
     for h in herds {
-        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+        let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
         if d2 <= range * range && best.is_none_or(|(bd, _)| d2 < bd) {
             best = Some((d2, *h));
         }
@@ -1061,7 +1058,7 @@ fn nearest_shrine(
     }
     shrines
         .iter()
-        .map(|s| (s.pos, (from.0 - s.pos.0).hypot_p(from.1 - s.pos.1)))
+        .map(|s| (s.pos, cairn_core::geo::distance(s.pos, from)))
         .filter(|&(_, d)| d <= crate::cult::SHRINE_PULL_TILES)
         .min_by(|(_, a), (_, b)| a.total_cmp(b))
         .map(|(pos, _)| pos)

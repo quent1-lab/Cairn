@@ -680,8 +680,7 @@ pub(crate) fn diffuse(sim: &mut Sim) {
             if i == j {
                 continue;
             }
-            let dx = views[i].pos.0 - views[j].pos.0;
-            let dy = views[i].pos.1 - views[j].pos.1;
+            let (dx, dy) = cairn_core::geo::delta(views[j].pos, views[i].pos);
             if dx * dx + dy * dy <= TALK_RADIUS_TILES * TALK_RADIUS_TILES {
                 has_neighbor = true;
                 techs_here.extend(&views[j].knows);
