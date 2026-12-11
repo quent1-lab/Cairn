@@ -1,0 +1,88 @@
+//! La géométrie du monde en un seul endroit (J2-a0, `docs/domaines/monde/chantiers/J2-a0.md`).
+//!
+//! Toute opération qui relie deux positions (un écart, une distance) ou qui en déplace une passe par ce module. Le
+//! monde est aujourd'hui un **plan** en coordonnées de tuiles (1 tuile = 2 m ; le nord vers les `y` décroissants) :
+//! chaque fonction fait exactement les opérations flottantes, dans le même ordre, que les calculs écrits en ligne
+//! qu'elle remplace, pour que le monde ne change pas d'un bit. Au passage au globe (J2-a1), le cube-sphère exprimera
+//! ici le voisin d'une autre face dans le plan prolongé de la face courante ; les appelants n'auront pas à changer.
+//!
+//! Les normes (`hypot_p`, carrés) restent aux appelants : elles portent sur un vecteur local, valable aussi sur la
+//! sphère à l'échelle d'une interaction.
+
+/// Une position continue, en tuiles.
+pub type Pos = (f64, f64);
+
+/// L'écart local de `from` à `to`, en tuiles : `to − from`, toujours dans ce sens (le signe d'un zéro compte :
+/// `atan2(−0, x)` ≠ `atan2(+0, x)`).
+#[inline]
+pub fn delta(from: Pos, to: Pos) -> (f64, f64) {
+    (to.0 - from.0, to.1 - from.1)
+}
+
+/// L'écart local d'une tuile `from` à une tuile `to`, en tuiles entières.
+#[inline]
+pub fn delta_tiles(from: (i64, i64), to: (i64, i64)) -> (i64, i64) {
+    (to.0 - from.0, to.1 - from.1)
+}
+
+/// La position atteinte en partant de `pos` d'un vecteur local `step` (en tuiles).
+#[inline]
+pub fn offset(pos: Pos, step: (f64, f64)) -> Pos {
+    (pos.0 + step.0, pos.1 + step.1)
+}
+
+/// La tuile atteinte en partant de la tuile `tile` d'un écart entier `step`.
+#[inline]
+pub fn offset_tile(tile: (i64, i64), step: (i64, i64)) -> (i64, i64) {
+    (tile.0 + step.0, tile.1 + step.1)
+}
+
+/// Le point à la fraction `t` du chemin de `from` à `to` : `from + t · (to − from)`.
+#[inline]
+pub fn toward(from: Pos, to: Pos, t: f64) -> Pos {
+    (from.0 + t * (to.0 - from.0), from.1 + t * (to.1 - from.1))
+}
+
+/// Le nord local, vecteur unitaire.
+#[inline]
+pub fn north(_pos: Pos) -> (f64, f64) {
+    (0.0, -1.0)
+}
+
+/// La tuile qui contient une position.
+#[inline]
+pub fn tile_of(pos: Pos) -> (i64, i64) {
+    (pos.0.floor() as i64, pos.1.floor() as i64)
+}
+
+/// La cellule de côté `side` (en tuiles) qui contient une tuile : chunk, maille, cellule de mémoire.
+#[inline]
+pub fn cell_of(tile: (i64, i64), side: i64) -> (i64, i64) {
+    (tile.0.div_euclid(side), tile.1.div_euclid(side))
+}
+
+/// La place d'une tuile dans sa cellule de côté `side`.
+#[inline]
+pub fn within_cell(tile: (i64, i64), side: i64) -> (i64, i64) {
+    (tile.0.rem_euclid(side), tile.1.rem_euclid(side))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn l_ecart_garde_le_signe_du_zero_des_calculs_en_ligne() {
+        // Un calcul en ligne `to.0 - from.0` donne +0 quand les deux sont égaux ; `delta` aussi.
+        let (dx, _) = delta((3.0, 1.0), (3.0, 2.0));
+        assert!(dx == 0.0 && dx.is_sign_positive());
+    }
+
+    #[test]
+    fn la_cellule_et_la_place_recomposent_la_tuile() {
+        for &t in &[(0, 0), (-1, -1), (63, 64), (-65, 130)] {
+            let (c, w) = (cell_of(t, 64), within_cell(t, 64));
+            assert_eq!((c.0 * 64 + w.0, c.1 * 64 + w.1), t);
+        }
+    }
+}
