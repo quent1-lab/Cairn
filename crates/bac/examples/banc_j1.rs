@@ -53,6 +53,8 @@ fn main() {
                 .avec("premier_essai", Valeur::Entier(l.sortie.decouvertes.first().map_or(-1, |d| d.essai_bande as i64)))
                 .avec("heures_essai_par_jour", Valeur::Nombre(l.sortie.heures_essai_par_jour))
                 .avec("jours_feu", Valeur::Entier(l.sortie.jours_feu as i64))
+                // J1 v2a : les éclats gardés (toutes roches).
+                .avec("eclats_gardes", Valeur::Entier(l.sortie.taille.values().map(|t| t.gardes as i64).sum()))
                 .avec("duree_s", Valeur::Nombre(l.duree_s));
             ajouter(&fichier, &e).expect("journal");
         }
