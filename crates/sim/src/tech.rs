@@ -375,8 +375,7 @@ fn env_access(cond: EnvCond, tile: &Tile, mem: &Memory, pos: (f64, f64)) -> bool
         EnvCond::FreshWater => {
             tile.has_fresh_water()
                 || mem.nearest_known_spring(pos).is_some_and(|s| {
-                    let dx = s.0 as f64 + 0.5 - pos.0;
-                    let dy = s.1 as f64 + 0.5 - pos.1;
+                    let (dx, dy) = cairn_core::geo::delta(pos, cairn_core::geo::tile_center(s));
                     dx * dx + dy * dy <= ENV_ACCESS_TILES * ENV_ACCESS_TILES
                 })
         }

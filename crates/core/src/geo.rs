@@ -72,6 +72,20 @@ pub fn cells_around(center: (i64, i64), r: i64) -> impl Iterator<Item = (i64, i6
     ((center.1 - r)..=(center.1 + r)).flat_map(move |cy| ((center.0 - r)..=(center.0 + r)).map(move |cx| (cx, cy)))
 }
 
+/// Les tuiles du carré qui contient le disque de centre `center` et de rayon `radius` (en tuiles), ligne par ligne
+/// (les `y` d'abord), dans l'ordre des boucles qu'elle remplace ; l'appelant garde celles du disque par `delta`.
+pub fn tiles_around(center: Pos, radius: f64) -> impl Iterator<Item = (i64, i64)> {
+    let (x0, x1) = ((center.0 - radius).floor() as i64, (center.0 + radius).ceil() as i64);
+    let (y0, y1) = ((center.1 - radius).floor() as i64, (center.1 + radius).ceil() as i64);
+    (y0..=y1).flat_map(move |ty| (x0..=x1).map(move |tx| (tx, ty)))
+}
+
+/// Le centre d'une tuile, en position continue.
+#[inline]
+pub fn tile_center(tile: (i64, i64)) -> Pos {
+    (tile.0 as f64 + 0.5, tile.1 as f64 + 0.5)
+}
+
 /// Le nord local, vecteur unitaire.
 #[inline]
 pub fn north(_pos: Pos) -> (f64, f64) {

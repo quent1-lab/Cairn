@@ -47,10 +47,10 @@ pub fn find_home_where(
             candidates.push(around);
         } else {
             for i in (-ring..=ring).map(|i| i * step) {
-                candidates.push((around.0 + i, around.1 - r));
-                candidates.push((around.0 + i, around.1 + r));
-                candidates.push((around.0 - r, around.1 + i));
-                candidates.push((around.0 + r, around.1 + i));
+                candidates.push(cairn_core::geo::offset_tile(around, (i, -r)));
+                candidates.push(cairn_core::geo::offset_tile(around, (i, r)));
+                candidates.push(cairn_core::geo::offset_tile(around, (-r, i)));
+                candidates.push(cairn_core::geo::offset_tile(around, (r, i)));
             }
         }
         for (x, y) in candidates {
@@ -87,7 +87,7 @@ pub fn populate(sim: &mut Sim, home: (i64, i64), agents: usize, herd_grid: i64) 
                 if dx.abs() < r && dy.abs() < r {
                     continue; // seulement la couronne courante
                 }
-                let (x, y) = (home.0 + dx, home.1 + dy);
+                let (x, y) = cairn_core::geo::offset_tile(home, (dx, dy));
                 if sim.world.tile(x, y).is_walkable() {
                     sim.spawn_agent(x as f64 + 0.5, y as f64 + 0.5);
                     placed += 1;

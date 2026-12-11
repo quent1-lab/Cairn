@@ -205,16 +205,10 @@ fn update_fires(sim: &mut Sim) {
 
 /// Met à zéro la biomasse des tuiles de terre dans le disque `(centre, rayon)`.
 fn burn_disk(world: &mut World, center: (f64, f64), radius: f64) {
-    let (cx, cy) = center;
-    let x0 = (cx - radius).floor() as i64;
-    let x1 = (cx + radius).ceil() as i64;
-    let y0 = (cy - radius).floor() as i64;
-    let y1 = (cy + radius).ceil() as i64;
     let r2 = radius * radius;
-    for ty in y0..=y1 {
-        for tx in x0..=x1 {
-            let dx = tx as f64 + 0.5 - cx;
-            let dy = ty as f64 + 0.5 - cy;
+    for (tx, ty) in cairn_core::geo::tiles_around(center, radius) {
+        {
+            let (dx, dy) = cairn_core::geo::delta(center, cairn_core::geo::tile_center((tx, ty)));
             if dx * dx + dy * dy <= r2 {
                 let tile = world.tile_mut(tx, ty);
                 if tile.is_walkable() {

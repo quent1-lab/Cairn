@@ -587,7 +587,7 @@ impl FaunaField {
                     }
                 }
                 for (k, &(dx, dy)) in NEIGHBOURS.iter().enumerate() {
-                    let to = (z.0 + dx, z.1 + dy);
+                    let to = cairn_core::geo::offset_tile(z, (dx, dy));
                     if out[k] > 0 && self.dormant.contains_key(&to) {
                         moves.push((z, i, to, out[k] as f32));
                     }
@@ -740,7 +740,7 @@ pub fn zones_near(humans: &[(f64, f64)], radius: f64) -> BTreeSet<(i64, i64)> {
     for z in around {
         for dy in -reach..=reach {
             for dx in -reach..=reach {
-                let c = (z.0 + dx, z.1 + dy);
+                let c = cairn_core::geo::offset_tile(z, (dx, dy));
                 if out.contains(&c) {
                     continue;
                 }

@@ -143,7 +143,7 @@ pub fn astar(
 
         let cg = g[&cell];
         for (dx, dy) in NEIGHBORS {
-            let nb = (cell.0 + dx, cell.1 + dy);
+            let nb = cairn_core::geo::offset_tile(cell, (dx, dy));
             if closed.contains(&nb) || !land_cell(nb) {
                 continue;
             }

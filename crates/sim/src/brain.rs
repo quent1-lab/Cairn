@@ -1002,7 +1002,7 @@ fn best_forage(world: &mut Terrain<'_>, from: (i64, i64)) -> ((i64, i64), u8) {
     while dy <= FORAGE_RADIUS {
         let mut dx = -FORAGE_RADIUS;
         while dx <= FORAGE_RADIUS {
-            let p = (from.0 + dx, from.1 + dy);
+            let p = cairn_core::geo::offset_tile(from, (dx, dy));
             let tile = world.tile(p.0, p.1);
             let d2 = dx * dx + dy * dy;
             // Mieux fourni, ou aussi fourni mais plus proche.
@@ -1026,7 +1026,7 @@ fn nearest_forest(world: &mut Terrain<'_>, from: (i64, i64)) -> Option<(i64, i64
     while dy <= SHELTER_RADIUS {
         let mut dx = -SHELTER_RADIUS;
         while dx <= SHELTER_RADIUS {
-            let p = (from.0 + dx, from.1 + dy);
+            let p = cairn_core::geo::offset_tile(from, (dx, dy));
             let tile = world.tile(p.0, p.1);
             if matches!(
                 tile.biome,

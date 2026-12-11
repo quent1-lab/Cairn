@@ -2090,12 +2090,13 @@ const PASTURE_PROBES: [(i64, i64); 9] = [
 pub(crate) fn wild_pasture(world: &mut World, here: (i64, i64), species: Species, draw: u32) -> (i64, i64) {
     let mut value = [0.0f32; 9];
     for (k, &(dx, dy)) in PASTURE_PROBES.iter().enumerate() {
-        value[k] = species.habitat_factor(world.ground(here.0 + dx, here.1 + dy).biome);
+        let p = cairn_core::geo::offset_tile(here, (dx, dy));
+        value[k] = species.habitat_factor(world.ground(p.0, p.1).biome);
     }
     let best = value.iter().copied().fold(f32::MIN, f32::max);
     let kept: Vec<usize> = (0..9).filter(|&k| value[k] == best).collect();
     let (dx, dy) = PASTURE_PROBES[kept[(draw as usize) % kept.len()]];
-    (here.0 + dx, here.1 + dy)
+    cairn_core::geo::offset_tile(here, (dx, dy))
 }
 
 fn best_pasture(
@@ -2121,7 +2122,7 @@ fn best_pasture(
         (r, 0), (-r, 0), (0, r), (0, -r),
         (r, r), (-r, r), (r, -r), (-r, -r),
     ] {
-        let p = (here.0 + dx, here.1 + dy);
+        let p = cairn_core::geo::offset_tile(here, (dx, dy));
         let tile = world.peek_tile(p.0, p.1);
         if !tile.is_walkable() {
             continue;
@@ -2804,7 +2805,8 @@ fn graze(world: &mut World, pos: (f64, f64), population: f32) {
         return;
     }
     for (dx, dy) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
-        let tile = world.tile_mut(here.0 + dx, here.1 + dy);
+        let p = cairn_core::geo::offset_tile(here, (dx, dy));
+        let tile = world.tile_mut(p.0, p.1);
         tile.biomass = tile.biomass.saturating_sub(per_tile.min(255) as u8);
     }
 }
