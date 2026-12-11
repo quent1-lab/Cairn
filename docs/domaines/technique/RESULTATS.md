@@ -22,8 +22,10 @@ exercé (un bloc chauffé n'est jamais gardé). Détail et leçons : `chantiers/
 Bras v1c `d8195e6` (deux correctifs de la v1 et l'allègement), A `1df8a53` (un talon par rognon et par
 jour), A+B `8148055` (lever le camp), A+B+D `c070e26` (l'ouvrage en main).
 - **Correction de la v1** : les correctifs ne changent ni C1, ni le premier éclat, ni C1b (10/24, manqué).
-  C8a reste réfuté : 8/24 au talon défavorable, inchangé ; 15/24 au centre au lieu de 11/24, un écart qui
-  mêle les correctifs et la machine (VM contre Pi), non attribué.
+  C8a reste réfuté : 8/24 au talon défavorable, inchangé ; 15/24 au centre au lieu de 11/24. L'écart vient
+  du code, pas de la machine : le v1 `4bfdc11` rejoué au centre sur la Pi donne 11/24 (points 10, 9, 5,
+  8/8), comme sur la VM. Il tient aux commits entre `4bfdc11` et `d8195e6` (les deux correctifs ; le point
+  3 passe de 5 à 16).
 - **A** : l'éclat est trouvé sur 16/16 graines au talon défavorable (v1 : 5/16).
 - **B** : 0,185 h d'essai par humain et par jour ; 9,6 éclats gardés par humain et par an. Mêmes ordres
   de grandeur aux deux bouts de la part emportée (0 et 0,5).
