@@ -44,3 +44,12 @@ un PDF déposé dans `out/sources/technique/` suffit, je le lis.
    au brai. Pistes : cordons de La Draga (ddd.uab.cat, PDF de plus de 10 Mo) ; Kozowyk et al. 2019.
 5. **Feu porté, frotter, sécher** : aucune durée chiffrée trouvée (passe 13) ; ethnographie à lire
    (Radcliffe-Brown 1922, suite du texte ; PLOS ONE 2018, PMC6221309, pour l'os poncé au grès).
+
+### Pour le pas C de la v2b (2026-12-11, passe 15 de `../SOURCES.md`) : à toi si tu y as accès
+Un PDF déposé dans `out/sources/technique/` suffit.
+1. **Le rythme de frappe** : durée d'un coup ou coups par minute en taille expérimentale. Piste : Bril,
+   Parry et Dietrich 2015, Phil Trans R Soc B 370, doi 10.1098/rstb.2014.0355 (PMC4614718, libre).
+2. **Le coût métabolique de la taille**, en MET ou en W : Pargeter, Cebeiro et Lévy 2024, Am J Biol
+   Anthropol, doi 10.1002/ajpa.25026 ; Mateos et al. 2019, J Archaeol Method Theory, doi
+   10.1007/s10816-018-9382-2.
+3. **Coups par éclat** : Khreisheh 2013 (thèse, hdl.handle.net/10871/14986) ; Pargeter et al. 2024.
