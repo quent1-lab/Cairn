@@ -110,6 +110,10 @@ pub struct Humain {
     /// jamais à parcourir (règle 4 : pas d'itération sur une `HashMap`).
     pub croyances: [Vec<(SignatureEssai, Croyance)>; 4],
     pub index: [HashMap<SignatureEssai, usize>; 4],
+    /// Les croyances retenues (confiance au seuil), par besoin : leurs rangs dans `croyances`, en ordre
+    /// croissant. Une confiance ne fait que croître : une croyance retenue le reste. Le récit du soir y
+    /// tire sa croyance sans parcourir toutes les autres (le même tirage, au bit près).
+    pub retenues: [Vec<usize>; 4],
     /// La meilleure mesure observée par besoin, avec ce qu'il a.
     pub meilleur: BTreeMap<Besoin, f64>,
     pub essais: u64,
@@ -165,10 +169,16 @@ impl Humain {
             self.croyances[kb].len() - 1
         });
         let e = &mut self.croyances[kb][i].1;
+        let avant = e.confiance >= self.seuil_confiance;
         let total = e.confiance + confiance;
         e.valeur = (e.valeur * e.confiance + valeur * confiance) / total;
         e.confiance = total;
         e.origine = e.origine.min(origine);
+        if !avant && total >= self.seuil_confiance {
+            let r = &mut self.retenues[kb];
+            let rang = r.partition_point(|&x| x < i);
+            r.insert(rang, i);
+        }
         self.maj_cache(essai, b, c_espoir_cache(self, essai, b));
     }
 
@@ -395,7 +405,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                     *e = e.max(v);
                 }
             }
-            Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance }
+            Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance }
         })
         .collect();
     // Le glouton part, pour chaque besoin, de la meilleure matière brute, observée.
@@ -592,15 +602,20 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
         }
         // Le soir, chacun raconte une croyance retenue à un membre tiré au hasard (pas le glouton).
         for h in 0..if matches!(mode, Mode::Glouton(_)) { 0 } else { humains.len() } {
-            let retenue = |cr: &Croyance| cr.confiance >= c.seuil_confiance;
-            let toutes = || humains[h].croyances.iter().enumerate().flat_map(|(kb, m)| m.iter().map(move |(e, cr)| ((e, BESOINS[kb]), cr)));
-            let n = toutes().filter(|(_, cr)| retenue(cr)).count();
+            // La k-ième croyance retenue, dans l'ordre des besoins puis de naissance.
+            let n: usize = humains[h].retenues.iter().map(Vec::len).sum();
             if n == 0 {
                 continue;
             }
             let ur = |k: u64| u(graine, Usage::Transmission, 0, h as u64, jour, 1_000_000 + k);
             let k = ((ur(0) * n as f64) as usize).min(n - 1);
-            let ((essai, besoin), cr) = toutes().filter(|(_, cr)| retenue(cr)).nth(k).map(|((e, b), cr)| ((*e, b), cr.clone())).expect("k < n");
+            let (mut kb, mut j) = (0, k);
+            while j >= humains[h].retenues[kb].len() {
+                j -= humains[h].retenues[kb].len();
+                kb += 1;
+            }
+            let (essai, cr) = humains[h].croyances[kb][humains[h].retenues[kb][j]].clone();
+            let besoin = BESOINS[kb];
             let t = tirer(&vec![1.0; humains.len()], ur(1));
             if t != h && ur(2) < c.fidelite_recit {
                 humains[t].croire(&essai, besoin, cr.valeur, c.confiance[2], Origine::Raconte);
@@ -657,6 +672,7 @@ mod tests {
             portes: BTreeMap::new(),
             croyances: Default::default(),
             index: Default::default(),
+            retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.89)).collect(),
             essais: 0,
             heures_essai: 0.0,
@@ -674,13 +690,32 @@ mod tests {
     }
 
     #[test]
+    fn les_retenues_sont_les_croyances_au_seuil_dans_l_ordre() {
+        // Le récit du soir tire dans `retenues` : elle doit valoir le filtre des croyances au seuil, dans
+        // l'ordre de naissance, quel que soit l'ordre où les confiances franchissent le seuil.
+        let c = constantes(1);
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance };
+        let essai = |i: i64| -> SignatureEssai { (Geste::Frapper, (0, i, 0, 0, false, 0, false), None) };
+        for pas in 0..400u64 {
+            let i = (pas * 37 % 23) as i64;
+            let b = BESOINS[(pas % 4) as usize];
+            let confiance = [0.25, 0.5, 1.0, 0.1][(pas * 7 % 4) as usize];
+            h.croire(&essai(i), b, 1.0, confiance, Origine::Raconte);
+            for kb in 0..4 {
+                let attendu: Vec<usize> = h.croyances[kb].iter().enumerate().filter(|(_, (_, cr))| cr.confiance >= c.seuil_confiance).map(|(k, _)| k).collect();
+                assert_eq!(h.retenues[kb], attendu, "pas {pas}, besoin {kb}");
+            }
+        }
+    }
+
+    #[test]
     fn les_poids_rapides_valent_l_espoir_fois_la_base_de_n_h() {
         let mats = depart();
         let foret = &provisoires()[0];
         let c = constantes(1);
         let mut u0 = || 0.5;
         let objets = objets_bruts(foret, &mats, TALON_FAVORABLE, 1.0, (2.0, 6.0), &mut u0);
-        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance };
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance };
         let sigs: Vec<Signature> = objets.iter().map(signature).collect();
         let n = objets.len();
         let total: usize = par_geste(n).iter().sum();
@@ -736,7 +771,7 @@ mod tests {
         let c = constantes(1);
         let z: Signature = (0, 0, 0, 0, false, 0, false);
         let mut h = Humain {
-            id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(),
+            id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
             gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance,
         };
