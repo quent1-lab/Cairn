@@ -198,3 +198,42 @@ le modèle choisit mieux que le hasard ; écrit ici, avant la mesure.
   réutilisation du temps serait un second chantier.
 
 Suite : pré-mortem par le contradicteur, puis le code.
+
+## Débat (2026-12-11, pré-mortem du pas C, contradicteur, un tour)
+1. **Deux changements en un** : la séance change la physique de chaque essai (succès 1 − (1 − p)^N au lieu
+   de p ; à N = 360, tout p ≥ 0,013 réussit à 99 %), pour le modèle comme pour N-H, B, l'os et C1b.
+   **Retenu** : C se coupe en deux bras, **C1 la séance, coût non lu**, puis **C2 le coût lu**, chacun avec
+   ses prédictions (règle 4).
+2. **C8a ne peut presque pas bouger par le coût** : le point 3 est un rapport par coup (physique) ; les
+   points 1 et 2 sont déjà à 16 et 15/16 au défavorable, le point 1 à 16/16 au centre ; le point 2 au
+   centre se joue avant toute observation de coût. Et avec la décision 1 (a), un coût épargné ne sert à
+   rien : C rend jugeable une préférence, pas un arbitrage. **Retenu** : C8a n'est plus la grandeur du
+   pas C ; la grandeur est la part des séances par geste et par classe de p, le modèle apparié à N-H par
+   graine. Le point 3 compte les coups de la séance. Question de vision posée (§3.8).
+3. **« Le rapport des coûts ne dépend guère de la durée d'un coup » est faux là où cela compte** : une
+   séance à p = 0 coûte l'heure, soit 360 à 1 800 fois une frappe réussie ; chauffer, frotter, humidifier
+   et lier aussi. Chauffer disparaîtrait presque, ce qui tue d'avance D et le feu entretenu. **Retenu** :
+   §3.4 corrigé ici ; compteur de la part des essais par geste, aux deux bouts.
+4. **Sur 1 800 coups, la loi devient une porte réglée par `VITESSE_COUP_MAX`** : le maximum des vitesses
+   tirées vaut ≈ 9 m/s, et la séance réussit si et seulement si ½ m 81 atteint l'énergie requise. Or L3
+   prend 4,28 m/s (Bril, intermédiaire, cité par Li 2025) à 9,0 m/s (Dapena 2006), et Bril et al. 2015
+   mesurent 2,4 à 4,0 m/s à l'impact (experts les plus lents). La moyenne tronquée vaut
+   (1 − (1 − p)^N)/p, pas 1/p. **Retenu** : la fourchette des vitesses est l'amont du pas C ; table
+   analytique de p (percuteur × roche × bout du talon) à v_max = 9 et ≈ 5,2 m/s avant tout code ; test 4
+   corrigé.
+5. **La prédiction « coups par éclat, 20 % » se juge par construction** (N-H tire des légers sur le silex :
+   séances de N coups sans éclat, l'écart est fait par N) ; et « un coup au centre » est sous les 1,41
+   coups des experts de Bril. **Retenu** : grandeur restreinte aux séances à p > 0, valeur attendue de N-H
+   calculée d'avance ; validation de la loi : 1,4 à 2 coups par éclat sur un nucléus préparé.
+6. **Seuil de 20 points faible** (16 graines, écart-type ≈ 12,5 points ; N-H en grappes de 20 runs).
+   **Retenu** : test apparié par graine, seuil de signe 13/16 dans le même sens, écrit avant.
+7. **Le témoin se contredit** (§2 : A+B ; §3.5 : A+B+D ; Cap : A+B). **Retenu** : le témoin se tranche à la
+   lecture du §2, par écrit, avant le code.
+8. **La croyance du coût est mal définie** (par séance ou par signature ; par besoin ou non ; seuil de
+   confiance). **Retenu** : à écrire avec le plan de C2, et l'a priori tracé sur une run de la VM.
+
+### 3.8 Question de vision (2026-12-11, après le pré-mortem)
+Le pas C, tel que cadré, rend jugeable une préférence (choisir l'essai le moins coûteux), pas un
+arbitrage : avec le reste de l'heure perdu, rien ne se paie. Et le pré-mortem montre que l'amont du pas
+est la vitesse des coups (L3), dont les sources divergent du simple au double. Question posée à
+l'utilisateur : l'ordre du travail du pas C.
