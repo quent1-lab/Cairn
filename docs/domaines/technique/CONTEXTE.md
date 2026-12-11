@@ -57,5 +57,6 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      lisent sur les 16 graines de forêt et de côte, comme en v1.
 - **2026-12-11, pas B de la v2a** (question posée après la lecture du code, `chantiers/J1-v2.md` §4.0) :
   **lever le camp entre dans la v2a** : à chaque départ (5,5 à 7,4 par an, Marlowe 2005), la bande laisse
-  ce qu'elle porte ; la part emportée est libre (0 au centre, 0,5 au bout haut). L'usure d'un tranchant
+  ce qu'elle porte ; la part emportée est libre, essayée à 0 et 0,5 (centre 0,25 : la relecture de la
+  session sim note que 0 est un bout, pas un centre). L'usure d'un tranchant
   attend sa loi (v2b).
