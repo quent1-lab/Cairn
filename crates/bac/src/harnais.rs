@@ -47,6 +47,8 @@ pub fn centre(jours: u64) -> (Reglages, Constantes) {
         // centre 0,25 entre les bouts 0 et 0,5 (relecture de la session sim, `J1-v2.md` §4).
         departs_par_an: geo(5.5, 7.4),
         part_emportee: 0.25,
+        // v2a, pas D : paramètre de cognition, libre, bouts ×0,5 et ×2.
+        confiance_chaine: 0.5,
     };
     (reglages, constantes)
 }
@@ -69,7 +71,9 @@ pub fn points(jours: u64) -> Vec<Point> {
         Point { nom: "talon défavorable", reglages: Reglages { talon: TALON_DEFAVORABLE, ..r }, constantes: c.clone(), temoins: false },
         Point { nom: "silex gâté", reglages: Reglages { surchauffe: Surchauffe::Gate, ..r }, constantes: c.clone(), temoins: false },
         Point { nom: "rien emporté", reglages: r, constantes: Constantes { part_emportee: 0.0, ..c.clone() }, temoins: false },
-        Point { nom: "moitié emportée", reglages: r, constantes: Constantes { part_emportee: 0.5, ..c }, temoins: false },
+        Point { nom: "moitié emportée", reglages: r, constantes: Constantes { part_emportee: 0.5, ..c.clone() }, temoins: false },
+        Point { nom: "chaîne ×0,5", reglages: r, constantes: Constantes { confiance_chaine: 0.25, ..c.clone() }, temoins: false },
+        Point { nom: "chaîne ×2", reglages: r, constantes: Constantes { confiance_chaine: 1.0, ..c }, temoins: false },
     ]
 }
 

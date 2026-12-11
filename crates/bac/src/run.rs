@@ -84,6 +84,9 @@ pub struct Constantes {
     pub departs_par_an: f64,
     /// La chance qu'un objet porté soit emporté au départ (libre : bouts 0 et 0,5).
     pub part_emportee: f64,
+    /// La confiance d'une croyance de chaîne (v2a, pas D) : ce que l'essai suivant, fait sur l'ouvrage,
+    /// apprend de l'essai qui l'a produit. Paramètre de cognition, libre (centre 0,5, ×0,5-×2).
+    pub confiance_chaine: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -277,6 +280,10 @@ pub struct Sortie {
     pub taille: BTreeMap<cairn_matiere::MatId, Taille>,
     /// Les jours de départ du camp (v2a, pas B).
     pub departs: u64,
+    /// Les essais faits sur un ouvrage en main (v2a, pas D).
+    pub chaines: u64,
+    /// Les objets gardés, nés d'un coup sur un bloc chauffé (chauffer puis tailler ; v2a, pas D).
+    pub chauffe_puis_taille: u64,
 }
 
 /// Le nombre d'essais applicables à `n` objets, par geste, dans l'ordre de `Geste::TOUS` : un geste
@@ -442,7 +449,10 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
     // Ce que chacun a sans rien porter : on y redescend en laissant un objet au départ du camp (pas B).
     let meilleur_brut: Vec<BTreeMap<Besoin, f64>> = humains.iter().map(|h| h.meilleur.clone()).collect();
     let gloutons_init = gloutons.clone();
-    let mut sortie = Sortie { departs: 0, essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains], taille: BTreeMap::new() };
+    // L'ouvrage en main de chacun (v2a, pas D) : l'objet qu'a produit son dernier essai sans rien
+    // améliorer, et la signature de cet essai ; à portée jusqu'à son essai suivant, un seul à la fois.
+    let mut ouvrages: Vec<Option<(Objet, SignatureEssai)>> = vec![None; humains.len()];
+    let mut sortie = Sortie { chaines: 0, chauffe_puis_taille: 0, departs: 0, essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains], taille: BTreeMap::new() };
     let mut trouvees: BTreeMap<(Besoin, i64), ()> = BTreeMap::new();
     let departs_par_jour = departs_par_an(c.aire_km2, DENSITE_FOUDRE_PALOUSE, c.efficacite_allumage) / 365.0;
     let creneaux = (c.heures_libres_par_jour / c.cout_essai_h).floor() as u64;
@@ -457,6 +467,10 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
             // le tirage est indexé par l'humain, le jour et l'objet. Les croyances restent (on sait faire).
             let emporte = |h: usize, o: &Objet| u(graine, Usage::Monde, 0, 1_000_000 + h as u64, jour, o.id.0) < c.part_emportee;
             for h in 0..humains.len() {
+                // L'ouvrage en main suit la même règle que ce qu'on porte.
+                if ouvrages[h].as_ref().is_some_and(|(o, _)| !emporte(h, o)) {
+                    ouvrages[h] = None;
+                }
                 let laisses: Vec<Besoin> = humains[h].portes.iter().filter(|(_, o)| !emporte(h, o)).map(|(b, _)| *b).collect();
                 for b in laisses {
                     humains[h].portes.remove(&b);
@@ -478,7 +492,13 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
             for creneau in 0..creneaux {
                 let n_essai = humains[h].essais;
                 // Les objets à portée : la matière brute du jour, puis ce qu'il porte.
-                let a_portee: Vec<Objet> = objets_a_portee(&bruts_j, &humains[h].portes);
+                let mut a_portee: Vec<Objet> = objets_a_portee(&bruts_j, &humains[h].portes);
+                // L'ouvrage se repère par sa place : un objet changé (un rognon chauffé) garde l'identifiant
+                // de la matière brute dont il vient, et le même objet peut être aussi porté.
+                let i_ouvrage = ouvrages[h].as_ref().map(|(o, _)| {
+                    a_portee.push(o.clone());
+                    a_portee.len() - 1
+                });
                 let sigs: Vec<Signature> = a_portee.iter().map(signature).collect();
                 // Les poids gardés d'un essai à l'autre (modèle et témoins : la règle du temps en a
                 // besoin) ; refaits quand les objets à portée ou le meilleur d'un besoin changent.
@@ -537,6 +557,10 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 };
                 let ops: Vec<Objet> = idx.iter().map(|i| a_portee[*i].clone()).collect();
                 let sig_essai: SignatureEssai = signature_essai(geste, &sigs, &idx);
+                // Un essai fait sur l'ouvrage en main : il apprend aussi quelque chose de l'essai qui l'a
+                // produit (un pas de remontée, pas plus ; `J1-v2.md` §4.1 D).
+                let chaine: Option<SignatureEssai> = ouvrages[h].take().and_then(|(_, s)| i_ouvrage.is_some_and(|io| idx.contains(&io)).then_some(s));
+                let bloc_chauffe = geste == Geste::Frapper && ops.len() > 1 && ops[1].etat.chauffe_max_c > 20.0;
                 let mut up = { let mut k = 0u64; move || { k += 1; u(graine, Usage::Physique, 0, h as u64, n_essai, k) } };
                 let res = if mode == Mode::Neutre {
                     cairn_matiere::gestes::Resultat { apres: ops.clone(), ..Default::default() }
@@ -587,12 +611,19 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         gl.essayes[b as usize].clear();
                         humains[h].portes.insert(b, obtenus[k_obj].clone());
                         garde_eclat(&mut sortie, &obtenus[k_obj], materiaux, jour);
+                        sortie.chauffe_puis_taille += u64::from(bloc_chauffe);
                     }
+                }
+                if chaine.is_some() && !matches!(mode, Mode::Glouton(_)) {
+                    sortie.chaines += 1;
                 }
                 if obtenus.is_empty() && !matches!(mode, Mode::Glouton(_)) {
                     // Rien n'a changé : l'essai est cru sans valeur, pour lui et pour qui l'a vu.
                     for (kb, b) in BESOINS.iter().enumerate() {
                         humains[h].croire(&sig_essai, *b, 0.0, c.confiance[0], Origine::Propre);
+                        if let Some(s) = &chaine {
+                            humains[h].croire(s, *b, 0.0, c.confiance_chaine, Origine::Propre);
+                        }
                         for (t, ht) in humains.iter_mut().enumerate() {
                             if t != h && u(graine, Usage::Transmission, 0, t as u64, n_essai, (h as u64) << 8 | kb as u64) < c.p_voir {
                                 ht.croire(&sig_essai, *b, 0.0, c.confiance[1], Origine::Vu);
@@ -612,6 +643,9 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         let observe = vrai[b] * (1.0 + WEBER * z);
                         if !glouton {
                             humains[h].croire(&sig_essai, *b, observe, c.confiance[0], Origine::Propre);
+                            if let Some(s) = &chaine {
+                                humains[h].croire(s, *b, observe, c.confiance_chaine, Origine::Propre);
+                            }
                             // Les témoins du camp voient faire.
                             for (t, ht) in humains.iter_mut().enumerate() {
                                 if t != h && u(graine, Usage::Transmission, 0, t as u64, n_essai, (h as u64) << 8 | kb as u64) < c.p_voir {
@@ -639,9 +673,15 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         }
                     }
                 }
+                // Ce qui n'améliore rien reste en main jusqu'à l'essai suivant (pas le glouton, qui ne garde que
+                // son meilleur objet par besoin).
+                if !glouton && garder.is_empty() {
+                    ouvrages[h] = obtenus.first().map(|o| (o.clone(), sig_essai));
+                }
                 for (b, k_obj) in garder {
                     humains[h].portes.insert(b, obtenus[k_obj].clone());
                     garde_eclat(&mut sortie, &obtenus[k_obj], materiaux, jour);
+                    sortie.chauffe_puis_taille += u64::from(bloc_chauffe);
                 }
                 sortie.aire += sortie.decouvertes.len() as f64;
             }
@@ -704,6 +744,7 @@ mod tests {
             pa_pa: 0.0,
             departs_par_an: 0.0,
             part_emportee: 1.0,
+            confiance_chaine: 0.5,
         }
     }
 
@@ -914,6 +955,20 @@ mod tests {
         assert!(a.contains(&chauffe), "le galet chauffé porté n'est pas à portée");
         assert_eq!(a.iter().filter(|o| **o == eclat).count(), 1, "l'éclat porté pour deux besoins n'entre qu'une fois");
         assert_eq!(a.len(), bruts.len() + 2);
+    }
+
+    #[test]
+    fn un_bloc_chauffe_se_garde_en_main_puis_se_taille() {
+        // J1 v2a, pas D : au talon défavorable, avec un feu chaque jour, un bloc chauffé reste en main
+        // jusqu'à l'essai suivant ; la bande finit par tailler un bloc chauffé et garder ce qui en sort.
+        // En v1, un bloc chauffé n'améliore rien, n'est jamais gardé, donc jamais taillé (0 par construction).
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let r = Reglages { talon: cairn_matiere::gestes::TALON_DEFAVORABLE, ..reglages() };
+        let c = Constantes { aire_km2: 1.0e7, ..constantes(60) };
+        let s = run(42, foret, &mats, &r, &c, Mode::Modele, None);
+        assert!(s.jours_feu >= 50, "feux : {}", s.jours_feu);
+        assert!(s.chaines > 0 && s.chauffe_puis_taille > 0, "essais sur un ouvrage {}, gardés après chauffer puis tailler {}", s.chaines, s.chauffe_puis_taille);
     }
 
     #[test]
