@@ -26,3 +26,21 @@ Règle : chaque geste a une loi sourcée, sinon il sort de G. À chercher, quand
 - **frotter** : l'abrasion d'un os ou d'un bois (vitesse d'usure, une alène polie) ;
 - **lier** : la résistance d'un lien de fibre ou de tendon, d'un emmanchement au brai ;
 - **sécher** : le séchage d'une peau (durée, perte d'eau).
+- **le rendement musculaire d'un geste de frappe** (énergie mécanique / énergie métabolique ; pour le coût d'un essai, J1 v2a pas C).
+
+### Ce qui reste après le sourceur (2026-12-11, passe 13 de `../SOURCES.md`) : à toi
+Par priorité. Les pistes sont des articles repérés mais pas lus (PMC et les éditeurs refusaient l'accès) ;
+un PDF déposé dans `out/sources/technique/` suffit, je le lis.
+1. **Rendement musculaire d'un geste de frappe ou d'un travail des bras** (le seul manque de la v2a, pas
+   C ; sans lui, le coût ne compte que le temps). Pistes : van der Woude et al. 1997, J Rehabil Res Dev
+   34:286 (rendement mécanique des bras, PDF libre sur research.vu.nl, chiffres non extraits) ; Coe et al.
+   2022, J R Soc Interface, doi 10.1098/rsif.2021.0660 (biomécanique d'outils emmanchés ou tenus en main).
+2. **K_Ic de la quartzite** (la steppe, v2b). Piste : Schmidt et al. 2024, PNAS 121, doi
+   10.1073/pnas.2318560121 (propriétés mécaniques de pierres à outils d'Afrique du Sud, quartzite
+   comprise ; les valeurs semblent dans les tableaux ou les annexes, non lues).
+3. **Rayon d'arête d'un éclat selon la roche** (v2b). Piste : Key et al. 2022, J Archaeol Method Theory,
+   doi 10.1007/s10816-022-09596-0 (basalte, chert, quartzite d'Olduvai).
+4. **Lier** : charge de rupture d'un cordon (tilleul, ortie, tendon) en N ; résistance d'un emmanchement
+   au brai. Pistes : cordons de La Draga (ddd.uab.cat, PDF de plus de 10 Mo) ; Kozowyk et al. 2019.
+5. **Feu porté, frotter, sécher** : aucune durée chiffrée trouvée (passe 13) ; ethnographie à lire
+   (Radcliffe-Brown 1922, suite du texte ; PLOS ONE 2018, PMC6221309, pour l'os poncé au grès).

@@ -391,6 +391,27 @@ reste de son envoi, faune et flore, est passé à la session sim).
   expériences déjà lues (Li 2025 : billes de 28 à 261 g ; Dapena 2006 : 625 g ; Pickering 2006 : 611
   et 698 g).
 
+**Passe 13** (2026-12-11, sourceur puis `biblio_chercher` ; pour J1 v2b et le pas C de la v2a ; rien lu en
+texte intégral, PMC et les éditeurs refusaient le sourceur).
+- **K_Ic du basalte** : 0,6 à 1,3 MPa·m^½ (Etna, 12 éprouvettes, mode I ; le haut à faible porosité ;
+  résumé EGU26-21233, 2026, de seconde main) ; 1,4 à 3,8 (Islande, Vésuve, Etna, 30-600 °C, jusqu'à
+  30 MPa de confinement ; Balme et al. 2004, oro.open.ac.uk/5495, de seconde main). Les deux fourchettes
+  viennent de conditions différentes.
+- **Lier** : fibre d'ortie isolée 1 594 ± 640 MPa (tableau de cours, Plymouth, de seconde main ; une fibre,
+  pas un cordon). Emmanchement au brai : qualitatif seulement (Kozowyk et al. 2019, J Hum Evol,
+  doi 10.1016/j.jhevol.2019.102664 : brais de pin et de bouleau comparables ; le charbon ou une cuisson
+  longue renforcent).
+- **Feu porté** : qualitatif seulement. Andamanais, des chasseurs de 2 à 5 emportent un tison qui couve
+  (Radcliffe-Brown 1922, lu sur les 100 000 premiers caractères) ; Tasmaniens, bâtons de feu portés en
+  marchant (Robinson, cité par Jones 1969, de seconde main) ; eHRAF, 93 groupes : beaucoup gardent le feu
+  plutôt que le refaire (résumé lu, aucun chiffre).
+- **Frotter** : seulement des durées d'artisans (alène en os : ≈ 10 min de meulage et 10 de polissage ;
+  pointe en os : 3-4 h, fendage compris), non scientifiques.
+- **Sécher** : une peau brute passe d'≈ 70 % d'eau à moins de 50 % (seuil microbien ; J Am Leather Chem
+  Assoc, de seconde main) ; aucune durée.
+- **Non trouvés** : K_Ic de la quartzite et de l'obsidienne ; rayon d'arête selon la roche ; rendement
+  musculaire d'un geste de frappe. Pistes non lues : `J1-a-chercher.md`.
+
 ## Attestations : os brisé et feu (table des attestations de J1, 2026-11-27 ; `sourceur` pour la session sim ; tout de seconde main)
 
 - Bouri (Éthiopie), ≈ 2,5 Ma : marques de découpe et fractures au percuteur sur des os de bovidés · de Heinzelin et al. 1999, Science 284:625-629 (extraits qui le citent ; fourchette non trouvée)
