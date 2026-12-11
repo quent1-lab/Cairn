@@ -699,13 +699,13 @@ impl World {
     ) -> Option<(i64, i64)> {
         let (center, _, _) = split(from.0, from.1);
         let mut best: Option<(i64, (i64, i64))> = None;
-        for cy in (center.y - radius_chunks)..=(center.y + radius_chunks) {
-            for cx in (center.x - radius_chunks)..=(center.x + radius_chunks) {
+        for (cx, cy) in cairn_core::geo::cells_around((center.x, center.y), radius_chunks) {
+            {
                 let coord = ChunkCoord { x: cx, y: cy };
                 let (ox, oy) = coord.origin();
                 for &(lx, ly) in self.springs_of(coord) {
                     let p = (ox + lx as i64, oy + ly as i64);
-                    let d2 = (p.0 - from.0).pow(2) + (p.1 - from.1).pow(2);
+                    let d2 = cairn_core::geo::distance2_tiles(from, p);
                     let candidate = (d2, p);
                     if best.is_none_or(|b| candidate < b) {
                         best = Some(candidate);
@@ -740,13 +740,9 @@ fn snapshot_delta(chunk: &Chunk) -> ChunkDelta {
 /// et `rem_euclid` donnent le bon résultat pour x, y négatifs — sinon la tuile
 /// (-1, -1) tomberait dans le mauvais chunk.
 fn split(x: i64, y: i64) -> (ChunkCoord, usize, usize) {
-    let coord = ChunkCoord {
-        x: x.div_euclid(CHUNK_SIZE),
-        y: y.div_euclid(CHUNK_SIZE),
-    };
-    let lx = x.rem_euclid(CHUNK_SIZE) as usize;
-    let ly = y.rem_euclid(CHUNK_SIZE) as usize;
-    (coord, lx, ly)
+    let (cx, cy) = cairn_core::geo::cell_of((x, y), CHUNK_SIZE);
+    let (lx, ly) = cairn_core::geo::within_cell((x, y), CHUNK_SIZE);
+    (ChunkCoord { x: cx, y: cy }, lx as usize, ly as usize)
 }
 
 #[cfg(test)]

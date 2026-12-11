@@ -6,8 +6,10 @@
 //! qu'elle remplace, pour que le monde ne change pas d'un bit. Au passage au globe (J2-a1), le cube-sphère exprimera
 //! ici le voisin d'une autre face dans le plan prolongé de la face courante ; les appelants n'auront pas à changer.
 //!
-//! Les normes (`hypot_p`, carrés) restent aux appelants : elles portent sur un vecteur local, valable aussi sur la
-//! sphère à l'échelle d'une interaction.
+//! Une norme calculée par l'appelant sur un écart rendu par `delta` reste juste sur la sphère : elle porte sur un
+//! vecteur local, à l'échelle d'une interaction. `distance` et `distance2` en sont les deux formes courantes.
+
+use crate::math::Portable;
 
 /// Une position continue, en tuiles.
 pub type Pos = (f64, f64);
@@ -17,6 +19,20 @@ pub type Pos = (f64, f64);
 #[inline]
 pub fn delta(from: Pos, to: Pos) -> (f64, f64) {
     (to.0 - from.0, to.1 - from.1)
+}
+
+/// La distance de `from` à `to`, en tuiles : `hypot_p` de l'écart.
+#[inline]
+pub fn distance(from: Pos, to: Pos) -> f64 {
+    let (dx, dy) = delta(from, to);
+    dx.hypot_p(dy)
+}
+
+/// Le carré de la distance de `from` à `to`, en tuiles² : `dx.powi_p(2) + dy.powi_p(2)` (pour comparer sans racine).
+#[inline]
+pub fn distance2(from: Pos, to: Pos) -> f64 {
+    let (dx, dy) = delta(from, to);
+    dx.powi_p(2) + dy.powi_p(2)
 }
 
 /// L'écart local d'une tuile `from` à une tuile `to`, en tuiles entières.
@@ -41,6 +57,19 @@ pub fn offset_tile(tile: (i64, i64), step: (i64, i64)) -> (i64, i64) {
 #[inline]
 pub fn toward(from: Pos, to: Pos, t: f64) -> Pos {
     (from.0 + t * (to.0 - from.0), from.1 + t * (to.1 - from.1))
+}
+
+/// Le carré de la distance entre deux tuiles, en tuiles² entières.
+#[inline]
+pub fn distance2_tiles(from: (i64, i64), to: (i64, i64)) -> i64 {
+    let (dx, dy) = delta_tiles(from, to);
+    dx.pow(2) + dy.pow(2)
+}
+
+/// Les cellules du carré de demi-côté `r` (en cellules) autour de `center`, ligne par ligne (les `y` d'abord, puis
+/// les `x`), dans l'ordre des boucles qu'elle remplace.
+pub fn cells_around(center: (i64, i64), r: i64) -> impl Iterator<Item = (i64, i64)> {
+    ((center.1 - r)..=(center.1 + r)).flat_map(move |cy| ((center.0 - r)..=(center.0 + r)).map(move |cx| (cx, cy)))
 }
 
 /// Le nord local, vecteur unitaire.

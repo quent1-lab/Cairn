@@ -316,7 +316,7 @@ pub(crate) fn daily(sim: &mut Sim) {
             let mut escape = 1.0;
             let mut exposures: Vec<(AgentId, f64)> = Vec::new();
             for &(s, x, y, load) in &sick {
-                if (pos.x - x).powi_p(2) + (pos.y - y).powi_p(2) > r2 {
+                if cairn_core::geo::distance2((x, y), pos.xy()) > r2 {
                     continue;
                 }
                 let contact = if household(*id, s) {

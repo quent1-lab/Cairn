@@ -1923,7 +1923,7 @@ pub fn attack_success(pack: f32, prey: Species) -> f32 {
 /// Vecteur unitaire fuyant `threat`. Si la menace est pile dessus, on part
 /// vers +x plutôt que de diviser par zéro.
 fn away_from(pos: (f64, f64), threat: (f64, f64)) -> (f64, f64) {
-    let (dx, dy) = (pos.0 - threat.0, pos.1 - threat.1);
+    let (dx, dy) = cairn_core::geo::delta(threat, pos);
     let len = (dx * dx + dy * dy).sqrt();
     if len < 1e-6 { (1.0, 0.0) } else { (dx / len, dy / len) }
 }
@@ -1955,7 +1955,7 @@ const SCENT_CONE_COS: f64 = std::f64::consts::FRAC_1_SQRT_2;
 /// au-delà, par l'odorat seul (`scent`), si la cible est au vent — son odeur
 /// arrive portée par le vent. Un jour calme (`wind` = `None`), pas d'odorat.
 fn perceives(obs: (f64, f64), target: (f64, f64), scent: f64, sight: f64, wind: Option<(f64, f64)>) -> bool {
-    let (dx, dy) = (obs.0 - target.0, obs.1 - target.1);
+    let (dx, dy) = cairn_core::geo::delta(target, obs);
     let d2 = dx * dx + dy * dy;
     let sight = sight.min(scent);
     if d2 <= sight * sight {
@@ -1995,7 +1995,7 @@ fn nearest_threat(
     let mut best: Option<(f64, usize)> = None;
     let mut consider = |i: usize| {
         let t = threats[i];
-        let d2 = (pos.0 - t.0).powi_p(2) + (pos.1 - t.1).powi_p(2);
+        let d2 = cairn_core::geo::distance2(t, pos);
         if perceives(pos, t, radius, sight, wind) && best.is_none_or(|(bd, bi)| d2 < bd || (d2 == bd && i < bi)) {
             best = Some((d2, i));
         }
@@ -2232,12 +2232,12 @@ pub fn lay_trails(fauna: &hecs::World, trails: &mut HerdTrails, tick: u64) {
 /// pisteur suit la trace : il apprend où le troupeau est passé en dernier.
 pub fn crossed_trail(trails: &HerdTrails, from: (f64, f64), to: (f64, f64), reach: f64) -> Option<((f64, f64), u64)> {
     let (mx, my) = ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
-    let half = ((to.0 - from.0).hypot_p(to.1 - from.1)) / 2.0;
+    let half = (cairn_core::geo::distance(from, to)) / 2.0;
     let mut best: Option<((f64, f64), u64)> = None;
     for (_, t) in trails {
         let Some(&newest) = t.back() else { continue };
         // Tri grossier : une piste de deux jours s'étend sur quelques km.
-        if (newest.0.0 - mx).hypot_p(newest.0.1 - my) > half + km_to_tiles(12.0) {
+        if cairn_core::geo::distance((mx, my), newest.0) > half + km_to_tiles(12.0) {
             continue;
         }
         // Les carrés des distances, sans racine : la distance ne sert qu'à la comparer à la portée
@@ -2253,16 +2253,19 @@ pub fn crossed_trail(trails: &HerdTrails, from: (f64, f64), to: (f64, f64), reac
 
 /// Carré de la distance entre deux segments du plan (0 s'ils se croisent).
 fn segment_distance2(p1: (f64, f64), p2: (f64, f64), q1: (f64, f64), q2: (f64, f64)) -> f64 {
-    let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0);
+    let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| {
+        let ((ax, ay), (bx, by)) = (cairn_core::geo::delta(o, a), cairn_core::geo::delta(o, b));
+        ax * by - ay * bx
+    };
     let (d1, d2, d3, d4) = (cross(q1, q2, p1), cross(q1, q2, p2), cross(p1, p2, q1), cross(p1, p2, q2));
     if ((d1 > 0.0) != (d2 > 0.0)) && ((d3 > 0.0) != (d4 > 0.0)) {
         return 0.0;
     }
     let point_seg2 = |p: (f64, f64), a: (f64, f64), b: (f64, f64)| {
-        let (abx, aby) = (b.0 - a.0, b.1 - a.1);
+        let ((abx, aby), (pax, pay)) = (cairn_core::geo::delta(a, b), cairn_core::geo::delta(a, p));
         let len2 = abx * abx + aby * aby;
-        let t = if len2 > 0.0 { (((p.0 - a.0) * abx + (p.1 - a.1) * aby) / len2).clamp(0.0, 1.0) } else { 0.0 };
-        let (dx, dy) = (p.0 - a.0 - t * abx, p.1 - a.1 - t * aby);
+        let t = if len2 > 0.0 { ((pax * abx + pay * aby) / len2).clamp(0.0, 1.0) } else { 0.0 };
+        let (dx, dy) = (pax - t * abx, pay - t * aby);
         dx * dx + dy * dy
     };
     point_seg2(p1, q1, q2).min(point_seg2(p2, q1, q2)).min(point_seg2(q1, p1, p2)).min(point_seg2(q2, p1, p2))
@@ -2407,8 +2410,7 @@ pub fn update_herds(
                 // domaine vers où elle a mené. Une alerte isolée ne le déplace
                 // guère ; un dérangement répété du même côté l'emporte.
                 if let Some(home) = herd.home.as_mut() {
-                    home.0 += HOME_FEAR_SHIFT * (pos.x - home.0);
-                    home.1 += HOME_FEAR_SHIFT * (pos.y - home.1);
+                    *home = cairn_core::geo::toward(*home, pos.xy(), HOME_FEAR_SHIFT);
                 }
                 true
             }
@@ -2773,7 +2775,7 @@ pub fn merge_plan(herds: &[MergeView]) -> Vec<(usize, usize)> {
                 if j == i || taken[j] || sp_j != sp_i {
                     continue;
                 }
-                let d2 = (pos_i.0 - pos_j.0).powi_p(2) + (pos_i.1 - pos_j.1).powi_p(2);
+                let d2 = cairn_core::geo::distance2(pos_j, pos_i);
                 if d2 < r * r && best.is_none_or(|(bd, bid, _)| d2 < bd || (d2 == bd && id_j < bid)) {
                     best = Some((d2, id_j, j));
                 }
@@ -3017,7 +3019,7 @@ impl FaunaStats {
         );
         let mut local = 0.0f32;
         for h in herds {
-            let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
             if d2 <= sense2 {
                 local += h.population;
             }
@@ -3053,10 +3055,10 @@ impl FaunaStats {
             path: 0.0,
             start_day: day,
         });
-        t.path += (pos.0 - t.last.0).hypot_p(pos.1 - t.last.1);
+        t.path += cairn_core::geo::distance(t.last, pos);
         t.last = pos;
         if day.saturating_sub(t.start_day) >= RANGE_WINDOW_DAYS {
-            let net = (pos.0 - t.window_start.0).hypot_p(pos.1 - t.window_start.1);
+            let net = cairn_core::geo::distance(t.window_start, pos);
             self.windows.push((t.path, net));
             *t = Track { window_start: pos, last: pos, path: 0.0, start_day: day };
         }
@@ -3082,7 +3084,7 @@ impl FaunaStats {
         for &(id, pos, pop, sat, fleeing) in herds {
             let heads: f32 = herds
                 .iter()
-                .filter(|h| (h.1.0 - pos.0).powi_p(2) + (h.1.1 - pos.1).powi_p(2) <= r2)
+                .filter(|h| cairn_core::geo::distance2(pos, h.1) <= r2)
                 .map(|h| h.2)
                 .sum();
             let i = CROWD_EDGES.iter().position(|&e| heads < e).unwrap_or(7);
@@ -3405,7 +3407,7 @@ pub fn update_packs(
                     y.last = 0.0;
                     y.absorbed += f64::from(p.population);
                     if let Some(o) = p.origin {
-                        y.settled_km = (pos.x - o.0).hypot_p(pos.y - o.1) / km_to_tiles(1.0);
+                        y.settled_km = cairn_core::geo::distance(o, pos.xy()) / km_to_tiles(1.0);
                     }
                 }
                 p.population = 0.0;
@@ -3447,7 +3449,7 @@ pub fn update_packs(
         for i in 0..all.len() {
             for j in i + 1..all.len() {
                 let (a, b) = (&all[i], &all[j]);
-                let d2 = (a.1.0 - b.1.0).powi_p(2) + (a.1.1 - b.1.1).powi_p(2);
+                let d2 = cairn_core::geo::distance2(b.1, a.1);
                 if d2 > PACK_SMELL_TILES * PACK_SMELL_TILES {
                     continue;
                 }
@@ -3562,7 +3564,7 @@ pub fn update_packs(
                 let y = r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default();
                 y.settled += f64::from(pack.population);
                 if let Some(o) = pack.origin {
-                    y.settled_km = (pos.x - o.0).hypot_p(pos.y - o.1) / km_to_tiles(1.0);
+                    y.settled_km = cairn_core::geo::distance(o, pos.xy()) / km_to_tiles(1.0);
                 }
             }
         }
@@ -3594,7 +3596,7 @@ pub fn update_packs(
         // La rencontre est finie quand la proie qui a échappé est hors d'odorat.
         pack.tested = pack.tested.filter(|&t| {
             by_entity(t).is_some_and(|h| {
-                (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2) <= PACK_SMELL_TILES * PACK_SMELL_TILES
+                cairn_core::geo::distance2(h.pos, pos.xy()) <= PACK_SMELL_TILES * PACK_SMELL_TILES
             })
         });
         if pack.stomach <= 0.0 && pack.meat <= 0.0 {
@@ -3620,7 +3622,7 @@ pub fn update_packs(
                     let here = (pos.x, pos.y);
                     let sight_km = sight_tiles(world.worldgen().biome(pos.x.floor() as i64, pos.y.floor() as i64)) / km_to_tiles(1.0);
                     let wind = crate::weather::wind_toward(world.worldgen(), air.0, air.1, here).toward.is_some();
-                    let moved = prev.map(|p| (p.0 - here.0).hypot_p(p.1 - here.1) / km_to_tiles(1.0));
+                    let moved = prev.map(|p| cairn_core::geo::distance(here, p) / km_to_tiles(1.0));
                     let mut w: Vec<(usize, Species, f64)> = Vec::new();
                     for (i, (h, g)) in d.herds.iter().zip(&d.groups).enumerate() {
                         if h.population < HERD_MIN || h.species.herbivore_index().is_none() {
@@ -3650,7 +3652,7 @@ pub fn update_packs(
             }
             let held = if in_count { None } else { pack.quarry.and_then(|q| {
                 by_entity(q).filter(|h| !barred(id.0, h.pos)).and_then(|h| {
-                    let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+                    let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
                     (d2 <= PACK_GIVE_UP_TILES * PACK_GIVE_UP_TILES).then_some((d2, h))
                 })
             }) };
@@ -3674,7 +3676,7 @@ pub fn update_packs(
                     if barred(id.0, h.pos) || pack.tested == Some(h.entity) {
                         continue;
                     }
-                    let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+                    let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
                     if perceives(here, h.pos, PACK_SMELL_TILES, sight, wind)
                         && best.is_none_or(|(bd, bi)| d2 < bd || (d2 == bd && i < bi))
                     {
@@ -3721,7 +3723,7 @@ pub fn update_packs(
                     let (mut in_disc, mut seen) = (0.0, 0.0);
                     for i in near.around(here) {
                         let h = &herds[i];
-                        let d2 = (pos.x - h.pos.0).powi_p(2) + (pos.y - h.pos.1).powi_p(2);
+                        let d2 = cairn_core::geo::distance2(h.pos, pos.xy());
                         if d2 <= PACK_SMELL_TILES * PACK_SMELL_TILES {
                             in_disc += 1.0;
                         }
@@ -4137,7 +4139,7 @@ pub const FAUNA_ABANDON_TILES: f64 = 2.0 * FAUNA_PERIMETER_TILES;
 pub fn nearest_human_d2(pos: (f64, f64), humans: &[(f64, f64)]) -> f64 {
     humans
         .iter()
-        .map(|h| (h.0 - pos.0).powi_p(2) + (h.1 - pos.1).powi_p(2))
+        .map(|h| cairn_core::geo::distance2(pos, *h))
         .fold(f64::INFINITY, f64::min)
 }
 

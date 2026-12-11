@@ -33,12 +33,16 @@ pub struct Position {
 impl Position {
     /// La tuile sous les pieds de l'agent.
     pub fn tile(&self) -> (i64, i64) {
-        (self.x.floor() as i64, self.y.floor() as i64)
+        cairn_core::geo::tile_of(self.xy())
+    }
+
+    /// La position en couple, pour `cairn_core::geo`.
+    pub fn xy(&self) -> (f64, f64) {
+        (self.x, self.y)
     }
 
     pub fn distance_tiles(&self, to: (i64, i64)) -> f64 {
-        let dx = to.0 as f64 + 0.5 - self.x;
-        let dy = to.1 as f64 + 0.5 - self.y;
+        let (dx, dy) = cairn_core::geo::delta(self.xy(), (to.0 as f64 + 0.5, to.1 as f64 + 0.5));
         (dx * dx + dy * dy).sqrt()
     }
 }

@@ -499,7 +499,7 @@ pub(crate) fn adopt_orphans(sim: &mut Sim) {
             .filter(|(_, v)| {
                 v.female_adult
                     && v.milk >= MILK_TO_SPARE
-                    && (v.pos.0 - c.pos.0).hypot_p(v.pos.1 - c.pos.1) <= crate::social::RESIDENCE_RADIUS_TILES
+                    && cairn_core::geo::distance(c.pos, v.pos) <= crate::social::RESIDENCE_RADIUS_TILES
             })
             .map(|(w, v)| {
                 let kin = kin_closeness(&parents, w, child);
@@ -603,7 +603,7 @@ pub(crate) fn daily(sim: &mut Sim) {
         }
         let mut nearest: Option<(f64, AgentId, Traits)> = None;
         for (mpos, mid, mtraits) in &males {
-            let d2 = (pos.x - mpos.0).powi_p(2) + (pos.y - mpos.1).powi_p(2);
+            let d2 = cairn_core::geo::distance2(*mpos, pos.xy());
             if d2 <= MATE_RADIUS_TILES * MATE_RADIUS_TILES
                 && nearest.is_none_or(|(bd, _, _)| d2 < bd)
             {

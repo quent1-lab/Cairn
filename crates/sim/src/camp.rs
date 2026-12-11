@@ -211,7 +211,7 @@ pub(crate) fn daily(sim: &mut Sim) {
         // Le jour ne compte pour le camp que si l'on y est : le jour de marche
         // vers un nouveau camp pèse dans l'habitude (trajets compris), pas
         // dans ce que rend le lieu où l'on arrive.
-        if homes.get(&clan.0).is_some_and(|h| (pos.x - h.0).hypot_p(pos.y - h.1) <= RESIDENCE_RADIUS_TILES) {
+        if homes.get(&clan.0).is_some_and(|h| cairn_core::geo::distance(*h, pos.xy()) <= RESIDENCE_RADIUS_TILES) {
             band.at_camp += 1;
             band.day_net += dn;
             band.day_net_hunt += hunt_today;
@@ -303,7 +303,7 @@ pub(crate) fn daily(sim: &mut Sim) {
 /// le registre du camp repart de zéro. Le foyer ne saute pas : chaque nuit
 /// du trajet, le camp est là où la bande dort ([`settle_on_the_way`]).
 pub(crate) fn lift(clan: &mut crate::social::Clan, dest: (f64, f64)) {
-    let left = (dest.0 - clan.home.0).hypot_p(dest.1 - clan.home.1);
+    let left = cairn_core::geo::distance(clan.home, dest);
     clan.camp = crate::social::CampLedger { heading: Some((dest, left)), ..Default::default() };
 }
 
@@ -322,7 +322,7 @@ fn settle_on_the_way(clan: &mut crate::social::Clan, sleeping: &[(f64, f64)]) {
     xs.sort_by(f64::total_cmp);
     ys.sort_by(f64::total_cmp);
     let here = (xs[xs.len() / 2], ys[ys.len() / 2]);
-    let left = (dest.0 - here.0).hypot_p(dest.1 - here.1);
+    let left = cairn_core::geo::distance(here, dest);
     if left <= RESIDENCE_RADIUS_TILES {
         clan.home = dest;
         clan.camp = Default::default();
@@ -345,7 +345,7 @@ fn observe_night(home: (f64, f64), band: &BandDay, here: f64, tick: u64, clan: u
     let side = PLACE_TILES_F;
     for (k, p) in &band.places {
         let c = ((k.0 as f64 + 0.5) * side, (k.1 as f64 + 0.5) * side);
-        if p.worked_h > 0.0 && (c.0 - home.0).hypot_p(c.1 - home.1) <= RESIDENCE_RADIUS_TILES {
+        if p.worked_h > 0.0 && cairn_core::geo::distance(home, c) <= RESIDENCE_RADIUS_TILES {
             rv += p.worked_value;
             rh += p.worked_h;
         }
@@ -376,7 +376,7 @@ fn observe_night(home: (f64, f64), band: &BandDay, here: f64, tick: u64, clan: u
     };
     for &spring in &band.springs {
         let p = (spring.0 as f64 + 0.5, spring.1 as f64 + 0.5);
-        let d = (p.0 - home.0).hypot_p(p.1 - home.1);
+        let d = cairn_core::geo::distance(home, p);
         if d < RESIDENCE_RADIUS_TILES {
             continue;
         }
@@ -430,7 +430,7 @@ fn choose_destination(home: (f64, f64), band: &BandDay) -> Option<((f64, f64), C
     let (mut candidates, mut known) = (0u32, 0u32);
     for &spring in &band.springs {
         let p = (spring.0 as f64 + 0.5, spring.1 as f64 + 0.5);
-        let d = (p.0 - home.0).hypot_p(p.1 - home.1);
+        let d = cairn_core::geo::distance(home, p);
         if d < RESIDENCE_RADIUS_TILES {
             continue; // le pays qu'on quitte
         }

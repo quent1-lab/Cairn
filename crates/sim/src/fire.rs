@@ -171,7 +171,7 @@ fn update_fires(sim: &mut Sim) {
         sim.agents.query_mut::<(&Position, &mut Exposures, &ClanMembership)>()
     {
         let seen = fires.iter().any(|&(fx, fy, r)| {
-            (pos.x - fx).hypot_p(pos.y - fy) <= r + FIRE_SIGHT_MARGIN_TILES
+            cairn_core::geo::distance((fx, fy), pos.xy()) <= r + FIRE_SIGHT_MARGIN_TILES
         });
         if seen {
             exposures.expose(Exposure::Fire);
