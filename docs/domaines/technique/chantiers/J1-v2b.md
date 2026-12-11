@@ -336,3 +336,47 @@ changement à part (V0)**, mesuré seul, avant V.
 1. Pourquoi l'humain ne frapperait-il pas toujours au plus fort ? Sans prix pour un coup trop fort, la
    « vitesse selon la cible » revient à frapper toujours à 9 m/s.
 2. Comment apprend-il l'énergie qu'il faut ?
+   **Réponses (décision de l'utilisateur, 2026-12-11)** : 1. **l'écrasement du talon** ; 2. **monter
+   jusqu'à l'éclat**, en apprenant de chaque pierre et de chaque talon perçus.
+
+### 4.4 Le plan (à relire par la session sim avant tout code)
+Deux changements, deux commits, deux bras : **V0** (le talon vu) puis **V** (l'énergie choisie). Témoin
+A+B+D (`c070e26`, la base de `web`).
+- **V0, le talon vu.** La signature d'un objet à talon prend l'épaisseur du talon au pas de Weber
+  (`cran(pd)`, 7 %, Jones 1989), soit environ 14 crans par bout. Rien d'autre ne change. Test rouge : deux
+  rognons de même matière et masse, talons de 5 et 7 mm, ont deux signatures (une seule aujourd'hui).
+- **V, l'énergie choisie** (L3 cesse de tirer la vitesse au hasard). Pour un coup sur une roche à talon,
+  l'humain vise une énergie E_v lue dans **ses** croyances, jamais dans la loi :
+  - sa mémoire de l'essai (signature du percuteur, de la pierre et du talon perçus) : la moyenne des
+    énergies des coups qui ont détaché, et la plus forte énergie d'un coup qui a échoué ;
+  - E_v = le plus grand de (moyenne des réussites) et (plus fort échec × 1,07). Après un échec, il frappe
+    au moins un cran de Weber plus fort ; ce n'est pas une constante nouvelle, c'est le plus petit écart
+    qu'il sent (Jones 1989) ;
+  - essai jamais fait : la moyenne de ses coups réussis (décision 2 du pas C) ; avant tout coup réussi,
+    **10,1 J**, l'énergie des novices de Nonaka 2010 ;
+  - le coup réel : E = E_v × un tirage lognormal de CV **0,53** (Nonaka 2010, tableau 7), puis
+    v = √(2E/m), plafonnée à **9 m/s** (Dapena 2006). Un percuteur léger ne peut donc pas porter
+    l'énergie voulue : 0,028 kg plafonne à 1,1 J.
+- **L'écrasement** (nouvelle loi de `cairn-matiere`, Nonaka 2010) : un coup qui détache écrase le talon
+  avec la probabilité logistique de cote ×1,24 par joule, ancrée à 19 % à 4,4 J (les experts ; l'ordonnée
+  n'est pas publiée, elle se déduit de ce point : −2,40). Elle donne 27 % à 6,5 J (7 % mesurés chez les
+  intermédiaires) et 44 % à 10,1 J (61 % chez les novices) : l'ordre est bon, le détail non. Talon écrasé :
+  l'éclat naît (Nonaka les compte comme éclats), le rognon n'a plus de talon ce jour-là. Hors domaine
+  au-delà de 20 J (le haut des mesures).
+- **Ce qui change pour N-H et le glouton** : ils frappent aussi avec V (le geste est le même pour tous) ;
+  seul le choix de l'essai les distingue.
+
+### 4.5 Prédictions (écrites avant le code ; `c8a_j1 4 8 9125` centre et défavorable, 16 graines)
+| Grandeur | Témoin A+B+D | V0 | V0 + V | Fausse si (V0 + V) |
+|---|---|---|---|---|
+| croyances par humain | mesuré | ×3 à ×14 | comme V0 | — |
+| coups par éclat, silex favorable, 0,363 et 0,698 kg | ≈ 1,0 (calcul §3.9) | ≈ 1,0 | **1,2 à 2,0** (validation : 1,4 à 2) | hors de 1,1-2,5 |
+| énergie médiane des coups qui détachent, talon favorable | 6 à 20 J (L3) | idem | **2 à 10 J** (Nonaka : 4,4 à 10,1) | hors de 1-15 J |
+| part des éclats à talon écrasé, favorable | — | — | 10 à 45 % | hors de 5-60 % |
+| silex défavorable : éclats gardés (modèle) | mesuré | ±30 % | en baisse d'au moins moitié (14 à 139 J requis, 28 J au plus ; presque tout coup qui détache écrase) | en hausse |
+| C1b | 10/24 | 8 à 12 | 8 à 12 | hors de 6-14 |
+| durée d'une run | 1 352 s (centre) | ×1 à ×2 | comme V0 | > ×3 |
+
+**Ce que ce plan a pu manquer** : l'écrasement suit l'énergie absolue, pas l'excès sur le requis (c'est ce
+que Nonaka mesure, sur des talons qu'on ne connaît pas) ; la dispersion de 0,53 mêle peut-être le
+réglage voulu et l'erreur ; un talon écrasé se reprépare en vrai (ici, il attend le lendemain).

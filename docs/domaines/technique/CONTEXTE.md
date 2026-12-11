@@ -88,3 +88,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      (9 m/s), avec une dispersion à sourcer. Pas V de la v2b, avant C1. Raison : seule la fourchette de
      Bril 2015 retrouve 1,4-2 coups par éclat, et seule celle de Dapena 2006 ouvre un talon épais ; la
      vitesse réelle dépend de ce qu'on frappe.
+  6. **Pas V** (`chantiers/J1-v2b.md` §4.3) : **le prix d'un coup trop fort est l'écrasement du talon**
+     (Nonaka 2010 : cote ×1,24 par joule) ; **l'énergie s'apprend en montant jusqu'à l'éclat**, par
+     pierre et par talon perçus. Le talon perçu manquait à la signature (écart avec le plan du pas A) :
+     il entre d'abord, seul (V0).
