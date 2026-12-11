@@ -200,9 +200,11 @@ impl Humain {
     }
 
     /// Retient un coup visé : une réussite entre dans la moyenne et efface la montée ; un échec devient
-    /// le dernier échec.
-    pub fn retenir_coup(&mut self, essai: (SignatureEssai, i64), visee_j: f64, detache: bool) {
+    /// le dernier échec. Un talon écrasé se voit : le coup était trop fort, et il entre dans la moyenne
+    /// un pas plus bas (le prix d'un coup trop fort, L13, n'agit que si le tailleur le voit).
+    pub fn retenir_coup(&mut self, essai: (SignatureEssai, i64), visee_j: f64, detache: bool, ecrase: bool, pas: f64) {
         let m = self.coups.entry(essai).or_default();
+        let visee_j = if ecrase { visee_j / pas } else { visee_j };
         if detache {
             m.somme_reussites_j += visee_j;
             m.reussites += 1;
@@ -639,8 +641,8 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         ecrasement: cv.ecrasement,
                     });
                     let r = physique_visee(geste, &ops, materiaux, reglages, feu, visee.as_ref(), &mut up, &mut prochain_id);
-                    if let (Some(vi), Some(_)) = (visee, r.coup) {
-                        humains[h].retenir_coup(cle, vi.energie_j, !r.nouveaux.is_empty());
+                    if let (Some(vi), Some(k), Some(cv)) = (visee, r.coup, c.coup_vise) {
+                        humains[h].retenir_coup(cle, vi.energie_j, !r.nouveaux.is_empty(), k.ecrase, cv.pas);
                     }
                     r
                 };
@@ -1016,13 +1018,16 @@ mod tests {
             gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0,
         };
         assert_eq!(h.energie_visee(&essai(1), &cv), 10.1);
-        h.retenir_coup(essai(1), 20.0, false);
+        h.retenir_coup(essai(1), 20.0, false, false, 1.07);
         assert!((h.energie_visee(&essai(1), &cv) - 21.4).abs() < 1e-9);
-        h.retenir_coup(essai(1), 12.0, true);
+        h.retenir_coup(essai(1), 12.0, true, false, 1.07);
         assert_eq!(h.energie_visee(&essai(1), &cv), 12.0);
-        h.retenir_coup(essai(1), 8.0, true);
+        h.retenir_coup(essai(1), 8.0, true, false, 1.07);
         assert_eq!(h.energie_visee(&essai(1), &cv), 10.0);
         assert_eq!(h.energie_visee(&essai(2), &cv), 10.0);
+        // Un talon écrasé : le coup réussi entre un pas plus bas, la visée descend.
+        h.retenir_coup(essai(3), 10.7, true, true, 1.07);
+        assert!((h.energie_visee(&essai(3), &cv) - 10.0).abs() < 1e-9);
     }
 
     #[test]
