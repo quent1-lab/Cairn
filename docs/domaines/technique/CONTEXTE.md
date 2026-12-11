@@ -92,3 +92,12 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      (Nonaka 2010 : cote ×1,24 par joule) ; **l'énergie s'apprend en montant jusqu'à l'éclat**, par
      pierre et par talon perçus. Le talon perçu manquait à la signature (écart avec le plan du pas A) :
      il entre d'abord, seul (V0).
+- **2026-12-11, pas V, relecture du plan** (`chantiers/J1-v2b.md` §4.6) :
+  - **Écrasement : les deux formes au banc** (décision de l'utilisateur) : sur l'énergie totale (la
+    mesure de Nonaka) et sur l'excès sur le requis du talon (ramené au talon central) ; une conclusion
+    ne compte que si elle tient aux deux. Hors domaine hors du silex.
+  - **Choix de Claude, 2026-12-11** (règle de cohabitation 8, sans question) : la montée ne garde que le
+    dernier échec depuis la dernière réussite (pas de cliquet) ; la mémoire garde l'énergie visée, jamais
+    celle du tirage ; départ à 10,1 J (novices de Nonaka), écrit comme limite faute de départ
+    physiologique sourcé ; pas de montée aux deux bouts ×1,07 et ×1,5 ; dispersion aux deux bouts, CV
+    0,37 et 0,53.
