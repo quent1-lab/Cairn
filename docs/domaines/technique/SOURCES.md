@@ -412,6 +412,18 @@ texte intégral, PMC et les éditeurs refusaient le sourceur).
 - **Non trouvés** : K_Ic de la quartzite et de l'obsidienne ; rayon d'arête selon la roche ; rendement
   musculaire d'un geste de frappe. Pistes non lues : `J1-a-chercher.md`.
 
+**Passe 14** (2026-12-11, sourceur ; J1 v2a, pas B et C).
+- **Rendement mécanique brut du travail des bras** (ergomètre) : **0,11 ± 0,01** à 67,5 W, jambes 0,14 ±
+  0,02 à 120 W ; rendement différentiel 0,17 (bras), 0,24 (jambes) ; 16 hommes de 24 ± 4 ans, actifs, non
+  entraînés des bras (Zinner et al. 2016, Front Physiol 7:426, PMC5043010, lu en partie, valeurs avant
+  entraînement). Handbike à 45 W : hommes 11,2 %, femmes 12,2 % (Simmelink et al. 2015, Int J Rehabil
+  Res 38:61, résumé). Modes du haut du corps ≈ 10-20 % (revue non identifiée, seconde main). **Rien pour
+  la frappe ou le lancer.**
+- **Outils laissés ou emportés** : Binford 1979, J Anthropol Res 35(3):255-273, doi 10.1086/jar.35.3.3629902
+  (référence confirmée, résumé seulement) : technologie « entretenue » chez les Nunamiut, une partie de
+  l'équipement en réserve dans des caches. **Aucun chiffre** sur la part emportée ni sur les éclats bruts
+  laissés. Pistes : Binford 1978, *Nunamiut Ethnoarchaeology* ; Andrefsky 2008.
+
 ## Attestations : os brisé et feu (table des attestations de J1, 2026-11-27 ; `sourceur` pour la session sim ; tout de seconde main)
 
 - Bouri (Éthiopie), ≈ 2,5 Ma : marques de découpe et fractures au percuteur sur des os de bovidés · de Heinzelin et al. 1999, Science 284:625-629 (extraits qui le citent ; fourchette non trouvée)
