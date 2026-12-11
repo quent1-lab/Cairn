@@ -20,7 +20,7 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Chaîne** : voie B (le modèle fin est en pause, ses limites écrites ci-dessous)
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 9b28be3 (2026-12-10, ter)
+- **Dernier point de cap** : da840c8 (2026-12-11, clôture)
 - **Dérogations** : 2026-12-09 (§50.1) : la frontière gardée au bout haut sans tenir la règle des deux bouts.
   2026-12-09 (§52) : 3 prédictions réfutées (M2, B2, montage) ; LOU continue, le gibier passe d'un compte à l'autre
   avant de refaire B0 ; échéance et profondeur inchangées.
@@ -329,3 +329,12 @@ pas de la voie B. Ce qui la réfuterait : les prises des lions aux ans 46-60 sur
 déclinent aussi là où il n'y a pas de lions. L'île n'a pas d'instrument `#f` : à mesurer si on poursuit.
 **Ce que j'ai pu manquer** : le modèle fin n'a jamais tourné avec les deux espèces sur le même domaine ; rien ne dit
 qu'il ferait autrement. Le lion des pays tempérés (lion des cavernes) est une question de vision, pas de calibrage.
+
+### T0 refigé à la clôture (Pi, `b8b5d53`, 2026-12-11)
+
+Rejeu de T0 au commit de clôture (`out/j0/v_b8b5d53/`) : contre l'ancien T0 (`e58d29c`), 9/9 diffèrent dès le jour 1,
+attendu (le modèle fin corrigé par LOU (c)) ; contre `a94a807`, seule l'empreinte `domaine` diffère, sur 9/9 (la
+taille des groupes du compte, k et e, `d529f91`) : humains, faune, société, terre, effectifs et chunks identiques au bit
+près ; le retrait des témoins de banc (`9981bd1`) ne change rien de simulé. **T0 refigé à `b8b5d53`** ; précédent :
+`out/j0/t0_avant_lou/`.
+
