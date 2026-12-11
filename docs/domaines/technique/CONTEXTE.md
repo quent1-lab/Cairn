@@ -69,3 +69,10 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   `chantiers/J1-v2b.md` §1) : **le pas C d'abord** (la durée d'un essai selon le geste, et son coût),
   comme le proposait le contradicteur, **puis le feu entretenu**, pour juger D. Avant toute conclusion
   par pas, C8a se mesure aux bras A et A+B.
+- **2026-12-11, pas C de la v2b** (questions de `chantiers/J1-v2b.md` §3.3, réponses sur la recommandation) :
+  1. **Un essai est une séance dans le créneau d'une heure** : on répète le geste jusqu'au premier
+     résultat ou jusqu'à la fin de l'heure ; la durée et le coût viennent des coups qu'il a fallu ; le
+     reste de l'heure est perdu. Le nombre d'essais et la durée des runs ne changent pas : seul le choix
+     change. Réutiliser le temps gagné serait un second changement, à part.
+  2. **Le coût d'un essai jamais fait est la moyenne des coûts de ses essais déjà faits** : le coût
+     s'apprend comme la valeur, par l'observation ; rien de nouveau à régler.

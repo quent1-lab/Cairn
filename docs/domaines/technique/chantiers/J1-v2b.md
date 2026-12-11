@@ -103,7 +103,7 @@ run, et A+B 15 à 25 min. Comptez **45 à 80 min pour les quatre runs en série*
   elles entrent comme constantes. **Le nombre de coups d'un essai ne doit pas entrer** : il vient de la loi
   de détachement (L3), qui dit déjà si un coup détache.
 
-### 3.3 Deux questions pour l'utilisateur (posées le 2026-12-11)
+### 3.3 Deux questions pour l'utilisateur (2026-12-11) — réponses : 1 (a) et 2 (a), sur la recommandation (`../CONTEXTE.md`)
 1. **Qu'est-ce qu'un essai ?**
    - (a) **Une séance dans le créneau d'une heure** (recommandé). On répète le geste jusqu'au premier
      résultat (un éclat détaché) ou jusqu'à la fin de l'heure. La durée vient des coups qu'il a fallu, et le
