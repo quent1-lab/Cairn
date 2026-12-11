@@ -351,6 +351,13 @@ fn tirer(poids: &[f64], x: f64) -> usize {
     poids.len() - 1
 }
 
+/// Un objet est gardé s'il améliore un besoin d'une différence perçue (`J1-code.md` §2 quater, point 5) :
+/// la mesure observée dépasse la meilleure d'une fraction de Weber, et elle n'est pas nulle (un objet qui ne
+/// vaut rien ne sert aucun besoin, même quand le meilleur vaut 0).
+fn ameliore(observe: f64, meilleur: f64) -> bool {
+    observe > 0.0 && observe >= meilleur * (1.0 + WEBER)
+}
+
 /// C8a : un humain vient de garder `o` ; si c'est un éclat, le relever.
 fn garde_eclat(sortie: &mut Sortie, o: &Objet, materiaux: &[Materiau], jour: u64) {
     if let Some(mat) = eclat_de(o, materiaux) {
@@ -602,7 +609,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                                 }
                             }
                         }
-                        if !glouton && observe >= humains[h].meilleur[b] * (1.0 + WEBER) {
+                        if !glouton && ameliore(observe, humains[h].meilleur[b]) {
                             humains[h].meilleur.insert(*b, observe);
                             humains[h].cache = None; // les gains attendus de ce besoin changent tous
                             garder.push((*b, k_obj));
@@ -869,6 +876,16 @@ mod tests {
         let rien = run(42, foret, &mats, &reglages(), &Constantes { departs_par_an: 12.0, part_emportee: 0.0, ..constantes(120) }, Mode::Modele, None);
         let gardes = |s: &Sortie| s.taille.get(&cairn_matiere::MatId(0)).map_or(0, |t| t.gardes);
         assert!(gardes(&rien) >= 2 * gardes(&sans), "éclats de silex gardés : {} sans départ, {} en ne rien emportant", gardes(&sans), gardes(&rien));
+    }
+
+    #[test]
+    fn un_objet_sans_valeur_n_ameliore_rien() {
+        // Défaut de la v1, trouvé au pas D de la v2a : quand le meilleur d'un besoin vaut 0 (la chaleur en
+        // forêt provisoire), « ≥ 0 × (1 + Weber) » gardait tout objet, même de valeur 0.
+        assert!(!ameliore(0.0, 0.0));
+        assert!(ameliore(0.1, 0.0));
+        assert!(!ameliore(1.0, 1.0));
+        assert!(ameliore(1.0 + 2.0 * WEBER, 1.0));
     }
 
     #[test]
