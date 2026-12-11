@@ -95,7 +95,7 @@ pub(crate) fn start(sim: &mut Sim, pos: (f64, f64), kind: WeatherKind) {
 pub fn shift_at(point: (f64, f64), cells: &[WeatherCell]) -> f32 {
     let mut shift = 0.0f32;
     for cell in cells {
-        let d = (point.0 - cell.pos.0).hypot_p(point.1 - cell.pos.1);
+        let d = cairn_core::geo::distance(cell.pos, point);
         if d >= cell.radius {
             continue;
         }
@@ -138,7 +138,7 @@ fn try_form(sim: &mut Sim) {
     let angle = rng.next_f64() * std::f64::consts::TAU;
     let dist = WEATHER_SPAWN_MIN_TILES
         + rng.next_f64() * (WEATHER_SPAWN_MAX_TILES - WEATHER_SPAWN_MIN_TILES);
-    let pos = (anchor.0 + angle.cos_p() * dist, anchor.1 + angle.sin_p() * dist);
+    let pos = cairn_core::geo::offset(anchor, (angle.cos_p() * dist, angle.sin_p() * dist));
 
     // L'humidité du lieu donne la probabilité qu'il pleuve plutôt qu'il sèche.
     let tile = sim.world.tile(pos.0.floor() as i64, pos.1.floor() as i64);

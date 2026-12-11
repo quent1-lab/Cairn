@@ -106,7 +106,7 @@ pub fn populate(sim: &mut Sim, home: (i64, i64), agents: usize, herd_grid: i64) 
     let herd_grid = if sim.allow_fauna_immigration { -1 } else { herd_grid };
     for gy in -herd_grid..=herd_grid {
         for gx in -herd_grid..=herd_grid {
-            let (x, y) = (home.0 + gx * pas, home.1 + gy * pas);
+            let (x, y) = cairn_core::geo::offset_tile(home, (gx * pas, gy * pas));
             let tile = sim.world.tile(x, y);
             if tile.is_walkable() && tile.biomass > 40 {
                 sim.spawn_heads(x as f64, y as f64, fauna::SITE_HEADS);
@@ -116,10 +116,8 @@ pub fn populate(sim: &mut Sim, home: (i64, i64), agents: usize, herd_grid: i64) 
     // Quelques meutes en périphérie ; elles trouveront le gibier seules.
     for i in 0..4i64 {
         let angle = i as f64 * 1.57;
-        let (x, y) = (
-            home.0 + (angle.cos_p() * km_to_tiles(4.0)) as i64,
-            home.1 + (angle.sin_p() * km_to_tiles(4.0)) as i64,
-        );
+        let (x, y) =
+            cairn_core::geo::offset_tile(home, ((angle.cos_p() * km_to_tiles(4.0)) as i64, (angle.sin_p() * km_to_tiles(4.0)) as i64));
         if sim.world.tile(x, y).is_walkable() {
             sim.spawn_pack(x as f64, y as f64, fauna::PACK_START);
         }
@@ -175,7 +173,7 @@ pub fn drop_band(sim: &mut Sim, at: (i64, i64), humans: usize, herds: usize) -> 
                 if dx.abs() != radius && dy.abs() != radius {
                     continue;
                 }
-                let (x, y) = (at.0 + dx * 3, at.1 + dy * 3);
+                let (x, y) = cairn_core::geo::offset_tile(at, (dx * 3, dy * 3));
                 if sim.world.tile(x, y).is_walkable() {
                     sim.spawn_agent(x as f64 + 0.5, y as f64 + 0.5);
                     placed += 1;
@@ -195,10 +193,7 @@ pub fn drop_band(sim: &mut Sim, at: (i64, i64), humans: usize, herds: usize) -> 
     let ring = km_to_tiles(1.0);
     for i in 0..herds {
         let angle = i as f64 * 2.399_963; // ~golden angle : réparti, non aligné
-        let (x, y) = (
-            at.0 + (angle.cos_p() * ring) as i64,
-            at.1 + (angle.sin_p() * ring) as i64,
-        );
+        let (x, y) = cairn_core::geo::offset_tile(at, ((angle.cos_p() * ring) as i64, (angle.sin_p() * ring) as i64));
         let tile = sim.world.tile(x, y);
         if tile.is_walkable() && tile.biomass > 30 {
             sim.spawn_heads(x as f64, y as f64, fauna::SITE_HEADS);

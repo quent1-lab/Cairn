@@ -2018,8 +2018,9 @@ fn nearest_threat(
 pub(crate) fn fission_spot(pos: (f64, f64), angle: f64, d: f64, land: impl Fn(i64, i64) -> bool) -> (f64, f64) {
     for turn in [0.0f64, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0] {
         let a = angle + turn.to_radians();
-        let p = (pos.0 + a.cos_p() * d, pos.1 + a.sin_p() * d);
-        if land(p.0.floor() as i64, p.1.floor() as i64) {
+        let p = cairn_core::geo::offset(pos, (a.cos_p() * d, a.sin_p() * d));
+        let t = cairn_core::geo::tile_of(p);
+        if land(t.0, t.1) {
             return p;
         }
     }
@@ -2031,10 +2032,10 @@ pub(crate) fn fission_spot(pos: (f64, f64), angle: f64, d: f64, land: impl Fn(i6
 /// dans le **baseline** (élévation), comme la marche humaine — matérialiser
 /// des chunks pour ça écroulerait le LRU.
 fn try_move(world: &World, pos: &mut Position, dir: (f64, f64), step: f64) {
-    let next = (pos.x + dir.0 * step, pos.y + dir.1 * step);
-    if world.worldgen().elevation(next.0.floor() as i64, next.1.floor() as i64) > 0.0 {
-        pos.x = next.0;
-        pos.y = next.1;
+    let next = cairn_core::geo::offset(pos.xy(), (dir.0 * step, dir.1 * step));
+    let t = cairn_core::geo::tile_of(next);
+    if world.worldgen().elevation(t.0, t.1) > 0.0 {
+        (pos.x, pos.y) = next;
     }
 }
 
@@ -2047,10 +2048,10 @@ pub(crate) fn pursue(worldgen: &cairn_worldgen::WorldGen, pos: &mut Position, di
     for turn in [0.0f64, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0] {
         let (s, c) = turn.to_radians().sin_cos_p();
         let d = (dir.0 * c - dir.1 * s, dir.0 * s + dir.1 * c);
-        let next = (pos.x + d.0 * step, pos.y + d.1 * step);
-        if worldgen.elevation(next.0.floor() as i64, next.1.floor() as i64) > 0.0 {
-            pos.x = next.0;
-            pos.y = next.1;
+        let next = cairn_core::geo::offset(pos.xy(), (d.0 * step, d.1 * step));
+        let t = cairn_core::geo::tile_of(next);
+        if worldgen.elevation(t.0, t.1) > 0.0 {
+            (pos.x, pos.y) = next;
             return;
         }
     }
@@ -2478,12 +2479,11 @@ pub fn update_herds(
                 //   troupeau apprivoisé « suit » les gens au lieu de partir avec
                 //   les saisons — sans règle « reste ici ».
                 herd.state = HerdState::Grazing;
-                let d = ((anchor.0 - pos.x).powi_p(2) + (anchor.1 - pos.y).powi_p(2)).sqrt();
+                let d = cairn_core::geo::distance2(pos.xy(), anchor).sqrt();
                 if d > HERD_LEASH_TILES {
                     try_move(world, pos, away_from(anchor, (pos.x, pos.y)), GRAZE_STEP_TILES);
                 } else {
-                    let dx = target.0 as f64 + 0.5 - pos.x;
-                    let dy = target.1 as f64 + 0.5 - pos.y;
+                    let (dx, dy) = cairn_core::geo::delta(pos.xy(), (target.0 as f64 + 0.5, target.1 as f64 + 0.5));
                     let len = (dx * dx + dy * dy).sqrt();
                     if len > 1e-6 {
                         try_move(world, pos, (dx / len, dy / len), GRAZE_STEP_TILES.min(len));
@@ -2516,12 +2516,12 @@ pub fn update_herds(
                 // reviennent à leur domaine en quelques heures après un
                 // dérangement, même un incendie (Cervus/Odocoileus).
                 let home = *herd.home.get_or_insert((pos.x, pos.y));
-                let (hx, hy) = (home.0 - pos.x, home.1 - pos.y);
+                let (hx, hy) = cairn_core::geo::delta(pos.xy(), home);
                 let from_home = (hx * hx + hy * hy).sqrt();
                 let (dx, dy) = if from_home > herd.species.home_range_radius() {
                     (hx, hy)
                 } else {
-                    (target.0 as f64 + 0.5 - pos.x, target.1 as f64 + 0.5 - pos.y)
+                    cairn_core::geo::delta(pos.xy(), (target.0 as f64 + 0.5, target.1 as f64 + 0.5))
                 };
                 let len = (dx * dx + dy * dy).sqrt();
                 if len > 1e-6 {
@@ -3751,16 +3751,16 @@ pub fn update_packs(
                 // centre, comme au-delà de 8 km. Les 8 km ne bornent qu'une
                 // meute seule.
                 // Des dispersants n'ont pas de centre : leur cap dérive.
-                let (hx, hy) = (home.0 - pos.x, home.1 - pos.y);
+                let (hx, hy) = cairn_core::geo::delta(pos.xy(), home);
                 let toward_home = hy.atan2_p(hx) as f32;
                 pack.heading = if !seeking && hx.hypot_p(hy) > PREDATOR_TERRITORY_TILES {
                     toward_home
                 } else {
                     pack.heading + (rng.next_f32() - 0.5) * std::f32::consts::FRAC_PI_3
                 };
-                let ahead = (
-                    pos.x + f64::from(pack.heading.cos_p()) * PACK_ROAM_STEP_TILES,
-                    pos.y + f64::from(pack.heading.sin_p()) * PACK_ROAM_STEP_TILES,
+                let ahead = cairn_core::geo::offset(
+                    pos.xy(),
+                    (f64::from(pack.heading.cos_p()) * PACK_ROAM_STEP_TILES, f64::from(pack.heading.sin_p()) * PACK_ROAM_STEP_TILES),
                 );
                 if barred(id.0, ahead) {
                     pack.heading = toward_home;
@@ -4221,7 +4221,7 @@ pub fn daily_predator_draw(herds: &[(f64, f64)], seed: WorldSeed, time: SimTime)
     let angle = rng.next_f64() * std::f64::consts::TAU;
     let r = PREDATOR_IMMIGRATION_MIN_RADIUS_TILES
         + rng.next_f64() * (PREDATOR_IMMIGRATION_MAX_RADIUS_TILES - PREDATOR_IMMIGRATION_MIN_RADIUS_TILES);
-    Some((anchor.0 + angle.cos_p() * r, anchor.1 + angle.sin_p() * r))
+    Some(cairn_core::geo::offset(anchor, (angle.cos_p() * r, angle.sin_p() * r)))
 }
 
 #[cfg(test)]
