@@ -7,6 +7,7 @@ pub mod l1_eclat;
 pub mod l10_chauffe_silex;
 pub mod l11_ocre;
 pub mod l12_brai;
+pub mod l13_ecrasement;
 pub mod l2_choc;
 pub mod l3_coup;
 pub mod l4_amorce;
