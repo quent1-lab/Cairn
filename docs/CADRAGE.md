@@ -1826,3 +1826,15 @@ pas montrer.
    le lion du modèle n'a pas de régime propre : `docs/domaines/faune/chantiers/coexistence-predateurs.md`.
 3. **Ménage de clôture** : les réglages de banc `CAIRN_MORTS_ENTIERES` et `CAIRN_SOLITAIRES` retirés avec le modèle
    d'avant qu'ils gardaient ; `docs/CODE.md` à jour ; T0 refigé.
+
+## 55. La forme des prédateurs, la coexistence suspendue, J2 ensuite (2026-12-11)
+
+Après la contre-lecture (`docs/domaines/faune/chantiers/coexistence-predateurs.md`) : le lion du modèle est un loup
+sous un autre nom (même attaque, mêmes constantes, même lutte), et deux prédateurs sont pauvres pour tous les biomes.
+1. **Décision de l'utilisateur : la forme cible des prédateurs** est un mélange de (d) et (e) : des espèces nommées et
+   réelles, chacune décrite par une ligne de traits sourcés (masse, ration, portée, proies) ; un prédateur diffère
+   d'un autre par ses données, sans règle à part ; une espèce générée depuis les mêmes traits reste possible plus tard.
+2. **La coexistence des prédateurs est suspendue sans code** ; elle se reprend avec J2, quand le globe porte tous les
+   biomes. Limites écrites d'ici là : le lion clone du loup, la dérive de l'île (§54).
+3. **La session sim passe à J2** (PLAN §6), avant la liste de la faune (mortalité de fond du renne et de la gazelle,
+   DEP-a, recolonisation, FNA), qui attend.

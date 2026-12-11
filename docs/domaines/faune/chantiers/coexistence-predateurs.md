@@ -1,4 +1,8 @@
-# Coexistence des prédateurs (à ouvrir, sans code)
+# Coexistence des prédateurs (suspendu sans code le 2026-12-11, à reprendre avec J2)
+
+**Décision de l'utilisateur (2026-12-11, `docs/CADRAGE.md` §55)** : la forme cible est un mélange de (d) et (e), des
+espèces nommées et réelles, chacune décrite par une ligne de traits sourcés (masse, ration, portée, proies). Pas la
+priorité : suspendu jusqu'à J2, où le globe porte tous les biomes. Premier pas à la reprise : la mesure (a).
 
 Sorti de LOU (`docs/CADRAGE.md` §54.2). Sur l'île de 60 ans (voie B, `e552633`, 4 seeds), les lions remplacent les
 loups sur les 4 seeds (93-99 % des prédateurs à l'an 60). Question de vision posée à l'utilisateur le 2026-12-11 : la
