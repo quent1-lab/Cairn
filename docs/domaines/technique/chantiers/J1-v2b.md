@@ -312,3 +312,27 @@ p : chance par coup, moyenne sur le talon ; séance : part des séances qui obti
   vérifie que « ce qu'il croit nécessaire » se lit dans ce que l'humain connaît (son estimation de la
   pierre et du talon), jamais dans la propriété vraie ; (2) avant l'intégration, le diff et le test qui
   casse avant le correctif.
+
+## 4. Le pas V : la vitesse du coup selon la cible (cadrage, 2026-12-11)
+
+### 4.1 Les sources (passe 17 de `../SOURCES.md`)
+- Les experts règlent l'énergie sur l'éclat visé (Nonaka et al. 2010 : Lp = 50,5 + 6,9 Ek, R² 0,51) ; les
+  novices non, et frappent deux fois plus fort (10,1 J contre 4,4 J).
+- **Dispersion d'un coup à l'autre : CV 0,52 à 0,57** à tous les niveaux (même source, tableau 7).
+- **Frapper trop fort a un prix réel** : l'écrasement du talon, dont la cote croît de ×1,24 par joule ;
+  61 % des éclats des novices ont le talon écrasé.
+- **Validation** : 1,41 coup par éclat (Nonaka 2010), 1,4 à 2 (Bril 2015) ; énergie à l'impact 1 à 10 J
+  selon le niveau.
+
+### 4.2 Un écart trouvé dans le code
+**L'humain ne perçoit pas l'épaisseur du talon.** La signature d'un objet (`crates/bac/src/signature.rs`
+l. 18-29) garde la matière, la masse, la chauffe, l'arête, la présence d'un talon, les coups reçus ; pas
+l'épaisseur. Le plan du pas A le prévoyait (« les signatures suivent la forme au pas de Weber »,
+`J1-v2.md` §4.1 A) ; le code ne l'a pas fait. Pour frapper selon la cible, il faut voir la cible. Ajouter
+l'épaisseur perçue à la signature change aussi les croyances (elles se partagent par talon) : c'est **un
+changement à part (V0)**, mesuré seul, avant V.
+
+### 4.3 Deux questions pour l'utilisateur (2026-12-11)
+1. Pourquoi l'humain ne frapperait-il pas toujours au plus fort ? Sans prix pour un coup trop fort, la
+   « vitesse selon la cible » revient à frapper toujours à 9 m/s.
+2. Comment apprend-il l'énergie qu'il faut ?

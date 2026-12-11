@@ -467,6 +467,27 @@ Rein, Bril et Nonaka 2013, Am J Phys Anthropol 150:539 ; thèses de Khreisheh 20
 vidéos supplémentaires de Bril 2015. Décision de l'utilisateur : fourchette de travail 2 à 10 s, non
 sourcée (`CONTEXTE.md`).
 
+**Passe 17** (2026-12-11, sourceur puis lecture directe ; J1 v2b, pas V : la vitesse du coup selon la cible).
+- **Énergie du coup réglée sur l'éclat visé** (lu : Nonaka, Bril et Rein 2010, J Hum Evol 59:155-167, doi
+  10.1016/j.jhevol.2010.04.006, PDF de cognitivearchaeologyblog, texte extrait) : 22 participants
+  (5 experts de plus de 20 ans de pratique, 6 intermédiaires, 11 novices), nucléus de silex, percuteur
+  choisi par chacun ; Ek = ½ m v², m percuteur plus main. **Énergie à l'impact, moyenne (é.-t., CV)** :
+  experts **4,4 J** (2,3 ; 0,53), intermédiaires **6,5 J** (3,8 ; 0,57), novices **10,1 J** (5,2 ; 0,52)
+  (tableau 7). **Seuls les experts règlent l'énergie sur l'éclat** : longueur prédite Lp = 50,5 + 6,9 Ek
+  (mm, J ; R² 0,51) ; longueur obtenue Lf = 44,7 + 8,4 Ek (R² 0,52). **Écrasement du talon** : 19 %,
+  7 % et 61 % des éclats (experts, intermédiaires, novices) ; chaque joule de plus multiplie la cote
+  d'écrasement par **1,24** (régression logistique, p < 0,01). **Coups par éclat** : sur 61 coups qui
+  ont détaché, 41 au premier coup, 15 après un échec, 5 après deux, soit **1,41 coup par éclat**.
+- **Experts et percuteur** : les experts gardent la même énergie avec des percuteurs de masses
+  différentes ; novices et intermédiaires frappent plus fort avec le léger (Bril et al. 2010, J Exp
+  Psychol Hum Percept Perform 36:825, résumé ; Bril et al. 2012, Phil Trans R Soc B, PMC3223788, lu :
+  novices plus de trois fois l'énergie des experts, éclats plus petits ; aucune valeur hors figures).
+- **Énergie cinétique maximale, petit éclat visé** (lu par le sourceur : Parry, Dietrich et Bril 2014,
+  Front Psychol 5:306 ; 19 sujets, basalte de 600 g, silex, 89 coups dont 53 détachent) : non initiés
+  12,3 J (4,9), novices 4,2 (1,3), intermédiaires 5,2 (2,4), experts 4,4 (2,6).
+- **Vitesse maximale** : aucune autre mesure que Dapena 2006 (8,3-9,0 m/s, un tailleur) ; Bril 2015,
+  vitesse maximale moyenne 3,5 (experts) à 5,2 m/s (non entraînés).
+
 ## Attestations : os brisé et feu (table des attestations de J1, 2026-11-27 ; `sourceur` pour la session sim ; tout de seconde main)
 
 - Bouri (Éthiopie), ≈ 2,5 Ma : marques de découpe et fractures au percuteur sur des os de bovidés · de Heinzelin et al. 1999, Science 284:625-629 (extraits qui le citent ; fourchette non trouvée)
