@@ -77,6 +77,40 @@ run, et A+B 15 à 25 min. Comptez **45 à 80 min pour les quatre runs en série*
 **Lecture** : l'en-tête de chaque `rapport.txt` (commit, machine), puis `scripts/j1_c8a_points.py
 <journal.jsonl>` pour chaque run (points du modèle et de N-H dans la même unité).
 
+### 2.1 Lecture (2026-12-11 ; Pi, `c8a_j1 4 8 9125` ; sorties `~/Cairn/out/j1c8a-{A,AB}/`)
+Durées : A 301 s (centre) et 278 s (défavorable) ; A+B 786 s et 563 s. En-têtes vérifiés (`1df8a53`,
+`8148055`, sumerpi).
+
+| Point (modèle, graines) | v1c | A | A+B | A+B+D |
+|---|---|---|---|---|
+| centre : points 1 / 2 / 3 | 9 / 9 / 16 | 9 / 8 / 16 | 16 / 8 / 16 | 16 / 7 / 16 |
+| centre : C8a | 15/24 | 15/24 | 16/24 | 15/24 |
+| défavorable : points 1 / 2 / 3 | 11 / 11 / 0 | 16 / 14 / **5** | 16 / 14 / 16 | 16 / 15 / 16 |
+| défavorable : C8a | 8/24 | **12/24** | 22/24 | 23/24 |
+| défavorable : coups légers, le moindre des deux pierres par run (médiane, modèle / N-H) | — | 60 / 23 | 381 / 128 | — |
+
+Contre les prédictions du §2 :
+- **Fausses** : au défavorable, le point 3 à A (5/16, prédit 16, seuil 14) et C8a à A (12/24, prédit
+  21 à 24, seuil 19). A seul ne fait pas tenir C8a.
+- **Tenues** : au défavorable, les points 1 et 2 à A (16 et 14) ; au centre, le point 1 à A (9, dans 7-12)
+  et à A+B (16, dans 14-16), le point 2 (8 et 8), C8a (15 et 16) ; A+B contre A+B+D, chaque point à ±1
+  graine.
+
+**Ce que cela dit :**
+- **Au défavorable, c'est B qui fait passer le point 3, et par le nombre de coups, pas par le choix.** Un
+  coup léger sur la pierre inventée ne détache que rarement (0,00 à 0,02 par coup). Avec A seul, il y a
+  environ 60 coups légers par pierre et par run : la part reste souvent 0 sur les deux pierres, ex æquo,
+  et le point tombe. Avec B, qui fait refaire après chaque départ, il y en a environ 380 : l'éclat rare
+  finit par venir, et le point passe. Le point 3 mesure la taille de l'échantillon autant que la loi. La
+  lecture du §6.5 de `J1-v2.md` (« C8a tient par le point 3 seul ») se précise : **le verdict de la v2a au
+  défavorable vient du nombre de coups que B ajoute**, pas d'un choix de la pierre.
+- **Au centre, B fait le point 1** (9 → 16 : refaire plus d'éclats de la pierre facile après chaque
+  départ), comme prévu.
+- **D est neutre sans feu** : A+B et A+B+D diffèrent d'une graine au plus sur chaque point. **Témoin du pas
+  C : A+B+D** (`c070e26`, la base du code), équivalent à A+B ; objection 7 du débat levée.
+- Pour le pas C : le point 3 se lit **à nombre de coups égal** (ou avec un minimum de coups écrit avant,
+  `scripts/j1_c8a_points.py` le permet), sinon il compte les essais.
+
 ## 3. Le pas C : la durée d'un essai selon le geste, et son coût
 
 ### 3.1 Ce que fait le code (lu à `d5705ac`, `crates/bac/src/run.rs`)
@@ -236,4 +270,7 @@ Suite : pré-mortem par le contradicteur, puis le code.
 Le pas C, tel que cadré, rend jugeable une préférence (choisir l'essai le moins coûteux), pas un
 arbitrage : avec le reste de l'heure perdu, rien ne se paie. Et le pré-mortem montre que l'amont du pas
 est la vitesse des coups (L3), dont les sources divergent du simple au double. Question posée à
-l'utilisateur : l'ordre du travail du pas C.
+l'utilisateur : l'ordre du travail du pas C. **Réponse : l'amont d'abord** (décision de l'utilisateur,
+2026-12-11) : (1) la fourchette des vitesses de L3 revue avec Bril et al. 2015, et la table analytique de
+p (percuteur × roche × bout du talon) à 9 et ≈ 5 m/s, sans banc ; (2) le bras C1, la séance, coût non
+lu ; (3) le bras C2, le coût lu, jugé par la part des essais par geste contre N-H, apparié par graine.

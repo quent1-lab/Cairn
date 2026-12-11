@@ -80,3 +80,6 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      écrite comme telle ; le banc tourne aux deux bouts. Raison (`chantiers/J1-v2b.md` §3.4) : le temps
      d'un coup pèse 6 à 170 fois son énergie, donc le coût d'une séance suit surtout son nombre de coups ;
      la durée d'un coup ne compte qu'en fin d'heure et face à une chauffe.
+  4. **L'ordre du pas C après le pré-mortem** (`chantiers/J1-v2b.md` §3.8) : **l'amont d'abord**. La
+     vitesse des coups (L3 : 4,28-9 m/s contre 2,4-4,0 m/s à l'impact chez Bril et al. 2015) et la chance
+     qu'un coup détache, puis la séance seule (C1, coût non lu), puis le coût lu (C2).
