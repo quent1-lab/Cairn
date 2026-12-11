@@ -42,3 +42,16 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   harnais et le choix des essais (C1b, C6, C7, C8a, C9), et son code resservira à la v2. Le K_Ic de la
   quartzite et les matières par milieu vont à la v2 ; les milieux restent provisoires, et les critères qui
   en dépendent (C4) sont rapportés. Un angle limite de l'éclat n'entre que si une source le donne.
+- **2026-12-11, cadrage de J1 v2** (réponses aux questions de `chantiers/J1-v2.md` §3, toutes sur la
+  recommandation ; tâche confiée par la session sim, `docs/CADRAGE.md` §56.2) :
+  1. **Deux temps.** v2a : les trois leçons de la v1 dans la bande (coût de fabrication, produit
+     intermédiaire gardé, talon par rognon) et la liste fermée des besoins dans le guide, mêmes lois,
+     échéance 2026-12-18 ; v2b : frotter, lier, sécher, le feu porté, les matières par milieu, quand leurs
+     sources sont écrites.
+  2. **Sources de la v2b** : le sourceur cherche d'abord ; l'utilisateur ne cherche que ce qui reste
+     introuvable (`chantiers/J1-a-chercher.md`).
+  3. **Classement** : deux classeurs agents indépendants classent tout à l'aveugle (accord mesuré) ;
+     l'utilisateur ne tranche que leurs désaccords, avec les attestations et les sources sous les yeux.
+     Remplace le point 4 du 2026-11-24 (il ne classe plus d'échantillon).
+  4. **La steppe reçoit sa pierre en v2b**, avec les autres matières par milieu ; les verdicts de la v2a se
+     lisent sur les 16 graines de forêt et de côte, comme en v1.
