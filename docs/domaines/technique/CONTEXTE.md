@@ -65,3 +65,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   passe 14) : le coût prévu ne départagerait ni deux pierres ni deux percuteurs. Le coût de fabrication
   arrive en v2b avec **la durée d'un essai selon le geste** (coups pour détacher un éclat, durée d'une
   chauffe), à sourcer. La v2a garde A, B et D ; C8a ne se jugera vraiment qu'en v2b.
+- **2026-12-11, ordre de la v2b** (décision de l'utilisateur, transmise par la session sim ;
+  `chantiers/J1-v2b.md` §1) : **le pas C d'abord** (la durée d'un essai selon le geste, et son coût),
+  comme le proposait le contradicteur, **puis le feu entretenu**, pour juger D. Avant toute conclusion
+  par pas, C8a se mesure aux bras A et A+B.
