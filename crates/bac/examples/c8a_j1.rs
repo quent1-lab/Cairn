@@ -11,7 +11,11 @@
 //!    deux roches donnent un éclat à chaque coup (décision de l'utilisateur, 2026-11-27, avant la run) ;
 //! 4. sans silex : des éclats de la roche inventée gardés (la bande coupe grâce à elle).
 //!
-//! Usage : cargo run --release -p cairn-bac --example c8a_j1 -- [fils] [graines par milieu] [jours] [centre|defavorable]
+//! Usage : cargo run --release -p cairn-bac --example c8a_j1 -- [fils] [graines par milieu] [jours] [centre|defavorable] [variante]
+//! `variante` (J1 v2b, pas V, `J1-v2b.md` §4.6) : `temoin` (défaut : vitesse de L3 tirée au hasard),
+//! `v` (coup visé au centre : écrasement sur l'énergie totale, pas ×1,07, CV 0,53, départ 10,1 J),
+//! `v_exces`, `v_pas15`, `v_cv037` (un facteur changé à la fois). Les sorties d'une variante vont dans
+//! un dossier suffixé (`out/j1/c8a_v`, `out/j1/c8a_defavorable_v_exces`…).
 //! `defavorable` : le bout « talon défavorable » (condition de `J1-code.md` §3), modèle et 20 N-H aussi.
 //! Sorties (hors git) : out/j1/c8a/ (centre) ou out/j1/c8a_defavorable/ : journal.jsonl (une ligne par
 //! run), rapport.txt.
@@ -20,11 +24,11 @@ use std::fmt::Write as _;
 
 use cairn_bac::harnais::{Ligne, Point, centre, executer_avec};
 use cairn_bac::milieux::provisoires;
-use cairn_bac::run::{Mode, Sortie, Taille};
+use cairn_bac::run::{CoupVise, Mode, Sortie, Taille};
 use cairn_journal::{Enregistrement, Valeur, ajouter};
 use cairn_matiere::MatId;
 use cairn_matiere::catalogue::{depart, inventee};
-use cairn_matiere::gestes::{Reglages, TALON_DEFAVORABLE};
+use cairn_matiere::gestes::{Ecrasement, Reglages, TALON_DEFAVORABLE};
 
 const SILEX: MatId = MatId(0);
 
@@ -64,6 +68,16 @@ fn main() {
     let graines: usize = a.next().and_then(|s| s.parse().ok()).unwrap_or(8);
     let jours: u64 = a.next().and_then(|s| s.parse().ok()).unwrap_or(25 * 365);
     let defavorable = a.next().as_deref() == Some("defavorable");
+    let variante = a.next().unwrap_or_else(|| "temoin".into());
+    let vise = CoupVise { cv: 0.53, pas: 1.07, depart_j: 10.1, ecrasement: Ecrasement::Totale };
+    let coup_vise = match variante.as_str() {
+        "temoin" => None,
+        "v" => Some(vise),
+        "v_exces" => Some(CoupVise { ecrasement: Ecrasement::Exces, ..vise }),
+        "v_pas15" => Some(CoupVise { pas: 1.5, ..vise }),
+        "v_cv037" => Some(CoupVise { cv: 0.37, ..vise }),
+        autre => panic!("variante inconnue : {autre}"),
+    };
     let machine = std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).unwrap_or_else(|_| "inconnue".into());
     let commit = std::process::Command::new("git")
         .args(["rev-parse", "--short", "HEAD"])
@@ -83,18 +97,20 @@ fn main() {
             m
         })
         .collect();
-    let (reglages, constantes) = centre(jours);
+    let (reglages, mut constantes) = centre(jours);
+    constantes.coup_vise = coup_vise;
     let point = if defavorable {
         Point { nom: "talon défavorable", reglages: Reglages { talon: TALON_DEFAVORABLE, ..reglages }, constantes, temoins: true }
     } else {
         Point { nom: "centre", reglages, constantes, temoins: true }
     };
-    let dossier = if defavorable { "out/j1/c8a_defavorable" } else { "out/j1/c8a" };
+    let base = if defavorable { "out/j1/c8a_defavorable" } else { "out/j1/c8a" };
+    let dossier = if variante == "temoin" { base.to_string() } else { format!("{base}_{variante}") };
     let nh: Vec<Mode> = (0..20).map(Mode::Hasard).collect();
     let t0 = std::time::Instant::now();
     let lignes = executer_avec(&point, &milieux, &mats, graines, fils, &nh);
 
-    std::fs::create_dir_all(dossier).expect("dossier de sortie");
+    std::fs::create_dir_all(&dossier).expect("dossier de sortie");
     let fichier = std::path::PathBuf::from(format!("{dossier}/journal.jsonl"));
     let _ = std::fs::remove_file(&fichier);
     for l in &lignes {
@@ -105,7 +121,9 @@ fn main() {
             .avec("graine", Valeur::Texte(format!("{:016x}", l.graine)))
             .avec("mode", Valeur::Texte(format!("{:?}", l.mode)))
             .avec("essais", Valeur::Entier(l.sortie.essais as i64))
-            .avec("decouvertes", Valeur::Entier(l.sortie.decouvertes.len() as i64));
+            .avec("decouvertes", Valeur::Entier(l.sortie.decouvertes.len() as i64))
+            .avec("variante", Valeur::Texte(variante.clone()))
+            .avec("croyances_par_humain", Valeur::Nombre(l.sortie.croyances_par_humain));
         for (nom, m) in [("silex", SILEX), ("inventee", id_inv)] {
             let t = l.sortie.taille.get(&m).copied().unwrap_or_default();
             e = e
@@ -115,13 +133,16 @@ fn main() {
                 .avec(&format!("{nom}_eclats_legers"), Valeur::Entier(t.eclats_legers as i64))
                 .avec(&format!("{nom}_premier_garde"), Valeur::Entier(t.premier_garde.map_or(-1, |(_, k)| k as i64)))
                 .avec(&format!("{nom}_gardes"), Valeur::Entier(t.gardes as i64))
-                .avec(&format!("{nom}_portes_fin"), Valeur::Entier(t.portes_fin as i64));
+                .avec(&format!("{nom}_portes_fin"), Valeur::Entier(t.portes_fin as i64))
+                .avec(&format!("{nom}_plafonnes"), Valeur::Entier(t.plafonnes as i64))
+                .avec(&format!("{nom}_ecrases"), Valeur::Entier(t.ecrases as i64))
+                .avec(&format!("{nom}_energies_detache"), Valeur::Texte(t.energies_detache.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")));
         }
         ajouter(&fichier, &e).expect("journal");
     }
 
     let mut r = String::new();
-    let _ = writeln!(r, "C8a · point {} · commit {commit} · machine {machine} · {graines} graines × {} milieux · {jours} jours · {fils} fils · {:.0} s", point.nom, milieux.len(), t0.elapsed().as_secs_f64());
+    let _ = writeln!(r, "C8a · point {} · variante {variante} · commit {commit} · machine {machine} · {graines} graines × {} milieux · {jours} jours · {fils} fils · {:.0} s", point.nom, milieux.len(), t0.elapsed().as_secs_f64());
     let _ = writeln!(r, "par graine, le modèle : points 1 2 3 4 (· : sans objet) ; gardés inventée / silex ; premier gardé (rang d'essai) ; part des coups lourds (légers) qui détachent ; N-H : graines-runs où tout tient");
     let mut graines_v: Vec<(&str, u64)> = lignes.iter().map(|l| (l.milieu, l.graine)).collect();
     graines_v.dedup();

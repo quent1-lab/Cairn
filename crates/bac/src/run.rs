@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use cairn_matiere::gestes::{Geste, Reglages, physique};
+use cairn_matiere::gestes::{Geste, Reglages, Visee, physique_visee};
 use cairn_matiere::lois::l5_main::{FORCE_MAIN_FEMME_N, FORCE_MAIN_HOMME_N};
 use cairn_matiere::lois::l9_foudre::{DENSITE_FOUDRE_PALOUSE, departs_par_an};
 use cairn_matiere::{Materiau, Objet};
@@ -87,6 +87,30 @@ pub struct Constantes {
     /// La confiance d'une croyance de chaîne (v2a, pas D) : ce que l'essai suivant, fait sur l'ouvrage,
     /// apprend de l'essai qui l'a produit. Paramètre de cognition, libre (centre 0,5, ×0,5-×2).
     pub confiance_chaine: f64,
+    /// Le coup visé (J1 v2b, pas V) ; `None` : la vitesse de L3 tirée au hasard, comme en v2a.
+    pub coup_vise: Option<CoupVise>,
+}
+
+/// Les réglages du coup visé (J1 v2b, pas V, `J1-v2b.md` §4.4 et §4.6).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CoupVise {
+    /// La dispersion d'un coup à l'autre (CV ; Nonaka 2010 : 0,37 à 0,53).
+    pub cv: f64,
+    /// Le pas de la montée après un échec (non sourcé : bouts ×1,07, un cran de Weber, et ×1,5).
+    pub pas: f64,
+    /// L'énergie visée avant tout coup réussi, J (les novices de Nonaka 2010, 10,1 J : une limite écrite).
+    pub depart_j: f64,
+    pub ecrasement: cairn_matiere::gestes::Ecrasement,
+}
+
+/// Ce qu'un humain se rappelle de ses coups sur un même essai de frappe (pas V) : les énergies
+/// **visées** des coups qui ont détaché, et l'énergie visée du dernier échec depuis la dernière
+/// réussite (la montée ; elle repart de zéro à chaque réussite : pas de cliquet).
+#[derive(Debug, Clone, Default)]
+pub struct MemoireCoup {
+    pub somme_reussites_j: f64,
+    pub reussites: u64,
+    pub dernier_echec_j: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -133,6 +157,12 @@ pub struct Humain {
     /// Le gain a priori et le seuil de confiance (`Constantes`), pour tenir le cache à jour.
     pub gain_a_priori: f64,
     pub seuil_confiance: f64,
+    /// La mémoire des coups visés, par essai de frappe (pas V). Parcourue jamais : un `BTreeMap`.
+    pub coups: BTreeMap<SignatureEssai, MemoireCoup>,
+    /// La somme et le nombre de toutes ses réussites, tous essais confondus (l'a priori d'un essai
+    /// jamais réussi), tenus à jour par `retenir_coup`.
+    pub coups_somme_j: f64,
+    pub coups_reussis: u64,
 }
 
 /// L'espoir d'un essai, avec les constantes rangées dans l'humain (pour le cache).
@@ -153,6 +183,37 @@ pub struct Cache {
 }
 
 impl Humain {
+    /// L'énergie qu'il vise pour cet essai de frappe (pas V), lue dans sa seule mémoire : la moyenne
+    /// de ses réussites sur cet essai ; un essai jamais réussi, la moyenne de toutes ses réussites, ou
+    /// `depart_j` s'il n'a jamais rien détaché ; après un échec, au moins `pas` fois l'échec.
+    pub fn energie_visee(&self, essai: &SignatureEssai, cv: &CoupVise) -> f64 {
+        let m = self.coups.get(essai);
+        let base = match m.filter(|m| m.reussites > 0) {
+            Some(m) => m.somme_reussites_j / m.reussites as f64,
+            None if self.coups_reussis > 0 => self.coups_somme_j / self.coups_reussis as f64,
+            None => cv.depart_j,
+        };
+        match m.and_then(|m| m.dernier_echec_j) {
+            Some(e) => base.max(e * cv.pas),
+            None => base,
+        }
+    }
+
+    /// Retient un coup visé : une réussite entre dans la moyenne et efface la montée ; un échec devient
+    /// le dernier échec.
+    pub fn retenir_coup(&mut self, essai: SignatureEssai, visee_j: f64, detache: bool) {
+        let m = self.coups.entry(essai).or_default();
+        if detache {
+            m.somme_reussites_j += visee_j;
+            m.reussites += 1;
+            m.dernier_echec_j = None;
+            self.coups_somme_j += visee_j;
+            self.coups_reussis += 1;
+        } else {
+            m.dernier_echec_j = Some(visee_j);
+        }
+    }
+
     fn force_main(&self) -> f64 {
         if self.femme { FORCE_MAIN_FEMME_N } else { FORCE_MAIN_HOMME_N }
     }
@@ -247,6 +308,11 @@ pub struct Taille {
     pub gardes: u64,
     /// Les éclats de cette roche portés à la fin (humains × besoins).
     pub portes_fin: u64,
+    /// Coups visés (pas V) : plafonnés à 9 m/s, et talons écrasés.
+    pub plafonnes: u64,
+    pub ecrases: u64,
+    /// L'énergie des coups visés qui ont détaché, par tranche de 1 J (la dernière : 31 J et plus).
+    pub energies_detache: [u64; 32],
 }
 
 /// La masse à partir de laquelle un percuteur de pierre compte pour « à percuteur égal » (C8a, point 3).
@@ -431,7 +497,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                     *e = e.max(v);
                 }
             }
-            Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance }
+            Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0 }
         })
         .collect();
     // Le glouton part, pour chaque besoin, de la meilleure matière brute, observée.
@@ -565,7 +631,17 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 let res = if mode == Mode::Neutre {
                     cairn_matiere::gestes::Resultat { apres: ops.clone(), ..Default::default() }
                 } else {
-                    physique(geste, &ops, materiaux, reglages, feu, &mut up, &mut prochain_id)
+                    // Le coup visé (pas V) : sur une roche à talon, l'énergie se lit dans sa mémoire.
+                    let visee = c.coup_vise.filter(|_| geste == Geste::Frapper && ops.len() > 1 && ops[1].forme.talon.is_some()).map(|cv| Visee {
+                        energie_j: humains[h].energie_visee(&sig_essai, &cv),
+                        cv: cv.cv,
+                        ecrasement: cv.ecrasement,
+                    });
+                    let r = physique_visee(geste, &ops, materiaux, reglages, feu, visee.as_ref(), &mut up, &mut prochain_id);
+                    if let (Some(vi), Some(_)) = (visee, r.coup) {
+                        humains[h].retenir_coup(sig_essai, vi.energie_j, !r.nouveaux.is_empty());
+                    }
+                    r
                 };
                 for l in &res.hors_domaine {
                     *sortie.hors_domaine.entry(l).or_insert(0) += 1;
@@ -574,6 +650,13 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 if geste == Geste::Frapper && ops[1].forme.talon.is_some() && materiaux.iter().any(|m| m.id == ops[0].parts[0].0 && est_roche(m)) {
                     let t = sortie.taille.entry(ops[1].parts[0].0).or_default();
                     let eclat = u64::from(!res.nouveaux.is_empty());
+                    if let Some(k) = res.coup {
+                        t.plafonnes += u64::from(k.plafonne);
+                        t.ecrases += u64::from(k.ecrase);
+                        if eclat == 1 {
+                            t.energies_detache[(k.energie_j as usize).min(31)] += 1;
+                        }
+                    }
                     if ops[0].masse() >= PERCUTEUR_LOURD_KG {
                         t.coups_lourds += 1;
                         t.eclats_lourds += eclat;
@@ -745,6 +828,7 @@ mod tests {
             departs_par_an: 0.0,
             part_emportee: 1.0,
             confiance_chaine: 0.5,
+            coup_vise: None,
         }
     }
 
@@ -768,6 +852,9 @@ mod tests {
             cache: None,
             gain_a_priori: c.gain_a_priori,
             seuil_confiance: c.seuil_confiance,
+            coups: BTreeMap::new(),
+            coups_somme_j: 0.0,
+            coups_reussis: 0,
         };
         let z: Signature = (0, 0, 0, 0, i64::MIN, 0, false);
         let connu: SignatureEssai = (Geste::Frapper, z, Some(z));
@@ -783,7 +870,7 @@ mod tests {
         // Le récit du soir tire dans `retenues` : elle doit valoir le filtre des croyances au seuil, dans
         // l'ordre de naissance, quel que soit l'ordre où les confiances franchissent le seuil.
         let c = constantes(1);
-        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance };
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0 };
         let essai = |i: i64| -> SignatureEssai { (Geste::Frapper, (0, i, 0, 0, i64::MIN, 0, false), None) };
         for pas in 0..400u64 {
             let i = (pas * 37 % 23) as i64;
@@ -804,7 +891,7 @@ mod tests {
         let c = constantes(1);
         let mut u0 = || 0.5;
         let objets = objets_bruts(foret, &mats, TALON_FAVORABLE, 1.0, (2.0, 6.0), &mut u0);
-        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance };
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0 };
         let sigs: Vec<Signature> = objets.iter().map(signature).collect();
         let n = objets.len();
         let total: usize = par_geste(n).iter().sum();
@@ -862,7 +949,7 @@ mod tests {
         let mut h = Humain {
             id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
-            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance,
+            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0,
         };
         let sigs = vec![z, z];
         h.cache = Some(Cache { sigs: sigs.clone(), poids: BESOINS.map(|b| poids_modele(&h, &sigs, b, &c)) });
@@ -911,6 +998,30 @@ mod tests {
         assert_eq!(bruts_du_jour(42, 0, foret, &mats, &reglages(), &c), jour0);
         let distincts: std::collections::BTreeSet<u64> = (0..30).map(talon).collect();
         assert!(distincts.len() >= 20, "{} talons distincts sur 30 jours", distincts.len());
+    }
+
+    #[test]
+    fn la_montee_repart_de_zero_apres_une_reussite() {
+        // J1 v2b, pas V : départ à 10,1 J ; un échec fait monter d'un pas ; une réussite efface la
+        // montée (pas de cliquet : un vieil échec fort ne pousse plus) ; un essai jamais réussi part de
+        // la moyenne de toutes ses réussites.
+        let c = constantes(1);
+        let cv = CoupVise { cv: 0.53, pas: 1.07, depart_j: 10.1, ecrasement: cairn_matiere::gestes::Ecrasement::Totale };
+        let z: Signature = (0, 0, 0, 0, i64::MIN, 0, false);
+        let essai = |t: i64| -> SignatureEssai { (Geste::Frapper, z, Some((0, 0, 0, 0, t, 0, false))) };
+        let mut h = Humain {
+            id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
+            meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
+            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0,
+        };
+        assert_eq!(h.energie_visee(&essai(1), &cv), 10.1);
+        h.retenir_coup(essai(1), 20.0, false);
+        assert!((h.energie_visee(&essai(1), &cv) - 21.4).abs() < 1e-9);
+        h.retenir_coup(essai(1), 12.0, true);
+        assert_eq!(h.energie_visee(&essai(1), &cv), 12.0);
+        h.retenir_coup(essai(1), 8.0, true);
+        assert_eq!(h.energie_visee(&essai(1), &cv), 10.0);
+        assert_eq!(h.energie_visee(&essai(2), &cv), 10.0);
     }
 
     #[test]

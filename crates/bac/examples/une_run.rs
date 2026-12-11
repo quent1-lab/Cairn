@@ -42,6 +42,7 @@ fn main() {
         departs_par_an: (5.5f64 * 7.4).sqrt(),
         part_emportee,
         confiance_chaine: 0.5,
+        coup_vise: None,
     };
     let t = Instant::now();
     let s = match mode {

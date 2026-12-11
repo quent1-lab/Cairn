@@ -49,6 +49,7 @@ pub fn centre(jours: u64) -> (Reglages, Constantes) {
         part_emportee: 0.25,
         // v2a, pas D : paramètre de cognition, libre, bouts ×0,5 et ×2.
         confiance_chaine: 0.5,
+        coup_vise: None,
     };
     (reglages, constantes)
 }
