@@ -4,7 +4,8 @@
 //! que par le choix de l'essai ([`Mode`]).
 //!
 //! Simplifications de la v1, écrites ici et dans `J1-code.md` :
-//! - la matière brute du milieu est à portée chaque jour, neuve (rencontrée à nouveau) ;
+//! - la matière brute du milieu est à portée chaque jour, neuve (rencontrée à nouveau) ; chaque rognon
+//!   a son talon, tiré ce jour-là (v2a, pas A) ;
 //! - un objet obtenu n'est gardé que s'il améliore un besoin de celui qui l'a fait, et chacun ne
 //!   porte que son meilleur objet par besoin (quatre au plus) ; le reste est un déchet ;
 //! - un feu naturel (L9, sur l'aire de la bande) n'est à portée que le jour de son départ : la v1 n'a
@@ -376,6 +377,18 @@ fn garde_eclat(sortie: &mut Sortie, o: &Objet, materiaux: &[Materiau], jour: u64
 /// Une run.
 /// `calendrier` : pour un témoin, le calendrier des essais de la run du modèle sur la même graine ;
 /// `None` pour le modèle, dont le temps d'essai émerge de ses manques.
+/// La matière brute à portée un jour donné (J1 v2a, pas A ; `J1-v2.md` §4.1) : les mêmes objets chaque
+/// jour, mais chaque rognon a son talon, tiré ce jour-là. Le tirage est indexé par le jour ; le jour 0
+/// tire les mêmes nombres que la v1.
+pub fn bruts_du_jour(graine: u64, jour: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Reglages, c: &Constantes) -> Vec<Objet> {
+    let mut k = 0u64;
+    let mut tire = move || {
+        k += 1;
+        u(graine, Usage::Monde, 0, 0, jour, k)
+    };
+    objets_bruts(milieu, materiaux, reglages.talon, c.rayon_bord_galet_mm, c.coups_os, &mut tire)
+}
+
 pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Reglages, c: &Constantes, mode: Mode, calendrier: Option<&[u8]>) -> Sortie {
     let run_id = match mode {
         Mode::Hasard(i) => i + 1,
@@ -383,8 +396,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
         Mode::Glouton(i) => 2001 + i,
         Mode::Modele | Mode::Neutre => 0,
     };
-    let mut u_bruts = { let mut k = 0u64; move || { k += 1; u(graine, Usage::Monde, 0, 0, 0, k) } };
-    let bruts = objets_bruts(milieu, materiaux, reglages.talon, c.rayon_bord_galet_mm, c.coups_os, &mut u_bruts);
+    let bruts = bruts_du_jour(graine, 0, milieu, materiaux, reglages, c);
     let mesure = |o: &Objet, force: f64| mesures_pour(o, materiaux, milieu, reglages, force, c.pa_pa);
     // La meilleure valeur vraie d'une matière brute, par besoin (le seuil d'une découverte).
     let mut brute: BTreeMap<Besoin, f64> = BESOINS.iter().map(|b| (*b, 0.0)).collect();
@@ -427,12 +439,14 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
     let mut prochain_id = PREMIER_NE;
     for jour in 0..c.jours {
         let feu = u(graine, Usage::Monde, 0, u64::MAX, jour, 0) < departs_par_jour;
+        // La matière brute du jour : chaque rognon a son talon (v2a, pas A).
+        let bruts_j = if jour == 0 { bruts.clone() } else { bruts_du_jour(graine, jour, milieu, materiaux, reglages, c) };
         sortie.jours_feu += u64::from(feu);
         for h in 0..humains.len() {
             for creneau in 0..creneaux {
                 let n_essai = humains[h].essais;
                 // Les objets à portée : la matière brute du jour, puis ce qu'il porte.
-                let a_portee: Vec<Objet> = objets_a_portee(&bruts, &humains[h].portes);
+                let a_portee: Vec<Objet> = objets_a_portee(&bruts_j, &humains[h].portes);
                 let sigs: Vec<Signature> = a_portee.iter().map(signature).collect();
                 // Les poids gardés d'un essai à l'autre (modèle et témoins : la règle du temps en a
                 // besoin) ; refaits quand les objets à portée ou le meilleur d'un besoin changent.
@@ -790,14 +804,16 @@ mod tests {
 
     #[test]
     fn le_releve_de_la_taille_compte_les_coups_et_les_eclats_gardes() {
-        // C8a : le relevé par roche. En forêt, au talon favorable, tout coup lourd sur le silex
-        // détache un éclat (table de vacuité, `J1-code.md` §2 ter) ; des éclats de silex sont gardés,
+        // C8a : le relevé par roche. En forêt, au talon favorable, les coups lourds sur le silex
+        // détachent des éclats (table de vacuité, `J1-code.md` §2 ter) ; des éclats de silex sont gardés,
         // et le premier l'est au plus tard à la fin de la run.
         let mats = depart();
         let foret = &provisoires()[0];
         let s = run(42, foret, &mats, &reglages(), &constantes(10), Mode::Modele, None);
         let silex = s.taille.get(&cairn_matiere::MatId(0)).copied().expect("des coups sur le silex");
-        assert!(silex.coups_lourds > 0 && silex.eclats_lourds == silex.coups_lourds, "{silex:?}");
+        // Depuis la v2a (pas A), un rognon a son talon du jour : un talon épais peut refuser un coup
+        // lourd ; la plupart cèdent encore au talon favorable.
+        assert!(silex.coups_lourds > 0 && silex.eclats_lourds > 0 && silex.eclats_lourds <= silex.coups_lourds, "{silex:?}");
         assert!(silex.coups_legers >= silex.eclats_legers, "{silex:?}");
         assert!(silex.gardes > 0 && silex.premier_garde.is_some_and(|(j, k)| j < 10 && k <= s.essais), "{silex:?}");
         assert!(silex.portes_fin > 0 && silex.portes_fin <= 25 * 4 && silex.portes_fin <= silex.gardes, "{silex:?}");
@@ -833,6 +849,23 @@ mod tests {
         assert!(a.contains(&chauffe), "le galet chauffé porté n'est pas à portée");
         assert_eq!(a.iter().filter(|o| **o == eclat).count(), 1, "l'éclat porté pour deux besoins n'entre qu'une fois");
         assert_eq!(a.len(), bruts.len() + 2);
+    }
+
+    #[test]
+    fn chaque_jour_le_rognon_a_son_talon() {
+        // J1 v2a, pas A : le talon du rognon de silex se tire chaque jour ; le jour 0 reste celui de la v1.
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let c = constantes(30);
+        let talon = |j: u64| {
+            let b = bruts_du_jour(42, j, foret, &mats, &reglages(), &c);
+            b.iter().find(|o| o.parts[0].0 == cairn_matiere::MatId(0) && o.forme.talon.is_some()).and_then(|o| o.forme.talon).expect("un rognon de silex").epaisseur_mm.to_bits()
+        };
+        let mut v1 = { let mut k = 0u64; move || { k += 1; u(42, Usage::Monde, 0, 0, 0, k) } };
+        let jour0 = objets_bruts(foret, &mats, reglages().talon, c.rayon_bord_galet_mm, c.coups_os, &mut v1);
+        assert_eq!(bruts_du_jour(42, 0, foret, &mats, &reglages(), &c), jour0);
+        let distincts: std::collections::BTreeSet<u64> = (0..30).map(talon).collect();
+        assert!(distincts.len() >= 20, "{} talons distincts sur 30 jours", distincts.len());
     }
 
     #[test]
