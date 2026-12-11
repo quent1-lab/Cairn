@@ -445,9 +445,16 @@ Presque rien lu en entier : Wiley, Springer, Tübingen et HAL refusent ; Europe 
   Anthropol, doi 10.1002/ajpa.25026, résumé). **Aucune valeur lue.** Compendium d'Ainsworth 2024 (lu) :
   aucune entrée « taille de pierre » ; voisins 11580 tâches assises légères 1,5 MET, 11590 modérées
   2,5 MET, 11482 maçonnerie légère 2,5 MET, 11040 charpenterie modérée 4,3 MET.
-- **Non trouvés** : rythme de frappe (coups par minute, durée d'un coup) ; coups par éclat chiffrés ;
-  durée d'un éclat chez l'expert. Pistes : Bril, Parry et Dietrich 2015, Phil Trans R Soc B
-  (PMC4614718 : cycles de frappe, non lu, Europe PMC en panne) ; Macchi et al. 2021, J R Soc Interface
+- **Coups par éclat, sur un nucléus préparé** (silex en tronc de pyramide, percuteur de quartzite de
+  **600 g**, trois coups permis) : **1,97** coups par essai chez 6 non entraînés, **1,63** chez 9 entraînés,
+  **1,41** chez 4 experts ; éclat obtenu dans 73 %, 89 % et 100 % des essais (84 % en tout, 96/114).
+  Énergie cinétique à l'impact : **3,6 J** (é.-t. 1,5), **1,8 J** (1,4), **1,0 J** (0,9) ; vitesse à
+  l'impact 4,0, 2,8 et 2,4 m/s. Aucune durée de coup · Bril, Parry et Dietrich 2015, Phil Trans R Soc B
+  370, doi 10.1098/rstb.2014.0355 ([PMC4614718](https://pmc.ncbi.nlm.nih.gov/articles/PMC4614718/), lu,
+  section 3a et tableau 1).
+- **Non trouvés** : rythme de frappe (coups par minute, durée d'un coup) ; coups par éclat sur un galet
+  non préparé ; durée d'un éclat chez l'expert. Pistes : Rein, Bril et Nonaka 2013 et Nonaka, Bril et
+  Rein 2010 (coordination de la taille, peut-être la période des coups) ; Macchi et al. 2021, J R Soc Interface
   (PMC8150015, biomécanique d'un expert) ; Khreisheh 2013 (thèse, hdl.handle.net/10871/14986) ;
   Pargeter et al. 2024 et Mateos et al. 2019 (textes intégraux).
 

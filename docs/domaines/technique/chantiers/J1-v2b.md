@@ -126,4 +126,19 @@ run, et A+B 15 à 25 min. Comptez **45 à 80 min pour les quatre runs en série*
    - (c) **Le coût réel, connu d'avance.** C'est le plus simple, mais l'humain saurait alors ce qu'il n'a
      jamais vécu, ce qui contredit l'émergence.
 
-Prédictions, test rouge et pré-mortem : après les réponses et les sources.
+### 3.4 Les entrées (passe 15 de `../SOURCES.md`) et ce qu'elles changent
+- **Coups par éclat** : 1,4 à 2 coups sur un nucléus préparé, au percuteur de 600 g (Bril et al. 2015).
+  Ce chiffre **valide** la loi L3, il n'y entre pas : le nombre de coups d'une séance vient de la loi.
+- **Énergie d'un coup** : 1 à 3,6 J à l'impact (même source), soit 10 à 35 J métaboliques au rendement
+  0,11.
+- **Durée d'un coup : introuvable.** Calcul d'ordre de grandeur, à vérifier : à 1,5-2,5 MET pour 60 kg
+  (≈ 100-170 W), un coup de 2 à 10 s coûte 200 à 1 700 J de temps, **10 à 50 fois** l'énergie du coup. Le
+  coût d'une séance serait donc presque proportionnel à son nombre de coups. Le rapport des coûts entre
+  deux essais de frappe ne dépendrait guère de la durée d'un coup. Celle-ci ne pèserait qu'à deux
+  endroits : la fin de l'heure (combien de coups une séance sans succès compte), et la comparaison avec
+  une chauffe (palier sous 1 h, cycle de laboratoire de plusieurs heures, Schmidt).
+- **MET de la taille** : « légère intensité » (Mateos et al. 2019), sans valeur lue ; voisins d'Ainsworth
+  1,5 à 2,5 MET. Si le coût suit le nombre de coups, le MET s'annule aussi dans les rapports.
+
+Suite : prédictions, test rouge et pré-mortem, une fois la durée d'un coup sourcée **en fourchette**
+(règle 11 B2), ou après une décision de l'utilisateur sur le calcul ci-dessus.
