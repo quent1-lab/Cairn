@@ -18,6 +18,13 @@ Durées, arguments et pièges détaillés : `docs/COMMANDES.md`. Machine : 2 vCP
 - Ne jamais rebâtir `target/release/examples/<banc>` pendant qu'une file l'utilise.
 
 ## Sur la Pi (machine de bancs, `docs/COMMANDES.md`)
+- **À écrire avant la prochaine série** (décidé le 2026-12-11, fiche de besoin
+  `~/pilote/docs/domaines/sessions/chantiers/BAO.md` § « Fiche de besoin pi ») : le script
+  `scripts/pi` — `lancer <nom> -- <cmd>` (disque et `ALERTE_DISQUE`, détaché, code de sortie,
+  fichier de fin, battement de vie), `etat`, `attendre <nom>` (en tâche de fond ; distingue
+  injoignable / mort / pas fini, jamais d'attente sans fin), `rapatrier <nom>` ; refuse hors
+  de `~/Cairn`. Testé sur sa première vraie série, puis il remplace la recette ci-dessous.
+  Adoption mesurée par la session vm deux semaines après (retrait sous 30 %).
 - Les séries et runs longues tournent sur la Pi (`ssh pi`, 4 cœurs, 7,9 Go, ×2,4 plus rapide) ;
   ici on compile, on teste, on profile.
 - Envoyer : `git push pi <branche>` puis `ssh pi 'cd ~/cairn && git fetch -q && git checkout -q <commit>
