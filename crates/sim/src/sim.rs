@@ -370,14 +370,6 @@ pub struct Sim {
     /// Mortalité de fond des loups adultes (`fauna::WOLF_ADULT_DEATH` ; un banc
     /// la change pour tourner aux deux bouts de la fourchette sourcée).
     pub pack_adult_death: f32,
-    /// Les morts des loups sont des loups entiers, tirés au hasard (CADRAGE
-    /// §48.1) ; `false` : leur espérance, en fractions de loup (le modèle
-    /// d'avant, gardé pour un témoin de banc).
-    pub pack_whole_deaths: bool,
-    /// Les dispersants partent seuls et un loup seul fixé reçoit le solitaire
-    /// qui croise ses marques (CADRAGE §47.1, §48.2) ; `false` : ils partent
-    /// en groupe (le modèle d'avant, gardé pour un témoin de banc).
-    pub pack_solitaires: bool,
     /// La faim passe la frontière (CADRAGE §49.3) : sous ce niveau de
     /// réserves, une meute franchit les marques fraîches d'une voisine pour
     /// chasser, d'autant plus souvent qu'elle est maigre (chance par tick
@@ -575,8 +567,6 @@ impl Sim {
             pack_marks: Default::default(),
             pack_mark_days: crate::fauna::PACK_MARK_DAYS,
             pack_adult_death: crate::fauna::WOLF_ADULT_DEATH,
-            pack_whole_deaths: true,
-            pack_solitaires: true,
             pack_hunger_border: 1.0,
             pack_counts: false,
             pack_count_flight: true,

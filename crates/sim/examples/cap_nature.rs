@@ -335,12 +335,6 @@ fn main() {
             if let Some(f) = std::env::var("CAIRN_FOND").ok().and_then(|v| v.parse().ok()) {
                 sim.pack_adult_death = f;
             }
-            // Les morts des loups (CADRAGE §48.1) : `CAIRN_MORTS_ENTIERES=0` garde le
-            // modèle d'avant (fractions de loup), pour un témoin.
-            sim.pack_whole_deaths = !std::env::var("CAIRN_MORTS_ENTIERES").is_ok_and(|v| v == "0");
-            // Les solitaires (CADRAGE §47.1, §48.2) : `CAIRN_SOLITAIRES=0` garde les
-            // dispersants en groupe, pour un témoin.
-            sim.pack_solitaires = !std::env::var("CAIRN_SOLITAIRES").is_ok_and(|v| v == "0");
             // La faim passe la frontière (CADRAGE §49.3) : `CAIRN_FRONTIERE=<niveau>` (0 : mur).
             if let Some(f) = std::env::var("CAIRN_FRONTIERE").ok().and_then(|v| v.parse::<f32>().ok()) {
                 sim.pack_hunger_border = f;

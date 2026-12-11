@@ -3345,8 +3345,6 @@ pub fn update_packs(
     mark_days: u64,
     contacts: &mut std::collections::BTreeSet<(u64, u64)>,
     adult_death: f32,
-    whole_deaths: bool,
-    lone_dispersers: bool,
     hunger_border: f32,
     mut response: Option<&mut PackResponse>,
     mut counts: Option<(&mut crate::field::FaunaField, bool)>,
@@ -3373,7 +3371,7 @@ pub fn update_packs(
     //   qui n'est ni sa meute natale ni un frère, suit ses marques et le rejoint ; la meute
     //   naît. Un loup seul en reçoit un par tour au plus. Le solitaire sort à
     //   zéro, sans mort comptée. Ordre des ids : rien ne dépend de l'itération. —
-    if lone_dispersers {
+    {
         let mut lone: std::collections::BTreeMap<u64, (Option<u64>, Species)> = std::collections::BTreeMap::new();
         let mut seekers: Vec<(u64, (f64, f64), Option<u64>, Species)> = Vec::new();
         for (_, (id, p, pos)) in fauna.query::<(&FaunaId, &Pack, &Position)>().iter() {
@@ -3906,7 +3904,7 @@ pub fn update_packs(
         // Les morts entières (CADRAGE §48.1) : un flux propre à la meute et au
         // tick, qui ne décale aucun autre tirage.
         let mut draw = Pcg32::new(tick_seed ^ 0xDEAD_70_11, id.0);
-        let flows = pack_tick_obs(pack, meat_kg, spring, adult_death, whole_deaths.then_some(&mut draw));
+        let flows = pack_tick_obs(pack, meat_kg, spring, adult_death, Some(&mut draw));
         let dispersers = flows.dispersers;
         if let Some(r) = response.as_deref_mut() {
             let y = r.numerical.entry((id.0, day / cairn_core::DAYS_PER_YEAR)).or_default();
@@ -3945,7 +3943,7 @@ pub fn update_packs(
             //   (CADRAGE §46.2) ; le cap de départ est dérivé de la position,
             //   sans RNG : en tirer un décalerait les flux aléatoires en aval. —
             let heading = (pos.x * 0.7 + pos.y * 1.3).rem_euclid(std::f64::consts::TAU) as f32;
-            let groups = if lone_dispersers { solitaires(pack.species, dispersers) } else { vec![dispersers] };
+            let groups = solitaires(pack.species, dispersers);
             for (k, population) in groups.into_iter().enumerate() {
                 fissions.push(PackFission {
                     pos: (pos.x, pos.y),
@@ -5246,8 +5244,6 @@ mod tests {
             PACK_MARK_DAYS,
             &mut sim.pack_contacts,
             WOLF_ADULT_DEATH,
-            false,
-            false,
             0.0,
             None,
             None,
@@ -5370,7 +5366,7 @@ mod tests {
             sim.fauna.get::<&mut Pack>(pack).unwrap().home = Some(pos);
             let mut hunt = HuntFlows::default();
             let (time, seed) = (sim.time, sim.world.seed());
-            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, false, false, 0.0, None, None);
+            update_packs(&mut sim.fauna, &sim.world, &[view], &mut sim.fauna_stats, &mut hunt, &mut sim.rangeland, &sim.climate, time, seed, &mut sim.pack_marks, PACK_MARK_DAYS, &mut sim.pack_contacts, WOLF_ADULT_DEATH, 0.0, None, None);
             assert_eq!(hunt.hungry, 1, "la meute de la scène doit avoir faim");
             hunt.acquired_fresh + hunt.acquired_winded > 0
         };

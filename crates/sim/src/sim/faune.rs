@@ -23,8 +23,6 @@ impl Sim {
                 self.pack_mark_days,
                 &mut self.pack_contacts,
                 self.pack_adult_death,
-                self.pack_whole_deaths,
-                self.pack_solitaires,
                 self.pack_hunger_border,
                 self.pack_response.as_mut(),
                 self.pack_counts.then_some((&mut self.fauna_field, self.pack_count_flight)),
