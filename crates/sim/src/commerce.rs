@@ -103,8 +103,9 @@ pub fn find_nearest_deposit(world: &World, from: (i64, i64), target: Deposit) ->
         let mut x = -d;
         while x <= d {
             for &y in &[-d, d] {
-                if is_target(from.0 + x, from.1 + y) {
-                    return Some((from.0 + x, from.1 + y));
+                let p = cairn_core::geo::offset_tile(from, (x, y));
+                if is_target(p.0, p.1) {
+                    return Some(p);
                 }
             }
             x += PROSPECT_STRIDE;
@@ -113,8 +114,9 @@ pub fn find_nearest_deposit(world: &World, from: (i64, i64), target: Deposit) ->
         let mut y = -d + PROSPECT_STRIDE;
         while y < d {
             for &x in &[-d, d] {
-                if is_target(from.0 + x, from.1 + y) {
-                    return Some((from.0 + x, from.1 + y));
+                let p = cairn_core::geo::offset_tile(from, (x, y));
+                if is_target(p.0, p.1) {
+                    return Some(p);
                 }
             }
             y += PROSPECT_STRIDE;

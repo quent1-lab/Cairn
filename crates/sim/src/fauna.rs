@@ -2233,7 +2233,7 @@ pub fn lay_trails(fauna: &hecs::World, trails: &mut HerdTrails, tick: u64) {
 /// point le plus récent de cette piste (où elle mène) et son heure. Le
 /// pisteur suit la trace : il apprend où le troupeau est passé en dernier.
 pub fn crossed_trail(trails: &HerdTrails, from: (f64, f64), to: (f64, f64), reach: f64) -> Option<((f64, f64), u64)> {
-    let (mx, my) = ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
+    let (mx, my) = cairn_core::geo::midpoint(from, to);
     let half = (cairn_core::geo::distance(from, to)) / 2.0;
     let mut best: Option<((f64, f64), u64)> = None;
     for (_, t) in trails {
@@ -3860,7 +3860,8 @@ pub fn update_packs(
                 } else {
                     // Poursuite : la meute suit les troupeaux, donc elle suit
                     // aussi leurs migrations — sans qu'on l'ait écrit.
-                    let dir = ((herd.pos.0 - pos.x) / dist, (herd.pos.1 - pos.y) / dist);
+                    let (dx, dy) = cairn_core::geo::delta(pos.xy(), herd.pos);
+                    let dir = (dx / dist, dy / dist);
                     pursue(world.worldgen(), pos, dir, PACK_STEP_TILES.min(dist));
                 }
             }

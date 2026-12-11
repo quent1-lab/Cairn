@@ -1278,7 +1278,7 @@ fn update_relations(sim: &mut Sim) {
             let (a, b) = (&sim.clans[i], &sim.clans[j]);
             let dist = cairn_core::geo::distance(b.home, a.home);
             let scarce = dist <= CONTACT_RADIUS_TILES && {
-                let midpoint = ((a.home.0 + b.home.0) / 2.0, (a.home.1 + b.home.1) / 2.0);
+                let midpoint = cairn_core::geo::midpoint(a.home, b.home);
                 let mouths = (a.members.len() + b.members.len()) as f32;
                 contested_game(midpoint, &herds) / mouths.max(1.0) < SCARCITY_PER_CAPITA
             };

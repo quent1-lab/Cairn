@@ -86,6 +86,12 @@ pub fn tile_center(tile: (i64, i64)) -> Pos {
     (tile.0 as f64 + 0.5, tile.1 as f64 + 0.5)
 }
 
+/// Le milieu de `a` et `b` : `((a + b) / 2)`.
+#[inline]
+pub fn midpoint(a: Pos, b: Pos) -> Pos {
+    ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
+}
+
 /// Le nord local, vecteur unitaire.
 #[inline]
 pub fn north(_pos: Pos) -> (f64, f64) {
