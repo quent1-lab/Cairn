@@ -5,7 +5,7 @@
 
 use cairn_bac::harnais::centre;
 use cairn_bac::milieux::provisoires;
-use cairn_bac::run::{Mode, run};
+use cairn_bac::run::{Constantes, Mode, run};
 use cairn_matiere::catalogue::depart;
 
 fn main() {
@@ -13,11 +13,12 @@ fn main() {
     let arg = |i: usize, defaut: &str| a.get(i).cloned().unwrap_or_else(|| defaut.to_string());
     let graine: u64 = arg(0, "42").parse().expect("graine");
     let milieu: usize = arg(1, "0").parse().expect("milieu");
-    // Argument 2 (la part emportée) : sans objet avant le pas B de la v2a.
+    let part_emportee: f64 = arg(2, "0.25").parse().expect("part emportée");
     let jours: u64 = arg(3, "3650").parse().expect("jours");
     let mats = depart();
     let m = &provisoires()[milieu];
     let (reglages, c) = centre(jours);
+    let c = Constantes { part_emportee, ..c };
     let modele = run(graine, m, &mats, &reglages, &c, Mode::Modele, None);
     let hasard = run(graine, m, &mats, &reglages, &c, Mode::Hasard(0), Some(&modele.calendrier));
     println!("{modele:?}");

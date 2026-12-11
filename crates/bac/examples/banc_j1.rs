@@ -55,6 +55,7 @@ fn main() {
                 .avec("jours_feu", Valeur::Entier(l.sortie.jours_feu as i64))
                 // J1 v2a : les éclats gardés (toutes roches).
                 .avec("eclats_gardes", Valeur::Entier(l.sortie.taille.values().map(|t| t.gardes as i64).sum()))
+                .avec("departs", Valeur::Entier(l.sortie.departs as i64))
                 .avec("duree_s", Valeur::Nombre(l.duree_s));
             ajouter(&fichier, &e).expect("journal");
         }
