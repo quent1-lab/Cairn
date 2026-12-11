@@ -87,10 +87,38 @@ Fichier : `chantiers/J2-a0.md`. Commits : `fc08c3f` (ouverture), `26b94a1` (prem
 
 **Limites** (`J2-a0.md`, « Ce que j'ai pu manquer »)
 - L'inventaire est une sonde par motifs : deux calculs en ligne ont été trouvés à la lecture (la migration, la tuile dans son
-  chunk) ; les tests de J2-a1 aux coutures les attraperont.
+  chunk) ; les tests de `globe.rs` (J2-a1) aux coutures ne les attrapent pas : J2-a1 ne branche rien, c'est J2-d qui les verra.
 - T0 ne couvre que 90 jours de 9 scènes : élevage, commerce, divinité et une partie des scénarios ne sont gardés que par la
   lecture et les tests unitaires.
-- `Position` reste un couple `(f64, f64)` sans face : J2-a1 décide où vit la face.
-- Exceptions laissées en ligne : générateur (J2-a2), carré connu (J2-a1), domaine fini d'AGR-1 (J2-d), migration (J2-c),
-  serveur (session web), tests (J2-a1).
+- `Position` reste un couple `(f64, f64)` sans face : J2-a1 a décidé que la face vit dans l'atlas à bandes espacées (`chantiers/J2-a1.md`, décision 1), sans changer le type.
+- Exceptions laissées en ligne : générateur (J2-a2), carré connu (J2-d), domaine fini d'AGR-1 (J2-d), migration (J2-c),
+  serveur (session web), tests (J2-d).
 
+
+## J2-a1 — la géométrie du cube-sphère (clos le 2026-12-11)
+
+Fichier : `chantiers/J2-a1.md`. Commits : `f8ff87d` (ouverture), `06e3334` (code et tests, clôture). Module testé seul : aucun appelant
+branché, T0 non touché. Mesures : tests de `globe.rs` et `globe_cout`, sur la VM (2 vCPU), pas sur la Pi.
+
+**Acquis**
+- **Module** `cairn_core::globe` (`crates/core/src/globe.rs`) : atlas à bandes espacées (la face vit dans la coordonnée, `Pos` inchangé), projection
+  équi-angulaire, métrique vraie (`delta`, `advance` avec cap transporté, `north`, aire vraie). Carte : `docs/CODE.md` §1.0.
+- **Tests** : 13 verts (`cargo test -p cairn-core`, 28 en tout), lint propre, critères du fichier tenus.
+- **Aires** : centre d'une face 4,0006 m², milieu d'arête 2,8289 m², coin 3,0797 m² ; rapport 1,4142 (prédit 1,414). Côté de tuile au centre 2,0003 m.
+- **Le test a trouvé deux défauts** avant la mesure : la forme close de l'aire perdait 2e-6 (remplacée par l'intégrale) ; un point exactement au coin
+  tombait hors de sa bande.
+- **Marcheur incliné au pas d'une tuile** (960 070 pas, un tour) : écart 0,7149 tuile (cap `f64`) ; **119,8 tuiles (240 m) avec le cap en `f32`** (prédit ≈ 115) ;
+  sur 10 km, 0,023 tuile.
+- **Coût par appel** (2 × 2 000 000 appels, paires de 1 à 300 tuiles) : `delta` plan 3,6-5,1 ns, sphère 309-330 ns ; `distance` sphère 254-257 ns ; `offset` plan 3 ns,
+  `advance` sphère 442-511 ns ; `to_sphere` 110-144 ns. Prédit : `delta` 150-300 ns, `advance` 200-400 ns : dépassé de 10 à 25 %, dans les bornes de
+  réfutation. Seuil écrit (> 100 ns) franchi : J2-d compte les appels par jour simulé avant de brancher et prévoit une voie rapide.
+
+**Question ouverte à l'utilisateur** : 8 000 n'est pas multiple de 256 (8 000 / 256 = 31,25) ; avec une face de 240 000 tuiles, la cellule de mémoire ne divise pas la face
+(937,5). Trois voies à J2-d (cellule coupée au bord, cellule de 250 tuiles, autre rayon) : `J2-a1.md`.
+
+**Limites** (`J2-a1.md`, « Ce que j'ai pu manquer »)
+- Coût mesuré ici, pas sur la Pi, et sans le nombre d'appels par jour simulé.
+- Les tuiles des coins sont des losanges (lignes de grille à 60° et 120°) : le chemin à 8 voisins y comptera faux ; testé seulement : les voisins existent et se répondent.
+- Un cap `f32` transporté dérive (240 m par tour) ; une meute qui garde son cap en traversant une arête tournera d'un coup si J2-d oublie le transport.
+- Non couvert : le générateur sur la sphère (J2-a2), le protocole et le client (bandes vides), la précision loin dans l'atlas (un ulp 5e-10 tuile).
+- Pour J2-d : géométrie branchée, métrique séparée de l'adressage, caps, aire vraie, clé de store canonique, cellule de mémoire.

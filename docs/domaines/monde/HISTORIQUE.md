@@ -9,3 +9,4 @@ récente en bas. Remplace, pour ce domaine, `docs/archives/JOURNAL.md` (archive,
 - 2026-11-16 : **ANO garée** (`8c7d310`, `9244d88`) : sur le banc humain la scène froide s'éteint aux trois réglages (morts de froid aux extrêmes) ; × 0 sur `main` ; FRD et MBA au registre. Suivant : FRD. `RESULTATS.md`.
 - 2026-12-11 : **J2-a0 clos** (`2655a74`) : la géométrie passe par `cairn_core::geo` (plan, refactor pur) ; T0 9/9 au bit près sur la Pi, tests verts, inventaire à zéro hors exceptions écrites. J2 ouvert (rayon 305,6 km, CADRAGE §56-57) ; suivant : J2-a1. `RESULTATS.md`, `chantiers/J2-a0.md`.
 
+- 2026-12-11 : **J2-a1 clos** (`06e3334`) : la géométrie du cube-sphère (`cairn_core::globe`, atlas à bandes espacées, métrique vraie) testée seule, aucun appelant branché ; 13 tests verts, rapport des aires 1,4142, `delta` sphère 309-330 ns (seuil de coût dépassé : J2-d compte les appels avant de brancher). Suite : J2-a2.

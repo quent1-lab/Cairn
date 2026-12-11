@@ -5,9 +5,9 @@
 //! grille suit l'angle vu du centre de la sphère, ce qui rend les tuiles plus régulières que la projection directe du
 //! cube (l'aire d'une tuile varie d'un facteur √2 entre le centre d'une face et le milieu d'une arête, au lieu de 5).
 //!
-//! **Où vit la face** : dans la coordonnée, par un atlas. Une position reste `(f64, f64)` en tuiles ; la face `f` occupe
-//! la bande `x ∈ [f·n, (f+1)·n)`, `y ∈ [0, n)`. Aucun type de la simulation ne change ; une face contient des chunks
-//! entiers.
+//! **Où vit la face** : dans la coordonnée, par un atlas à bandes espacées. Une position reste `(f64, f64)` en tuiles ;
+//! la face `f` occupe la bande `x ∈ [f·2n, f·2n + n)`, `y ∈ [0, n)`, et une bande vide sépare deux faces
+//! ([`Globe::pitch`]). Aucun type de la simulation ne change ; une face contient des chunks entiers.
 //!
 //! **La métrique est vraie, la grille ne l'est pas** : une tuile de grille mesure de 1,41 à 2 m de côté selon
 //! l'endroit. Une distance ou un pas se compte donc sur la sphère, jamais en tuiles de grille : [`Globe::delta`] rend
