@@ -377,3 +377,16 @@ réussites reste à 10 J : le tailleur frappe en novice pour toujours, et l'écr
 lui, ne lui coûte rien. **Choix de Claude, 2026-12-12** : un talon écrasé se voit, et le coup réussi entre
 dans la mémoire un pas plus bas (`64ca60e`, test vu rouge). La visée trouve alors son niveau entre
 l'échec (on monte) et l'écrasement (on descend), sans constante nouvelle.
+Après `64ca60e` (même run courte, 252 s) : silex, modèle, 1,11 coup par éclat, énergie médiane 8,5 J
+(9,5 avant), 42 % de talons écrasés. La descente agit, lentement : la mémoire est la moyenne de toutes
+les réussites, rangée par essai et par talon perçu, et un écrasement n'y pèse qu'un pas. Deux ans
+d'une graine ne jugent rien : c'est le banc qui le dira, sans retoucher la règle (règle 10). Limite
+du relevé : les coups plafonnés ne sont pas séparés entre percuteurs lourds et légers ; la prédiction
+« < 5 % au favorable, lourds » ne se lit pas telle quelle.
+
+### 4.9 Banc demandé à la session sim (2026-12-12)
+Commit `64ca60e` (code du pas V), sur la Pi : pour chaque variante `temoin`, `v`, `v_exces`, `v_pas15`,
+`v_cv037`, `c8a_j1 4 8 9125 centre <variante>` puis `c8a_j1 4 8 9125 defavorable <variante>` ; sorties
+dans `out/j1/c8a[_defavorable][_<variante>]/` (le témoin sans suffixe). Durée attendue : 20 à 25 min
+par run au centre, 15 à 20 au défavorable, soit 3 à 4 h pour les dix. Lecture :
+`scripts/j1_coup_vise.py` et `scripts/j1_c8a_points.py` sur chaque journal.
