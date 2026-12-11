@@ -55,3 +55,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      Remplace le point 4 du 2026-11-24 (il ne classe plus d'échantillon).
   4. **La steppe reçoit sa pierre en v2b**, avec les autres matières par milieu ; les verdicts de la v2a se
      lisent sur les 16 graines de forêt et de côte, comme en v1.
+- **2026-12-11, pas B de la v2a** (question posée après la lecture du code, `chantiers/J1-v2.md` §4.0) :
+  **lever le camp entre dans la v2a** : à chaque départ (5,5 à 7,4 par an, Marlowe 2005), la bande laisse
+  ce qu'elle porte ; la part emportée est libre (0 au centre, 0,5 au bout haut). L'usure d'un tranchant
+  attend sa loi (v2b).
