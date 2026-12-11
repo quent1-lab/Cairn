@@ -140,5 +140,61 @@ run, et A+B 15 à 25 min. Comptez **45 à 80 min pour les quatre runs en série*
 - **MET de la taille** : « légère intensité » (Mateos et al. 2019), sans valeur lue ; voisins d'Ainsworth
   1,5 à 2,5 MET. Si le coût suit le nombre de coups, le MET s'annule aussi dans les rapports.
 
-Suite : prédictions, test rouge et pré-mortem, une fois la durée d'un coup sourcée **en fourchette**
-(règle 11 B2), ou après une décision de l'utilisateur sur le calcul ci-dessus.
+- **Durée d'un coup, décision de l'utilisateur (2026-12-11)** : le sourceur n'a rien trouvé (passe 16) ;
+  **fourchette de travail non sourcée, 2 à 10 s**, écrite comme telle ; le banc tourne aux deux bouts et
+  une conclusion ne compte que si elle tient aux deux.
+
+### 3.5 Le plan du code
+Lu dans `crates/matiere/src/gestes.rs` : un coup détache si son énergie ½ m v² atteint l'énergie requise
+par le talon (L1), la vitesse étant tirée uniformément entre 4,28 et 9 m/s (L3). La chance qu'un coup
+détache se calcule donc d'avance : p = part de [4,28 ; 9] au-dessus de la vitesse requise.
+- **La séance.** Frapper une roche à talon : on répète le coup jusqu'au premier éclat, ou jusqu'à
+  N = 3 600 s / durée d'un coup (360 à 1 800 coups). Le nombre de coups suit une loi géométrique de
+  paramètre p, tirée **en un seul nombre** (pas 1 800 appels à la physique) ; la vitesse du coup qui
+  détache est tirée dans la part utile de l'intervalle. Frapper un os long : on répète jusqu'à l'ouvrir
+  (L6, les coups s'additionnent déjà), ou jusqu'à N. Chauffer, frotter, humidifier, lier : l'heure
+  entière (une chauffe dépasse l'heure, et les trois autres gestes n'ont pas de loi).
+- **Le coût observé** d'une séance, en kJ : coups × durée d'un coup × MET × métabolisme de base, plus
+  coups × énergie du coup / 0,11. MET 2 (1,5 à 2,5, Ainsworth, voisins) ; métabolisme de base 60 kg.
+- **La croyance du coût** : la moyenne des coûts observés de cet essai, comme la valeur. Un essai jamais
+  fait coûte la moyenne des coûts de ses essais déjà faits (décision 2). Avant le premier essai,
+  l'heure entière d'un geste sans coup (un seul nombre, le même pour tous).
+- **Le choix** : poids = espoir / coût cru. N-H et le glouton ne lisent pas le coût.
+- **Ce qui ne change pas** : 4 créneaux par jour, la probabilité d'essayer, la valeur d'un objet, les
+  croyances de valeur. Le témoin est A+B+D (`c070e26`), puisque C se construit dessus ; si le §2 trouve D
+  non neutre sans feu, on le dira dans la lecture.
+- **Test rouge** : (1) deux essais de même espoir, l'un deux fois plus coûteux cru : le moins cher est
+  tiré deux fois plus souvent ; (2) une séance de frappe à p = 0 compte N coups et coûte l'heure ; (3) à
+  p = 1, un coup ; (4) la moyenne du nombre de coups tirés suit 1/p à 2 % près sur 10 000 tirages.
+
+### 3.6 Prédictions (écrites avant le code ; régime : `c8a_j1 4 8 9125`, centre et défavorable, 16
+graines de forêt et de côte, témoin A+B+D ; chaque ligne vaut aux deux bouts de la durée d'un coup, 2 et
+10 s)
+| Grandeur | A+B+D | Prédiction A+B+D+C | Fausse si |
+|---|---|---|---|
+| coups par éclat gardé, modèle contre N-H, défavorable | non mesuré | modèle au moins 20 % sous N-H | écart < 10 % |
+| même chose, centre | non mesuré | écart < 10 % (au percuteur lourd, les deux pierres détachent au premier coup) | écart > 20 % |
+| part des séances de frappe au percuteur léger (< 0,3 kg), modèle | non mesuré | en baisse (un léger détache rarement, il coûte des heures) | en hausse |
+| C8a au centre | 15/24 | toujours sous le seuil, 13 à 17/24 | ≥ 19/24 |
+| C8a au défavorable | 23/24 | 21 à 24/24 | < 19/24 |
+| C1b | 10/24 | inchangé à ±2 | hors de 8-12 |
+| durée d'une run C8a | 1 352 s (centre) | à ±30 % | > ×1,5 |
+| N-0 (physique neutre) | 0/24 | 0/24 | > 0 |
+
+Le test d'écart au hasard (axe retenu de la contre-lecture, `J1-v2.md` §6.5) : pour chaque point, la part
+des graines du modèle contre la part des runs de N-H, avec un écart d'au moins 20 points pour dire que
+le modèle choisit mieux que le hasard ; écrit ici, avant la mesure.
+
+### 3.7 Ce que ce plan a pu manquer
+- **La vitesse des coups du modèle (L3, 4,28 à 9 m/s) est au-dessus de celle mesurée par Bril et al.**
+  (2,4 à 4,0 m/s à l'impact, 3,5 à 5,2 au maximum). À 600 g, le modèle frappe à 5,5 à 24 J ; les
+  tailleurs de Bril, à 1 à 3,6 J. Un voisin à relever, hors du pas C : à vérifier contre la source de L3
+  avant de lire les coups par éclat.
+- Le coût observé est exact : l'humain sait combien de coups il a donnés. Le bruit de Weber, appliqué à
+  la valeur, ne l'est pas au coût. C'est un choix, à dire.
+- L'a priori d'avant tout essai (l'heure entière) pèse sur les premiers jours, donc sur le point 2 de
+  C8a (le premier éclat gardé).
+- Le reste de l'heure est perdu : une bande qui réussit vite n'essaie pas plus. C'est la décision 1 ; la
+  réutilisation du temps serait un second chantier.
+
+Suite : pré-mortem par le contradicteur, puis le code.

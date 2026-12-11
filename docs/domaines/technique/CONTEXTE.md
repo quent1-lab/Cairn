@@ -76,3 +76,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      change. Réutiliser le temps gagné serait un second changement, à part.
   2. **Le coût d'un essai jamais fait est la moyenne des coûts de ses essais déjà faits** : le coût
      s'apprend comme la valeur, par l'observation ; rien de nouveau à régler.
+  3. **La durée d'un coup** (introuvable, passes 15 et 16) : **fourchette de travail non sourcée, 2 à 10 s**,
+     écrite comme telle ; le banc tourne aux deux bouts. Raison (`chantiers/J1-v2b.md` §3.4) : le temps
+     d'un coup pèse 6 à 170 fois son énergie, donc le coût d'une séance suit surtout son nombre de coups ;
+     la durée d'un coup ne compte qu'en fin d'heure et face à une chauffe.

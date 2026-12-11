@@ -458,6 +458,15 @@ Presque rien lu en entier : Wiley, Springer, Tübingen et HAL refusent ; Europe 
   (PMC8150015, biomécanique d'un expert) ; Khreisheh 2013 (thèse, hdl.handle.net/10871/14986) ;
   Pargeter et al. 2024 et Mateos et al. 2019 (textes intégraux).
 
+**Passe 16** (2026-12-11, sourceur ; la durée d'un coup de taille). **Non trouvée** : aucune durée de coup,
+cadence ni période entre deux coups. Lus sans chiffre de durée : Macchi, Bril et al. (PMC4245206 :
+18 tailleurs, 678 coups, percuteurs de 420 à 680 g) ; Bril et al. 2015 (passe 15). Une citation de
+seconde main : le détachement d'un éclat prend moins d'une milliseconde (Tsirk) ; c'est la fracture, pas
+le geste. Pistes non lues : Nonaka, Bril et Rein 2010 (PDF sur cognitivearchaeologyblog, flux illisible) ;
+Rein, Bril et Nonaka 2013, Am J Phys Anthropol 150:539 ; thèses de Khreisheh 2013 et de Majoe (Emory) ;
+vidéos supplémentaires de Bril 2015. Décision de l'utilisateur : fourchette de travail 2 à 10 s, non
+sourcée (`CONTEXTE.md`).
+
 ## Attestations : os brisé et feu (table des attestations de J1, 2026-11-27 ; `sourceur` pour la session sim ; tout de seconde main)
 
 - Bouri (Éthiopie), ≈ 2,5 Ma : marques de découpe et fractures au percuteur sur des os de bovidés · de Heinzelin et al. 1999, Science 284:625-629 (extraits qui le citent ; fourchette non trouvée)
