@@ -41,6 +41,7 @@ fn main() {
         // v2a, pas B : le centre du plan (`harnais::centre`).
         departs_par_an: (5.5f64 * 7.4).sqrt(),
         part_emportee,
+        confiance_chaine: 0.5,
     };
     let t = Instant::now();
     let s = match mode {
@@ -59,5 +60,6 @@ fn main() {
     for (m, t) in &s.taille {
         println!("roche {} : éclats gardés {} ({:.2} par humain et par an) ; coups lourds {} / éclats {} ; légers {} / {}", m.0, t.gardes, t.gardes as f64 / (c.humains as f64 * ans), t.coups_lourds, t.eclats_lourds, t.coups_legers, t.eclats_legers);
     }
+    println!("essais sur un ouvrage {} ; gardés après chauffer puis tailler {}", s.chaines, s.chauffe_puis_taille);
     println!("départs du camp {} ({:.1} par an), part emportée {part_emportee}", s.departs, s.departs as f64 / ans);
 }

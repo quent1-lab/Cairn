@@ -56,6 +56,9 @@ fn main() {
                 // J1 v2a : les éclats gardés (toutes roches).
                 .avec("eclats_gardes", Valeur::Entier(l.sortie.taille.values().map(|t| t.gardes as i64).sum()))
                 .avec("departs", Valeur::Entier(l.sortie.departs as i64))
+                // Pas D : les essais faits sur un ouvrage, les objets gardés après chauffer puis tailler.
+                .avec("chaines", Valeur::Entier(l.sortie.chaines as i64))
+                .avec("chauffe_puis_taille", Valeur::Entier(l.sortie.chauffe_puis_taille as i64))
                 .avec("duree_s", Valeur::Nombre(l.duree_s));
             ajouter(&fichier, &e).expect("journal");
         }
