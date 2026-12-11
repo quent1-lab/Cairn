@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
-Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP, MBA, VOA, AGR, NIC, LOU, et la maladie de la faune (à ouvrir) ; sans code : la coexistence des loups et des lions (à ouvrir)
+Codes de ce domaine : CHA-1, CHA-2, CHA-2b, CHA-2c, CHA-4, CHA-5, CAP, GRP, VEN, DEP, NEI, HIV, FOU, LCH, PRE, HAB, RFH, L50, REP, MBA, VOA, AGR, NIC, LOU, et la maladie de la faune (à ouvrir) ; sans code : la coexistence des loups et des lions (suspendue jusqu'à J2)
 
 | Code | Registre (copié de l'ancien registre global, `docs/archives/REGISTRE-2026-11.md`, 2026-10-16) | Fichier |
 |---|---|---|

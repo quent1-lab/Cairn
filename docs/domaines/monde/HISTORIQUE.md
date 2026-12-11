@@ -7,3 +7,5 @@ récente en bas. Remplace, pour ce domaine, `docs/archives/JOURNAL.md` (archive,
 - 2026-11-16 : **ANO codée** (`64aed2c`) : anomalie de température du jour, régionale, en bruit rouge à deux échelles ; reverdissement mesuré (10 à 17 par an avec anomalie : la mise bas lit désormais le printemps moyen). `RESULTATS.md`.
 - 2026-11-16 : **ANO, écart-type au milieu des fourchettes continentales** (`23e1fb5`, hiver 0,475, été 0,30) ; ancrage du banc humain (`618577e`, B0 au bit près).
 - 2026-11-16 : **ANO garée** (`8c7d310`, `9244d88`) : sur le banc humain la scène froide s'éteint aux trois réglages (morts de froid aux extrêmes) ; × 0 sur `main` ; FRD et MBA au registre. Suivant : FRD. `RESULTATS.md`.
+- 2026-12-11 : **J2-a0 clos** (`2655a74`) : la géométrie passe par `cairn_core::geo` (plan, refactor pur) ; T0 9/9 au bit près sur la Pi, tests verts, inventaire à zéro hors exceptions écrites. J2 ouvert (rayon 305,6 km, CADRAGE §56-57) ; suivant : J2-a1. `RESULTATS.md`, `chantiers/J2-a0.md`.
+

@@ -69,3 +69,28 @@ pluriannuelles) non faits ; bande équatoriale sans anomalie (écart assumé) ; 
 qui clignote, repousse des tuiles (POU-1b), violence montée avec le froid : à regarder à la reprise ; le
 banc cerf de 20 ans n'a pas été lancé (effet prédit sous le plancher, `../flore/chantiers/POU.md`) ;
 fourchette de l'anomalie du jour calculée sur quatre stations continentales et une région maritime.
+
+## J2-a0 — la géométrie en un seul endroit (clos le 2026-12-11)
+
+Fichier : `chantiers/J2-a0.md`. Commits : `fc08c3f` (ouverture), `26b94a1` (premier lot), `2655a74` (commit final), `0ba812e`
+(clôture des traces). Refactor pur : aucun comportement ne change ; pas de banc au-delà de T0.
+
+**Acquis**
+- **Module** `cairn_core::geo` (`crates/core/src/geo.rs`) : toute opération qui relie deux positions ou en déplace une y passe ;
+  implémentation plane. Carte : `docs/CODE.md` §1.0.
+- **T0 identique au bit près, 9/9**, sur la Pi (`~/cairn/out/j0/verif.sh`, scène T0, 90 jours de 9 scènes), à `26b94a1` et à
+  `2655a74` (`~/cairn/out/j0/v_2655a74/verdict.txt`).
+- **Inventaire à zéro** : `scripts/geo_inventaire.sh` compte 0 calcul de position en ligne hors des exceptions écrites
+  (`scripts/geo_exceptions.txt`), contre 201 lignes sondées à `fc08c3f` (faux positifs compris).
+- **Tests** : `cargo test --release -p cairn-core -p cairn-worldgen -p cairn-sim` verts sur la Pi à `2655a74` (sim : 418 passés,
+  42 ignorés ; core : 15 ; worldgen : 26).
+
+**Limites** (`J2-a0.md`, « Ce que j'ai pu manquer »)
+- L'inventaire est une sonde par motifs : deux calculs en ligne ont été trouvés à la lecture (la migration, la tuile dans son
+  chunk) ; les tests de J2-a1 aux coutures les attraperont.
+- T0 ne couvre que 90 jours de 9 scènes : élevage, commerce, divinité et une partie des scénarios ne sont gardés que par la
+  lecture et les tests unitaires.
+- `Position` reste un couple `(f64, f64)` sans face : J2-a1 décide où vit la face.
+- Exceptions laissées en ligne : générateur (J2-a2), carré connu (J2-a1), domaine fini d'AGR-1 (J2-d), migration (J2-c),
+  serveur (session web), tests (J2-a1).
+

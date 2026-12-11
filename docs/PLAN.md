@@ -20,7 +20,7 @@ ce fichier-là.
 | 3D-a (niveau de détail au pixel ×1) ✔ (2026-11-24) | web | maquette E3D | mesure sur le grand écran | seuil E3D : médiane ≥ 55 images/s, pire 5 % < 25 ms |
 | Architecture (d) ✔ (2026-11-24) | sim et web | frontières tracées par J0 | décisions écrites (§4) | validées par l'utilisateur |
 | **J1** ▶ (préalables) | web | (d) pour les types | bac à sable de la technique | critères écrits avant **[web]** |
-| **J2** ○ | sim (monde), web (vues) | J0, (d) | le globe | §6 |
+| **J2** ▶ (2026-12-11) | sim (monde), web (vues) | J0, (d) | le globe | §6 |
 | **J3** ○ | sim, web (affichage) | J1, J2 | bandes avec bagage | §7 |
 
 J0, le retrait du mode local et la maquette tournent en parallèle. Le retrait du mode local passe **avant** les
