@@ -12,7 +12,7 @@ accorde une dérogation ; Claude n'y écrit que ce qu'il a décidé.
 - **Sert** : la voie B des loups et des lions (meutes entières loin des humains), pour une nature qui tienne le coût du
   globe (J2) ; jugée au mécanisme contre le modèle fin (CADRAGE §41), figé en pause comme référence (§50.1).
 - **Ouvert le** : 2026-11-25 ; recadré sur la voie B le 2026-12-09 (§50)
-- **Échéance** : 2026-12-16
+- **Échéance** : 2026-12-16 (sans objet : clos le 2026-12-11)
 - **Critère de fin** : dans la boîte fermée (4 seeds × 2 tirages), la voie B reproduit la dynamique du modèle fin
   (nombre de prédateurs, réponse numérique dans la tolérance écrite avant B0, prises par prédateur et par an ; acquis à
   `d529f91`, limites écrites, §53) ; puis une run de 60 ans sur l'île tient sans dérive (prédateurs, cerfs, aurochs :
@@ -303,7 +303,7 @@ par km² (son centre de recensement, ses quatre bras de front). À relire si les
 **Banc lancé** (Pi, 2026-12-10, `out/q_ile.sh`, `e552633`, derrière le bras sans prédateurs `b0c`) : l'île, 60 ans,
 seeds 42, 7, 1337, 2024 de front.
 
-### L'île en voie B : mesurée (Pi, `e552633`, `out/ile/`, 2026-12-11)
+### L'île en voie B : mesurée (Pi, code `a3ba9f1`, lancé à `e552633`, `out/ile/`, 2026-12-11)
 
 Quatre runs de front, 60 ans ; pentes des moyennes annuelles (log) aux ans 46-60, `out/ile/pentes.py`.
 
