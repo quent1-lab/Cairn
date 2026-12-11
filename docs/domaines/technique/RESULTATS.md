@@ -30,6 +30,10 @@ jour), A+B `8148055` (lever le camp), A+B+D `c070e26` (l'ouvrage en main).
 - **D réfutée par le régime** : 0/16 bloc chauffé puis taillé, parce qu'il n'y a que 1 à 11 jours de feu
   naturel en 25 ans. Elle se jugera avec le feu entretenu (v2b). La confiance de chaîne (×0,5, ×2) ne
   change rien de lisible.
-- **C8a en A+B+D** : **tient au talon défavorable (23/24**, N-H 181/480) ; réfuté au centre (15/24, N-H
-  328/480). Ce sont des observations, sans prédiction écrite pour ces bras.
+- **C8a en A+B+D** : tient au talon défavorable (23/24) et reste réfuté au centre (15/24). Ce sont des
+  observations, sans prédiction écrite pour ces bras. **Ce n'est pas un acquis du choix de la pierre** :
+  sur les points 1 et 2, N-H fait autant (100 % et 86 % des runs, contre 100 % et 94 %) ; tout l'écart
+  est au point 3, celui des percuteurs légers (N-H 7 %).
+- **C1b reste manqué** (10/24) alors que B rend le test 6 fois plus fin (CV de N-H 0,0025) : le choix de
+  l'essai ne bat pas le hasard. C'est le résultat le plus net de la v2a.
 Détail : `chantiers/J1-v2.md` §6-7.
