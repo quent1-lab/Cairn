@@ -274,3 +274,26 @@ l'utilisateur : l'ordre du travail du pas C. **Réponse : l'amont d'abord** (dé
 2026-12-11) : (1) la fourchette des vitesses de L3 revue avec Bril et al. 2015, et la table analytique de
 p (percuteur × roche × bout du talon) à 9 et ≈ 5 m/s, sans banc ; (2) le bras C1, la séance, coût non
 lu ; (3) le bras C2, le coût lu, jugé par la part des essais par geste contre N-H, apparié par graine.
+
+### 3.9 L'amont : la chance qu'un coup détache (2026-12-11, `scripts/j1_p_coup.py`, sans banc)
+Calcul fait avec les lois de `crates/matiere` (L1, L3, talons, galets de 0,028, 0,363 et 0,698 kg), k = 2,5.
+p : chance par coup, moyenne sur le talon ; séance : part des séances qui obtiennent un éclat en 360 ou
+1 800 coups (identiques à 0,001 près partout : **la séance est une porte**, N ne compte pas).
+
+| Vitesses (m/s) | favorable, silex, 0,698 kg : p (coups par éclat) | défavorable, silex, 0,698 kg : p / séance | défavorable, inventée, 0,698 kg : p / séance |
+|---|---|---|---|
+| L3 actuelle, 4,28-9,0 | 0,99 (1,0) | 0,061 / 0,21 | 0,42 / 0,72 |
+| toutes les sources, 2,4-9,0 | 0,88 (1,1) | 0,043 / 0,21 | 0,31 / 0,72 |
+| plafond abaissé, 4,28-5,2 | 0,96 (1,0) | 0 / 0 | 0,17 / 0,23 |
+| Bril et al. 2015 à l'impact, 2,4-4,0 | 0,55 (**1,8**) | 0 / 0 | 0,008 / 0,06 |
+
+- **Validation** (1,4 à 2 coups par éclat sur un nucléus préparé, Bril 2015, percuteur de 600 g) : seule
+  la fourchette de Bril la tient (1,8) ; L3 actuelle donne 1,0.
+- **Les deux sources ne mesurent pas le même travail** : Dapena (1 tailleur, 2 essais, 625 g, 8,3-9,0 m/s)
+  réduit un gros galet ; Bril (19 sujets, 600 g, 2,4-4,0 m/s à l'impact) détache de petits éclats d'un
+  nucléus préparé, les experts le plus doucement. La vitesse réelle dépend de ce qu'on frappe ; L3 la
+  tire au hasard, sans rapport avec le talon.
+- **Ce qui décide une séance, c'est la vitesse maximale** : 21 % des séances réussissent sur le silex
+  défavorable à 9 m/s, aucune à 5,2 m/s ni avec Bril. La validation par coup (Bril) et la porte de la
+  séance (le maximum, Dapena) tirent la vitesse dans deux sens.
+- Question posée à l'utilisateur (2026-12-11) : que faire de L3 avant C1.
