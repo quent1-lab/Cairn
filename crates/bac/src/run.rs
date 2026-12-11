@@ -79,6 +79,11 @@ pub struct Constantes {
     pub rayon_bord_galet_mm: f64,
     /// Pression de vapeur de l'air, Pa (L7).
     pub pa_pa: f64,
+    /// Départs de camp par an (v2a, pas B ; Marlowe 2005 : médiane 5,5, moyenne 7,4). **Remplaçant** : à J3,
+    /// les départs viendront des déplacements de camp simulés, et ce tirage disparaîtra du bac.
+    pub departs_par_an: f64,
+    /// La chance qu'un objet porté soit emporté au départ (libre : bouts 0 et 0,5).
+    pub part_emportee: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -260,6 +265,8 @@ pub struct Sortie {
     pub calendrier: Vec<u8>,
     /// La taille, par roche (C8a).
     pub taille: BTreeMap<cairn_matiere::MatId, Taille>,
+    /// Les jours de départ du camp (v2a, pas B).
+    pub departs: u64,
 }
 
 /// Le nombre d'essais applicables à `n` objets, par geste, dans l'ordre de `Geste::TOUS` : un geste
@@ -402,13 +409,38 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
             }
         }
     }
-    let mut sortie = Sortie { essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains], taille: BTreeMap::new() };
+    // Ce que chacun a sans rien porter : on y redescend en laissant un objet au départ du camp (pas B).
+    let meilleur_brut: Vec<BTreeMap<Besoin, f64>> = humains.iter().map(|h| h.meilleur.clone()).collect();
+    let gloutons_init = gloutons.clone();
+    let mut sortie = Sortie { departs: 0, essais: 0, decouvertes: Vec::new(), aire: 0.0, heures_essai_par_jour: 0.0, jours_feu: 0, hors_domaine: BTreeMap::new(), croyances_par_humain: 0.0, calendrier: vec![0; c.jours as usize * c.humains], taille: BTreeMap::new() };
     let mut trouvees: BTreeMap<(Besoin, i64), ()> = BTreeMap::new();
     let departs_par_jour = departs_par_an(c.aire_km2, DENSITE_FOUDRE_PALOUSE, c.efficacite_allumage) / 365.0;
     let creneaux = (c.heures_libres_par_jour / c.cout_essai_h).floor() as u64;
     let mut prochain_id = PREMIER_NE;
     for jour in 0..c.jours {
         let feu = u(graine, Usage::Monde, 0, u64::MAX, jour, 0) < departs_par_jour;
+        // Lever le camp (v2a, pas B) : ce jour-là, chacun laisse ce qu'il porte, sauf la part emportée.
+        let depart = u(graine, Usage::Monde, 0, u64::MAX - 1, jour, 0) < c.departs_par_an / 365.0;
+        if depart {
+            sortie.departs += 1;
+            // Un objet est emporté ou laissé tout entier, quel que soit le nombre de besoins qu'il sert :
+            // le tirage est indexé par l'humain, le jour et l'objet. Les croyances restent (on sait faire).
+            let emporte = |h: usize, o: &Objet| u(graine, Usage::Monde, 0, 1_000_000 + h as u64, jour, o.id.0) < c.part_emportee;
+            for h in 0..humains.len() {
+                let laisses: Vec<Besoin> = humains[h].portes.iter().filter(|(_, o)| !emporte(h, o)).map(|(b, _)| *b).collect();
+                for b in laisses {
+                    humains[h].portes.remove(&b);
+                    humains[h].meilleur.insert(b, meilleur_brut[h][&b]);
+                    humains[h].cache = None;
+                }
+                for b in BESOINS {
+                    let ne = gloutons[h].meilleur[b as usize].as_ref().is_some_and(|(o, _)| o.id.0 >= PREMIER_NE);
+                    if ne && !emporte(h, &gloutons[h].meilleur[b as usize].as_ref().expect("porté").0) {
+                        gloutons[h].meilleur[b as usize] = gloutons_init[h].meilleur[b as usize].clone();
+                    }
+                }
+            }
+        }
         // La matière brute du jour : chaque rognon a son talon (v2a, pas A).
         let bruts_j = if jour == 0 { bruts.clone() } else { bruts_du_jour(graine, jour, milieu, materiaux, reglages, c) };
         sortie.jours_feu += u64::from(feu);
@@ -638,6 +670,8 @@ mod tests {
             coups_os: (2.0, 6.0),
             rayon_bord_galet_mm: 1.0,
             pa_pa: 0.0,
+            departs_par_an: 0.0,
+            part_emportee: 1.0,
         }
     }
 
@@ -784,6 +818,22 @@ mod tests {
         assert_eq!(bruts_du_jour(42, 0, foret, &mats, &reglages(), &c), jour0);
         let distincts: std::collections::BTreeSet<u64> = (0..30).map(talon).collect();
         assert!(distincts.len() >= 20, "{} talons distincts sur 30 jours", distincts.len());
+    }
+
+    #[test]
+    fn lever_le_camp_fait_refaire_et_tout_emporter_ne_change_rien() {
+        // J1 v2a, pas B. Tout emporter : la run est celle sans départ, au bit près (hors le compte des
+        // départs). Ne rien emporter, en levant le camp chaque mois : on refait ses éclats, donc on en
+        // garde bien plus que sans départ.
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let sans = run(42, foret, &mats, &reglages(), &constantes(120), Mode::Modele, None);
+        let tout = run(42, foret, &mats, &reglages(), &Constantes { departs_par_an: 12.0, part_emportee: 1.0, ..constantes(120) }, Mode::Modele, None);
+        assert!(tout.departs > 0);
+        assert_eq!(Sortie { departs: 0, ..tout }, sans);
+        let rien = run(42, foret, &mats, &reglages(), &Constantes { departs_par_an: 12.0, part_emportee: 0.0, ..constantes(120) }, Mode::Modele, None);
+        let gardes = |s: &Sortie| s.taille.get(&cairn_matiere::MatId(0)).map_or(0, |t| t.gardes);
+        assert!(gardes(&rien) >= 2 * gardes(&sans), "éclats de silex gardés : {} sans départ, {} en ne rien emportant", gardes(&sans), gardes(&rien));
     }
 
     #[test]

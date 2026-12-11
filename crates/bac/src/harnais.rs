@@ -43,6 +43,10 @@ pub fn centre(jours: u64) -> (Reglages, Constantes) {
         coups_os: (2.0, 6.0),
         rayon_bord_galet_mm: geo(0.5, 2.0),
         pa_pa: 750.0,
+        // v2a, pas B : Marlowe 2005, médiane 5,5 et moyenne 7,4 départs par an ; part emportée libre,
+        // centre 0,25 entre les bouts 0 et 0,5 (relecture de la session sim, `J1-v2.md` §4).
+        departs_par_an: geo(5.5, 7.4),
+        part_emportee: 0.25,
     };
     (reglages, constantes)
 }
@@ -63,7 +67,9 @@ pub fn points(jours: u64) -> Vec<Point> {
     vec![
         Point { nom: "centre", reglages: r, constantes: c.clone(), temoins: true },
         Point { nom: "talon défavorable", reglages: Reglages { talon: TALON_DEFAVORABLE, ..r }, constantes: c.clone(), temoins: false },
-        Point { nom: "silex gâté", reglages: Reglages { surchauffe: Surchauffe::Gate, ..r }, constantes: c, temoins: false },
+        Point { nom: "silex gâté", reglages: Reglages { surchauffe: Surchauffe::Gate, ..r }, constantes: c.clone(), temoins: false },
+        Point { nom: "rien emporté", reglages: r, constantes: Constantes { part_emportee: 0.0, ..c.clone() }, temoins: false },
+        Point { nom: "moitié emportée", reglages: r, constantes: Constantes { part_emportee: 0.5, ..c }, temoins: false },
     ]
 }
 

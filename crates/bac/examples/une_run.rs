@@ -1,6 +1,6 @@
 //! Une run de J1, pour mesurer sa durée et lire sa sortie (`J1-code.md`, pas 6).
 //!
-//! Usage : cargo run --release -p cairn-bac --example une_run -- [graine] [jours] [modele|hasard|neutre]
+//! Usage : cargo run --release -p cairn-bac --example une_run -- [graine] [jours] [modele|hasard|neutre] [part emportée]
 
 use std::time::Instant;
 
@@ -18,6 +18,7 @@ fn main() {
         Some("neutre") => Mode::Neutre,
         _ => Mode::Modele,
     };
+    let part_emportee: f64 = a.next().and_then(|s| s.parse().ok()).unwrap_or(0.25);
     let mats = depart();
     let foret = &provisoires()[0];
     let reglages = Reglages { talon: TALON_FAVORABLE, rayon_eclat_um: 1.0, emousse_um: 5.0, surchauffe: Surchauffe::Bord, e_ref_os_j: 24.9, exposant_talon: 2.0 };
@@ -37,6 +38,9 @@ fn main() {
         coups_os: (2.0, 6.0),
         rayon_bord_galet_mm: 1.0,
         pa_pa: 0.0,
+        // v2a, pas B : le centre du plan (`harnais::centre`).
+        departs_par_an: (5.5f64 * 7.4).sqrt(),
+        part_emportee,
     };
     let t = Instant::now();
     let s = match mode {
@@ -51,4 +55,9 @@ fn main() {
     println!("essais {} ; heures d'essai par humain et par jour {:.2} ; jours de feu {}", s.essais, s.heures_essai_par_jour, s.jours_feu);
     println!("découvertes : {:?}", s.decouvertes);
     println!("aire {:.0} ; croyances par humain {:.0} ; hors domaine {:?}", s.aire, s.croyances_par_humain, s.hors_domaine);
+    let ans = jours as f64 / 365.0;
+    for (m, t) in &s.taille {
+        println!("roche {} : éclats gardés {} ({:.2} par humain et par an) ; coups lourds {} / éclats {} ; légers {} / {}", m.0, t.gardes, t.gardes as f64 / (c.humains as f64 * ans), t.coups_lourds, t.eclats_lourds, t.coups_legers, t.eclats_legers);
+    }
+    println!("départs du camp {} ({:.1} par an), part emportée {part_emportee}", s.departs, s.departs as f64 / ans);
 }
