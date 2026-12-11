@@ -20,7 +20,7 @@ use cairn_matiere::{Materiau, Objet};
 
 use crate::atteignable::{BESOINS, Besoin, mesures_pour};
 use crate::milieux::{Milieu, est_roche, objets_bruts};
-use crate::signature::{Signature, WEBER, cran, signature};
+use crate::signature::{Signature, WEBER, cran, signature, talon_percu};
 use crate::tirage::{Usage, normal, u};
 
 /// Le choix de l'essai : le modèle, ou un témoin (`J1-nuls.md`).
@@ -157,8 +157,8 @@ pub struct Humain {
     /// Le gain a priori et le seuil de confiance (`Constantes`), pour tenir le cache à jour.
     pub gain_a_priori: f64,
     pub seuil_confiance: f64,
-    /// La mémoire des coups visés, par essai de frappe (pas V). Parcourue jamais : un `BTreeMap`.
-    pub coups: BTreeMap<SignatureEssai, MemoireCoup>,
+    /// La mémoire des coups visés, par essai de frappe et par talon perçu (pas V). Jamais parcourue.
+    pub coups: BTreeMap<(SignatureEssai, i64), MemoireCoup>,
     /// La somme et le nombre de toutes ses réussites, tous essais confondus (l'a priori d'un essai
     /// jamais réussi), tenus à jour par `retenir_coup`.
     pub coups_somme_j: f64,
@@ -186,7 +186,7 @@ impl Humain {
     /// L'énergie qu'il vise pour cet essai de frappe (pas V), lue dans sa seule mémoire : la moyenne
     /// de ses réussites sur cet essai ; un essai jamais réussi, la moyenne de toutes ses réussites, ou
     /// `depart_j` s'il n'a jamais rien détaché ; après un échec, au moins `pas` fois l'échec.
-    pub fn energie_visee(&self, essai: &SignatureEssai, cv: &CoupVise) -> f64 {
+    pub fn energie_visee(&self, essai: &(SignatureEssai, i64), cv: &CoupVise) -> f64 {
         let m = self.coups.get(essai);
         let base = match m.filter(|m| m.reussites > 0) {
             Some(m) => m.somme_reussites_j / m.reussites as f64,
@@ -201,7 +201,7 @@ impl Humain {
 
     /// Retient un coup visé : une réussite entre dans la moyenne et efface la montée ; un échec devient
     /// le dernier échec.
-    pub fn retenir_coup(&mut self, essai: SignatureEssai, visee_j: f64, detache: bool) {
+    pub fn retenir_coup(&mut self, essai: (SignatureEssai, i64), visee_j: f64, detache: bool) {
         let m = self.coups.entry(essai).or_default();
         if detache {
             m.somme_reussites_j += visee_j;
@@ -632,14 +632,15 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                     cairn_matiere::gestes::Resultat { apres: ops.clone(), ..Default::default() }
                 } else {
                     // Le coup visé (pas V) : sur une roche à talon, l'énergie se lit dans sa mémoire.
+                    let cle = (sig_essai, ops.get(1).map_or(i64::MIN, talon_percu));
                     let visee = c.coup_vise.filter(|_| geste == Geste::Frapper && ops.len() > 1 && ops[1].forme.talon.is_some()).map(|cv| Visee {
-                        energie_j: humains[h].energie_visee(&sig_essai, &cv),
+                        energie_j: humains[h].energie_visee(&cle, &cv),
                         cv: cv.cv,
                         ecrasement: cv.ecrasement,
                     });
                     let r = physique_visee(geste, &ops, materiaux, reglages, feu, visee.as_ref(), &mut up, &mut prochain_id);
                     if let (Some(vi), Some(_)) = (visee, r.coup) {
-                        humains[h].retenir_coup(sig_essai, vi.energie_j, !r.nouveaux.is_empty());
+                        humains[h].retenir_coup(cle, vi.energie_j, !r.nouveaux.is_empty());
                     }
                     r
                 };
@@ -856,7 +857,7 @@ mod tests {
             coups_somme_j: 0.0,
             coups_reussis: 0,
         };
-        let z: Signature = (0, 0, 0, 0, i64::MIN, 0, false);
+        let z: Signature = (0, 0, 0, 0, false, 0, false);
         let connu: SignatureEssai = (Geste::Frapper, z, Some(z));
         let inconnu: SignatureEssai = (Geste::Lier, z, Some(z));
         h.croire(&connu, Besoin::BriserOs, 0.89, 1.0, Origine::Propre);
@@ -871,7 +872,7 @@ mod tests {
         // l'ordre de naissance, quel que soit l'ordre où les confiances franchissent le seuil.
         let c = constantes(1);
         let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0 };
-        let essai = |i: i64| -> SignatureEssai { (Geste::Frapper, (0, i, 0, 0, i64::MIN, 0, false), None) };
+        let essai = |i: i64| -> SignatureEssai { (Geste::Frapper, (0, i, 0, 0, false, 0, false), None) };
         for pas in 0..400u64 {
             let i = (pas * 37 % 23) as i64;
             let b = BESOINS[(pas % 4) as usize];
@@ -945,7 +946,7 @@ mod tests {
     #[test]
     fn qui_a_tout_essaye_sans_gain_n_essaie_plus() {
         let c = constantes(1);
-        let z: Signature = (0, 0, 0, 0, i64::MIN, 0, false);
+        let z: Signature = (0, 0, 0, 0, false, 0, false);
         let mut h = Humain {
             id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
@@ -1007,8 +1008,8 @@ mod tests {
         // la moyenne de toutes ses réussites.
         let c = constantes(1);
         let cv = CoupVise { cv: 0.53, pas: 1.07, depart_j: 10.1, ecrasement: cairn_matiere::gestes::Ecrasement::Totale };
-        let z: Signature = (0, 0, 0, 0, i64::MIN, 0, false);
-        let essai = |t: i64| -> SignatureEssai { (Geste::Frapper, z, Some((0, 0, 0, 0, t, 0, false))) };
+        let z: Signature = (0, 0, 0, 0, false, 0, false);
+        let essai = |t: i64| -> (SignatureEssai, i64) { ((Geste::Frapper, z, Some(z)), t) };
         let mut h = Humain {
             id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
@@ -1026,17 +1027,19 @@ mod tests {
 
     #[test]
     fn le_talon_se_voit_au_pas_de_weber() {
-        // J1 v2b, pas V0 : deux rognons de même matière et de même masse, talons de 5 et 7 mm, ne se
-        // confondent pas ; deux talons à moins d'un cran de Weber, si.
+        // J1 v2b, pas V0 : deux rognons de même matière et de même masse, talons de 5 et 7 mm, se
+        // voient différents pour viser, et deux talons à moins d'un cran de Weber non ; la signature
+        // des croyances ne les distingue pas.
         let b = bruts_du_jour(42, 0, &provisoires()[0], &depart(), &reglages(), &constantes(1));
         let rognon = b.iter().find(|o| o.forme.talon.is_some()).expect("un rognon").clone();
         let avec = |pd: f64| {
             let mut o = rognon.clone();
             o.forme.talon.as_mut().expect("talon").epaisseur_mm = pd;
-            signature(&o)
+            (talon_percu(&o), signature(&o))
         };
-        assert_ne!(avec(5.0), avec(7.0));
-        assert_eq!(avec(5.0), avec(5.0 * 1.01));
+        assert_ne!(avec(5.0).0, avec(7.0).0);
+        assert_eq!(avec(5.0).0, avec(5.0 * 1.01).0);
+        assert_eq!(avec(5.0).1, avec(7.0).1);
     }
 
     #[test]
