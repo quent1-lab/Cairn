@@ -1822,5 +1822,7 @@ pas montrer.
 2. **Chantier à part** : la coexistence des loups et des lions sur un même domaine (ce que mange chacun, la place du
    lion en pays tempéré : question de vision à l'utilisateur), à ouvrir par sa porte (règle 11) ; premier pas, mesurer
    les prises par espèce sur l'île avant toute correction.
+   *Correction (2026-12-11, contre-lecture)* : la boîte fine montrait déjà le remplacement (runs (c), `96c0fa3`), et
+   le lion du modèle n'a pas de régime propre : `docs/domaines/faune/chantiers/coexistence-predateurs.md`.
 3. **Ménage de clôture** : les réglages de banc `CAIRN_MORTS_ENTIERES` et `CAIRN_SOLITAIRES` retirés avec le modèle
    d'avant qu'ils gardaient ; `docs/CODE.md` à jour ; T0 refigé.

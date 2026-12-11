@@ -329,6 +329,9 @@ pas de la voie B. Ce qui la réfuterait : les prises des lions aux ans 46-60 sur
 déclinent aussi là où il n'y a pas de lions. L'île n'a pas d'instrument `#f` : à mesurer si on poursuit.
 **Ce que j'ai pu manquer** : le modèle fin n'a jamais tourné avec les deux espèces sur le même domaine ; rien ne dit
 qu'il ferait autrement. Le lion des pays tempérés (lion des cavernes) est une question de vision, pas de calibrage.
+**Correction (2026-12-11, contre-lecture)** : la phrase précédente est fausse ; les runs (c) (`96c0fa3`, « R2 sans objet »)
+montrent déjà les lions éliminer les loups dans la boîte fine (3 seeds sur 4). Et le lion du modèle n'a pas de régime
+propre (même réussite d'attaque, mêmes constantes, même lutte que le loup) : voir `coexistence-predateurs.md`.
 
 ### T0 refigé à la clôture (Pi, `b8b5d53`, 2026-12-11)
 
