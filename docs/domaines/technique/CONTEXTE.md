@@ -60,3 +60,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   ce qu'elle porte ; la part emportée est libre, essayée à 0 et 0,5 (centre 0,25 : la relecture de la
   session sim note que 0 est un bout, pas un centre). L'usure d'un tranchant
   attend sa loi (v2b).
+- **2026-12-11, pas C de la v2a reporté en v2b** (`chantiers/J1-v2.md` §5) : un essai dure toujours 1 h et ne
+  compte qu'un coup ; le temps pèse 400 à 600 kJ, un coup moins de 0,4 kJ (rendement des bras 0,11,
+  passe 14) : le coût prévu ne départagerait ni deux pierres ni deux percuteurs. Le coût de fabrication
+  arrive en v2b avec **la durée d'un essai selon le geste** (coups pour détacher un éclat, durée d'une
+  chauffe), à sourcer. La v2a garde A, B et D ; C8a ne se jugera vraiment qu'en v2b.
