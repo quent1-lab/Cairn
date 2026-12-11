@@ -769,7 +769,7 @@ mod tests {
             gain_a_priori: c.gain_a_priori,
             seuil_confiance: c.seuil_confiance,
         };
-        let z: Signature = (0, 0, 0, 0, false, 0, false);
+        let z: Signature = (0, 0, 0, 0, i64::MIN, 0, false);
         let connu: SignatureEssai = (Geste::Frapper, z, Some(z));
         let inconnu: SignatureEssai = (Geste::Lier, z, Some(z));
         h.croire(&connu, Besoin::BriserOs, 0.89, 1.0, Origine::Propre);
@@ -784,7 +784,7 @@ mod tests {
         // l'ordre de naissance, quel que soit l'ordre où les confiances franchissent le seuil.
         let c = constantes(1);
         let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance };
-        let essai = |i: i64| -> SignatureEssai { (Geste::Frapper, (0, i, 0, 0, false, 0, false), None) };
+        let essai = |i: i64| -> SignatureEssai { (Geste::Frapper, (0, i, 0, 0, i64::MIN, 0, false), None) };
         for pas in 0..400u64 {
             let i = (pas * 37 % 23) as i64;
             let b = BESOINS[(pas % 4) as usize];
@@ -858,7 +858,7 @@ mod tests {
     #[test]
     fn qui_a_tout_essaye_sans_gain_n_essaie_plus() {
         let c = constantes(1);
-        let z: Signature = (0, 0, 0, 0, false, 0, false);
+        let z: Signature = (0, 0, 0, 0, i64::MIN, 0, false);
         let mut h = Humain {
             id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
@@ -911,6 +911,21 @@ mod tests {
         assert_eq!(bruts_du_jour(42, 0, foret, &mats, &reglages(), &c), jour0);
         let distincts: std::collections::BTreeSet<u64> = (0..30).map(talon).collect();
         assert!(distincts.len() >= 20, "{} talons distincts sur 30 jours", distincts.len());
+    }
+
+    #[test]
+    fn le_talon_se_voit_au_pas_de_weber() {
+        // J1 v2b, pas V0 : deux rognons de même matière et de même masse, talons de 5 et 7 mm, ne se
+        // confondent pas ; deux talons à moins d'un cran de Weber, si.
+        let b = bruts_du_jour(42, 0, &provisoires()[0], &depart(), &reglages(), &constantes(1));
+        let rognon = b.iter().find(|o| o.forme.talon.is_some()).expect("un rognon").clone();
+        let avec = |pd: f64| {
+            let mut o = rognon.clone();
+            o.forme.talon.as_mut().expect("talon").epaisseur_mm = pd;
+            signature(&o)
+        };
+        assert_ne!(avec(5.0), avec(7.0));
+        assert_eq!(avec(5.0), avec(5.0 * 1.01));
     }
 
     #[test]
