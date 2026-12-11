@@ -307,3 +307,8 @@ p : chance par coup, moyenne sur le talon ; séance : part des séances qui obti
   Sources demandées : le contrôle de l'énergie du coup selon l'éclat visé (Nonaka, Bril et Rein 2010 ;
   Rein, Bril et Nonaka 2013 ; Bril et al. 2010).
 
+  **Relecture par la session sim, en deux temps** (L3 est une loi de `cairn-matiere`, partagée à J3) :
+  (1) avant le code, le plan du pas V, ses prédictions et la fourchette sourcée de la dispersion ; elle
+  vérifie que « ce qu'il croit nécessaire » se lit dans ce que l'humain connaît (son estimation de la
+  pierre et du talon), jamais dans la propriété vraie ; (2) avant l'intégration, le diff et le test qui
+  casse avant le correctif.
