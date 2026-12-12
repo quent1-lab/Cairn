@@ -193,3 +193,35 @@ Non prédit, relevé : C1b (l'os s'ouvre dans la séance) et la part des essais 
 Commit `2edd210`, sur la Pi : `c8a_j1 4 8 9125 centre v_c1_10s`, `… defavorable v_c1_10s`, `… centre v_c1_2s`,
 `… defavorable v_c1_2s`. Témoin : `v` du banc du pas V (`64ca60e`, `~/Cairn/out/j1c8a-V/`), que ce code
 rejoue au bit près (§6.3). Lecture : `scripts/j1_choix.py`, `scripts/j1_coup_vise.py`, rapports.
+
+### 6.5 Lecture du banc C1 (Pi, `2edd210`, `c8a_j1 4 8 9125`, 16 graines de forêt et de côte)
+Sorties : `~/Cairn/out/j1c8a-C1/` ; témoin `v` (`~/Cairn/out/j1c8a-V/`). Lu avec `scripts/j1_choix.py`,
+`scripts/j1_coup_vise.py` et les rapports.
+
+| Grandeur | `v` | C1, 10 s | C1, 2 s | Prédit | Verdict |
+|---|---|---|---|---|---|
+| défavorable, éclats de silex au lourd (modèle) | 43 | **5 107** | 5 107 | 400 à 3 000 (faux si < 200) | sens tenu, **au-dessus** de la fourchette |
+| défavorable, séances réussies au lourd, silex / inventée | — | 0,24 / 0,65 | idem | 0,20-0,24 / 0,40-0,74 (§5.3) | tenu |
+| défavorable, (a) inventée, modèle > N-H, en essais | 16/16, +0,45 | **16/16, +0,20** | idem | ≥ 13/16, +0,15 à +0,45 | tenu |
+| défavorable, (b) légers, modèle < N-H | 16/16, −0,22 | 16/16, −0,14 | idem | ≥ 13/16 | tenu |
+| centre, coups par éclat de silex au lourd | 1,15 | 1,16 | 1,17 | 1,0 à 1,2 | tenu |
+| C8a centre / défavorable | 15 / 22 | 15 / 21 | 15 / 21 | 13-17 / 19-24 | tenu |
+| 2 s contre 10 s | — | — | — | ±5 % | **tenu exactement** : mêmes éclats, mêmes choix, au bit près ; seul le nombre de coups compté change |
+| durée d'une run (centre) | 23 min | 24 min | — | ≤ ×1,5 | tenu |
+
+**Ce que cela dit :**
+- **La séance rend le silex épais taillable sur ses talons les plus minces** : 43 → 5 107 éclats en 25 ans
+  (une séance lourde sur quatre réussit). Le modèle y retourne : 21 348 séances de silex au lourd contre
+  4 916 coups en `v`. Ma fourchette (400 à 3 000) sous-estimait ce retour : elle supposait que l'effort du
+  modèle sur le silex resterait celui de `v`.
+- **Le choix suit le résultat** : la pierre inventée garde l'avantage sur toutes les graines, mais l'écart
+  au hasard tombe de +0,45 à +0,20, parce que le silex donne maintenant quelque chose. La grandeur du
+  choix est sensible à la physique, dans le sens attendu.
+- **La durée d'un coup ne compte pas**, au bit près (§5.3 confirmé au banc) : la fourchette non sourcée
+  de 2 à 10 s n'a plus à l'être pour C1. Elle comptera pour C2, où le coût lu dépend du nombre de coups.
+- **Rien ne change au centre** : chaque séance au lourd réussit au premier coup, comme un essai de `v`.
+
+**Ce que j'ai pu manquer** : en séance, une séance au léger (galet de 28 g, éclat) frappe l'heure entière
+sans rien détacher, et cela n'a aucun prix pour le modèle (le coût n'est pas lu). C'est exactement ce que
+C2 doit faire voir ; mais au centre, ce sont surtout des éclats essayés par exploration (§5.2), que le coût
+lu fera reculer pour une raison étrangère au choix entre deux pierres. Le juger à part dans C2.
