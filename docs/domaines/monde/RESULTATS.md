@@ -122,3 +122,34 @@ branché, T0 non touché. Mesures : tests de `globe.rs` et `globe_cout`, sur la 
 - Un cap `f32` transporté dérive (240 m par tour) ; une meute qui garde son cap en traversant une arête tournera d'un coup si J2-d oublie le transport.
 - Non couvert : le générateur sur la sphère (J2-a2), le protocole et le client (bandes vides), la précision loin dans l'atlas (un ulp 5e-10 tuile).
 - Pour J2-d : géométrie branchée, métrique séparée de l'adressage, caps, aire vraie, clé de store canonique, cellule de mémoire.
+
+## J2-a2 — le générateur sur la sphère, la carte (clos le 2026-12-12)
+
+Fichier : `chantiers/J2-a2.md`. Commits : `82d3aed` (empreinte du plan, témoin à `49220ae`), `ee00917` (le générateur sur le globe, tests), `33fcbeb` (part de terres et altitudes),
+`29dc917` (palettes partagées), `b4964ee` (carte, clôture). Régime : `Globe::CAIRN` (rayon 305,6 km), seeds 42, 7, 1337, 2024, VM (2 vCPU) ; plan de 12 000 km au pas de 20 km, globe échantillonné
+uniformément en aire (200 000 points).
+
+**Acquis**
+- **Plan au bit près** : empreintes `5bd6e0b9a272dbd4` (42), `978462d9edf3d396` (7), `11e2fb69ac5c1397` (1337), `6823f5331a2f3dae` (2024), identiques avant et après le code du globe (`examples/empreinte_monde.rs`). Carte : `docs/CODE.md` §1.1.
+- **Critères 1, 3, 4 tenus** (`cargo test -p cairn-worldgen --test globe`, 3 tests, 32 s en debug, `ee00917`) : au 90ᵉ centile des écarts, altitude 4,0-5,5·10⁻⁶ aux coutures contre 3,8-5,5·10⁻⁶ à l'intérieur ;
+  humidité 9·10⁻¹⁰ à 9,9·10⁻⁷ contre 7·10⁻¹⁰ à 2,3·10⁻⁷. **Rouge vu** (vent laissé dans le repère de la grille) : humidité 6,2·10⁻⁴ aux coutures contre 1,7·10⁻⁷ (seed 42), et le test du vent échoue.
+- **Critère 3 révisé avant de conclure** : la moyenne des écarts échouait sur la seed 7 (deux paires sur 168) ; les trajets étaient continus, le saut de 9·10⁻⁴ est un front du modèle (seuil de la pluie orographique ou de la côte) ; le critère passe au 90ᵉ centile.
+- **Prédictions** (`33fcbeb`, `globe_terres`, 4 s) :
+
+  | seed | terres plan | terres globe | écart type plan | écart type globe | rapport | fenêtres du plan hors [10, 60 %] |
+  |---|---|---|---|---|---|---|
+  | 42 | 35,9 % | 31,2 % | 0,249 | 0,161 | 0,65 | 58 % |
+  | 7 | 36,3 % | 29,0 % | 0,270 | 0,151 | 0,56 | 61 % |
+  | 1337 | 38,8 % | 20,8 % | 0,262 | 0,093 | 0,35 | 59 % |
+  | 2024 | 34,6 % | 32,2 % | 0,250 | 0,168 | 0,67 | 48 % |
+
+- **P1 réfutée** : les 4 globes ont 21 à 32 % de terres (prédit : au moins 2 hors de [10 %, 60 %]) ; **P2 tient** (rapport 0,35 à 0,67, prédit 0,3 à 0,7) ; **P3 tient** sur 3 seeds sur 4 (48 à 61 %, seuil 50 %).
+- **Pourquoi P1 tombe** : le simplex 3D est plus étroit que le 2D, écart type du champ des continents **0,183 contre 0,253** (× 0,72, 100 000 points éloignés) ; la continentalité reste près du niveau de la mer (`sea_bias` 0,1, réglé sur le 2D), le relief suffit à mêler terres et mers. Le raisonnement ne comptait que l'échelle.
+- **Décision** (seuil écrit) : J2-b peut commencer par les taches de forêt ; la part de terres (21-32 %) est un accident de la distribution 3D, à reprendre avec l'échelle des continents (la caler sur 30 % serait un calage, règle 10 ; décision de vision, `J2.md`).
+- **La carte** (`examples/globe_png.rs`, seed 42, 512 px, `b4964ee`) : `out/globe_42_eqr.png` (116 s) et `out/globe_42_faces.png` (74 s), quatre couches ; un continent d'un seul tenant (31 % de terres), bandes de température selon la latitude, calotte polaire, aucune couture visible en projection ; intérieur du continent en grande partie désert chaud (l'humidité ne pénètre que sur 256 km) ; langues d'humidité à bords nets le long du vent. Coût ≈ 0,2 ms par tuile pour les quatre couches, l'humidité en tête.
+
+**Limites** (`J2-a2.md`, « Ce que j'ai pu manquer »)
+- Une seule seed pour la carte ; l'explication de P1 mesurée sur le seul champ des continents, pas sur le relief ni la température.
+- Fronts d'humidité de 10⁻³ tous les 50 tuiles environ, non mesurés dans le plan ; l'interpolation aux coins d'un chunk reste à J2-d.
+- Valeurs de repli hors des faces non testées ; la simulation lit toujours la latitude du plan (J2-c) ; le coût de l'humidité rend la macro-grille nécessaire avant J2-d.
+
