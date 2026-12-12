@@ -290,3 +290,35 @@ Une conclusion ne compte que si les deux bouts vont dans le même sens. **La lec
 §6.5** : la part des coups légers du modèle portés à l'éclat, au centre, témoin contre C2 (prédite en
 baisse) : un recul du léger qui ne vient que de l'éclat est un recul de l'exploration, pas un choix entre
 deux percuteurs.
+
+### 7.5 Runs courtes (VM, 2026-12-12, `b2a97a0`, `c8a_j1 2 1 730`, 1 graine × forêt et côte, 2 ans)
+- **Sans coût lu, C1 rejoué au bit près** (`v_c1_10s`, 63 lignes, 0 champ différent).
+- Durées : 273 s au centre (`v_c2_haut` et `v_c2_bas`), contre 295 s pour le témoin.
+- Lu avec `j1_choix.py` (2 graines : un diagnostic, pas un verdict) :
+
+| | C1 (`v_c1_10s`) | `v_c2_haut` | `v_c2_bas` |
+|---|---|---|---|
+| centre, séances crues du modèle | 0,25 | 0,24 | 0,24 |
+| centre, (b) écart modèle − N-H | +0,20 | +0,15 | +0,14 |
+| centre, coups légers à l'éclat | 0,85 | 0,87 | 0,83 |
+| défavorable, (a) écart | +0,14 | +0,21 | — |
+| défavorable, séances crues | 0,45 | 0,39 | — |
+
+- **La première ligne du §7.4 (séances crues ≥ 0,35 au centre) est probablement fausse** : elle ne monte
+  pas. Diagnostic (instrumentation temporaire, non commitée ; 1 graine, 1 an, `v_c2_haut`) : la part du
+  poids de tirage portée par les essais au coût connu passe de 0,37 à 0,43-0,45 (forêt, côte) ; mais le
+  coût moyen de ces essais, pondéré par leur poids, est de **0,97 h**, au-dessus de l'a priori (0,57 à
+  0,61 h). **Les essais connus d'espoir positif sont surtout des essais chers** : des gestes sans loi de
+  durée (lier, frotter, chauffer), qui coûtent l'heure par construction, et des séances qui échouent.
+  Ma prédiction supposait des séances lourdes réussies (10 s) ; ce n'en est qu'une petite part.
+- **Ce que cela dit** : au centre, le coût lu pèse surtout entre les gestes, pas entre les pierres ni
+  entre les percuteurs. Il pénalise les gestes à l'heure (lier, frotter, chauffer) par rapport à la
+  frappe. Or « l'heure entière » pour ces gestes est une hypothèse du plan (`J1-v2b-pasC.md` §3.5), pas
+  une mesure : sous C2, elle devient un facteur du choix. À dire à la lecture du banc ; hors de la
+  grandeur du chantier (la part des essais **de frappe** par pierre et par percuteur).
+- Le banc reste utile : le défavorable (a) monte en run courte (+0,14 → +0,21), dans le sens prédit.
+
+### 7.6 Banc demandé à la session sim (2026-12-12)
+Commit de tête de `web` (code de `b2a97a0`), sur la Pi, `c8a_j1 4 8 9125` : `centre v_c2_bas`, `centre v_c2_haut`,
+`defavorable v_c2_bas`, `defavorable v_c2_haut`, et les témoins avec le nouveau compteur `centre v_c1_10s`,
+`defavorable v_c1_10s` (rejouent C1 au bit près, plus `essais_crus`). Lecture : `scripts/j1_choix.py`.
