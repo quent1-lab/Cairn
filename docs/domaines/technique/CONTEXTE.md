@@ -88,11 +88,11 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
      (9 m/s), avec une dispersion à sourcer. Pas V de la v2b, avant C1. Raison : seule la fourchette de
      Bril 2015 retrouve 1,4-2 coups par éclat, et seule celle de Dapena 2006 ouvre un talon épais ; la
      vitesse réelle dépend de ce qu'on frappe.
-  6. **Pas V** (`chantiers/J1-v2b.md` §4.3) : **le prix d'un coup trop fort est l'écrasement du talon**
+  6. **Pas V** (`chantiers/J1-v2b-pasV.md` §4.3) : **le prix d'un coup trop fort est l'écrasement du talon**
      (Nonaka 2010 : cote ×1,24 par joule) ; **l'énergie s'apprend en montant jusqu'à l'éclat**, par
      pierre et par talon perçus. Le talon perçu manquait à la signature (écart avec le plan du pas A) :
      il entre d'abord, seul (V0).
-- **2026-12-11, pas V, relecture du plan** (`chantiers/J1-v2b.md` §4.6) :
+- **2026-12-11, pas V, relecture du plan** (`chantiers/J1-v2b-pasV.md` §4.6) :
   - **Écrasement : les deux formes au banc** (décision de l'utilisateur) : sur l'énergie totale (la
     mesure de Nonaka) et sur l'excès sur le requis du talon (ramené au talon central) ; une conclusion
     ne compte que si elle tient aux deux. Hors domaine hors du silex.
@@ -103,9 +103,9 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
     0,37 et 0,53.
   - **Choix de Claude, 2026-12-12** : le talon perçu ne sert qu'à la mémoire du coup visé, pas aux
     croyances de valeur (mesuré : dans la signature, il rendait chaque rognon du jour nouveau, on
-    essayait à chaque créneau, une run durait cinq fois plus ; `chantiers/J1-v2b.md` §4.7).
+    essayait à chaque créneau, une run durait cinq fois plus ; `chantiers/J1-v2b-pasV.md` §4.7).
   - **Choix de Claude, 2026-12-12** : un talon écrasé se voit et fait viser un pas plus bas ; sans cela
-    la visée ne descendait jamais sous le départ de 10,1 J (`chantiers/J1-v2b.md` §4.8).
+    la visée ne descendait jamais sous le départ de 10,1 J (`chantiers/J1-v2b-pasV.md` §4.8).
 - **2026-12-12, recadrage de la v2b** (point de cap après la contre-lecture du pas V, `chantiers/J1-v2b.md`
   « Cap ») : la grandeur du chantier devient **la part des essais par pierre et par percuteur, le modèle
   contre N-H, apparié par graine** (C8a ne peut pas bouger par construction) ; **la physique du coup est
