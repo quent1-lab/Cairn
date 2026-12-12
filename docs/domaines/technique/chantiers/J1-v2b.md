@@ -179,3 +179,17 @@ chaque ligne vaut aux deux bouts, 2 et 10 s)
 | durée d'une run (Pi, centre) | 23 min | ≤ ×1,5 | > ×2 |
 
 Non prédit, relevé : C1b (l'os s'ouvre dans la séance) et la part des essais par geste.
+
+### 6.3 Runs courtes (VM, 2026-12-12, `c8a_j1 2 1 730 centre`, 1 graine × forêt et côte)
+- **`v` rejoué au bit près** par le code de C1 sans séance (63 lignes de journal, 0 champ différent) : le
+  passage du coup par la fonction `seance` ne change rien quand la séance est éteinte.
+- **Défaut trouvé et corrigé avant le banc** : le relevé ne vérifiait plus que l'essai est une frappe
+  (frotter ou lier un galet sur un rognon comptait un coup) ; test vu rouge, corrigé.
+- `v_c1_10s` (251 s, contre 264 s pour `v`) : chaque séance au percuteur lourd donne un éclat (modèle
+  et N-H, silex et inventée) ; 1,12 à 1,14 coup par éclat de silex au lourd (prédit 1,0 à 1,2) ; une
+  séance au léger frappe presque toujours l'heure entière (≈ 360 coups) sans éclat.
+
+### 6.4 Banc demandé à la session sim (2026-12-12)
+Commit `2edd210`, sur la Pi : `c8a_j1 4 8 9125 centre v_c1_10s`, `… defavorable v_c1_10s`, `… centre v_c1_2s`,
+`… defavorable v_c1_2s`. Témoin : `v` du banc du pas V (`64ca60e`, `~/Cairn/out/j1c8a-V/`), que ce code
+rejoue au bit près (§6.3). Lecture : `scripts/j1_choix.py`, `scripts/j1_coup_vise.py`, rapports.
