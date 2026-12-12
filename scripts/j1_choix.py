@@ -4,7 +4,7 @@
 Usage : scripts/j1_choix.py <journal.jsonl> [...]
 
 Pour chaque graine de forêt et de côte :
-- (a) la part des coups de percuteur de pierre portés sur la pierre inventée plutôt que sur le silex ;
+- (a) la part des essais (coups sans séance) de percuteur de pierre portés sur la pierre inventée plutôt que sur le silex ;
 - (b) la part de ces coups portés au percuteur léger (< 0,3 kg) ;
 le modèle (une run) contre la moyenne des N-H de la même graine. Verdict par signe : le nombre de graines
 où le modèle est au-dessus (a) ou au-dessous (b) de N-H ; seuil 13/16. Graines sans coup : sans objet.
@@ -15,9 +15,12 @@ from collections import defaultdict
 
 
 def parts(d):
-    ci = d["inventee_coups_lourds"] + d["inventee_coups_legers"]
-    cs = d["silex_coups_lourds"] + d["silex_coups_legers"]
-    leg = d["inventee_coups_legers"] + d["silex_coups_legers"]
+    # En essais (séances) quand le journal les a (à partir de C1) ; sinon en coups, qui valent des
+    # essais sans séance.
+    q = "essais" if "inventee_essais_lourds" in d else "coups"
+    ci = d[f"inventee_{q}_lourds"] + d[f"inventee_{q}_legers"]
+    cs = d[f"silex_{q}_lourds"] + d[f"silex_{q}_legers"]
+    leg = d[f"inventee_{q}_legers"] + d[f"silex_{q}_legers"]
     tot = ci + cs
     if tot == 0:
         return None

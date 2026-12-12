@@ -89,6 +89,16 @@ pub struct Constantes {
     pub confiance_chaine: f64,
     /// Le coup visé (J1 v2b, pas V) ; `None` : la vitesse de L3 tirée au hasard, comme en v2a.
     pub coup_vise: Option<CoupVise>,
+    /// La séance (J1 v2b, C1) : un essai de frappe se répète jusqu'au premier éclat ; `None` : un coup
+    /// par essai, comme en v2a. Demande le coup visé.
+    pub seance: Option<Seance>,
+}
+
+/// Les réglages de la séance (J1 v2b, C1, `J1-v2b.md` §6.1).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Seance {
+    /// La durée d'un coup, s (non sourcée : bouts 2 et 10 s ; `J1-v2b-pasC.md` §3.4).
+    pub duree_coup_s: f64,
 }
 
 /// Les réglages du coup visé (J1 v2b, pas V, `J1-v2b.md` §4.4 et §4.6).
@@ -319,6 +329,10 @@ pub struct Taille {
     /// détaché (`J1-v2b.md` §5.2).
     pub coups_eclat: u64,
     pub eclats_eclat: u64,
+    /// Les essais (séances, ou coups sans séance) sur un bloc de cette roche, au percuteur lourd et au
+    /// léger : la grandeur du choix se lit en essais (`J1-v2b.md` §5).
+    pub essais_lourds: u64,
+    pub essais_legers: u64,
 }
 
 /// La masse à partir de laquelle un percuteur de pierre compte pour « à percuteur égal » (C8a, point 3).
@@ -326,6 +340,98 @@ pub const PERCUTEUR_LOURD_KG: f64 = 0.3;
 
 /// Les objets nés d'un essai portent un identifiant à partir d'ici ; la matière brute en dessous.
 const PREMIER_NE: u64 = 1_000_000;
+
+/// Le relevé de la taille de la roche frappée, si l'essai est un coup de percuteur de pierre sur un
+/// bloc à talon (C8a) ; `None` sinon.
+fn taille_de<'a>(taille: &'a mut BTreeMap<cairn_matiere::MatId, Taille>, geste: Geste, ops: &[Objet], materiaux: &[Materiau]) -> Option<&'a mut Taille> {
+    let frappe_roche = geste == Geste::Frapper && ops.len() > 1 && ops[1].forme.talon.is_some() && materiaux.iter().any(|m| m.id == ops[0].parts[0].0 && est_roche(m));
+    frappe_roche.then(|| taille.entry(ops[1].parts[0].0).or_default())
+}
+
+/// Relève `n` coups identiques (`n` > 1 : les coups d'une séance qu'on sait sans issue, comptés sans
+/// être tirés) d'un essai de frappe, sur les opérandes d'avant le coup.
+fn relever_coup(taille: &mut BTreeMap<cairn_matiere::MatId, Taille>, geste: Geste, ops: &[Objet], r: &cairn_matiere::gestes::Resultat, n: u64, materiaux: &[Materiau]) {
+    let Some(t) = taille_de(taille, geste, ops, materiaux) else { return };
+    let eclat = u64::from(!r.nouveaux.is_empty());
+    if let Some(k) = r.coup {
+        t.plafonnes += n * u64::from(k.plafonne);
+        t.ecrases += u64::from(k.ecrase);
+        if eclat == 1 {
+            t.energies_detache[(k.energie_j as usize).min(31)] += 1;
+        }
+    }
+    if eclat_de(&ops[0], materiaux).is_some() {
+        t.coups_eclat += n;
+        t.eclats_eclat += eclat;
+    }
+    if ops[0].masse() >= PERCUTEUR_LOURD_KG {
+        t.coups_lourds += n;
+        t.eclats_lourds += eclat;
+    } else {
+        t.coups_legers += n;
+        t.eclats_legers += eclat;
+    }
+}
+
+/// Un essai qui se fait en séance (C1) : frapper une roche à talon ou un os long.
+fn est_seance(geste: Geste, ops: &[Objet]) -> bool {
+    geste == Geste::Frapper && ops.len() > 1 && (ops[1].forme.talon.is_some() || ops[1].forme.coups_requis.is_some())
+}
+
+/// Le nombre de coups d'une séance qui dure tout l'essai.
+fn coups_par_seance(c: &Constantes, s: Seance) -> u64 {
+    assert!(c.coup_vise.is_some(), "la séance demande le coup visé (sans lui, un coup qui échoue ne dit rien des suivants)");
+    ((c.cout_essai_h * 3600.0 / s.duree_coup_s).floor() as u64).max(1)
+}
+
+/// Un essai de frappe, en séance (J1 v2b, C1, `J1-v2b.md` §6.1) : le coup se répète, la visée relue
+/// dans la mémoire avant chaque coup, jusqu'au premier éclat ou à l'os ouvert, ou jusqu'à `n_max` coups
+/// (1 : un coup, sans séance). Un coup **plafonné** qui échoue sur une roche à talon, ou un coup sans
+/// issue physique (aucun coup rendu), dit que tous les suivants échouent aussi (l'énergie ne dépasse
+/// jamais le plafond, le talon n'a pas changé) : ils sont relevés sans être tirés, et la mémoire ne
+/// retient que les coups tirés. `relever` reçoit chaque coup tiré (opérandes d'avant, résultat, nombre
+/// de coups qu'il représente). Rend le résultat du dernier coup tiré.
+#[allow(clippy::too_many_arguments)]
+fn seance(
+    geste: Geste,
+    ops: &[Objet],
+    materiaux: &[Materiau],
+    reglages: &Reglages,
+    feu: bool,
+    c: &Constantes,
+    humain: &mut Humain,
+    cle: (SignatureEssai, i64),
+    n_max: u64,
+    up: &mut dyn FnMut() -> f64,
+    prochain_id: &mut u64,
+    mut relever: impl FnMut(&[Objet], &cairn_matiere::gestes::Resultat, u64),
+) -> cairn_matiere::gestes::Resultat {
+    let mut cur: Vec<Objet> = ops.to_vec();
+    let mut n = 0;
+    loop {
+        let visee = c.coup_vise.filter(|_| geste == Geste::Frapper && cur.len() > 1 && cur[1].forme.talon.is_some()).map(|cv| Visee {
+            energie_j: humain.energie_visee(&cle, &cv),
+            cv: cv.cv,
+            ecrasement: cv.ecrasement,
+        });
+        let r = physique_visee(geste, &cur, materiaux, reglages, feu, visee.as_ref(), up, prochain_id);
+        if let (Some(vi), Some(k), Some(cv)) = (visee, r.coup, c.coup_vise) {
+            humain.retenir_coup(cle, vi.energie_j, !r.nouveaux.is_empty(), k.ecrase, cv.pas);
+        }
+        n += 1;
+        let fini = !r.nouveaux.is_empty() || r.os_ouvert || n >= n_max;
+        let sans_issue = !fini && cur[1].forme.talon.is_some() && r.coup.is_none_or(|k| k.plafonne);
+        let reste = if sans_issue { n_max - n } else { 0 };
+        relever(&cur, &r, 1);
+        if reste > 0 {
+            relever(&cur, &cairn_matiere::gestes::Resultat { apres: r.apres.clone(), coup: r.coup, ..Default::default() }, reste);
+        }
+        if fini || sans_issue {
+            return r;
+        }
+        cur = r.apres;
+    }
+}
 
 /// Un éclat : un objet né d'un essai (seul « frapper » fait naître), d'une roche.
 fn eclat_de(o: &Objet, materiaux: &[Materiau]) -> Option<cairn_matiere::MatId> {
@@ -639,41 +745,25 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 } else {
                     // Le coup visé (pas V) : sur une roche à talon, l'énergie se lit dans sa mémoire.
                     let cle = (sig_essai, ops.get(1).map_or(i64::MIN, talon_percu));
-                    let visee = c.coup_vise.filter(|_| geste == Geste::Frapper && ops.len() > 1 && ops[1].forme.talon.is_some()).map(|cv| Visee {
-                        energie_j: humains[h].energie_visee(&cle, &cv),
-                        cv: cv.cv,
-                        ecrasement: cv.ecrasement,
-                    });
-                    let r = physique_visee(geste, &ops, materiaux, reglages, feu, visee.as_ref(), &mut up, &mut prochain_id);
-                    if let (Some(vi), Some(k), Some(cv)) = (visee, r.coup, c.coup_vise) {
-                        humains[h].retenir_coup(cle, vi.energie_j, !r.nouveaux.is_empty(), k.ecrase, cv.pas);
-                    }
-                    r
-                };
-                for l in &res.hors_domaine {
-                    *sortie.hors_domaine.entry(l).or_insert(0) += 1;
-                }
-                // C8a : un coup de percuteur de pierre sur un bloc à talon.
-                if geste == Geste::Frapper && ops[1].forme.talon.is_some() && materiaux.iter().any(|m| m.id == ops[0].parts[0].0 && est_roche(m)) {
-                    let t = sortie.taille.entry(ops[1].parts[0].0).or_default();
-                    let eclat = u64::from(!res.nouveaux.is_empty());
-                    if let Some(k) = res.coup {
-                        t.plafonnes += u64::from(k.plafonne);
-                        t.ecrases += u64::from(k.ecrase);
-                        if eclat == 1 {
-                            t.energies_detache[(k.energie_j as usize).min(31)] += 1;
+                    let n_max = c.seance.filter(|_| est_seance(geste, &ops)).map_or(1, |s| coups_par_seance(c, s));
+                    seance(geste, &ops, materiaux, reglages, feu, c, &mut humains[h], cle, n_max, &mut up, &mut prochain_id, |ops_coup, r, n| {
+                        for l in &r.hors_domaine {
+                            *sortie.hors_domaine.entry(l).or_insert(0) += n;
                         }
+                        relever_coup(&mut sortie.taille, geste, ops_coup, r, n, materiaux);
+                    })
+                };
+                if mode == Mode::Neutre {
+                    for l in &res.hors_domaine {
+                        *sortie.hors_domaine.entry(l).or_insert(0) += 1;
                     }
-                    if eclat_de(&ops[0], materiaux).is_some() {
-                        t.coups_eclat += 1;
-                        t.eclats_eclat += eclat;
-                    }
+                    relever_coup(&mut sortie.taille, geste, &ops, &res, 1, materiaux);
+                }
+                if let Some(t) = taille_de(&mut sortie.taille, geste, &ops, materiaux) {
                     if ops[0].masse() >= PERCUTEUR_LOURD_KG {
-                        t.coups_lourds += 1;
-                        t.eclats_lourds += eclat;
+                        t.essais_lourds += 1;
                     } else {
-                        t.coups_legers += 1;
-                        t.eclats_legers += eclat;
+                        t.essais_legers += 1;
                     }
                 }
                 humains[h].essais += 1;
@@ -840,6 +930,7 @@ mod tests {
             part_emportee: 1.0,
             confiance_chaine: 0.5,
             coup_vise: None,
+            seance: None,
         }
     }
 
@@ -1037,6 +1128,62 @@ mod tests {
         // Un talon écrasé : le coup réussi entre un pas plus bas, la visée descend.
         h.retenir_coup(essai(3), 10.7, true, true, 1.07);
         assert!((h.energie_visee(&essai(3), &cv) - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn une_seance_frappe_jusqu_au_premier_eclat_ou_a_la_porte() {
+        // J1 v2b, C1 (`J1-v2b.md` §6.1) : un talon favorable au percuteur lourd, un coup et un éclat ;
+        // un talon trop épais pour ½ m (9 m/s)², pas d'éclat, les 360 coups de l'heure comptés, la
+        // physique tirée jusqu'au premier coup plafonné seulement ; un os long s'ouvre dans la séance.
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let cv = CoupVise { cv: 0.53, pas: 1.07, depart_j: 10.1, ecrasement: cairn_matiere::gestes::Ecrasement::Totale };
+        let c = Constantes { coup_vise: Some(cv), seance: Some(Seance { duree_coup_s: 10.0 }), ..constantes(1) };
+        let mut v = { let mut k = 0u64; move || { k += 1; u(7, Usage::Monde, 0, 0, 0, k) } };
+        let bruts = objets_bruts(foret, &mats, reglages().talon, c.rayon_bord_galet_mm, c.coups_os, &mut v);
+        let silex = cairn_matiere::MatId(0);
+        let rognon = bruts.iter().find(|o| o.parts[0].0 == silex && o.forme.talon.is_some()).expect("rognon").clone();
+        let lourd = bruts.iter().filter(|o| o.parts[0].0 == silex && o.forme.talon.is_none()).max_by(|a, b| a.masse().total_cmp(&b.masse())).expect("galet").clone();
+        let os = bruts.iter().find(|o| o.forme.coups_requis.is_some()).expect("os").clone();
+        let humain = || Humain {
+            id: 0, femme: false, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
+            meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
+            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0,
+        };
+        let z: Signature = (0, 0, 0, 0, false, 0, false);
+        let cle = ((Geste::Frapper, z, Some(z)), 0);
+        let n_max = coups_par_seance(&c, c.seance.unwrap());
+        assert_eq!(n_max, 360);
+        let essai = |cible: &Objet| {
+            let ops = vec![lourd.clone(), cible.clone()];
+            assert!(est_seance(Geste::Frapper, &ops));
+            let mut h = humain();
+            let (mut tires, mut coups) = (0u64, 0u64);
+            let mut up = { let mut k = 0u64; move || { k += 1; u(7, Usage::Physique, 0, 0, 0, k) } };
+            let mut id = PREMIER_NE;
+            let r = seance(Geste::Frapper, &ops, &mats, &reglages(), false, &c, &mut h, cle, n_max, &mut up, &mut id, |_, _, n| {
+                tires += u64::from(n == 1);
+                coups += n;
+            });
+            (r, tires, coups)
+        };
+        let mut fin = rognon.clone();
+        fin.forme.talon = Some(cairn_matiere::Talon { epaisseur_mm: 5.0, angle_exterieur_deg: 70.0 });
+        let (r, tires, coups) = essai(&fin);
+        assert_eq!((r.nouveaux.len(), tires, coups), (1, 1, 1));
+        let mut epais = rognon.clone();
+        epais.forme.talon = Some(cairn_matiere::Talon { epaisseur_mm: 25.0, angle_exterieur_deg: 100.0 });
+        let (r, tires, coups) = essai(&epais);
+        assert!(r.nouveaux.is_empty() && coups == n_max && tires <= 60, "{tires} coups tirés, {coups} comptés");
+        let (r, _, coups) = essai(&os);
+        assert!(r.os_ouvert && coups < n_max, "os ouvert : {}, {coups} coups", r.os_ouvert);
+        // Le relevé ne compte que la frappe : frotter le même galet sur le même rognon n'est pas un coup.
+        let mut taille = BTreeMap::new();
+        let ops = vec![lourd.clone(), fin.clone()];
+        relever_coup(&mut taille, Geste::Frotter, &ops, &cairn_matiere::gestes::Resultat::default(), 1, &mats);
+        assert!(taille.is_empty(), "{taille:?}");
+        relever_coup(&mut taille, Geste::Frapper, &ops, &cairn_matiere::gestes::Resultat::default(), 1, &mats);
+        assert_eq!(taille[&silex].coups_lourds, 1);
     }
 
     #[test]

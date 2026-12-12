@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 
 use cairn_bac::harnais::{Ligne, Point, centre, executer_avec};
 use cairn_bac::milieux::provisoires;
-use cairn_bac::run::{CoupVise, Mode, Sortie, Taille};
+use cairn_bac::run::{CoupVise, Mode, Seance, Sortie, Taille};
 use cairn_journal::{Enregistrement, Valeur, ajouter};
 use cairn_matiere::MatId;
 use cairn_matiere::catalogue::{depart, inventee};
@@ -76,6 +76,7 @@ fn main() {
         "v_exces" => Some(CoupVise { ecrasement: Ecrasement::Exces, ..vise }),
         "v_pas15" => Some(CoupVise { pas: 1.5, ..vise }),
         "v_cv037" => Some(CoupVise { cv: 0.37, ..vise }),
+        "v_c1_10s" | "v_c1_2s" => Some(vise),
         autre => panic!("variante inconnue : {autre}"),
     };
     let machine = std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).unwrap_or_else(|_| "inconnue".into());
@@ -99,6 +100,11 @@ fn main() {
         .collect();
     let (reglages, mut constantes) = centre(jours);
     constantes.coup_vise = coup_vise;
+    constantes.seance = match variante.as_str() {
+        "v_c1_10s" => Some(Seance { duree_coup_s: 10.0 }),
+        "v_c1_2s" => Some(Seance { duree_coup_s: 2.0 }),
+        _ => None,
+    };
     let point = if defavorable {
         Point { nom: "talon défavorable", reglages: Reglages { talon: TALON_DEFAVORABLE, ..reglages }, constantes, temoins: true }
     } else {
@@ -138,6 +144,8 @@ fn main() {
                 .avec(&format!("{nom}_ecrases"), Valeur::Entier(t.ecrases as i64))
                 .avec(&format!("{nom}_coups_eclat"), Valeur::Entier(t.coups_eclat as i64))
                 .avec(&format!("{nom}_eclats_eclat"), Valeur::Entier(t.eclats_eclat as i64))
+                .avec(&format!("{nom}_essais_lourds"), Valeur::Entier(t.essais_lourds as i64))
+                .avec(&format!("{nom}_essais_legers"), Valeur::Entier(t.essais_legers as i64))
                 .avec(&format!("{nom}_energies_detache"), Valeur::Texte(t.energies_detache.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")));
         }
         ajouter(&fichier, &e).expect("journal");

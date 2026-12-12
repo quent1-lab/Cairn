@@ -43,6 +43,7 @@ fn main() {
         part_emportee,
         confiance_chaine: 0.5,
         coup_vise: None,
+        seance: None,
     };
     let t = Instant::now();
     let s = match mode {
