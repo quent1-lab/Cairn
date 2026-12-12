@@ -19,7 +19,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J1 v1 (clos) → v2a (close) → v2b
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : c63f3ce (2026-12-12, archivage du cadrage du pas C)
+- **Dernier point de cap** : 43bb126 (2026-12-12, archivage du cadrage du pas C ; c63f3ce avant le rebase)
 - **Dérogations** : 2026-12-12 : alerte du garde-fou (fichier de 406 lignes) ; décision de l'utilisateur :
   **continuer**, le cadrage du pas C archivé dans `J1-v2b-pasC.md` ; échéance et profondeur inchangées.
 
