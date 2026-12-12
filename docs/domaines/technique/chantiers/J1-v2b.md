@@ -390,3 +390,17 @@ Commit `64ca60e` (code du pas V), sur la Pi : pour chaque variante `temoin`, `v`
 dans `out/j1/c8a[_defavorable][_<variante>]/` (le témoin sans suffixe). Durée attendue : 20 à 25 min
 par run au centre, 15 à 20 au défavorable, soit 3 à 4 h pour les dix. Lecture :
 `scripts/j1_coup_vise.py` et `scripts/j1_c8a_points.py` sur chaque journal.
+**Banc lancé** (2026-12-12, 01:59 heure de Paris, session sim) : commit `64ca60e` (branche `j1-pas-v` sur la
+Pi, binaire figé `out/bin/c8a-V/`), file `~/cairn/out/q20_c8a_v.sh`, sorties copiées dans
+`out/j1c8a-V/` ; fin prévue entre 5 h et 6 h.
+
+**Relecture de L13 et du coup visé (`312e5a5`, session sim) : bonne pour l'intégration.** Trois points à
+surveiller, sans bloquer :
+1. `REQUIS_REFERENCE_J` est figé pour k = 2,5 : si un banc fait varier l'exposant du talon, la forme
+   « excès » se décale. À calculer par `l1_eclat::energie_requise_j(5,5, kic, k)` au prochain passage.
+2. Un coup visé faible descend sous `VITESSE_COUP_MIN` sans que « L3 » entre dans `hors_domaine` : c'est
+   physiquement possible (un coup léger), mais ce n'est plus marqué.
+3. Un bloc gardé d'un jour à l'autre (porté, ou l'ouvrage en main du pas D) dont le talon est écrasé
+   reste sans talon pour toujours ; seuls les rognons neufs du jour en retrouvent un. Cela va au-delà de
+   « ce jour-là » (§4.4). À compter dans le journal du banc (blocs portés sans talon) avant de corriger ;
+   la correction naturelle, reprendre un talon, n'est pas sourcée.
