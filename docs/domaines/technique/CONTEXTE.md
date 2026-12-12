@@ -111,10 +111,14 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   contre N-H, apparié par graine** (C8a ne peut pas bouger par construction) ; **la physique du coup est
   gelée** (V tel quel) ; C1 puis C2 sont jugés sur cette grandeur ; le feu entretenu et le guide sortent
   de la v2b. Échéance au 2026-12-23.
-- **Choix de Claude, 2026-12-12, la croyance du coût (C2 de la v2b, `chantiers/J1-v2b.md` §7.1)** : le coût
+- **Choix de Claude, 2026-12-12, la croyance du coût (C2 de la v2b, `chantiers/J1-v2b-C.md` §7.1)** : le coût
   d'un essai est observé exactement (coups × durée au MET de la taille, plus l'énergie des coups au
   rendement des bras ; l'heure pour les gestes sans loi de durée), cru **par signature d'essai** (ni par
   talon, ni par besoin), appris par l'essai propre et par qui le voit faire (confiance 1 et 0,5), pas par
   le récit ; un essai jamais fait ni vu coûte la moyenne des essais propres (décision 2), avant tout essai
   l'heure. Poids du choix = base N-H × espoir ÷ coût cru. Raison : la même granularité que la valeur, et
   ce qu'un témoin voit réellement (la durée d'une séance) ; le récit ne transmet qu'une valeur.
+- **2026-12-12, clôture de la v2b** (point de cap, critère de fin atteint, `chantiers/J1-v2b.md` §8 ; décision
+  de l'utilisateur, sur la recommandation et celle du contradicteur) : la v2b se clôt sur C1 et C2 ; séparer
+  le choix par l'effort du choix par le résultat demanderait de toucher la décision 1 (l'heure comptée
+  entière : règle d'abandon, temps gagné réutilisable) ; c'est une suite, non ouverte.

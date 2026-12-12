@@ -39,3 +39,17 @@ jour), A+B `8148055` (lever le camp), A+B+D `c070e26` (l'ouvrage en main).
 - **C1b reste manqué** (10/24) alors que B rend le test 6 fois plus fin (CV de N-H 0,0025) : le choix de
   l'essai ne bat pas le hasard. C'est le résultat le plus net de la v2a.
 Détail : `chantiers/J1-v2.md` §6-7.
+
+**J1 v2b (close le 2026-12-12 ; `chantiers/J1-v2b.md` §8)** — Pi, `c8a_j1`, 16 graines de forêt et de côte, 25 ans.
+- **Pas V** (`64ca60e`) : le tailleur vise l'énergie lue dans sa mémoire, plafonnée à 9 m/s ; le silex au
+  talon défavorable devient presque intaillable (1 663 → 11 à 82 éclats) ; C8a inchangé.
+- **La grandeur du choix** (part des essais par pierre et par percuteur, modèle contre N-H, apparié par
+  graine) : au talon défavorable, le modèle va plus que N-H à la pierre inventée sur 16/16 graines dès A+B.
+- **C1, la séance** (`2edd210`) : le silex épais redevient taillable sur ses talons minces (43 → 5 107
+  éclats) ; l'écart du choix au hasard suit (+0,45 → +0,20) ; la durée d'un coup ne change rien.
+- **C2, le coût lu** (banc à `446ea06`, code de `b2a97a0`) : effet propre contre C1, aux deux bouts du coût d'un coup : la pierre
+  inventée +0,12 au défavorable (16/16), le percuteur léger −0,045 au centre (16/16) ; N-H ne bouge pas.
+  **Pas un choix par l'effort distinct du résultat** : le coût d'une séance vaut à peu près « part des
+  échecs × l'heure » et n'est payé nulle part.
+- C8a : 17/24 au centre (réfuté, seuil 19), 20 à 22/24 au talon défavorable (tient).
+Détail : `chantiers/J1-v2b.md`, `J1-v2b-pasV.md`, `J1-v2b-C.md`.
