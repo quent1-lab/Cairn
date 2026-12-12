@@ -224,6 +224,42 @@ fn mode_centre(seeds: Vec<u64>) {
     }
 }
 
+/// La part de terres par bande de latitude de 15°, cumulée sur toutes les seeds (points uniformes en aire) : le
+/// générateur ne lit pas la latitude pour l'altitude, la part doit être la même partout, au bruit près.
+fn mode_latitudes(seeds: Vec<u64>) {
+    let n_pts = 20_000usize;
+    let or = std::f64::consts::PI * (3.0 - 5f64.sqrt());
+    let mut terre = [0usize; 12];
+    let mut tout = [0usize; 12];
+    let mut seeds_pole = [0usize; 2];
+    let ns = seeds.len();
+    for seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut pole = [false; 2];
+        for k in 0..n_pts {
+            let z = 1.0 - 2.0 * (k as f64 + 0.5) / n_pts as f64;
+            let r = (1.0 - z * z).sqrt();
+            let (s, c) = (or * k as f64).sin_cos_p();
+            let pos = G.from_sphere([r * c, r * s, z]);
+            let t = G.tile_of(pos);
+            let lat = G.lat_lon(pos).0.to_degrees();
+            let b = (((lat + 90.0) / 15.0) as usize).min(11);
+            tout[b] += 1;
+            if w.elevation(t.0, t.1) > 0.0 {
+                terre[b] += 1;
+                if lat > 75.0 { pole[0] = true; }
+                if lat < -75.0 { pole[1] = true; }
+            }
+        }
+        for h in 0..2 { if pole[h] { seeds_pole[h] += 1; } }
+    }
+    println!("régime : globe CAIRN, {ns} seeds, {n_pts} points uniformes en aire par seed");
+    for b in (0..12).rev() {
+        println!("latitude {:+4} à {:+4}° : terres {:.1} %", b as i32 * 15 - 90, b as i32 * 15 - 75, 100.0 * terre[b] as f64 / tout[b] as f64);
+    }
+    println!("seeds avec des terres au-delà de 75° : nord {}/{ns}, sud {}/{ns}", seeds_pole[0], seeds_pole[1]);
+}
+
 fn seeds_de(s: Option<String>, defaut: Vec<u64>) -> Vec<u64> {
     match s {
         Some(s) if s.contains("..") => {
@@ -247,6 +283,7 @@ fn main() {
         }
         "fenetres" => mode_fenetres(seeds_de(args.next(), quatre)),
         "roches" => mode_roches(seeds_de(args.next(), quatre)),
+        "latitudes" => mode_latitudes(seeds_de(args.next(), (0..200).collect())),
         "centre" => mode_centre(seeds_de(args.next(), (0..40).collect())),
         autre => panic!("mode inconnu : {autre}"),
     }
