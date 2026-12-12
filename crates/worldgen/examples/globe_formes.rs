@@ -5,6 +5,7 @@
 //!   grande dans les terres ; part de terres. Une ligne par seed, puis l'histogramme de la part de terres.
 //! - `fenetres` : la part de terres de fenêtres carrées de 611 km de côté (la corde du globe), bruit 2D (`get`) et 3D
 //!   sur le plan z = 0 (`get3`), même combinaison que l'altitude ; part des fenêtres hors de [10 %, 60 %].
+//! - `echelles` (J2-b1) : le balayage de l'échelle des continents, 7 longueurs d'onde de 3 000 à 250 km.
 //! - `roches` : parts des trois roches, plan contre globe, uniformes en aire.
 //!
 //! `cargo run --release -p cairn-worldgen --example globe_formes -- terres [seeds a..b] [M]`
@@ -13,13 +14,17 @@
 use cairn_core::globe::Globe;
 use cairn_core::scale::km_to_tiles;
 use cairn_core::{Portable, WorldSeed};
-use cairn_worldgen::{AltitudeField, Point, RockType, WorldGen};
+use cairn_worldgen::{AltitudeConfig, AltitudeField, Point, RockType, WorldGen};
 
 const G: Globe = Globe::CAIRN;
 
 /// Les terres du globe d'une seed : (part de terres, aires des terres d'un seul tenant en km², décroissantes).
 fn terres(seed: u64, m: i64) -> (f64, Vec<f64>) {
-    let w = WorldGen::globe(WorldSeed(seed), G);
+    terres_de(&WorldGen::globe(WorldSeed(seed), G), m)
+}
+
+/// Les terres d'un globe déjà construit (J2-b1 : le champ d'altitude y est remplacé).
+fn terres_de(w: &WorldGen, m: i64) -> (f64, Vec<f64>) {
     let n = G.n;
     let k = n / m; // côté d'une cellule en tuiles de grille
     let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
@@ -260,6 +265,53 @@ fn mode_latitudes(seeds: Vec<u64>) {
     println!("seeds avec des terres au-delà de 75° : nord {}/{ns}, sud {}/{ns}", seeds_pole[0], seeds_pole[1]);
 }
 
+/// J2-b1 — le balayage de l'échelle des continents (`docs/domaines/monde/chantiers/J2-b1.md`) : pour chaque longueur
+/// d'onde, le champ d'altitude du globe est remplacé par un champ dont seule la fréquence des continents change ; par
+/// seed, part de terres, terres d'au moins 1 % et 0,1 % de la surface, part de la plus grande dans les terres.
+fn mode_echelles(seeds: Vec<u64>, m: i64) {
+    let surface = 4.0 * std::f64::consts::PI * (G.radius * 2.0e-3).powi(2);
+    let ns = seeds.len();
+    println!("régime : globe CAIRN (R = {:.1} km, surface {surface:.0} km²), {ns} seeds, grille 6 × {m} × {m}", G.radius * 2.0e-3);
+    println!("lambda_km,k_rayons,seed,terres_pct,n_1pct,n_01pct,plus_grande_pct");
+    let mut resume = Vec::new();
+    for lambda in [3000.0, 1500.0, 1000.0, 700.0, 500.0, 350.0, 250.0] {
+        let (mut parts, mut n1, mut n01, mut grande) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for &seed in &seeds {
+            let mut w = WorldGen::globe(WorldSeed(seed), G);
+            let cfg = AltitudeConfig { continent_frequency: 1.0 / km_to_tiles(lambda), ..AltitudeConfig::default() };
+            w.altitude = AltitudeField::with_config(WorldSeed(seed), cfg);
+            let (p, aires) = terres_de(&w, m);
+            let somme: f64 = aires.iter().sum();
+            let a = aires.iter().filter(|&&a| a >= 0.01 * surface).count();
+            let b = aires.iter().filter(|&&a| a >= 0.001 * surface).count();
+            let g = if somme > 0.0 { 100.0 * aires[0] / somme } else { 0.0 };
+            println!("{lambda},{:.2},{seed},{:.1},{a},{b},{g:.0}", lambda / (G.radius * 2.0e-3), p * 100.0);
+            parts.push(p * 100.0);
+            n1.push(a as f64);
+            n01.push(b as f64);
+            grande.push(g);
+        }
+        resume.push((lambda, parts, n1, n01, grande));
+    }
+    let q = |v: &[f64], f: f64| {
+        let mut v = v.to_vec();
+        v.sort_by(|a, b| a.total_cmp(b));
+        v[((v.len() - 1) as f64 * f).round() as usize]
+    };
+    println!("\nlambda_km | terres % moy (p10-p90) | terres ≥ 1 % méd (p10-p90) | ≥ 0,1 % méd (p10-p90) | plus grande % méd (p10-p90) | seeds à ≥ 2 terres ≥ 1 %");
+    for (lambda, parts, n1, n01, grande) in resume {
+        let moy = parts.iter().sum::<f64>() / parts.len() as f64;
+        let deux = n1.iter().filter(|&&n| n >= 2.0).count();
+        println!(
+            "{lambda:>5} | {moy:.1} ({:.1}-{:.1}) | {} ({}-{}) | {} ({}-{}) | {:.0} ({:.0}-{:.0}) | {deux}/{ns}",
+            q(&parts, 0.1), q(&parts, 0.9),
+            q(&n1, 0.5), q(&n1, 0.1), q(&n1, 0.9),
+            q(&n01, 0.5), q(&n01, 0.1), q(&n01, 0.9),
+            q(&grande, 0.5), q(&grande, 0.1), q(&grande, 0.9),
+        );
+    }
+}
+
 fn seeds_de(s: Option<String>, defaut: Vec<u64>) -> Vec<u64> {
     match s {
         Some(s) if s.contains("..") => {
@@ -284,6 +336,11 @@ fn main() {
         "fenetres" => mode_fenetres(seeds_de(args.next(), quatre)),
         "roches" => mode_roches(seeds_de(args.next(), quatre)),
         "latitudes" => mode_latitudes(seeds_de(args.next(), (0..200).collect())),
+        "echelles" => {
+            let seeds = seeds_de(args.next(), (0..40).collect());
+            let m = args.next().and_then(|s| s.parse().ok()).unwrap_or(120);
+            mode_echelles(seeds, m);
+        }
         "centre" => mode_centre(seeds_de(args.next(), (0..40).collect())),
         autre => panic!("mode inconnu : {autre}"),
     }

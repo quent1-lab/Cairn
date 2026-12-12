@@ -37,3 +37,14 @@ Russie lissés par leur taille, à lire comme bornes basses). Lu en entier (calc
   11,6 · 5,75 (0,50) · 2,83 (0,24) ; Rheinfelden 9,4 · 4,09 (0,43) · 3,18 (0,34) ; Moscou 13,6 ·
   6,36 (0,47) · 3,45 (0,25). Autocorrélation à 1, 5, 10, 30 j : 0,80-0,82 · 0,28-0,38 · 0,11-0,21 ·
   0,00-0,09. Avec l'Angleterre centrale (0,52 · 0,36) : **hiver 0,43-0,52, été 0,24-0,36**.
+
+## Répartition des terres de la Terre (J2-b1, 2026-12-12)
+
+Trouvés par le sourceur ; pages Wikipédia lues en partie (extracteur), sources primaires non ouvertes.
+
+- Surface 510 072 000 km² ; terres 148 940 000 km² (29,2 %) · infobox « Earth » (cite Pidwirny 2006) · https://en.wikipedia.org/wiki/Earth · lu en partie.
+- Terres par continent (km², part des terres) : Asie 44 614 000 (29,8 %), Afrique 30 365 000 (20,3 %), Amérique du Nord 24 230 000 (16,2 %), Amérique du Sud 17 814 000 (11,9 %), Antarctique 14 200 000 calotte comprise (9,5 %), Europe 10 000 000 (6,7 %), Océanie 8 510 926 (5,7 %) ; total 149 733 926 · https://en.wikipedia.org/wiki/Continent · lu en partie.
+- Australie continentale 7 591 608 km² ; îles (km²) : Groenland 2 108 459, Nouvelle-Guinée 773 751, Bornéo 723 154, Madagascar 592 521, Baffin 507 205, Sumatra 428 134, Honshu 228 296, Victoria 219 191, Grande-Bretagne 218 635, Ellesmere 197 790 ; 329 îles de plus de 1 000 km² · https://en.wikipedia.org/wiki/List_of_islands_by_area · lu en partie.
+- Calculé par moi, en part de la surface : Afro-Eurasie 16,7 % (57 % des terres), Amériques 8,2 %, Antarctique 2,8 %, Australie 1,49 %, Groenland 0,41 %, Nouvelle-Guinée 0,152 %, Bornéo 0,142 %, Madagascar 0,116 %, Baffin 0,099 % : 4 masses ≥ 1 % de la surface, 8 ≥ 0,1 %.
+- Loi de Korčák, N(> A) ∝ A^−K, K ≈ 0,65 (Mandelbrot 1975, de seconde main) ; 131 063 îles de 0,01 à 7,75·10⁵ km² hors du sud de 60° S, loi tenue entre 1 et 10⁵ km², K entre 0,6 et 0,7 · arXiv 2512.16659 · https://arxiv.org/html/2512.16659v1 · lu en partie.
+- Pangée (≈ 250-300 Ma) : une seule masse ; aucun chiffre primaire trouvé (sources faibles et discordantes).
