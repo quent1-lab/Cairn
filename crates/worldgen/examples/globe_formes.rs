@@ -5,7 +5,8 @@
 //!   grande dans les terres ; part de terres. Une ligne par seed, puis l'histogramme de la part de terres.
 //! - `fenetres` : la part de terres de fenêtres carrées de 611 km de côté (la corde du globe), bruit 2D (`get`) et 3D
 //!   sur le plan z = 0 (`get3`), même combinaison que l'altitude ; part des fenêtres hors de [10 %, 60 %].
-//! - `echelles` (J2-b1) : le balayage de l'échelle des continents, 7 longueurs d'onde de 3 000 à 250 km.
+//! - `echelles` (J2-b1) : le balayage de l'échelle des continents, 7 longueurs d'onde de 3 000 à 250 km ;
+//!   variante `base`, `sans_relief` ou `une_octave` (diagnostic).
 //! - `roches` : parts des trois roches, plan contre globe, uniformes en aire.
 //!
 //! `cargo run --release -p cairn-worldgen --example globe_formes -- terres [seeds a..b] [M]`
@@ -268,17 +269,27 @@ fn mode_latitudes(seeds: Vec<u64>) {
 /// J2-b1 — le balayage de l'échelle des continents (`docs/domaines/monde/chantiers/J2-b1.md`) : pour chaque longueur
 /// d'onde, le champ d'altitude du globe est remplacé par un champ dont seule la fréquence des continents change ; par
 /// seed, part de terres, terres d'au moins 1 % et 0,1 % de la surface, part de la plus grande dans les terres.
-fn mode_echelles(seeds: Vec<u64>, m: i64) {
+fn mode_echelles(seeds: Vec<u64>, m: i64, variante: &str) {
     let surface = 4.0 * std::f64::consts::PI * (G.radius * 2.0e-3).powi(2);
     let ns = seeds.len();
-    println!("régime : globe CAIRN (R = {:.1} km, surface {surface:.0} km²), {ns} seeds, grille 6 × {m} × {m}", G.radius * 2.0e-3);
+    println!("régime : globe CAIRN (R = {:.1} km, surface {surface:.0} km²), {ns} seeds, grille 6 × {m} × {m}, variante {variante}", G.radius * 2.0e-3);
     println!("lambda_km,k_rayons,seed,terres_pct,n_1pct,n_01pct,plus_grande_pct");
     let mut resume = Vec::new();
     for lambda in [3000.0, 1500.0, 1000.0, 700.0, 500.0, 350.0, 250.0] {
         let (mut parts, mut n1, mut n01, mut grande) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for &seed in &seeds {
             let mut w = WorldGen::globe(WorldSeed(seed), G);
-            let cfg = AltitudeConfig { continent_frequency: 1.0 / km_to_tiles(lambda), ..AltitudeConfig::default() };
+            let mut cfg = AltitudeConfig { continent_frequency: 1.0 / km_to_tiles(lambda), ..AltitudeConfig::default() };
+            // Diagnostic de J2-b1 : une couche retirée à la fois.
+            match variante {
+                "base" => {}
+                "sans_relief" => {
+                    cfg.relief_base = 0.0;
+                    cfg.relief_mountain = 0.0;
+                }
+                "une_octave" => cfg.continent_octaves = 1,
+                autre => panic!("variante inconnue : {autre}"),
+            }
             w.altitude = AltitudeField::with_config(WorldSeed(seed), cfg);
             let (p, aires) = terres_de(&w, m);
             let somme: f64 = aires.iter().sum();
@@ -339,7 +350,8 @@ fn main() {
         "echelles" => {
             let seeds = seeds_de(args.next(), (0..40).collect());
             let m = args.next().and_then(|s| s.parse().ok()).unwrap_or(120);
-            mode_echelles(seeds, m);
+            let variante = args.next().unwrap_or_else(|| "base".into());
+            mode_echelles(seeds, m, &variante);
         }
         "centre" => mode_centre(seeds_de(args.next(), (0..40).collect())),
         autre => panic!("mode inconnu : {autre}"),
