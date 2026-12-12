@@ -225,3 +225,68 @@ Sorties : `~/Cairn/out/j1c8a-C1/` ; témoin `v` (`~/Cairn/out/j1c8a-V/`). Lu ave
 sans rien détacher, et cela n'a aucun prix pour le modèle (le coût n'est pas lu). C'est exactement ce que
 C2 doit faire voir ; mais au centre, ce sont surtout des éclats essayés par exploration (§5.2), que le coût
 lu fera reculer pour une raison étrangère au choix entre deux pierres. Le juger à part dans C2.
+
+## 7. C2 : le coût lu
+### 7.1 La croyance du coût (choix de Claude, 2026-12-12 ; répond au point 8 du pré-mortem, `J1-v2b-pasC.md` §3.7)
+- **Le coût observé d'un essai**, en joules : une frappe coûte ses coups, chacun sa durée au MET de la
+  taille (× métabolisme de base, Schofield : 77 W homme, 67 W femme, 60 kg) plus l'énergie du coup au
+  rendement des bras (0,11, Zinner 2016, passe 14) ; les coups comptés sans être tirés (séance sans
+  issue) portent l'énergie du dernier coup, au plafond. Les autres gestes coûtent l'heure entière, sans
+  coup. Exact : l'humain sait combien de coups il a donnés (pas de bruit de Weber).
+- **Par signature d'essai**, comme la valeur, et non par talon perçu (le talon dans la clé referait de
+  chaque rognon un essai neuf, V0) ni par besoin (une séance coûte la même chose quel que soit le besoin).
+- **Appris par l'essai propre et par qui le voit faire** (même tirage p_voir, confiance 1 et 0,5, moyenne
+  pondérée) ; le récit du soir ne dit que la valeur. Sans seuil de confiance : toute observation passe
+  déjà le seuil de la valeur (1 et 0,5 ≥ 0,5).
+- **Un essai jamais fait ni vu** : la moyenne des coûts des essais propres (décision 2) ; avant tout
+  essai, l'heure d'un geste sans coup.
+- **Le choix** : poids = base N-H × espoir ÷ coût cru. N-H et le glouton ne lisent pas le coût.
+- **Ce que la structure du choix implique** (lu dans le code, à mesurer) : un essai connu n'a d'espoir que
+  s'il promet plus que le meilleur objet porté ; les essais neufs pèsent tous le même a priori. Le coût
+  ne peut donc départager que (1) des essais connus d'espoir positif (appris surtout par la vue ou le
+  récit, ou après un départ de camp), et (2) ces essais contre l'ensemble des essais neufs, que l'a
+  priori pèse en bloc. Il ne départage pas deux essais neufs. D'où un compteur, avant les prédictions :
+  la part des séances du modèle tirées sur une croyance retenue (`essais_crus`).
+
+### 7.2 Le plan du code
+- `Constantes.cout_lu: Option<CoutLu { met }>` ; demande la séance. Bras aux deux bouts du coût d'un coup
+  (durée non sourcée × MET 1,5-2,5) : **`v_c2_bas`** (2 s, MET 1,5) contre le témoin `v_c1_2s`, et
+  **`v_c2_haut`** (10 s, MET 2,5) contre `v_c1_10s` ; la conclusion ne compte que si elle tient aux deux.
+- Les poids du cache gardent l'espoir ; un second vecteur garde l'inverse du coût cru (0 : inconnu) ;
+  l'a priori, qui change à chaque essai, s'applique au tirage. Sans coût lu, le tirage est celui de C1 au
+  bit près.
+- **Tests rouges** (vus rouges le 2026-12-12, le coût retiré du tirage puis l'énergie retirée du coût) :
+  (1) deux essais de même espoir, l'un cru deux fois plus cher, pèsent dans le rapport inverse ; un coût
+  vu compte à 0,5 et n'entre pas dans l'a priori ; avant tout essai, l'a priori est l'heure ; sans coût
+  lu, les poids au bit près ; (2) une séance sans issue coûte l'heure plus 360 coups au plafond, un coup
+  qui détache 300 fois moins ; chauffer ou frotter coûtent l'heure.
+
+### 7.3 Avant les prédictions : où le coût peut agir (VM, 2026-12-12, C1 + compteur `essais_crus`, `c8a_j1 2 1 730 … v_c1_10s`, 1 graine, 2 ans)
+Part des séances du modèle tirées sur une croyance retenue (donc d'espoir positif) : au centre, 0,17 à
+0,24 (silex) et 0,24 à 0,26 (inventée) ; au défavorable, 0,20 (silex) et **0,51 à 0,60** (inventée) ; la
+steppe, 0,84. Le coût lu a donc une prise : un cinquième à la moitié des séances.
+
+Grandeur de C1 (banc, `j1_choix.py`) : centre (a) 16/16 +0,02, (b) 0/16 +0,16 (le modèle frappe plus au
+léger que N-H : l'exploration, §5.2) ; défavorable (a) 16/16 +0,20, (b) 16/16 −0,14.
+
+### 7.4 Prédictions (écrites avant toute run de C2 ; `c8a_j1 4 8 9125`, 16 graines de forêt et de côte ; chaque ligne vaut aux deux bouts, `v_c2_bas` contre `v_c1_2s` et `v_c2_haut` contre `v_c1_10s`)
+Raisonnement : une séance qui échoue coûte l'heure ; une séance lourde qui réussit au premier coup,
+1/360 à 1/1 800 du temps de l'heure. L'a priori (la moyenne de ses essais, dont la plupart des gestes
+coûtent l'heure) reste proche de l'heure : un essai connu, bon marché et d'espoir positif l'emporte de
+loin sur chaque essai neuf. Le coût lu fait donc reculer l'exploration au profit des séances lourdes
+connues, surtout sur la pierre qui réussit.
+
+| Grandeur | C1 | Prédiction C2 | Fausse si |
+|---|---|---|---|
+| part des séances crues du modèle, centre (deux pierres) | ≈ 0,2 (VM) | ≥ 0,35 | < 0,30 |
+| défavorable, (a) inventée, modèle > N-H | 16/16, +0,20 | ≥ 13/16, médiane +0,25 à +0,45 | < 13/16, ou médiane ≤ +0,20 |
+| défavorable, (b) légers, modèle < N-H | 16/16, −0,14 | ≥ 13/16, médiane < −0,14 | < 13/16, ou médiane ≥ −0,14 |
+| centre, (b) légers, écart modèle − N-H | +0,16 (0/16 sous N-H) | médiane < +0,10 (l'exploration à l'éclat recule) | médiane ≥ +0,13 |
+| centre, (a) inventée, écart modèle − N-H | +0,02 | médiane de −0,05 à +0,10 (les deux pierres coûtent pareil au lourd) | hors |
+| C8a centre / défavorable | 15 / 21 | 13-17 / 19-24 | hors |
+| durée d'une run (Pi, centre) | 24 min | ≤ ×1,3 | > ×1,5 |
+
+Une conclusion ne compte que si les deux bouts vont dans le même sens. **La lecture à part demandée au
+§6.5** : la part des coups légers du modèle portés à l'éclat, au centre, témoin contre C2 (prédite en
+baisse) : un recul du léger qui ne vient que de l'éclat est un recul de l'exploration, pas un choix entre
+deux percuteurs.

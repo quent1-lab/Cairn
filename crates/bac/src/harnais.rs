@@ -51,6 +51,7 @@ pub fn centre(jours: u64) -> (Reglages, Constantes) {
         confiance_chaine: 0.5,
         coup_vise: None,
         seance: None,
+        cout_lu: None,
     };
     (reglages, constantes)
 }

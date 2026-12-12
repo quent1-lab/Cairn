@@ -92,6 +92,39 @@ pub struct Constantes {
     /// La séance (J1 v2b, C1) : un essai de frappe se répète jusqu'au premier éclat ; `None` : un coup
     /// par essai, comme en v2a. Demande le coup visé.
     pub seance: Option<Seance>,
+    /// Le coût lu (J1 v2b, C2) : le modèle pèse l'espoir d'un essai par ce qu'il croit qu'il coûte ;
+    /// `None` : le coût n'est pas lu, comme en C1. Demande la séance.
+    pub cout_lu: Option<CoutLu>,
+}
+
+/// Les réglages du coût lu (J1 v2b, C2, `J1-v2b.md` §7).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CoutLu {
+    /// L'équivalent métabolique de la taille, en multiples du métabolisme de base (« légère intensité »,
+    /// Mateos et al. 2019 ; voisins d'Ainsworth : 1,5 à 2,5).
+    pub met: f64,
+}
+
+/// Le métabolisme de base d'un adulte de 60 kg, 18 à 30 ans, W : homme, femme (Schofield, FAO/OMS/UNU
+/// 1985 : 15,057 × 60 + 692,2 et 14,818 × 60 + 486,6 kcal/j ; la formule de `cairn_sim::energy`).
+pub const METABOLISME_BASE_W: (f64, f64) = (77.33, 66.63);
+
+/// Le rendement mécanique brut du travail des bras (Zinner et al. 2016 : 0,11 ± 0,01) : l'énergie d'un
+/// coup coûte au tailleur cette énergie divisée par 0,11.
+pub const RENDEMENT_BRAS: f64 = 0.11;
+
+/// Le coût d'un essai, J (C2) : une frappe coûte ses coups (le temps de chacun au MET de la taille,
+/// plus l'énergie du coup au rendement des bras) ; les autres gestes, l'heure entière (une chauffe
+/// dépasse l'heure ; frotter, humidifier et lier n'ont pas de loi de durée).
+pub fn cout_essai_j(c: &Constantes, femme: bool, geste: Geste, coups: u64, energie_coups_j: f64) -> f64 {
+    let cl = c.cout_lu.expect("coût lu");
+    let s = c.seance.expect("le coût lu demande la séance");
+    let p_w = cl.met * if femme { METABOLISME_BASE_W.1 } else { METABOLISME_BASE_W.0 };
+    if geste == Geste::Frapper {
+        coups as f64 * s.duree_coup_s * p_w + energie_coups_j / RENDEMENT_BRAS
+    } else {
+        c.cout_essai_h * 3600.0 * p_w
+    }
 }
 
 /// Les réglages de la séance (J1 v2b, C1, `J1-v2b.md` §6.1).
@@ -173,6 +206,13 @@ pub struct Humain {
     /// jamais réussi), tenus à jour par `retenir_coup`.
     pub coups_somme_j: f64,
     pub coups_reussis: u64,
+    /// Ce qu'il croit du coût de chaque essai (C2) : la somme des coûts observés pondérés par la
+    /// confiance, et la confiance (essai propre ou vu ; le récit ne dit pas le coût). Jamais parcourue.
+    pub couts: HashMap<SignatureEssai, (f64, f64)>,
+    /// La somme et le nombre des coûts de ses propres essais : le coût cru d'un essai qu'il n'a ni fait
+    /// ni vu faire (décision 2 du pas C).
+    pub couts_somme_j: f64,
+    pub couts_n: u64,
 }
 
 /// L'espoir d'un essai, avec les constantes rangées dans l'humain (pour le cache).
@@ -190,6 +230,9 @@ fn c_espoir_cache(h: &Humain, essai: &SignatureEssai, b: Besoin) -> Option<f64> 
 pub struct Cache {
     pub sigs: Vec<Signature>,
     pub poids: [Vec<f64>; 4],
+    /// L'inverse du coût cru de chaque essai, dans le même ordre (C2) ; 0 : coût inconnu, l'a priori
+    /// s'applique au moment du tirage (il change à chaque essai).
+    pub inv_cout: Vec<f64>,
 }
 
 impl Humain {
@@ -267,24 +310,63 @@ impl Humain {
     /// Met à jour les poids des essais de cette signature, pour ce besoin.
     fn maj_cache(&mut self, essai: &SignatureEssai, b: Besoin, espoir: Option<f64>) {
         let (Some(cache), Some(espoir)) = (self.cache.as_mut(), espoir) else { return };
-        let n = cache.sigs.len();
-        let tailles = par_geste(n);
-        let n_gestes = tailles.iter().filter(|m| **m > 0).count() as f64;
-        let (g, s0, s1) = essai;
-        let k = Geste::TOUS.iter().position(|x| x == g).expect("geste de G");
-        let debut: usize = tailles[..k].iter().sum();
-        let w = (1.0 / (n_gestes * tailles[k] as f64)) * espoir;
-        for i in (0..n).filter(|i| cache.sigs[*i] == *s0) {
-            match s1 {
-                None => cache.poids[b as usize][debut + i] = w,
-                Some(s1) => {
-                    for j in (0..n).filter(|j| *j != i && cache.sigs[*j] == *s1) {
-                        cache.poids[b as usize][debut + i * (n - 1) + if j < i { j } else { j - 1 }] = w;
-                    }
+        let (base, rangs) = rangs(&cache.sigs, essai);
+        for r in rangs {
+            cache.poids[b as usize][r] = base * espoir;
+        }
+    }
+
+    /// Le coût cru d'un essai qu'il a fait ou vu faire (C2).
+    pub fn cout_cru(&self, essai: &SignatureEssai) -> Option<f64> {
+        self.couts.get(essai).map(|(s, w)| s / w)
+    }
+
+    /// Le coût cru d'un essai qu'il n'a ni fait ni vu faire : la moyenne des coûts de ses essais ; avant
+    /// tout essai, l'heure d'un geste sans coup (décision 2 du pas C).
+    pub fn cout_a_priori(&self, c: &Constantes) -> f64 {
+        if self.couts_n > 0 { self.couts_somme_j / self.couts_n as f64 } else { cout_essai_j(c, self.femme, Geste::Chauffer, 0, 0.0) }
+    }
+
+    /// Retient le coût observé d'un essai, avec la confiance de son origine ; un essai propre entre
+    /// aussi dans l'a priori.
+    pub fn retenir_cout(&mut self, essai: &SignatureEssai, cout_j: f64, confiance: f64, propre: bool) {
+        let e = self.couts.entry(*essai).or_insert((0.0, 0.0));
+        e.0 += cout_j * confiance;
+        e.1 += confiance;
+        let inv = e.1 / e.0;
+        if propre {
+            self.couts_somme_j += cout_j;
+            self.couts_n += 1;
+        }
+        if let Some(cache) = self.cache.as_mut() {
+            for r in rangs(&cache.sigs, essai).1 {
+                cache.inv_cout[r] = inv;
+            }
+        }
+    }
+}
+
+/// Les rangs, dans l'ordre de [`decoder`], des essais de cette signature parmi les objets de
+/// signatures `sigs`, et leur poids de base sous N-H.
+fn rangs(sigs: &[Signature], essai: &SignatureEssai) -> (f64, Vec<usize>) {
+    let n = sigs.len();
+    let tailles = par_geste(n);
+    let n_gestes = tailles.iter().filter(|m| **m > 0).count() as f64;
+    let (g, s0, s1) = essai;
+    let k = Geste::TOUS.iter().position(|x| x == g).expect("geste de G");
+    let debut: usize = tailles[..k].iter().sum();
+    let mut r = Vec::new();
+    for i in (0..n).filter(|i| sigs[*i] == *s0) {
+        match s1 {
+            None => r.push(debut + i),
+            Some(s1) => {
+                for j in (0..n).filter(|j| *j != i && sigs[*j] == *s1) {
+                    r.push(debut + i * (n - 1) + if j < i { j } else { j - 1 });
                 }
             }
         }
     }
+    (1.0 / (n_gestes * tailles[k] as f64), r)
 }
 
 /// Une découverte vue par le harnais (sur la valeur vraie).
@@ -333,6 +415,9 @@ pub struct Taille {
     /// léger : la grandeur du choix se lit en essais (`J1-v2b.md` §5).
     pub essais_lourds: u64,
     pub essais_legers: u64,
+    /// Les essais du modèle tirés sur une croyance retenue (l'espoir lu), et non sur l'a priori :
+    /// là seulement un coût lu peut peser autrement que sur tous les essais neufs à la fois (C2).
+    pub essais_crus: u64,
 }
 
 /// La masse à partir de laquelle un percuteur de pierre compte pour « à percuteur égal » (C8a, point 3).
@@ -513,6 +598,21 @@ fn poids_modele(h: &Humain, sigs: &[Signature], b: Besoin, c: &Constantes) -> Ve
     poids
 }
 
+/// L'inverse du coût cru de chaque essai, dans l'ordre de [`decoder`] ; 0 pour un coût inconnu (C2).
+fn inv_couts(h: &Humain, sigs: &[Signature]) -> Vec<f64> {
+    let n = sigs.len();
+    let tailles = par_geste(n);
+    let mut inv = Vec::with_capacity(tailles.iter().sum());
+    for (k, g) in Geste::TOUS.into_iter().enumerate() {
+        for e in 0..tailles[k] {
+            let ops = if g.arite() == 1 { [e, usize::MAX] } else { let (i, r) = (e / (n - 1), e % (n - 1)); [i, if r < i { r } else { r + 1 }] };
+            let essai = (g, sigs[ops[0]], (ops[1] != usize::MAX).then(|| sigs[ops[1]]));
+            inv.push(h.cout_cru(&essai).map_or(0.0, |c| 1.0 / c));
+        }
+    }
+    inv
+}
+
 /// Le manque de chaque besoin, mis à 0 pour un besoin dont aucun essai à portée n'a plus d'espoir
 /// (tous connus, sans gain). Demande le cache des poids à jour.
 fn manques_avec_espoir(h: &Humain) -> [f64; 4] {
@@ -522,18 +622,37 @@ fn manques_avec_espoir(h: &Humain) -> [f64; 4] {
 
 /// Tire un indice en proportion des poids (tous nuls : uniforme).
 fn tirer(poids: &[f64], x: f64) -> usize {
-    let total: f64 = poids.iter().sum();
+    tirer_par(poids.len(), |i| poids[i], x)
+}
+
+/// Tire un indice parmi `n` en proportion de `w(i)` (tous nuls : uniforme).
+fn tirer_par(n: usize, w: impl Fn(usize) -> f64, x: f64) -> usize {
+    let total: f64 = (0..n).map(&w).sum();
     if total <= 0.0 {
-        return ((x * poids.len() as f64) as usize).min(poids.len() - 1);
+        return ((x * n as f64) as usize).min(n - 1);
     }
     let mut cible = x * total;
-    for (i, p) in poids.iter().enumerate() {
-        if cible < *p {
+    for i in 0..n {
+        let p = w(i);
+        if cible < p {
             return i;
         }
         cible -= p;
     }
-    poids.len() - 1
+    n - 1
+}
+
+/// Les poids du tirage du modèle pour le besoin `b` (le cache à jour) : le nombre d'essais, et le poids
+/// de chacun. Sans le coût lu, les poids du cache ; avec lui (C2), chacun divisé par le coût cru de
+/// l'essai, ou par l'a priori pour un essai dont il ne sait pas le coût.
+fn poids_du_tirage<'a>(h: &'a Humain, b: Besoin, c: &Constantes) -> (usize, impl Fn(usize) -> f64 + 'a) {
+    let cache = h.cache.as_ref().expect("cache à jour");
+    let poids = &cache.poids[b as usize];
+    let inv_a_priori = c.cout_lu.map(|_| 1.0 / h.cout_a_priori(c));
+    (poids.len(), move |i: usize| match inv_a_priori {
+        None => poids[i],
+        Some(ip) => poids[i] * if cache.inv_cout[i] > 0.0 { cache.inv_cout[i] } else { ip },
+    })
 }
 
 /// Les objets à portée d'un humain : la matière brute du jour, puis ce qu'il porte (un même objet porté pour
@@ -609,7 +728,7 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                     *e = e.max(v);
                 }
             }
-            Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0 }
+            Humain { id, femme, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur, essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0, couts: HashMap::new(), couts_somme_j: 0.0, couts_n: 0 }
         })
         .collect();
     // Le glouton part, pour chaque besoin, de la meilleure matière brute, observée.
@@ -682,7 +801,8 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 // besoin) ; refaits quand les objets à portée ou le meilleur d'un besoin changent.
                 if humains[h].cache.as_ref().is_none_or(|ca| ca.sigs != sigs) {
                     let poids = BESOINS.map(|bb| poids_modele(&humains[h], &sigs, bb, c));
-                    humains[h].cache = Some(Cache { sigs: sigs.clone(), poids });
+                    let inv_cout = inv_couts(&humains[h], &sigs);
+                    humains[h].cache = Some(Cache { sigs: sigs.clone(), poids, inv_cout });
                 }
                 // On essaie pour un besoin s'il manque **et** s'il reste un essai d'espoir positif
                 // (relecture de la session sim) : la probabilité d'essayer dans l'heure est le plus
@@ -702,12 +822,16 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 sortie.calendrier[jour as usize * c.humains + h] += 1;
                 let ux = |k: u64| u(graine, Usage::Choix, run_id, h as u64, n_essai, k);
                 let n = a_portee.len();
+                let mut besoin_tire = None;
                 let (geste, idx) = match mode {
                     Mode::Modele | Mode::Neutre => {
                         let b = BESOINS[tirer(&manque, ux(0))];
-                        let poids = &humains[h].cache.as_ref().expect("cache refait").poids[b as usize];
-                        debug_assert!(poids == &poids_modele(&humains[h], &sigs, b, c), "le cache des poids diverge du calcul complet");
-                        decoder(n, tirer(poids, ux(1)))
+                        besoin_tire = Some(b);
+                        let cache = humains[h].cache.as_ref().expect("cache refait");
+                        debug_assert!(cache.poids[b as usize] == poids_modele(&humains[h], &sigs, b, c), "le cache des poids diverge du calcul complet");
+                        debug_assert!(cache.inv_cout == inv_couts(&humains[h], &sigs), "le cache des coûts diverge du calcul complet");
+                        let (m, w) = poids_du_tirage(&humains[h], b, c);
+                        decoder(n, tirer_par(m, w, ux(1)))
                     }
                     Mode::Hasard(_) => choix_hasard(n, [true; 5], ux),
                     Mode::HasardRestreint(_) => choix_hasard(n, GESTES_AVEC_LOI, ux),
@@ -740,6 +864,8 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                 let chaine: Option<SignatureEssai> = ouvrages[h].take().and_then(|(_, s)| i_ouvrage.is_some_and(|io| idx.contains(&io)).then_some(s));
                 let bloc_chauffe = geste == Geste::Frapper && ops.len() > 1 && ops[1].etat.chauffe_max_c > 20.0;
                 let mut up = { let mut k = 0u64; move || { k += 1; u(graine, Usage::Physique, 0, h as u64, n_essai, k) } };
+                // Les coups de l'essai et leur énergie, pour son coût (C2).
+                let (mut coups_essai, mut energie_essai_j) = (u64::from(mode == Mode::Neutre), 0.0);
                 let res = if mode == Mode::Neutre {
                     cairn_matiere::gestes::Resultat { apres: ops.clone(), ..Default::default() }
                 } else {
@@ -751,6 +877,8 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                             *sortie.hors_domaine.entry(l).or_insert(0) += n;
                         }
                         relever_coup(&mut sortie.taille, geste, ops_coup, r, n, materiaux);
+                        coups_essai += n;
+                        energie_essai_j += n as f64 * r.coup.map_or(0.0, |k| k.energie_j);
                     })
                 };
                 if mode == Mode::Neutre {
@@ -764,6 +892,19 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                         t.essais_lourds += 1;
                     } else {
                         t.essais_legers += 1;
+                    }
+                    let h_ = &humains[h];
+                    let cru = besoin_tire.is_some_and(|b| h_.index[b as usize].get(&sig_essai).is_some_and(|i| h_.croyances[b as usize][*i].1.confiance >= c.seuil_confiance));
+                    t.essais_crus += u64::from(cru);
+                }
+                // Le coût lu (C2) : il sait ce que l'essai lui a coûté ; qui le voit faire le sait aussi.
+                if c.cout_lu.is_some() && besoin_tire.is_some() {
+                    let cout = cout_essai_j(c, humains[h].femme, geste, coups_essai, energie_essai_j);
+                    humains[h].retenir_cout(&sig_essai, cout, c.confiance[0], true);
+                    for (t, ht) in humains.iter_mut().enumerate() {
+                        if t != h && u(graine, Usage::Transmission, 0, t as u64, n_essai, (h as u64) << 8 | 4) < c.p_voir {
+                            ht.retenir_cout(&sig_essai, cout, c.confiance[1], false);
+                        }
                     }
                 }
                 humains[h].essais += 1;
@@ -931,6 +1072,7 @@ mod tests {
             confiance_chaine: 0.5,
             coup_vise: None,
             seance: None,
+            cout_lu: None,
         }
     }
 
@@ -957,6 +1099,9 @@ mod tests {
             coups: BTreeMap::new(),
             coups_somme_j: 0.0,
             coups_reussis: 0,
+            couts: HashMap::new(),
+            couts_somme_j: 0.0,
+            couts_n: 0,
         };
         let z: Signature = (0, 0, 0, 0, false, 0, false);
         let connu: SignatureEssai = (Geste::Frapper, z, Some(z));
@@ -972,7 +1117,7 @@ mod tests {
         // Le récit du soir tire dans `retenues` : elle doit valoir le filtre des croyances au seuil, dans
         // l'ordre de naissance, quel que soit l'ordre où les confiances franchissent le seuil.
         let c = constantes(1);
-        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0 };
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0, couts: HashMap::new(), couts_somme_j: 0.0, couts_n: 0 };
         let essai = |i: i64| -> SignatureEssai { (Geste::Frapper, (0, i, 0, 0, false, 0, false), None) };
         for pas in 0..400u64 {
             let i = (pas * 37 % 23) as i64;
@@ -993,7 +1138,7 @@ mod tests {
         let c = constantes(1);
         let mut u0 = || 0.5;
         let objets = objets_bruts(foret, &mats, TALON_FAVORABLE, 1.0, (2.0, 6.0), &mut u0);
-        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0 };
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0, couts: HashMap::new(), couts_somme_j: 0.0, couts_n: 0 };
         let sigs: Vec<Signature> = objets.iter().map(signature).collect();
         let n = objets.len();
         let total: usize = par_geste(n).iter().sum();
@@ -1011,6 +1156,67 @@ mod tests {
         }
         let tous: std::collections::BTreeSet<(Geste, Vec<usize>)> = (0..total).map(|k| decoder(n, k)).collect();
         assert_eq!(tous.len(), total);
+    }
+
+    #[test]
+    fn le_cout_lu_divise_l_espoir_par_le_cout_cru() {
+        // C2 (`J1-v2b.md` §7) : deux essais de même espoir, l'un cru deux fois plus coûteux, pèsent dans
+        // le rapport 2 ; un essai au coût inconnu pèse sur la moyenne de ses propres essais (le coût vu
+        // n'y entre pas) ; avant tout essai, sur l'heure d'un geste sans coup.
+        let mats = depart();
+        let foret = &provisoires()[0];
+        let c = Constantes { coup_vise: Some(CoupVise { cv: 0.53, pas: 1.07, depart_j: 10.1, ecrasement: cairn_matiere::gestes::Ecrasement::Totale }), seance: Some(Seance { duree_coup_s: 10.0 }), cout_lu: Some(CoutLu { met: 2.0 }), ..constantes(1) };
+        let mut u0 = || 0.5;
+        let objets = objets_bruts(foret, &mats, TALON_FAVORABLE, 1.0, (2.0, 6.0), &mut u0);
+        let mut h = Humain { id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(), meilleur: BESOINS.iter().map(|b| (*b, 0.2)).collect(), essais: 0, heures_essai: 0.0, cache: None, gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0, couts: HashMap::new(), couts_somme_j: 0.0, couts_n: 0 };
+        let sigs: Vec<Signature> = objets.iter().map(signature).collect();
+        let n = objets.len();
+        let sig = |k: usize| -> SignatureEssai { let (g, ops) = decoder(n, k); signature_essai(g, &sigs, &ops) };
+        h.cache = Some(Cache { sigs: sigs.clone(), poids: BESOINS.map(|b| poids_modele(&h, &sigs, b, &c)), inv_cout: inv_couts(&h, &sigs) });
+        let heure = 3600.0 * 2.0 * METABOLISME_BASE_W.1;
+        assert!((h.cout_a_priori(&c) - heure).abs() < 1e-9, "avant tout essai : l'heure");
+        let (a, d) = (5, (0..n).find(|k| sig(*k) != sig(5)).unwrap());
+        h.croire(&sig(a), Besoin::Couper, 3.0, 1.0, Origine::Propre);
+        h.croire(&sig(d), Besoin::Couper, 3.0, 1.0, Origine::Propre);
+        h.retenir_cout(&sig(a), 1000.0, 1.0, true);
+        h.retenir_cout(&sig(d), 2000.0, 1.0, true);
+        // Vu deux fois plus cher : la croyance de l'essai d passe à (2000 + 0,5 × 4000) / 1,5 ; l'a priori
+        // reste la moyenne de ses essais à lui.
+        h.retenir_cout(&sig(d), 4000.0, 0.5, false);
+        assert!((h.cout_cru(&sig(d)).unwrap() - 4000.0 / 1.5).abs() < 1e-9);
+        assert!((h.cout_a_priori(&c) - 1500.0).abs() < 1e-9);
+        assert!(h.cache.as_ref().unwrap().inv_cout == inv_couts(&h, &sigs), "cache des coûts à jour");
+        let (m, w) = poids_du_tirage(&h, Besoin::Couper, &c);
+        let poids = &h.cache.as_ref().unwrap().poids[Besoin::Couper as usize];
+        let (ra, rd) = (rangs(&sigs, &sig(a)), rangs(&sigs, &sig(d)));
+        for i in 0..m {
+            let attendu = if ra.1.contains(&i) { poids[i] / 1000.0 } else if rd.1.contains(&i) { poids[i] / (4000.0 / 1.5) } else { poids[i] / 1500.0 };
+            assert!((w(i) - attendu).abs() <= 1e-12 * attendu.abs().max(1e-30), "essai {i} : {} au lieu de {attendu}", w(i));
+        }
+        // Le rapport des poids de deux essais de même espoir et de même base est l'inverse du rapport de
+        // leurs coûts crus.
+        let (ia, id) = (ra.1[0], rd.1[0]);
+        assert!(((w(ia) / poids[ia]) / (w(id) / poids[id]) - 4000.0 / 1.5 / 1000.0).abs() < 1e-9);
+        // Sans le coût lu, les poids du cache, au bit près.
+        let c0 = Constantes { cout_lu: None, ..c.clone() };
+        let (_, w0) = poids_du_tirage(&h, Besoin::Couper, &c0);
+        assert!((0..m).all(|i| w0(i).to_bits() == poids[i].to_bits()));
+    }
+
+    #[test]
+    fn le_cout_d_un_essai_suit_ses_coups_ou_l_heure() {
+        let c = Constantes { seance: Some(Seance { duree_coup_s: 10.0 }), cout_lu: Some(CoutLu { met: 2.5 }), ..constantes(1) };
+        let p = 2.5 * METABOLISME_BASE_W.0;
+        // Une séance qui frappe l'heure entière à 28,3 J le coup : le temps de l'heure, plus l'énergie au
+        // rendement des bras ; un coup qui détache : 360 fois moins de temps.
+        let echec = cout_essai_j(&c, false, Geste::Frapper, 360, 360.0 * 28.3);
+        assert!((echec - (3600.0 * p + 360.0 * 28.3 / 0.11)).abs() < 1e-6);
+        let un_coup = cout_essai_j(&c, false, Geste::Frapper, 1, 8.5);
+        assert!((un_coup - (10.0 * p + 8.5 / 0.11)).abs() < 1e-9);
+        assert!(echec / un_coup > 300.0);
+        // Les autres gestes : l'heure, sans coup.
+        assert!((cout_essai_j(&c, false, Geste::Chauffer, 0, 0.0) - 3600.0 * p).abs() < 1e-9);
+        assert!((cout_essai_j(&c, false, Geste::Frotter, 7, 50.0) - 3600.0 * p).abs() < 1e-9);
     }
 
     #[test]
@@ -1051,10 +1257,10 @@ mod tests {
         let mut h = Humain {
             id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
-            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0,
+            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0, couts: HashMap::new(), couts_somme_j: 0.0, couts_n: 0,
         };
         let sigs = vec![z, z];
-        h.cache = Some(Cache { sigs: sigs.clone(), poids: BESOINS.map(|b| poids_modele(&h, &sigs, b, &c)) });
+        h.cache = Some(Cache { sigs: sigs.clone(), poids: BESOINS.map(|b| poids_modele(&h, &sigs, b, &c)), inv_cout: inv_couts(&h, &sigs) });
         assert!(manques_avec_espoir(&h).iter().all(|m| (*m - 0.5).abs() < 1e-12), "tout reste à essayer");
         // Tous les essais à portée (les mêmes signatures) sont crus sans valeur, pour tous les besoins.
         for g in Geste::TOUS {
@@ -1115,7 +1321,7 @@ mod tests {
         let mut h = Humain {
             id: 0, femme: true, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
-            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0,
+            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0, couts: HashMap::new(), couts_somme_j: 0.0, couts_n: 0,
         };
         assert_eq!(h.energie_visee(&essai(1), &cv), 10.1);
         h.retenir_coup(essai(1), 20.0, false, false, 1.07);
@@ -1148,7 +1354,7 @@ mod tests {
         let humain = || Humain {
             id: 0, femme: false, portes: BTreeMap::new(), croyances: Default::default(), index: Default::default(), retenues: Default::default(),
             meilleur: BESOINS.iter().map(|b| (*b, 0.5)).collect(), essais: 0, heures_essai: 0.0, cache: None,
-            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0,
+            gain_a_priori: c.gain_a_priori, seuil_confiance: c.seuil_confiance, coups: BTreeMap::new(), coups_somme_j: 0.0, coups_reussis: 0, couts: HashMap::new(), couts_somme_j: 0.0, couts_n: 0,
         };
         let z: Signature = (0, 0, 0, 0, false, 0, false);
         let cle = ((Geste::Frapper, z, Some(z)), 0);

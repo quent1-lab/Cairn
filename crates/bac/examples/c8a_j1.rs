@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 
 use cairn_bac::harnais::{Ligne, Point, centre, executer_avec};
 use cairn_bac::milieux::provisoires;
-use cairn_bac::run::{CoupVise, Mode, Seance, Sortie, Taille};
+use cairn_bac::run::{CoutLu, CoupVise, Mode, Seance, Sortie, Taille};
 use cairn_journal::{Enregistrement, Valeur, ajouter};
 use cairn_matiere::MatId;
 use cairn_matiere::catalogue::{depart, inventee};
@@ -76,7 +76,7 @@ fn main() {
         "v_exces" => Some(CoupVise { ecrasement: Ecrasement::Exces, ..vise }),
         "v_pas15" => Some(CoupVise { pas: 1.5, ..vise }),
         "v_cv037" => Some(CoupVise { cv: 0.37, ..vise }),
-        "v_c1_10s" | "v_c1_2s" => Some(vise),
+        "v_c1_10s" | "v_c1_2s" | "v_c2_bas" | "v_c2_haut" => Some(vise),
         autre => panic!("variante inconnue : {autre}"),
     };
     let machine = std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).unwrap_or_else(|_| "inconnue".into());
@@ -102,7 +102,14 @@ fn main() {
     constantes.coup_vise = coup_vise;
     constantes.seance = match variante.as_str() {
         "v_c1_10s" => Some(Seance { duree_coup_s: 10.0 }),
-        "v_c1_2s" => Some(Seance { duree_coup_s: 2.0 }),
+        "v_c1_2s" | "v_c2_bas" => Some(Seance { duree_coup_s: 2.0 }),
+        "v_c2_haut" => Some(Seance { duree_coup_s: 10.0 }),
+        _ => None,
+    };
+    // Le coût lu (C2, `J1-v2b.md` §7) aux deux bouts du coût d'un coup : 2 s au MET 1,5, 10 s au MET 2,5.
+    constantes.cout_lu = match variante.as_str() {
+        "v_c2_bas" => Some(CoutLu { met: 1.5 }),
+        "v_c2_haut" => Some(CoutLu { met: 2.5 }),
         _ => None,
     };
     let point = if defavorable {
@@ -146,6 +153,7 @@ fn main() {
                 .avec(&format!("{nom}_eclats_eclat"), Valeur::Entier(t.eclats_eclat as i64))
                 .avec(&format!("{nom}_essais_lourds"), Valeur::Entier(t.essais_lourds as i64))
                 .avec(&format!("{nom}_essais_legers"), Valeur::Entier(t.essais_legers as i64))
+                .avec(&format!("{nom}_essais_crus"), Valeur::Entier(t.essais_crus as i64))
                 .avec(&format!("{nom}_energies_detache"), Valeur::Texte(t.energies_detache.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")));
         }
         ajouter(&fichier, &e).expect("journal");

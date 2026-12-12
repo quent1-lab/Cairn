@@ -44,6 +44,7 @@ fn main() {
         confiance_chaine: 0.5,
         coup_vise: None,
         seance: None,
+        cout_lu: None,
     };
     let t = Instant::now();
     let s = match mode {
