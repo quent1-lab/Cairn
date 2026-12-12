@@ -43,4 +43,6 @@ pub(crate) mod salt {
     pub const CONTINENTS: u64 = 1;
     pub const RELIEF: u64 = 2;
     pub const TEMPERATURE: u64 = 3;
+    /// Le centre du globe dans l'espace du bruit (J2-a2).
+    pub const GLOBE_CENTRE: u64 = 20;
 }

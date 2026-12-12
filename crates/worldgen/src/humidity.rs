@@ -182,12 +182,13 @@ pub fn humidity_globe(
     wind: &WindField,
     cfg: &HumidityConfig,
     globe: &Globe,
+    centre: [f64; 3],
     x: i64,
     y: i64,
 ) -> f64 {
     let start = (x as f64 + 0.5, y as f64 + 0.5);
     if cfg.lateral_samples == 0 {
-        return advect_globe(altitude, wind, cfg, globe, start);
+        return advect_globe(altitude, wind, cfg, globe, centre, start);
     }
     let (vx, vy) = wind.wind_globe(globe, start);
     let mag = (vx * vx + vy * vy).sqrt();
@@ -198,32 +199,39 @@ pub fn humidity_globe(
     for j in -k..=k {
         let offset = j as f64 * cfg.lateral_step;
         let (from, _) = globe.advance(start, (perp_x * offset, perp_y * offset));
-        sum += advect_globe(altitude, wind, cfg, globe, from);
+        sum += advect_globe(altitude, wind, cfg, globe, centre, from);
         count += 1.0;
     }
     sum / count
 }
 
 /// L'altitude de la tuile où tombe la position `pos` du globe.
-fn elevation_globe(altitude: &AltitudeField, globe: &Globe, pos: Pos) -> f64 {
+fn elevation_globe(altitude: &AltitudeField, globe: &Globe, centre: [f64; 3], pos: Pos) -> f64 {
     let (tx, ty) = globe.tile_of(pos);
-    match Point::on_globe(globe, tx, ty) {
+    match Point::on_globe(globe, centre, tx, ty) {
         Some(p) => altitude.elevation_at(p),
         None => SEA_ELEVATION,
     }
 }
 
 /// Une advection unique sur la sphère.
-fn advect_globe(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, globe: &Globe, from: Pos) -> f64 {
+fn advect_globe(
+    altitude: &AltitudeField,
+    wind: &WindField,
+    cfg: &HumidityConfig,
+    globe: &Globe,
+    centre: [f64; 3],
+    from: Pos,
+) -> f64 {
     PATH_ELEVATIONS.with(|scratch| {
         let elevations = &mut *scratch.borrow_mut();
         elevations.clear();
         let mut p = from;
-        elevations.push(elevation_globe(altitude, globe, p));
+        elevations.push(elevation_globe(altitude, globe, centre, p));
         for _ in 0..cfg.steps {
             let (vx, vy) = wind.wind_globe(globe, p);
             p = globe.advance(p, (-vx * cfg.step_tiles, -vy * cfg.step_tiles)).0;
-            elevations.push(elevation_globe(altitude, globe, p));
+            elevations.push(elevation_globe(altitude, globe, centre, p));
         }
         replay(cfg, elevations)
     })

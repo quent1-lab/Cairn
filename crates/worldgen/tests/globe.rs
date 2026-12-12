@@ -42,23 +42,35 @@ fn le_globe_est_une_fonction_pure_de_la_seed() {
 /// Une paire de tuiles voisines.
 type Paire = ((i64, i64), (i64, i64));
 
-/// Les paires de tuiles voisines à comparer : `(couture, intérieur)`, chacune une paire de tuiles. Sur chaque arête
-/// de chaque face, en trois points : la tuile du bord et sa voisine de l'autre face (couture), la tuile du bord et
-/// sa voisine vers l'intérieur (intérieur). À chaque coin de face : la tuile du coin et ses voisines des autres faces
-/// (couture), et ses voisines de sa face (intérieur).
-fn paires() -> (Vec<Paire>, Vec<Paire>) {
+/// Les paires à comparer, par arête du cube (12, chacune vue de la face de plus petit numéro) puis les coins : pour
+/// chaque arête, `(couture, intérieur)` en 40 points répartis le long de l'arête (avec 10, le centile d'une arête saine
+/// sortait à 4,5 fois l'intérieur sur 1 contrôle sur 200 ; à 60 points, la même arête donne 0,95) (la tuile du bord et sa voisine de
+/// l'autre face ; la même tuile et sa voisine vers l'intérieur) ; pour les coins, la tuile de chaque coin de face et
+/// ses voisines des autres faces (couture), ou de sa face (intérieur), regroupées.
+fn paires() -> Vec<(String, Vec<Paire>, Vec<Paire>)> {
     let n = G.n;
-    let (mut couture, mut interieur) = (Vec::new(), Vec::new());
     let face = |t: (i64, i64)| t.0.div_euclid(G.pitch());
+    let mut groupes = Vec::new();
+    let (mut coins_c, mut coins_i) = (Vec::new(), Vec::new());
     for f in 0..6 {
-        for k in [n / 5, n / 2, 4 * n / 5] {
-            // (u, v) du bord, pas vers l'extérieur.
-            for ((u, v), (du, dv)) in [((n - 1, k), (1, 0)), ((0, k), (-1, 0)), ((k, 0), (0, -1)), ((k, n - 1), (0, 1))] {
+        for (nom, du, dv) in [("u = n", 1, 0), ("u = 0", -1, 0), ("v = 0", 0, -1), ("v = n", 0, 1)] {
+            let (mut couture, mut interieur) = (Vec::new(), Vec::new());
+            for q in 1..=40 {
+                let k = q * n / 41;
+                let (u, v) = match (du, dv) {
+                    (1, 0) => (n - 1, k),
+                    (-1, 0) => (0, k),
+                    (0, -1) => (k, 0),
+                    _ => (k, n - 1),
+                };
                 let t = tuile(f, u, v);
                 let dehors = G.neighbor(t, du, dv).expect("voisin d'arête");
                 assert_ne!(face(dehors), f);
                 couture.push((t, dehors));
                 interieur.push((t, tuile(f, u - du, v - dv)));
+            }
+            if face(couture[0].1) > f {
+                groupes.push((format!("face {f}, arête {nom}"), couture, interieur));
             }
         }
         for (u, v) in [(0, 0), (n - 1, 0), (0, n - 1), (n - 1, n - 1)] {
@@ -69,40 +81,52 @@ fn paires() -> (Vec<Paire>, Vec<Paire>) {
                         continue;
                     }
                     if let Some(w) = G.neighbor(t, du, dv) {
-                        if face(w) == f { interieur.push((t, w)) } else { couture.push((t, w)) }
+                        if face(w) == f { coins_i.push((t, w)) } else { coins_c.push((t, w)) }
                     }
                 }
             }
         }
     }
-    (couture, interieur)
+    groupes.push(("coins".to_string(), coins_c, coins_i));
+    groupes
 }
 
-/// Le 90ᵉ centile des écarts du champ entre les tuiles de chaque paire. Pas la moyenne : l'humidité a des fronts
-/// (seuil de la pluie orographique, côte), des sauts de 10⁻³ qu'une paire sur cent environ enjambe, à la couture comme
-/// ailleurs ; une moyenne sur quelques centaines de paires en dépend (J2-a2, journal, 2026-12-12). Un défaut de couture
-/// touche toutes les paires d'une arête.
+/// Le 90ᵉ centile des écarts du champ entre les tuiles de chaque paire. Pas la moyenne : l'humidité a des marches
+/// (le rejeu bascule sur la côte et le seuil orographique en des points pris tous les 4 km, `HUM-0`), des sauts de
+/// 10⁻³ qu'une paire sur cent environ enjambe, à la couture comme ailleurs. Un défaut de couture touche toutes les
+/// paires de son arête : d'où un centile **par arête**.
 fn q90_ecart(w: &WorldGen, paires: &[Paire], champ: &dyn Fn(&WorldGen, (i64, i64)) -> f64) -> f64 {
     let mut v: Vec<f64> = paires.iter().map(|&(a, b)| (champ(w, a) - champ(w, b)).abs()).collect();
     v.sort_by(|a, b| a.total_cmp(b));
     v[(v.len() - 1) * 9 / 10]
 }
 
-/// Critère 3 : aux coutures (12 arêtes, 8 coins), l'écart d'altitude et l'écart d'humidité entre tuiles voisines ont
-/// le même ordre qu'à l'intérieur d'une face : 90ᵉ centile aux coutures ≤ 3 × celui de l'intérieur + 10⁻⁶, sur 4 seeds.
+/// Critère 3 (révisé après la contre-lecture) : sur **chaque arête** de chaque face et aux coins, l'écart d'altitude et
+/// l'écart d'humidité entre tuiles voisines de part et d'autre de la couture ont le même ordre qu'à l'intérieur :
+/// 90ᵉ centile aux coutures ≤ 3 × celui de l'intérieur + 10⁻¹² (la précision des flottants), sur 4 seeds.
 #[test]
 fn le_globe_n_a_pas_de_couture() {
-    let (couture, interieur) = paires();
+    let groupes = paires();
+    let mut echecs = Vec::new();
+    let mut pire = 0.0f64;
     for seed in SEEDS {
         let w = WorldGen::globe(WorldSeed(seed), G);
         let alt = |w: &WorldGen, t: (i64, i64)| w.elevation(t.0, t.1);
         let hum = |w: &WorldGen, t: (i64, i64)| w.humidity(t.0, t.1);
-        for (nom, champ) in [("altitude", &alt as &dyn Fn(&WorldGen, (i64, i64)) -> f64), ("humidité", &hum)] {
-            let (c, i) = (q90_ecart(&w, &couture, champ), q90_ecart(&w, &interieur, champ));
-            println!("seed {seed}, {nom} : q90 coutures {c:.3e}, intérieur {i:.3e}");
-            assert!(c <= 3.0 * i + 1e-6, "seed {seed}, {nom} : coutures {c:.3e}, intérieur {i:.3e}");
+        for (nom_champ, champ) in [("altitude", &alt as &dyn Fn(&WorldGen, (i64, i64)) -> f64), ("humidité", &hum)] {
+            for (nom, couture, interieur) in &groupes {
+                let (c, i) = (q90_ecart(&w, couture, champ), q90_ecart(&w, interieur, champ));
+                if i > 0.0 {
+                    pire = pire.max(c / i);
+                }
+                if c > 3.0 * i + 1e-12 {
+                    echecs.push(format!("seed {seed}, {nom_champ}, {nom} : coutures {c:.3e}, intérieur {i:.3e}"));
+                }
+            }
         }
     }
+    println!("pire rapport coutures / intérieur : {pire:.2}");
+    assert!(echecs.is_empty(), "{} groupes en échec :\n{}", echecs.len(), echecs.join("\n"));
 }
 
 /// Critère 4 : le vent est vrai sur toutes les faces. Le sens se lit sans passer par `north` : on avance d'un pas dans
@@ -132,5 +156,32 @@ fn le_vent_suit_l_est_et_le_pole_sur_toutes_les_faces() {
         assert_eq!(dlon > 0.0, est, "({lat}, {lon}), face {face} : Δlon {dlon:.2e}");
         assert_eq!(vers_pole, pole, "({lat}, {lon}), face {face} : lat {la0:.6} → {la1:.6}");
     }
+}
+
+
+/// J2-a2, contre-lecture (V5) : la part de terres du globe dépend de la seed et n'est pas plafonnée. Centré sur
+/// l'origine du bruit (un sommet du réseau, où le bruit de gradient vaut 0), le globe avait une continentalité presque
+/// nulle pour toutes les seeds : jamais plus de 40 % de terres sur 200 seeds. Sur 16 seeds, au moins un globe doit
+/// dépasser 45 % de terres (centre décalé : 14 sur 40 au-dessus de 40 %, 8 au-dessus de 60 %).
+#[test]
+fn la_part_de_terres_depend_de_la_seed() {
+    let n_pts = 2_000usize;
+    let or = PI * (3.0 - 5f64.sqrt());
+    let mut parts = Vec::new();
+    for seed in 0..16u64 {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let terre = (0..n_pts)
+            .filter(|&k| {
+                let z = 1.0 - 2.0 * (k as f64 + 0.5) / n_pts as f64;
+                let r = (1.0 - z * z).sqrt();
+                let (s, c) = (or * k as f64).sin_cos_p();
+                let t = G.tile_of(G.from_sphere([r * c, r * s, z]));
+                w.elevation(t.0, t.1) > 0.0
+            })
+            .count();
+        parts.push(terre as f64 / n_pts as f64);
+    }
+    let max = parts.iter().cloned().fold(0.0, f64::max);
+    assert!(max > 0.45, "parts de terres sur 16 seeds : {parts:.2?}");
 }
 

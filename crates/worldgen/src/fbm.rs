@@ -16,16 +16,31 @@ pub enum Point {
 }
 
 impl Point {
-    /// Le point de la sphère où s'évalue la tuile `(x, y)` de l'atlas du globe : le centre de la tuile ; `None` hors
-    /// des six faces (J2-a2).
-    pub fn on_globe(globe: &Globe, x: i64, y: i64) -> Option<Point> {
-        let centre = (x as f64 + 0.5, y as f64 + 0.5);
-        if !globe.is_on_globe(centre) {
+    /// Le point de l'espace du bruit où s'évalue la tuile `(x, y)` de l'atlas du globe : le centre de la tuile, sur la
+    /// sphère de rayon `globe.radius` centrée en `centre` ; `None` hors des six faces (J2-a2).
+    ///
+    /// Le centre n'est jamais l'origine : `(0, 0, 0)` est un sommet du réseau du simplex, où le bruit de gradient vaut 0
+    /// pour toutes les seeds ; à la fréquence des continents, une sphère centrée là en resterait à 0,1 maille, avec une
+    /// continentalité presque nulle quelle que soit la seed (J2-a2, contre-lecture, V5).
+    pub fn on_globe(globe: &Globe, centre: [f64; 3], x: i64, y: i64) -> Option<Point> {
+        let milieu = (x as f64 + 0.5, y as f64 + 0.5);
+        if !globe.is_on_globe(milieu) {
             return None;
         }
-        let d = globe.to_sphere(centre);
+        let d = globe.to_sphere(milieu);
         let r = globe.radius;
-        Some(Point::Sphere([d[0] * r, d[1] * r, d[2] * r]))
+        Some(Point::Sphere([centre[0] + d[0] * r, centre[1] + d[1] * r, centre[2] + d[2] * r]))
+    }
+
+    /// Le centre du globe dans l'espace du bruit, tiré de la seed : chaque coordonnée dans [10⁶, 10⁷) tuiles
+    /// (2 000 à 20 000 km), une position quelconque par rapport au réseau de chaque octave.
+    pub fn globe_centre(seed: u64) -> [f64; 3] {
+        let mut h = seed;
+        let mut tire = || {
+            h = cairn_core::splitmix64(h);
+            1.0e6 + (h >> 11) as f64 / (1u64 << 53) as f64 * 9.0e6
+        };
+        [tire(), tire(), tire()]
     }
 }
 

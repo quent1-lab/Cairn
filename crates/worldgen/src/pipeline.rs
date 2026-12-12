@@ -57,6 +57,8 @@ pub struct WorldGen {
     land: Option<Land>,
     /// Le globe, si le monde en est un (J2-a2) : `(x, y)` est alors une tuile de son atlas.
     globe: Option<Globe>,
+    /// Le centre du globe dans l'espace du bruit, tiré de la seed ([`Point::globe_centre`]).
+    centre: [f64; 3],
 }
 
 impl WorldGen {
@@ -74,6 +76,7 @@ impl WorldGen {
             seed,
             land: None,
             globe: None,
+            centre: [0.0; 3],
         }
     }
 
@@ -82,7 +85,7 @@ impl WorldGen {
     /// bruit en 3D à la même fréquence en 1/tuiles que le plan, la latitude vraie (`λ` = |latitude| / 90°), le vent et
     /// l'humidité sur la sphère. Hors des six faces, la mer profonde de l'équateur.
     pub fn globe(seed: WorldSeed, globe: Globe) -> Self {
-        Self { globe: Some(globe), ..Self::new(seed) }
+        Self { globe: Some(globe), centre: Point::globe_centre(seed.derive(crate::salt::GLOBE_CENTRE)), ..Self::new(seed) }
     }
 
     /// Le globe, si le monde en est un.
@@ -93,7 +96,7 @@ impl WorldGen {
     /// Sur le globe, le point de la sphère de la tuile et sa fraction de latitude ; `None` hors des faces. Ne pas
     /// appeler sur le plan.
     fn on_globe(&self, globe: &Globe, x: i64, y: i64) -> Option<(Point, f64)> {
-        let p = Point::on_globe(globe, x, y)?;
+        let p = Point::on_globe(globe, self.centre, x, y)?;
         let (lat, _) = globe.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
         Some((p, lat.abs() / FRAC_PI_2))
     }
@@ -123,7 +126,7 @@ impl WorldGen {
             return SEA_ELEVATION;
         }
         if let Some(g) = &self.globe {
-            return match Point::on_globe(g, x, y) {
+            return match Point::on_globe(g, self.centre, x, y) {
                 Some(p) => self.altitude.elevation_at(p),
                 None => SEA_ELEVATION,
             };
@@ -148,7 +151,7 @@ impl WorldGen {
             if self.on_globe(g, x, y).is_none() {
                 return 1.0; // la mer
             }
-            return humidity::humidity_globe(&self.altitude, &self.wind, &self.humidity_cfg, g, x, y);
+            return humidity::humidity_globe(&self.altitude, &self.wind, &self.humidity_cfg, g, self.centre, x, y);
         }
         humidity::humidity(&self.altitude, &self.wind, &self.humidity_cfg, x, y)
     }
@@ -165,7 +168,7 @@ impl WorldGen {
     /// Type de roche en (x, y).
     pub fn rock_type(&self, x: i64, y: i64) -> RockType {
         if let Some(g) = &self.globe {
-            return self.geology.rock_type_at(Point::on_globe(g, x, y).unwrap_or(Point::Sphere([0.0; 3])));
+            return self.geology.rock_type_at(Point::on_globe(g, self.centre, x, y).unwrap_or(Point::Sphere([0.0; 3])));
         }
         self.geology.rock_type(x, y)
     }
@@ -173,7 +176,7 @@ impl WorldGen {
     /// Gisement en (x, y). `elevation` est fournie par l'appelant.
     pub fn deposit(&self, x: i64, y: i64, elevation: f64) -> Deposit {
         if let Some(g) = &self.globe {
-            return self.geology.deposit_at(Point::on_globe(g, x, y).unwrap_or(Point::Sphere([0.0; 3])), elevation);
+            return self.geology.deposit_at(Point::on_globe(g, self.centre, x, y).unwrap_or(Point::Sphere([0.0; 3])), elevation);
         }
         self.geology.deposit(x, y, elevation)
     }
