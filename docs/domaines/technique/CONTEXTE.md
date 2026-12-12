@@ -106,3 +106,8 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
     essayait à chaque créneau, une run durait cinq fois plus ; `chantiers/J1-v2b.md` §4.7).
   - **Choix de Claude, 2026-12-12** : un talon écrasé se voit et fait viser un pas plus bas ; sans cela
     la visée ne descendait jamais sous le départ de 10,1 J (`chantiers/J1-v2b.md` §4.8).
+- **2026-12-12, recadrage de la v2b** (point de cap après la contre-lecture du pas V, `chantiers/J1-v2b.md`
+  « Cap ») : la grandeur du chantier devient **la part des essais par pierre et par percuteur, le modèle
+  contre N-H, apparié par graine** (C8a ne peut pas bouger par construction) ; **la physique du coup est
+  gelée** (V tel quel) ; C1 puis C2 sont jugés sur cette grandeur ; le feu entretenu et le guide sortent
+  de la v2b. Échéance au 2026-12-23.

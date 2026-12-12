@@ -9,19 +9,22 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Sert** : le maillon de l'essai (`docs/PLAN.md` §5) avant J3 ; rendre jugeable le choix par l'effort
   (C8a), que la v2a n'a pas pu juger parce qu'un essai coûte toujours 1 h.
 - **Ouvert le** : 2026-12-11
-- **Échéance** : 2026-12-18 (attribution de C8a entre A et B, puis pas C cadré, codé et mesuré) ; le feu
-  entretenu reçoit son échéance après le pas C
-- **Critère de fin** : (1) C8a mesuré aux bras A et A+B, prédictions du §2 lues (**fait**, §2 et `J1-v2b-c8a.md`) ; (2) le
-  pas V (la vitesse du coup selon la cible, `J1-v2b-pasC.md` §3.9) puis le pas C en deux bras, C1 la séance et C2 le coût
-  lu, chacun mesuré contre A+B+D aux deux bouts de la durée d'un coup, jugé par la part des essais par
-  geste contre N-H, apparié par graine (`J1-v2b-pasC.md` §3.8) ; (3) le feu entretenu, pour juger D ; (4) le guide révisé avant tout
-  classement. L'usure et la pierre de la steppe restent dans la liste, sans place fixée (§1).
+- **Échéance** : 2026-12-23 (recadrage du 2026-12-12 ; d'abord 2026-12-18)
+- **Critère de fin** (recadré le 2026-12-12, décision de l'utilisateur) : la grandeur du chantier est **la
+  part des essais par pierre et par percuteur, le modèle contre N-H, apparié par graine** (seuil de signe
+  13/16 écrit avant), plus C8a ; (1) cette grandeur mesurée sur les journaux existants (v1c à V), comme
+  base ; (2) C1 (la séance) puis C2 (le coût lu), jugés sur elle, la table de la séance avec la règle V
+  faite avant le code de C1 ; la physique du coup est gelée (V tel quel, limites au §4.10 et au débat).
+  Le feu entretenu et le guide sortent de la v2b (une suite, plus tard).
 - **Chaîne** : J1 v1 (clos) → v2a (close) → v2b
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
 - **Dernier point de cap** : 43bb126 (2026-12-12, archivage du cadrage du pas C ; c63f3ce avant le rebase)
 - **Dérogations** : 2026-12-12 : alerte du garde-fou (fichier de 406 lignes) ; décision de l'utilisateur :
   **continuer**, le cadrage du pas C archivé dans `J1-v2b-pasC.md` ; échéance et profondeur inchangées.
+  2026-12-12 (second point, après la contre-lecture du pas V : le chantier sert « de moins en moins » son
+  but) ; décision de l'utilisateur : **recadrer sur le choix** (critère de fin ci-dessus, physique du coup
+  gelée, échéance au 2026-12-23) ; profondeur inchangée.
 
 ## 1. L'ordre (décision de l'utilisateur, 2026-12-11, transmise par la session sim)
 1. **Avant toute conclusion par pas** : C8a aux bras A et A+B (§2). La v2a n'a mesuré que v1c et A+B+D.
