@@ -362,3 +362,56 @@ pas un choix par l'effort. Tout essai connu promet zéro une fois les outils bon
 percuteur se présente presque toujours comme un essai neuf. Conséquence pour la grandeur du §5 : (b), la
 part des légers, mêle exploration et choix ; **au centre, elle se lit sans les coups à l'éclat** (galets
 seuls), ce que le compteur permet dès le prochain banc.
+
+### 5.3 La séance avec la règle V, calculée avant C1 (2026-12-12, `scripts/j1_seance_v.py`, sans banc)
+Séance = un essai de frappe répété jusqu'au premier éclat, ou jusqu'à 360 coups (10 s) ou 1 800 (2 s) ;
+la visée suit la règle V (montée d'un pas par échec), plafonnée à 9 m/s. k = 2,5, 2 000 tirages :
+
+| bout, roche, percuteur | séance réussie, 360 et 1 800 coups | coups de la séance réussie (médiane) |
+|---|---|---|
+| favorable, silex ou inventée, 0,363 et 0,698 kg | 1,00 | 1 |
+| défavorable, silex, 0,363 | 0,01 | 3 à 14 |
+| défavorable, silex, 0,698 | **0,20 à 0,24** | 3 à 20 |
+| défavorable, inventée, 0,363 | 0,39 à 0,42 | 1 à 7 |
+| défavorable, inventée, 0,698 | **0,71 à 0,74** | 2 à 14 |
+
+Le même aux trois réglages (pas ×1,07 ou ×1,5, CV 0,37 ou 0,53), au départ du novice (10,1 J) comme de
+l'expert (4,4 J). **Ce que cela dit** : la séance réussit en moins de 20 coups, ou jamais. La visée atteint
+le plafond en une quinzaine d'échecs, et passé ce point, chaque coup porte ½ m (9 m/s)² : il détache si le
+talon le permet, sinon jamais. **La durée d'un coup (2 ou 10 s) ne change rien** : la porte est l'énergie
+maximale d'un percuteur, pas le nombre de coups. Point 6 de la contre-lecture confirmé, et les valeurs
+rejoignent celles du §3.9 de l'archive (0,21 et 0,72 à 9 m/s, sans visée).
+
+## 6. C1 : la séance (coût non lu)
+### 6.1 Le plan du code
+- **La séance** (`Constantes.seance`, durée d'un coup aux bouts 2 et 10 s) : un essai de frappe sur une
+  roche à talon ou sur un os long se répète, chaque coup par la physique (`physique_visee`), la visée
+  relue dans la mémoire après chaque coup, jusqu'au premier éclat (ou l'os ouvert), ou jusqu'à N = 3 600 s
+  ÷ durée d'un coup. Les autres essais : un appel, comme avant. L'heure est comptée entière (décision 1).
+- **Arrêt exact** : un coup **plafonné** qui échoue sur une roche à talon dit que tout coup suivant échoue
+  aussi (l'énergie ne dépasse jamais le plafond, et le talon n'a pas changé) ; de même un coup sans issue
+  physique (pas de coup visé rendu : silex gâté, propriété absente). Les coups restants sont comptés
+  dans le relevé sans être tirés. La mémoire ne retient que les coups tirés : la suite ne ferait que
+  monter une visée déjà au plafond.
+- **Le relevé** compte chaque coup (coups par éclat : par séance, désormais), et compte à part les
+  séances par roche et par classe de percuteur (`essais_lourds`, `essais_legers`), pour lire la grandeur
+  du §5 en essais, comme le témoin.
+- **N-H** fait les mêmes séances (la physique vaut pour tous) ; ne diffère que le choix.
+- **Témoin** : `v` (A+B+D et le coup visé, `64ca60e`, banc déjà fait). Bras : `v_c1_10s` et `v_c1_2s`.
+- **Tests rouges** : (1) un talon favorable au percuteur lourd : une séance d'un coup, un éclat ; (2) un
+  talon trop épais pour le plafond : pas d'éclat, N coups comptés, la physique appelée au plus 60 fois ;
+  (3) un os long s'ouvre dans la séance.
+
+### 6.2 Prédictions (écrites avant le code ; `c8a_j1 4 8 9125`, 16 graines de forêt et de côte, contre `v` ;
+chaque ligne vaut aux deux bouts, 2 et 10 s)
+| Grandeur | `v` | Prédiction C1 | Fausse si |
+|---|---|---|---|
+| défavorable, éclats de silex au lourd (modèle, 25 ans) | 43 | 400 à 3 000 (séance à 0,2 au lieu d'un coup à ≈ 0,01) | < 200 |
+| défavorable, (a) inventée, modèle > N-H, en essais | 16/16, +0,45 | ≥ 13/16, écart médian de +0,15 à +0,45 (le silex épais rend un peu) | < 13/16, ou > +0,45 |
+| défavorable, (b) légers, modèle < N-H, en essais | 16/16 | ≥ 13/16 | < 13/16 |
+| centre, coups par éclat au lourd (silex) | 1,15 | 1,0 à 1,2 (la séance réussit au premier coup) | > 1,3 |
+| C8a centre / défavorable | 15 / 22 | 13-17 / 19-24 | hors |
+| 2 s contre 10 s | — | même valeur à ±5 % sur chaque ligne (la porte est l'énergie, §5.3) | écart > 10 % |
+| durée d'une run (Pi, centre) | 23 min | ≤ ×1,5 | > ×2 |
+
+Non prédit, relevé : C1b (l'os s'ouvre dans la séance) et la part des essais par geste.
