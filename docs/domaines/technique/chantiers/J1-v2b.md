@@ -297,3 +297,18 @@ du banc (`git diff` vide sur `crates/`).
 bouger par le coût (pré-mortem du pas C), V le confirme, et le risque est un sous-pas « V' » (mémoire,
 coups plafonnés). L'échéance du 2026-12-18 n'est pas tenable avec C1, C2, le feu et le guide. Question
 de point de cap posée à l'utilisateur (2026-12-12).
+
+## 5. La grandeur du choix, mesurée sur les journaux existants (recadrage du 2026-12-12)
+**Grandeur** (`scripts/j1_choix.py`) : pour chaque graine de forêt et de côte, (a) la part des coups de
+percuteur de pierre portés sur la pierre inventée plutôt que sur le silex, (b) la part de ces coups au
+percuteur léger (< 0,3 kg) ; le modèle (une run) contre la moyenne des 20 N-H de la même graine.
+**Verdict par signe** : le modèle choisit autrement que le hasard si l'écart va dans le même sens sur
+au moins **13 graines sur 16** (seuil écrit avant, §3).
+
+**Prédictions** (écrites avant la lecture ; journaux v1c, A, A+B, A+B+D, V centre) :
+| Bras, point | (a) inventée : modèle > N-H | (b) légers : modèle < N-H |
+|---|---|---|
+| défavorable, tous bras | ≥ 13/16 (la pierre facile donne des éclats, le silex non) | ≥ 13/16 (un léger ne détache pas) |
+| centre, tous bras | 5 à 11/16 (les deux pierres détachent au lourd : pas de préférence) | 5 à 11/16 |
+| V contre A+B+D, défavorable | au moins autant de graines | au moins autant |
+Fausse si : une ligne « ≥ 13/16 » sous 13, ou une ligne « 5 à 11 » hors de cet intervalle.
