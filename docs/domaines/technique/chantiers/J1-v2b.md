@@ -10,7 +10,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   (C8a), que la v2a n'a pas pu juger parce qu'un essai coûte toujours 1 h.
 - **Ouvert le** : 2026-12-11
 - **Échéance** : 2026-12-23 (recadrage du 2026-12-12 ; d'abord 2026-12-18)
-- **Critère de fin** (recadré le 2026-12-12, décision de l'utilisateur) : la grandeur du chantier est **la
+- **Critère de fin** : (recadré le 2026-12-12, décision de l'utilisateur) la grandeur du chantier est **la
   part des essais par pierre et par percuteur, le modèle contre N-H, apparié par graine** (seuil de signe
   13/16 écrit avant), plus C8a ; (1) cette grandeur mesurée sur les journaux existants (v1c à V), comme
   base ; (2) C1 (la séance) puis C2 (le coût lu), jugés sur elle, la table de la séance avec la règle V
