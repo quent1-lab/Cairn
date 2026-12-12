@@ -257,3 +257,8 @@ sans changer C8a ni le nombre d'éclats d'un ordre de grandeur (43 contre 53) : 
 est l'énergie maximale, pas l'écrasement. Le choix entre les deux formes ne pèsera que là où l'énergie
 suffit (le favorable, où elles coïncident). Et la visée n'est pas au journal : sa stabilité, point 2 de
 la relecture, n'a pas de mesure.
+
+**Commits après le rebase sur `main` (2026-12-12)** : `e5b430b` (V0), `2f1c59e` (L13 et le coup visé, ex
+`312e5a5`), `5d9e83d` (mémoire du coup, ex `99a2131`), `2d246c0` (talon hors des croyances, ex
+`214b5be`), `be4dda1` (la descente, ex `64ca60e`). Le code de `be4dda1` est celui de `64ca60e`, le commit
+du banc (`git diff` vide sur `crates/`).
