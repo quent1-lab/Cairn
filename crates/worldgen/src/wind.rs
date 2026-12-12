@@ -15,7 +15,9 @@
 
 use cairn_core::Portable;
 
-use std::f64::consts::PI;
+use std::f64::consts::{FRAC_PI_2, PI};
+
+use cairn_core::globe::{Globe, Pos};
 
 use crate::latitude::Latitude;
 
@@ -67,6 +69,28 @@ impl WindField {
         let vx = envelope * self.cfg.zonal_strength;
         let vy = envelope * self.cfg.meridional_strength * self.latitude.pole_direction(y);
         (vx, vy)
+    }
+
+    /// Vent dominant à la fraction de latitude `lambda`, en composantes **(vers l'est, vers le pôle de
+    /// l'hémisphère)** : les mêmes formules que [`WindField::wind`], dans le repère géographique (J2-a2).
+    pub fn east_poleward(&self, lambda: f64) -> (f64, f64) {
+        let envelope = -(3.0 * PI * lambda).sin_p();
+        (envelope * self.cfg.zonal_strength, envelope * self.cfg.meridional_strength)
+    }
+
+    /// Vent dominant au point `pos` du globe, dans le **repère de la grille** en ce point (celui de
+    /// [`Globe::delta`] et [`Globe::advance`]) : la composante zonale suit l'est local, la méridienne le pôle de
+    /// l'hémisphère (J2-a2, pré-mortem point 2 : un vent laissé dans le repère de la grille tournerait d'une face à
+    /// l'autre). `λ` = |latitude| / 90°.
+    pub fn wind_globe(&self, globe: &Globe, pos: Pos) -> (f64, f64) {
+        let (lat, _) = globe.lat_lon(pos);
+        let (east, poleward) = self.east_poleward(lat.abs() / FRAC_PI_2);
+        // Le nord local dans le repère de la grille ; l'est en est la rotation d'un quart de tour (même orientation
+        // sur les six faces : sur une face équatoriale, nord (0, −1), est (1, 0)).
+        let (nx, ny) = globe.north(pos);
+        let (ex, ey) = (-ny, nx);
+        let s = if lat < 0.0 { -1.0 } else { 1.0 };
+        (east * ex + poleward * s * nx, east * ey + poleward * s * ny)
     }
 }
 

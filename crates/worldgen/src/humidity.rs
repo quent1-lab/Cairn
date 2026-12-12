@@ -19,7 +19,11 @@ use std::cell::RefCell;
 
 use cairn_core::scale::km_to_tiles;
 
+use cairn_core::globe::{Globe, Pos};
+
 use crate::altitude::AltitudeField;
+use crate::fbm::Point;
+use crate::pipeline::SEA_ELEVATION;
 use crate::wind::WindField;
 
 thread_local! {
@@ -146,21 +150,81 @@ fn advect(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, x: f
             elevations.push(altitude.elevation(px.round() as i64, py.round() as i64));
         }
 
-        // 2. Rejeu du trajet dans le sens du vent (des altitudes les plus en
-        // amont vers le point courant), humidité transportée.
-        let mut moisture: f64 = 0.0;
-        let mut prev_elevation: f64 = 0.0;
-        for &e in elevations.iter().rev() {
-            if e <= 0.0 {
-                moisture += cfg.ocean_evaporation * (1.0 - moisture);
-            } else {
-                moisture += cfg.land_evaporation * (1.0 - moisture);
-                let uplift = (e - prev_elevation.max(0.0) - cfg.orographic_threshold).max(0.0);
-                let rainout = (cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
-                moisture -= moisture * rainout;
-            }
-            prev_elevation = e;
+        replay(cfg, elevations)
+    })
+}
+
+/// Rejeu du trajet dans le sens du vent (des altitudes les plus en amont vers le point courant), humidité
+/// transportée ; `elevations` va du point vers l'amont.
+fn replay(cfg: &HumidityConfig, elevations: &[f64]) -> f64 {
+    let mut moisture: f64 = 0.0;
+    let mut prev_elevation: f64 = 0.0;
+    for &e in elevations.iter().rev() {
+        if e <= 0.0 {
+            moisture += cfg.ocean_evaporation * (1.0 - moisture);
+        } else {
+            moisture += cfg.land_evaporation * (1.0 - moisture);
+            let uplift = (e - prev_elevation.max(0.0) - cfg.orographic_threshold).max(0.0);
+            let rainout = (cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
+            moisture -= moisture * rainout;
         }
-        moisture.clamp(0.0, 1.0)
+        prev_elevation = e;
+    }
+    moisture.clamp(0.0, 1.0)
+}
+
+/// Humidité de l'air arrivant à la tuile `(x, y)` de l'atlas du globe, dans [0, 1] (J2-a2) : la même advection que
+/// [`humidity`], sur la sphère. Le vent se lit dans le repère de la grille au point ([`WindField::wind_globe`]), la
+/// remontée suit les grands cercles ([`Globe::advance`], pas vrai de `step_tiles`), et les trajets parallèles partent
+/// de points décalés sur la sphère, perpendiculairement au vent local. La tuile doit être sur le globe.
+pub fn humidity_globe(
+    altitude: &AltitudeField,
+    wind: &WindField,
+    cfg: &HumidityConfig,
+    globe: &Globe,
+    x: i64,
+    y: i64,
+) -> f64 {
+    let start = (x as f64 + 0.5, y as f64 + 0.5);
+    if cfg.lateral_samples == 0 {
+        return advect_globe(altitude, wind, cfg, globe, start);
+    }
+    let (vx, vy) = wind.wind_globe(globe, start);
+    let mag = (vx * vx + vy * vy).sqrt();
+    let (perp_x, perp_y) = if mag > 1e-9 { (-vy / mag, vx / mag) } else { (0.0, 0.0) };
+    let k = cfg.lateral_samples as i64;
+    let mut sum = 0.0;
+    let mut count = 0.0;
+    for j in -k..=k {
+        let offset = j as f64 * cfg.lateral_step;
+        let (from, _) = globe.advance(start, (perp_x * offset, perp_y * offset));
+        sum += advect_globe(altitude, wind, cfg, globe, from);
+        count += 1.0;
+    }
+    sum / count
+}
+
+/// L'altitude de la tuile où tombe la position `pos` du globe.
+fn elevation_globe(altitude: &AltitudeField, globe: &Globe, pos: Pos) -> f64 {
+    let (tx, ty) = globe.tile_of(pos);
+    match Point::on_globe(globe, tx, ty) {
+        Some(p) => altitude.elevation_at(p),
+        None => SEA_ELEVATION,
+    }
+}
+
+/// Une advection unique sur la sphère.
+fn advect_globe(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, globe: &Globe, from: Pos) -> f64 {
+    PATH_ELEVATIONS.with(|scratch| {
+        let elevations = &mut *scratch.borrow_mut();
+        elevations.clear();
+        let mut p = from;
+        elevations.push(elevation_globe(altitude, globe, p));
+        for _ in 0..cfg.steps {
+            let (vx, vy) = wind.wind_globe(globe, p);
+            p = globe.advance(p, (-vx * cfg.step_tiles, -vy * cfg.step_tiles)).0;
+            elevations.push(elevation_globe(altitude, globe, p));
+        }
+        replay(cfg, elevations)
     })
 }

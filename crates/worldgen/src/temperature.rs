@@ -13,7 +13,7 @@
 use cairn_core::WorldSeed;
 use cairn_core::scale::km_to_tiles;
 
-use crate::fbm::Fbm;
+use crate::fbm::{Fbm, Point};
 use crate::latitude::Latitude;
 use crate::salt;
 
@@ -89,19 +89,24 @@ impl TemperatureField {
     /// couche température ne recalcule pas l'altitude, elle la consomme —
     /// c'est le contrat du pipeline.
     pub fn mean_temperature(&self, x: i64, y: i64, elevation: f64) -> f64 {
+        self.mean_temperature_at(self.latitude.fraction(y), Point::Plane(x as f64, y as f64), elevation)
+    }
+
+    /// Température moyenne annuelle en °C à la fraction de latitude `lambda` (0 à l'équateur, 1 au pôle), le bruit
+    /// local lu au point `p` du plan ou de la sphère (J2-a2 : sur le globe, `lambda` = |latitude| / 90°).
+    pub fn mean_temperature_at(&self, lambda: f64, p: Point, elevation: f64) -> f64 {
         let cfg = &self.cfg;
         // Moyenne annuelle quadratique en fraction de latitude : colle aux
         // moyennes zonales terrestres (tropiques larges, chute rapide vers
         // les pôles) là où un cosinus refroidit trop les latitudes moyennes
         // (2,5 °C à 45° au lieu de ~12 °C) et couvre un tiers du monde de
         // glaciers.
-        let lambda = self.latitude.fraction(y);
         let t_sea =
             cfg.equator_temp_c - (cfg.equator_temp_c - cfg.pole_temp_c) * lambda * lambda;
         // L'océan (élévation ≤ 0) reste à la température de surface.
         let alt_km = elevation.max(0.0) * cfg.max_elevation_m / 1000.0;
         let t = t_sea - alt_km * cfg.lapse_rate_c_per_km;
-        t + self.variation.get(x as f64, y as f64) * cfg.noise_amplitude_c
+        t + self.variation.at(p) * cfg.noise_amplitude_c
     }
 }
 

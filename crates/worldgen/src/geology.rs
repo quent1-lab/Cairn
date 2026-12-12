@@ -15,7 +15,7 @@
 use cairn_core::WorldSeed;
 use cairn_core::scale::km_to_tiles;
 
-use crate::fbm::Fbm;
+use crate::fbm::{Fbm, Point};
 
 /// Salts des bruits géologiques (distincts de ceux du climat).
 mod salt {
@@ -117,7 +117,12 @@ impl Geology {
 
     /// Type de roche en (x, y) — défini partout, y compris sous l'océan.
     pub fn rock_type(&self, x: i64, y: i64) -> RockType {
-        let r = self.rock.get(x as f64, y as f64);
+        self.rock_type_at(Point::Plane(x as f64, y as f64))
+    }
+
+    /// Type de roche en un point du plan ou de la sphère (J2-a2).
+    pub fn rock_type_at(&self, p: Point) -> RockType {
+        let r = self.rock.at(p);
         if r < -0.1 {
             RockType::Sedimentary
         } else if r < 0.35 {
@@ -131,12 +136,16 @@ impl Geology {
     /// obsidienne en volcan d'altitude) — fournie par l'appelant, pas
     /// recalculée. Les gisements n'existent que sur terre.
     pub fn deposit(&self, x: i64, y: i64, elevation: f64) -> Deposit {
+        self.deposit_at(Point::Plane(x as f64, y as f64), elevation)
+    }
+
+    /// Gisement en un point du plan ou de la sphère (J2-a2).
+    pub fn deposit_at(&self, pt: Point, elevation: f64) -> Deposit {
         if elevation <= 0.0 {
             return Deposit::None;
         }
-        let (xf, yf) = (x as f64, y as f64);
-        let rock = self.rock_type(x, y);
-        let out = self.outcrop.get(xf, yf);
+        let rock = self.rock_type_at(pt);
+        let out = self.outcrop.at(pt);
 
         // Deux régimes de placement :
         // - **Corps minéralisés** (cuivre, étain, or, obsidienne) : amas
@@ -151,23 +160,23 @@ impl Geology {
 
         match rock {
             RockType::Igneous => {
-                let (cu, sn) = (self.copper.get(xf, yf), self.tin.get(xf, yf));
+                let (cu, sn) = (self.copper.at(pt), self.tin.at(pt));
                 if cu > p && cu - sn > m {
                     Deposit::Copper
                 } else if sn > p && sn - cu > m {
                     Deposit::Tin
-                } else if elevation > 0.55 && self.minerals.get(xf, yf) > 0.55 {
+                } else if elevation > 0.55 && self.minerals.at(pt) > 0.55 {
                     Deposit::Obsidian
-                } else if has_outcrop && self.minerals.get(xf, yf) > 0.35 {
+                } else if has_outcrop && self.minerals.at(pt) > 0.35 {
                     Deposit::Iron
                 } else {
                     Deposit::None
                 }
             }
             RockType::Metamorphic => {
-                if self.minerals.get(xf, yf) > 0.6 {
+                if self.minerals.at(pt) > 0.6 {
                     Deposit::Gold
-                } else if has_outcrop && self.minerals.get(xf, yf) > 0.4 {
+                } else if has_outcrop && self.minerals.at(pt) > 0.4 {
                     Deposit::Iron
                 } else {
                     Deposit::None

@@ -3,9 +3,12 @@
 //! requêtes point à point.
 
 use cairn_core::WorldSeed;
+use cairn_core::globe::Globe;
+use std::f64::consts::FRAC_PI_2;
 
 use crate::altitude::{AltitudeConfig, AltitudeField};
 use crate::biomes::Biome;
+use crate::fbm::Point;
 use crate::geology::{Deposit, Geology, GeologyConfig, RockType};
 use crate::humidity::{self, HumidityConfig};
 use crate::temperature::{TemperatureConfig, TemperatureField};
@@ -52,6 +55,8 @@ pub struct WorldGen {
     /// Les terres, s'il y a un bord (monde de développement) ; sans lui, le
     /// plan est infini.
     land: Option<Land>,
+    /// Le globe, si le monde en est un (J2-a2) : `(x, y)` est alors une tuile de son atlas.
+    globe: Option<Globe>,
 }
 
 impl WorldGen {
@@ -68,7 +73,29 @@ impl WorldGen {
             humidity_cfg: cfg.humidity,
             seed,
             land: None,
+            globe: None,
         }
+    }
+
+    /// **Un monde sur le globe** (J2-a2, `docs/domaines/monde/chantiers/J2-a2.md`) : les mêmes requêtes en tuiles,
+    /// `(x, y)` étant une tuile de l'atlas de `globe` ; chaque tuile s'évalue au point de la sphère de son centre, le
+    /// bruit en 3D à la même fréquence en 1/tuiles que le plan, la latitude vraie (`λ` = |latitude| / 90°), le vent et
+    /// l'humidité sur la sphère. Hors des six faces, la mer profonde de l'équateur.
+    pub fn globe(seed: WorldSeed, globe: Globe) -> Self {
+        Self { globe: Some(globe), ..Self::new(seed) }
+    }
+
+    /// Le globe, si le monde en est un.
+    pub fn globe_geometry(&self) -> Option<Globe> {
+        self.globe
+    }
+
+    /// Sur le globe, le point de la sphère de la tuile et sa fraction de latitude ; `None` hors des faces. Ne pas
+    /// appeler sur le plan.
+    fn on_globe(&self, globe: &Globe, x: i64, y: i64) -> Option<(Point, f64)> {
+        let p = Point::on_globe(globe, x, y)?;
+        let (lat, _) = globe.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+        Some((p, lat.abs() / FRAC_PI_2))
     }
 
     /// La seed du monde. Les consommateurs (chunks, simulation) en dérivent
@@ -95,18 +122,34 @@ impl WorldGen {
         {
             return SEA_ELEVATION;
         }
+        if let Some(g) = &self.globe {
+            return match Point::on_globe(g, x, y) {
+                Some(p) => self.altitude.elevation_at(p),
+                None => SEA_ELEVATION,
+            };
+        }
         self.altitude.elevation(x, y)
     }
 
     /// Température moyenne annuelle en °C. `elevation` est fournie par
     /// l'appelant pour ne pas la recalculer.
     pub fn mean_temperature(&self, x: i64, y: i64, elevation: f64) -> f64 {
+        if let Some(g) = &self.globe {
+            let (p, lambda) = self.on_globe(g, x, y).unwrap_or((Point::Sphere([0.0; 3]), 0.0));
+            return self.temperature.mean_temperature_at(lambda, p, elevation);
+        }
         self.temperature.mean_temperature(x, y, elevation)
     }
 
     /// Humidité de l'air en (x, y), dans [0, 1]. Coûteux (remontée au
     /// vent) : voir [`crate::humidity`].
     pub fn humidity(&self, x: i64, y: i64) -> f64 {
+        if let Some(g) = &self.globe {
+            if self.on_globe(g, x, y).is_none() {
+                return 1.0; // la mer
+            }
+            return humidity::humidity_globe(&self.altitude, &self.wind, &self.humidity_cfg, g, x, y);
+        }
         humidity::humidity(&self.altitude, &self.wind, &self.humidity_cfg, x, y)
     }
 
@@ -121,11 +164,17 @@ impl WorldGen {
 
     /// Type de roche en (x, y).
     pub fn rock_type(&self, x: i64, y: i64) -> RockType {
+        if let Some(g) = &self.globe {
+            return self.geology.rock_type_at(Point::on_globe(g, x, y).unwrap_or(Point::Sphere([0.0; 3])));
+        }
         self.geology.rock_type(x, y)
     }
 
     /// Gisement en (x, y). `elevation` est fournie par l'appelant.
     pub fn deposit(&self, x: i64, y: i64, elevation: f64) -> Deposit {
+        if let Some(g) = &self.globe {
+            return self.geology.deposit_at(Point::on_globe(g, x, y).unwrap_or(Point::Sphere([0.0; 3])), elevation);
+        }
         self.geology.deposit(x, y, elevation)
     }
 }

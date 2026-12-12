@@ -9,7 +9,7 @@
 use cairn_core::WorldSeed;
 use cairn_core::scale::km_to_tiles;
 
-use crate::fbm::Fbm;
+use crate::fbm::{Fbm, Point};
 use crate::salt;
 
 /// Paramètres de forme du terrain, regroupés pour pouvoir itérer visuellement
@@ -80,9 +80,13 @@ impl AltitudeField {
     /// Altitude normalisée en (x, y) : [-1, 0) océan, 0 niveau de la mer,
     /// (0, 1] terres émergées.
     pub fn elevation(&self, x: i64, y: i64) -> f64 {
-        let (xf, yf) = (x as f64, y as f64);
-        let c = self.continents.get(xf, yf) - self.cfg.sea_bias;
-        let r = self.relief.get(xf, yf);
+        self.elevation_at(Point::Plane(x as f64, y as f64))
+    }
+
+    /// Altitude normalisée en un point du plan ou de la sphère (J2-a2) : la même combinaison des deux champs.
+    pub fn elevation_at(&self, p: Point) -> f64 {
+        let c = self.continents.at(p) - self.cfg.sea_bias;
+        let r = self.relief.at(p);
         let mountains = smoothstep(0.0, 0.4, c);
         let e = c + r * (self.cfg.relief_base + self.cfg.relief_mountain * mountains);
         e.clamp(-1.0, 1.0)
