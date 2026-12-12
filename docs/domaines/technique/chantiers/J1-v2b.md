@@ -212,3 +212,48 @@ surveiller, sans bloquer :
    reste sans talon pour toujours ; seuls les rognons neufs du jour en retrouvent un. Cela va au-delà de
    « ce jour-là » (§4.4). À compter dans le journal du banc (blocs portés sans talon) avant de corriger ;
    la correction naturelle, reprendre un talon, n'est pas sourcée.
+
+### 4.10 Lecture du banc du pas V (Pi, `64ca60e`, `c8a_j1 4 8 9125`, 16 graines de forêt et de côte)
+Sorties : `~/Cairn/out/j1c8a-V/`. Le témoin rejoue A+B+D au point près (centre 15/24, N-H 328/480 ;
+défavorable 23/24, N-H 181/480) : sans visée, rien ne change. Lu avec `scripts/j1_coup_vise.py` et les
+rapports.
+
+| Silex, modèle | témoin | v | v_exces | v_pas15 | v_cv037 |
+|---|---|---|---|---|---|
+| favorable : coups par éclat (lourd) | 1,05 | 1,15 | 1,16 | **1,40** | 1,09 |
+| favorable : énergie médiane qui détache (J) | — | 8,5 | 8,5 | 6,5 | 8,5 |
+| favorable : talons écrasés | — | 41 % | 40 % | 31 % | 40 % |
+| défavorable : éclats au percuteur lourd (25 ans, 16 graines) | 1 663 | **43** | 53 | 82 | 11 |
+| défavorable : coups par éclat | 10,9 | 114 | 99 | 66 | 310 |
+| défavorable : talons écrasés | — | **79 %** | **30 %** | 89 % | 82 % |
+| C8a centre / défavorable | 15 / 23 | 15 / 22 | 15 / 22 | 15 / 22 | 15 / 23 |
+
+Contre les prédictions (§4.5, §4.6) :
+- **Tenues** : énergie médiane au favorable dans 2-10 J (6,5 à 8,5) ; talons écrasés au favorable dans
+  10-45 % (31 à 41 %) ; éclats de silex au défavorable en baisse d'au moins moitié (−95 à −99 %, aux
+  quatre variantes) ; forme « excès » contre « totale » : au défavorable, écrasés plus bas d'au moins
+  moitié (30 % contre 79 %), au favorable à ±5 points (40 contre 41 %) ; durée d'une run ≈ ×1.
+- **Hors de la prédiction, dans le seuil** : coups par éclat au favorable, 1,09 à 1,16 (prédit 1,2 à 2,0 ;
+  seuil 1,1) ; **la validation (1,4 à 2 coups par éclat) ne tient qu'au bout ×1,5 du pas** (1,40), pas
+  au centre : elle ne compte pas (règle 11 B2).
+- **Non mesurées** : la part des coups plafonnés au percuteur lourd (relevé non séparé) ; la stabilité
+  de la visée d'une croyance (point 2 de la relecture : la visée n'est pas au journal).
+
+**Ce que cela dit :**
+- **Le silex au talon défavorable devient presque intaillable** : de 1 663 éclats à 11-82 en 25 ans sur
+  16 graines. Il faut 14 à 139 J, un percuteur de 0,7 kg en porte 28 au plus, et presque tout coup qui
+  réussit écrase le talon (forme totale). C'est ce que la v2a supposait déjà au §6.5 de `J1-v2.md` (« le
+  silex ne se taille presque plus »), maintenant par la physique du coup et non par un tirage.
+- **C8a ne bouge pas** (15/24 au centre, 22-23/24 au défavorable, aux cinq variantes) : il est porté par
+  la pierre inventée, qui reste taillable.
+- **Le tailleur reste novice** : l'énergie des coups qui détachent se tient vers 8,5 J (6,5 J au pas
+  ×1,5), près des 10,1 J des novices de Nonaka, loin des 4,4 J des experts. La mémoire est la moyenne
+  de toutes les réussites : un écrasement n'y retire qu'un pas, et elle ne descend que lentement.
+  C'est un résultat du modèle, pas un réglage à faire (règle 10) ; il dit que la règle d'apprentissage
+  retenue n'apprend pas la retenue en 25 ans.
+
+**Ce que j'ai pu manquer** : la forme « excès » fait tomber l'écrasement au défavorable de 79 à 30 %,
+sans changer C8a ni le nombre d'éclats d'un ordre de grandeur (43 contre 53) : la porte du défavorable
+est l'énergie maximale, pas l'écrasement. Le choix entre les deux formes ne pèsera que là où l'énergie
+suffit (le favorable, où elles coïncident). Et la visée n'est pas au journal : sa stabilité, point 2 de
+la relecture, n'a pas de mesure.
