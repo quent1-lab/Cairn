@@ -8,6 +8,8 @@ Pour chaque graine de forêt et de côte :
 - (b) la part de ces coups portés au percuteur léger (< 0,3 kg) ;
 le modèle (une run) contre la moyenne des N-H de la même graine. Verdict par signe : le nombre de graines
 où le modèle est au-dessus (a) ou au-dessous (b) de N-H ; seuil 13/16. Graines sans coup : sans objet.
+Pour le modèle seul, quand le journal les a (C2, `J1-v2b.md` §7) : la part de ses séances tirées sur une
+croyance retenue, et la part de ses coups légers portés avec un éclat (médianes sur les graines).
 """
 import json
 import sys
@@ -37,6 +39,11 @@ def lire(chemin):
         g = par_graine[(d["milieu"], d["graine"])]
         if d["mode"] == "Modele":
             g["modele"] = p
+            if "inventee_essais_crus" in d:
+                ess = sum(d[f"{r}_essais_lourds"] + d[f"{r}_essais_legers"] for r in ("inventee", "silex"))
+                leg = sum(d[f"{r}_coups_legers"] for r in ("inventee", "silex"))
+                g["crus"] = sum(d[f"{r}_essais_crus"] for r in ("inventee", "silex")) / ess if ess else None
+                g["eclat"] = sum(d[f"{r}_coups_eclat"] for r in ("inventee", "silex")) / leg if leg else None
         elif d["mode"].startswith("Hasard("):
             if p is not None:
                 g["nh"].append(p)
@@ -45,7 +52,7 @@ def lire(chemin):
 
 for chemin in sys.argv[1:]:
     a_haut = b_bas = n = 0
-    ecarts_a, ecarts_b = [], []
+    ecarts_a, ecarts_b, crus, eclat = [], [], [], []
     for (milieu, graine), g in sorted(lire(chemin).items()):
         if g["modele"] is None or not g["nh"]:
             continue
@@ -56,9 +63,18 @@ for chemin in sys.argv[1:]:
         b_bas += g["modele"][1] < nh_b
         ecarts_a.append(g["modele"][0] - nh_a)
         ecarts_b.append(g["modele"][1] - nh_b)
+        if g.get("crus") is not None:
+            crus.append(g["crus"])
+        if g.get("eclat") is not None:
+            eclat.append(g["eclat"])
     ecarts_a.sort()
     ecarts_b.sort()
     med = lambda v: v[len(v) // 2] if v else float("nan")
     print(f"{chemin}\n  (a) inventée, modèle > N-H : {a_haut}/{n} graines (écart médian {med(ecarts_a):+.3f}, "
           f"de {ecarts_a[0]:+.3f} à {ecarts_a[-1]:+.3f})\n  (b) légers, modèle < N-H : {b_bas}/{n} graines "
           f"(écart médian {med(ecarts_b):+.3f}, de {ecarts_b[0]:+.3f} à {ecarts_b[-1]:+.3f})")
+    if crus:
+        crus.sort()
+        eclat.sort()
+        print(f"  modèle : séances crues {med(crus):.3f} (de {crus[0]:.3f} à {crus[-1]:.3f}) ; "
+              f"coups légers à l'éclat {med(eclat):.3f} (de {eclat[0]:.3f} à {eclat[-1]:.3f})")
