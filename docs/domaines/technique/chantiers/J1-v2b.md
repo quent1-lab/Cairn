@@ -312,3 +312,32 @@ au moins **13 graines sur 16** (seuil écrit avant, §3).
 | centre, tous bras | 5 à 11/16 (les deux pierres détachent au lourd : pas de préférence) | 5 à 11/16 |
 | V contre A+B+D, défavorable | au moins autant de graines | au moins autant |
 Fausse si : une ligne « ≥ 13/16 » sous 13, ou une ligne « 5 à 11 » hors de cet intervalle.
+
+### 5.1 Lecture (2026-12-12, `scripts/j1_choix.py`, journaux `~/Cairn/out/j1c8a-*`)
+Graines où le modèle s'écarte de N-H dans le sens dit (sur 16), écart médian entre parenthèses :
+
+| Bras | centre (a) inventée ↑ | centre (b) légers ↓ | défavorable (a) inventée ↑ | défavorable (b) légers ↓ |
+|---|---|---|---|---|
+| v1c | 10 (+0,02) | 1 (+0,02) | 11 (+0,03) | 8 (0,00) |
+| A | 10 (+0,01) | **0 (+0,09)** | 15 (+0,03) | **0 (+0,09)** |
+| A+B | 16 (+0,02) | **0 (+0,14)** | **16 (+0,32)** | **16 (−0,19)** |
+| A+B+D | 16 (+0,02) | **0 (+0,13)** | **16 (+0,33)** | **16 (−0,19)** |
+| V | 16 (+0,03) | **0 (+0,15)** | **16 (+0,45)** | **16 (−0,22)** |
+
+Contre les prédictions du §5 : **tenues** au défavorable dès A+B (a et b, 16/16), V au moins autant que
+A+B+D (écart +0,45 contre +0,33). **Fausses** : au défavorable, v1c (11 et 8) et A (b : 0/16, dans
+l'autre sens) ; au centre, (a) à 16/16 dès A+B (prédit 5 à 11 ; l'écart reste petit, +0,02) et (b) à 0 ou
+1/16 partout (prédit 5 à 11) : **au centre, le modèle frappe plus souvent au percuteur léger que le
+hasard**, sur chaque graine (+0,09 à +0,15).
+
+**Ce que cela dit :**
+- **Le modèle choisit, et C8a ne le voyait pas.** Au talon défavorable, dès que la bande refait ses
+  outils (B), il porte 32 à 45 points de plus de ses coups sur la pierre facile que le hasard, et 19 à 22
+  points de moins au percuteur léger, sur les 16 graines. C'est un choix par le résultat (ce qui a
+  donné un éclat), pas encore par l'effort.
+- **B le rend visible** : sans refaire (v1c, A), le choix n'a pas l'occasion de se répéter.
+- **Le goût du modèle pour les légers au centre** est à expliquer avant C1 : un « percuteur léger » est
+  aussi un éclat tenu (`Taille`, doc des champs), et au centre un léger sur la pierre inventée détache
+  (≈ 0,3 par coup, `J1-v2b-pasC.md` §3.9). Lecture à faire, pas encore une conclusion.
+- **Pour C1 et C2** : la base existe, et elle est déjà nette au défavorable. Le pas C se jugera sur ce
+  qu'il ajoute à ces écarts, graine par graine.
