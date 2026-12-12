@@ -315,6 +315,10 @@ pub struct Taille {
     pub ecrases: u64,
     /// L'énergie des coups visés qui ont détaché, par tranche de 1 J (la dernière : 31 J et plus).
     pub energies_detache: [u64; 32],
+    /// Les coups portés avec un éclat pris comme percuteur (tous légers ou presque), et ceux qui ont
+    /// détaché (`J1-v2b.md` §5.2).
+    pub coups_eclat: u64,
+    pub eclats_eclat: u64,
 }
 
 /// La masse à partir de laquelle un percuteur de pierre compte pour « à percuteur égal » (C8a, point 3).
@@ -660,6 +664,10 @@ pub fn run(graine: u64, milieu: &Milieu, materiaux: &[Materiau], reglages: &Regl
                             t.energies_detache[(k.energie_j as usize).min(31)] += 1;
                         }
                     }
+                    if eclat_de(&ops[0], materiaux).is_some() {
+                        t.coups_eclat += 1;
+                        t.eclats_eclat += eclat;
+                    }
                     if ops[0].masse() >= PERCUTEUR_LOURD_KG {
                         t.coups_lourds += 1;
                         t.eclats_lourds += eclat;
@@ -980,6 +988,7 @@ mod tests {
         // lourd ; la plupart cèdent encore au talon favorable.
         assert!(silex.coups_lourds > 0 && silex.eclats_lourds > 0 && silex.eclats_lourds <= silex.coups_lourds, "{silex:?}");
         assert!(silex.coups_legers >= silex.eclats_legers, "{silex:?}");
+        assert!(silex.coups_eclat <= silex.coups_lourds + silex.coups_legers && silex.eclats_eclat <= silex.coups_eclat, "{silex:?}");
         assert!(silex.gardes > 0 && silex.premier_garde.is_some_and(|(j, k)| j < 10 && k <= s.essais), "{silex:?}");
         assert!(silex.portes_fin > 0 && silex.portes_fin <= 25 * 4 && silex.portes_fin <= silex.gardes, "{silex:?}");
         // Aucune autre roche de la forêt n'a de ténacité : aucun éclat d'elle.

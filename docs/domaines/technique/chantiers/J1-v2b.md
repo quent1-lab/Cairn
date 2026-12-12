@@ -341,3 +341,24 @@ hasard**, sur chaque graine (+0,09 à +0,15).
   (≈ 0,3 par coup, `J1-v2b-pasC.md` §3.9). Lecture à faire, pas encore une conclusion.
 - **Pour C1 et C2** : la base existe, et elle est déjà nette au défavorable. Le pas C se jugera sur ce
   qu'il ajoute à ces écarts, graine par graine.
+
+### 5.2 Le goût du modèle pour les légers au centre : hypothèse avant la mesure (2026-12-12)
+Lu dans les journaux (A+B, centre, par run de forêt ou de côte) : le modèle porte 1 000 coups légers sur
+la pierre inventée (réussite 0,10) et 863 sur le silex (0,00) ; N-H 183 (0,27) et 181 (0,02). Le modèle
+frappe donc plus souvent au léger **et** y réussit moins que le hasard : ce n'est pas un choix par le
+résultat. **Hypothèse** : c'est l'exploration. Une fois ses outils bons, tout essai connu promet un gain
+nul (`espoir` : valeur − meilleur, borné à 0) et tout essai jamais vu promet le gain a priori (0,1) ; un
+**éclat** pris comme percuteur a une signature presque toujours neuve (masse, arête, talon perçus), et le
+modèle frappe avec. **Prédiction** (run courte VM, `c8a_j1 2 1 730 centre`, témoin) : au moins 70 % des
+coups légers du modèle sont portés avec un éclat, contre moins de 50 % pour N-H. **Fausse si** le modèle
+est sous 50 %, ou si l'écart modèle − N-H est sous 20 points. Mesure : un compteur des coups portés avec
+un éclat (`coups_eclat`, relevé seul, lu par personne dans la run).
+**Mesure** (VM, 2026-12-12, compteur `coups_eclat` sur `1a9131a`+, témoin A+B+D, 1 graine × forêt et
+côte, 2 ans, 371 s) : **76 et 78 %** des coups légers du modèle (inventée, silex) sont portés avec un
+éclat, contre **21 %** pour N-H ; ces coups détachent 0,02 et 0,00 fois. **Prédiction tenue** (≥ 70 %
+contre < 50 %, écart > 20 points). Une graine et deux ans : c'est un diagnostic du mécanisme, pas un
+chiffre de C8a. **Ce que cela dit** : le goût du modèle pour les légers au centre est de l'exploration,
+pas un choix par l'effort. Tout essai connu promet zéro une fois les outils bons, et un éclat pris comme
+percuteur se présente presque toujours comme un essai neuf. Conséquence pour la grandeur du §5 : (b), la
+part des légers, mêle exploration et choix ; **au centre, elle se lit sans les coups à l'éclat** (galets
+seuls), ce que le compteur permet dès le prochain banc.

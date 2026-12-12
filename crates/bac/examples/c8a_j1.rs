@@ -136,6 +136,8 @@ fn main() {
                 .avec(&format!("{nom}_portes_fin"), Valeur::Entier(t.portes_fin as i64))
                 .avec(&format!("{nom}_plafonnes"), Valeur::Entier(t.plafonnes as i64))
                 .avec(&format!("{nom}_ecrases"), Valeur::Entier(t.ecrases as i64))
+                .avec(&format!("{nom}_coups_eclat"), Valeur::Entier(t.coups_eclat as i64))
+                .avec(&format!("{nom}_eclats_eclat"), Valeur::Entier(t.eclats_eclat as i64))
                 .avec(&format!("{nom}_energies_detache"), Valeur::Texte(t.energies_detache.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")));
         }
         ajouter(&fichier, &e).expect("journal");
