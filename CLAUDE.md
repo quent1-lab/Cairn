@@ -101,9 +101,9 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
-**J2-a2 clos** (2026-12-12, `b4964ee` : le générateur sur le globe, plan au bit près, carte `globe_png` ; globes mêlés, 21-32 % de terres, part héritée d'un `sea_bias` réglé sur le bruit 2D ; `docs/domaines/monde/chantiers/J2-a2.md`).
+**J2-a2 clos** (2026-12-12, `6c4771d` : le générateur sur le globe, plan au bit près, carte `globe_png` ; après contre-lecture, le centre du globe ôté d'un zéro du bruit : globes tout ou rien, jamais deux terres ; `docs/domaines/monde/chantiers/J2-a2.md`).
 
-**Suite, session sim** : **J2-b** (les échelles) : le sourceur d'abord (taches de forêt, pentes réelles), puis l'échelle des continents et la part de terres. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`, lecture de la session web relue ; C8a au v1 rejoué sur la Pi : 11/24, l'écart v1 → v1c vient des correctifs).
+**Suite, session sim** : **J2-b** (les échelles) : d'abord l'échelle des continents, le nombre de terres comme critère (BRIEF : plusieurs terres séparées par des mers) ; puis le sourceur (taches de forêt, pentes réelles). `HUM-0` (l'humidité en marches, bandes calmes sèches) au registre du domaine monde. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`, lecture de la session web relue ; C8a au v1 rejoué sur la Pi : 11/24, l'écart v1 → v1c vient des correctifs).
 
 **Session web** : J1 v2b close (2026-12-12, `6363145`, bilan et pistes d'une suite non ouvertes : `docs/domaines/technique/chantiers/J1-v2b.md` §8) ; vues du globe (J2-e) à mon signal, après J2-a1. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 

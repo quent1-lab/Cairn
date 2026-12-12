@@ -143,13 +143,16 @@ uniformément en aire (200 000 points).
   | 1337 | 38,8 % | 20,8 % | 0,262 | 0,093 | 0,35 | 59 % |
   | 2024 | 34,6 % | 32,2 % | 0,250 | 0,168 | 0,67 | 48 % |
 
-- **P1 réfutée** : les 4 globes ont 21 à 32 % de terres (prédit : au moins 2 hors de [10 %, 60 %]) ; **P2 tient** (rapport 0,35 à 0,67, prédit 0,3 à 0,7) ; **P3 tient** sur 3 seeds sur 4 (48 à 61 %, seuil 50 %).
-- **Pourquoi P1 tombe** : le simplex 3D est plus étroit que le 2D, écart type du champ des continents **0,183 contre 0,253** (× 0,72, 100 000 points éloignés) ; la continentalité reste près du niveau de la mer (`sea_bias` 0,1, réglé sur le 2D), le relief suffit à mêler terres et mers. Le raisonnement ne comptait que l'échelle.
-- **Décision** (seuil écrit) : J2-b peut commencer par les taches de forêt ; la part de terres (21-32 %) est un accident de la distribution 3D, à reprendre avec l'échelle des continents (la caler sur 30 % serait un calage, règle 10 ; décision de vision, `J2.md`).
-- **La carte** (`examples/globe_png.rs`, seed 42, 512 px, `b4964ee`) : `out/globe_42_eqr.png` (116 s) et `out/globe_42_faces.png` (74 s), quatre couches ; un continent d'un seul tenant (31 % de terres), bandes de température selon la latitude, calotte polaire, aucune couture visible en projection ; intérieur du continent en grande partie désert chaud (l'humidité ne pénètre que sur 256 km) ; langues d'humidité à bords nets le long du vent. Coût ≈ 0,2 ms par tuile pour les quatre couches, l'humidité en tête.
+- Première lecture (à `33fcbeb`, **annulée**) : P1 réfutée (21 à 32 % de terres sur 4 seeds), expliquée par un simplex 3D plus étroit que le 2D (0,183 contre 0,253). La contre-lecture l'a fait tomber : des fenêtres planes de 611 km sont tout mer ou tout terre en 3D comme en 2D (75-81 %).
+- **Bug trouvé et corrigé** (`6c4771d`) : le globe était centré sur l'origine du bruit, un sommet du réseau où le bruit de gradient vaut 0 pour toutes les seeds ; la continentalité y restait presque nulle, d'où des globes toujours mêlés, jamais au-dessus de 40 % de terres (200 seeds). Centre tiré de la seed ; test de reproduction rouge puis vert ; plan au bit près.
+- **Après correctif** : seeds 42 / 7 / 1337 / 2024 : terres **0 / 43 / 0 / 0 %** ; sur 200 seeds, **88 sous 10 %, 38 au-dessus de 60 %** ; sur 20 seeds, **jamais deux terres** de plus de 10 000 km² (15 en ont une, 5 aucune). **P1 tient** : l'échelle des continents (3 000 km, plus que le tour de 1 920 km) fait des globes tout ou rien, à une seule terre. Le BRIEF (plusieurs terres séparées par des mers) n'est tenu sur aucune seed.
+- **Décision** (seuil écrit) : **J2-b s'ouvre sur l'échelle des continents**, le nombre de terres comme critère, avant les taches de forêt.
+- **Coutures** : test arête par arête (12 arêtes, 40 paires, plancher 10⁻¹²), pire rapport 1,67 ; rouge vu sur une seule face (10⁶).
+- **La carte** (`examples/globe_png.rs`, 512 px) : seed 7 (`out/globe_7_eqr.png`, 162 s ; faces 74 s) : un continent autour de l'antiméridien, un archipel, une île australe ; déserts dans les bandes calmes de l'équateur et de 60° ; langues d'humidité à bords nets le long du vent. Coût ≈ 0,2 ms par tuile pour les quatre couches.
+- **Défaut relevé, hors J2-a2** : l'humidité en marches (`HUM-0`, plan et globe) et les bandes calmes sèches (à sourcer : convergence intertropicale).
 
 **Limites** (`J2-a2.md`, « Ce que j'ai pu manquer »)
-- Une seule seed pour la carte ; l'explication de P1 mesurée sur le seul champ des continents, pas sur le relief ni la température.
+- Une seule seed pour la carte.
 - Fronts d'humidité de 10⁻³ tous les 50 tuiles environ, non mesurés dans le plan ; l'interpolation aux coins d'un chunk reste à J2-d.
 - Valeurs de repli hors des faces non testées ; la simulation lit toujours la latitude du plan (J2-c) ; le coût de l'humidité rend la macro-grille nécessaire avant J2-d.
 
