@@ -10,3 +10,4 @@ Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2
 | J2 | ▶ le globe (jalon, PLAN §6 ; la session sim y passe le 2026-12-11, CADRAGE §55) : étapes J2-a à J2-e et critères proposés, à valider avec l'utilisateur avant le premier code | chantiers/J2.md |
 | J2-a0 | ✔ clos le 2026-12-11 : la géométrie en un seul endroit (`cairn_core::geo`), refactor pur ; T0 9/9 au bit près et tests verts à `2655a74` ; inventaire à zéro hors exceptions écrites | chantiers/J2-a0.md |
 | J2-a1 | ✔ clos le 2026-12-11 : la géométrie du cube-sphère seule (`cairn_core::globe`), testée seule, aucun appelant branché ; 13 tests verts à `06e3334` ; suite J2-a2 | chantiers/J2-a1.md |
+| J2-a2 | ▶ ouvert le 2026-12-12 : le générateur sur la sphère (bruit 3D au point du globe, latitude vraie, vent et humidité sur la sphère), le plan au bit près, la carte du globe ; part de terres et altitudes plan contre sphère prédites | chantiers/J2-a2.md |
