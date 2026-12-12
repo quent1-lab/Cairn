@@ -262,3 +262,35 @@ la relecture, n'a pas de mesure.
 `312e5a5`), `5d9e83d` (mémoire du coup, ex `99a2131`), `2d246c0` (talon hors des croyances, ex
 `214b5be`), `be4dda1` (la descente, ex `64ca60e`). Le code de `be4dda1` est celui de `64ca60e`, le commit
 du banc (`git diff` vide sur `crates/`).
+
+## Débat (2026-12-12, contre-lecture du pas V, contradicteur, un tour)
+1. **« Le tailleur reste novice » n'est pas la règle mais sa vitesse** : la moyenne cumulée ne descend
+   qu'en log(n) ; la mémoire est fragmentée par talon (chaque éclat tire un talon neuf, donc une clé
+   neuve, qui lit l'a priori global quasi figé) ; les coups plafonnés inscrivent l'énergie visée, pas
+   celle portée. **Retenu** : ma lecture du §4.10 est trop forte ; trois causes possibles, non séparées.
+   Mesure proposée (compteurs, départ à 4,4 J) : en attente du point de cap.
+2. **`pas` sert à la montée et à la descente** depuis `64ca60e` : le bras ×1,5 change les deux, et les
+   prédictions du §4.5 visaient un modèle sans descente. **Retenu** : la ligne « validation au bout
+   ×1,5 » ne vaut rien ; les « tenues » du §4.10 portent sur un modèle que les prédictions ne décrivaient
+   pas. Et le 1,4-2 de Bril est sur nucléus préparé, au percuteur de 600 g.
+3. **« C8a ne bouge pas » est vrai par construction** (steppe 8/8 ; points 1 et 3 à 16/16 ; le point 2 se
+   joue sur le rang du premier gardé, identique entre témoin et V). **Retenu** : ce n'est pas une
+   information. Ce qui a bougé : les légers sur la pierre inventée détachent 2,5 fois plus au centre.
+4. **Les légers frappent maintenant toujours à 9 m/s** (visée ≈ 8,5 J, au-dessus de ce qu'ils portent) :
+   la porte de la vitesse maximale revient par ce côté. **Retenu** ; ce que l'humain retient d'un coup
+   plafonné (effort, vitesse sentie, énergie visée) est une question de modèle.
+5. **« Le silex défavorable devient intaillable »** tient au plafond de 9 m/s (un tailleur, deux essais),
+   à la queue de la lognormale et à L13 hors domaine (> 20 J), et ne vaut qu'à un coup par heure.
+   **Retenu** : conclusion bornée à ce régime.
+6. **Pour C1** : en séance, chaque échec monte la visée d'un pas ; ≈ 15 échecs mènent au plafond, et la
+   séance redevient la porte du §3.9. **Retenu** : table de `j1_p_coup.py` avec la règle V en séance,
+   sans banc, avant tout code de C1.
+7. **N-H frappe avec une mémoire faite de ses tirages** : « seul le choix les distingue » (§4.4) est faux ;
+   l'écart modèle contre N-H mêlera choix et savoir-faire. **Retenu** : à mesurer (énergies visées,
+   N-H contre modèle, par graine) avant C1.
+8. **Sommes sur 16 graines, sans étendue ni sens par graine** (règle 7). **Retenu.**
+
+**Le chantier sert-il encore son but ?** Le contradicteur répond : de moins en moins ; C8a ne peut pas
+bouger par le coût (pré-mortem du pas C), V le confirme, et le risque est un sous-pas « V' » (mémoire,
+coups plafonnés). L'échéance du 2026-12-18 n'est pas tenable avec C1, C2, le feu et le guide. Question
+de point de cap posée à l'utilisateur (2026-12-12).
