@@ -363,3 +363,44 @@ rejoué avec le compteur (mêmes N-H que C1 : 326 et 287 sur 480). Lu avec `scri
   de la grandeur, non mesuré.
 - Le témoin de 25 ans a deux fois plus de séances crues que la run de 2 ans : un diagnostic sur 2 ans
   ne fixe pas la base d'une prédiction à 25 ans (prédiction réfutée pour cette raison).
+
+## Débat (2026-12-12, contre-lecture de fin de jalon, C1 et C2, tour 1)
+1. **Le +0,32 peut venir du comptage de l'heure, pas d'un effort** : une séance sans issue est facturée
+   jusqu'au bout de l'heure, alors qu'un tailleur qui voit son coup au plafond échouer peut s'arrêter ; le
+   coût vaut alors « part des échecs × l'heure », la réussite comptée deux fois. **Retenu comme limite**
+   (déjà au §7.7) : la règle d'abandon touche la décision 1 de l'utilisateur ; hors du recadrage, piste
+   d'une suite (sourcer quand un tailleur renonce à un nucléus).
+2. **« Identique aux deux bouts » est vrai par construction** (un échec coûte 3 600 s quelle que soit la
+   durée d'un coup). **Retenu** : les deux bouts ne testent que le prix d'un coup réussi ; les paramètres
+   qui comptent (règle d'abandon, l'heure de lier, frotter, chauffer) ne sont pas couverts. Écrit ici.
+3. **Le coût lu n'est payé nulle part** (le créneau est consommé quoi qu'il arrive). **Retenu comme
+   limite**, déjà vue au pré-mortem (`J1-v2b-pasC.md` §3.8 : « une préférence, pas un arbitrage ») ;
+   l'énergie dépensée n'entre dans aucun besoin du bac. Un coût payé est une suite.
+4. **Le 16/16 contre N-H était acquis par C1** ; l'effet propre se lit en C2 − C1, apparié par graine.
+   **Retenu et fait** (`j1_choix.py --apparier`, banc C2) :
+
+| | `v_c2_bas` − C1 | `v_c2_haut` − C1 | N-H, bras − C1 |
+|---|---|---|---|
+| défavorable, (a) inventée, modèle | **16/16 en hausse, +0,121** | **16/16, +0,112** | ±0,001 |
+| défavorable, (b) légers, modèle | 14/16 en baisse, −0,005 | 14/16, −0,004 | ±0,002 |
+| centre, (a) inventée, modèle | 6/16 en hausse, −0,004 | 7/16, −0,001 | ±0,001 |
+| centre, (b) légers, modèle | **16/16 en baisse, −0,046** | **16/16, −0,043** | 0,000 |
+
+   L'effet propre de C2 passe le seuil de 13/16 sur deux lignes, aux deux bouts : la pierre au
+   défavorable, le percuteur léger au centre. N-H ne bouge pas : l'effet est celui du choix.
+5. **Le coût vu est tiré à part de la valeur vue** : un témoin peut connaître le coût d'un essai dont il
+   ne croit pas la valeur, qui reste neuf mais pèse sur son propre coût. **Retenu** : le §7.1 (« il ne
+   départage pas deux essais neufs ») est faux pour ces essais-là ; on peut le défendre (il a vu la
+   durée, pas jugé l'objet pour ce besoin), mais ce n'était pas l'intention écrite. Fréquence non mesurée.
+6. **Une frappe hors séance coûte un coup** (cible sans talon ni os), 360 à 1 800 fois moins qu'un autre
+   geste, et abaisse l'a priori. **Retenu comme limite** ; non mesuré.
+7. **C8a au centre, 15 → 17 (point 2 : 7 → 9/16)**, probablement par le choix entre gestes. **Retenu** :
+   non expliqué ; la part des essais par geste n'est pas relevée.
+8. **Régimes** : steppe exclue de la grandeur, 8 graines × 2 milieux, 25 ans agrégés. **Écarté pour la
+   clôture** : la grandeur a été définie ainsi avant les mesures (recadrage) ; la lecture par période
+   demande un relevé par période, absent.
+- **Le critère de fin** : atteint à la lettre ; (a) tranché au défavorable (effet propre 16/16 aux deux
+  bouts) ; (b) en partie (au centre, 16/16 mais mêlé d'exploration à l'éclat, sans compteur par classe).
+- **Le chantier sert-il encore son but ?** En partie : C8a et la grandeur sont jugeables, mais avec la
+  physique gelée, le choix par l'effort ne se sépare pas du choix par le résultat. Le contradicteur
+  recommande de clore plutôt que de prolonger ; **retenu**.

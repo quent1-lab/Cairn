@@ -2,6 +2,7 @@
 """J1 v2b : la grandeur du choix (recadrage du 2026-12-12, `J1-v2b.md` §5), lue dans un journal de `c8a_j1`.
 
 Usage : scripts/j1_choix.py <journal.jsonl> [...]
+        scripts/j1_choix.py --apparier <témoin.jsonl> <bras.jsonl>  (effet propre d'un bras, par graine)
 
 Pour chaque graine de forêt et de côte :
 - (a) la part des essais (coups sans séance) de percuteur de pierre portés sur la pierre inventée plutôt que sur le silex ;
@@ -50,7 +51,8 @@ def lire(chemin):
     return par_graine
 
 
-for chemin in sys.argv[1:]:
+def principal():
+  for chemin in sys.argv[1:]:
     a_haut = b_bas = n = 0
     ecarts_a, ecarts_b, crus, eclat = [], [], [], []
     for (milieu, graine), g in sorted(lire(chemin).items()):
@@ -78,3 +80,30 @@ for chemin in sys.argv[1:]:
         eclat.sort()
         print(f"  modèle : séances crues {med(crus):.3f} (de {crus[0]:.3f} à {crus[-1]:.3f}) ; "
               f"coups légers à l'éclat {med(eclat):.3f} (de {eclat[0]:.3f} à {eclat[-1]:.3f})")
+
+
+def apparier(temoin, bras):
+    """Effet propre d'un bras : par graine, la part (a) et (b) du modèle et la moyenne des N-H, bras − témoin."""
+    t, b = lire(temoin), lire(bras)
+    for k, nom in ((0, "(a) inventée"), (1, "(b) légers")):
+        dm, dn = [], []
+        for cle in sorted(t):
+            if t[cle]["modele"] is None or b.get(cle, {}).get("modele") is None or not t[cle]["nh"] or not b[cle]["nh"]:
+                continue
+            dm.append(b[cle]["modele"][k] - t[cle]["modele"][k])
+            nh = lambda g: sum(x[k] for x in g["nh"]) / len(g["nh"])
+            dn.append(nh(b[cle]) - nh(t[cle]))
+        dm.sort()
+        dn.sort()
+        med = lambda v: v[len(v) // 2]
+        print(f"  {nom} : modèle, bras − témoin > 0 sur {sum(x > 0 for x in dm)}/{len(dm)} graines "
+              f"(médiane {med(dm):+.3f}, de {dm[0]:+.3f} à {dm[-1]:+.3f}) ; N-H, médiane {med(dn):+.3f} "
+              f"(de {dn[0]:+.3f} à {dn[-1]:+.3f})")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--apparier"]:
+        print(f"{sys.argv[3]} contre {sys.argv[2]}")
+        apparier(sys.argv[2], sys.argv[3])
+    else:
+        principal()
