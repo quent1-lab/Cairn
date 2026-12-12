@@ -69,7 +69,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   `chantiers/J1-v2b.md` §1) : **le pas C d'abord** (la durée d'un essai selon le geste, et son coût),
   comme le proposait le contradicteur, **puis le feu entretenu**, pour juger D. Avant toute conclusion
   par pas, C8a se mesure aux bras A et A+B.
-- **2026-12-11, pas C de la v2b** (questions de `chantiers/J1-v2b.md` §3.3, réponses sur la recommandation) :
+- **2026-12-11, pas C de la v2b** (questions de `chantiers/J1-v2b-pasC.md` §3.3, réponses sur la recommandation) :
   1. **Un essai est une séance dans le créneau d'une heure** : on répète le geste jusqu'au premier
      résultat ou jusqu'à la fin de l'heure ; la durée et le coût viennent des coups qu'il a fallu ; le
      reste de l'heure est perdu. Le nombre d'essais et la durée des runs ne changent pas : seul le choix
@@ -77,13 +77,13 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
   2. **Le coût d'un essai jamais fait est la moyenne des coûts de ses essais déjà faits** : le coût
      s'apprend comme la valeur, par l'observation ; rien de nouveau à régler.
   3. **La durée d'un coup** (introuvable, passes 15 et 16) : **fourchette de travail non sourcée, 2 à 10 s**,
-     écrite comme telle ; le banc tourne aux deux bouts. Raison (`chantiers/J1-v2b.md` §3.4) : le temps
+     écrite comme telle ; le banc tourne aux deux bouts. Raison (`chantiers/J1-v2b-pasC.md` §3.4) : le temps
      d'un coup pèse 6 à 170 fois son énergie, donc le coût d'une séance suit surtout son nombre de coups ;
      la durée d'un coup ne compte qu'en fin d'heure et face à une chauffe.
-  4. **L'ordre du pas C après le pré-mortem** (`chantiers/J1-v2b.md` §3.8) : **l'amont d'abord**. La
+  4. **L'ordre du pas C après le pré-mortem** (`chantiers/J1-v2b-pasC.md` §3.8) : **l'amont d'abord**. La
      vitesse des coups (L3 : 4,28-9 m/s contre 2,4-4,0 m/s à l'impact chez Bril et al. 2015) et la chance
      qu'un coup détache, puis la séance seule (C1, coût non lu), puis le coût lu (C2).
-  5. **La vitesse du coup selon la cible** (`chantiers/J1-v2b.md` §3.9) : L3 cesse de tirer la vitesse au
+  5. **La vitesse du coup selon la cible** (`chantiers/J1-v2b-pasC.md` §3.9) : L3 cesse de tirer la vitesse au
      hasard ; le tailleur frappe un peu au-dessus de ce qu'il croit nécessaire, jusqu'à son maximum
      (9 m/s), avec une dispersion à sourcer. Pas V de la v2b, avant C1. Raison : seule la fourchette de
      Bril 2015 retrouve 1,4-2 coups par éclat, et seule celle de Dapena 2006 ouvre un talon épais ; la
