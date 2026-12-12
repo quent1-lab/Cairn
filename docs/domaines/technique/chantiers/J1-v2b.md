@@ -322,3 +322,44 @@ deux percuteurs.
 Commit de tête de `web` (code de `b2a97a0`), sur la Pi, `c8a_j1 4 8 9125` : `centre v_c2_bas`, `centre v_c2_haut`,
 `defavorable v_c2_bas`, `defavorable v_c2_haut`, et les témoins avec le nouveau compteur `centre v_c1_10s`,
 `defavorable v_c1_10s` (rejouent C1 au bit près, plus `essais_crus`). Lecture : `scripts/j1_choix.py`.
+
+### 7.7 Lecture du banc C2 (Pi, `446ea06`, `c8a_j1 4 8 9125`, 16 graines de forêt et de côte, 2026-12-12)
+Sorties : `~/Cairn/out/j1c8a-C2/` ; journaux de la file : `~/Cairn/out/c8av2b-C2/`. Témoin `v_c1_10s`
+rejoué avec le compteur (mêmes N-H que C1 : 326 et 287 sur 480). Lu avec `scripts/j1_choix.py`.
+
+| Grandeur | C1 (témoin) | `v_c2_bas` | `v_c2_haut` | Prédit | Verdict |
+|---|---|---|---|---|---|
+| centre, séances crues du modèle | **0,52** | 0,50 | 0,50 | ≥ 0,35, en hausse depuis ≈ 0,2 (VM, 2 ans) | **réfutée** : pas de hausse ; la base de 0,2 venait d'une run de 2 ans, le témoin de 25 ans est à 0,52 |
+| défavorable, (a) inventée, modèle > N-H | 16/16, +0,20 | **16/16, +0,32** | **16/16, +0,32** | ≥ 13/16, +0,25 à +0,45 | **tenu** aux deux bouts |
+| défavorable, (b) légers, modèle < N-H | 16/16, −0,137 | 16/16, −0,143 | 16/16, −0,142 | ≥ 13/16, médiane < −0,14 | tenu à la lettre ; effet nul (0,005) |
+| centre, (b) légers, écart | +0,155 | +0,111 | +0,109 | < +0,10 (fausse si ≥ +0,13) | entre les deux : sens tenu, ampleur en dessous |
+| centre, (a) inventée, écart | +0,023 | +0,019 | +0,022 | −0,05 à +0,10 | tenu |
+| C8a centre / défavorable | 15 / 21 | 17 / 22 | 17 / 20 | 13-17 / 19-24 | tenu (centre : point 2 de 7 à 9/16) |
+| durée d'une run, centre | 24 min 15 | 24 min 27 | 24 min 22 | ≤ ×1,3 | tenu (×1,0) |
+
+**Ce que cela dit :**
+- **Le coût lu aiguise le choix de la pierre là où les deux pierres ne coûtent pas pareil.** Au talon
+  défavorable, une séance lourde réussit 0,65 fois sur la pierre inventée et 0,24 fois sur le silex (§6.5) :
+  la séance de silex coûte le plus souvent l'heure. L'écart au hasard passe de +0,20 à +0,32, sur toutes
+  les graines, **identique aux deux bouts** du coût d'un coup (2 s au MET 1,5 et 10 s au MET 2,5). Au
+  centre, où les deux pierres détachent au premier coup, (a) ne bouge pas : c'est ce qu'on attend d'un
+  choix par l'effort, et non d'une préférence pour une pierre.
+- **La durée d'un coup et le MET ne comptent pas** : le coût d'un essai se joue entre « réussi en
+  quelques coups » et « l'heure perdue », pas sur le prix d'un coup.
+- **Le choix du percuteur ne bouge presque pas** : (b) inchangé au défavorable, en léger recul au centre
+  (+0,16 → +0,11), où le modèle frappe toujours plus au léger que N-H (exploration à l'éclat, §5.2).
+- **La lecture à part du §6.5 n'est pas possible avec ce compteur** : `coups_eclat` compte les coups
+  portés avec un éclat quelle que soit sa masse, et le rapport aux coups légers dépasse 1 au défavorable
+  (1,17 à 1,21) : des éclats lourds servent de percuteurs. Le rapport monte au centre (0,86 → 0,94) ; on
+  ne peut pas dire si le recul du léger vient des galets ou des éclats sans un compteur par classe.
+
+**Ce que j'ai pu manquer :**
+- **Une autre explication du +0,32** : puisque le coût d'une séance vaut à peu près « la part des
+  échecs × l'heure », le coût lu compte une seconde fois ce que la valeur moyenne d'un essai contient déjà
+  (la chance de réussir). Le modèle pèse donc la réussite au carré, plus qu'il ne lit un effort distinct.
+  Les mêmes chiffres ne permettent pas de séparer les deux ; un essai où la réussite et le coût divergent
+  (une pierre qui réussit souvent mais en beaucoup de coups) le ferait, et la physique gelée n'en produit pas.
+- L'heure entière pour lier, frotter, chauffer et humidifier (§7.5) pèse sur le choix entre gestes ; hors
+  de la grandeur, non mesuré.
+- Le témoin de 25 ans a deux fois plus de séances crues que la run de 2 ans : un diagnostic sur 2 ans
+  ne fixe pas la base d'une prédiction à 25 ans (prédiction réfutée pour cette raison).
