@@ -97,7 +97,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Où reprendre
 
-**État (2026-12-13)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 toujours figé à `b8b5d53`, rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
+**État (2026-12-13, soir)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
 
 **J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
@@ -105,9 +105,11 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **J2-b1 clos** (2026-12-13, `7577c39` ; `docs/domaines/monde/chantiers/J2-b1.md`) : l'échelle des continents du globe en rayons, 350 km au rayon de Cairn (décision de l'utilisateur, sur planche) ; 177/200 seeds à au moins deux terres de 10 000 km², forme gardée de R/2 à 2R ; aucune échelle ne donne les 4 grandes masses de la Terre (H-champ, spectre de gain 0,5) ; le test des coutures juge la médiane par arête et ne voit pas un défaut des seuls fronts (à garder en tête pour HUM-0).
 
-**HUM-0 clos** (2026-12-13, `6f3f63a`, `3d98e52` ; `docs/domaines/monde/chantiers/HUM-0.md`) : l'humidité sans marches (côte, équateur, coutures ; T0 refigé à `3d98e52`) ; aucune bande calme n'est un désert (les bandes jaunes des cartes étaient de la savane) ; **la remontée de 64 pas n'a pas convergé : 128 pas doublent la forêt du plan** ; **le bilan d'eau des terres d'abord** (décision de l'utilisateur, 2026-12-13 ; `HUM-1` au registre du domaine monde).
+**HUM-0 clos** (2026-12-13, `6f3f63a`, `3d98e52` ; `docs/domaines/monde/chantiers/HUM-0.md`) : l'humidité sans marches (côte, équateur, coutures) ; aucune bande calme n'est un désert.
 
-**Suite, session sim** : **`HUM-1`** (le bilan d'eau des terres : l'air de l'amont, l'évaporation bornée, la convergence au plan et sur le globe), puis **J2-b2** (les taches de forêt, le sourceur d'abord : taches de forêt, pentes réelles), puis le défilé des seeds (à cadrer). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`, lecture de la session web relue ; C8a au v1 rejoué sur la Pi : 11/24, l'écart v1 → v1c vient des correctifs).
+**HUM-1 clos** (2026-12-13, `bed620f`, `2629f42`, tests `71c19c2` ; T0 refigé à `71c19c2` ; `docs/domaines/monde/chantiers/HUM-1.md`) : la terre ne rend que 65 % de la pluie, l'air de l'amont part de l'état de l'amont ; des déserts apparaissent ; sur le globe ils tiennent à **la porte du calme** (le vent nul, exact et immobile à 30° et aux pôles) ; coût de l'humidité × 3-10 ; `un_enfant_suit_sa_mere` en attente (`NUI-1`).
+
+**Suite, session sim** : **`HUM-2`** (la saison des vents : les ceintures migrent au fil de l'année, amplitude sourcée, l'humidité moyenne sur l'année ; décision de l'utilisateur, avant J2-b2 ; à juger sur la porte du calme et les transects ciblés de HUM-1), puis **J2-b2** (les taches de forêt, le sourceur d'abord), puis le défilé des seeds (à cadrer). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
 
 **Session web** : J1 v2b close (2026-12-12, `6363145`, bilan et pistes d'une suite non ouvertes : `docs/domaines/technique/chantiers/J1-v2b.md` §8) ; vues du globe (J2-e) à mon signal, après J2-a1. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 

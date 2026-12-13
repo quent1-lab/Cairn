@@ -13,7 +13,7 @@ Les deux changent le plan, donc T0 (la simulation lit l'humidité aux coins des 
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-13 (`bed620f`, `19d37b4`, `2629f42` ; tests `cafa816`, `de8507a`, `71c19c2` ; T0 refigé à `71c19c2`)
 - **Sert** : J2 (le globe) : un climat dont les taches de forêt (J2-b2) se jugent sur un bilan d'eau qui tient, et non
   sur la longueur d'une fenêtre numérique.
 - **Ouvert le** : 2026-12-13
@@ -297,7 +297,7 @@ Part entre 0,02 et 0,25 à 25-35° : 0,04-0,11. Désert à 25-35° : 0,38-0,83.
   1 130 000) à (740 000, 1 180 000), 108 km. Humidité aux foyers : de 0,42-0,92 à 0,53-0,97 (plus humide sur 7 sur 8 ;
   froid 2024 0,41 → 0,32).
 - **Acceptation d'un an** (`acceptation 1 135 42,7,1337,2024 4`, `acc_303237f.txt` contre `../hum0/acc_3d98e52.txt`,
-  code final de HUM-0) : 8/8 vivants ; croissance de +11,7..+27,5 % à **−11,7**..+27,5 % ; le run qui décroche est
+  code final de HUM-0) : 8/8 vivants ; croissance annuelle de +11,7 à +27,5 % au code de HUM-0, de **−11,7** à +27,5 % au code de HUM-1 (le plus haut inchangé) ; le run qui décroche est
   **froid 7, au foyer déplacé** (16 morts, tension 0,91) : un autre lieu, pas une comparaison. Morts réunies 16 → 28 :
   faim 9 → 0, **violence 0 → 18** (froid 7 et froid 42 : tension 0,48 → 0,91 et 0,32 → 0,71 ; froid 2024 0,62 → 0,40 :
   pas le même sens partout, un an, lecture d'un tirage). **Débit plancher** : 27,1 / 20,6 / 50,4 / 25,5 / 17,6 /
@@ -323,7 +323,7 @@ Part entre 0,02 et 0,25 à 25-35° : 0,04-0,11. Désert à 25-35° : 0,38-0,83.
 - **Transects ciblés** (`cibles`), marches isolées (nombre ; plus grand écart), contre le code final de HUM-0
   (`out/hum0/a2q_cibles.txt`, 0 partout) :
 
-| cible | transects | HUM-0 final | HUM-1 final |
+| cible | transects | HUM-0 final | HUM-1 final (marches isolées au total ; plus grand écart) |
 |---|---|---|---|
 | globe, équateur | 12 | 0 | 2 (5,8·10⁻²) |
 | globe, 30° | 12 | 0 | 0 |
@@ -356,3 +356,49 @@ Part entre 0,02 et 0,25 à 25-35° : 0,04-0,11. Désert à 25-35° : 0,38-0,83.
   que la scène plus humide (0,76 → 0,88) a fait apparaître.
 - Tests en release (Pi) à `de8507a` : 416 verts, 1 rouge (la pâture, corrigée à `71c19c2` : verte seule) ; à `71c19c2` :
   voir la clôture.
+
+### T0, tests et cartes (clôture)
+
+- **Tests en release (Pi) à `71c19c2`** : tous verts (417 + 31 + 6 ; 43 en attente, dont `un_enfant_suit_sa_mere`).
+- **T0 refigé à `71c19c2`** (Pi, `out/j0/v_71c19c2/` copié dans `out/j0/t0/` ; précédent `out/j0/t0_avant_hum1/`) : 9/9
+  diffèrent de l'ancien dès le jour 1, attendu ; identique au bit près au rejeu à `303237f` (même générateur).
+- **Cartes** (`globe_png 42,7,1337,2024 512`, VM, 150-340 s par image ; `out/globe_<seed>_{eqr,faces}.png` ; avant :
+  `out/hum1/cartes_avant/`, 1 024 px). Seed 42 regardée : les bandes obliques de savane d'avant deviennent des **bandes
+  de désert aux bords nets et droits**, le long du vent depuis les pieds de la ligne de 30° ; la forêt se resserre sur
+  les côtes au vent. Les bords droits sont la porte du calme vue d'en haut : à juger de nouveau après HUM-2.
+
+## Bilan
+
+- **HUM-1a** : la terre ne rend que la part ρ = 0,65 de la pluie (ET/P sourcé 0,62-0,70) ; elle créait de l'eau (ET/P
+  jusqu'à l'infini pour l'air sec, plancher 0,6 partout). À fenêtre convergée : déserts de ≈ 0 à 8-38 % des terres du
+  globe et 33-45 % du plan ; forêt du globe 0,60-0,74 → 0,42-0,72, du plan 0,22-0,26 → 0,14-0,17 ; rapport
+  d'assèchement d'une chaîne de 2-3 km 0,33-0,50 (réel 30-50 %, avant 0,37-0,76) ; la forme ne dépend pas de ρ dans sa
+  fourchette (déserts et forêt bougent de 0 à 6 points).
+- **HUM-1b** : l'air de l'amont part du point fixe du pas le plus en amont ; arrêt après 57 pas de pleine mer ;
+  plafond 1 024 : moins de 1 % des terres à plus de 0,01 de la remontée de 4 096 pas (plan et globe, 4 seeds) ; la
+  fenêtre ne décide plus du climat. Coût par requête × 3-7,5 sur le globe, × 8-10 au plan ; débit de l'acceptation en
+  baisse sur 5 runs sur 8.
+- **Ce qui est apparu** : sur le globe, les déserts tiennent à la **porte du calme** (le vent nul, exact et immobile à
+  30° et aux pôles : 27-78 % des terres de 25-35° à un air sans eau, distribution bimodale) ; et sur les lignes de
+  convergence calmes (équateur, 60°), des **marches** reviennent (jusqu'à 117 sur 24 transects ciblés). → `HUM-2`, la
+  saison des vents, avant J2-b2 (décision de l'utilisateur).
+- **Réfutations** : P1 sur le globe (256 pas y suffisaient déjà), P2 en partie (les déserts du plan ne sont qu'à
+  44-70 % des points sans mer : les autres sont des intérieurs à long trajet de terre), P7 en partie (l'air sans mer
+  descend le vent loin des calmes).
+
+## Ce que j'ai pu manquer
+
+- **Le régime de la simulation, pas du générateur** : l'acceptation d'un an ne montre ni la flore ni la faune qui
+  répondent à un monde plus sec ou plus humide (la pousse, le fourrage, les troupeaux lisent l'humidité) ; un an ne
+  suffit pas, et 7 foyers sur 8 sont plus humides qu'avant : les bancs de faune et de flore lisent un autre climat sans
+  qu'on l'ait mesuré.
+- **La violence** (0 → 18 morts, deux runs froids) n'est pas expliquée : un tirage d'un an, ou un monde plus sec autour
+  des foyers froids (froid 2024 : 0,41 → 0,32). Non vérifié sur plus de seeds.
+- **Un seul ρ** et une pluie de base non sourcée (`base_rainout`, 1 % par pas : une longueur de pluie de 400 km × |v|,
+  contre 500-5 000 km de longueur de recyclage réelle) : la longueur des intérieurs secs du plan en dépend tout
+  entière ; elle relève de PLU.
+- **Le coût** : un plafond par monde (256 sur le globe) ou un arrêt quand la remontée ne bouge plus le réduiraient de
+  2 à 3 fois ; non fait, J2-d.
+- **Le test de continuité** juge désormais la marche isolée : une pente de 10⁻⁴ par tuile ou une ondulation de 10⁻⁴ sur
+  20 tuiles passent, alors qu'avant elles cassaient ; c'est voulu (le phénomène a changé de forme), mais le test voit
+  moins.

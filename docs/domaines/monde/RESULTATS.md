@@ -201,4 +201,48 @@ Fichier : `chantiers/HUM-0.md`. Commits : `6f3f63a` (la côte : rejeu par pas, c
 - Les côtes plates (`COAST_THICKNESS`) ne sont pas ciblées ; le test de la côte tient de 5 à 20 m sur un seul transect. Le pôle exact du globe reste un point singulier de la croix.
 - Les pentes lisses suivent le micro-relief (non mesuré, voisin de J2-b2). La convergence n'est mesurée qu'au plan, pas sur le globe.
 - Le test de pâture dépend d'un point codé en dur : chaque changement du monde le casse.
-- **Ouvert** : question à l'utilisateur avant J2-b2 (remontée jusqu'à la mer ou air de l'amont parti de l'état de l'amont ; l'évaporation des terres bornée par l'eau reçue).
+- **Suite** : répondu le 2026-12-13 (le bilan d'eau des terres avant J2-b2) : HUM-1, ci-dessous.
+
+
+## HUM-1 — le bilan d'eau des terres (clos le 2026-12-13)
+
+Fichier : `chantiers/HUM-1.md`. Commits : `fdfb552` (ouverture, témoin), `bed620f` (HUM-1a), `19d37b4` et `2629f42` (HUM-1b), `303237f` (exemple `sites`, mode `pieds`), `cafa816`, `de8507a`, `71c19c2` (tests de `cairn-sim`) ; T0 refigé à `71c19c2`. Régime : témoin au code `c207d6f` ; terres d'une grille (plan 64 × 64 sur 8 000 × 4 000 km, globe 16 × 16 par face), seeds 42 / 7 / 1337 / 2024, VM ; fenêtre convergée = 4 096 pas ; acceptation et tests sur la Pi.
+
+**Acquis**
+- **Témoin** (`c207d6f`) : la terre rendait à l'air 1,5 % de son déficit par pas, quelle que soit l'eau reçue : ET/P de 0 à l'infini selon l'air, 1 au point fixe des terres (0,598), contre 0,62-0,70 sur Terre (`SOURCES.md`). À 256 pas le modèle avait convergé ; **le globe est aussi sensible à la fenêtre que le plan** (de 64 à 256 pas, la forêt gagne 11 à 25 points sur 4 seeds) ; **10 à 47 % des terres ne remontent jamais jusqu'à la mer** (lignes de calme, λ = 1/3 et pôles).
+- **HUM-1a** (`bed620f`) : la terre ne rend que **ρ = 0,65** de la pluie reçue (`land_recycling`, milieu de 0,62-0,70, choix de Claude ; pluie orographique comprise). Tests rouges vus : `la_terre_ne_rend_que_ce_qu_elle_recoit` (0,983 contre 0,839), `un_air_qui_n_a_vu_que_la_terre_est_sec` (0,478 contre 0). À fenêtre convergée, ρ = 0,65 :
+
+  | monde | humidité des terres, témoin (256 pas) → a | désert témoin → a | forêt témoin → a |
+  |---|---|---|---|
+  | globe (4 seeds) | 0,65-0,75 → 0,44-0,78 | ≈ 0 → 0,08-0,38 | 0,60-0,74 → 0,42-0,72 |
+  | plan (4 seeds) | 0,56-0,57 → 0,30-0,34 | ≈ 0 → 0,33-0,45 | 0,22-0,26 → 0,14-0,17 |
+
+  De ρ = 0,62 à 0,70 l'humidité monte sur les 8 couples (+0,013 à +0,046), désert et forêt bougent de 0 à 6 points : la forme du climat ne dépend pas de ρ **dans cette fourchette**.
+- **Ombre des reliefs** (`scripts/hum/assechement.py`, calcul exact sur profil synthétique) : rapport d'assèchement d'une chaîne de 2-3 km **0,33-0,50 au code de HUM-1, 0,37-0,76 avant ; réel 30-50 %** : le code de HUM-1 est dans la fourchette, et l'ombre persiste sous le vent.
+- **HUM-1b** (`19d37b4`, `2629f42`) : l'air de l'amont part du point fixe du pas le plus en amont ; arrêt après `sea_memory` = 57 pas de pleine mer (`SEA_MEMORY_TOLERANCE` = 10⁻⁴, choix de Claude) ; test `l_air_de_l_amont_part_de_l_etat_de_l_amont` rouge vu (0,317 contre 0,861). **Plafond 1 024 pas** (seuil écrit avant : moins de 1 % des terres à plus de 0,01 de la remontée de 4 096 pas, aucune à plus de 0,05) :
+
+  | monde | plafond | part > 0,01 (4 seeds) | écart max | µs par requête |
+  |---|---|---|---|---|
+  | globe | 256 | 0 | 0,000 | 1 200-2 310 |
+  | globe | 1 024 | 0 | 0,000 | 2 230-7 430 |
+  | plan | 512 | 0,04-0,08 | 0,10-0,15 | 1 670-2 140 |
+  | plan | 1 024 | 0 | 0,004-0,005 | 2 530-3 350 |
+
+  Deux compteurs : la moyenne à 4 096 pas égale au millième celle de HUM-1a sur les 8 couples. Coût par requête × 3 à 7,5 sur le globe, × 8 à 10 au plan (contre 64 pas).
+- **Débat** : la ceinture sèche du globe tient à une **porte du calme** (`humidite pieds`, 24 × 24 par face, 4 seeds) : à 25-35°, 27 à 78 % des terres sous 0,02 et 4 à 11 % entre 0,02 et 0,25 (bimodal). Le vent s'annule exactement et toute l'année sur la ligne de 30° et aux pôles ; une terre y est à 0 ou 1 selon que le pied de sa remontée est à terre ou en mer. « 100 % des déserts du globe sans mer » est vrai par construction.
+- **Mesures longues au code final** (Pi, `303237f`) : acceptation d'un an (`acceptation 1 135 42,7,1337,2024 4`, contre `3d98e52`) : 8/8 vivants, croissance annuelle de +11,7 à +27,5 % au code de HUM-0, de −11,7 à +27,5 % au code de HUM-1 (le plus haut inchangé) ; le run qui décroche est **froid 7, au foyer déplacé** de 108 km (`sites` : 7 foyers sur 8 inchangés) ; violence 0 → 18 morts (froid 7 et 42), lecture d'un tirage ; **débit plancher en baisse sur 5 runs sur 8** (jusqu'à −13 tps, 5 runs sous 20 tps contre 3).
+- **Tests de `cairn-sim`** (`cafa816`, `de8507a`, `71c19c2`) : 6 rouges au code final, sur des scènes qui changent de climat (« la première terre » près de l'équateur du plan : savane à h = 0,478 avant, forêt, savane ou désert depuis). Les scènes déclarent leur milieu (`find_land_where`, `scenario_setup_on`) ; le test de pâture cherche lui-même son bord (ligne de 2 km, bissection) ; `un_enfant_suit_sa_mere` mis en attente (`#[ignore]`, **NUI-1**, domaine déplacement : l'enfant de 8 ans rentre dormir seul au camp, sa mère à 2 km). À `71c19c2` (Pi) : tous verts (417 + 31 + 6 ; 43 en attente).
+- **T0 refigé à `71c19c2`** (Pi ; précédent `out/j0/t0_avant_hum1/`) : 9/9 diffèrent de l'ancien dès le jour 1, attendu ; identique au bit près au rejeu à `303237f`.
+- **Cartes** (`globe_png`, 4 seeds, 512 px ; seed 42 regardée) : les bandes obliques de savane deviennent des bandes de désert aux bords nets et droits, le long du vent depuis les pieds de la ligne de 30° ; la forêt se resserre sur les côtes au vent.
+
+**Réfutations**
+- **P1 sur le globe** (256 pas y suffisaient déjà : 0-1 % des terres bougent entre 256 et 2 048 pas) ; tenue au plan (21-35 %).
+- **P2 en partie** : déserts du plan sur des points sans mer à 44-70 %, pour ≥ 70 % prédit (les autres : intérieurs à long trajet de terre, au-delà de ≈ 400 pas).
+- **P7 en partie** : loin des calmes, l'air sans mer couvre 22 à 57 % des terres à 15-25° et jusqu'à 59 % à 35-50° (seeds 42, 2024) : l'air exactement sec descend le vent sur des centaines de kilomètres.
+- **Point 2 du débat écarté** par le calcul (l'ombre n'est pas trop faible : dans la fourchette réelle) ; **banc aux bouts de la longueur de recyclage sourcée écarté** (le modèle n'a pas d'unité de vent).
+
+**Limites** (`HUM-1.md`, « Ce que j'ai pu manquer » et « Continuité »)
+- **Marches revenues sur les lignes de convergence calmes** (`humidite cibles`, `2629f42`, marches isolées contre 0 à HUM-0) : marches au total : globe équateur 2 sur 12 transects, 60° 12 sur 12 (0,14), coutures 5 sur 96 ; plan λ = 0 109 sur 24 transects, λ = 2/3 117 sur 24 (5,8-5,9·10⁻³) ; 30° et pôle 0. Régression du critère de HUM-0a, de la même cause que la porte du calme (le vent nul, exact et immobile). **Renvoyées à `HUM-2`** (la saison des vents, avant J2-b2), à mesurer à sa clôture par les mêmes transects. Tests de continuité jugés désormais sur la marche isolée : une pente ou une ondulation de 10⁻⁴ passent.
+- Un seul ρ et une pluie de base non sourcée (`base_rainout`, 1 % par pas) : la longueur des intérieurs secs du plan en dépend ; relève de PLU. Ombre des reliefs : un ρ qui baisserait avec l'altitude creuserait l'ombre, non traité.
+- Le régime de la simulation non mesuré (flore, faune sous un climat plus sec ou plus humide : 7 foyers sur 8 plus humides) ; violence non expliquée (un an, 4 seeds) ; coût : un plafond par monde (256 sur le globe) ou un arrêt quand la remontée ne bouge plus le réduiraient, J2-d.
+- Globe et plan ne sont pas dans le même régime (e-pliage 1 140 km, circonférence 1 920 km) : les intérieurs secs du plan ne se transposent pas au globe.
