@@ -184,3 +184,10 @@ gradient de 0,04-0,06 par 10 km.
   construction).
 - Le mécanisme est commité **éteint** (`eddy_ratio` = 0 par défaut, `c36bb3c`) : globe et plan inchangés ; les
   variantes passent par `HUM_R` et `HUM_N` dans les bancs `humidite` et `globe_png`.
+
+### Cartes et convergence (Pi, `938cc9f`, binaires `~/cairn/out/bin/hum2a/`)
+
+Banc lancé le 2026-12-13 vers 14 h 30 (heure de Paris) : file `~/cairn/out/hum2/q.sh` ; d'abord les cartes
+équirectangulaires 512 px des 4 seeds à r = 0,40, N = 64 ; puis `points` N = 64 contre N = 128 (r = 0,40) et la seed 42
+aux deux bouts (r = 0,21, 0,57). Témoin des cartes : `out/globe_<seed>_eqr.png` (code de HUM-1, identique au
+générateur éteint).
