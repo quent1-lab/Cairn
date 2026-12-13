@@ -191,3 +191,43 @@ Banc lancé le 2026-12-13 vers 14 h 30 (heure de Paris) : file `~/cairn/out/hum2
 équirectangulaires 512 px des 4 seeds à r = 0,40, N = 64 ; puis `points` N = 64 contre N = 128 (r = 0,40) et la seed 42
 aux deux bouts (r = 0,21, 0,57). Témoin des cartes : `out/globe_<seed>_eqr.png` (code de HUM-1, identique au
 générateur éteint).
+
+### Netteté à r = 0,40, N = 64 (VM, binaire `out/hum2/humidite_a`, `HUM_R=0.40 HUM_N=64 … nettete <seeds> 32` ; `out/hum2/nettete_r40_*.txt`)
+
+| seed | travers méd. / p90 | long méd. / p90 | rapport méd. | rapport p90 | > 0,05 | > 0,1 | > 0,2 |
+|---|---|---|---|---|---|---|---|
+| 42 | 0,022 / 0,076 (0,268) | 0,010 / 0,041 | 2,31 (2,36) | 1,8 (6,8) | 0,30 (0,36) | 0,07 (0,24) | 0,002 (0,15) |
+| 7 | 0,015 / 0,040 (0,108) | 0,011 / 0,035 | 1,37 (1,72) | 1,1 (2,8) | 0,11 (0,24) | 0,01 (0,12) | 0 (0,06) |
+| 1337 | 0,022 / 0,071 (0,304) | 0,009 / 0,031 | 2,58 (2,65) | 2,3 (9,1) | 0,24 (0,36) | 0,04 (0,26) | 0 (0,19) |
+| 2024 | 0,021 / 0,068 (0,207) | 0,009 / 0,029 | 2,24 (1,90) | 2,4 (6,4) | 0,20 (0,27) | 0,05 (0,16) | 0,001 (0,11) |
+
+Entre parenthèses, le témoin.
+
+- **P1 tenue** : p90 en travers 0,04-0,08 (prédit 0,05-0,12 ; seed 7 un peu en dessous, dans le même sens) ; part
+  au-dessus de 0,2 de 0 à 0,2 % (prédit sous 3 %, de 6-19 %). Les bords de moins de 50 km ont disparu.
+- **P2 réfutée** : le rapport des **médianes** ne tombe sous 1,5 que pour la seed 7 (2,24-2,58 ailleurs ; 2024 monte de
+  1,90 à 2,24). Point 7 du pré-mortem : les médianes (0,01-0,02 par 10 km) sont le gradient lent de l'intérieur des
+  bandes, pas leurs bords. Le rapport des **90ᵉ centiles** tombe de 2,8-9,1 à 1,1-2,4 : ce sont les bords qui
+  s'adoucissent, la pente de fond reste orientée en travers du vent (une bande reste une bande : point 3).
+
+### Convergence 64 contre 128 trajets (Pi, `938cc9f`, `points … 32`, r = 0,40 ; `out/hum2/fantomes_64_128.txt`)
+
+| seed | \|h₆₄ − h₁₂₈\| moyen | p99 | max | biome changé |
+|---|---|---|---|---|
+| 42 | 0,010 | 0,039 | 0,055 | 3,3 % |
+| 7 | 0,004 | 0,028 | 0,052 | 0,5 % |
+| 1337 | 0,007 | 0,036 | 0,044 | 1,3 % |
+| 2024 | 0,006 | 0,034 | 0,053 | 1,2 % |
+
+- **P7 réfutée aussi à N = 64** : p99 de 0,028 à 0,039 (seuil 0,02). L'erreur décroît comme N^−0,6 environ
+  (16 → 64 : 0,07-0,09 ; 64 → 128 : 0,03-0,04) : il faudrait de l'ordre de 256 trajets, soit ≈ 50 fois le coût
+  d'avant. Coût mesuré à N = 64 : une carte équirectangulaire de 512 px prend 1 300 à 2 400 s sur la Pi (un cœur).
+- **Trois prédictions réfutées** (P7 à 16, P2, P7 à 64) : point de cap (règle 12).
+
+### Cartes (Pi, `938cc9f`, N = 64 ; `out/hum2/cartes/`, page `out/hum2/cartes/index.html`)
+
+- r = 0,40, 4 seeds : les bords nets et droits des déserts deviennent des **panaches flous** ; les déserts reculent
+  (seed 2024 : les quatre bandes obliques de désert presque effacées ; seed 42 : la grande bande nord garde un désert,
+  les bandes du sud se réduisent). **La direction oblique reste** sur la carte des biomes (point 3 du pré-mortem).
+- Seed 42, r = 0,21 : les bandes restent nettes et striées (des filaments dans les panaches) ; r = 0,57 : presque plus
+  de bandes, les déserts se regroupent sur la grande terre du nord.
