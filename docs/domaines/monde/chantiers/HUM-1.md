@@ -99,3 +99,74 @@ Sorties `out/hum1/temoin_remontee_{plan,globe}.txt`.
   subsidence est fausse) ; une humidité moyenne des terres qui ne baisse pas au plan.
 - **Test** (rouge au code actuel, vise la grandeur) : un rejeu sur terre plate après la mer suit exactement
   (1 − (1 − ρ) r)ⁿ, et un trajet tout en terre donne 0 (aujourd'hui : 0,478 à 64 pas, le point fixe 0,598 au-delà).
+
+### Code et tests (`bed620f`)
+
+- `replay` : la mer recharge l'air de `ocean_evaporation` × sa part du pas ; la pluie du pas (de base sur la part de
+  terre, orographique) est rendue à `land_recycling` = 0,65 : m ← m (1 − 0,35 r). `land_evaporation` supprimé.
+- **Rouges vus au code d'avant** : `la_terre_ne_rend_que_ce_qu_elle_recoit` (rapport sur 50 pas de terre 0,983 contre
+  0,839 attendu), `un_air_qui_n_a_vu_que_la_terre_est_sec` (0,478 contre 0) ; verts au code de HUM-1a.
+- **Voisin, `l_humidite_est_continue_a_la_tuile`** (HUM-0a) a cassé au code de HUM-1a : plus grand écart 1,21·10⁻⁴
+  pour un seuil de 10⁻⁴. Lu (`humidite profil`) : une **pente lisse**, des écarts de 1,0-1,2·10⁻⁴ à des dizaines de
+  tuiles de suite, l'air y montant de 0,002 à 0,02 sur 600 tuiles ; la terre ne ramène plus l'air vers 0,6, la trace
+  d'une côte au vent porte plus loin. Le test juge désormais la **marche isolée** (plus de 10⁻⁴ et plus de dix fois la
+  médiane de ses 20 voisines, le critère du banc `marches`) ; rouge revu en rétablissant la bascule de la côte d'avant
+  HUM-0a : marche de **2,5·10⁻²** (5·10⁻³ au code de HUM-0a : la côte pèse cinq fois plus qu'avant sans le point
+  fixe des terres). 30 tests de `cairn-worldgen` verts.
+
+### Mesure (`humidite remontee … 16 ρ`, binaire `out/hum1/humidite_a`, code à `bed620f`)
+
+Mêmes grilles que le témoin ; ρ = 0,62, 0,65, 0,70 ; sorties `out/hum1/a_remontee_{plan,globe}_<ρ>.txt`. Fenêtre
+convergée = 4 096 pas (aucun point ne bouge de plus de 0,01 entre 2 048 et 4 096, aux trois ρ). À ρ = 0,65 :
+
+| monde | seed | h témoin (256) → a (4 096) | forêt témoin → a | désert témoin → a | jamais à la mer | déserts sans mer |
+|---|---|---|---|---|---|---|
+| globe | 42 | 0,647 → 0,441 | 0,60 → 0,42 | ≈ 0 → 0,38 | 0,47 | 100 % |
+| globe | 7 | 0,729 → 0,779 | 0,74 → 0,72 | ≈ 0 → 0,08 | 0,10 | 100 % |
+| globe | 1337 | 0,745 → 0,663 | 0,73 → 0,56 | ≈ 0 → 0,24 | 0,27 | 100 % |
+| globe | 2024 | 0,738 → 0,637 | 0,70 → 0,53 | ≈ 0 → 0,27 | 0,29 | 100 % |
+| plan | 42 | 0,568 → 0,301 | 0,25 → 0,17 | ≈ 0 → 0,33 | 0,36 | 58 % |
+| plan | 7 | 0,571 → 0,329 | 0,23 → 0,17 | ≈ 0 → 0,45 | 0,37 | 70 % |
+| plan | 1337 | 0,560 → 0,341 | 0,26 → 0,14 | ≈ 0 → 0,36 | 0,22 | 44 % |
+| plan | 2024 | 0,573 → 0,320 | 0,22 → 0,17 | ≈ 0 → 0,38 | 0,36 | 68 % |
+
+(Désert du témoin : 0 à 1 % des terres par bande sur 20 seeds, HUM-0b, `out/hum0/temoin_bandes5.txt`.) Au code de
+HUM-1a avec la fenêtre de 64 pas d'aujourd'hui, le plan est bien plus sec : h 0,13-0,15, désert 51-74 %.
+
+- **P1** : tenue au plan (21-35 % des terres bougent de plus de 0,01 entre 256 et 2 048 pas ; 0 % entre 2 048 et
+  4 096) ; **réfutée sur le globe** (0-1 % entre 256 et 2 048) : ses trajets atteignent la mer en quelques dizaines de
+  pas ou piétinent sur une ligne de calme, et 256 pas suffisent.
+- **P2** (plan) : humidité 0,30-0,34, dans la fourchette ; désert 33-45 %, un peu au-dessus de 20-40 % (seed 7) ;
+  **la part des déserts sans mer est réfutée** (44-70 % pour ≥ 70 % prédit) : les autres sont des intérieurs à long
+  trajet de terre (au-delà de ≈ 400 pas, l'air venu de la mer tombe sous 0,25 : exp(−0,0035 × 400)) ; forêt en baisse
+  (0,14-0,17).
+- **P3** (globe) : humidité 0,44-0,78, seed 7 un peu au-dessus de 0,70 ; désert à 2-9 points sous la part « jamais à
+  la mer », **et 100 % des déserts du globe sont des points sans mer** : les lignes de subsidence ; ordre des seeds
+  tenu. La forêt baisse sur 3 seeds (de 17 à 18 points), pas sur la seed 7 (−2).
+- **P4** : tenue : de ρ = 0,62 à 0,70, l'humidité monte sur les 8 couples (de +0,013 à +0,046) ; désert et forêt
+  bougent de 0 à 6 points et gardent leur sens aux deux bouts. **La forme du climat ne dépend pas de ρ dans la
+  fourchette** ; elle dépend des lignes d'où vient l'air.
+- **Lecture** : la terre qui ne crée plus d'eau fait apparaître les déserts **là où le modèle fait descendre l'air**
+  (lignes de divergence du vent à 30° et aux pôles, sur le globe) et dans les intérieurs des grands continents du
+  plan. Ordre de grandeur sur Terre : 41 % de terres sèches (FAO), forêt ≈ 31 % des terres ; le globe est dans ces
+  ordres (désert 8-38 %, forêt 42-72 %), le plan plus sec (désert 33-45 %, forêt 14-17 %).
+- **Voisin** : la longueur de mémoire de l'air sur terre (e-pliage 286 pas, 1 140 km au vent de 1) est fixée par
+  `base_rainout` (1 % par pas, non sourcé) × (1 − ρ) ; les longueurs de recyclage réelles vont de 500 à 5 000 km
+  (`../SOURCES.md`). La pluie de base relève de PLU.
+
+## HUM-1b — l'air de l'amont part de l'état de l'amont
+
+### Prédictions (écrites avant le code)
+
+- **Changement** : la remontée s'arrête au premier pas de pleine mer (les deux bouts sous −`COAST_THICKNESS` / 2), où
+  l'air du modèle vaut exactement 1 (point fixe de la mer) ; sinon, au plafond `steps`, l'air part du **point fixe du
+  dernier pas** (0 sur terre, 1 en mer, continu sur la côte) au lieu de 0. Le résultat ne dépend plus du plafond quand
+  le trajet atteint la mer. `steps` devient un plafond, à choisir par la mesure.
+- **Seuil de décision** (écrit avant) : le plus petit plafond de {256, 512, 1 024, 2 048} tel que, contre la fenêtre de
+  4 096 pas de HUM-1a, **moins de 1 % des terres s'écartent de plus de 0,01 et aucune de plus de 0,05**, sur les deux
+  mondes et les 4 seeds ; coût relevé (pas évalués par trajet, temps par requête, contre 64 pas aujourd'hui).
+- **P5** : le globe passe à 256 ; le plan demande 1 024 ou 2 048 (ses trajets de terre de plus de 1 000 pas).
+- **P6** : coût moyen par trajet sur le globe de 0,5 à 3 fois celui d'aujourd'hui (l'arrêt à la mer, médiane 25-74
+  pas, compense le plafond des trajets qui piétinent) ; au plan, 3 à 10 fois.
+- **Test** (rouge au code de HUM-1a) : sur un trajet qui atteint la pleine mer, l'humidité est la même au bit près
+  pour deux plafonds différents ; sur un trajet tout en terre à la côte au plafond, elle est continue.
