@@ -235,3 +235,43 @@ Entre parenthèses, le témoin.
   les bandes du sud se réduisent). **La direction oblique reste** sur la carte des biomes (point 3 du pré-mortem).
 - Seed 42, r = 0,21 : les bandes restent nettes et striées (des filaments dans les panaches) ; r = 0,57 : presque plus
   de bandes, les déserts se regroupent sur la grande terre du nord.
+
+## HUM-2a, recadré — la grille (décision de l'utilisateur, 2026-12-13)
+
+### La forme (choix de Claude)
+
+- **Une grille en latitude et longitude** sur la sphère, de 4 km à l'équateur (480 × 240 mailles), calculée une fois
+  par monde à la première requête d'humidité (`OnceLock`), et lue par interpolation bilinéaire. Écartée : une grille
+  sur les six faces du cube (les coutures demandent des mailles fantômes interpolées, la source des sauts de HUM-0a) ;
+  la grille en latitude n'a de point singulier qu'aux pôles, déjà singuliers (`Globe::north`).
+- **Une itération = un pas de temps du modèle** (semi-lagrangien) : en chaque maille x, le point de départ
+  x₀ = x − v(x) × 4 km (sur le grand cercle) ; l'humidité qui arrive est la **moyenne de quatre échantillons** pris à
+  s = √2 σ₁ de x₀ vers l'est, l'ouest, le nord et le sud (interpolés sur la grille) : l'étalement ajouté vaut s² / 2 =
+  σ₁² par composante et par pas, la diffusion de la bouffée ; puis le pas du rejeu actuel (`coefficients`), avec la
+  part de mer et la montée lues de x₀ à x. **Le relief et la mer se lisent le long du vent seul** : un échantillon de
+  diffusion qui gravit une pente ne fait pas pleuvoir (le zigzag écarté plus haut).
+- **Jusqu'à l'état stationnaire** : on itère jusqu'à ce que l'humidité ne bouge plus de 10⁻⁷ (au plus 8 192
+  itérations). Plus de plafond de remontée : sur une ligne de calme, l'état est celui d'un trajet infini (point 1 du
+  pré-mortem).
+- Au plan, rien ne change.
+
+### Un changement, une chose
+
+1. **La grille sans mélange** (r = 0) contre la remontée actuelle (croix de cinq trajets, plafond 1 024) : la méthode
+   seule.
+2. **Le mélange** (r = 0,40) sur la grille contre l'éventail de 128 trajets : deux compteurs indépendants.
+
+### Prédictions (écrites avant le code)
+
+- **G1 (méthode)** : grille à r = 0 contre la remontée, 4 seeds, `points … 32` : |Δh| moyen sous **0,02**, p99 sous
+  **0,10**, biome changé sous **3 %**. Les écarts attendus : les côtes (une maille de 4 km mêle mer et terre), la
+  diffusion numérique de l'interpolation (≤ 2 km par pas, contre 6,4 km de mélange), les calmes (plafond levé).
+  Réfuterait : p99 au-dessus de 0,15 ou plus de 5 % de biomes changés.
+- **G2 (deux compteurs)** : grille à r = 0,40 contre l'éventail de 128 trajets : |Δh| moyen sous **0,015**, p99 sous
+  **0,05** (le bruit de l'éventail à 128 vaut ≈ 0,02-0,03 au p99).
+- **G3 (coût)** : la grille se construit en **moins de 10 s** sur la VM et une requête coûte moins d'une
+  microseconde (contre ≈ 5 ms aujourd'hui) ; une carte de 512 px en moins d'une minute.
+- **G4 (continuité)** : transects ciblés du globe (équateur, 30°, 60°, coutures) : **aucune marche isolée** (une
+  interpolation bilinéaire est continue) ; aux pôles, au plus 2.
+- Puis, sur la grille à r = 0,40 : P1 (netteté), P3 (porte du calme, au plafond levé), P4 (marches) remesurés, et les
+  cartes des 4 seeds.
