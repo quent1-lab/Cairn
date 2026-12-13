@@ -205,3 +205,40 @@ en mer) sur les 8 couples.
   fois à 256), 8 à 10 fois au plan. Le coût vient des trajets qui piétinent sur une ligne de calme (seed 2024 : 70 ms
   par requête à 4 096). Un arrêt quand le trajet ne bouge plus, ou la remontée sur une macro-grille (J2-d), le
   réduiraient : non fait (optimiser après mesure ; le débit de la simulation se lit à l'acceptation).
+
+## Débat (2026-12-13, contre-lecture de a et b, pré-mortem des mesures longues ; contradicteur)
+
+1. **« 100 % des déserts sans mer » est vrai par construction** : sans mer en amont, l'air part de 0 et n'en sort
+   pas ; au calme exact de λ = 1/3, la remontée s'immobilise sur un pied, terre (0) ou mer (1) : une porte presque tout
+   ou rien, tenue par un calme figé toute l'année et sans mélange. → **Retenu** : distribution de h sur le globe (part
+   sous 0,02 et au-dessus de 0,98) par distance à λ = 1/3, 4 seeds (mode `pieds`) ; la limite écrite dans `CONTEXTE.md`.
+2. **La pluie orographique est rendue à 65 %** : l'ombre des reliefs s'affaiblit d'environ trois fois sans mesure.
+   Calcul sur le modèle (exact) : une montée de 0,3 (1 200 m) en 10 pas garde 0,60 de l'air au code d'avant, 0,84
+   maintenant. → **Retenu** : le rapport d'assèchement réel d'une chaîne (part de l'eau entrante qui y tombe) à sourcer,
+   jugé contre les deux versions.
+3. **« La forme ne dépend pas de ρ »** est vrai par construction sur le globe ; la longueur des intérieurs est fixée par
+   `base_rainout` (non sourcé). → **Retenu en partie** : la conclusion se restreint à « ρ moyen dans 0,62-0,70 ». Le banc
+   aux bouts de la longueur de recyclage sourcée est **écarté** ici : le modèle n'a pas d'unité de vent (la longueur de
+   pluie vaut 400 km × |v|, |v| ≤ 1), la comparaison suppose une vitesse ; à 500-5 000 km, la pluie de base serait 1,25
+   à 12 fois plus lente, et le plafond de 1 024 ne suffirait plus. Limite écrite, voisin de PLU.
+4. **Globe et plan ne sont pas dans le même régime** (e-pliage 1 140 km, circonférence 1 920 km, continents de 350 km) :
+   les intérieurs secs du plan ne se transposent pas au globe. → **Retenu** (lecture).
+5. **Le plafond jugé sur des grilles grossières** (330-620 points de terre au globe) ; calme qui coupe une côte, détroit,
+   côte plate absents. → **Retenu** : transects ciblés (`cibles` : λ = 1/3 et 2/3, pôles, coutures) au code final.
+6. **L'acceptation confondue avec un déplacement des sites** (choisis par biome). → **Retenu** : sites, biome et h
+   relevés avant le banc ; s'ils bougent, le dire.
+7. **Le coût à l'autre bout** (70 ms par requête sur une ligne de calme ; `find_home_where` sonde le biome hors cache).
+   → **Retenu** : temps de démarrage et débit à l'acceptation ; un plafond par monde ou la macro-grille, notés pour J2-d.
+8. **T0 et le test de pâture** : le rendre autonome plutôt que le redéplacer ; T0 en terrain sec couvre moins de
+   mécanismes. → **Retenu** si le test casse ; feux et naissances relevés contre l'ancien T0.
+- **Axes** : le mélange par les tourbillons et la migration saisonnière des ceintures de calme (ce qui défait le calme
+  figé) ; l'évaporation en mer qui croît avec le vent. → Notés ; relèvent de PLU et de J2-c, à moins que la mesure du
+  point 1 n'en fasse une question avant J2-b2.
+- **Sert-il encore son but ?** En partie : la fenêtre est retirée, une dépendance au calme figé apparaît sur le globe.
+  → La mesure du point 1 décide si c'est une question à l'utilisateur.
+
+### Point 1 — la porte du calme (prédiction écrite avant, mode `pieds`, code de `2629f42`)
+
+- **P7** : sur les terres du globe à 25-35°, plus de 40 % des points sous 0,02 et moins de 15 % entre 0,02 et 0,25
+  (bimodal : la porte) ; loin des calmes (5-20°, 40-55°), moins de 10 % sous 0,02. **Réfuterait** : une distribution
+  continue à 25-35° (la diffusion des cinq trajets et le relief défont la porte).

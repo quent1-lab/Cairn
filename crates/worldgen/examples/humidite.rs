@@ -17,6 +17,7 @@
 //!   longueur de la remontée jusqu'à la pleine mer, humidité, forêt et désert des terres à 64, 256, 2 048, 4 096 pas)
 //! `cargo run --release -p cairn-worldgen --example humidite -- plafond [seeds] [plan|globe] [M]` (HUM-1b : écart au
 //!   plafond de 4 096 pas et coût, pour des plafonds de 64 à 2 048)
+//! `cargo run --release -p cairn-worldgen --example humidite -- pieds [seeds] [M]` (HUM-1, débat 1 : la porte du calme)
 //! `cargo run --release -p cairn-worldgen --example humidite -- profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y]`
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
@@ -536,6 +537,44 @@ fn plafond(seeds: &[u64], monde: &str, m: i64) {
     }
 }
 
+/// HUM-1, débat point 1 : la porte du calme. Terres du globe (M × M points par face), par bande de 5° de latitude vraie :
+/// nombre de points, humidité moyenne, part sous 0,02 (l'air sans mer), part au-dessus de 0,98, part entre 0,02 et 0,25,
+/// part en désert. Un climat continu a peu de points aux deux bouts ; une porte du calme met les terres de 30° à 0 ou 1.
+fn pieds(seeds: &[u64], m: i64) {
+    println!("# pieds : globe, terres seules, M = {m}, bandes de 5°");
+    println!("seed\tbande\tpoints\th_moy\tpart<0.02\tpart>0.98\tpart_0.02-0.25\tpart_desert");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut bandes = vec![(0.0, 0.0, 0.0, 0.0, 0.0, 0.0); 18];
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (x, y) = (f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64);
+                    let e = w.elevation(x, y);
+                    if e <= 0.0 {
+                        continue;
+                    }
+                    let (lat, _) = G.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+                    let k = ((lat.to_degrees().abs() / 5.0) as usize).min(17);
+                    let h = w.humidity(x, y);
+                    let b = &mut bandes[k];
+                    b.0 += 1.0;
+                    b.1 += h;
+                    b.2 += (h < 0.02) as u8 as f64;
+                    b.3 += (h > 0.98) as u8 as f64;
+                    b.4 += (h >= 0.02 && h < 0.25) as u8 as f64;
+                    b.5 += est_desert(Biome::classify(e, w.mean_temperature(x, y, e), h)) as u8 as f64;
+                }
+            }
+        }
+        for (k, b) in bandes.iter().enumerate() {
+            if b.0 > 0.0 {
+                println!("{seed}\t{}-{}\t{}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}", 5 * k, 5 * k + 5, b.0, b.1 / b.0, b.2 / b.0, b.3 / b.0, b.4 / b.0, b.5 / b.0);
+            }
+        }
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let s = if matches!(a.get(1).map(String::as_str), Some("serie" | "profil")) { Vec::new() } else { seeds(a.get(2)) };
@@ -585,6 +624,7 @@ fn main() {
         }
         Some("convergence") => convergence(&s),
         Some("cibles") => cibles(&s),
+        Some("pieds") => pieds(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(24)),
         Some("plafond") => plafond(&s, a.get(3).map(String::as_str).unwrap_or("plan"), a.get(4).map(|x| x.parse().unwrap()).unwrap_or(16)),
         Some("remontee") => remontee(
             &s,
