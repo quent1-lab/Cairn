@@ -15,6 +15,8 @@
 //! `cargo run --release -p cairn-worldgen --example humidite -- points [seeds] [M]` (comparaison point à point)
 //! `cargo run --release -p cairn-worldgen --example humidite -- remontee [seeds] [plan|globe] [M] [ρ]` (HUM-1 :
 //!   longueur de la remontée jusqu'à la pleine mer, humidité, forêt et désert des terres à 64, 256, 2 048, 4 096 pas)
+//! `cargo run --release -p cairn-worldgen --example humidite -- plafond [seeds] [plan|globe] [M]` (HUM-1b : écart au
+//!   plafond de 4 096 pas et coût, pour des plafonds de 64 à 2 048)
 //! `cargo run --release -p cairn-worldgen --example humidite -- profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y]`
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
@@ -478,6 +480,62 @@ fn remontee(seeds: &[u64], monde: &str, m: i64, rho: Option<f64>) {
     }
 }
 
+/// HUM-1b : le plafond de la remontée. Pour les terres des grilles de `remontee`, l'humidité avec un plafond de 64,
+/// 256, 512, 1 024 et 2 048 pas contre celle de 4 096 pas (la référence : l'arrêt après 57 pas de pleine mer est
+/// exact à 10⁻⁴ près, et au-delà de 2 048 pas de terre l'air venu de la mer pèse moins de 10⁻³) ; part des terres
+/// à plus de 0,01, plus grand écart, temps moyen d'une requête (µs). La moyenne à 4 096 se compare à `remontee`
+/// au code de HUM-1a (deux compteurs).
+fn plafond(seeds: &[u64], monde: &str, m: i64) {
+    use cairn_worldgen::{HumidityConfig, WorldGenConfig};
+    use std::time::Instant;
+    const PAS: [usize; 6] = [64, 256, 512, 1024, 2048, 4096];
+    println!("# plafond : {monde}, terres seules ; écart à 4096 pas");
+    println!("seed\tpoints\th4096\tplafond\tpart>0.01\tmax\tus_par_requete");
+    for &seed in seeds {
+        let mondes: Vec<WorldGen> = PAS
+            .iter()
+            .map(|&steps| {
+                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
+                if monde == "plan" { WorldGen::with_config(WorldSeed(seed), cfg) } else { WorldGen::globe_with_config(WorldSeed(seed), G, cfg) }
+            })
+            .collect();
+        let w = &mondes[0];
+        let mut lieux = Vec::new();
+        if monde == "plan" {
+            for j in 0..64 {
+                for i in 0..64 {
+                    lieux.push((((i as f64 + 0.5) * km_to_tiles(8000.0) / 64.0) as i64, ((j as f64 + 0.5) * km_to_tiles(4000.0) / 64.0) as i64));
+                }
+            }
+        } else {
+            for f in 0..6 {
+                for j in 0..m {
+                    for i in 0..m {
+                        lieux.push((f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64));
+                    }
+                }
+            }
+        }
+        lieux.retain(|&(x, y)| w.elevation(x, y) > 0.0);
+        let mut h = Vec::new();
+        let mut temps = Vec::new();
+        for w in &mondes {
+            let t = Instant::now();
+            h.push(lieux.iter().map(|&(x, y)| w.humidity(x, y)).collect::<Vec<f64>>());
+            temps.push(t.elapsed().as_secs_f64() * 1e6 / lieux.len() as f64);
+        }
+        let nb = lieux.len() as f64;
+        let reference = &h[PAS.len() - 1];
+        let moy = reference.iter().sum::<f64>() / nb;
+        for (k, &steps) in PAS.iter().enumerate() {
+            let d: Vec<f64> = h[k].iter().zip(reference).map(|(a, b)| (a - b).abs()).collect();
+            let part = d.iter().filter(|&&x| x > 0.01).count() as f64 / nb;
+            let max = d.iter().cloned().fold(0.0, f64::max);
+            println!("{seed}\t{nb}\t{moy:.3}\t{steps}\t{part:.3}\t{max:.3}\t{:.0}", temps[k]);
+        }
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let s = if matches!(a.get(1).map(String::as_str), Some("serie" | "profil")) { Vec::new() } else { seeds(a.get(2)) };
@@ -527,6 +585,7 @@ fn main() {
         }
         Some("convergence") => convergence(&s),
         Some("cibles") => cibles(&s),
+        Some("plafond") => plafond(&s, a.get(3).map(String::as_str).unwrap_or("plan"), a.get(4).map(|x| x.parse().unwrap()).unwrap_or(16)),
         Some("remontee") => remontee(
             &s,
             a.get(3).map(String::as_str).unwrap_or("plan"),

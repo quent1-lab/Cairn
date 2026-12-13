@@ -141,11 +141,18 @@ fn advect(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, x: f
         // tampon reste réutilisable tel quel.
         let (mut px, mut py) = (x, y);
         elevations.push(altitude.elevation(px.round() as i64, py.round() as i64));
+        let (memory, mut at_sea) = (sea_memory(cfg), 0);
         for _ in 0..cfg.steps {
             let (vx, vy) = wind.wind(px.round() as i64, py.round() as i64);
             px -= vx * cfg.step_tiles;
             py -= vy * cfg.step_tiles;
-            elevations.push(altitude.elevation(px.round() as i64, py.round() as i64));
+            let e = altitude.elevation(px.round() as i64, py.round() as i64);
+            elevations.push(e);
+            // HUM-1b : assez de pleine mer en amont, l'air y est à 1 (voir `sea_memory`).
+            at_sea = if open_sea(e) { at_sea + 1 } else { 0 };
+            if at_sea > memory {
+                break;
+            }
         }
 
         replay(cfg, elevations)
@@ -159,23 +166,63 @@ fn advect(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, x: f
 /// l'interpolation linéaire de l'altitude entre ses deux bouts ([`sea_fraction`]). Un point qui franchit la côte
 /// fait glisser cette part sur la longueur d'un pas au lieu de basculer d'un coup : l'humidité reste continue
 /// quand le point d'arrivée se déplace d'une tuile (avant, elle sautait d'environ 5·10⁻³ à chaque franchissement).
+///
+/// L'air part du **point fixe du pas le plus en amont** (HUM-1b) : l'état d'un air qui aurait toujours fait ce pas,
+/// 1 en pleine mer, 0 sur terre (la terre ne rend que ce qui tombe : HUM-1a), entre les deux sur la côte. Avant, il
+/// partait sec, et l'humidité dépendait de la longueur de la remontée.
 fn replay(cfg: &HumidityConfig, elevations: &[f64]) -> f64 {
-    let mut moisture: f64 = 0.0;
-    let mut upwind = elevations.iter().rev();
-    let Some(&first) = upwind.next() else { return 0.0 };
-    let mut from = first;
-    for &to in upwind {
-        let sea = sea_fraction(from, to);
-        moisture += sea * cfg.ocean_evaporation * (1.0 - moisture);
-        // La montée du pas, depuis le niveau de la mer quand il part du large : nulle si le pas finit en mer.
-        let uplift = (to - from.max(0.0) - cfg.orographic_threshold).max(0.0);
-        let rainout = ((1.0 - sea) * cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
-        // La pluie du pas tombe toute sur les terres (la pluie de base sur leur part du pas ; l'orographique naît d'une
-        // montée, qui finit à terre) ; la terre en rend la part `land_recycling` à l'air (HUM-1a).
-        moisture -= moisture * rainout * (1.0 - cfg.land_recycling);
-        from = to;
+    let n = elevations.len();
+    if n < 2 {
+        return 0.0;
+    }
+    let mut moisture = fixed_point(cfg, elevations[n - 1], elevations[n - 2]);
+    for k in (1..n).rev() {
+        moisture = step(cfg, moisture, elevations[k], elevations[k - 1]);
     }
     moisture.clamp(0.0, 1.0)
+}
+
+/// Les deux coefficients d'un pas de `from` à `to` : la part de mer recharge l'air de `ocean_evaporation` × sa part du
+/// pas, puis l'air garde la part `keep` de son eau (sa pluie, moins la part que la terre rend). Un pas est donc
+/// l'application affine m ↦ (m (1 − e) + e) × keep.
+fn coefficients(cfg: &HumidityConfig, from: f64, to: f64) -> (f64, f64) {
+    let sea = sea_fraction(from, to);
+    let e = sea * cfg.ocean_evaporation;
+    // La montée du pas, depuis le niveau de la mer quand il part du large : nulle si le pas finit en mer.
+    let uplift = (to - from.max(0.0) - cfg.orographic_threshold).max(0.0);
+    let rainout = ((1.0 - sea) * cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
+    // La pluie du pas tombe toute sur les terres (la pluie de base sur leur part du pas ; l'orographique naît d'une
+    // montée, qui finit à terre) ; la terre en rend la part `land_recycling` à l'air (HUM-1a).
+    (e, 1.0 - rainout * (1.0 - cfg.land_recycling))
+}
+
+/// Un pas du rejeu.
+fn step(cfg: &HumidityConfig, moisture: f64, from: f64, to: f64) -> f64 {
+    let (e, keep) = coefficients(cfg, from, to);
+    (moisture * (1.0 - e) + e) * keep
+}
+
+/// Le point fixe d'un pas (HUM-1b) : m* = e·keep / (1 − (1 − e)·keep). Le dénominateur ne s'annule pas : sur terre
+/// (e = 0), la pluie de base rend `keep` < 1 ; en mer, e > 0.
+fn fixed_point(cfg: &HumidityConfig, from: f64, to: f64) -> f64 {
+    let (e, keep) = coefficients(cfg, from, to);
+    e * keep / (1.0 - (1.0 - e) * keep)
+}
+
+/// Le nombre de pas de pleine mer de suite après lequel la remontée s'arrête (HUM-1b) : le plus petit K tel que
+/// (1 − `ocean_evaporation`)^K < [`SEA_MEMORY_TOLERANCE`]. Ce qui précède ne pèse alors plus sur l'air que sous ce
+/// seuil, et l'air y est à son point fixe de la mer, 1. Au réglage par défaut, 57 pas.
+fn sea_memory(cfg: &HumidityConfig) -> usize {
+    (SEA_MEMORY_TOLERANCE.ln() / (1.0 - cfg.ocean_evaporation).ln()).ceil() as usize
+}
+
+/// Le poids que garde l'air de l'amont après la traversée de la mer qui arrête la remontée : 10⁻⁴, le seuil d'une
+/// marche d'humidité d'une tuile à la voisine (HUM-0a). Choix de Claude (HUM-1b).
+pub const SEA_MEMORY_TOLERANCE: f64 = 1e-4;
+
+/// La pleine mer pour la remontée : sous la demi-épaisseur de la côte, la part de mer d'un point vaut 1.
+fn open_sea(e: f64) -> bool {
+    e <= -COAST_THICKNESS / 2.0
 }
 
 /// La part d'un pas qui passe au-dessus de la mer, l'altitude allant linéairement de `a` à `b` (HUM-0a).
@@ -265,10 +312,16 @@ fn advect_globe(
         elevations.clear();
         let mut p = from;
         elevations.push(elevation_globe(altitude, globe, centre, p));
+        let (memory, mut at_sea) = (sea_memory(cfg), 0);
         for _ in 0..cfg.steps {
             let (vx, vy) = wind.wind_globe(globe, p);
             p = globe.advance(p, (-vx * cfg.step_tiles, -vy * cfg.step_tiles)).0;
-            elevations.push(elevation_globe(altitude, globe, centre, p));
+            let e = elevation_globe(altitude, globe, centre, p);
+            elevations.push(e);
+            at_sea = if open_sea(e) { at_sea + 1 } else { 0 };
+            if at_sea > memory {
+                break;
+            }
         }
         replay(cfg, elevations)
     })
@@ -299,6 +352,16 @@ mod tests {
         let (a, b) = (replay(&cfg, &trajet(100, 100)), replay(&cfg, &trajet(100, 150)));
         let attendu = (1.0 - (1.0 - rho) * cfg.base_rainout).powi(50);
         assert!((b / a - attendu).abs() < 1e-9, "rapport {:.6}, attendu {attendu:.6} (a = {a:.4}, b = {b:.4})", b / a);
+    }
+
+    /// HUM-1b : l'air de l'amont part de l'état de l'amont. Trois pas de pleine mer en tête du trajet donnent la même
+    /// humidité que deux cents : la mer y tient l'air à son point fixe, 1. Parti sec (avant HUM-1b), l'air n'y était
+    /// qu'à 1 − 0,85² = 0,28 après deux pas de mer.
+    #[test]
+    fn l_air_de_l_amont_part_de_l_etat_de_l_amont() {
+        let cfg = HumidityConfig { steps: 400, ..HumidityConfig::default() };
+        let (court, long) = (replay(&cfg, &trajet(3, 20)), replay(&cfg, &trajet(200, 20)));
+        assert!((court - long).abs() < 1e-12, "3 pas de mer : {court:.6} ; 200 pas : {long:.6}");
     }
 
     /// HUM-1a : un air qui n'a jamais vu la mer n'a pas d'eau : la terre ne rend que ce qui est tombé. Avant HUM-1a,

@@ -158,15 +158,17 @@ HUM-1a avec la fenêtre de 64 pas d'aujourd'hui, le plan est bien plus sec : h 0
 
 ### Prédictions (écrites avant le code)
 
-- **Changement** : la remontée s'arrête au premier pas de pleine mer (les deux bouts sous −`COAST_THICKNESS` / 2), où
-  l'air du modèle vaut exactement 1 (point fixe de la mer) ; sinon, au plafond `steps`, l'air part du **point fixe du
-  dernier pas** (0 sur terre, 1 en mer, continu sur la côte) au lieu de 0. Le résultat ne dépend plus du plafond quand
-  le trajet atteint la mer. `steps` devient un plafond, à choisir par la mesure.
+- **Changement** : l'air part du **point fixe du pas le plus en amont** (0 sur terre, 1 en pleine mer, continu sur la
+  côte) au lieu de 0 ; et la remontée s'arrête après K pas de pleine mer de suite (les deux bouts sous
+  −`COAST_THICKNESS` / 2), K le plus petit tel que (1 − `ocean_evaporation`)^K < 10⁻⁴ (57 pas) : ce qui précède pèse
+  alors moins que le seuil d'une marche, et l'air y est à 1 à 10⁻⁴ près. S'arrêter au premier pas de mer (première
+  idée) aurait rendu l'air saturé après un détroit d'un pas. `steps` devient un plafond, à choisir par la mesure.
 - **Seuil de décision** (écrit avant) : le plus petit plafond de {256, 512, 1 024, 2 048} tel que, contre la fenêtre de
   4 096 pas de HUM-1a, **moins de 1 % des terres s'écartent de plus de 0,01 et aucune de plus de 0,05**, sur les deux
   mondes et les 4 seeds ; coût relevé (pas évalués par trajet, temps par requête, contre 64 pas aujourd'hui).
 - **P5** : le globe passe à 256 ; le plan demande 1 024 ou 2 048 (ses trajets de terre de plus de 1 000 pas).
-- **P6** : coût moyen par trajet sur le globe de 0,5 à 3 fois celui d'aujourd'hui (l'arrêt à la mer, médiane 25-74
-  pas, compense le plafond des trajets qui piétinent) ; au plan, 3 à 10 fois.
-- **Test** (rouge au code de HUM-1a) : sur un trajet qui atteint la pleine mer, l'humidité est la même au bit près
-  pour deux plafonds différents ; sur un trajet tout en terre à la côte au plafond, elle est continue.
+- **P6** : coût moyen par trajet sur le globe de 1,5 à 4 fois celui d'aujourd'hui (l'arrêt en mer, médiane 25-74 pas
+  plus 57, compense en partie le plafond des trajets qui piétinent) ; au plan, 3 à 10 fois.
+- **Test** (rouge au code de HUM-1a) : un rejeu qui commence par quelques pas de pleine mer donne la même humidité
+  (à 10⁻¹² près) qu'un rejeu précédé de 200 pas de mer : l'air de l'amont part saturé (au code de HUM-1a, parti sec, il
+  ne l'est qu'à 1 − 0,85² près après deux pas de mer).
