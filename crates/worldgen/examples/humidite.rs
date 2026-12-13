@@ -1,0 +1,409 @@
+//! HUM-0 — l'humidité, lue à deux échelles (`docs/domaines/monde/chantiers/HUM-0.md`).
+//!
+//! - `marches` : des transects de tuiles consécutives (plan et globe), l'humidité à chaque tuile ; par transect, le
+//!   plus grand saut d'une tuile à la voisine, le nombre de sauts au-dessus de 10⁻⁴ par km, et la part de la variation
+//!   totale portée par ces sauts. Une humidité continue à l'échelle de la tuile n'a aucun saut de 10⁻⁴ (sa pente
+//!   naturelle est d'environ 1 sur 256 km, soit 10⁻⁵ par tuile).
+//! - `bandes` : l'humidité des terres par bande de latitude (globe : 6 × M × M points, bandes de 5° ; plan : bandes
+//!   de λ = 1/18, une fenêtre de 4 000 km de l'équateur au pôle), avec la part des terres sous 0,25 (le seuil du désert
+//!   chaud de `Biome::classify`) et la part en désert (chaud ou froid) de la classification.
+//!
+//! `cargo run --release -p cairn-worldgen --example humidite -- marches [seeds a..b] [longueur] [transects]`
+//! `cargo run --release -p cairn-worldgen --example humidite -- bandes [seeds a..b] [M]`
+//! `cargo run --release -p cairn-worldgen --example humidite -- convergence [seeds]` (64, 128, 256 pas)
+//! `cargo run --release -p cairn-worldgen --example humidite -- cibles [seeds]` (transects ciblés)
+//! `cargo run --release -p cairn-worldgen --example humidite -- points [seeds] [M]` (comparaison point à point)
+//! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
+
+use cairn_core::globe::Globe;
+use cairn_core::scale::km_to_tiles;
+use cairn_core::WorldSeed;
+use cairn_worldgen::{Biome, WorldGen};
+
+const G: Globe = Globe::CAIRN;
+const SAUT: f64 = 1e-4;
+
+/// Un générateur congruentiel pour placer les transects (hors simulation).
+struct Lcg(u64);
+impl Lcg {
+    fn next(&mut self) -> f64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+fn seeds(arg: Option<&String>) -> Vec<u64> {
+    match arg {
+        Some(s) if s.contains("..") => {
+            let (a, b) = s.split_once("..").unwrap();
+            (a.parse().unwrap()..b.parse().unwrap()).collect()
+        }
+        Some(s) => s.split(',').map(|x| x.parse().unwrap()).collect(),
+        None => vec![42, 7, 1337, 2024],
+    }
+}
+
+/// Statistiques d'un transect : (plus grand saut, sauts > SAUT, somme des sauts > SAUT, variation totale, sauts isolés).
+///
+/// Un saut **isolé** dépasse SAUT et dix fois la médiane des écarts de ses 20 voisins (10 de chaque côté) : une marche,
+/// et non une pente raide (sur une pente, les écarts voisins sont du même ordre). Ajouté après la première mesure
+/// (HUM-0a, P1 : les dépassements restants étaient des pentes lisses).
+fn stats(h: &[f64]) -> (f64, usize, f64, f64, usize) {
+    let d: Vec<f64> = h.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
+    let mut max = 0.0f64;
+    let mut n = 0;
+    let mut s_saut = 0.0;
+    let mut tot = 0.0;
+    let mut isoles = 0;
+    for (i, &x) in d.iter().enumerate() {
+        max = max.max(x);
+        tot += x;
+        if x > SAUT {
+            n += 1;
+            s_saut += x;
+            let mut v: Vec<f64> = (i.saturating_sub(10)..(i + 11).min(d.len())).filter(|&j| j != i).map(|j| d[j]).collect();
+            v.sort_by(|a, b| a.total_cmp(b));
+            if x > 10.0 * v[v.len() / 2] {
+                isoles += 1;
+            }
+        }
+    }
+    (max, n, s_saut, tot, isoles)
+}
+
+fn marches(seeds: &[u64], len: i64, k: usize) {
+    println!("# marches : transects de {len} tuiles ({:.1} km), {k} par seed et par monde, seuil {SAUT:e}", len as f64 * 2e-3);
+    println!("monde\tseed\tt\tlat_ou_y\th_moy\tmax_saut\tsauts\tsauts_par_km\tpart_sauts\tisoles");
+    let mut bilan = Vec::new();
+    for &seed in seeds {
+        for monde in ["plan", "globe"] {
+            let w = if monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { WorldGen::globe(WorldSeed(seed), G) };
+            let mut rng = Lcg(seed ^ 0x5eed_0000);
+            let mut pire = 0.0f64;
+            let mut part = 0.0;
+            for t in 0..k {
+                // Transect le long de x (vertical un sur deux : le long de y).
+                let le_long_de_x = t % 2 == 0;
+                let (x0, y0, lieu) = if monde == "plan" {
+                    let x0 = (rng.next() * km_to_tiles(4000.0)) as i64;
+                    let y0 = (rng.next() * km_to_tiles(4000.0)) as i64; // de l'équateur au pôle
+                    (x0, y0, format!("{:.0}km({x0},{y0})", y0 as f64 * 2e-3))
+                } else {
+                    let f = (rng.next() * 6.0) as i64;
+                    let i = (rng.next() * (G.n - len) as f64) as i64;
+                    let j = (rng.next() * (G.n - len) as f64) as i64;
+                    let (lat, _) = G.lat_lon((f as f64 * G.pitch() as f64 + i as f64 + 0.5, j as f64 + 0.5));
+                    (f * G.pitch() + i, j, format!("{:.1}°({},{j})", lat.to_degrees(), f * G.pitch() + i))
+                };
+                let h: Vec<f64> = (0..len)
+                    .map(|s| if le_long_de_x { w.humidity(x0 + s, y0) } else { w.humidity(x0, y0 + s) })
+                    .collect();
+                let (max, n, s_saut, tot, isoles) = stats(&h);
+                let moy = h.iter().sum::<f64>() / h.len() as f64;
+                let p = if tot > 0.0 { s_saut / tot } else { 0.0 };
+                pire = pire.max(max);
+                part += p;
+                println!(
+                    "{monde}\t{seed}\t{t}\t{lieu}\t{moy:.3}\t{max:.2e}\t{n}\t{:.1}\t{p:.2}\t{isoles}",
+                    n as f64 / (len as f64 * 2e-3)
+                );
+            }
+            bilan.push(format!("{monde}\t{seed}\tpire saut {pire:.2e}\tpart moyenne des sauts {:.2}", part / k as f64));
+        }
+    }
+    println!("# bilan");
+    for l in bilan {
+        println!("{l}");
+    }
+}
+
+fn est_desert(b: Biome) -> bool {
+    matches!(b, Biome::HotDesert | Biome::ColdDesert)
+}
+
+fn bandes(seeds: &[u64], m: i64) {
+    const NB: usize = 18;
+    const LARGEUR: usize = 90 / NB;
+    println!("# bandes : humidité des terres par bande de latitude ; globe 6 × {m} × {m} points, plan 96 × 96 points");
+    println!("monde\tseed\tbande\tpoints_terre\th_moy\tpart_h<0.25\tpart_desert\tpart_foret");
+    let mut cumul = [[(0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64); NB]; 2];
+    for &seed in seeds {
+        for (mi, monde) in ["plan", "globe"].iter().enumerate() {
+            let w = if *monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { WorldGen::globe(WorldSeed(seed), G) };
+            // (points, somme h, sous 0,25, déserts) par bande.
+            let mut acc = [(0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64); NB];
+            let mut point = |x: i64, y: i64, lambda: f64, poids: f64| {
+                let e = w.elevation(x, y);
+                if e <= 0.0 {
+                    return;
+                }
+                let h = w.humidity(x, y);
+                let t = w.mean_temperature(x, y, e);
+                let b = ((lambda * NB as f64) as usize).min(NB - 1);
+                acc[b].0 += poids;
+                acc[b].1 += poids * h;
+                if h < 0.25 {
+                    acc[b].2 += poids;
+                }
+                let biome = Biome::classify(e, t, h);
+                if est_desert(biome) {
+                    acc[b].3 += poids;
+                }
+                if matches!(biome, Biome::TropicalForest | Biome::TemperateForest) {
+                    acc[b].4 += poids;
+                }
+            };
+            if *monde == "plan" {
+                let n = 96;
+                for j in 0..n {
+                    for i in 0..n {
+                        let x = (i as f64 + 0.5) * km_to_tiles(8000.0) / n as f64;
+                        let y = (j as f64 + 0.5) * km_to_tiles(4000.0) / n as f64;
+                        point(x as i64, y as i64, (j as f64 + 0.5) / n as f64, 1.0);
+                    }
+                }
+            } else {
+                let k = G.n / m;
+                for f in 0..6 {
+                    for j in 0..m {
+                        for i in 0..m {
+                            let t = (f * G.pitch() + i * k + k / 2, j * k + k / 2);
+                            let (lat, _) = G.lat_lon((t.0 as f64 + 0.5, t.1 as f64 + 0.5));
+                            point(t.0, t.1, lat.abs() / std::f64::consts::FRAC_PI_2, G.tile_area(t));
+                        }
+                    }
+                }
+            }
+            for (b, a) in acc.iter().enumerate() {
+                let c = &mut cumul[mi][b];
+                c.0 += a.0;
+                c.1 += a.1;
+                c.2 += a.2;
+                c.3 += a.3;
+                c.4 += a.4;
+                if a.0 > 0.0 {
+                    println!(
+                        "{monde}\t{seed}\t{}-{}°\t{:.0}\t{:.3}\t{:.2}\t{:.2}\t{:.2}",
+                        b * LARGEUR,
+                        (b + 1) * LARGEUR,
+                        a.0,
+                        a.1 / a.0,
+                        a.2 / a.0,
+                        a.3 / a.0,
+                        a.4 / a.0
+                    );
+                }
+            }
+        }
+    }
+    println!("# toutes seeds (bande en degrés de latitude vraie ou en λ × 90 sur le plan)");
+    println!("monde\tbande\th_moy\tpart_h<0.25\tpart_desert\tpart_foret");
+    for (mi, monde) in ["plan", "globe"].iter().enumerate() {
+        for (b, c) in cumul[mi].iter().enumerate() {
+            if c.0 > 0.0 {
+                println!("{monde}\t{}-{}°\t{:.3}\t{:.2}\t{:.2}\t{:.2}", b * LARGEUR, (b + 1) * LARGEUR, c.1 / c.0, c.2 / c.0, c.3 / c.0, c.4 / c.0);
+            }
+        }
+    }
+}
+
+/// Les points de terre de la grille de `bandes` (globe), un par ligne : monde, seed, indice, humidité, biome ; pour
+/// comparer deux versions du code point à point (`scripts/hum/compare.py`).
+fn points(seeds: &[u64], m: i64) {
+    for &seed in seeds {
+        for monde in ["plan", "globe"] {
+            let w = if monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { WorldGen::globe(WorldSeed(seed), G) };
+            let mut pts = Vec::new();
+            if monde == "plan" {
+                let n = 96;
+                for j in 0..n {
+                    for i in 0..n {
+                        let x = (i as f64 + 0.5) * km_to_tiles(8000.0) / n as f64;
+                        let y = (j as f64 + 0.5) * km_to_tiles(4000.0) / n as f64;
+                        pts.push((x as i64, y as i64));
+                    }
+                }
+            } else {
+                let k = G.n / m;
+                for f in 0..6 {
+                    for j in 0..m {
+                        for i in 0..m {
+                            pts.push((f * G.pitch() + i * k + k / 2, j * k + k / 2));
+                        }
+                    }
+                }
+            }
+            for (idx, &(x, y)) in pts.iter().enumerate() {
+                let e = w.elevation(x, y);
+                if e > 0.0 {
+                    let h = w.humidity(x, y);
+                    let b = Biome::classify(e, w.mean_temperature(x, y, e), h);
+                    println!("{monde}\t{seed}\t{idx}\t{h:.6}\t{}", b.name());
+                }
+            }
+        }
+    }
+}
+
+/// Les transects ciblés (HUM-0, contre-lecture, point 5) : là où le vent s'annule ou change de sens (plan : équateur,
+/// λ = 1/3, 2/3, pôle ; globe : 0°, 30°, 60°, pôle) et à travers les coutures du globe. Chaque transect fait 4 000
+/// tuiles (8 km) centrées sur la cible ; sur le globe, il avance tuile à tuile par `Globe::advance`, qui garde la
+/// direction à travers les arêtes.
+fn cibles(seeds: &[u64]) {
+    const L: i64 = 4000;
+    println!("# cibles : transects de {L} tuiles centrés sur la cible ; saut isolé : > {SAUT:e} et > 10 × la médiane des 20 voisins");
+    println!("monde\tseed\tcible\tdepart\tmax_ecart\tecarts>1e-4\tisoles");
+    let mut total = std::collections::BTreeMap::<String, (usize, usize, f64)>::new();
+    for &seed in seeds {
+        let mut rng = Lcg(seed ^ 0xc1b1e5);
+        let plan = WorldGen::new(WorldSeed(seed));
+        let periode = km_to_tiles(8000.0) as i64; // un cycle équateur, pôle, équateur
+        for (nom, yc) in [("plan_0", 0), ("plan_1/3", periode / 6), ("plan_2/3", periode / 3), ("plan_pole", periode / 2)] {
+            for _ in 0..6 {
+                let x = (rng.next() * km_to_tiles(4000.0)) as i64;
+                let h: Vec<f64> = (0..L).map(|s| plan.humidity(x, yc - L / 2 + s)).collect();
+                let (max, n, _, _, iso) = stats(&h);
+                println!("plan\t{seed}\t{nom}\t({x},{})\t{max:.2e}\t{n}\t{iso}", yc - L / 2);
+                let e = total.entry(nom.to_string()).or_default();
+                e.0 += 1;
+                e.1 += iso;
+                e.2 = e.2.max(max);
+            }
+        }
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        // Une ligne de L tuiles qui passe par `centre` (position de l'atlas), dans la direction `d` de la grille.
+        let ligne = |centre: (f64, f64), d: (f64, f64)| -> Vec<(i64, i64)> {
+            let (mut p, mut s) = G.advance(centre, (-d.0 * (L / 2) as f64, -d.1 * (L / 2) as f64));
+            // Le pas du retour pointe vers l'arrière : on repart dans l'autre sens, pas de une tuile.
+            let norme = (s.0 * s.0 + s.1 * s.1).sqrt();
+            s = (-s.0 / norme, -s.1 / norme);
+            let mut v = Vec::with_capacity(L as usize);
+            for _ in 0..L {
+                v.push(G.tile_of(p));
+                let (q, s2) = G.advance(p, s);
+                p = q;
+                s = s2;
+            }
+            v
+        };
+        let mut cas: Vec<(String, (f64, f64), (f64, f64))> = Vec::new();
+        for lat in [0.0f64, 30.0, 60.0] {
+            for _ in 0..3 {
+                let lon = (rng.next() * 360.0 - 180.0).to_radians();
+                let la = lat.to_radians();
+                let c = G.from_sphere([la.cos() * lon.cos(), la.cos() * lon.sin(), la.sin()]);
+                // La direction du nord en ce point : la ligne coupe la latitude cible.
+                cas.push((format!("globe_{lat:.0}"), c, G.north(c)));
+            }
+        }
+        for z in [1.0f64, -1.0] {
+            let c = G.from_sphere([1e-9, 0.0, z]);
+            cas.push(("globe_pole".to_string(), c, (1.0, 0.0)));
+            cas.push(("globe_pole".to_string(), c, (0.0, 1.0)));
+        }
+        for f in 0..6i64 {
+            for _ in 0..2 {
+                let j = 2000.0 + rng.next() * (G.n - 4000) as f64;
+                // Le milieu de l'arête droite et de l'arête basse de la face f.
+                cas.push(("globe_couture".to_string(), ((f * G.pitch() + G.n) as f64 - 0.5, j), (1.0, 0.0)));
+                cas.push(("globe_couture".to_string(), ((f * G.pitch()) as f64 + j, G.n as f64 - 0.5), (0.0, 1.0)));
+            }
+        }
+        for (nom, c, d) in cas {
+            let t = ligne(c, d);
+            let h: Vec<f64> = t.iter().map(|&(x, y)| w.humidity(x, y)).collect();
+            let (max, n, _, _, iso) = stats(&h);
+            println!("globe\t{seed}\t{nom}\t{:?}\t{max:.2e}\t{n}\t{iso}", t[0]);
+            let e = total.entry(nom).or_default();
+            e.0 += 1;
+            e.1 += iso;
+            e.2 = e.2.max(max);
+        }
+    }
+    println!("# bilan par cible : transects, sauts isolés, plus grand écart");
+    for (k, (n, iso, max)) in total {
+        println!("{k}\t{n}\t{iso}\t{max:.2e}");
+    }
+}
+
+/// La convergence de l'humidité avec la longueur de la remontée (HUM-0, contre-lecture, point 1) : au plan, les
+/// terres d'une grille de 64 × 64 points (8 000 × 4 000 km), avec 64, 128 et 256 pas de 4 km ; humidité moyenne, part
+/// sous 0,55 (seuil de la forêt tropicale) et part en forêt, par seed. Observation seule.
+fn convergence(seeds: &[u64]) {
+    use cairn_worldgen::{HumidityConfig, WorldGenConfig};
+    println!("# convergence : plan, grille 64 × 64, terres seules");
+    println!("seed\tpas\tpoints\th_moy\tpart_h<0.55\tpart_foret\th_min");
+    for &seed in seeds {
+        for steps in [64usize, 128, 256] {
+            let cfg = WorldGenConfig { humidity: HumidityConfig { steps, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
+            let w = WorldGen::with_config(WorldSeed(seed), cfg);
+            let (mut n, mut sh, mut sous, mut foret, mut hmin) = (0.0, 0.0, 0.0, 0.0, 1.0f64);
+            for j in 0..64 {
+                for i in 0..64 {
+                    let x = ((i as f64 + 0.5) * km_to_tiles(8000.0) / 64.0) as i64;
+                    let y = ((j as f64 + 0.5) * km_to_tiles(4000.0) / 64.0) as i64;
+                    let e = w.elevation(x, y);
+                    if e <= 0.0 {
+                        continue;
+                    }
+                    let h = w.humidity(x, y);
+                    n += 1.0;
+                    sh += h;
+                    hmin = hmin.min(h);
+                    if h < 0.55 {
+                        sous += 1.0;
+                    }
+                    if matches!(Biome::classify(e, w.mean_temperature(x, y, e), h), Biome::TropicalForest | Biome::TemperateForest) {
+                        foret += 1.0;
+                    }
+                }
+            }
+            println!("{seed}\t{steps}\t{n}\t{:.3}\t{:.2}\t{:.2}\t{hmin:.3}", sh / n, sous / n, foret / n);
+        }
+    }
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let s = if a.get(1).map(String::as_str) == Some("serie") { Vec::new() } else { seeds(a.get(2)) };
+    match a.get(1).map(String::as_str) {
+        Some("marches") => {
+            let len = a.get(3).map(|x| x.parse().unwrap()).unwrap_or(5000);
+            let k = a.get(4).map(|x| x.parse().unwrap()).unwrap_or(6);
+            marches(&s, len, k);
+        }
+        Some("serie") => {
+            // serie plan|globe seed x0 y0 len x|y : les sauts au-dessus de SAUT, position et taille.
+            let v: Vec<i64> = a[3..7].iter().map(|x| x.parse().unwrap()).collect();
+            let w = if a[2] == "plan" { WorldGen::new(WorldSeed(v[0] as u64)) } else { WorldGen::globe(WorldSeed(v[0] as u64), G) };
+            let le_long_de_x = a.get(7).map(|x| x == "x").unwrap_or(true);
+            let pos = |s: i64| if le_long_de_x { (v[1] + s, v[2]) } else { (v[1], v[2] + s) };
+            let h: Vec<f64> = (0..v[3]).map(|s| { let (x, y) = pos(s); w.humidity(x, y) }).collect();
+            for (s, d) in h.windows(2).enumerate() {
+                if (d[1] - d[0]).abs() > SAUT {
+                    let (x, y) = pos(s as i64);
+                    println!("{x}\t{y}\t{:+.2e}", d[1] - d[0]);
+                }
+            }
+        }
+        Some("couture") => {
+            // couture <seed> <x> <y> <dx> <dy> : 12 tuiles de part et d'autre d'une arête, en avançant par
+            // `Globe::advance` depuis le centre de la tuile (x, y) ; tuile, face, humidité, altitude.
+            let v: Vec<f64> = a[2..7].iter().map(|x| x.parse().unwrap()).collect();
+            let w = WorldGen::globe(WorldSeed(v[0] as u64), G);
+            let (mut p, mut d) = ((v[1] + 0.5, v[2] + 0.5), (v[3], v[4]));
+            for _ in 0..24 {
+                let t = G.tile_of(p);
+                println!("{t:?}\tface {}\th {:.6}\te {:.6}", t.0.div_euclid(G.pitch()), w.humidity(t.0, t.1), w.elevation(t.0, t.1));
+                let (q, d2) = G.advance(p, d);
+                p = q;
+                d = d2;
+            }
+        }
+        Some("convergence") => convergence(&s),
+        Some("cibles") => cibles(&s),
+        Some("points") => points(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
+        Some("bandes") => bandes(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
+        _ => eprintln!("usage : humidite marches|bandes [seeds] [...]"),
+    }
+}
