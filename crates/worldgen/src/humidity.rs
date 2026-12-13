@@ -61,7 +61,7 @@ pub struct HumidityConfig {
     /// écraser le signal directionnel (le lissage est perpendiculaire au
     /// vent, jamais le long). Coût ×(1 + 2·lateral_samples).
     pub lateral_samples: usize,
-    /// Écart entre trajets parallèles, en tuiles.
+    /// Écart entre trajets parallèles sous le vent le plus fort, en tuiles ; il suit la vitesse du vent (HUM-0a).
     pub lateral_step: f64,
 }
 
@@ -107,15 +107,11 @@ pub fn humidity(
     if cfg.lateral_samples == 0 {
         return advect(altitude, wind, cfg, x as f64, y as f64);
     }
-    // Perpendiculaire au vent local, normalisée. En zone de calme (vent nul)
-    // les décalages s'effondrent sur un point : pas de lissage, cohérent.
-    let (vx, vy) = wind.wind(x, y);
-    let mag = (vx * vx + vy * vy).sqrt();
-    let (perp_x, perp_y) = if mag > 1e-9 {
-        (-vy / mag, vx / mag)
-    } else {
-        (0.0, 0.0)
-    };
+    // Perpendiculaire au vent local, en proportion de sa vitesse (rapportée au vent le plus fort) : les trajets
+    // parallèles s'écartent comme le chemin parcouru s'allonge, et dans un calme ils s'effondrent sur un point. Une
+    // perpendiculaire normalisée pivotait d'un coup là où le vent change de direction en s'annulant (l'équateur, où
+    // les alizés de nord-est rencontrent ceux de sud-est) : l'humidité y sautait (HUM-0a, 0,21 mesuré).
+    let (perp_x, perp_y) = lateral(wind, wind.wind(x, y));
     let k = cfg.lateral_samples as i64;
     let mut sum = 0.0;
     let mut count = 0.0;
@@ -127,6 +123,13 @@ pub fn humidity(
         count += 1.0;
     }
     sum / count
+}
+
+/// La direction des décalages latéraux : la perpendiculaire au vent `(vx, vy)`, de longueur sa vitesse rapportée à
+/// celle du vent le plus fort ([`WindField::max_speed`]), donc au plus 1 et nulle dans un calme (HUM-0a).
+fn lateral(wind: &WindField, (vx, vy): (f64, f64)) -> (f64, f64) {
+    let k = 1.0 / wind.max_speed();
+    (-vy * k, vx * k)
 }
 
 /// Une advection unique : remontée au vent puis transport de l'humidité.
@@ -228,9 +231,7 @@ pub fn humidity_globe(
     if cfg.lateral_samples == 0 {
         return advect_globe(altitude, wind, cfg, globe, centre, start);
     }
-    let (vx, vy) = wind.wind_globe(globe, start);
-    let mag = (vx * vx + vy * vy).sqrt();
-    let (perp_x, perp_y) = if mag > 1e-9 { (-vy / mag, vx / mag) } else { (0.0, 0.0) };
+    let (perp_x, perp_y) = lateral(wind, wind.wind_globe(globe, start));
     let k = cfg.lateral_samples as i64;
     let mut sum = 0.0;
     let mut count = 0.0;
@@ -293,6 +294,23 @@ mod tests {
             .windows(2)
             .enumerate()
             .map(|(i, d)| ((d[1] - d[0]).abs(), 518_600 + i))
+            .fold((0.0, 0), |a, b| if b.0 > a.0 { b } else { a });
+        assert!(pire < 1e-4, "saut de {pire:.2e} en y = {ou}");
+    }
+
+    /// HUM-0a : l'humidité est continue à travers l'équateur. Le vent y change de direction d'un coup (alizés de
+    /// nord-est d'un côté, de sud-est de l'autre) en s'annulant ; tant que les trajets parallèles sont décalés
+    /// perpendiculairement au vent sur un vecteur **normalisé**, ils pivotent de 53° d'une tuile à l'autre et
+    /// l'humidité saute (0,21 ici, plan, seed 42, une côte à quelques km).
+    #[test]
+    fn l_humidite_est_continue_a_l_equateur() {
+        let w = WorldGen::new(WorldSeed(42));
+        let x = 700_000;
+        let h: Vec<f64> = (-100..100).map(|y| w.humidity(x, y)).collect();
+        let (pire, ou) = h
+            .windows(2)
+            .enumerate()
+            .map(|(i, d)| ((d[1] - d[0]).abs(), i as i64 - 100))
             .fold((0.0, 0), |a, b| if b.0 > a.0 { b } else { a });
         assert!(pire < 1e-4, "saut de {pire:.2e} en y = {ou}");
     }

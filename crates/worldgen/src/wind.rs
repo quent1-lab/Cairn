@@ -71,6 +71,11 @@ impl WindField {
         (vx, vy)
     }
 
+    /// La vitesse du vent le plus fort (là où l'enveloppe vaut ±1), en tuiles par pas d'advection.
+    pub fn max_speed(&self) -> f64 {
+        (self.cfg.zonal_strength * self.cfg.zonal_strength + self.cfg.meridional_strength * self.cfg.meridional_strength).sqrt()
+    }
+
     /// Vent dominant à la fraction de latitude `lambda`, en composantes **(vers l'est, vers le pôle de
     /// l'hémisphère)** : les mêmes formules que [`WindField::wind`], dans le repère géographique (J2-a2).
     pub fn east_poleward(&self, lambda: f64) -> (f64, f64) {
