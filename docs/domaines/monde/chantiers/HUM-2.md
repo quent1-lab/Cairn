@@ -21,8 +21,12 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → HUM-2
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 8f6b6bf (2026-12-13, ouverture)
-- **Dérogations** : aucune
+- **Dernier point de cap** : (le commit qui enregistre la réponse du 2026-12-13)
+- **Dérogations** : 2026-12-13, point de cap après 3 prédictions réfutées (P7 à 16 et à 64 trajets, P2) : **recadrer**
+  (décision de l'utilisateur, sur les cartes) : le mélange se calcule sur une **grille précalculée** (advection et
+  diffusion sur une grille grossière du globe, calculée une fois par monde), la macro-grille de J2-d avancée ;
+  **r = 0,40** ; ensuite, le vent qui varie avec la longitude (la cause 2 des bandes droites). Échéance gardée au
+  2026-12-18.
 
 ## HUM-2a — lire (code à `8f6b6bf`)
 
