@@ -1171,6 +1171,14 @@ mod tests {
     /// Cherche la terre ferme la plus proche de l'origine (qui peut être en
     /// mer !) — sondée via le worldgen, sans générer de chunks pour rien.
     fn find_land(sim: &Sim) -> (i64, i64) {
+        find_land_where(sim, None)
+    }
+
+    /// La première terre ferme près de l'origine dont le biome est dans `biomes` (toutes si `None`). Une scène qui
+    /// suppose un milieu le déclare ici (HUM-1, 2026-12-13) : « la première terre » tombe près de l'équateur du plan,
+    /// dont le climat a changé avec le bilan d'eau des terres (au code d'avant, la fenêtre de 64 pas y mettait
+    /// partout une savane à h = 0,478 ; depuis, forêt, savane ou désert selon la seed).
+    fn find_land_where(sim: &Sim, biomes: Option<&[cairn_worldgen::Biome]>) -> (i64, i64) {
         // Les océans entre continents font des milliers de km : on sonde par
         // pas de 16 km, dans 8 directions, jusqu'à 6 400 km.
         let step = cairn_core::km_to_tiles(16.0) as i64;
@@ -1181,7 +1189,9 @@ mod tests {
                 (d, d), (-d, d), (d, -d), (-d, -d),
             ] {
                 // Marge d'élévation : franchement à l'intérieur des terres.
-                if sim.world.worldgen().elevation(x, y) > 0.05 {
+                if sim.world.worldgen().elevation(x, y) > 0.05
+                    && biomes.is_none_or(|b| b.contains(&sim.world.worldgen().biome(x, y)))
+                {
                     return (x, y);
                 }
             }
@@ -1248,6 +1258,11 @@ mod tests {
     }
 
     fn scenario_setup(seed: u64, agents: u32, herds: u32) -> (Sim, (i64, i64)) {
+        scenario_setup_on(seed, agents, herds, None)
+    }
+
+    /// [`scenario_setup`] sur la première terre d'un des `biomes` (voir [`find_land_where`]).
+    fn scenario_setup_on(seed: u64, agents: u32, herds: u32, biomes: Option<&[cairn_worldgen::Biome]>) -> (Sim, (i64, i64)) {
         // Capacité large : à 512 chunks, 60 agents dispersés dépassent le
         // working set et le LRU thrash (mesuré : 0,8 tick/s contre 15).
         let mut sim = Sim::new(WorldSeed(seed), 2048);
@@ -1256,7 +1271,7 @@ mod tests {
         // le test qui appelle ce helper — voir `Sim::allow_fauna_immigration`.
         sim.allow_fauna_immigration = false;
         sim.allow_wildfires = false; // idem : pas d'incendie stochastique parasite
-        let home = find_land(&sim);
+        let home = find_land_where(&sim, biomes);
         let (mut placed, mut k) = (0, 0i64);
         while placed < agents && k < 10_000 {
             let (dx, dy) = ((k % 20) * 6 - 60, (k / 20) * 6 - 60);
@@ -1803,7 +1818,9 @@ mod tests {
     /// jusqu'à ce mécanisme (`CAP.md`).
     #[test]
     fn un_territoire_ne_porte_qu_une_poignee_de_predateurs() {
-        let (mut sim, home) = scenario_setup(11, 0, 0);
+        // La savane où le déclin a été mesuré (39,7 puis 40,2 sur 80) ; HUM-1 : le premier point de terre de la
+        // seed 11 est devenu une forêt tropicale.
+        let (mut sim, home) = scenario_setup_on(11, 0, 0, Some(&[cairn_worldgen::Biome::Savanna]));
         let side = fauna::RANGE_ZONE_TILES;
         let zone = fauna::range_zone((home.0 as f64, home.1 as f64));
         let center = ((zone.0 as f64 + 0.5) * side, (zone.1 as f64 + 0.5) * side);
@@ -2731,7 +2748,9 @@ mod tests {
     #[test]
     fn un_troupeau_ne_retire_que_ce_qu_il_mange() {
         for species in [fauna::Species::Deer, fauna::Species::Aurochs] {
-            let (mut sim, home) = scenario_setup(11, 0, 0);
+            // Une savane, qui porte herbe et brout (HUM-1 : le premier point de terre de la seed 11 est passé de la
+            // savane à la forêt tropicale, où l'herbe de l'aurochs n'est plus abondante).
+            let (mut sim, home) = scenario_setup_on(11, 0, 0, Some(&[cairn_worldgen::Biome::Savanna]));
             let (x, y) = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
             sim.spawn_herd_species(x, y, 40.0, species);
             // Au jour 135, comme les scènes : la maille porte du fourrage sur pied.
@@ -3802,7 +3821,8 @@ mod tests {
     #[test]
     fn les_curieux_explorent_plus_loin() {
         for seed in [42u64, 7, 1337, 2024] {
-            let (mut sim, _) = scenario_setup(seed, 20, 0);
+            // Savane ou forêt tropicale (HUM-1 : au premier point de terre de la seed 1337, un désert, un groupe meurt).
+            let (mut sim, _) = scenario_setup_on(seed, 20, 0, Some(&[cairn_worldgen::Biome::Savanna, cairn_worldgen::Biome::TropicalForest]));
             for (_, (id, traits)) in sim.agents.query_mut::<(&AgentId, &mut Traits)>() {
                 *traits = Traits {
                     curiosity: if id.0 % 2 == 0 { 0.95 } else { 0.05 },
@@ -3967,7 +3987,9 @@ mod tests {
         // croîtrait partout.
         let mut growth = 0.0;
         for seed in [42u64, 7, 1337, 2024] {
-            let (mut sim, _) = scenario_setup(seed, 24, 0);
+            // Savane ou forêt tropicale, le milieu où la croissance a été mesurée (HUM-1 : au premier point de terre de
+            // la seed 1337, un désert depuis le bilan d'eau, aucun clan ne se forme).
+            let (mut sim, _) = scenario_setup_on(seed, 24, 0, Some(&[cairn_worldgen::Biome::Savanna, cairn_worldgen::Biome::TropicalForest]));
             run_until_clan_formed(&mut sim, 40).expect("scénario invalide : aucun clan formé");
             for _ in 0..24 * 20 {
                 sim.step();

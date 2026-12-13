@@ -4596,15 +4596,20 @@ mod tests {
     fn au_bord_de_son_habitat_le_troupeau_pature_chez_lui() {
         let mut world = World::new(WorldSeed(42), 256);
         let f = |world: &mut World, p: (i64, i64)| Species::Deer.habitat_factor(world.ground(p.0, p.1).biome);
-        // Un point de bord pour le cerf : parmi ses neuf sondes, de la forêt et autre chose.
-        // Un bord forêt / milieu ouvert de la seed 42, trouvé par une bissection
-        // sur le sol des troupeaux (le balayage prend 8 minutes en debug) ; si
-        // le monde change, l'assertion suivante le dit (déplacé par HUM-0a,
-        // l'humidité sans marches : trouvé par un balayage le long de x).
-        let here = (913_407i64, 1_062_000i64);
-        let probes: Vec<f32> = PASTURE_PROBES.iter().map(|&(dx, dy)| f(&mut world, (here.0 + dx, here.1 + dy))).collect();
-        let home = probes.iter().filter(|&&w| w >= 1.0).count();
-        assert!(home > 0 && home < 9 && probes.iter().all(|&w| w >= 0.6), "plus un bord : {probes:?}");
+        // Un point de bord pour le cerf : parmi ses neuf sondes, de la forêt et autre chose (tout au moins médiocre).
+        // Cherché par le test lui-même le long de y = 1 062 000 depuis x = 913 407 (HUM-1, 2026-12-13, après la
+        // contre-lecture : le bord codé en dur avait été déplacé deux fois à la main, par HUM-0a puis par le bilan
+        // d'eau des terres) : un balayage de 10 en 10 tuiles, de part et d'autre, jusqu'à 60 km.
+        let est_un_bord = |world: &mut World, p: (i64, i64)| {
+            let probes: Vec<f32> = PASTURE_PROBES.iter().map(|&(dx, dy)| f(world, (p.0 + dx, p.1 + dy))).collect();
+            let home = probes.iter().filter(|&&w| w >= 1.0).count();
+            home > 0 && home < 9 && probes.iter().all(|&w| w >= 0.6)
+        };
+        let (x0, y0) = (913_407i64, 1_062_000i64);
+        let here = (0..3_000i64)
+            .flat_map(|k| [(x0 + 10 * k, y0), (x0 - 10 * k, y0)])
+            .find(|&p| est_un_bord(&mut world, p))
+            .expect("aucun bord forêt / milieu ouvert à moins de 60 km");
         for draw in 0..9u32 {
             let t = wild_pasture(&mut world, here, Species::Deer, draw);
             assert!(f(&mut world, t) >= 1.0, "tirage {draw} : sonde {t:?} hors habitat, au bord {here:?}");
