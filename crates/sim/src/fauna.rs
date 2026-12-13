@@ -4597,19 +4597,41 @@ mod tests {
         let mut world = World::new(WorldSeed(42), 256);
         let f = |world: &mut World, p: (i64, i64)| Species::Deer.habitat_factor(world.ground(p.0, p.1).biome);
         // Un point de bord pour le cerf : parmi ses neuf sondes, de la forêt et autre chose (tout au moins médiocre).
-        // Cherché par le test lui-même le long de y = 1 062 000 depuis x = 913 407 (HUM-1, 2026-12-13, après la
-        // contre-lecture : le bord codé en dur avait été déplacé deux fois à la main, par HUM-0a puis par le bilan
-        // d'eau des terres) : un balayage de 10 en 10 tuiles, de part et d'autre, jusqu'à 60 km.
+        // Cherché par le test lui-même (HUM-1, 2026-12-13, après la contre-lecture : le bord codé en dur avait été
+        // déplacé deux fois à la main, par HUM-0a puis par le bilan d'eau des terres) : sur une grille de 2 km autour de
+        // (913 407, 1 062 000), la première paire de voisins est-ouest dont l'un est l'habitat du cerf (1) et l'autre un
+        // milieu médiocre (≥ 0,6), puis une bissection à la tuile entre les deux, et le point de bord à moins de
+        // 20 tuiles.
         let est_un_bord = |world: &mut World, p: (i64, i64)| {
             let probes: Vec<f32> = PASTURE_PROBES.iter().map(|&(dx, dy)| f(world, (p.0 + dx, p.1 + dy))).collect();
             let home = probes.iter().filter(|&&w| w >= 1.0).count();
             home > 0 && home < 9 && probes.iter().all(|&w| w >= 0.6)
         };
-        let (x0, y0) = (913_407i64, 1_062_000i64);
-        let here = (0..3_000i64)
-            .flat_map(|k| [(x0 + 10 * k, y0), (x0 - 10 * k, y0)])
-            .find(|&p| est_un_bord(&mut world, p))
-            .expect("aucun bord forêt / milieu ouvert à moins de 60 km");
+        let (x0, y0, pas) = (913_407i64, 1_062_000i64, 1_000i64);
+        let mut here = None;
+        'grille: for r in 0..60i64 {
+            for j in -r..=r {
+                for i in -r..=r {
+                    if i.abs() != r && j.abs() != r {
+                        continue; // l'anneau r seulement
+                    }
+                    let (mut a, mut b) = ((x0 + i * pas, y0 + j * pas), (x0 + (i + 1) * pas, y0 + j * pas));
+                    let (fa, fb) = (f(&mut world, a), f(&mut world, b));
+                    if (fa >= 1.0) == (fb >= 1.0) || fa.min(fb) < 0.6 {
+                        continue;
+                    }
+                    while b.0 - a.0 > 1 {
+                        let m = ((a.0 + b.0) / 2, a.1);
+                        if (f(&mut world, m) >= 1.0) == (fa >= 1.0) { a = m } else { b = m }
+                    }
+                    if let Some(p) = (-20..=20).map(|d| (a.0 + d, a.1)).find(|&p| est_un_bord(&mut world, p)) {
+                        here = Some(p);
+                        break 'grille;
+                    }
+                }
+            }
+        }
+        let here = here.expect("aucun bord forêt / milieu ouvert à moins de 120 km");
         for draw in 0..9u32 {
             let t = wild_pasture(&mut world, here, Species::Deer, draw);
             assert!(f(&mut world, t) >= 1.0, "tirage {draw} : sonde {t:?} hors habitat, au bord {here:?}");

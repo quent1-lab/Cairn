@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
-Codes de ce domaine : MAR, MAR-6b, MAR-7, MAR-5, MAR-3, D11, CAMP
+Codes de ce domaine : MAR, MAR-6b, MAR-7, MAR-5, MAR-3, D11, CAMP, NUI-1
 
 | Code | Registre (copié de l'ancien registre global, `docs/archives/REGISTRE-2026-11.md`, 2026-10-16) | Fichier |
 |---|---|---|
@@ -12,3 +12,4 @@ Codes de ce domaine : MAR, MAR-6b, MAR-7, MAR-5, MAR-3, D11, CAMP
 | MAR-6d | ✔ le domaine vital, sur `main` le 2026-10-26 (désusage, 256 sources, lieu peu vécu jugé près de la moyenne, parole par union ; coût du départ réfuté) | chantiers/MAR.md |
 | CHA-5 | ◐ suivre le gibier → reformulé en faune (la bande ne vide pas son pays ; la boîte de faune autour des humains reste coincée en bas) ; reste ici : la chasse sans faim | chantiers/MAR.md ; ../../faune/chantiers/CHA-5.md |
 | CAMP | ✔ fait le 2026-11-11 (aparté, décision de l'utilisateur : « le camp suit la bande ») : un camp levé vers un lieu hors d'atteinte liait la bande pour toujours (L50-H, tempéré 1337 éteinte) ; lever le camp ne fait plus sauter le foyer, le camp est là où la bande dort en chemin (`0889e05`) ; tempéré 1337 : 66 humains à l'an 25 contre 6 ; levées par an hors de ±30 % sur 2 runs sur 8 ; voisin : la fréquence des levées (un camp tous les 2 à 17 jours) | chantiers/CAMP.md |
+| NUI-1 | ○ ouvert au registre le 2026-12-13 (vu par HUM-1, domaine monde) : un enfant de 8 ans rentre dormir seul au camp du clan pendant que sa mère dort là où elle cueille, à 2 km (`brain.rs`, « rentrer dormir au campement » jugé par chacun sur sa sociabilité et sa marche) ; révélé par `un_enfant_suit_sa_mere` (médiane 951 tuiles, scène seed 42 devenue plus humide), mis en attente (`#[ignore]`) jusqu'au correctif ; à sourcer : où dorment les enfants des chasseurs-cueilleurs quand un parent est loin | ../../monde/chantiers/HUM-1.md (« Tests ») |
