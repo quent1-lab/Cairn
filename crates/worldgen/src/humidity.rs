@@ -39,7 +39,8 @@ thread_local! {
 }
 
 pub struct HumidityConfig {
-    /// Nombre de pas de la remontée au vent.
+    /// Plafond du nombre de pas de la remontée au vent ; elle s'arrête avant, après assez de pleine mer
+    /// ([`sea_memory`], HUM-1b).
     pub steps: usize,
     /// Longueur d'un pas en tuiles (portée totale = steps × step_tiles × |vent|).
     pub step_tiles: f64,
@@ -75,12 +76,12 @@ pub struct HumidityConfig {
 impl Default for HumidityConfig {
     fn default() -> Self {
         Self {
-            // Portée = steps × step_tiles ≈ 256 km : distance de pénétration
-            // de l'humidité océanique dans les terres (intérieurs profonds
-            // secs). Le pas de 4 km reste assez fin pour résoudre les
-            // barrières montagneuses (larges de dizaines de km) — l'ombre
-            // pluviométrique en dépend.
-            steps: 64,
+            // Plafond de 1 024 pas (HUM-1b, mesuré) : le plus petit qui laisse moins de 1 % des terres à plus de 0,01
+            // de la remontée de 4 096 pas, plan et globe, 4 seeds (globe : 256 suffisent ; plan : écart max 0,005).
+            // Avant, 64 pas d'un air parti sec : la « portée de 256 km » était le bord de la fenêtre, pas un
+            // phénomène (HUM-0, HUM-1). Le pas de 4 km reste assez fin pour résoudre les barrières montagneuses
+            // (larges de dizaines de km) — l'ombre pluviométrique en dépend.
+            steps: 1024,
             step_tiles: km_to_tiles(4.0),
             ocean_evaporation: 0.15,
             // ET / P des terres : 0,62 à 0,70 en moyenne mondiale (`docs/domaines/monde/SOURCES.md`, « Bilan d'eau
@@ -333,6 +334,22 @@ mod tests {
     use crate::pipeline::WorldGen;
     use cairn_core::WorldSeed;
 
+    /// La plus grande **marche** d'une série d'humidités tuile à tuile : un écart de plus de 10⁻⁴ et de plus de dix fois la
+    /// médiane des écarts de ses 20 voisines (le saut isolé du banc `humidite marches`, HUM-0a) ; (écart, indice,
+    /// médiane voisine), ou `None`. Une pente lisse ou une ondulation, dont les écarts voisins sont du même ordre, n'en
+    /// est pas une.
+    fn marche(h: &[f64]) -> Option<(f64, usize, f64)> {
+        let d: Vec<f64> = h.windows(2).map(|p| (p[1] - p[0]).abs()).collect();
+        (0..d.len())
+            .filter_map(|i| {
+                let mut v: Vec<f64> = (i.saturating_sub(10)..(i + 11).min(d.len())).filter(|&j| j != i).map(|j| d[j]).collect();
+                v.sort_by(|a, b| a.total_cmp(b));
+                let med = v[v.len() / 2];
+                (d[i] > 1e-4 && d[i] > 10.0 * med).then_some((d[i], i, med))
+            })
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+    }
+
     /// Un trajet de rejeu (du point vers l'amont, comme `advect`) : `mer` points de pleine mer en amont, puis `terre`
     /// points de terre plate jusqu'au point.
     fn trajet(mer: usize, terre: usize) -> Vec<f64> {
@@ -385,28 +402,24 @@ mod tests {
         let w = WorldGen::new(WorldSeed(42));
         let x = 1_622_186;
         let h: Vec<f64> = (518_600..519_200).map(|y| w.humidity(x, y)).collect();
-        let d: Vec<f64> = h.windows(2).map(|p| (p[1] - p[0]).abs()).collect();
-        for (i, &e) in d.iter().enumerate() {
-            let mut v: Vec<f64> = (i.saturating_sub(10)..(i + 11).min(d.len())).filter(|&j| j != i).map(|j| d[j]).collect();
-            v.sort_by(|a, b| a.total_cmp(b));
-            assert!(e < 1e-4 || e < 10.0 * v[v.len() / 2], "marche de {e:.2e} en y = {} (médiane voisine {:.2e})", 518_600 + i, v[v.len() / 2]);
+        if let Some((e, i, med)) = marche(&h) {
+            panic!("marche de {e:.2e} en y = {} (médiane voisine {med:.2e})", 518_600 + i);
         }
     }
 
     /// HUM-0a : l'humidité est continue à travers l'équateur. Le vent y change de direction d'un coup (alizés de
     /// nord-est d'un côté, de sud-est de l'autre) en s'annulant ; quand les trajets parallèles étaient décalés
     /// perpendiculairement au vent sur un vecteur **normalisé**, ils pivotaient de 53° d'une tuile à l'autre et
-    /// l'humidité sautait (0,21 ici, plan, seed 42, une côte à quelques km).
+    /// l'humidité sautait (0,21 ici, plan, seed 42, une côte à quelques km). Jugé sur les marches isolées depuis HUM-1b :
+    /// avec une remontée de 1 024 pas, l'air garde la mémoire du micro-relief lu le long du trajet et ondule de ±10⁻⁴
+    /// sur une vingtaine de tuiles (plus grand écart 1,57·10⁻⁴) ; rouge revu aux décalages perpendiculaires au vent.
     #[test]
     fn l_humidite_est_continue_a_l_equateur() {
         let w = WorldGen::new(WorldSeed(42));
         let x = 700_000;
         let h: Vec<f64> = (-100..100).map(|y| w.humidity(x, y)).collect();
-        let (pire, ou) = h
-            .windows(2)
-            .enumerate()
-            .map(|(i, d)| ((d[1] - d[0]).abs(), i as i64 - 100))
-            .fold((0.0, 0), |a, b| if b.0 > a.0 { b } else { a });
-        assert!(pire < 1e-4, "saut de {pire:.2e} en y = {ou}");
+        if let Some((e, i, med)) = marche(&h) {
+            panic!("marche de {e:.2e} en y = {} (médiane voisine {med:.2e})", i as i64 - 100);
+        }
     }
 }
