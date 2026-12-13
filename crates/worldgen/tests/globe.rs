@@ -253,10 +253,10 @@ fn terres(w: &WorldGen, m: i64) -> (f64, Vec<f64>) {
     (a_terre / tot, aires)
 }
 
-/// J2-b1 : le globe a plusieurs terres séparées par des mers (BRIEF §2.1). À l'échelle des continents du plan
-/// (3 000 km, plus que le tour du globe), une seule terre ou aucune : sur les seeds 0 à 7, 2 ont au moins 3 terres de
-/// 0,1 % de la surface, aucune n'a une plus grande terre sous 70 % des terres (rouge vu, grille de 8 km).
-/// À 350 km : 8 sur 8 dans les deux cas. Le test exige 6 sur 8 pour chacun.
+/// J2-b1 : le globe a plusieurs terres séparées par des mers (BRIEF §2.1). Mesuré sur les seeds 0 à 7, grille de 8 km
+/// (`globe_formes echelles 0..8 60`) : au moins 4 terres de 0,1 % de la surface sur 7/8 à 350 km, 4/8 à 500 km, 1/8 à
+/// 700 km, 1/8 à 3 000 km ; plus grande terre sous 70 % des terres sur 8/8 à 350 km, 2/8 à 500 et 700 km, 0/8 à
+/// 3 000 km. Le test exige 6 sur 8 pour chacun : il sépare l'échelle retenue de ses voisines, pas seulement du plan.
 #[test]
 fn le_globe_a_plusieurs_terres() {
     let (mut plusieurs, mut partagees, mut lignes) = (0, 0, Vec::new());
@@ -265,9 +265,9 @@ fn le_globe_a_plusieurs_terres() {
         let (p, aires) = terres(&w, 60);
         let n = aires.iter().filter(|&&a| a >= 0.001).count();
         let grande = if p > 0.0 { aires[0] / p } else { 1.0 };
-        plusieurs += (n >= 3) as usize;
+        plusieurs += (n >= 4) as usize;
         partagees += (grande < 0.7) as usize;
         lignes.push(format!("seed {seed} : terres {:.0} %, {n} terres ≥ 0,1 %, plus grande {:.0} %", p * 100.0, grande * 100.0));
     }
-    assert!(plusieurs >= 6 && partagees >= 6, "{plusieurs}/8 à ≥ 3 terres, {partagees}/8 sous 70 % :\n{}", lignes.join("\n"));
+    assert!(plusieurs >= 6 && partagees >= 6, "{plusieurs}/8 à ≥ 4 terres, {partagees}/8 sous 70 % :\n{}", lignes.join("\n"));
 }

@@ -26,7 +26,8 @@ fn terres(seed: u64, m: i64) -> (f64, Vec<f64>) {
 
 /// Les terres d'un globe déjà construit (J2-b1 : le champ d'altitude y est remplacé).
 fn terres_de(w: &WorldGen, m: i64) -> (f64, Vec<f64>) {
-    let n = G.n;
+    let g = w.globe_geometry().expect("un globe");
+    let n = g.n;
     let k = n / m; // côté d'une cellule en tuiles de grille
     let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
     let mut terre = vec![false; (6 * m * m) as usize];
@@ -36,9 +37,9 @@ fn terres_de(w: &WorldGen, m: i64) -> (f64, Vec<f64>) {
     for f in 0..6 {
         for j in 0..m {
             for i in 0..m {
-                let t = (f * G.pitch() + i * k + k / 2, j * k + k / 2);
+                let t = (f * g.pitch() + i * k + k / 2, j * k + k / 2);
                 // Aire de la cellule : aire de sa tuile centrale × k², en km².
-                let a = G.tile_area(t) * (k * k) as f64 / 1.0e6;
+                let a = g.tile_area(t) * (k * k) as f64 / 1.0e6;
                 let e = w.elevation(t.0, t.1);
                 terre[idx(f, i, j)] = e > 0.0;
                 aire[idx(f, i, j)] = a;
@@ -58,9 +59,9 @@ fn terres_de(w: &WorldGen, m: i64) -> (f64, Vec<f64>) {
         // La tuile du bord, au milieu de la rangée de la cellule, et sa voisine sur l'autre face.
         let u = if di > 0 { n - 1 } else if di < 0 { 0 } else { i * k + k / 2 };
         let v = if dj > 0 { n - 1 } else if dj < 0 { 0 } else { j * k + k / 2 };
-        let t = G.neighbor((f * G.pitch() + u, v), di, dj).expect("voisin d'arête");
-        let f2 = t.0.div_euclid(G.pitch());
-        let (u2, v2) = (t.0.rem_euclid(G.pitch()), t.1);
+        let t = g.neighbor((f * g.pitch() + u, v), di, dj).expect("voisin d'arête");
+        let f2 = t.0.div_euclid(g.pitch());
+        let (u2, v2) = (t.0.rem_euclid(g.pitch()), t.1);
         idx(f2, (u2 / k).min(m - 1), (v2 / k).min(m - 1))
     };
     let mut vu = vec![false; terre.len()];
@@ -288,6 +289,16 @@ fn mode_echelles(seeds: Vec<u64>, m: i64, variante: &str) {
                     cfg.relief_mountain = 0.0;
                 }
                 "une_octave" => cfg.continent_octaves = 1,
+                // Contre-lecture : une octave à part de terres égale (`sea_bias` d'observation) ; un spectre large, la
+                // 1ʳᵉ octave à 3λ et 5 octaves (3λ, 1,5λ, 0,75λ, 0,375λ, 0,19λ).
+                "une_octave_b" => {
+                    cfg.continent_octaves = 1;
+                    cfg.sea_bias = 0.15;
+                }
+                "large" => {
+                    cfg.continent_octaves = 5;
+                    cfg.continent_frequency /= 3.0;
+                }
                 autre => panic!("variante inconnue : {autre}"),
             }
             w.altitude = AltitudeField::with_config(WorldSeed(seed), cfg);
@@ -323,6 +334,42 @@ fn mode_echelles(seeds: Vec<u64>, m: i64, variante: &str) {
     }
 }
 
+/// J2-b1, contre-lecture (point 4) : le générateur du globe (échelle des continents en rayons) à d'autres rayons,
+/// R/2, R et 2R ; terres d'au moins 1 % et 0,1 % de la surface, plus grande terre, part de terres. La grille garde des
+/// cellules de 4 km (m proportionnel au rayon).
+fn mode_rayons(seeds: Vec<u64>) {
+    let ns = seeds.len();
+    println!("rayon_km,terres % moy | ≥ 1 % méd (p10-p90) | ≥ 0,1 % méd (p10-p90) | plus grande % méd | seeds à ≥ 2 terres ≥ 1 %");
+    for f in [0.5, 1.0, 2.0] {
+        let g = Globe { n: (G.n as f64 * f) as i64, radius: G.radius * f };
+        let m = (120.0 * f) as i64;
+        let surface = 4.0 * std::f64::consts::PI * (g.radius * 2.0e-3).powi(2);
+        let (mut parts, mut n1, mut n01, mut grande) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for &seed in &seeds {
+            let (p, aires) = terres_de(&WorldGen::globe(WorldSeed(seed), g), m);
+            let somme: f64 = aires.iter().sum();
+            parts.push(p * 100.0);
+            n1.push(aires.iter().filter(|&&a| a >= 0.01 * surface).count() as f64);
+            n01.push(aires.iter().filter(|&&a| a >= 0.001 * surface).count() as f64);
+            grande.push(if somme > 0.0 { 100.0 * aires[0] / somme } else { 0.0 });
+        }
+        let q = |v: &[f64], f: f64| {
+            let mut v = v.to_vec();
+            v.sort_by(|a, b| a.total_cmp(b));
+            v[((v.len() - 1) as f64 * f).round() as usize]
+        };
+        let deux = n1.iter().filter(|&&n| n >= 2.0).count();
+        println!(
+            "{:.1},{:.1} | {} ({}-{}) | {} ({}-{}) | {:.0} | {deux}/{ns}",
+            g.radius * 2.0e-3,
+            parts.iter().sum::<f64>() / ns as f64,
+            q(&n1, 0.5), q(&n1, 0.1), q(&n1, 0.9),
+            q(&n01, 0.5), q(&n01, 0.1), q(&n01, 0.9),
+            q(&grande, 0.5),
+        );
+    }
+}
+
 fn seeds_de(s: Option<String>, defaut: Vec<u64>) -> Vec<u64> {
     match s {
         Some(s) if s.contains("..") => {
@@ -353,6 +400,7 @@ fn main() {
             let variante = args.next().unwrap_or_else(|| "base".into());
             mode_echelles(seeds, m, &variante);
         }
+        "rayons" => mode_rayons(seeds_de(args.next(), (0..40).collect())),
         "centre" => mode_centre(seeds_de(args.next(), (0..40).collect())),
         autre => panic!("mode inconnu : {autre}"),
     }
