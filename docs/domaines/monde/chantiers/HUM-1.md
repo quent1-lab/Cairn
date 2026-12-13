@@ -242,3 +242,20 @@ en mer) sur les 8 couples.
 - **P7** : sur les terres du globe à 25-35°, plus de 40 % des points sous 0,02 et moins de 15 % entre 0,02 et 0,25
   (bimodal : la porte) ; loin des calmes (5-20°, 40-55°), moins de 10 % sous 0,02. **Réfuterait** : une distribution
   continue à 25-35° (la diffusion des cinq trajets et le relief défont la porte).
+
+### Point 2 — l'ombre des reliefs (`scripts/hum/assechement.py`, calcul exact du rejeu sur profil synthétique)
+
+Air saturé venu de la mer, plaine, chaîne triangulaire de hauteur h et de demi-largeur 6, 12 ou 25 pas, plaine ;
+rapport d'assèchement au pied sous le vent (avant → après HUM-1), et humidité 25 pas plus loin :
+
+| h | DR avant | DR après | m 25 pas sous le vent, avant → après |
+|---|---|---|---|
+| 1 000 m | 0,19-0,38 | 0,16-0,19 | 0,55-0,63 → 0,68-0,71 |
+| 2 000 m | 0,37-0,63 | 0,33-0,36 | 0,44-0,55 → 0,54-0,57 |
+| 3 000 m | 0,47-0,76 | 0,46-0,50 | 0,38-0,51 → 0,43-0,45 |
+
+Réel, chaînes de 2 000-3 000 m : **30-50 %** (`../SOURCES.md`). **Le code de HUM-1 est dans la fourchette** (0,33-0,50),
+celui d'avant au-dessus pour les chaînes étroites (0,51-0,76) : jugé contre le statu quo (règle 11, B.3), la pluie
+orographique rendue à ρ est plus proche du réel. Et l'ombre **persiste** sous le vent (au code d'avant, la recharge
+des terres la comblait en ~25 pas). → Point 2 **écarté** par le calcul. La montagne réelle rend moins que la plaine
+(ET/P ≈ 0,17 en alpage) ; un ρ qui baisserait avec l'altitude creuserait l'ombre : noté, non traité (un seul ρ).

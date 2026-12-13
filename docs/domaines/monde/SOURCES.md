@@ -70,3 +70,17 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
 - **Côte et intérieur** : ≈ 912 mm/an à moins de 50 km de la côte, ≈ 727 mm/an à 100-150 km · GPCC V2018, 0,5°,
   1931-2010, toutes côtes · Sci. Rep. 2019 (https://doaj.org/article/c17fb6c4a39d44ef8d4e6c26bec170d7) · de seconde
   main. Longueur de e-pliage côte-intérieur : non trouvée.
+- **Rapport d'assèchement des chaînes** (part de l'eau de l'air entrant qui reste sur la chaîne, net) : Sierra Nevada
+  et Cascades 48 ± 2 % (paires de radiosondages) ; isotopes sur Cascades, Sierras, Andes du sud, Alpes du Sud :
+  **30-50 %** ; DR = 1 − exp(−h / H) · Smith, résumé AMS 19th Mountain Meteorology 2020
+  (https://studio.m-anage.com/ams/19Mountain/webprogram/Paper376241.html) · résumé lu (sourceur). Andes du sud
+  40-48° S : 0,45-0,50, « le plus haut au monde » (Smith & Evans 2007, cité par HESS 24:2003, 2020) · de seconde main.
+  Sierra Nevada 30-40 % (Kirshbaum & Smith, résumé AMS 12th Mesoscale) · résumé lu.
+- **Versant au vent et sous le vent** : Alpes du Sud (Nouvelle-Zélande) ≈ 3 000 mm/an à la côte ouest, jusqu'à
+  15 000 mm près de la ligne de partage, ≈ 1 000 mm à 30 km à l'est · Wikipédia, Te Ara · de seconde main. Patagonie :
+  > 5 000 mm à l'ouest, ≈ 400 mm à l'est (Garreaud et al. 2013, cité) · de seconde main.
+- **ET/P en montagne** : alpage à 2 300 m (Grimsel) : 83 % des pluies s'écoulent, ET/P ≈ 0,17 (calcul du sourceur) ·
+  https://microsite.geo.uzh.ch/alpecole/static/course/lessons/02/02c.htm · lu. Bassin alpin et subalpin du Colorado :
+  ET = 66 % de P · CU Boulder · de seconde main.
+- **Migration saisonnière de la zone de convergence intertropicale** : ≈ 8° N (été boréal) à 6° S (été austral),
+  ≈ 14° de latitude · source non identifiée (https://par.nsf.gov/servlets/purl/10335458) · de seconde main.
