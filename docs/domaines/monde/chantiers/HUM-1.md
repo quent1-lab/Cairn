@@ -315,3 +315,44 @@ Part entre 0,02 et 0,25 à 25-35° : 0,04-0,11. Désert à 25-35° : 0,38-0,83.
   sauf 42 et 5) ; au code final, forêt (11, 42, 5), savane (7, 2024) ou **désert** (1337 : 0,024 ; 3 : 0,000). Ce sont
   des scènes qui changent de climat ; à vérifier un par un (l'enfant, en forêt avant comme après, n'a pas d'explication
   écrite).
+
+### Continuité au code final (`humidite marches` et `cibles`, code de `2629f42`, `out/hum1/final_{marches,cibles}.txt`)
+
+- **Transects au hasard** (`marches 42,7,1337,2024 20000 6`, 96 transects) : **une seule marche isolée** (globe 2024, sur
+  l'équateur en mer peu profonde, 1,6·10⁻² ; « Point 1 »). HUM-0 final : 0.
+- **Transects ciblés** (`cibles`), marches isolées (nombre ; plus grand écart), contre le code final de HUM-0
+  (`out/hum0/a2q_cibles.txt`, 0 partout) :
+
+| cible | transects | HUM-0 final | HUM-1 final |
+|---|---|---|---|
+| globe, équateur | 12 | 0 | 2 (5,8·10⁻²) |
+| globe, 30° | 12 | 0 | 0 |
+| globe, 60° | 12 | 0 | **12 (0,14)** |
+| globe, coutures | 96 | 0 | 5 (1,2·10⁻³) |
+| plan, λ = 0 | 24 | 0 | **109 (5,9·10⁻³)** |
+| plan, λ = 2/3 | 24 | 0 | **117 (5,8·10⁻³)** |
+| plan, λ = 1/3, pôle | 48 | 0 | 0 |
+
+- **Lecture** : les marches reviennent **sur les lignes de convergence calmes** (λ = 0 et 2/3), pas sur celles de
+  divergence (30°) : là, le vent avant converge, la remontée en part des deux côtés et piétine d'autant plus longtemps
+  que le point est près de la ligne (logarithme de la distance) ; avec une mémoire de l'air de ~290 pas au lieu de ~40,
+  ce piétinement pèse, et l'humidité fait un rebroussement dont la pente, infinie sur la ligne, se lit comme une marche
+  à la tuile. **Régression du critère de HUM-0a sur ces lignes**, de la même cause que la porte du calme (le vent nul,
+  exact et immobile) : renvoyée à **HUM-2**, où les ceintures bougent au fil de l'année ; à mesurer à sa clôture par
+  les mêmes transects.
+
+### Tests (`cafa816`, `de8507a`, `71c19c2`)
+
+- **Scènes qui déclarent leur milieu** : `find_land_where` (la première terre d'un des biomes donnés) ;
+  `le_territoire_stabilise_la_derive_apres_formation` et `les_curieux_explorent_plus_loin` en savane ou forêt tropicale
+  (la seed 1337 tombait sur un désert), `un_troupeau_ne_retire_que_ce_qu_il_mange` et
+  `un_territoire_ne_porte_qu_une_poignee_de_predateurs` en savane (le milieu où leurs chiffres ont été mesurés ; la
+  seed 11 était passée en forêt tropicale). Les autres tests de `scenario_setup` gardent « la première terre ».
+- **`au_bord_de_son_habitat_le_troupeau_pature_chez_lui`** cherche lui-même son bord forêt / milieu ouvert (ligne de
+  2 km, bissection) : la forêt tempérée couvre désormais plus de 120 km autour de l'ancien point (h 0,82-0,91).
+- **`un_enfant_suit_sa_mere` en attente** (`#[ignore]`, `NUI-1` au registre du déplacement) : diagnostic tracé (Pi,
+  `out/hum1/tests_diag2.txt`) : la mère dort là où elle cueille, à 2 km du camp ; l'enfant de 8 ans rentre dormir
+  seul au camp du clan (« rentrer dormir au campement », jugé par chacun). Le test a révélé un défaut du comportement,
+  que la scène plus humide (0,76 → 0,88) a fait apparaître.
+- Tests en release (Pi) à `de8507a` : 416 verts, 1 rouge (la pâture, corrigée à `71c19c2` : verte seule) ; à `71c19c2` :
+  voir la clôture.
