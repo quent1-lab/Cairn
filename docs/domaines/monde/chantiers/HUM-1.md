@@ -172,3 +172,36 @@ HUM-1a avec la fenêtre de 64 pas d'aujourd'hui, le plan est bien plus sec : h 0
 - **Test** (rouge au code de HUM-1a) : un rejeu qui commence par quelques pas de pleine mer donne la même humidité
   (à 10⁻¹² près) qu'un rejeu précédé de 200 pas de mer : l'air de l'amont part saturé (au code de HUM-1a, parti sec, il
   ne l'est qu'à 1 − 0,85² près après deux pas de mer).
+
+### Code et tests (`19d37b4`, `2629f42`)
+
+- `replay` part de `fixed_point` du pas le plus en amont ; `advect` et `advect_globe` s'arrêtent après `sea_memory`
+  = 57 pas de pleine mer de suite (`SEA_MEMORY_TOLERANCE` = 10⁻⁴, choix de Claude : le seuil d'une marche).
+- **Rouge vu au code de HUM-1a** : `l_air_de_l_amont_part_de_l_etat_de_l_amont` (3 pas de mer : 0,317 ; 200 pas :
+  0,861) ; vert ensuite.
+- **Voisin, `l_humidite_est_continue_a_l_equateur`** a cassé au plafond de 1 024 (plus grand écart 1,57·10⁻⁴) : lu
+  tuile à tuile (`humidite profil`), une **ondulation** de ±10⁻⁴ sur une vingtaine de tuiles, l'air à 0,823 ; un trajet
+  plus long relit plus de micro-relief (le voisin du point 6 du débat de HUM-0). Jugé désormais sur la marche isolée
+  (aide `marche` commune aux deux tests) ; **rouge revu** en rétablissant les décalages perpendiculaires au vent
+  normalisé d'avant HUM-0a : marche de **0,34** en y = 0. 31 tests de `cairn-worldgen` verts.
+
+### Mesure du plafond (`humidite plafond … 16`, binaire `out/hum1/humidite_b`, code à `19d37b4`)
+
+Écart à la remontée de 4 096 pas, terres des grilles de `remontee` ; sorties `out/hum1/b_plafond_{plan,globe}.txt`.
+**Deux compteurs** : la moyenne à 4 096 pas égale au millième celle de HUM-1a à 4 096 pas (air parti sec, sans arrêt
+en mer) sur les 8 couples.
+
+| monde | plafond | part > 0,01 (4 seeds) | écart max | µs par requête (4 seeds) |
+|---|---|---|---|---|
+| globe | 64 | 0,14-0,19 | 0,65-0,75 | 710-1 000 |
+| globe | 256 | 0 | 0,000 | 1 200-2 310 |
+| globe | 1 024 | 0 | 0,000 | 2 230-7 430 |
+| plan | 256 | 0,20-0,31 | 0,37-0,38 | 1 080-1 380 |
+| plan | 512 | 0,04-0,08 | 0,10-0,15 | 1 670-2 140 |
+| plan | 1 024 | 0 | 0,004-0,005 | 2 530-3 350 |
+
+- **P5 tenue** : le globe passe à 256, le plan à 1 024. Par le seuil écrit (les deux mondes), **plafond de 1 024 pas**.
+- **P6 tenue**, au bord haut sur le globe : à 1 024 pas, 3 à 7,5 fois le coût du plafond de 64 sur le globe (2 à 3
+  fois à 256), 8 à 10 fois au plan. Le coût vient des trajets qui piétinent sur une ligne de calme (seed 2024 : 70 ms
+  par requête à 4 096). Un arrêt quand le trajet ne bouge plus, ou la remontée sur une macro-grille (J2-d), le
+  réduiraient : non fait (optimiser après mesure ; le débit de la simulation se lit à l'acceptation).
