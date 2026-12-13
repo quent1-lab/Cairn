@@ -55,13 +55,17 @@ pub struct HumidityConfig {
     /// essore l'air et l'ombre pluviométrique se noie dans une aridité
     /// générale.
     pub orographic_threshold: f64,
-    /// Diffusion latérale : nombre de trajets parallèles de chaque côté,
-    /// décalés perpendiculairement au vent, dont on moyenne l'humidité.
-    /// 0 = trajet unique (calcul brut). Lisse les stries d'advection sans
-    /// écraser le signal directionnel (le lissage est perpendiculaire au
-    /// vent, jamais le long). Coût ×(1 + 2·lateral_samples).
+    /// Diffusion latérale : 0 = trajet unique (calcul brut) ; sinon, le trajet central et quatre trajets parallèles
+    /// partis aux quatre points cardinaux, à `lateral_samples × lateral_step`, dont on moyenne
+    /// l'humidité. Lisse les stries d'advection. Coût × 5.
+    ///
+    /// Depuis HUM-0a (2026-12-13), les décalages ne dépendent plus du vent : ils tiennent lieu d'une diffusion, qui
+    /// s'étale autant pendant la durée fixe du trajet quel que soit le vent, et dans toutes les directions. Avant, ils
+    /// suivaient la perpendiculaire normalisée du vent, qui pivotait d'un coup là où le vent change de direction en
+    /// s'annulant (l'équateur : un saut de 0,21 mesuré). Sur le globe, la croix suit le nord et l'est locaux, et non la
+    /// grille, dont les repères des deux faces d'une arête ne diffèrent pas d'un quart de tour près des coins.
     pub lateral_samples: usize,
-    /// Écart entre trajets parallèles sous le vent le plus fort, en tuiles ; il suit la vitesse du vent (HUM-0a).
+    /// Pas des décalages latéraux, en tuiles (le rayon est `lateral_samples × lateral_step`).
     pub lateral_step: f64,
 }
 
@@ -80,7 +84,7 @@ impl Default for HumidityConfig {
             base_rainout: 0.01,
             orographic_rainout: 2.5,
             orographic_threshold: 0.01,
-            // Diffusion latérale : 5 trajets sur ±8 km. L'écart doit être à
+            // Diffusion latérale : 5 trajets, dont 4 à 8 km. L'écart doit être à
             // l'échelle des features de terrain (relief ~150 km) pour lisser
             // les stries d'advection ; un écart sous-pixel ne fait rien.
             // La vraie diffusion sur grille (moins chère) viendra avec le
@@ -93,10 +97,8 @@ impl Default for HumidityConfig {
 
 /// Humidité de l'air arrivant en (x, y), dans [0, 1].
 ///
-/// Moyenne de plusieurs advections parallèles décalées perpendiculairement
-/// au vent local (voir [`HumidityConfig::lateral_samples`]) : c'est cette
-/// diffusion transverse qui gomme les stries que produirait un trajet
-/// unique, sans mélanger les bandes climatiques le long du vent.
+/// Moyenne de cinq advections parallèles, la centrale et quatre décalées aux points cardinaux (voir
+/// [`HumidityConfig::lateral_samples`]) : c'est cette diffusion qui gomme les stries que produirait un trajet unique.
 pub fn humidity(
     altitude: &AltitudeField,
     wind: &WindField,
@@ -107,30 +109,17 @@ pub fn humidity(
     if cfg.lateral_samples == 0 {
         return advect(altitude, wind, cfg, x as f64, y as f64);
     }
-    // Perpendiculaire au vent local, en proportion de sa vitesse (rapportée au vent le plus fort) : les trajets
-    // parallèles s'écartent comme le chemin parcouru s'allonge, et dans un calme ils s'effondrent sur un point. Une
-    // perpendiculaire normalisée pivotait d'un coup là où le vent change de direction en s'annulant (l'équateur, où
-    // les alizés de nord-est rencontrent ceux de sud-est) : l'humidité y sautait (HUM-0a, 0,21 mesuré).
-    let (perp_x, perp_y) = lateral(wind, wind.wind(x, y));
-    let k = cfg.lateral_samples as i64;
-    let mut sum = 0.0;
-    let mut count = 0.0;
-    for j in -k..=k {
-        let offset = j as f64 * cfg.lateral_step;
-        let sx = x as f64 + perp_x * offset;
-        let sy = y as f64 + perp_y * offset;
-        sum += advect(altitude, wind, cfg, sx, sy);
-        count += 1.0;
+    let r = cfg.lateral_samples as f64 * cfg.lateral_step;
+    let mut sum = advect(altitude, wind, cfg, x as f64, y as f64);
+    for (dx, dy) in CARDINAL {
+        sum += advect(altitude, wind, cfg, x as f64 + dx * r, y as f64 + dy * r);
     }
-    sum / count
+    sum / 5.0
 }
 
-/// La direction des décalages latéraux : la perpendiculaire au vent `(vx, vy)`, de longueur sa vitesse rapportée à
-/// celle du vent le plus fort ([`WindField::max_speed`]), donc au plus 1 et nulle dans un calme (HUM-0a).
-fn lateral(wind: &WindField, (vx, vy): (f64, f64)) -> (f64, f64) {
-    let k = 1.0 / wind.max_speed();
-    (-vy * k, vx * k)
-}
+/// Les quatre directions des trajets parallèles (HUM-0a) : au plan, dans le repère de la grille (x vers l'est, y vers
+/// le nord) ; sur le globe, en (est, nord) locaux.
+const CARDINAL: [(f64, f64); 4] = [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)];
 
 /// Une advection unique : remontée au vent puis transport de l'humidité.
 fn advect(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, x: f64, y: f64) -> f64 {
@@ -217,7 +206,7 @@ pub const COAST_THICKNESS: f64 = 0.0025;
 /// Humidité de l'air arrivant à la tuile `(x, y)` de l'atlas du globe, dans [0, 1] (J2-a2) : la même advection que
 /// [`humidity`], sur la sphère. Le vent se lit dans le repère de la grille au point ([`WindField::wind_globe`]), la
 /// remontée suit les grands cercles ([`Globe::advance`], pas vrai de `step_tiles`), et les trajets parallèles partent
-/// de points décalés sur la sphère, perpendiculairement au vent local. La tuile doit être sur le globe.
+/// de points décalés sur la sphère aux quatre points cardinaux (nord et est locaux). La tuile doit être sur le globe.
 pub fn humidity_globe(
     altitude: &AltitudeField,
     wind: &WindField,
@@ -231,17 +220,19 @@ pub fn humidity_globe(
     if cfg.lateral_samples == 0 {
         return advect_globe(altitude, wind, cfg, globe, centre, start);
     }
-    let (perp_x, perp_y) = lateral(wind, wind.wind_globe(globe, start));
-    let k = cfg.lateral_samples as i64;
-    let mut sum = 0.0;
-    let mut count = 0.0;
-    for j in -k..=k {
-        let offset = j as f64 * cfg.lateral_step;
-        let (from, _) = globe.advance(start, (perp_x * offset, perp_y * offset));
+    // Les points cardinaux géographiques (nord et est locaux), pas ceux de la grille : près d'un coin du cube, les
+    // repères des deux faces d'une arête ne diffèrent pas d'un quart de tour, et une croix orientée sur la grille y
+    // sautait (HUM-0a, transects ciblés : 3·10⁻² à une couture). Seul le pôle exact, où le nord n'est pas défini, reste
+    // un point singulier.
+    let r = cfg.lateral_samples as f64 * cfg.lateral_step;
+    let (nx, ny) = globe.north(start);
+    let (ex, ey) = (-ny, nx);
+    let mut sum = advect_globe(altitude, wind, cfg, globe, centre, start);
+    for (a, b) in CARDINAL {
+        let (from, _) = globe.advance(start, ((a * ex + b * nx) * r, (a * ey + b * ny) * r));
         sum += advect_globe(altitude, wind, cfg, globe, centre, from);
-        count += 1.0;
     }
-    sum / count
+    sum / 5.0
 }
 
 /// L'altitude de la tuile où tombe la position `pos` du globe.
@@ -299,9 +290,9 @@ mod tests {
     }
 
     /// HUM-0a : l'humidité est continue à travers l'équateur. Le vent y change de direction d'un coup (alizés de
-    /// nord-est d'un côté, de sud-est de l'autre) en s'annulant ; tant que les trajets parallèles sont décalés
-    /// perpendiculairement au vent sur un vecteur **normalisé**, ils pivotent de 53° d'une tuile à l'autre et
-    /// l'humidité saute (0,21 ici, plan, seed 42, une côte à quelques km).
+    /// nord-est d'un côté, de sud-est de l'autre) en s'annulant ; quand les trajets parallèles étaient décalés
+    /// perpendiculairement au vent sur un vecteur **normalisé**, ils pivotaient de 53° d'une tuile à l'autre et
+    /// l'humidité sautait (0,21 ici, plan, seed 42, une côte à quelques km).
     #[test]
     fn l_humidite_est_continue_a_l_equateur() {
         let w = WorldGen::new(WorldSeed(42));

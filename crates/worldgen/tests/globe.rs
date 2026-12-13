@@ -271,3 +271,22 @@ fn le_globe_a_plusieurs_terres() {
     }
     assert!(plusieurs >= 6 && partagees >= 6, "{plusieurs}/8 à ≥ 4 terres, {partagees}/8 sous 70 % :\n{}", lignes.join("\n"));
 }
+
+/// HUM-0a : l'humidité est continue à travers une arête du cube près d'un coin (seed 2024, de la face 4 à la face 1,
+/// à 10 % du coin), où les grilles des deux faces ne sont pas tournées d'un quart de tour l'une par rapport à l'autre.
+/// Des trajets parallèles orientés sur la grille y sautaient de 3·10⁻² (altitude continue, 1,6·10⁻⁵ d'une tuile à
+/// l'autre) ; orientés sur le nord et l'est locaux, ils passent l'arête sans saut. Le test des coutures, qui juge la
+/// médiane par arête, ne voyait pas ce défaut d'un point.
+#[test]
+fn l_humidite_passe_l_arete_sans_saut() {
+    let w = WorldGen::globe(WorldSeed(2024), G);
+    let (mut p, mut d) = ((4.0 * G.pitch() as f64 + 239_988.5, 24_646.5), (1.0, 0.0));
+    let mut h = Vec::new();
+    for _ in 0..24 {
+        let t = G.tile_of(p);
+        h.push(w.humidity(t.0, t.1));
+        (p, d) = G.advance(p, d);
+    }
+    let pire = h.windows(2).map(|x| (x[1] - x[0]).abs()).fold(0.0, f64::max);
+    assert!(pire < 1e-4, "saut de {pire:.2e} à l'arête : {h:?}");
+}
