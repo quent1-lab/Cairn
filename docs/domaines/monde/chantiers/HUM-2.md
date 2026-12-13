@@ -111,15 +111,15 @@ Un bord de 0 à 1 étalé par σ ≈ 64-110 km (100 à 300 pas de remontée) s'�
 gradient de 0,04-0,06 par 10 km.
 
 - **P1 (bords)** : le 90ᵉ centile en travers tombe à **0,05-0,12** par 10 km (de 0,11-0,30) ; la part au-dessus de
-  0,2 sous **0,03** (de 0,06-0,19), sur les 4 seeds. Réfuté si une seed garde plus de la moitié de sa part au-dessus
+  0,2 sous **0,03** (de 0,06-0,19), sur les 4 seeds. Réfuterait : une seed garde plus de la moitié de sa part au-dessus
   de 0,2.
 - **P2 (linéarité)** : le rapport des médianes travers / long tombe **sous 1,5** sur les 4 seeds (de 1,72-2,65). Le
-  long du vent, les écarts viennent de la pluie en route, que le mélange ne touche pas. Réfuté si une seed reste
+  long du vent, les écarts viennent de la pluie en route, que le mélange ne touche pas. Réfuterait : une seed reste
   au-dessus de 1,7.
 - **P3 (porte du calme)** : un trajet écarté de la ligne de 30° est repris par le vent d'est ou d'ouest et va chercher
   la mer : à 25-35°, la part des terres sous 0,02 tombe **sous 10 %** sur les 4 seeds (de 27-78 %) ; mais la ceinture
   sèche reste : part sous 0,25 à 25-35° **au-dessus de 20 %** sur au moins 3 seeds (elle tient aussi aux longs trajets
-  de terre, HUM-1 P2). Réfuté si la porte reste au-dessus de 20 % sur une seed, ou si la ceinture disparaît (< 10 %)
+  de terre, HUM-1 P2). Réfuterait : la porte reste au-dessus de 20 % sur une seed, ou si la ceinture disparaît (< 10 %)
   sur 2 seeds ou plus.
 - **P4 (marches ciblées)** : sur les lignes de convergence, les trajets s'écartent de la ligne et le rebroussement se
   lisse : équateur 2 → 0, 60° 12 → **au plus 2** ; 30° reste à 0 ; coutures au plus 5.
@@ -166,3 +166,21 @@ gradient de 0,04-0,06 par 10 km.
 7. **Netteté** : exclut les calmes ; l'éventail est isotrope, il touche aussi l'axe du vent ; médianes au niveau du
    bruit. **Accepté** : P2 se lit au 90ᵉ centile autant qu'à la médiane.
 8. **Coût** : probablement au-dessus de × 3,8 (`north` à chaque pas, trajets de calme jusqu'au plafond). Mesuré.
+
+## HUM-2a — mesures
+
+### P7, les fantômes (VM, `c36bb3c` sans le défaut éteint : binaire `out/hum2/humidite_a`, r = 0,40 ; `humidite points 42,7,1337,2024 32`, globe ; `out/hum2/fantomes_16_64.txt`)
+
+| seed | points | \|h₁₆ − h₆₄\| moyen | p99 | max | biome changé |
+|---|---|---|---|---|---|
+| 42 | 2 519 | 0,023 | 0,093 | 0,129 | 4,7 % |
+| 7 | 1 431 | 0,010 | 0,068 | 0,102 | 1,3 % |
+| 1337 | 1 332 | 0,020 | 0,093 | 0,115 | 5,0 % |
+| 2024 | 1 734 | 0,018 | 0,086 | 0,118 | 5,8 % |
+
+- **P7 réfuté pour N = 16** : p99 de 0,07 à 0,09 (seuil 0,02) ; 1 à 6 % des terres changent de biome. 16 trajets
+  n'échantillonnent pas la bouffée (point 4 du pré-mortem). **N passe à 64** (défaut du code) ; 64 contre 128 à
+  vérifier avant toute autre mesure. Coût : × 64 / 5 ≈ 13 par requête au lieu de × 3,2 (P5 hors de sa fourchette par
+  construction).
+- Le mécanisme est commité **éteint** (`eddy_ratio` = 0 par défaut, `c36bb3c`) : globe et plan inchangés ; les
+  variantes passent par `HUM_R` et `HUM_N` dans les bancs `humidite` et `globe_png`.
