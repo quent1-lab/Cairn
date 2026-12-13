@@ -5,7 +5,8 @@
 //! sens du vent en transportant une masse d'humidité :
 //!
 //! - au-dessus de l'**océan**, l'air se recharge (évaporation, saturante) ;
-//! - au-dessus des **terres**, il se décharge lentement (pluie de base) ;
+//! - au-dessus des **terres**, il se décharge lentement (pluie de base), et la terre lui rend la part de cette pluie
+//!   qui s'évapore (HUM-1a) : elle ne rend jamais plus qu'elle n'a reçu ;
 //! - à chaque **montée de relief**, il se décharge brutalement (pluie
 //!   orographique) — l'air qui franchit une chaîne arrive sec de l'autre
 //!   côté : c'est l'**ombre pluviométrique**, et c'est elle qui place les
@@ -44,8 +45,10 @@ pub struct HumidityConfig {
     pub step_tiles: f64,
     /// Recharge par pas au-dessus de l'océan (fraction du déficit).
     pub ocean_evaporation: f64,
-    /// Recharge par pas au-dessus des terres (évapotranspiration).
-    pub land_evaporation: f64,
+    /// Part de la pluie tombée sur les terres qui retourne à l'air par évaporation (ET / P), HUM-1a. Avant, la terre
+    /// rendait 1,5 % du déficit de l'air à chaque pas, quelle que soit l'eau reçue : elle créait de l'eau (ET / P
+    /// infini pour l'air sec), et un intérieur loin de toute mer ne séchait jamais sous 0,6.
+    pub land_recycling: f64,
     /// Décharge de base par pas au-dessus des terres.
     pub base_rainout: f64,
     /// Décharge supplémentaire par unité d'élévation gravie en un pas.
@@ -80,7 +83,10 @@ impl Default for HumidityConfig {
             steps: 64,
             step_tiles: km_to_tiles(4.0),
             ocean_evaporation: 0.15,
-            land_evaporation: 0.015,
+            // ET / P des terres : 0,62 à 0,70 en moyenne mondiale (`docs/domaines/monde/SOURCES.md`, « Bilan d'eau
+            // des terres ») ; le milieu, choix de Claude (HUM-1a). Un seul rapport pour tous les climats : sur Terre,
+            // il va d'environ 0,5 en climat humide à 1 au désert (Budyko).
+            land_recycling: 0.65,
             base_rainout: 0.01,
             orographic_rainout: 2.5,
             orographic_threshold: 0.01,
@@ -160,12 +166,13 @@ fn replay(cfg: &HumidityConfig, elevations: &[f64]) -> f64 {
     let mut from = first;
     for &to in upwind {
         let sea = sea_fraction(from, to);
-        let evaporation = sea * cfg.ocean_evaporation + (1.0 - sea) * cfg.land_evaporation;
-        moisture += evaporation * (1.0 - moisture);
+        moisture += sea * cfg.ocean_evaporation * (1.0 - moisture);
         // La montée du pas, depuis le niveau de la mer quand il part du large : nulle si le pas finit en mer.
         let uplift = (to - from.max(0.0) - cfg.orographic_threshold).max(0.0);
         let rainout = ((1.0 - sea) * cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
-        moisture -= moisture * rainout;
+        // La pluie du pas tombe toute sur les terres (la pluie de base sur leur part du pas ; l'orographique naît d'une
+        // montée, qui finit à terre) ; la terre en rend la part `land_recycling` à l'air (HUM-1a).
+        moisture -= moisture * rainout * (1.0 - cfg.land_recycling);
         from = to;
     }
     moisture.clamp(0.0, 1.0)
@@ -269,24 +276,58 @@ fn advect_globe(
 
 #[cfg(test)]
 mod tests {
+    use super::{replay, HumidityConfig};
     use crate::pipeline::WorldGen;
     use cairn_core::WorldSeed;
 
+    /// Un trajet de rejeu (du point vers l'amont, comme `advect`) : `mer` points de pleine mer en amont, puis `terre`
+    /// points de terre plate jusqu'au point.
+    fn trajet(mer: usize, terre: usize) -> Vec<f64> {
+        let mut e = vec![0.1; terre];
+        e.extend(std::iter::repeat(-0.5).take(mer));
+        e
+    }
+
+    /// HUM-1a : la terre ne rend à l'air que la part ρ de la pluie qu'elle reçoit. Sur terre plate, l'air perd donc
+    /// exactement (1 − ρ) × `base_rainout` de son eau à chaque pas : 50 pas de terre de plus multiplient l'humidité par
+    /// (1 − (1 − ρ) r)⁵⁰ = 0,839 (ρ = 0,65). Avec une recharge propre des terres (avant HUM-1a), l'air venu de la mer
+    /// redescendait vers le point fixe des terres, 0,598, et le rapport valait 0,95 à 0,99.
+    #[test]
+    fn la_terre_ne_rend_que_ce_qu_elle_recoit() {
+        let cfg = HumidityConfig { steps: 400, ..HumidityConfig::default() };
+        let rho = cfg.land_recycling;
+        let (a, b) = (replay(&cfg, &trajet(100, 100)), replay(&cfg, &trajet(100, 150)));
+        let attendu = (1.0 - (1.0 - rho) * cfg.base_rainout).powi(50);
+        assert!((b / a - attendu).abs() < 1e-9, "rapport {:.6}, attendu {attendu:.6} (a = {a:.4}, b = {b:.4})", b / a);
+    }
+
+    /// HUM-1a : un air qui n'a jamais vu la mer n'a pas d'eau : la terre ne rend que ce qui est tombé. Avant HUM-1a,
+    /// 64 pas de terre donnaient 0,478 (la relaxation vers le point fixe des terres, 0,598).
+    #[test]
+    fn un_air_qui_n_a_vu_que_la_terre_est_sec() {
+        let cfg = HumidityConfig::default();
+        let h = replay(&cfg, &trajet(0, 65));
+        assert_eq!(h, 0.0, "humidité {h:.4} sans mer en amont");
+    }
+
     /// HUM-0a : l'humidité est continue d'une tuile à la voisine. Sur ce transect (plan, seed 42, à λ ≈ 0,26, dans les
     /// alizés), un point du trajet au vent franchit une côte découpée trois fois en 600 tuiles ; tant que la côte est
-    /// une bascule du rejeu, l'humidité y saute d'environ 5·10⁻³ d'un coup. Sa pente naturelle est de l'ordre de
-    /// 10⁻⁵ par tuile (1 sur 256 km).
+    /// une bascule du rejeu, l'humidité y saute d'environ 5·10⁻³ d'un coup. Une **marche** est un écart de plus de
+    /// 10⁻⁴ d'une tuile à la voisine et de plus de dix fois la médiane des écarts de ses 20 voisines (le saut isolé du
+    /// banc `humidite marches`) : depuis HUM-1a, la terre ne ramène plus l'air vers un point fixe et la pente lisse
+    /// atteint ici 1,2·10⁻⁴ par tuile (l'air à 0,002-0,02) ; avant, elle restait vers 10⁻⁵ et le test jugeait le
+    /// plus grand écart seul.
     #[test]
     fn l_humidite_est_continue_a_la_tuile() {
         let w = WorldGen::new(WorldSeed(42));
         let x = 1_622_186;
         let h: Vec<f64> = (518_600..519_200).map(|y| w.humidity(x, y)).collect();
-        let (pire, ou) = h
-            .windows(2)
-            .enumerate()
-            .map(|(i, d)| ((d[1] - d[0]).abs(), 518_600 + i))
-            .fold((0.0, 0), |a, b| if b.0 > a.0 { b } else { a });
-        assert!(pire < 1e-4, "saut de {pire:.2e} en y = {ou}");
+        let d: Vec<f64> = h.windows(2).map(|p| (p[1] - p[0]).abs()).collect();
+        for (i, &e) in d.iter().enumerate() {
+            let mut v: Vec<f64> = (i.saturating_sub(10)..(i + 11).min(d.len())).filter(|&j| j != i).map(|j| d[j]).collect();
+            v.sort_by(|a, b| a.total_cmp(b));
+            assert!(e < 1e-4 || e < 10.0 * v[v.len() / 2], "marche de {e:.2e} en y = {} (médiane voisine {:.2e})", 518_600 + i, v[v.len() / 2]);
+        }
     }
 
     /// HUM-0a : l'humidité est continue à travers l'équateur. Le vent y change de direction d'un coup (alizés de

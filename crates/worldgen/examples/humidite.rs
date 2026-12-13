@@ -13,8 +13,9 @@
 //! `cargo run --release -p cairn-worldgen --example humidite -- convergence [seeds]` (64, 128, 256 pas)
 //! `cargo run --release -p cairn-worldgen --example humidite -- cibles [seeds]` (transects ciblés)
 //! `cargo run --release -p cairn-worldgen --example humidite -- points [seeds] [M]` (comparaison point à point)
-//! `cargo run --release -p cairn-worldgen --example humidite -- remontee [seeds] [plan|globe] [M]` (HUM-1 : longueur
-//!   de la remontée jusqu'à la pleine mer, humidité des terres à 64, 256 et 1 024 pas)
+//! `cargo run --release -p cairn-worldgen --example humidite -- remontee [seeds] [plan|globe] [M] [ρ]` (HUM-1 :
+//!   longueur de la remontée jusqu'à la pleine mer, humidité, forêt et désert des terres à 64, 256, 2 048, 4 096 pas)
+//! `cargo run --release -p cairn-worldgen --example humidite -- profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y]`
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
 use cairn_core::globe::Globe;
@@ -368,21 +369,24 @@ fn convergence(seeds: &[u64]) {
 /// HUM-1, témoin (observation seule) : pour les terres d'une grille (plan : 64 × 64 points sur 8 000 × 4 000 km, comme
 /// `convergence` ; globe : M × M points par face), le nombre de pas du trajet central de la remontée avant d'atteindre
 /// la pleine mer (altitude sous −`COAST_THICKNESS` / 2, où l'air du modèle est exactement à 1), plafonné à 4 096 ; et
-/// l'humidité à 64, 256 et 1 024 pas. Le trajet reproduit celui de `humidity::advect` (et `advect_globe`).
-fn remontee(seeds: &[u64], monde: &str, m: i64) {
+/// l'humidité, la forêt et le désert à 64, 256, 2 048 et 4 096 pas. Le trajet reproduit celui de `humidity::advect` (et `advect_globe`).
+fn remontee(seeds: &[u64], monde: &str, m: i64, rho: Option<f64>) {
     use cairn_worldgen::humidity::COAST_THICKNESS;
     use cairn_worldgen::{HumidityConfig, WindConfig, WindField, WorldGenConfig};
     const PLAFOND: usize = 4096;
     let wind = WindField::new(WindConfig::default());
     let pas = HumidityConfig::default().step_tiles;
     let pleine_mer = -COAST_THICKNESS / 2.0;
-    println!("# remontee : {monde}, terres seules ; pas jusqu'à la pleine mer (plafond {PLAFOND}), humidité à 64, 256, 1024 pas");
-    println!("seed\tpoints\tpas_med\tpas_p90\tpas_max\tpart_plafond\th64\th256\th1024\tforet64\tforet256\tforet1024\tpart_|h1024-h256|>0.01");
+    const PAS: [usize; 4] = [64, 256, 2048, 4096];
+    let rho = rho.unwrap_or(HumidityConfig::default().land_recycling);
+    println!("# remontee : {monde}, terres seules, land_recycling {rho} ; pas jusqu'à la pleine mer (plafond {PLAFOND}), humidité à {PAS:?} pas");
+    println!("# colonnes par fenêtre : h moyen, part en forêt, part en désert (chaud ou froid) ; écarts > 0,01 entre fenêtres ; part des déserts (4096) parmi les points jamais à la mer");
+    println!("seed\tpoints\tpas_med\tpas_p90\tpart_plafond\th[64,256,2048,4096]\tforet[..]\tdesert[..]\t|h2048-h256|>.01\t|h4096-h2048|>.01\tdeserts_sans_mer");
     for &seed in seeds {
-        let mondes: Vec<WorldGen> = [64usize, 256, 1024]
+        let mondes: Vec<WorldGen> = PAS
             .iter()
             .map(|&steps| {
-                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
+                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, land_recycling: rho, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
                 if monde == "plan" { WorldGen::with_config(WorldSeed(seed), cfg) } else { WorldGen::globe_with_config(WorldSeed(seed), G, cfg) }
             })
             .collect();
@@ -403,7 +407,8 @@ fn remontee(seeds: &[u64], monde: &str, m: i64) {
                 }
             }
         }
-        let (mut longueurs, mut h, mut foret, mut ecart) = (Vec::new(), [0.0; 3], [0.0; 3], 0.0);
+        let (mut longueurs, mut h, mut foret, mut desert, mut ecart) = (Vec::new(), [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 2]);
+        let (mut deserts, mut deserts_sans_mer) = (0.0, 0.0);
         for (x, y) in lieux {
             let e = w.elevation(x, y);
             if e <= 0.0 {
@@ -437,30 +442,45 @@ fn remontee(seeds: &[u64], monde: &str, m: i64) {
             longueurs.push(n);
             let t = w.mean_temperature(x, y, e);
             let hs: Vec<f64> = mondes.iter().map(|w| w.humidity(x, y)).collect();
-            for k in 0..3 {
+            for k in 0..4 {
                 h[k] += hs[k];
-                if matches!(Biome::classify(e, t, hs[k]), Biome::TropicalForest | Biome::TemperateForest) {
+                let b = Biome::classify(e, t, hs[k]);
+                if matches!(b, Biome::TropicalForest | Biome::TemperateForest) {
                     foret[k] += 1.0;
+                }
+                if est_desert(b) {
+                    desert[k] += 1.0;
+                    if k == 3 {
+                        deserts += 1.0;
+                        if n == PLAFOND {
+                            deserts_sans_mer += 1.0;
+                        }
+                    }
                 }
             }
             if (hs[2] - hs[1]).abs() > 0.01 {
-                ecart += 1.0;
+                ecart[0] += 1.0;
+            }
+            if (hs[3] - hs[2]).abs() > 0.01 {
+                ecart[1] += 1.0;
             }
         }
         longueurs.sort();
         let nb = longueurs.len() as f64;
         let q = |f: f64| longueurs[((nb - 1.0) * f) as usize];
         let plafond = longueurs.iter().filter(|&&n| n == PLAFOND).count() as f64 / nb;
+        let f = |v: [f64; 4], p: usize| v.iter().map(|x| format!("{:.p$}", x / nb)).collect::<Vec<_>>().join("/");
         println!(
-            "{seed}\t{nb}\t{}\t{}\t{}\t{plafond:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
-            q(0.5), q(0.9), q(1.0), h[0] / nb, h[1] / nb, h[2] / nb, foret[0] / nb, foret[1] / nb, foret[2] / nb, ecart / nb
+            "{seed}\t{nb}\t{}\t{}\t{plafond:.2}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{:.2}",
+            q(0.5), q(0.9), f(h, 3), f(foret, 2), f(desert, 2), ecart[0] / nb, ecart[1] / nb,
+            if deserts > 0.0 { deserts_sans_mer / deserts } else { f64::NAN }
         );
     }
 }
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let s = if a.get(1).map(String::as_str) == Some("serie") { Vec::new() } else { seeds(a.get(2)) };
+    let s = if matches!(a.get(1).map(String::as_str), Some("serie" | "profil")) { Vec::new() } else { seeds(a.get(2)) };
     match a.get(1).map(String::as_str) {
         Some("marches") => {
             let len = a.get(3).map(|x| x.parse().unwrap()).unwrap_or(5000);
@@ -481,6 +501,16 @@ fn main() {
                 }
             }
         }
+        Some("profil") => {
+            // profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y] : l'humidité et l'altitude toutes les `pas` tuiles.
+            let v: Vec<i64> = a[3..8].iter().map(|x| x.parse().unwrap()).collect();
+            let w = if a[2] == "plan" { WorldGen::new(WorldSeed(v[0] as u64)) } else { WorldGen::globe(WorldSeed(v[0] as u64), G) };
+            let le_long_de_x = a.get(8).map(|x| x == "x").unwrap_or(true);
+            for s in (0..v[3]).step_by(v[4] as usize) {
+                let (x, y) = if le_long_de_x { (v[1] + s, v[2]) } else { (v[1], v[2] + s) };
+                println!("{x}\t{y}\t{:.6}\t{:.5}", w.humidity(x, y), w.elevation(x, y));
+            }
+        }
         Some("couture") => {
             // couture <seed> <x> <y> <dx> <dy> : 12 tuiles de part et d'autre d'une arête, en avançant par
             // `Globe::advance` depuis le centre de la tuile (x, y) ; tuile, face, humidité, altitude.
@@ -497,7 +527,12 @@ fn main() {
         }
         Some("convergence") => convergence(&s),
         Some("cibles") => cibles(&s),
-        Some("remontee") => remontee(&s, a.get(3).map(String::as_str).unwrap_or("plan"), a.get(4).map(|x| x.parse().unwrap()).unwrap_or(16)),
+        Some("remontee") => remontee(
+            &s,
+            a.get(3).map(String::as_str).unwrap_or("plan"),
+            a.get(4).map(|x| x.parse().unwrap()).unwrap_or(16),
+            a.get(5).map(|x| x.parse().unwrap()),
+        ),
         Some("points") => points(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         Some("bandes") => bandes(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         _ => eprintln!("usage : humidite marches|bandes [seeds] [...]"),
