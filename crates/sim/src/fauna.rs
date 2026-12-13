@@ -4601,7 +4601,7 @@ mod tests {
         // sur le sol des troupeaux (le balayage prend 8 minutes en debug) ; si
         // le monde change, l'assertion suivante le dit (déplacé par HUM-0a,
         // l'humidité sans marches : trouvé par un balayage le long de x).
-        let here = (913_807i64, 1_062_000i64);
+        let here = (913_407i64, 1_062_000i64);
         let probes: Vec<f32> = PASTURE_PROBES.iter().map(|&(dx, dy)| f(&mut world, (here.0 + dx, here.1 + dy))).collect();
         let home = probes.iter().filter(|&&w| w >= 1.0).count();
         assert!(home > 0 && home < 9 && probes.iter().all(|&w| w >= 0.6), "plus un bord : {probes:?}");
