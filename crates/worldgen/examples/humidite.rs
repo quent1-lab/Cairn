@@ -13,6 +13,8 @@
 //! `cargo run --release -p cairn-worldgen --example humidite -- convergence [seeds]` (64, 128, 256 pas)
 //! `cargo run --release -p cairn-worldgen --example humidite -- cibles [seeds]` (transects ciblés)
 //! `cargo run --release -p cairn-worldgen --example humidite -- points [seeds] [M]` (comparaison point à point)
+//! `cargo run --release -p cairn-worldgen --example humidite -- remontee [seeds] [plan|globe] [M]` (HUM-1 : longueur
+//!   de la remontée jusqu'à la pleine mer, humidité des terres à 64, 256 et 1 024 pas)
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
 use cairn_core::globe::Globe;
@@ -363,6 +365,99 @@ fn convergence(seeds: &[u64]) {
     }
 }
 
+/// HUM-1, témoin (observation seule) : pour les terres d'une grille (plan : 64 × 64 points sur 8 000 × 4 000 km, comme
+/// `convergence` ; globe : M × M points par face), le nombre de pas du trajet central de la remontée avant d'atteindre
+/// la pleine mer (altitude sous −`COAST_THICKNESS` / 2, où l'air du modèle est exactement à 1), plafonné à 4 096 ; et
+/// l'humidité à 64, 256 et 1 024 pas. Le trajet reproduit celui de `humidity::advect` (et `advect_globe`).
+fn remontee(seeds: &[u64], monde: &str, m: i64) {
+    use cairn_worldgen::humidity::COAST_THICKNESS;
+    use cairn_worldgen::{HumidityConfig, WindConfig, WindField, WorldGenConfig};
+    const PLAFOND: usize = 4096;
+    let wind = WindField::new(WindConfig::default());
+    let pas = HumidityConfig::default().step_tiles;
+    let pleine_mer = -COAST_THICKNESS / 2.0;
+    println!("# remontee : {monde}, terres seules ; pas jusqu'à la pleine mer (plafond {PLAFOND}), humidité à 64, 256, 1024 pas");
+    println!("seed\tpoints\tpas_med\tpas_p90\tpas_max\tpart_plafond\th64\th256\th1024\tforet64\tforet256\tforet1024\tpart_|h1024-h256|>0.01");
+    for &seed in seeds {
+        let mondes: Vec<WorldGen> = [64usize, 256, 1024]
+            .iter()
+            .map(|&steps| {
+                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
+                if monde == "plan" { WorldGen::with_config(WorldSeed(seed), cfg) } else { WorldGen::globe_with_config(WorldSeed(seed), G, cfg) }
+            })
+            .collect();
+        let w = &mondes[0];
+        let mut lieux = Vec::new();
+        if monde == "plan" {
+            for j in 0..64 {
+                for i in 0..64 {
+                    lieux.push((((i as f64 + 0.5) * km_to_tiles(8000.0) / 64.0) as i64, ((j as f64 + 0.5) * km_to_tiles(4000.0) / 64.0) as i64));
+                }
+            }
+        } else {
+            for f in 0..6 {
+                for j in 0..m {
+                    for i in 0..m {
+                        lieux.push((f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64));
+                    }
+                }
+            }
+        }
+        let (mut longueurs, mut h, mut foret, mut ecart) = (Vec::new(), [0.0; 3], [0.0; 3], 0.0);
+        for (x, y) in lieux {
+            let e = w.elevation(x, y);
+            if e <= 0.0 {
+                continue;
+            }
+            // Le trajet central, pas à pas, jusqu'à la pleine mer.
+            let mut n = PLAFOND;
+            if monde == "plan" {
+                let (mut px, mut py) = (x as f64, y as f64);
+                for k in 1..=PLAFOND {
+                    let (vx, vy) = wind.wind(px.round() as i64, py.round() as i64);
+                    px -= vx * pas;
+                    py -= vy * pas;
+                    if w.elevation(px.round() as i64, py.round() as i64) <= pleine_mer {
+                        n = k;
+                        break;
+                    }
+                }
+            } else {
+                let mut p = (x as f64 + 0.5, y as f64 + 0.5);
+                for k in 1..=PLAFOND {
+                    let (vx, vy) = wind.wind_globe(&G, p);
+                    p = G.advance(p, (-vx * pas, -vy * pas)).0;
+                    let (tx, ty) = G.tile_of(p);
+                    if w.elevation(tx, ty) <= pleine_mer {
+                        n = k;
+                        break;
+                    }
+                }
+            }
+            longueurs.push(n);
+            let t = w.mean_temperature(x, y, e);
+            let hs: Vec<f64> = mondes.iter().map(|w| w.humidity(x, y)).collect();
+            for k in 0..3 {
+                h[k] += hs[k];
+                if matches!(Biome::classify(e, t, hs[k]), Biome::TropicalForest | Biome::TemperateForest) {
+                    foret[k] += 1.0;
+                }
+            }
+            if (hs[2] - hs[1]).abs() > 0.01 {
+                ecart += 1.0;
+            }
+        }
+        longueurs.sort();
+        let nb = longueurs.len() as f64;
+        let q = |f: f64| longueurs[((nb - 1.0) * f) as usize];
+        let plafond = longueurs.iter().filter(|&&n| n == PLAFOND).count() as f64 / nb;
+        println!(
+            "{seed}\t{nb}\t{}\t{}\t{}\t{plafond:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
+            q(0.5), q(0.9), q(1.0), h[0] / nb, h[1] / nb, h[2] / nb, foret[0] / nb, foret[1] / nb, foret[2] / nb, ecart / nb
+        );
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let s = if a.get(1).map(String::as_str) == Some("serie") { Vec::new() } else { seeds(a.get(2)) };
@@ -402,6 +497,7 @@ fn main() {
         }
         Some("convergence") => convergence(&s),
         Some("cibles") => cibles(&s),
+        Some("remontee") => remontee(&s, a.get(3).map(String::as_str).unwrap_or("plan"), a.get(4).map(|x| x.parse().unwrap()).unwrap_or(16)),
         Some("points") => points(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         Some("bandes") => bandes(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         _ => eprintln!("usage : humidite marches|bandes [seeds] [...]"),

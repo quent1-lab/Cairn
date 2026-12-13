@@ -88,7 +88,12 @@ impl WorldGen {
     /// L'échelle des continents y est exprimée en rayons ([`crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII`], J2-b1) ;
     /// les autres échelles sont celles du plan.
     pub fn globe(seed: WorldSeed, globe: Globe) -> Self {
-        let mut cfg = WorldGenConfig::default();
+        Self::globe_with_config(seed, globe, WorldGenConfig::default())
+    }
+
+    /// Le globe avec une configuration donnée (bancs) ; la fréquence des continents est toujours celle du globe
+    /// ([`crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII`]), quelle que soit celle de `cfg`.
+    pub fn globe_with_config(seed: WorldSeed, globe: Globe, mut cfg: WorldGenConfig) -> Self {
         cfg.altitude.continent_frequency = 1.0 / (crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII * globe.radius);
         Self {
             globe: Some(globe),

@@ -48,3 +48,25 @@ Trouvés par le sourceur ; pages Wikipédia lues en partie (extracteur), sources
 - Calculé par moi, en part de la surface : Afro-Eurasie 16,7 % (57 % des terres), Amériques 8,2 %, Antarctique 2,8 %, Australie 1,49 %, Groenland 0,41 %, Nouvelle-Guinée 0,152 %, Bornéo 0,142 %, Madagascar 0,116 %, Baffin 0,099 % : 4 masses ≥ 1 % de la surface, 8 ≥ 0,1 %.
 - Loi de Korčák, N(> A) ∝ A^−K, K ≈ 0,65 (Mandelbrot 1975, de seconde main) ; 131 063 îles de 0,01 à 7,75·10⁵ km² hors du sud de 60° S, loi tenue entre 1 et 10⁵ km², K entre 0,6 et 0,7 · arXiv 2512.16659 · https://arxiv.org/html/2512.16659v1 · lu en partie.
 - Pangée (≈ 250-300 Ma) : une seule masse ; aucun chiffre primaire trouvé (sources faibles et discordantes).
+
+## Bilan d'eau des terres (HUM-1, 2026-12-13)
+
+Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherches de compléments par moi (`biblio_lire`).
+
+- **Recyclage continental** : 40 % des précipitations des terres viennent de l'évaporation des terres ; 57 % de
+  l'évaporation des terres retombe sur les terres · moyenne mondiale, ERA-Interim · van der Ent et al. 2010, WRR 46,
+  W09525, doi:10.1029/2010WR009127 · résumé **lu** (moi, `biblio_lire`, PDF libre EPFL). Calculé par moi de ces deux
+  chiffres : évaporation / précipitations des terres = 0,40 / 0,57 = **0,70**.
+- **Évaporation / précipitations des terres** : P 113 000 km³/an, ET 73 000 km³/an, écoulement 40 000 km³/an, soit
+  **0,65** · page de cours Penn State (sans source primaire) · https://courses.ems.psu.edu/meteo7/node/2353 · de
+  seconde main. ET ≈ 0,623 P (Hunt et al. 2020, cité dans un extrait) · de seconde main. Déserts : ET/P ≈ 1,
+  qualitatif ; borne 0 ≤ E/P ≤ min(1, φ) (Budyko, φ l'indice d'aridité).
+- **Amazonie, recyclage** : 25 % (ECMWF), 35 % (GFDL) · Eltahir & Bras 1994, QJRMS 120:861 · de seconde main.
+- **Longueur d'échelle du recyclage** (distance sur laquelle l'eau évaporée retombe) : 500-2 000 km sous les tropiques
+  et en relief ; 3 000-5 000 km en climat tempéré ; > 7 000 km dans les déserts ; temps 3-20 jours · ERA-Interim
+  1999-2008 · van der Ent & Savenije 2011, ACP 11:1853, doi:10.5194/acp-11-1853-2011 · résumé seul.
+- **Temps de résidence de la vapeur** : 8,9 ± 0,4 j en moyenne mondiale (médiane ≈ 5 j) · van der Ent & Tuinenburg
+  2017, HESS 21:779, doi:10.5194/hess-21-779-2017 · résumé seul.
+- **Côte et intérieur** : ≈ 912 mm/an à moins de 50 km de la côte, ≈ 727 mm/an à 100-150 km · GPCC V2018, 0,5°,
+  1931-2010, toutes côtes · Sci. Rep. 2019 (https://doaj.org/article/c17fb6c4a39d44ef8d4e6c26bec170d7) · de seconde
+  main. Longueur de e-pliage côte-intérieur : non trouvée.
