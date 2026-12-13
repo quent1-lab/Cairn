@@ -25,7 +25,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → HUM-1
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : (commit qui enregistre la réponse du 2026-12-13)
+- **Dernier point de cap** : aef9e40 (2026-12-13, réponse au point de cap)
 - **Dérogations** : 2026-12-13, point de cap après 3 prédictions réfutées (P1 sur le globe, P2 en partie, P7 en partie) : **finir et clore** (décision de l'utilisateur) : réparer les 6 tests de `cairn-sim`, refiger T0, cartes du globe ; échéance gardée au 2026-12-17. La porte du calme va à `HUM-2` (la saison des vents), avant J2-b2.
 
 ## Lire (code à `c207d6f`)
