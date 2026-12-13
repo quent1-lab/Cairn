@@ -50,6 +50,14 @@ impl Default for AltitudeConfig {
     }
 }
 
+/// **L'échelle des continents sur le globe**, en rayons (J2-b1, décision de l'utilisateur du 2026-12-12,
+/// `docs/domaines/monde/chantiers/J2-b1.md`) : 350 km au rayon de Cairn (305,6 km). Les 3 000 km du plan dépassent le
+/// tour du globe (1 920 km) et faisaient des globes tout ou rien, à une seule terre ; à 350 km, plusieurs terres de
+/// tailles mêlées séparées par des mers, la plus grande portant la moitié des terres environ (Terre : 57 %). En rayons,
+/// la géographie garde sa forme quand le rayon change (monde de développement). Un choix de forme, pas une grandeur
+/// physique ; les autres échelles (relief, température, roches) restent absolues.
+pub const GLOBE_CONTINENT_WAVELENGTH_RADII: f64 = 350.0 / 305.6;
+
 pub struct AltitudeField {
     continents: Fbm,
     relief: Fbm,

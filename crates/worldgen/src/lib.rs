@@ -19,7 +19,7 @@ pub mod pipeline;
 pub mod temperature;
 pub mod wind;
 
-pub use altitude::{AltitudeConfig, AltitudeField};
+pub use altitude::{AltitudeConfig, AltitudeField, GLOBE_CONTINENT_WAVELENGTH_RADII};
 pub use biomes::Biome;
 pub use fbm::{Fbm, Point};
 pub use geology::{Deposit, Geology, GeologyConfig, RockType};

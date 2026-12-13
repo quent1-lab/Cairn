@@ -84,8 +84,17 @@ impl WorldGen {
     /// `(x, y)` étant une tuile de l'atlas de `globe` ; chaque tuile s'évalue au point de la sphère de son centre, le
     /// bruit en 3D à la même fréquence en 1/tuiles que le plan, la latitude vraie (`λ` = |latitude| / 90°), le vent et
     /// l'humidité sur la sphère. Hors des six faces, la mer profonde de l'équateur.
+    ///
+    /// L'échelle des continents y est exprimée en rayons ([`crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII`], J2-b1) ;
+    /// les autres échelles sont celles du plan.
     pub fn globe(seed: WorldSeed, globe: Globe) -> Self {
-        Self { globe: Some(globe), centre: Point::globe_centre(seed.derive(crate::salt::GLOBE_CENTRE)), ..Self::new(seed) }
+        let mut cfg = WorldGenConfig::default();
+        cfg.altitude.continent_frequency = 1.0 / (crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII * globe.radius);
+        Self {
+            globe: Some(globe),
+            centre: Point::globe_centre(seed.derive(crate::salt::GLOBE_CENTRE)),
+            ..Self::with_config(seed, cfg)
+        }
     }
 
     /// Le globe, si le monde en est un.

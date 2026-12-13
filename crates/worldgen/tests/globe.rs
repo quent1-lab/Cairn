@@ -2,7 +2,7 @@
 
 use cairn_core::{Portable, WorldSeed};
 use cairn_core::globe::Globe;
-use cairn_worldgen::WorldGen;
+use cairn_worldgen::{AltitudeConfig, AltitudeField, WorldGen};
 use std::f64::consts::PI;
 
 const G: Globe = Globe::CAIRN;
@@ -167,13 +167,17 @@ fn le_vent_suit_l_est_et_le_pole_sur_toutes_les_faces() {
 /// l'origine du bruit (un sommet du réseau, où le bruit de gradient vaut 0), le globe avait une continentalité presque
 /// nulle pour toutes les seeds : jamais plus de 40 % de terres sur 200 seeds. Sur 16 seeds, au moins un globe doit
 /// dépasser 45 % de terres (centre décalé : 14 sur 40 au-dessus de 40 %, 8 au-dessus de 60 %).
+///
+/// Le test lit le défaut là où il se voyait, à l'échelle des continents du plan (3 000 km) : à l'échelle du globe
+/// (J2-b1, 350 km), la part de terres se resserre autour de 30 % et ne départage plus les deux centres.
 #[test]
 fn la_part_de_terres_depend_de_la_seed() {
     let n_pts = 2_000usize;
     let or = PI * (3.0 - 5f64.sqrt());
     let mut parts = Vec::new();
     for seed in 0..16u64 {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut w = WorldGen::globe(WorldSeed(seed), G);
+        w.altitude = AltitudeField::with_config(WorldSeed(seed), AltitudeConfig::default());
         let terre = (0..n_pts)
             .filter(|&k| {
                 let z = 1.0 - 2.0 * (k as f64 + 0.5) / n_pts as f64;
@@ -189,3 +193,81 @@ fn la_part_de_terres_depend_de_la_seed() {
     assert!(max > 0.45, "parts de terres sur 16 seeds : {parts:.2?}");
 }
 
+
+/// Les terres d'un seul tenant du globe, sur une grille de 6 × m × m cellules (4-voisinage, à travers les arêtes) :
+/// part de terres et aires en part de la surface, décroissantes.
+fn terres(w: &WorldGen, m: i64) -> (f64, Vec<f64>) {
+    let n = G.n;
+    let k = n / m;
+    let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
+    let mut terre = vec![false; (6 * m * m) as usize];
+    let mut aire = vec![0.0; (6 * m * m) as usize];
+    let mut tot = 0.0;
+    for f in 0..6 {
+        for j in 0..m {
+            for i in 0..m {
+                let t = (f * G.pitch() + i * k + k / 2, j * k + k / 2);
+                aire[idx(f, i, j)] = G.tile_area(t);
+                tot += G.tile_area(t);
+                terre[idx(f, i, j)] = w.elevation(t.0, t.1) > 0.0;
+            }
+        }
+    }
+    let voisin = |f: i64, i: i64, j: i64, di: i64, dj: i64| -> usize {
+        let (i2, j2) = (i + di, j + dj);
+        if (0..m).contains(&i2) && (0..m).contains(&j2) {
+            return idx(f, i2, j2);
+        }
+        let u = if di > 0 { n - 1 } else if di < 0 { 0 } else { i * k + k / 2 };
+        let v = if dj > 0 { n - 1 } else if dj < 0 { 0 } else { j * k + k / 2 };
+        let t = G.neighbor((f * G.pitch() + u, v), di, dj).expect("voisin d'arête");
+        let (f2, u2) = (t.0.div_euclid(G.pitch()), t.0.rem_euclid(G.pitch()));
+        idx(f2, (u2 / k).min(m - 1), (t.1 / k).min(m - 1))
+    };
+    let mut vu = vec![false; terre.len()];
+    let mut aires = Vec::new();
+    let mut a_terre = 0.0;
+    for s in 0..terre.len() {
+        if !terre[s] || vu[s] {
+            continue;
+        }
+        vu[s] = true;
+        let mut pile = vec![s];
+        let mut a = 0.0;
+        while let Some(q) = pile.pop() {
+            a += aire[q];
+            let q = q as i64;
+            let (f, j, i) = (q / (m * m), (q / m) % m, q % m);
+            for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let r = voisin(f, i, j, di, dj);
+                if terre[r] && !vu[r] {
+                    vu[r] = true;
+                    pile.push(r);
+                }
+            }
+        }
+        a_terre += a;
+        aires.push(a / tot);
+    }
+    aires.sort_by(|a, b| b.total_cmp(a));
+    (a_terre / tot, aires)
+}
+
+/// J2-b1 : le globe a plusieurs terres séparées par des mers (BRIEF §2.1). À l'échelle des continents du plan
+/// (3 000 km, plus que le tour du globe), une seule terre ou aucune : sur les seeds 0 à 7, 2 ont au moins 3 terres de
+/// 0,1 % de la surface, aucune n'a une plus grande terre sous 70 % des terres (rouge vu, grille de 8 km).
+/// À 350 km : 8 sur 8 dans les deux cas. Le test exige 6 sur 8 pour chacun.
+#[test]
+fn le_globe_a_plusieurs_terres() {
+    let (mut plusieurs, mut partagees, mut lignes) = (0, 0, Vec::new());
+    for seed in 0..8u64 {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let (p, aires) = terres(&w, 60);
+        let n = aires.iter().filter(|&&a| a >= 0.001).count();
+        let grande = if p > 0.0 { aires[0] / p } else { 1.0 };
+        plusieurs += (n >= 3) as usize;
+        partagees += (grande < 0.7) as usize;
+        lignes.push(format!("seed {seed} : terres {:.0} %, {n} terres ≥ 0,1 %, plus grande {:.0} %", p * 100.0, grande * 100.0));
+    }
+    assert!(plusieurs >= 6 && partagees >= 6, "{plusieurs}/8 à ≥ 3 terres, {partagees}/8 sous 70 % :\n{}", lignes.join("\n"));
+}
