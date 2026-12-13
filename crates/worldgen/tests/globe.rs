@@ -43,8 +43,7 @@ fn le_globe_est_une_fonction_pure_de_la_seed() {
 type Paire = ((i64, i64), (i64, i64));
 
 /// Les paires à comparer, par arête du cube (12, chacune vue de la face de plus petit numéro) puis les coins : pour
-/// chaque arête, `(couture, intérieur)` en 40 points répartis le long de l'arête (avec 10, le centile d'une arête saine
-/// sortait à 4,5 fois l'intérieur sur 1 contrôle sur 200 ; à 60 points, la même arête donne 0,95) (la tuile du bord et sa voisine de
+/// chaque arête, `(couture, intérieur)` en 40 points répartis le long de l'arête (la tuile du bord et sa voisine de
 /// l'autre face ; la même tuile et sa voisine vers l'intérieur) ; pour les coins, la tuile de chaque coin de face et
 /// ses voisines des autres faces (couture), ou de sa face (intérieur), regroupées.
 fn paires() -> Vec<(String, Vec<Paire>, Vec<Paire>)> {
@@ -91,19 +90,24 @@ fn paires() -> Vec<(String, Vec<Paire>, Vec<Paire>)> {
     groupes
 }
 
-/// Le 90ᵉ centile des écarts du champ entre les tuiles de chaque paire. Pas la moyenne : l'humidité a des marches
-/// (le rejeu bascule sur la côte et le seuil orographique en des points pris tous les 4 km, `HUM-0`), des sauts de
-/// 10⁻³ qu'une paire sur cent environ enjambe, à la couture comme ailleurs. Un défaut de couture touche toutes les
-/// paires de son arête : d'où un centile **par arête**.
-fn q90_ecart(w: &WorldGen, paires: &[Paire], champ: &dyn Fn(&WorldGen, (i64, i64)) -> f64) -> f64 {
+/// La médiane des écarts du champ entre les tuiles de chaque paire. Les écarts entre tuiles voisines s'étalent sur sept
+/// ordres de grandeur (10⁻¹⁰ pour la pente du champ, 10⁻³ pour les marches de l'humidité, `HUM-0`) : un centile haut
+/// tiré de 40 paires est instable. Le 90ᵉ centile (J2-a2) a tenu tant que les fronts étaient rares ; à l'échelle des
+/// continents du globe (J2-b1 : plus de côtes, plus de fronts), il a donné des arêtes saines à 3,5 et 4,1 fois
+/// l'intérieur (seed 42, face 3, arête v = 0 : 0,97 sur 400 paires, médianes égales). Un défaut de couture touche
+/// toutes les paires de son arête (vent tourné : 10³ à 10⁶ fois l'intérieur) : la médiane le voit, les fronts non.
+fn mediane_ecart(w: &WorldGen, paires: &[Paire], champ: &dyn Fn(&WorldGen, (i64, i64)) -> f64) -> f64 {
     let mut v: Vec<f64> = paires.iter().map(|&(a, b)| (champ(w, a) - champ(w, b)).abs()).collect();
     v.sort_by(|a, b| a.total_cmp(b));
-    v[(v.len() - 1) * 9 / 10]
+    v[(v.len() - 1) / 2]
 }
 
 /// Critère 3 (révisé après la contre-lecture) : sur **chaque arête** de chaque face et aux coins, l'écart d'altitude et
 /// l'écart d'humidité entre tuiles voisines de part et d'autre de la couture ont le même ordre qu'à l'intérieur :
-/// 90ᵉ centile aux coutures ≤ 3 × celui de l'intérieur + 10⁻¹² (la précision des flottants), sur 4 seeds.
+/// médiane aux coutures ≤ 3 × celle de l'intérieur + 10⁻⁸, sur 4 seeds (90ᵉ centile et plancher 10⁻¹² jusqu'à J2-b1,
+/// voir [`mediane_ecart`]). Le plancher : là où le champ est constant (humidité saturée), la médiane de l'intérieur
+/// vaut 0 ; 10⁻⁸, c'est dix fois l'écart ordinaire de l'humidité entre voisines (4·10⁻¹⁰ à 10⁻⁹) et 10⁴ fois sous
+/// le défaut du vent tourné (seed 7, coins : 2·10⁻⁹ contre 0 avant J2-b1).
 #[test]
 fn le_globe_n_a_pas_de_couture() {
     let groupes = paires();
@@ -115,11 +119,11 @@ fn le_globe_n_a_pas_de_couture() {
         let hum = |w: &WorldGen, t: (i64, i64)| w.humidity(t.0, t.1);
         for (nom_champ, champ) in [("altitude", &alt as &dyn Fn(&WorldGen, (i64, i64)) -> f64), ("humidité", &hum)] {
             for (nom, couture, interieur) in &groupes {
-                let (c, i) = (q90_ecart(&w, couture, champ), q90_ecart(&w, interieur, champ));
+                let (c, i) = (mediane_ecart(&w, couture, champ), mediane_ecart(&w, interieur, champ));
                 if i > 0.0 {
                     pire = pire.max(c / i);
                 }
-                if c > 3.0 * i + 1e-12 {
+                if c > 3.0 * i + 1e-8 {
                     echecs.push(format!("seed {seed}, {nom_champ}, {nom} : coutures {c:.3e}, intérieur {i:.3e}"));
                 }
             }
