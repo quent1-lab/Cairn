@@ -12,7 +12,7 @@
 
 use cairn_core::globe::Globe;
 use cairn_core::{Portable, WorldSeed};
-use cairn_worldgen::{Biome, WorldGen};
+use cairn_worldgen::{Biome, WorldGen, WorldGenConfig};
 use image::{Rgb, RgbImage};
 use rayon::prelude::*;
 use std::f64::consts::PI;
@@ -68,7 +68,17 @@ fn main() {
     let g = Globe::CAIRN;
     std::fs::create_dir_all("out").expect("dossier out");
     for seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), g);
+        // Variantes du mélange (HUM-2a) : `HUM_R`, `HUM_N` ; `GLOBE_PNG_SUFFIXE` s'ajoute au nom des images ;
+        // `GLOBE_PNG_EQR_SEUL` saute les six faces.
+        let mut cfg = WorldGenConfig::default();
+        if let Ok(r) = std::env::var("HUM_R") {
+            cfg.humidity.eddy_ratio = r.parse().unwrap();
+        }
+        if let Ok(n) = std::env::var("HUM_N") {
+            cfg.humidity.eddy_paths = n.parse().unwrap();
+        }
+        let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
+        let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();
         // Projection équirectangulaire.
         let (lw, lh) = (largeur, largeur / 2);
@@ -78,9 +88,12 @@ fn main() {
             let ((sa, ca), (so, co)) = (lat.sin_cos_p(), lon.sin_cos_p());
             Some(g.tile_of(g.from_sphere([ca * co, ca * so, sa])))
         };
-        let chemin = format!("out/globe_{seed}_eqr.png");
+        let chemin = format!("out/globe_{seed}{suffixe}_eqr.png");
         rendre(&w, lw, lh, &eqr).save(&chemin).expect("écriture PNG");
         println!("{chemin} ({:.0} s)", t0.elapsed().as_secs_f64());
+        if std::env::var("GLOBE_PNG_EQR_SEUL").is_ok() {
+            continue;
+        }
         // Les six faces, 3 × 2, chacune de `largeur / 4` pixels de côté.
         let t0 = Instant::now();
         let s = largeur / 4;
@@ -96,7 +109,7 @@ fn main() {
             let pos = g.atlas(f as usize, (a as f64 + 0.5) / s as f64 * n, (b as f64 + 0.5) / s as f64 * n);
             Some(g.tile_of(pos))
         };
-        let chemin = format!("out/globe_{seed}_faces.png");
+        let chemin = format!("out/globe_{seed}{suffixe}_faces.png");
         rendre(&w, 3 * s + 2 * ecart, 2 * s + ecart, &faces).save(&chemin).expect("écriture PNG");
         println!("{chemin} ({:.0} s)", t0.elapsed().as_secs_f64());
     }

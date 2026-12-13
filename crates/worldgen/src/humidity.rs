@@ -19,6 +19,8 @@
 use std::cell::RefCell;
 
 use cairn_core::scale::km_to_tiles;
+use cairn_core::Portable;
+use std::f64::consts::PI;
 
 use cairn_core::globe::{Globe, Pos};
 
@@ -71,6 +73,15 @@ pub struct HumidityConfig {
     pub lateral_samples: usize,
     /// Pas des décalages latéraux, en tuiles (le rayon est `lateral_samples × lateral_step`).
     pub lateral_step: f64,
+    /// **Le mélange par les tourbillons, sur le globe** (HUM-2a) : l'étalement latéral de l'air pendant son temps de
+    /// résidence, en fraction de la largeur d'une bande de circulation (30° de latitude). Sur Terre, √(2 D τ) avec
+    /// D ≈ 1,16·10⁶ m²/s et τ ≈ 8,9 j : 1 340 km pour une bande de 3 340 km, r = 0,40 (fourchette 0,21-0,57,
+    /// `docs/domaines/monde/SOURCES.md`, « Mélange par les tourbillons »). Le temps de résidence du modèle est
+    /// 1 / `base_rainout` pas (choix de Claude). 0 : la croix de `lateral_samples` (HUM-0a), sans mélange. Au plan,
+    /// sans effet (le plan reste le témoin des bancs jusqu'à J2-d).
+    pub eddy_ratio: f64,
+    /// Nombre de trajets de la bouffée qui échantillonnent le mélange ([`fan_offset`]).
+    pub eddy_paths: usize,
 }
 
 impl Default for HumidityConfig {
@@ -98,6 +109,9 @@ impl Default for HumidityConfig {
             // précalcul macro-grille du chunking.
             lateral_samples: 2,
             lateral_step: km_to_tiles(4.0),
+            // Éteint tant que HUM-2a n'est pas jugé (variantes par configuration) ; la valeur sourcée est 0,40.
+            eddy_ratio: 0.0,
+            eddy_paths: 64,
         }
     }
 }
@@ -271,9 +285,22 @@ pub fn humidity_globe(
     x: i64,
     y: i64,
 ) -> f64 {
-    let start = (x as f64 + 0.5, y as f64 + 0.5);
+    let paths = globe_paths(cfg, globe, (x as f64 + 0.5, y as f64 + 0.5));
+    let sum: f64 = paths.iter().map(|&(from, z, spread)| advect_globe(altitude, wind, cfg, globe, centre, from, z, spread)).sum();
+    sum / paths.len() as f64
+}
+
+/// Les trajets dont [`humidity_globe`] moyenne l'humidité, pour un point `start` : (départ, écart réduit, étalement par
+/// pas). Avec le mélange (HUM-2a), les `eddy_paths` trajets de la bouffée, tous partis du point ; sans lui, la croix de
+/// HUM-0a (le point et quatre départs décalés, sans écart en route) ou le seul point.
+pub fn globe_paths(cfg: &HumidityConfig, globe: &Globe, start: Pos) -> Vec<(Pos, (f64, f64), f64)> {
+    if cfg.eddy_ratio > 0.0 && cfg.eddy_paths > 0 {
+        let (s1, n) = (eddy_spread(cfg, globe), cfg.eddy_paths);
+        return (0..n).map(|i| (start, fan_offset(i, n), s1)).collect();
+    }
+    let mut paths = vec![(start, (0.0, 0.0), 0.0)];
     if cfg.lateral_samples == 0 {
-        return advect_globe(altitude, wind, cfg, globe, centre, start);
+        return paths;
     }
     // Les points cardinaux géographiques (nord et est locaux), pas ceux de la grille : près d'un coin du cube, les
     // repères des deux faces d'une arête ne diffèrent pas d'un quart de tour, et une croix orientée sur la grille y
@@ -282,12 +309,11 @@ pub fn humidity_globe(
     let r = cfg.lateral_samples as f64 * cfg.lateral_step;
     let (nx, ny) = globe.north(start);
     let (ex, ey) = (-ny, nx);
-    let mut sum = advect_globe(altitude, wind, cfg, globe, centre, start);
     for (a, b) in CARDINAL {
         let (from, _) = globe.advance(start, ((a * ex + b * nx) * r, (a * ey + b * ny) * r));
-        sum += advect_globe(altitude, wind, cfg, globe, centre, from);
+        paths.push((from, (0.0, 0.0), 0.0));
     }
-    sum / 5.0
+    paths
 }
 
 /// L'altitude de la tuile où tombe la position `pos` du globe.
@@ -299,7 +325,67 @@ fn elevation_globe(altitude: &AltitudeField, globe: &Globe, centre: [f64; 3], po
     }
 }
 
-/// Une advection unique sur la sphère.
+/// L'étalement par pas du mélange sur le globe, σ₁, en tuiles (HUM-2a) : après k pas, un trajet de la bouffée s'est
+/// écarté de σ₁ √k par composante. σ₁ = r × (largeur d'une bande, π/6 × rayon) / √(temps de résidence, 1 / `base_rainout`
+/// pas) : 6,4 km au globe de Cairn (r = 0,40).
+pub fn eddy_spread(cfg: &HumidityConfig, globe: &Globe) -> f64 {
+    cfg.eddy_ratio * (PI / 6.0) * globe.radius * cfg.base_rainout.sqrt()
+}
+
+/// L'écart réduit (est, nord) du trajet `i` sur `n` de la bouffée (HUM-2a), `n` multiple de 4 : un échantillon à poids
+/// égaux de la loi normale réduite du plan. Un tournesol de `n / 4` points (rayon par la loi de Rayleigh inverse, angle
+/// tourné de l'angle d'or), repris quatre fois tourné d'un quart de tour : la moyenne est nulle et la variance la même
+/// dans toutes les directions, exactement (un tournesol seul de 16 points a 0,81 et 1,15) ; les rayons sont remis à
+/// l'échelle pour que la variance vaille exactement 1. Les mêmes pour tous les points : l'humidité reste continue d'un
+/// point au voisin.
+pub fn fan_offset(i: usize, n: usize) -> (f64, f64) {
+    debug_assert!(n % 4 == 0 && n > 0, "eddy_paths = {n} : un multiple de 4");
+    let m = (n / 4).max(1);
+    let r2 = |j: usize| -2.0 * (1.0 - (j as f64 + 0.5) / m as f64).ln_p();
+    let mean_r2 = (0..m).map(r2).sum::<f64>() / m as f64;
+    let j = i / 4;
+    let rho = (2.0 * r2(j) / mean_r2).sqrt();
+    let (s, c) = (j as f64 * PI * (3.0 - 5f64.sqrt())).sin_cos_p();
+    let (x, y) = (rho * c, rho * s);
+    match i % 4 {
+        0 => (x, y),
+        1 => (-y, x),
+        2 => (-x, -y),
+        _ => (y, -x),
+    }
+}
+
+/// Le chemin d'un trajet de la remontée sur la sphère (HUM-2a) : de `from`, chaque pas recule du vent lu au point
+/// (`step_tiles`), puis s'écarte de (σ(k+1) − σ(k)) × `z`, en (est, nord) locaux, avec σ(k) = `spread` √k ; `visit`
+/// reçoit chaque position, la première comprise, et arrête le chemin en rendant `false`. Sans écart (`spread` nul), le
+/// chemin de J2-a2 au bit près.
+pub fn walk_globe(wind: &WindField, cfg: &HumidityConfig, globe: &Globe, from: Pos, z: (f64, f64), spread: f64, mut visit: impl FnMut(Pos) -> bool) {
+    let mut p = from;
+    if !visit(p) {
+        return;
+    }
+    let mut sigma = 0.0;
+    for k in 0..cfg.steps {
+        let (vx, vy) = wind.wind_globe(globe, p);
+        let (mut dx, mut dy) = (-vx * cfg.step_tiles, -vy * cfg.step_tiles);
+        if spread > 0.0 {
+            let next = spread * ((k + 1) as f64).sqrt();
+            let ds = next - sigma;
+            sigma = next;
+            let (nx, ny) = globe.north(p);
+            let (ex, ey) = (-ny, nx);
+            dx += ds * (z.0 * ex + z.1 * nx);
+            dy += ds * (z.0 * ey + z.1 * ny);
+        }
+        p = globe.advance(p, (dx, dy)).0;
+        if !visit(p) {
+            break;
+        }
+    }
+}
+
+/// Une advection unique sur la sphère, le long de [`walk_globe`].
+#[allow(clippy::too_many_arguments)]
 fn advect_globe(
     altitude: &AltitudeField,
     wind: &WindField,
@@ -307,32 +393,73 @@ fn advect_globe(
     globe: &Globe,
     centre: [f64; 3],
     from: Pos,
+    z: (f64, f64),
+    spread: f64,
 ) -> f64 {
     PATH_ELEVATIONS.with(|scratch| {
         let elevations = &mut *scratch.borrow_mut();
         elevations.clear();
-        let mut p = from;
-        elevations.push(elevation_globe(altitude, globe, centre, p));
-        let (memory, mut at_sea) = (sea_memory(cfg), 0);
-        for _ in 0..cfg.steps {
-            let (vx, vy) = wind.wind_globe(globe, p);
-            p = globe.advance(p, (-vx * cfg.step_tiles, -vy * cfg.step_tiles)).0;
+        let (memory, mut at_sea, mut first) = (sea_memory(cfg), 0, true);
+        walk_globe(wind, cfg, globe, from, z, spread, |p| {
             let e = elevation_globe(altitude, globe, centre, p);
             elevations.push(e);
-            at_sea = if open_sea(e) { at_sea + 1 } else { 0 };
-            if at_sea > memory {
-                break;
+            if std::mem::take(&mut first) {
+                return true;
             }
-        }
+            // HUM-1b : assez de pleine mer en amont, l'air y est à 1 (voir `sea_memory`).
+            at_sea = if open_sea(e) { at_sea + 1 } else { 0 };
+            at_sea <= memory
+        });
         replay(cfg, elevations)
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{replay, HumidityConfig};
+    use super::{globe_paths, replay, walk_globe, HumidityConfig};
     use crate::pipeline::WorldGen;
+    use crate::wind::{WindConfig, WindField};
+    use cairn_core::globe::Globe;
     use cairn_core::WorldSeed;
+    use std::f64::consts::FRAC_PI_4;
+
+    /// HUM-2a : l'air se mélange en route, et d'autant plus que son trajet est long. En air calme, les trajets que
+    /// moyenne l'humidité du globe s'écartent du point de départ, après k pas, d'un écart quadratique moyen de σ₁ √k
+    /// vers l'est comme vers le nord : la dispersion d'une bouffée de diffusivité constante (6,4 km × 10 = 64 km à
+    /// 100 pas, r = 0,40). Sans le mélange (la croix de HUM-0a, cinq trajets parallèles à 8 km), 5 km quel que soit k.
+    #[test]
+    fn l_air_s_etale_comme_une_bouffee() {
+        let (g, cfg) = (Globe::CAIRN, HumidityConfig { eddy_ratio: 0.40, ..HumidityConfig::default() });
+        let calme = WindField::new(WindConfig { zonal_strength: 0.0, meridional_strength: 0.0, ..WindConfig::default() });
+        // Le centre d'une face équatoriale, avancé vers le nord d'un huitième de tour (45°).
+        let p0 = (0..6)
+            .map(|f| g.atlas(f, g.n as f64 / 2.0, g.n as f64 / 2.0))
+            .find(|&p| g.lat_lon(p).0.abs() < 1e-6)
+            .unwrap();
+        let (nx, ny) = g.north(p0);
+        let start = g.advance(p0, (nx * FRAC_PI_4 * g.radius, ny * FRAC_PI_4 * g.radius)).0;
+        let (nx, ny) = g.north(start);
+        let k = 100;
+        let ecarts: Vec<(f64, f64)> = globe_paths(&cfg, &g, start)
+            .into_iter()
+            .map(|(from, z, spread)| {
+                let mut walk = Vec::new();
+                walk_globe(&calme, &cfg, &g, from, z, spread, |p| {
+                    walk.push(p);
+                    true
+                });
+                let d = g.delta(start, walk[k]);
+                (d.0 * -ny + d.1 * nx, d.0 * nx + d.1 * ny)
+            })
+            .collect();
+        let rms = |f: &dyn Fn(&(f64, f64)) -> f64| (ecarts.iter().map(|e| f(e).powi(2)).sum::<f64>() / ecarts.len() as f64).sqrt();
+        let (est, nord) = (rms(&|e| e.0), rms(&|e| e.1));
+        // r = 0,40 (sourcé), écrit ici à part de `eddy_spread` : 0,40 × π/6 × R × √`base_rainout` par pas.
+        let attendu = 0.40 * std::f64::consts::PI / 6.0 * g.radius * cfg.base_rainout.sqrt() * (k as f64).sqrt();
+        for (nom, v) in [("est", est), ("nord", nord)] {
+            assert!((v / attendu - 1.0).abs() < 0.05, "étalement vers le {nom} à {k} pas : {:.1} km, attendu {:.1} km", v * 2e-3, attendu * 2e-3);
+        }
+    }
 
     /// La plus grande **marche** d'une série d'humidités tuile à tuile : un écart de plus de 10⁻⁴ et de plus de dix fois la
     /// médiane des écarts de ses 20 voisines (le saut isolé du banc `humidite marches`, HUM-0a) ; (écart, indice,

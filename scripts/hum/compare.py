@@ -23,10 +23,11 @@ for k in a.keys() & b.keys():
     par[(k[0], k[1])].append((hb - ha, ba != bb))
     if ba != bb:
         trans[k[0]][f"{ba} -> {bb}"] += 1
-print("monde\tseed\tpoints\tdh_moy\t|dh|_moy\t|dh|_max\tpart_biome_change")
+print("monde\tseed\tpoints\tdh_moy\t|dh|_moy\t|dh|_p99\t|dh|_max\tpart_biome_change")
 for (m, s), v in sorted(par.items()):
     n = len(v)
-    print(f"{m}\t{s}\t{n}\t{sum(x for x, _ in v) / n:+.4f}\t{sum(abs(x) for x, _ in v) / n:.4f}\t"
+    p99 = sorted(abs(x) for x, _ in v)[int(0.99 * (n - 1))]
+    print(f"{m}\t{s}\t{n}\t{sum(x for x, _ in v) / n:+.4f}\t{sum(abs(x) for x, _ in v) / n:.4f}\t{p99:.4f}\t"
           f"{max(abs(x) for x, _ in v):.4f}\t{sum(c for _, c in v) / n:.3f}")
 for m, c in trans.items():
     print(f"# {m} : " + ", ".join(f"{t} {n}" for t, n in c.most_common(8)))

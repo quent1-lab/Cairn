@@ -18,15 +18,30 @@
 //! `cargo run --release -p cairn-worldgen --example humidite -- plafond [seeds] [plan|globe] [M]` (HUM-1b : écart au
 //!   plafond de 4 096 pas et coût, pour des plafonds de 64 à 2 048)
 //! `cargo run --release -p cairn-worldgen --example humidite -- pieds [seeds] [M]` (HUM-1, débat 1 : la porte du calme)
+//! `cargo run --release -p cairn-worldgen --example humidite -- nettete [seeds] [M]` (HUM-2a : netteté des bords, le long
+//!   du vent et en travers)
 //! `cargo run --release -p cairn-worldgen --example humidite -- profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y]`
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
 use cairn_core::globe::Globe;
 use cairn_core::scale::km_to_tiles;
 use cairn_core::WorldSeed;
-use cairn_worldgen::{Biome, WorldGen};
+use cairn_worldgen::{Biome, WorldGen, WorldGenConfig};
 
 const G: Globe = Globe::CAIRN;
+
+/// Le monde du globe de la seed, avec les variantes du mélange (HUM-2a) lues dans l'environnement : `HUM_R` (le
+/// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a) et `HUM_N` (le nombre de trajets).
+fn globe_w(seed: u64) -> WorldGen {
+    let mut cfg = WorldGenConfig::default();
+    if let Ok(r) = std::env::var("HUM_R") {
+        cfg.humidity.eddy_ratio = r.parse().unwrap();
+    }
+    if let Ok(n) = std::env::var("HUM_N") {
+        cfg.humidity.eddy_paths = n.parse().unwrap();
+    }
+    WorldGen::globe_with_config(WorldSeed(seed), G, cfg)
+}
 const SAUT: f64 = 1e-4;
 
 /// Un générateur congruentiel pour placer les transects (hors simulation).
@@ -83,7 +98,7 @@ fn marches(seeds: &[u64], len: i64, k: usize) {
     let mut bilan = Vec::new();
     for &seed in seeds {
         for monde in ["plan", "globe"] {
-            let w = if monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { WorldGen::globe(WorldSeed(seed), G) };
+            let w = if monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { globe_w(seed) };
             let mut rng = Lcg(seed ^ 0x5eed_0000);
             let mut pire = 0.0f64;
             let mut part = 0.0;
@@ -135,7 +150,7 @@ fn bandes(seeds: &[u64], m: i64) {
     let mut cumul = [[(0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64); NB]; 2];
     for &seed in seeds {
         for (mi, monde) in ["plan", "globe"].iter().enumerate() {
-            let w = if *monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { WorldGen::globe(WorldSeed(seed), G) };
+            let w = if *monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { globe_w(seed) };
             // (points, somme h, sous 0,25, déserts) par bande.
             let mut acc = [(0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64); NB];
             let mut point = |x: i64, y: i64, lambda: f64, poids: f64| {
@@ -218,7 +233,10 @@ fn bandes(seeds: &[u64], m: i64) {
 fn points(seeds: &[u64], m: i64) {
     for &seed in seeds {
         for monde in ["plan", "globe"] {
-            let w = if monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { WorldGen::globe(WorldSeed(seed), G) };
+            if std::env::var("HUM_GLOBE_SEUL").is_ok() && monde == "plan" {
+                continue;
+            }
+            let w = if monde == "plan" { WorldGen::new(WorldSeed(seed)) } else { globe_w(seed) };
             let mut pts = Vec::new();
             if monde == "plan" {
                 let n = 96;
@@ -276,7 +294,7 @@ fn cibles(seeds: &[u64]) {
                 e.2 = e.2.max(max);
             }
         }
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = globe_w(seed);
         // Une ligne de L tuiles qui passe par `centre` (position de l'atlas), dans la direction `d` de la grille.
         let ligne = |centre: (f64, f64), d: (f64, f64)| -> Vec<(i64, i64)> {
             let (mut p, mut s) = G.advance(centre, (-d.0 * (L / 2) as f64, -d.1 * (L / 2) as f64));
@@ -544,7 +562,7 @@ fn pieds(seeds: &[u64], m: i64) {
     println!("# pieds : globe, terres seules, M = {m}, bandes de 5°");
     println!("seed\tbande\tpoints\th_moy\tpart<0.02\tpart>0.98\tpart_0.02-0.25\tpart_desert");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = globe_w(seed);
         let mut bandes = vec![(0.0, 0.0, 0.0, 0.0, 0.0, 0.0); 18];
         for f in 0..6 {
             for j in 0..m {
@@ -575,6 +593,58 @@ fn pieds(seeds: &[u64], m: i64) {
     }
 }
 
+/// HUM-2a, témoin : la netteté des bords d'humidité sur les terres du globe (M × M points par face). En chaque point où le
+/// vent n'est pas calme (|v| > 0,1), l'écart d'humidité par 10 km le long du vent et en travers (différences centrées,
+/// ±10 km par `Globe::advance`) ; par seed : médiane et 90ᵉ centile de chacun, rapport des médianes (travers / long :
+/// une bande allongée dans le vent a un rapport bien au-dessus de 1), part des points dont le gradient total dépasse
+/// 0,05, 0,1, 0,2 par 10 km (un passage complet de 0 à 1 sur moins de 200, 100, 50 km). Observation seule.
+fn nettete(seeds: &[u64], m: i64) {
+    let d = km_to_tiles(10.0);
+    println!("# nettete : globe, terres seules, |v| > 0,1, M = {m}, écarts par 10 km");
+    println!("seed	points	travers_med	travers_p90	long_med	long_p90	rapport_med	part>0.05	part>0.1	part>0.2");
+    let q = |v: &mut Vec<f64>, p: f64| {
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        if v.is_empty() { f64::NAN } else { v[((v.len() - 1) as f64 * p) as usize] }
+    };
+    for &seed in seeds {
+        let w = globe_w(seed);
+        let h_at = |p: (f64, f64), dir: (f64, f64), s: f64| {
+            let (q, _) = G.advance(p, (dir.0 * s, dir.1 * s));
+            let t = G.tile_of(q);
+            w.humidity(t.0, t.1)
+        };
+        let (mut tr, mut lo, mut tot) = (Vec::new(), Vec::new(), Vec::new());
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (x, y) = (f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64);
+                    if w.elevation(x, y) <= 0.0 {
+                        continue;
+                    }
+                    let p = (x as f64 + 0.5, y as f64 + 0.5);
+                    let (vx, vy) = w.wind.wind_globe(&G, p);
+                    let n = (vx * vx + vy * vy).sqrt();
+                    if n <= 0.1 {
+                        continue;
+                    }
+                    let a = (vx / n, vy / n);
+                    let c = (-a.1, a.0);
+                    let gl = (h_at(p, a, d) - h_at(p, a, -d)).abs() / 2.0;
+                    let gt = (h_at(p, c, d) - h_at(p, c, -d)).abs() / 2.0;
+                    lo.push(gl);
+                    tr.push(gt);
+                    tot.push((gl * gl + gt * gt).sqrt());
+                }
+            }
+        }
+        let n = tot.len() as f64;
+        let part = |s: f64| tot.iter().filter(|&&g| g > s).count() as f64 / n;
+        let (p5, p10, p20) = (part(0.05), part(0.1), part(0.2));
+        let (tm, t9, lm, l9) = (q(&mut tr, 0.5), q(&mut tr, 0.9), q(&mut lo, 0.5), q(&mut lo, 0.9));
+        println!("{seed}\t{}\t{tm:.4}\t{t9:.4}\t{lm:.4}\t{l9:.4}\t{:.2}\t{p5:.3}\t{p10:.3}\t{p20:.3}", tot.len(), tm / lm);
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let s = if matches!(a.get(1).map(String::as_str), Some("serie" | "profil")) { Vec::new() } else { seeds(a.get(2)) };
@@ -587,7 +657,7 @@ fn main() {
         Some("serie") => {
             // serie plan|globe seed x0 y0 len x|y : les sauts au-dessus de SAUT, position et taille.
             let v: Vec<i64> = a[3..7].iter().map(|x| x.parse().unwrap()).collect();
-            let w = if a[2] == "plan" { WorldGen::new(WorldSeed(v[0] as u64)) } else { WorldGen::globe(WorldSeed(v[0] as u64), G) };
+            let w = if a[2] == "plan" { WorldGen::new(WorldSeed(v[0] as u64)) } else { globe_w(v[0] as u64) };
             let le_long_de_x = a.get(7).map(|x| x == "x").unwrap_or(true);
             let pos = |s: i64| if le_long_de_x { (v[1] + s, v[2]) } else { (v[1], v[2] + s) };
             let h: Vec<f64> = (0..v[3]).map(|s| { let (x, y) = pos(s); w.humidity(x, y) }).collect();
@@ -601,7 +671,7 @@ fn main() {
         Some("profil") => {
             // profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y] : l'humidité et l'altitude toutes les `pas` tuiles.
             let v: Vec<i64> = a[3..8].iter().map(|x| x.parse().unwrap()).collect();
-            let w = if a[2] == "plan" { WorldGen::new(WorldSeed(v[0] as u64)) } else { WorldGen::globe(WorldSeed(v[0] as u64), G) };
+            let w = if a[2] == "plan" { WorldGen::new(WorldSeed(v[0] as u64)) } else { globe_w(v[0] as u64) };
             let le_long_de_x = a.get(8).map(|x| x == "x").unwrap_or(true);
             for s in (0..v[3]).step_by(v[4] as usize) {
                 let (x, y) = if le_long_de_x { (v[1] + s, v[2]) } else { (v[1], v[2] + s) };
@@ -612,7 +682,7 @@ fn main() {
             // couture <seed> <x> <y> <dx> <dy> : 12 tuiles de part et d'autre d'une arête, en avançant par
             // `Globe::advance` depuis le centre de la tuile (x, y) ; tuile, face, humidité, altitude.
             let v: Vec<f64> = a[2..7].iter().map(|x| x.parse().unwrap()).collect();
-            let w = WorldGen::globe(WorldSeed(v[0] as u64), G);
+            let w = globe_w(v[0] as u64);
             let (mut p, mut d) = ((v[1] + 0.5, v[2] + 0.5), (v[3], v[4]));
             for _ in 0..24 {
                 let t = G.tile_of(p);
@@ -633,6 +703,7 @@ fn main() {
             a.get(5).map(|x| x.parse().unwrap()),
         ),
         Some("points") => points(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
+        Some("nettete") => nettete(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(32)),
         Some("bandes") => bandes(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         _ => eprintln!("usage : humidite marches|bandes [seeds] [...]"),
     }

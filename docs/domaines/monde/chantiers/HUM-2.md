@@ -1,0 +1,168 @@
+# HUM-2 — le mélange par les tourbillons, puis la saison des vents
+
+Ouvert le 2026-12-13 (décision de l'utilisateur, `../CONTEXTE.md`, après la carte de la seed 42 au code de HUM-1 : les
+bandes d'humidité sont très linéaires, les biomes vont en bandes). Deux temps, un changement chacun, jugés sur les cartes :
+
+- **HUM-2a, le mélange par les tourbillons** (ce fichier, d'abord) ;
+- **HUM-2b, la saison des vents** : les ceintures migrent au fil de l'année, l'humidité moyenne sur l'année (la porte
+  du calme de 30° et des pôles ; `HUM-1.md`, « Point 1 — mesure »).
+
+## Cap
+
+Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
+- **Statut** : ouvert
+- **Sert** : J2 (le globe) : un climat dont les taches de forêt (J2-b2) se jugent sur des bords d'humidité qui ne sont
+  pas des artefacts du transport (bords nets et droits, calme exact).
+- **Ouvert le** : 2026-12-13
+- **Échéance** : 2026-12-18
+- **Critère de fin** : HUM-2a : le mélange sourcé (en fourchette), test rouge vu qui vise la grandeur (l'étalement
+  latéral), mesuré aux deux bouts de la fourchette sur 4 seeds (netteté, porte du calme, marches ciblées, coût), cartes
+  des 4 seeds montrées à l'utilisateur. HUM-2b : même forme, cadré après HUM-2a.
+- **Chaîne** : J2 → J2-b → HUM-2
+- **Profondeur** : 1
+- **Profondeur autorisée** : 1
+- **Dernier point de cap** : 8f6b6bf (2026-12-13, ouverture)
+- **Dérogations** : aucune
+
+## HUM-2a — lire (code à `8f6b6bf`)
+
+- `humidity::humidity_globe` : moyenne de **cinq trajets** : le trajet central et quatre trajets partis à 8 km aux
+  points cardinaux (HUM-0a : ils « tiennent lieu d'une diffusion »). Chaque trajet remonte le vent **sans aucun écart**
+  jusqu'à 1 024 pas de 4 km.
+- `wind::east_poleward` : le vent est une fonction de la seule latitude. Tous les trajets d'une bande suivent donc la
+  même droite oblique ; deux points voisins en travers du vent ont des trajets parallèles à 8 km au plus près, sur des
+  milliers de kilomètres. Un bord de désert est l'ombre, portée le long du vent, d'un trait de côte ou d'un pied de la
+  ligne de calme : il reste net sur toute sa longueur.
+- **Référence** : sur Terre, l'air ne suit pas une trajectoire moyenne : les tourbillons de l'échelle synoptique le
+  dispersent. Ce mélange se mesure par une diffusivité d'environ 10⁶ m²/s (`../SOURCES.md`, « Mélange par les
+  tourbillons ») : pendant le temps de résidence de la vapeur (≈ 9 jours), l'air s'étale d'environ 1 300 km en travers,
+  quand le modèle l'étale de 8 km quelle que soit la longueur du trajet. Les transitions réelles entre désert et pays
+  humide font des centaines de kilomètres (Sahel : 350-450 km).
+- **Classer** : **modèle** (un mécanisme absent : la dispersion turbulente), amont des biomes, de la flore et des
+  taches de forêt (J2-b2). Cause 3 de la lecture de HUM-2 (`../CHANTIERS.md`) ; les causes 1 (le calme exact et
+  immobile) et 2 (le vent fonction de la seule latitude) n'en relèvent pas.
+- **Porte (règle 11, type B)** : le phénomène est réel et sourcé (diffusivité 1,16·10⁶ m²/s, variable de deux à trois
+  fois) ; son absence se lit dans le code (l'écart latéral ne croît pas avec le trajet) ; entrée sourcée en fourchette,
+  banc aux deux bouts ; jugé contre le statu quo (8 km d'étalement à tout âge de l'air, soit 0,002 du mélange réel
+  rapporté à la largeur des bandes).
+
+## HUM-2a — l'échelle (choix de Claude, à renverser par l'utilisateur s'il veut)
+
+Le globe de Cairn est petit (rayon 305,6 km) : une bande de circulation (30° de latitude) y fait **160 km**, contre
+3 340 km sur Terre. Un mélange de 1 300 km, pris tel quel, effacerait toute la structure du climat. Or les bandes du
+modèle sont celles de la Terre **en fraction de la planète** (le vent suit λ = |latitude| / 90°, les continents sont
+en rayons depuis J2-b1). Le mélange suit donc la même règle : on garde **le rapport entre l'étalement pendant le temps
+de résidence et la largeur d'une bande**.
+
+- Terre : σ(τ) = √(2 D τ) par composante. Milieu : D = 1,16·10⁶ m²/s, τ = 8,9 j : **1 340 km**, soit **r = 0,40**
+  de la bande de 3 340 km. Bouts de la fourchette : D / 2 et τ médian 5 j : 710 km, **r = 0,21** ; 2 D et τ = 8,9 j :
+  1 890 km, **r = 0,57**.
+- Modèle : le temps de résidence est le pas où l'air perd son eau une fois au-dessus des terres, 1 / `base_rainout` =
+  **100 pas** (choix de Claude : un pas du modèle vaut τ / 100). L'étalement par pas est donc
+  σ₁ = r × 160 km / √100 : **3,4 / 6,4 / 9,1 km** (r = 0,21 / 0,40 / 0,57), et σ(k) = σ₁ √k après k pas (190 km au
+  plafond de 1 024 pas, au milieu).
+- Au plan, rien ne change : il reste le témoin des bancs de faune jusqu'à J2-d (T0 intact). Choix de Claude.
+
+## HUM-2a — la forme (choix de Claude)
+
+**Une bouffée gaussienne échantillonnée par N trajets en éventail.** Le trajet i porte un écart fixe zᵢ (deux
+composantes, est et nord locaux) tiré d'une loi normale réduite ; à chaque pas de la remontée, il avance du vent puis
+de (σ(k+1) − σ(k)) zᵢ ; au pas k, son écart cumulé vaut σ(k) zᵢ, la dispersion d'une bouffée. Les zᵢ sont un
+ensemble fixe et régulier (tournesol : rayon √(−2 ln(1 − (i + ½)/N)), angle i × l'angle d'or), **les mêmes pour
+tous les points** : l'humidité reste une fonction continue du point. Le vent se lit à la position écartée : un trajet
+qui sort du calme y est emporté. Ces N trajets remplacent la croix de cinq sur le globe (à σ₁ ≈ 6 km, le premier pas
+fait déjà ce que faisait la croix de 8 km).
+
+- Écarté : la marche aléatoire (écarts indépendants d'un pas à l'autre) : elle zigzague sur le relief, et chaque
+  montée d'un zigzag déclenche la pluie orographique (un assèchement qui ne vient que du tirage) ; l'éventail avance
+  toujours du même côté.
+- Écarté pour HUM-2a : une grille eulérienne précalculée (advection et diffusion sur une macro-grille du globe) :
+  meilleure et moins chère par requête, mais un changement d'architecture (un précalcul à la construction du monde, le
+  client WASM compris) ; elle relève de J2-d, où l'on mesurera le coût.
+- Ce que l'éventail fait mal : un écart parfaitement corrélé d'un pas à l'autre n'est pas une diffusion (seule la
+  dispersion à chaque pas est juste) ; et N trajets d'une même bouffée font, loin en amont, N copies décalées d'une
+  même ombre (des **fantômes**) si N est trop petit. N se choisit sur la convergence (N = 16 contre 64, ci-dessous).
+
+## HUM-2a — témoin (binaire `out/hum2/humidite_temoin`, code à `8f6b6bf` plus l'instrument `nettete`)
+
+Le générateur n'a pas changé depuis `2629f42` : la porte du calme (`pieds`) et les marches ciblées (`cibles`) du témoin
+sont celles de la clôture de HUM-1 (`out/hum1/pieds.txt`, `out/hum1/final_cibles.txt`).
+
+**Netteté** (`humidite nettete 42,7,1337,2024 32`, `out/hum2/temoin_nettete.txt`, 2 min 57 s sur la VM) : terres du
+globe où |v| > 0,1 ; écart d'humidité par 10 km, en travers du vent et le long ; part des points dont le gradient
+dépasse 0,05, 0,1, 0,2 par 10 km.
+
+| seed | points | travers méd. / p90 | long méd. / p90 | rapport des médianes | > 0,05 | > 0,1 | > 0,2 |
+|---|---|---|---|---|---|---|---|
+| 42 | 2 404 | 0,019 / 0,268 | 0,008 / 0,039 | 2,36 | 0,36 | 0,24 | 0,15 |
+| 7 | 1 369 | 0,019 / 0,108 | 0,011 / 0,038 | 1,72 | 0,24 | 0,12 | 0,06 |
+| 1337 | 1 271 | 0,024 / 0,304 | 0,009 / 0,033 | 2,65 | 0,36 | 0,26 | 0,19 |
+| 2024 | 1 659 | 0,018 / 0,207 | 0,010 / 0,033 | 1,90 | 0,27 | 0,16 | 0,11 |
+
+- Les bords sont **en travers du vent** : au 90ᵉ centile, l'écart en travers est 3 à 9 fois celui le long. 6 à 19 % des
+  terres sont sur un bord qui passe de 0 à 1 en moins de 50 km.
+- **Porte du calme** (HUM-1) : à 25-35°, 27 à 78 % des terres sous 0,02 ; 4 à 11 % entre 0,02 et 0,25.
+- **Marches ciblées** (HUM-1) : globe, équateur 2 (5,8·10⁻²), 30° 0, 60° 12 (0,14), coutures 5 (1,2·10⁻³).
+
+## HUM-2a — prédictions (écrites avant la mesure ; le test de la bouffée est vert, rouge vu)
+
+Régime : globe de Cairn, 4 seeds (42, 7, 1337, 2024), mêmes grilles que le témoin ; r = 0,40, N = 16, sauf mention.
+Un bord de 0 à 1 étalé par σ ≈ 64-110 km (100 à 300 pas de remontée) s'étend sur ≈ 2,5 σ : 160-270 km, soit un
+gradient de 0,04-0,06 par 10 km.
+
+- **P1 (bords)** : le 90ᵉ centile en travers tombe à **0,05-0,12** par 10 km (de 0,11-0,30) ; la part au-dessus de
+  0,2 sous **0,03** (de 0,06-0,19), sur les 4 seeds. Réfuté si une seed garde plus de la moitié de sa part au-dessus
+  de 0,2.
+- **P2 (linéarité)** : le rapport des médianes travers / long tombe **sous 1,5** sur les 4 seeds (de 1,72-2,65). Le
+  long du vent, les écarts viennent de la pluie en route, que le mélange ne touche pas. Réfuté si une seed reste
+  au-dessus de 1,7.
+- **P3 (porte du calme)** : un trajet écarté de la ligne de 30° est repris par le vent d'est ou d'ouest et va chercher
+  la mer : à 25-35°, la part des terres sous 0,02 tombe **sous 10 %** sur les 4 seeds (de 27-78 %) ; mais la ceinture
+  sèche reste : part sous 0,25 à 25-35° **au-dessus de 20 %** sur au moins 3 seeds (elle tient aussi aux longs trajets
+  de terre, HUM-1 P2). Réfuté si la porte reste au-dessus de 20 % sur une seed, ou si la ceinture disparaît (< 10 %)
+  sur 2 seeds ou plus.
+- **P4 (marches ciblées)** : sur les lignes de convergence, les trajets s'écartent de la ligne et le rebroussement se
+  lisse : équateur 2 → 0, 60° 12 → **au plus 2** ; 30° reste à 0 ; coutures au plus 5.
+- **P5 (coût)** : × 16 / 5 = **3,2 ± 20 %** par requête sur le globe ; le plan identique au bit près (son code n'a pas
+  changé).
+- **P6 (deux bouts)** : à r = 0,21 et 0,57, P1 à P3 vont dans le même sens, d'ampleur moindre à 0,21 ; si P1 ou P3
+  s'inverse à un bout, la conclusion ne tient pas.
+- **P7 (fantômes)** : l'échantillon de 16 trajets a convergé : |h₁₆ − h₆₄| au 99ᵉ centile des terres **sous 0,02**.
+  Sinon, N passe à 32 ou 64 (le coût double à chaque fois) avant toute autre mesure.
+- **Validation, en ordre de grandeur** : la transition Sahel (350-450 km) vaut 0,10-0,13 de la bande terrestre, soit
+  16-22 km sur le globe ; la transition prédite de l'humidité (160-270 km) est **dix fois plus large**. Attendu, et non
+  une réfutation : sur Terre, la pluie croît très vite avec l'humidité de la colonne (un seuil de la convection) et la
+  pluie qui fait le biome s'arrête net là où l'humidité ne fait que décroître ; le modèle classe les biomes sur
+  l'humidité elle-même. À regarder sur les cartes : si les biomes s'étalent trop, c'est ce seuil qui manque (PLU), et
+  non le mélange qu'il faut réduire (règle 10).
+
+## HUM-2a — pré-mortem (contradicteur, 2026-12-13) et réponses
+
+1. **P3 mesure peut-être le plafond** : en remontée, le vent converge vers 30° ; l'écart de l'éventail croît de
+   moins en moins (σ₁ / 2√k par pas) et ne bat pas cette convergence ; l'échappée suit la ligne, bornée par
+   σ(1 024) ≈ 205 km ; et avec N = 16, h n'y vaut que des seizièmes (« sous 0,02 » = les 16 trajets secs). **Accepté** :
+   `pieds` sera relevé aux plafonds 1 024 et 4 096 ; si la porte change de plus de 5 points entre les deux, P3 mesure
+   le plafond et la porte reste à HUM-2b. Histogramme en seizièmes : la part sous 0,02 se lit avec cette réserve.
+2. **La validation par le Sahel peut juger contre le changement** : ramené au globe, le Sahel fait 16-22 km, plus
+   près du statu quo (bords de moins de 50 km) que de la transition prédite (160-270 km) ; renvoyer l'écart à PLU
+   rendait la validation irréfutable. **Accepté** : la largeur d'un bord de h se mesure (profils en travers) et se
+   compare **aux deux** ; la grandeur réelle de même nature que h (une humidité de l'air, pas une pluie) est à sourcer.
+   Si le changement éloigne du réel la seule grandeur sourcée, il ne passe pas sans que l'utilisateur le voie.
+3. **Le chantier floute les bandes sans les défaire** : un bord droit flouté reste droit ; la rectitude vient du vent
+   fonction de la seule latitude (cause 2), qu'aucune métrique ne mesure. **Accepté, c'est le point principal** : les
+   **cartes des 4 seeds** (r = 0,40, et la seed 42 aux deux bouts) passent **avant** le banc complet, et l'utilisateur
+   juge si HUM-2a sert son reproche ; la cause 2 (un vent qui varie en longitude : cellules subtropicales sur les
+   océans, contraste terre-mer) lui est présentée avec elles.
+4. **Fantômes** : 16 trajets = 4 rayons × 4 rotations ; loin en amont, chaque copie d'un bord fait une marche de
+   1/16, au-dessus du seuil de 0,05 de P1. **Accepté** : P7 (16 contre 64, en cours) décide de N avant toute autre
+   mesure ; le gradient se compare aussi.
+5. **L'éventail n'est pas une diffusion** (un trajet écarté reste du même côté d'une chaîne : plus bimodal ; z tourne
+   avec le repère près du pôle ; le test vise la position, pas l'humidité). **Noté** : la comparaison à une marche
+   aléatoire de milliers de trajets sur un cas synthétique (vent uniforme, côte droite : un profil en erf de largeur
+   σ√k) est le test qui viserait l'humidité ; à écrire si les cartes justifient de garder la forme.
+6. **L'échelle** : 100 pas est la résidence d'une molécule au-dessus des terres ; la mémoire de l'humidité est de
+   286 pas (σ₁ ≈ 3,8 km, le bas de la fourchette) ; D est sans doute plus faible sous les hautes pressions
+   subtropicales. **Noté** : le bout bas (r = 0,21, σ₁ = 3,4 km) couvre cette autre équivalence.
+7. **Netteté** : exclut les calmes ; l'éventail est isotrope, il touche aussi l'axe du vent ; médianes au niveau du
+   bruit. **Accepté** : P2 se lit au 90ᵉ centile autant qu'à la médiane.
+8. **Coût** : probablement au-dessus de × 3,8 (`north` à chaque pas, trajets de calme jusqu'au plafond). Mesuré.

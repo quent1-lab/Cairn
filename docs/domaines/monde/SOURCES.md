@@ -84,3 +84,23 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
   ET = 66 % de P · CU Boulder · de seconde main.
 - **Migration saisonnière de la zone de convergence intertropicale** : ≈ 8° N (été boréal) à 6° S (été austral),
   ≈ 14° de latitude · source non identifiée (https://par.nsf.gov/servlets/purl/10335458) · de seconde main.
+
+## Mélange par les tourbillons (HUM-2a, 2026-12-13)
+
+- **Diffusivité des tourbillons de l'énergie statique humide** (chaleur sensible et latente, donc l'humidité) dans les
+  modèles de bilan d'énergie diffusifs : **D = 1,16·10⁶ m²/s**, réglé pour que la température zonale moyenne suive
+  ERA-Interim 1981-2010, « à moins de 10 % de la valeur des études précédentes » (Hwang & Frierson 2010, Rose et al.
+  2014, Roe et al. 2015) ; uniforme en latitude · Siler, Roe & Armour 2018, J. Climate 31, « Insights into the
+  zonal-mean response of the hydrologic cycle… » · **lu** (moi, `biblio_lire`, PDF libre de l'auteur :
+  https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/SilerEtal_HydroCycle_JCIim18.pdf).
+- **Variation de cette diffusivité** : « de deux à trois fois selon la saison et la latitude », presque invariante d'un
+  état du climat à l'autre · résumé PNNL de « Diffusivity of moist static energy and implications for the polar
+  amplification response » (2023) · https://www.pnnl.gov/publications/diffusivity-moist-static-energy-and-implications-polar-amplification-response-climate ·
+  de seconde main (extrait de recherche).
+- Autres valeurs approchantes : k = 1,5·10⁶ m²/s (cours Climate II, Univ. Brême, chaleur) · de seconde main ;
+  « un peu sous 2·10⁶ m²/s » (revue GFDL, Held) · OCR abîmé, non confirmé. Aucune valeur propre à la vapeur d'eau,
+  ni propre aux tropiques, trouvée (sourceur).
+- **Largeur de la transition désert-humide, Sahel** : ≈ 450 km pour la bande 100-600 mm/an
+  (https://archive.unu.edu/unupress/unupbooks/80422e/80422E02.htm) ; ≈ 350 km pour 150-600 mm/an (USGS,
+  https://www.usgs.gov/centers/eros/science/bioclimatic-regions-map) · de seconde main.
+- Vitesse moyenne des alizés et des vents d'ouest qui portent l'humidité : non trouvée (sourceur).
