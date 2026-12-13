@@ -156,22 +156,60 @@ fn advect(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, x: f
 
 /// Rejeu du trajet dans le sens du vent (des altitudes les plus en amont vers le point courant), humidité
 /// transportée ; `elevations` va du point vers l'amont.
+///
+/// Le rejeu va **pas par pas** (HUM-0a) : chaque pas, entre deux points relevés, porte une part de mer lue sur
+/// l'interpolation linéaire de l'altitude entre ses deux bouts ([`sea_fraction`]). Un point qui franchit la côte
+/// fait glisser cette part sur la longueur d'un pas au lieu de basculer d'un coup : l'humidité reste continue
+/// quand le point d'arrivée se déplace d'une tuile (avant, elle sautait d'environ 5·10⁻³ à chaque franchissement).
 fn replay(cfg: &HumidityConfig, elevations: &[f64]) -> f64 {
     let mut moisture: f64 = 0.0;
-    let mut prev_elevation: f64 = 0.0;
-    for &e in elevations.iter().rev() {
-        if e <= 0.0 {
-            moisture += cfg.ocean_evaporation * (1.0 - moisture);
-        } else {
-            moisture += cfg.land_evaporation * (1.0 - moisture);
-            let uplift = (e - prev_elevation.max(0.0) - cfg.orographic_threshold).max(0.0);
-            let rainout = (cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
-            moisture -= moisture * rainout;
-        }
-        prev_elevation = e;
+    let mut upwind = elevations.iter().rev();
+    let Some(&first) = upwind.next() else { return 0.0 };
+    let mut from = first;
+    for &to in upwind {
+        let sea = sea_fraction(from, to);
+        let evaporation = sea * cfg.ocean_evaporation + (1.0 - sea) * cfg.land_evaporation;
+        moisture += evaporation * (1.0 - moisture);
+        // La montée du pas, depuis le niveau de la mer quand il part du large : nulle si le pas finit en mer.
+        let uplift = (to - from.max(0.0) - cfg.orographic_threshold).max(0.0);
+        let rainout = ((1.0 - sea) * cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
+        moisture -= moisture * rainout;
+        from = to;
     }
     moisture.clamp(0.0, 1.0)
 }
+
+/// La part d'un pas qui passe au-dessus de la mer, l'altitude allant linéairement de `a` à `b` (HUM-0a).
+///
+/// La côte a une **épaisseur** en altitude, [`COAST_THICKNESS`] : la part de mer d'un point passe de 1 à 0 en rampe sur
+/// cette épaisseur autour du niveau de la mer, et le pas en prend la moyenne exacte (primitive de la rampe). Sans
+/// elle, un pas dont les deux bouts frôlent le niveau de la mer (côte plate et découpée) verrait sa part de mer
+/// `a / (a − b)` basculer de plusieurs dixièmes pour 10⁻⁵ d'altitude, et l'humidité sauter encore d'une tuile à
+/// l'autre (mesuré : 10⁻³, `docs/domaines/monde/chantiers/HUM-0.md`).
+fn sea_fraction(a: f64, b: f64) -> f64 {
+    let d = COAST_THICKNESS;
+    let ramp = |e: f64| (0.5 - e / d).clamp(0.0, 1.0);
+    // Primitive de la rampe, nulle en 0.
+    let primitive = |e: f64| {
+        if e <= -d / 2.0 {
+            e + d / 8.0
+        } else if e >= d / 2.0 {
+            d / 8.0
+        } else {
+            0.5 * e - e * e / (2.0 * d)
+        }
+    };
+    if (b - a).abs() < 1e-9 {
+        ramp(0.5 * (a + b))
+    } else {
+        (primitive(b) - primitive(a)) / (b - a)
+    }
+}
+
+/// L'épaisseur de la côte en élévation normalisée (1,0 = 4 000 m) : 0,0025, soit 10 m, l'ordre du marnage et des
+/// estrans. Choix de Claude, non sourcé (HUM-0a) : un paramètre de discrétisation, qui borne la sensibilité de la part
+/// de mer à l'altitude (au plus 1 / 0,0025 par unité d'élévation) sans déplacer la côte à l'échelle d'un pas de 4 km.
+pub const COAST_THICKNESS: f64 = 0.0025;
 
 /// Humidité de l'air arrivant à la tuile `(x, y)` de l'atlas du globe, dans [0, 1] (J2-a2) : la même advection que
 /// [`humidity`], sur la sphère. Le vent se lit dans le repère de la grille au point ([`WindField::wind_globe`]), la
@@ -235,4 +273,27 @@ fn advect_globe(
         }
         replay(cfg, elevations)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::pipeline::WorldGen;
+    use cairn_core::WorldSeed;
+
+    /// HUM-0a : l'humidité est continue d'une tuile à la voisine. Sur ce transect (plan, seed 42, à λ ≈ 0,26, dans les
+    /// alizés), un point du trajet au vent franchit une côte découpée trois fois en 600 tuiles ; tant que la côte est
+    /// une bascule du rejeu, l'humidité y saute d'environ 5·10⁻³ d'un coup. Sa pente naturelle est de l'ordre de
+    /// 10⁻⁵ par tuile (1 sur 256 km).
+    #[test]
+    fn l_humidite_est_continue_a_la_tuile() {
+        let w = WorldGen::new(WorldSeed(42));
+        let x = 1_622_186;
+        let h: Vec<f64> = (518_600..519_200).map(|y| w.humidity(x, y)).collect();
+        let (pire, ou) = h
+            .windows(2)
+            .enumerate()
+            .map(|(i, d)| ((d[1] - d[0]).abs(), 518_600 + i))
+            .fold((0.0, 0), |a, b| if b.0 > a.0 { b } else { a });
+        assert!(pire < 1e-4, "saut de {pire:.2e} en y = {ou}");
+    }
 }
