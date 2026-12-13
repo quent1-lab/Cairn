@@ -327,6 +327,13 @@ simulation : question à l'utilisateur, avant J2-b2.
   verts à `eb75b8b` ; à `3d98e52`, le test de pâture de la faune casse de nouveau (son bord forêt / milieu ouvert codé
   en dur a encore bougé) : déplacé de 400 tuiles, `3154367` ; **tous les tests verts à `3154367`** (418 + 28 + 6).
 
+### Cartes (critère de fin)
+
+`globe_png 42,7,1337,2024 1024` au code de `3d98e52` (VM, 270-400 s par image ; `out/globe_<seed>_eqr.png` et
+`_faces.png` ; témoin de J2-b1 dans `out/hum0/temoin_globe_<seed>_eqr.png`). Seed 7 regardée : mêmes terres, mêmes
+biomes à l'œil (savanes en bandes obliques le long du vent, forêt tropicale sur les côtes au vent) ; l'image ne départage
+rien à 1,9 km par pixel : les tests et les transects jugent.
+
 ## Ce que j'ai pu manquer
 
 - **Le saut isolé ne voit pas une marche plus petite que dix fois la pente locale** (débat, point 4) ; le test de
