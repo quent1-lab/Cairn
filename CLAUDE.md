@@ -97,13 +97,15 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Où reprendre
 
-**État (2026-12-11)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 toujours figé à `b8b5d53`, rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
+**État (2026-12-13)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 toujours figé à `b8b5d53`, rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
 
 **J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
 **J2-a2 clos** (2026-12-12, `6c4771d` : le générateur sur le globe, plan au bit près, carte `globe_png` ; après contre-lecture, le centre du globe ôté d'un zéro du bruit : globes tout ou rien, jamais deux terres ; `docs/domaines/monde/chantiers/J2-a2.md`).
 
-**Suite, session sim** : **J2-b** (les échelles) : d'abord l'échelle des continents, le nombre de terres comme critère (BRIEF : plusieurs terres séparées par des mers) ; puis le sourceur (taches de forêt, pentes réelles). `HUM-0` (l'humidité en marches, bandes calmes sèches) au registre du domaine monde. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`, lecture de la session web relue ; C8a au v1 rejoué sur la Pi : 11/24, l'écart v1 → v1c vient des correctifs).
+**J2-b1 clos** (2026-12-13, `7577c39` ; `docs/domaines/monde/chantiers/J2-b1.md`) : l'échelle des continents du globe en rayons, 350 km au rayon de Cairn (décision de l'utilisateur, sur planche) ; 177/200 seeds à au moins deux terres de 10 000 km², forme gardée de R/2 à 2R ; aucune échelle ne donne les 4 grandes masses de la Terre (H-champ, spectre de gain 0,5) ; le test des coutures juge la médiane par arête et ne voit pas un défaut des seuls fronts (à garder en tête pour HUM-0).
+
+**Suite, session sim** : **`HUM-0`** (l'humidité en marches) et les bandes calmes sèches (convergence intertropicale à sourcer d'abord), puis **J2-b2** (les taches de forêt, le sourceur d'abord : taches de forêt, pentes réelles), puis le défilé des seeds (à cadrer). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`, lecture de la session web relue ; C8a au v1 rejoué sur la Pi : 11/24, l'écart v1 → v1c vient des correctifs).
 
 **Session web** : J1 v2b close (2026-12-12, `6363145`, bilan et pistes d'une suite non ouvertes : `docs/domaines/technique/chantiers/J1-v2b.md` §8) ; vues du globe (J2-e) à mon signal, après J2-a1. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 

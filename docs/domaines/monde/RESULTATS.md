@@ -156,3 +156,27 @@ uniformément en aire (200 000 points).
 - Fronts d'humidité de 10⁻³ tous les 50 tuiles environ, non mesurés dans le plan ; l'interpolation aux coins d'un chunk reste à J2-d.
 - Valeurs de repli hors des faces non testées ; la simulation lit toujours la latitude du plan (J2-c) ; le coût de l'humidité rend la macro-grille nécessaire avant J2-d.
 
+
+## J2-b1 — l'échelle des continents (clos le 2026-12-13)
+
+Fichier : `chantiers/J2-b1.md`. Commits : `31ec398` (balayage), `a84f790` (diagnostic), `901556e` (test des coutures, statistique changée), `7577c39` (le changement),
+`bf6b986` (contre-lecture, prédictions des vérifications), `8b0db7d` (test resserré, vérifications). Régime : `Globe::CAIRN` (rayon 305,6 km), VM, balayage sur 40 seeds (0 à 39),
+grille de 4 km (6 × 120 × 120), altitude seule ; vérifications de la contre-lecture sur les seeds 1 000 à 1 199.
+
+**Acquis**
+- **Écart de départ** (`6c4771d`) : la longueur d'onde des continents (3 000 km) dépasse le tour du globe ; sur 20 seeds, jamais deux terres de plus de 10 000 km². Balayage de 3 000 à 250 km (`31ec398`) : à 3 000 km, 0/40 seeds à au moins 2 terres ≥ 1 % de la surface ; à 350 km, 29/40 ; plateau à 250 km (30/40).
+- **Prédictions** (écrites avant) : P1 (part de terres 25-35 %) tient (26,7 à 31,3 % pour λ ≤ 1 000 km) ; P2 (3 à 6 terres ≥ 1 % à 500 km), P3 (57 % de la plus grande entre 500 et 1 000 km) et P4 (8 terres ≥ 0,1 % entre 350 et 700 km) **réfutées** : le nombre de terres ≥ 1 % plafonne à 2 (p90 : 3) de 500 à 250 km, les 57 % tombent entre 350 et 500 km, les 8 terres ≥ 0,1 % entre 250 et 350 km. Seuil de décision : branche « aucun λ ».
+- **Diagnostic** (`a84f790`, dérogation du 2026-12-12) : H-relief et H-octaves réfutées (sans relief tout bouge d'une unité au plus ; en une octave, médiane ≥ 1 % toujours 2) ; **H-champ tient** : un champ seuillé à 30 % fait une ou deux terres de plus de 1 % et des terres moyennes, la Terre (4) est au-delà du 90ᵉ centile.
+- **Décision de l'utilisateur** (sur la planche des globes) : **350 km au rayon de Cairn, en rayons** (`GLOBE_CONTINENT_WAVELENGTH_RADII` = 350 / 305,6, `altitude.rs`, lu par `WorldGen::globe`, `7577c39`) ; l'archipel (250 km) et un mécanisme de plaques écartés. Le plan est inchangé au bit près (`5bd6e0b9a272dbd4`, `978462d9edf3d396`, `11e2fb69ac5c1397`, `6823f5331a2f3dae`, 4 seeds).
+- **Après le changement** (`7577c39`, `globe_formes terres`, 40 seeds) : terres 10 à 40 % sur toutes les seeds ; **33/40 seeds à au moins 2 terres de 10 000 km²** (témoin 0/20) ; plus grande terre ≥ 80 % des terres sur 4/40 (témoin 136/200) ; la part de terres par seed concorde avec le balayage à 350 km au dixième près. Cartes `globe_png` sur 4 seeds : plusieurs terres séparées par des mers, biomes cohérents.
+- **Test** `le_globe_a_plusieurs_terres` (`tests/globe.rs`, grille de 8 km, seeds 0 à 7) : rouge vu à 3 000 km (2/8 et 0/8) ; après la contre-lecture (`8b0db7d`) au moins 4 terres ≥ 0,1 % sur 6/8 seeds, rouge vu à 500 km (4/8, 2/8), vert à 350 km.
+- **Test des coutures** : statistique passée du 90ᵉ centile à la **médiane** par arête, plancher 10⁻⁸ (`901556e`) ; vert sur l'ancien code (pire 2,48) et le nouveau (2,19), rouge revu au vent méridien inversé sur une face (10⁶). Contre-lecture (`coutures_stats`) : un défaut partiel (× 10 sur 30 % des paires) n'est vu par **aucune** statistique, à aucun N (40, 80, 400) ; le 90ᵉ centile de J2-a2 non plus ; la médiane garde le défaut total sans faux rouge.
+- **Vérifications de la contre-lecture** (`8b0db7d`, VM) : H-champ tient pour les spectres essayés (`large`, première octave à 3λ : se comporte comme λ ≈ 1 000 km ; une octave à part de terres égale, 30,1 % : médiane ≥ 1 % à 2, p90 3 ; seuil de remise en question non atteint) ; la **forme tient de 152 à 611 km de rayon** (R/2, R, 2R : médiane 2 terres ≥ 1 %, 6 terres ≥ 0,1 %, plus grande 47, 47, 52 %) ; **seeds 1 000 à 1 199 : 177/200 à au moins 2 terres de 10 000 km²**, aucune sans terre, terres de 10 à 50 %, plus grande ≥ 80 % sur 18/200.
+
+**Limites** (`J2-b1.md`, « Ce que j'ai pu manquer » et « Débat »)
+- Critère jugé sur une grille de 4 à 8 km : petites îles et détroits de moins d'une maille non vus ; largeur des détroits (navigation) non mesurée.
+- Projection équirectangulaire : terres polaires grossies sur les cartes sur lesquelles l'utilisateur a jugé.
+- La Terre (4 grandes masses) est au-delà du 90ᵉ centile du modèle ; une géographie à grandes masses voisines demanderait un autre mécanisme (plaques), écarté ; un spectre plus plat (gain plus haut) n'est pas essayé.
+- 7/40 seeds du choix n'ont qu'une terre de 10 000 km² (23/200 sur les autres seeds).
+- Le test des coutures ne voit qu'un défaut touchant la plupart des paires d'une arête ; un défaut des seuls fronts (côtes) lui échappe : à garder pour `HUM-0`.
+- Voisins non mesurés : histogramme des altitudes sur les terres, roches (500 km) plus larges que certaines terres. Les déserts des bandes calmes restent (`HUM-0`).
