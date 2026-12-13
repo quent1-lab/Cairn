@@ -259,3 +259,59 @@ celui d'avant au-dessus pour les chaînes étroites (0,51-0,76) : jugé contre l
 orographique rendue à ρ est plus proche du réel. Et l'ombre **persiste** sous le vent (au code d'avant, la recharge
 des terres la comblait en ~25 pas). → Point 2 **écarté** par le calcul. La montagne réelle rend moins que la plaine
 (ET/P ≈ 0,17 en alpage) ; un ρ qui baisserait avec l'altitude creuserait l'ombre : noté, non traité (un seul ρ).
+
+### Point 1 — mesure (`humidite pieds … 24`, code de `2629f42`, `out/hum1/pieds.txt`)
+
+Terres du globe par bande de 5°, 4 seeds (24 × 24 points par face) ; part des points sous 0,02 (air sans mer) :
+
+| bande | 42 | 7 | 1337 | 2024 |
+|---|---|---|---|---|
+| 0-15° | 0,00-0,21 | 0,00-0,01 | 0,00-0,11 | 0,00-0,05 |
+| 15-25° | 0,33-0,57 | 0,08-0,12 | 0,22-0,23 | 0,22-0,52 |
+| **25-35°** | **0,72-0,73** | **0,27-0,49** | **0,57-0,60** | **0,73-0,78** |
+| 35-50° | 0,36-0,59 | 0,00 | 0,03-0,33 | 0,05-0,50 |
+| 50-70° | 0,16-0,37 | 0,00 | 0,00 | 0,00 |
+| 70-90° | 0,53-1,00 | 0,00 | 0,00 | 0,00 |
+
+Part entre 0,02 et 0,25 à 25-35° : 0,04-0,11. Désert à 25-35° : 0,38-0,83.
+
+- **P7, première moitié tenue** : à 25-35°, la distribution est **bimodale** (une porte) : 27 à 78 % des terres sous
+  0,02, 4 à 11 % entre 0,02 et 0,25. **Seconde moitié réfutée** : loin des calmes, l'air sans mer couvre encore 22 à
+  57 % des terres à 15-25° et jusqu'à 59 % à 35-50° (seeds 42, 2024) : les trajets de ces latitudes remontent jusqu'à la
+  ligne de 30° et y piétinent sur terre ; l'air exactement sec descend le vent sur des centaines de kilomètres.
+- **Lecture** : le point 1 du débat tient. Le globe a désormais une **ceinture sèche de 15 à 40°**, à la place des
+  déserts subtropicaux de la Terre (Sahara, Arabie, Kalahari, Australie, entre 15 et 35°), mais tenue par une porte :
+  une terre de 30° est à 0 ou à 1 selon que le pied immobile de sa remontée est à terre ou en mer, et un air sans aucune
+  eau n'existe pas. Sur Terre, ce qui défait la porte : la migration saisonnière des ceintures (≈ 14° pour la zone de
+  convergence intertropicale, `../SOURCES.md`), le mélange par les tourbillons, les moussons (côtes est subtropicales
+  humides). Les pôles du globe (seed 42 : terre polaire) font la même porte.
+- **Voisin vu de près** : sur l'équateur, le trajet piétine d'autant plus longtemps qu'il part près de la ligne ;
+  l'humidité y fait un **rebroussement** (globe 2024, transect 5 du banc `marches`, en mer peu profonde : 0,806 →
+  0,85 en quelques tuiles, écart de 1,6·10⁻² d'une tuile à la voisine, la seule marche isolée des 96 transects au code
+  final, `out/hum1/final_marches.txt`). Continu en droit (logarithme de la distance au calme), infini en pente sur la
+  ligne : la même cause que la porte.
+
+### Mesures longues au code final (Pi, `303237f` ; `~/cairn/out/hum1/` sur la Pi)
+
+- **Sites** (`sites`, `sites_{3154367,303237f}.txt`) : 7 foyers sur 8 inchangés ; **froid 7 déplacé** de (720 000,
+  1 130 000) à (740 000, 1 180 000), 108 km. Humidité aux foyers : de 0,42-0,92 à 0,53-0,97 (plus humide sur 7 sur 8 ;
+  froid 2024 0,41 → 0,32).
+- **Acceptation d'un an** (`acceptation 1 135 42,7,1337,2024 4`, `acc_303237f.txt` contre `../hum0/acc_3d98e52.txt`,
+  code final de HUM-0) : 8/8 vivants ; croissance de +11,7..+27,5 % à **−11,7**..+27,5 % ; le run qui décroche est
+  **froid 7, au foyer déplacé** (16 morts, tension 0,91) : un autre lieu, pas une comparaison. Morts réunies 16 → 28 :
+  faim 9 → 0, **violence 0 → 18** (froid 7 et froid 42 : tension 0,48 → 0,91 et 0,32 → 0,71 ; froid 2024 0,62 → 0,40 :
+  pas le même sens partout, un an, lecture d'un tirage). **Débit plancher** : 27,1 / 20,6 / 50,4 / 25,5 / 17,6 /
+  16,2 / 40,8 / 15,3 → 30,7 / 15,9 / 37,4 / 18,6 / 19,2 / 11,0 / 39,5 / 13,6 tps : **en baisse sur 5 runs sur 8**
+  (jusqu'à −13 tps), 5 runs sous 20 tps (3 avant) : le coût de l'humidité aux coins des chunks.
+- **T0** (`verif.sh 303237f`) : 9/9 diffèrent dès le jour 1, attendu ; **pas encore refigé** (les tests sont rouges).
+- **Tests en release** : `cairn-worldgen` vert ; **`cairn-sim` 412 verts, 6 rouges** :
+  `au_bord_de_son_habitat_le_troupeau_pature_chez_lui` (le bord forêt / milieu ouvert codé en dur), et cinq tests sur
+  la scène `scenario_setup` (« la première terre près de l'origine », donc **près de l'équateur du plan**) :
+  `le_territoire_stabilise_la_derive_apres_formation` et `les_curieux_explorent_plus_loin` (scène invalide : aucun clan,
+  un groupe éteint), `un_troupeau_ne_retire_que_ce_qu_il_mange` (la maille n'est plus abondante),
+  `un_territoire_ne_porte_qu_une_poignee_de_predateurs` (80 → 94 loups : la proie a changé ; le test dit lui-même que
+  le mécanisme qui borne les loups manque), `un_enfant_suit_sa_mere` (médiane 951 tuiles ; scène seed 42).
+  **Lu** : au code d'avant, ces scènes tombaient toutes sur le plancher de la fenêtre (h = 0,478, savane : 7 seeds sur 7
+  sauf 42 et 5) ; au code final, forêt (11, 42, 5), savane (7, 2024) ou **désert** (1337 : 0,024 ; 3 : 0,000). Ce sont
+  des scènes qui changent de climat ; à vérifier un par un (l'enfant, en forêt avant comme après, n'a pas d'explication
+  écrite).
