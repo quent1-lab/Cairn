@@ -31,7 +31,7 @@ pub struct WindConfig {
     /// Amplitude de la composante nord-sud.
     pub meridional_strength: f64,
     /// Le vent stationnaire du globe (VLO, [`crate::stationary_wind`]) : la part du vent qui varie avec la longitude,
-    /// tirée des terres et des mers. Sans effet sur le plan.
+    /// tirée des terres et des mers ; en service sur le globe, lu par la grille d'humidité. Sans effet sur le plan.
     pub stationary: bool,
     /// Son lissage des terres en longitude, ±degrés (mesuré sur la Terre de 10 à 20°).
     pub land_smoothing_deg: f64,
@@ -39,6 +39,9 @@ pub struct WindConfig {
     pub friction_per_day: f64,
     /// Sa loi A(|φ|), hPa par unité de part de terres, par bande de 5° (celle du lissage choisi).
     pub pressure_law: [f64; 18],
+    /// Réglage d'instrument (VLO) : l'étalon de vitesse de SEC compte le vent stationnaire (vrai par défaut) ; faux,
+    /// il garde la moyenne du seul vent zonal (pour séparer les deux effets dans les mesures).
+    pub stationary_in_scale: bool,
 }
 
 impl Default for WindConfig {
@@ -47,10 +50,11 @@ impl Default for WindConfig {
             planet_period: crate::DEFAULT_PLANET_PERIOD,
             zonal_strength: 1.0,
             meridional_strength: 0.5,
-            stationary: false,
+            stationary: true,
             land_smoothing_deg: 20.0,
             friction_per_day: 1.0,
             pressure_law: crate::stationary_wind::PRESSURE_LAW_L20,
+            stationary_in_scale: true,
         }
     }
 }

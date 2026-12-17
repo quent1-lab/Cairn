@@ -26,6 +26,7 @@ use std::f64::consts::{FRAC_PI_2, PI};
 
 use crate::altitude::AltitudeField;
 use crate::humidity::{coefficients, eddy_spread, elevation_globe, rain_index, subsidence_efficiency, HumidityConfig};
+use crate::stationary_wind::StationaryWind;
 use crate::wind::WindField;
 
 /// Le pas de la grille en degrés : 4 km à l'équateur du globe de Cairn (305,6 km × 0,75° × π / 180 = 4,0 km), le pas
@@ -118,14 +119,31 @@ fn advance(radius: f64, lat: f64, lon: f64, de: f64, dn: f64) -> (f64, f64) {
 
 impl HumidityGrid {
     /// Calcule la grille du globe (une fois par monde).
-    pub fn build(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, globe: &Globe, centre: [f64; 3]) -> Self {
+    /// `stationary` : le vent stationnaire du globe (VLO), ajouté au vent zonal s'il est en service.
+    pub fn build(
+        altitude: &AltitudeField,
+        wind: &WindField,
+        stationary: Option<&StationaryWind>,
+        cfg: &HumidityConfig,
+        globe: &Globe,
+        centre: [f64; 3],
+    ) -> Self {
         let elevation = |lat: f64, lon: f64| elevation_globe(altitude, globe, centre, globe.from_sphere(unit(lat, lon)));
-        Self::build_with(&elevation, &|lambda| wind.east_poleward(lambda), cfg, globe)
+        let extra = |lat: f64, lon: f64| stationary.map_or((0.0, 0.0), |s| s.at(lat, lon));
+        Self::build_with(&elevation, &|lambda| wind.east_poleward(lambda), &extra, cfg, globe)
     }
 
-    /// La grille d'un relief et d'un vent donnés : `elevation(latitude, longitude)`, en radians, et
-    /// `wind(λ)` = (vers l'est, vers le pôle) à la fraction de latitude λ (tests : un relief et un vent posés à la main).
-    pub fn build_with(elevation: &dyn Fn(f64, f64) -> f64, wind: &dyn Fn(f64) -> (f64, f64), cfg: &HumidityConfig, globe: &Globe) -> Self {
+    /// La grille d'un relief et d'un vent donnés : `elevation(latitude, longitude)`, en radians, le vent zonal
+    /// `wind(λ)` = (vers l'est, vers le pôle) à la fraction de latitude λ, et le vent qui varie avec la longitude
+    /// `extra(latitude, longitude)` = (vers l'est, vers le nord), ajouté au premier (VLO ; tests : un relief et des vents
+    /// posés à la main). La subsidence (SUB-2) ne lit que le vent zonal.
+    pub fn build_with(
+        elevation: &dyn Fn(f64, f64) -> f64,
+        wind: &dyn Fn(f64) -> (f64, f64),
+        extra: &dyn Fn(f64, f64) -> (f64, f64),
+        cfg: &HumidityConfig,
+        globe: &Globe,
+    ) -> Self {
         let (nlon, nlat) = ((360.0 / CELL_DEG).round() as usize, (180.0 / CELL_DEG).round() as usize);
         let cell = CELL_DEG.to_radians();
         let centre_of = |i: usize, j: usize| (-FRAC_PI_2 + (j as f64 + 0.5) * cell, -PI + (i as f64 + 0.5) * cell);
@@ -144,6 +162,8 @@ impl HumidityGrid {
                 let (lat, lon) = centre_of(i, j);
                 let (east, poleward) = wind(lat.abs() / FRAC_PI_2);
                 let north = if lat < 0.0 { -poleward } else { poleward };
+                let (se, sn) = extra(lat, lon);
+                let (east, north) = (east + se, north + sn);
                 let (lat0, lon0) = advance(globe.radius, lat, lon, -east * cfg.step_tiles, -north * cfg.step_tiles);
                 let (from, to) = (elevation(lat0, lon0), elevation(lat, lon));
                 let f = subsidence_at(wind, cfg, lat);
@@ -383,7 +403,7 @@ mod tests {
         let cfg = globe_config(&HumidityConfig { eddy_ratio: 0.0, ..HumidityConfig::default() }, &g, v);
         let km = |lon: f64| lon * g.radius * 2e-3; // radians de longitude à l'équateur → km
         let relief = |lon: f64| if lon < 0.0 { -0.5 } else { 0.1 + 0.03 * ((km(lon) - 40.0).max(0.0) / 4.0) };
-        let grille = HumidityGrid::build_with(&|_lat, lon| relief(lon), &|_| (1.0, 0.0), &cfg, &g);
+        let grille = HumidityGrid::build_with(&|_lat, lon| relief(lon), &|_| (1.0, 0.0), &|_, _| (0.0, 0.0), &cfg, &g);
         let cell = CELL_DEG.to_radians();
         let centre = |i: usize| (0.5 * cell, -PI + (i as f64 + 0.5) * cell);
         // Une maille de la plaine (vers 20 km de la côte) et une de la rampe (vers 80 km).
@@ -413,7 +433,7 @@ mod tests {
         let vent = WindField::new(WindConfig::default());
         let v = vent.mean_magnitude();
         let cfg = globe_config(&HumidityConfig { subsidence_omega_peak: 14.0, ..HumidityConfig::default() }, &g, v);
-        let grille = HumidityGrid::build_with(&|_lat, lon| if lon < 0.0 { -0.5 } else { 0.005 }, &|l| vent.east_poleward(l), &cfg, &g);
+        let grille = HumidityGrid::build_with(&|_lat, lon| if lon < 0.0 { -0.5 } else { 0.005 }, &|l| vent.east_poleward(l), &|_, _| (0.0, 0.0), &cfg, &g);
         let cell = CELL_DEG.to_radians();
         let (lat, lon) = (-FRAC_PI_2 + ((FRAC_PI_2 + 30f64.to_radians()) / cell).floor() * cell + 0.5 * cell, 2.5 * cell);
         let (h, p) = (grille.at(lat, lon), grille.precipitation_at(lat, lon));
@@ -451,7 +471,7 @@ mod tests {
         let brut = HumidityConfig { eddy_ratio: 0.0, ..HumidityConfig::default() };
         let cfg = globe_config(&brut, &g, v);
         let terre = |_lat: f64, lon: f64| if lon < 0.0 { -0.5 } else { 0.1 };
-        let grille = HumidityGrid::build_with(&terre, &|_| (1.0, 0.0), &cfg, &g);
+        let grille = HumidityGrid::build_with(&terre, &|_| (1.0, 0.0), &|_, _| (0.0, 0.0), &cfg, &g);
         let rho = brut.land_recycling;
         let l = brut.recycling_length_km * (g.radius * 2e-3 / EARTH_RADIUS_KM) * rho / (1.0 - rho) / v;
         let km = |d: f64| d / 2e-3 / g.radius; // km → radians de longitude à l'équateur
@@ -464,6 +484,25 @@ mod tests {
         );
     }
 
+    /// VLO : le vent qui varie avec la longitude porte l'air comme le vent zonal. Mer au sud de l'équateur, terre plate
+    /// au nord, vent zonal nul, sans mélange ; un vent ajouté (`extra`) de 0,5 vers le nord. Sur terre, chaque pas
+    /// (0,5 × 4 km) l'air garde `keep` = 1 − (1 − ρ) × `base_rainout` de son eau : de 20 km à 20 + L km de la côte, h
+    /// est divisé par keep^(L / 2 km), à 2 % près. Sans le vent ajouté, l'air immobile au-dessus des terres n'a jamais
+    /// vu la mer : 0.
+    #[test]
+    fn le_vent_ajoute_porte_l_air_de_la_mer() {
+        let g = Globe::CAIRN;
+        let cfg = HumidityConfig { eddy_ratio: 0.0, ..cfg_cairn() };
+        let terre = |lat: f64, _lon: f64| if lat < 0.0 { -0.5 } else { 0.005 };
+        let grille = HumidityGrid::build_with(&terre, &|_| (0.0, 0.0), &|_, _| (0.0, 0.5), &cfg, &g);
+        let keep = 1.0 - (1.0 - cfg.land_recycling) * cfg.base_rainout;
+        let km = |d: f64| d / 2e-3 / g.radius; // km → radians de latitude
+        let (d1, l) = (20.0, 40.0);
+        let (a, b) = (grille.at(km(d1), 0.3), grille.at(km(d1 + l), 0.3));
+        let attendu = keep.powf(l / (0.5 * cfg.step_tiles * 2e-3));
+        assert!(a > 0.3 && (b / a / attendu - 1.0).abs() < 0.02, "h({d1} km) = {a:.4}, h({} km) = {b:.4} : rapport {:.4}, attendu {attendu:.4}", d1 + l, b / a);
+    }
+
     /// HUM-2a : le mélange porte l'eau de la mer dans les terres sur la longueur d'une diffusion. Air calme, mer à
     /// l'ouest du méridien 0, terre plate à l'est : sur terre, chaque pas l'air garde `keep` = 1 − (1 − ρ) ×
     /// `base_rainout` de son eau et prend la moyenne des quatre échantillons à s = √2 σ₁ ; l'état stationnaire décroît
@@ -474,7 +513,7 @@ mod tests {
     fn le_melange_porte_la_mer_dans_les_terres_sur_la_longueur_d_une_diffusion() {
         let (g, cfg) = (Globe::CAIRN, cfg_cairn());
         let terre = |_lat: f64, lon: f64| if lon < 0.0 { -0.5 } else { 0.1 };
-        let grille = HumidityGrid::build_with(&terre, &|_| (0.0, 0.0), &cfg, &g);
+        let grille = HumidityGrid::build_with(&terre, &|_| (0.0, 0.0), &|_, _| (0.0, 0.0), &cfg, &g);
         let keep = 1.0 - (1.0 - cfg.land_recycling) * cfg.base_rainout;
         let s = SQRT_2 * eddy_spread(&cfg, &g);
         let l = s / (2.0 / keep - 1.0).acosh();
@@ -508,7 +547,7 @@ mod tests {
                 0.1 + 0.5 * (1.0 - (km(lon) - 16.0).abs() / 6.0).max(0.0)
             }
         };
-        let (a, b) = (HumidityGrid::build_with(&plat, &|_| (0.0, 0.0), &cfg, &g), HumidityGrid::build_with(&crete, &|_| (0.0, 0.0), &cfg, &g));
+        let (a, b) = (HumidityGrid::build_with(&plat, &|_| (0.0, 0.0), &|_, _| (0.0, 0.0), &cfg, &g), HumidityGrid::build_with(&crete, &|_| (0.0, 0.0), &|_, _| (0.0, 0.0), &cfg, &g));
         let x = 34.0 / 2e-3 / g.radius;
         let (ha, hb) = (a.at(0.0, x), b.at(0.0, x));
         let rapport = hb / ha;

@@ -199,3 +199,76 @@ structure de ∇h par bande de 5° de chaque hémisphère ; 1 = tous parallèles
 
 R² de la latitude est déjà bas (0,15-0,33) : la distance à la mer porte la plupart de la variance ; il mesure mal les
 bandes obliques. La cohérence d'orientation les vise : elle est la grandeur du reproche.
+
+## Le changement : le vent stationnaire en service sur le globe
+
+La grille d'humidité (`HumidityGrid::build_with`, nouvel argument `extra(lat, lon)`) ajoute le vent stationnaire au
+vent zonal en chaque maille ; l'étalon de vitesse de SEC devient la moyenne du vent total ; `WindConfig::stationary`
+allumé par défaut (le plan ne le lit pas). Test `le_vent_ajoute_porte_l_air_de_la_mer` (un vent ajouté de 0,5 vers le
+nord porte l'air de la mer sur une terre plate : h décroît de keep^(L / 2 km), à 2 % près) : **rouge vu** en
+neutralisant l'ajout (h = 0, attendu 0,67), vert rétabli.
+
+### Prédictions (écrites avant la mesure ; centre L = 20°, r = 1 / jour ; bouts L = 10°, r = 1/2 et 2)
+
+- **V1** (la grandeur du reproche) : la cohérence d'orientation des contours de h baisse d'au moins 0,10 sur chaque
+  seed (témoin 0,37-0,62). Réfuterait : une baisse de moins de 0,05 sur deux seeds ou plus.
+- **V2** : sans subsidence, les terres subtropicales sont des basses pressions où l'air des océans converge : la part
+  des terres sous p = 0,25 baisse de 0,05 à 0,20 sur les seeds 42 et 2024 (0,307, 0,173) ; 7 et 1337 restent sous
+  0,05. Réfuterait : une hausse sur l'une des deux.
+- **V3** : à 25-40°, le p moyen des deux côtes monte d'au moins 0,05 (l'air diverge des hautes pressions des océans
+  vers les terres) ; l'écart côte est − côte ouest reste entre −0,10 et +0,10 (le vent seul ne fait pas les côtes
+  ouest arides de la Terre : il y faut la subsidence et les courants froids).
+- **V4** : le p moyen des terres monte de 0 à 0,10.
+- **V5** : le coût de la grille reste à ±20 % (le vent stationnaire se calcule en moins d'une demi-seconde).
+- **V6** : aux bouts, chaque grandeur bouge dans le même sens qu'au centre.
+- **Seuil de décision** : V1 tenue au centre et aux bouts → le mécanisme se montre à l'utilisateur sur les cartes des
+  4 seeds ; V1 réfutée → la cohérence ne vient pas du vent zonal, et la cause des bandes droites est à relire avant
+  tout réglage.
+
+### Mesures (VM ; binaire `out/vlo/vent_vlo`, code de ce commit ; `scripts/vlo/bancs.sh`, `out/vlo/bancs/`)
+
+| seed | cohérence témoin → centre (L10, r½, r2) | p < 0,25 témoin → centre (L10, r½, r2) | p moyen | côtes O / E 25-40° | grille (s) |
+|---|---|---|---|---|---|
+| 42 | 0,537 → 0,443 (0,404, 0,429, 0,455) | 0,307 → 0,484 (0,485, 0,498, 0,434) | 0,471 → 0,356 | 0,75 / 0,66 → 0,75 / 0,72 | 16,9 → 44,0 (machine chargée), 12,1-12,5 aux bouts |
+| 7 | 0,366 → 0,329 (0,334, 0,338, 0,312) | 0,039 → 0,206 (0,216, 0,198, 0,184) | 0,730 → 0,547 | 0,84 / 0,83 → 0,82 / 0,88 | 12,4 → 12,7 |
+| 1337 | 0,619 → 0,554 (0,490, 0,546, 0,560) | 0,013 → 0,072 (0,086, 0,094, 0,054) | 0,702 → 0,612 | 0,85 / 0,71 → 0,77 / 0,79 | 10,9 → 9,8 |
+| 2024 | 0,624 → 0,548 (0,486, 0,533, 0,565) | 0,173 → 0,299 (0,295, 0,318, 0,245) | 0,594 → 0,463 | 0,79 / 0,68 → 0,75 / 0,79 | 13,3 → 12,8 |
+
+- **V1 réfutée en grandeur** : la cohérence baisse sur les 4 seeds et aux 4 réglages, mais de 0,04 à 0,09 au centre
+  (0,03 à 0,14 aux bouts, L = 10° le plus fort), pas de 0,10. Le critère de réfutation (moins de 0,05 sur deux seeds)
+  n'est pas atteint (la seed 7 seule) : le sens tient, l'ampleur non.
+- **V2 réfutée** : le sens est inverse ; la part des terres sous p = 0,25 **monte** de 0,06 à 0,18 sur les 4 seeds
+  (42 : 0,31 → 0,48 ; 7 : 0,04 → 0,21), aux 4 réglages.
+- **V3 en partie** : à 25-40°, l'écart côte est − côte ouest passe de −0,01 à −0,14 au témoin à +0,02 à +0,06 (dans
+  ±0,10, comme prévu ; le sens de la Terre, faible) ; mais les côtes ne montent pas de 0,05 (−0,08 à +0,06).
+- **V4 réfutée** : le p moyen des terres **baisse** de 0,09 à 0,18.
+- **V5 tient** (hors la mesure de la seed 42 au centre, sur une machine chargée : 12,1-12,5 s aux bouts).
+- **V6 tient** : aux bouts, tout bouge dans le sens du centre.
+- **Lecture** (à vérifier) : deux causes possibles de l'assèchement, mêlées dans ce changement. (1) L'étalon de vitesse
+  monte de 18 à 25 % (le vent total), et la pluie de base par pas avec lui, partout ; là où le vent stationnaire
+  ralentit le vent zonal (il s'y oppose), l'air sèche plus vite qu'avant sur la même distance. (2) La circulation
+  autour des terres : à 30°, f vaut six fois r ; le vent stationnaire tourne autour des continents (cyclonique autour
+  des terres basses) plus qu'il n'y entre : de longs trajets sur terre, et le flux vers le pôle le long des côtes est
+  remplace en partie l'alizé qui y entrait de face. La mesure suivante sépare (1) : l'étalon gardé au seul vent zonal.
+
+### Séparer l'étalon, et où sèchent les terres (binaire `out/vlo/vent_vlo2`, `out/vlo/bancs2/` ; cartes `out/globe_<seed>_vlo<0|1>_eqr.png`)
+
+Part des terres sous p = 0,25 par bande de 10° de |latitude| (0-10, 10-20, …, 60-70°) :
+
+| seed | témoin | vent stationnaire, étalon gardé au vent zonal | vent stationnaire (centre) |
+|---|---|---|---|
+| 42 | 0,09 0,27 0,42 0,36 0,41 0,37 0,37 | **0,65** 0,34 0,28 0,31 0,49 0,45 0,46 | **0,70** 0,42 0,35 0,36 0,54 0,49 0,52 |
+| 7 | 0,02 0,07 0,07 0,03 0,00 0,00 0,01 | **0,54** 0,18 0,05 0,00 0,00 0,04 0,03 | **0,58** 0,21 0,08 0,00 0,00 0,09 0,06 |
+| 1337 | 0,00 0,02 0,02 0,02 0,02 0,02 0,00 | 0,00 0,00 0,07 0,02 0,12 0,06 0,00 | 0,01 0,01 0,09 0,14 0,20 0,12 0,00 |
+| 2024 | 0,04 0,15 0,40 0,37 0,10 0,00 0,00 | **0,62** 0,21 0,27 0,24 0,10 0,00 0,00 | **0,64** 0,27 0,37 0,32 0,13 0,00 0,00 |
+
+- **L'assèchement est surtout à l'équateur** (0-10° : de 0,02-0,09 à 0,54-0,70 sur trois seeds), là où la loi ne tient
+  pas sur la Terre (mesure 2 : r(u) = −0,54, σ double à 0-5°). À f → 0, le vent stationnaire descend la pente de
+  pression : la loi met les terres de l'équateur plus hautes (A = +1,2 à +1,5 hPa), l'air en sort vers la mer et
+  l'air de mer n'y entre plus. Sur la Terre, les terres de l'équateur sont sous l'ascendance (forêts) ; leur écart en
+  longitude tient aux mers (Walker), que le modèle n'a pas.
+- **L'étalon compte peu** : le garder au vent zonal rend 0,04 à 0,08 de terres hors du désert ; l'assèchement de
+  l'équateur reste. Hors de 0-10°, le vent stationnaire seul, étalon gardé, assèche à 20-30° un peu moins que le
+  témoin (42 : 0,42 → 0,28 ; 2024 : 0,40 → 0,27) et mouille un peu moins 40-70° (42 : 0,37-0,41 → 0,45-0,49).
+- **Sur les cartes** (seed 42, couche de l'humidité) : les traînées obliques droites des deux continents de l'ouest
+  et du nord ont disparu ; le continent de l'équateur est devenu un désert.

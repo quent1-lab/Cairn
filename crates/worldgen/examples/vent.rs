@@ -12,7 +12,8 @@
 //!   bande sont parallèles, les bandes droites ; 0 sans direction ; moyenne des bandes pondérée par leurs points). Coût de construction du vent et de la grille.
 //!
 //! Variantes par l'environnement : `VLO` (1 : le vent stationnaire en service ; 0 : éteint), `VLO_L` (10 ou 20 : le
-//! lissage et sa loi), `VLO_R` (le frottement, par jour).
+//! lissage et sa loi), `VLO_R` (le frottement, par jour), `VLO_ETALON` (0 : l'étalon de vitesse de SEC garde le seul
+//! vent zonal).
 //!
 //! `cargo run --release -p cairn-worldgen --example vent -- loi|bandes [seeds, 42,7,1337,2024]`
 
@@ -34,6 +35,9 @@ fn world(seed: u64) -> WorldGen {
         let l: f64 = l.parse().expect("VLO_L");
         cfg.wind.land_smoothing_deg = l;
         cfg.wind.pressure_law = if l < 15.0 { PRESSURE_LAW_L10 } else { PRESSURE_LAW_L20 };
+    }
+    if let Ok(e) = std::env::var("VLO_ETALON") {
+        cfg.wind.stationary_in_scale = e != "0";
     }
     if let Ok(r) = std::env::var("VLO_R") {
         cfg.wind.friction_per_day = r.parse().expect("VLO_R");
@@ -177,6 +181,14 @@ fn bandes(seeds: &[u64]) {
             }
         }
         let coh = coh / nco as f64;
+        let bands: Vec<String> = (0..7)
+            .map(|b| {
+                let sel: Vec<_> = pts.iter().filter(|q| ((q.1 as f64 + 0.5).abs() / 10.0).floor() as i32 == b).collect();
+                let s: f64 = sel.iter().map(|q| q.0).sum();
+                let d: f64 = sel.iter().filter(|q| q.2 < 0.25).map(|q| q.0).sum();
+                format!("{:.2}", if s > 0.0 { d / s } else { f64::NAN })
+            })
+            .collect();
         let sw: f64 = pts.iter().map(|q| q.0).sum();
         let pm = pts.iter().map(|q| q.0 * q.2).sum::<f64>() / sw;
         let dry = pts.iter().filter(|q| q.2 < 0.25).map(|q| q.0).sum::<f64>() / sw;
@@ -195,6 +207,7 @@ fn bandes(seeds: &[u64]) {
             c(2, 0),
             c(2, 1)
         );
+        println!("{seed:5}   p < 0,25 par bande de 10° de |lat| (0-70°) : {}", bands.join(" "));
     }
 }
 

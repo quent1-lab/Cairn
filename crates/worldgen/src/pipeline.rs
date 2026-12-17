@@ -200,7 +200,10 @@ impl WorldGen {
 
     /// La grille d'humidité du globe (HUM-2a), calculée à la première demande.
     pub fn humidity_grid_globe(&self, g: &Globe) -> &HumidityGrid {
-        self.humidity_grid.get_or_init(|| HumidityGrid::build(&self.altitude, &self.wind, &self.globe_humidity_cfg(g), g, self.centre))
+        self.humidity_grid.get_or_init(|| {
+            let stationary = self.wind.config().stationary.then(|| self.stationary_wind_globe(g));
+            HumidityGrid::build(&self.altitude, &self.wind, stationary, &self.globe_humidity_cfg(g), g, self.centre)
+        })
     }
 
     /// L'altitude du globe `g` au point (latitude, longitude), en radians (instrument ; la grille d'humidité et le vent
@@ -222,7 +225,13 @@ impl WorldGen {
     /// La configuration de l'humidité sur le globe `g` : la pluie de base ramenée à la taille de la planète par
     /// l'équivalence d'échelle ([`humidity::globe_config`], SEC).
     pub fn globe_humidity_cfg(&self, g: &Globe) -> HumidityConfig {
-        humidity::globe_config(&self.humidity_cfg, g, self.wind.mean_magnitude())
+        // L'étalon de vitesse : la magnitude moyenne du vent qui porte l'air, le vent stationnaire compris (VLO).
+        let mean_wind = if self.wind.config().stationary && self.wind.config().stationary_in_scale {
+            self.stationary_wind_globe(g).mean_total_magnitude(&|l| self.wind.east_poleward(l))
+        } else {
+            self.wind.mean_magnitude()
+        };
+        humidity::globe_config(&self.humidity_cfg, g, mean_wind)
     }
 
     /// Instrument (HUM-2a) : l'humidité de la tuile `(x, y)` du globe par `n` trajets au hasard du schéma de la grille

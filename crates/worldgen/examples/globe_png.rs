@@ -94,6 +94,10 @@ fn main() {
         if let Ok(o) = std::env::var("HUM_OMB_PLUIE") {
             cfg.humidity.eddy_jump_rain = o != "0";
         }
+        // VLO : le vent stationnaire du globe (0 : éteint).
+        if let Ok(v) = std::env::var("VLO") {
+            cfg.wind.stationary = v != "0";
+        }
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();
