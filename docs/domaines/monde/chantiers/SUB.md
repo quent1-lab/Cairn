@@ -1,6 +1,6 @@
 # SUB — la subsidence
 
-Ouvert le 2026-12-17 (décision de l'utilisateur, registre de `../CHANTIERS.md`, après SEC). L'air qui descend entre
+Ouvert et clos le 2026-12-17 (décision de l'utilisateur, registre de `../CHANTIERS.md`, après SEC). L'air qui descend entre
 15 et 35° de latitude (la branche descendante de la cellule de Hadley) étouffe la convection : il pleut peu sous un air
 qui reste pourtant chargé d'eau. C'est la cause réelle des déserts subtropicaux ; le modèle ne l'a pas. Jugé sur les
 cartes des 4 seeds.
@@ -8,7 +8,7 @@ cartes des 4 seeds.
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-17
 - **Sert** : J2 (le globe) : un climat dont les déserts naissent aussi de leur cause réelle (la subsidence), lu par
   les biomes sur la bonne grandeur (la pluie), avant le mélange qui paie le relief (OMB), le vent qui varie avec la
   longitude, HUM-2b et les taches de forêt (J2-b2).
@@ -21,10 +21,13 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → SUB
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 5810394 (2026-12-17, ouverture)
-- **Dérogations** : aucune
+- **Dernier point de cap** : 9c5a18d (2026-12-17, point de cap posé à ce commit, après la contre-lecture ; la décision, clore et SUB-2 éteinte, est enregistrée au commit de clôture qui le suit)
+- **Dérogations** : 2026-12-17, point de cap (trois prédictions réfutées en partie : U4, B4 sur toutes les terres,
+  B7 ; contre-lecture, points 1 et 3) : **clore SUB, SUB-1 en service, SUB-2 éteinte** (décision de l'utilisateur, sur
+  les cartes des 4 seeds) ; la place de la ceinture attend la saison des vents (HUM-2b) et le vent qui varie avec la
+  longitude ; ensuite OMB. Le témoin des plaines, non fait, part avec OMB.
 
-## Lire (code à `5810394`)
+## Lire (état à l'ouverture, `5810394`)
 
 - **Ce que lisent les biomes** : `WorldGen::biome` passe à `Biome::classify` l'humidité h de l'air qui arrive
   (`humidity_grid` sur le globe), une fraction de l'air saturé de la mer. Les seuils (désert sous 0,22-0,25, forêt
@@ -238,3 +241,27 @@ la grille et dans `random_walks`). Tests : `cairn-worldgen` 37 + 6 verts ; plan 
 8. **Trois prédictions manquées** (U4, B4 sur toutes les terres, B7) : le point de cap est dû (règle 12), le
    garde-fou ne l'a pas vu (« tenu en partie » au lieu de réfuté). **Accepté** : les trois sont **réfutées** en partie ;
    point de cap posé à l'utilisateur, avec les cartes.
+
+## Bilan de SUB (clos le 2026-12-17, `9c5a18d`)
+
+- **En service : SUB-1, les biomes du globe lisent la pluie** (p = h × l'indice de pluie du pas : h sur terre plate,
+  au-dessus sur les pentes au vent). Mesuré sur la Terre : le Sahara garde 14,1 mm d'eau précipitable, l'Europe de
+  l'Ouest 15,5 mm (NCEP R1) ; seule la pluie les sépare. Effet sur le globe faible (désert −0,4 à −1 point, forêt +0,7 à
+  +2,5) ; le plan identique au bit près.
+- **Codée, éteinte : SUB-2, la subsidence** (`subsidence_omega_peak` = 0 par défaut ; `HUM_SUB` pour les instruments).
+  La descente est la divergence du vent de surface ; l'efficacité de la pluie de base suit f(ω) = max(0,34 ;
+  1 − 0,030 ω), **mesurée** sur les océans (GPCP v2.3, NCEP R1, 1991-2020). À 14 hPa/j, elle **rassemble les déserts
+  dans la ceinture de 20-35°** (désert à 25-35° : 0,35 / 0,03 / 0 / 0,38 → 0,42 / 0,07 / 0,02 / 0,46) sans en créer
+  davantage sur toutes les terres (0,23 / 0,02 / 0 / 0,15) ; la grille coûte jusqu'à 716 balayages (17 s).
+- **Pourquoi éteinte** (décision de l'utilisateur) : la ceinture du modèle tombe 5 à 10° trop près du pôle (creux de
+  l'efficacité mesuré à 15-25°, modèle à 25-35°), et la subsidence baisse l'efficacité de tout le globe (l'ascendance
+  laissée à 1 quand la Terre donne 1,1-1,5). La place de la ceinture tient sans doute à la saison (HUM-2b) et à
+  l'absence de vent qui varie avec la longitude.
+- **Acquis à garder** : la climatologie de la Terre par latitude et par régime de vitesse verticale
+  (`scripts/sub/climatologie.py`, `out/sub/climatologie.txt` ; données publiques NOAA PSL à retélécharger) : le témoin
+  de toute comparaison du climat du globe à la Terre.
+- **Les « bulles »** (anneaux de biomes qui suivent les côtes, à juger sur les cartes de SUB, décision de SEC) : pas
+  jugées à part sur ces cartes ; SUB-2 éteinte ne les change pas ; elles se jugent sur les cartes du vent en longitude et
+  de J2-b2.
+- **Réfutations** (en partie) : U4 (la forêt de SUB-1 sous le plancher sur deux seeds), B4 sur toutes les terres
+  (sous la fourchette pour 42 et 7), B7 (coût au-delà de ±20 % pour 42 et 2024).

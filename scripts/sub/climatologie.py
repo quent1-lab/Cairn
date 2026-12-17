@@ -13,6 +13,12 @@ Sorties :
    rapport des moyennes) et son rapport à la moyenne mondiale 60° S-60° N, ω500 (hPa/j, positif = descente) ;
 2. sur les océans de 40° S-40° N, P/W par classe de ω500 (hPa/j) : l'efficacité de la pluie selon la descente.
 
+Adresses (2026-12-17 ; les chemins « ncep.reanalysis/Monthlies » répondent 403) :
+  https://downloads.psl.noaa.gov/Datasets/gpcp/precip.mon.ltm.1991-2020.nc
+  https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface/pr_wtr.mon.ltm.nc
+  https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/pressure/omega.mon.ltm.nc
+  https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/surface/land.nc
+
 Usage : climatologie.py <dossier des fichiers .nc>   (numpy et netCDF4 requis)
 """
 import os

@@ -105,3 +105,14 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
   (https://archive.unu.edu/unupress/unupbooks/80422e/80422E02.htm) ; ≈ 350 km pour 150-600 mm/an (USGS,
   https://www.usgs.gov/centers/eros/science/bioclimatic-regions-map) · de seconde main.
 - Vitesse moyenne des alizés et des vents d'ouest qui portent l'humidité : non trouvée (sourceur).
+- **Pluie, eau précipitable et vitesse verticale de la Terre, par latitude et par régime** (SUB, 2026-12-17) : GPCP v2.3
+  (pluie, 1991-2020) et NCEP-NCAR R1 (eau précipitable, ω à 500 hPa, masque des terres, 1991-2020), climatologies
+  mensuelles NOAA PSL, 2,5° · **mesuré** par `scripts/sub/climatologie.py` (adresses dans le script), sortie
+  `out/sub/climatologie.txt`. Efficacité P / W moyenne 60° S-60° N : 0,108 /j (9,2 j). Sur les océans de 40° S-40° N,
+  P / W rapporté à la moyenne : 0,99 pour ω de −10 à 0 hPa/j, 0,78 de 0 à 10, 0,49 de 10 à 20, 0,30-0,31 au-delà de 20 ;
+  1,16-1,68 sous l'ascendance. ω500 zonal maximal : +14,2 hPa/j (océans, 25-30°), +10,4 (terres). Eau précipitable :
+  Sahara 14,1 mm, Arabie 18,1, Australie intérieure 19,9, Kalahari-Namib 17,2, Congo 38,4, Amazonie 45,4, Europe de
+  l'Ouest 15,5. Détail et lecture : `chantiers/SUB.md`.
+- Eau précipitable des déserts, P / W par latitude, ω de Hadley, vitesse de transport de la vapeur |IVT| / W : non
+  lus dans la littérature (sourceur et `biblio_lire`, 2026-12-17 : PDF fermés ; pistes Trenberth 1998, Läderach &
+  Sodemann 2016, Liu & Tang 2005) ; |IVT| / W reste à sourcer.
