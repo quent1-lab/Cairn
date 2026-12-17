@@ -46,6 +46,19 @@ const AIR_DENSITY: f64 = 1.2;
 /// Le lissage en latitude de terres*, ±5° : celui de la mesure.
 const LAT_SMOOTHING_DEG: f64 = 5.0;
 
+/// Sous cette latitude (degrés), pas de vent stationnaire ; au-dessus de [`EQUATOR_FULL_DEG`], tout ; linéaire entre
+/// les deux (VLO, décision de l'utilisateur au point de cap du 2026-12-17). La loi est mesurée de 15 à 65° ; à 0-10°,
+/// elle ne rend pas le vent de la Terre (r(u) = −0,54, σ double à 0-5°) : à f → 0, le vent descend la pente de pression
+/// et vide les terres de l'équateur de l'air de mer ; l'écart en longitude de la Terre y tient aux mers (Walker).
+pub const EQUATOR_NONE_DEG: f64 = 5.0;
+/// Voir [`EQUATOR_NONE_DEG`].
+pub const EQUATOR_FULL_DEG: f64 = 15.0;
+
+/// Le poids du vent stationnaire à |φ| (degrés) : 0 sous [`EQUATOR_NONE_DEG`], 1 au-dessus de [`EQUATOR_FULL_DEG`].
+pub fn equator_weight(abs_lat_deg: f64) -> f64 {
+    ((abs_lat_deg - EQUATOR_NONE_DEG) / (EQUATOR_FULL_DEG - EQUATOR_NONE_DEG)).clamp(0.0, 1.0)
+}
+
 /// A(|φ|), |φ| en degrés : interpolation linéaire entre les centres des bandes, constante au-delà des centres extrêmes.
 pub fn pressure_law(table: &[f64; 18], abs_lat_deg: f64) -> f64 {
     let x = (abs_lat_deg - 2.5) / 5.0;
@@ -136,6 +149,7 @@ impl StationaryWind {
             let (lat, _) = Self::centre(0, j);
             let (s, c) = lat.sin_cos_p();
             let f = 2.0 * EARTH_OMEGA * s;
+            let weight = equator_weight(lat.abs().to_degrees()) * unit;
             let (jm, jp) = (j.saturating_sub(1), (j + 1).min(nlat - 1));
             for i in 0..nlon {
                 let (im, ip) = ((i + nlon - 1) % nlon, (i + 1) % nlon);
@@ -143,8 +157,8 @@ impl StationaryWind {
                 let gx = 100.0 * (pressure[j * nlon + ip] - pressure[j * nlon + im]) / (2.0 * cell * EARTH_RADIUS_M * c) / AIR_DENSITY;
                 let gy = 100.0 * (pressure[jp * nlon + i] - pressure[jm * nlon + i]) / ((jp - jm) as f64 * cell * EARTH_RADIUS_M) / AIR_DENSITY;
                 let den = r * r + f * f;
-                east[j * nlon + i] = -(r * gx + f * gy) / den * unit;
-                north[j * nlon + i] = -(r * gy - f * gx) / den * unit;
+                east[j * nlon + i] = -(r * gx + f * gy) / den * weight;
+                north[j * nlon + i] = -(r * gy - f * gx) / den * weight;
             }
         }
         Self { nlon, nlat, east, north, land_star, pressure, unit }
@@ -231,6 +245,29 @@ mod tests {
             let (a, b) = w.at(0.4, 1.0);
             assert_eq!((a, b), (0.0, 0.0));
         }
+    }
+
+    /// Un océan entre deux continents : sous 5° de latitude, aucun vent stationnaire ; le poids vaut 1/2 à 10°, 1 à
+    /// 15°. Sans l'effacement, le vent y descend la pente de pression (plusieurs m/s à l'équateur).
+    #[test]
+    fn le_vent_stationnaire_s_efface_a_l_equateur() {
+        let land = |_lat: f64, lon: f64| if lon.abs() > 60f64.to_radians() { 1.0 } else { -1.0 };
+        let w = StationaryWind::build(&land, &cfg(), 1.0);
+        let (nlon, nlat) = w.dims();
+        let mut max_low: f64 = 0.0;
+        for j in 0..nlat {
+            let (lat, _) = StationaryWind::centre(0, j);
+            if lat.abs().to_degrees() < EQUATOR_NONE_DEG {
+                for i in 0..nlon {
+                    let (e, n) = w.cell(i, j);
+                    max_low = max_low.max(e.hypot(n));
+                }
+            }
+        }
+        assert_eq!(max_low, 0.0, "vent stationnaire sous 5° : {max_low} m/s");
+        assert_eq!(equator_weight(10.0), 0.5);
+        assert_eq!(equator_weight(15.0), 1.0);
+        assert_eq!(equator_weight(4.0), 0.0);
     }
 
     #[test]

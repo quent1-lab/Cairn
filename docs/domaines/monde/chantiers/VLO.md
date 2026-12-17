@@ -21,8 +21,11 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → VLO
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 6b81353 (ouverture)
-- **Dérogations** : aucune
+- **Dernier point de cap** : 35ff056 (2026-12-17, premier point de cap)
+- **Dérogations** : 2026-12-17, point de cap (garde-fou : 4 prédictions réfutées, V1 en grandeur, V2, V4, et le sens
+  de V3) : **recadrer** (décision de l'utilisateur, sur la page des cartes des 4 seeds) : le vent stationnaire
+  s'efface entre 15° et 5° de latitude, hors du domaine où la loi est mesurée ; l'équateur garde le seul vent zonal ;
+  remesurer les 4 seeds et les bouts, puis clore. Échéance gardée au 2026-12-21.
 
 ## Lire (état à l'ouverture, `6b81353`)
 
@@ -272,3 +275,36 @@ Part des terres sous p = 0,25 par bande de 10° de |latitude| (0-10, 10-20, …,
   témoin (42 : 0,42 → 0,28 ; 2024 : 0,40 → 0,27) et mouille un peu moins 40-70° (42 : 0,37-0,41 → 0,45-0,49).
 - **Sur les cartes** (seed 42, couche de l'humidité) : les traînées obliques droites des deux continents de l'ouest
   et du nord ont disparu ; le continent de l'équateur est devenu un désert.
+
+## Après le point de cap : l'équateur exclu (décision de l'utilisateur, 2026-12-17)
+
+Le vent stationnaire est multiplié par w(|φ|) = 0 sous 5°, 1 au-dessus de 15°, linéaire entre les deux : la loi est
+mesurée de 15 à 65° (mesure 2) ; sous 10°, elle ne rend pas le vent de la Terre. Les bornes sont un choix de Claude
+(la bande où la loi échoue sur la Terre, 0-10°, et la première où elle tient, 15-20°).
+
+### Prédictions (écrites avant la mesure)
+
+- **W1** : à 0-10°, la part des terres sous p = 0,25 revient au témoin à 0,10 près (42 : 0,09 ; 7 : 0,02 ;
+  1337 : 0,00 ; 2024 : 0,04). Réfuterait : plus de 0,15 au-dessus du témoin sur une seed.
+- **W2** : la baisse de la cohérence d'orientation reste celle du centre à 0,02 près (elle se mesure à 10-60°).
+- **W3** : de 20 à 70°, la part sous 0,25 reste celle du centre à 0,05 près, bande par bande.
+
+### Mesures (VM ; binaire `out/vlo/vent_vlo3`, code de ce commit ; `scripts/vlo/bancs.sh`, `out/vlo/bancs3/` ; cartes `out/globe_<seed>_vlo2_eqr.png`)
+
+| seed | cohérence témoin → centre (L10, r½, r2) | p < 0,25 à 0-10° : témoin → centre (avant l'effacement) | p < 0,25 des terres : témoin → centre | p moyen |
+|---|---|---|---|---|
+| 42 | 0,537 → 0,428 (0,398, 0,429, 0,428) | 0,09 → 0,34 (0,70) | 0,307 → 0,384 | 0,471 → 0,411 |
+| 7 | 0,366 → 0,362 (0,377, 0,375, 0,349) | 0,02 → 0,14 (0,58) | 0,039 → 0,094 | 0,730 → 0,630 |
+| 1337 | 0,619 → 0,565 (0,498, 0,563, 0,564) | 0,00 → 0,00 (0,01) | 0,013 → 0,064 | 0,702 → 0,632 |
+| 2024 | 0,624 → 0,551 (0,499, 0,543, 0,569) | 0,04 → 0,18 (0,64) | 0,173 → 0,198 | 0,594 → 0,524 |
+
+- **W1 réfutée sur la seed 42** (+0,25 à 0-10°, seuil 0,15) ; tient sur les trois autres (+0,00 à +0,14).
+  L'effacement rend aux terres de l'équateur la moitié à quatre cinquièmes de ce que le vent stationnaire leur avait
+  pris ; le reste vient de l'air qui y arrive de 10-20° par les alizés, après un trajet sous le vent stationnaire, et
+  de l'étalon (+18-25 % de pluie de base par pas).
+- **W2 réfutée sur la seed 7** (la baisse de cohérence passe de 0,037 à 0,004 ; ses bandes obliques étaient à 10-15°) ;
+  tient sur les trois autres (à 0,015 près).
+- **W3 tient** : de 20 à 70°, chaque bande reste celle d'avant l'effacement à 0,03 près.
+- **Bilan sur les cartes** : les traînées obliques et droites de l'humidité ont disparu sur les quatre seeds ; les
+  déserts suivent l'intérieur des continents et les côtes plutôt que des droites. Les terres sèchent un peu
+  (p moyen −0,06 à −0,10 ; part sous 0,25 +0,02 à +0,08).
