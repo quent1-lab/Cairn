@@ -82,6 +82,9 @@ pub struct HumidityConfig {
     pub eddy_ratio: f64,
     /// Nombre de trajets de la bouffée qui échantillonnent le mélange ([`fan_offset`]).
     pub eddy_paths: usize,
+    /// Sur le globe, l'humidité de la grille précalculée ([`crate::humidity_grid`], HUM-2a, décision de l'utilisateur)
+    /// au lieu de la remontée par requête ; le mélange y est une diffusion vraie.
+    pub grid: bool,
 }
 
 impl Default for HumidityConfig {
@@ -112,6 +115,7 @@ impl Default for HumidityConfig {
             // Éteint tant que HUM-2a n'est pas jugé (variantes par configuration) ; la valeur sourcée est 0,40.
             eddy_ratio: 0.0,
             eddy_paths: 64,
+            grid: false,
         }
     }
 }
@@ -200,7 +204,7 @@ fn replay(cfg: &HumidityConfig, elevations: &[f64]) -> f64 {
 /// Les deux coefficients d'un pas de `from` à `to` : la part de mer recharge l'air de `ocean_evaporation` × sa part du
 /// pas, puis l'air garde la part `keep` de son eau (sa pluie, moins la part que la terre rend). Un pas est donc
 /// l'application affine m ↦ (m (1 − e) + e) × keep.
-fn coefficients(cfg: &HumidityConfig, from: f64, to: f64) -> (f64, f64) {
+pub(crate) fn coefficients(cfg: &HumidityConfig, from: f64, to: f64) -> (f64, f64) {
     let sea = sea_fraction(from, to);
     let e = sea * cfg.ocean_evaporation;
     // La montée du pas, depuis le niveau de la mer quand il part du large : nulle si le pas finit en mer.
@@ -317,7 +321,7 @@ pub fn globe_paths(cfg: &HumidityConfig, globe: &Globe, start: Pos) -> Vec<(Pos,
 }
 
 /// L'altitude de la tuile où tombe la position `pos` du globe.
-fn elevation_globe(altitude: &AltitudeField, globe: &Globe, centre: [f64; 3], pos: Pos) -> f64 {
+pub(crate) fn elevation_globe(altitude: &AltitudeField, globe: &Globe, centre: [f64; 3], pos: Pos) -> f64 {
     let (tx, ty) = globe.tile_of(pos);
     match Point::on_globe(globe, centre, tx, ty) {
         Some(p) => altitude.elevation_at(p),

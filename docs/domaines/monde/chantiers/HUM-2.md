@@ -275,3 +275,30 @@ Entre parenthèses, le témoin.
   interpolation bilinéaire est continue) ; aux pôles, au plus 2.
 - Puis, sur la grille à r = 0,40 : P1 (netteté), P3 (porte du calme, au plafond levé), P4 (marches) remesurés, et les
   cartes des 4 seeds.
+
+### La grille : premières mesures (VM, code non commité de 2026-12-13 puis 2026-12-17, binaire `out/hum2/humidite_g`)
+
+- **G3 réfuté** (coût de construction) : seed 42, **27 s** à r = 0 (4 478 balayages), **24 s** à r = 0,40
+  (1 155 balayages) ; prédit sous 10 s. La lenteur vient de la convergence sur les terres (l'air y perd 0,35 % par
+  pas : 0,9965ᵏ < 10⁻⁹ demande des milliers de balayages sans mélange). Une requête ne coûte plus qu'une interpolation.
+- **G1 réfuté** (grille à r = 0 contre la remontée, `points … 32`, `out/hum2/points_{lagr,grille}_r0.txt`) : |Δh|
+  moyen 0,024-0,044, p99 **0,25-0,28**, biome changé **3,8-8,3 %** ; la grille plus humide (+0,011 à +0,027), des
+  déserts passés en savane (168 points). Lecture : l'interpolation bilinéaire diffuse à chaque pas (variance ≈ Δx² / 6
+  ≈ 2,7 km² par composante, l'équivalent d'un mélange r ≈ 0,10), **et cette diffusion s'accumule** le long du trajet :
+  ma prédiction la croyait négligeable pas par pas, sans la cumuler. À r = 0, la grille n'est donc pas « sans mélange ».
+- **G2 réfuté** (grille à r = 0,40 contre l'éventail de 128 trajets) : un **biais**, pas du bruit : la grille plus
+  humide de +0,043 (seed 7) à +0,151 (seed 42) en moyenne, p99 0,23-0,45, biome changé 6-33 % (savane → forêt
+  tropicale, prairie → forêt tempérée). Lecture (point 5 du pré-mortem) : l'éventail n'est pas une diffusion. Un trajet
+  de l'éventail garde son écart et reste du même côté d'une côte ; dans une diffusion, l'air revient vers la mer et en
+  repart sans cesse, et les terres proches des côtes reçoivent plus d'eau. **Les deux compteurs ne mesuraient pas le
+  même modèle** : ma prédiction les supposait équivalents. Vérification : un second compteur **du même schéma** que la
+  grille (des trajets au hasard, un saut tiré parmi les quatre échantillons à chaque pas : `random_walks`, mode
+  `hasard`), qui doit retomber sur la grille à l'erreur d'interpolation près.
+- **Les deux compteurs du même schéma concordent** (seed 42, 155 points de terre, `hasard 42 8 1024`,
+  `out/hum2/hasard_42_r*.txt`, 11 min sur la VM) : à **r = 0,40**, grille − trajets au hasard = **+0,004** en moyenne,
+  |écart| moyen 0,006, p99 **0,023**, max 0,030 (le bruit de 1 024 tirages vaut jusqu'à ≈ 0,015) : **la grille résout
+  bien son schéma**. À r = 0, le trajet unique et la grille divergent (p99 0,39) : sans mélange physique, la diffusion
+  numérique de la grille pèse seule sur les bords nets (la lecture de G1).
+- **Conclusion** : l'écart entre la grille et l'éventail (G2) est un écart **de modèle** : l'éventail sous-estimait le
+  mélange près des côtes. La diffusion vraie rend les terres plus humides que ne le montraient les cartes de l'éventail
+  (seed 42 : +0,15 en moyenne). G1, G2 et G3 réfutés : point de cap (règle 12).

@@ -77,6 +77,7 @@ fn main() {
         if let Ok(n) = std::env::var("HUM_N") {
             cfg.humidity.eddy_paths = n.parse().unwrap();
         }
+        cfg.humidity.grid = std::env::var("HUM_GRILLE").is_ok();
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();

@@ -31,7 +31,8 @@ use cairn_worldgen::{Biome, WorldGen, WorldGenConfig};
 const G: Globe = Globe::CAIRN;
 
 /// Le monde du globe de la seed, avec les variantes du mélange (HUM-2a) lues dans l'environnement : `HUM_R` (le
-/// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a) et `HUM_N` (le nombre de trajets).
+/// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), `HUM_N` (le nombre de trajets) et
+/// `HUM_GRILLE` (présent : la grille précalculée).
 fn globe_w(seed: u64) -> WorldGen {
     let mut cfg = WorldGenConfig::default();
     if let Ok(r) = std::env::var("HUM_R") {
@@ -40,6 +41,7 @@ fn globe_w(seed: u64) -> WorldGen {
     if let Ok(n) = std::env::var("HUM_N") {
         cfg.humidity.eddy_paths = n.parse().unwrap();
     }
+    cfg.humidity.grid = std::env::var("HUM_GRILLE").is_ok();
     WorldGen::globe_with_config(WorldSeed(seed), G, cfg)
 }
 const SAUT: f64 = 1e-4;
@@ -703,6 +705,45 @@ fn main() {
             a.get(5).map(|x| x.parse().unwrap()),
         ),
         Some("points") => points(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
+        Some("hasard") => {
+            // hasard [seeds] [M] [n] : la grille (HUM_GRILLE) contre n trajets au hasard du même schéma, aux terres de
+            // M × M points par face : par seed, écart moyen, |écart| moyen, p99, max (HUM-2a, deux compteurs).
+            let m: i64 = a.get(3).map(|x| x.parse().unwrap()).unwrap_or(8);
+            let n: usize = a.get(4).map(|x| x.parse().unwrap()).unwrap_or(1024);
+            println!("seed\tpoints\tdh_moy\t|dh|_moy\t|dh|_p99\t|dh|_max\th_grille_moy");
+            for &seed in &s {
+                let w = globe_w(seed);
+                let mut d = Vec::new();
+                let mut hg = 0.0;
+                for f in 0..6 {
+                    for j in 0..m {
+                        for i in 0..m {
+                            let (x, y) = (f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64);
+                            if w.elevation(x, y) <= 0.0 {
+                                continue;
+                            }
+                            let g = w.humidity(x, y);
+                            hg += g;
+                            d.push(g - w.humidity_walks(x, y, n));
+                        }
+                    }
+                }
+                let k = d.len() as f64;
+                let mut ab: Vec<f64> = d.iter().map(|x| x.abs()).collect();
+                ab.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                println!("{seed}\t{}\t{:+.4}\t{:.4}\t{:.4}\t{:.4}\t{:.3}", d.len(), d.iter().sum::<f64>() / k, ab.iter().sum::<f64>() / k,
+                    ab[((ab.len() - 1) as f64 * 0.99) as usize], ab[ab.len() - 1], hg / k);
+            }
+        }
+        Some("grille") => {
+            // grille [seeds] : construction de la grille d'humidité du globe (HUM-2a) : durée et balayages.
+            for &seed in &s {
+                let w = globe_w(seed);
+                let t0 = std::time::Instant::now();
+                let g = w.humidity_grid_globe(&G);
+                println!("{seed}\t{:.2} s\t{} balayages", t0.elapsed().as_secs_f64(), g.sweeps);
+            }
+        }
         Some("nettete") => nettete(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(32)),
         Some("bandes") => bandes(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         _ => eprintln!("usage : humidite marches|bandes [seeds] [...]"),

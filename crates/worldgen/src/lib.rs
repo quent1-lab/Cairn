@@ -13,6 +13,7 @@ pub mod biomes;
 pub mod fbm;
 pub mod geology;
 pub mod humidity;
+pub mod humidity_grid;
 pub mod hydrology;
 pub mod latitude;
 pub mod pipeline;

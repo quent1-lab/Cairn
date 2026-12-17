@@ -11,6 +11,8 @@ use crate::biomes::Biome;
 use crate::fbm::Point;
 use crate::geology::{Deposit, Geology, GeologyConfig, RockType};
 use crate::humidity::{self, HumidityConfig};
+use crate::humidity_grid::HumidityGrid;
+use std::sync::OnceLock;
 use crate::temperature::{TemperatureConfig, TemperatureField};
 use crate::wind::{WindConfig, WindField};
 
@@ -59,6 +61,8 @@ pub struct WorldGen {
     globe: Option<Globe>,
     /// Le centre du globe dans l'espace du bruit, tiré de la seed ([`Point::globe_centre`]).
     centre: [f64; 3],
+    /// La grille d'humidité du globe (HUM-2a), calculée à la première requête si `humidity_cfg.grid`.
+    humidity_grid: OnceLock<HumidityGrid>,
 }
 
 impl WorldGen {
@@ -77,6 +81,7 @@ impl WorldGen {
             land: None,
             globe: None,
             centre: [0.0; 3],
+            humidity_grid: OnceLock::new(),
         }
     }
 
@@ -165,9 +170,26 @@ impl WorldGen {
             if self.on_globe(g, x, y).is_none() {
                 return 1.0; // la mer
             }
+            if self.humidity_cfg.grid {
+                let (lat, lon) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+                return self.humidity_grid_globe(g).at(lat, lon);
+            }
             return humidity::humidity_globe(&self.altitude, &self.wind, &self.humidity_cfg, g, self.centre, x, y);
         }
         humidity::humidity(&self.altitude, &self.wind, &self.humidity_cfg, x, y)
+    }
+
+    /// La grille d'humidité du globe (HUM-2a), calculée à la première demande.
+    pub fn humidity_grid_globe(&self, g: &Globe) -> &HumidityGrid {
+        self.humidity_grid.get_or_init(|| HumidityGrid::build(&self.altitude, &self.wind, &self.humidity_cfg, g, self.centre))
+    }
+
+    /// Instrument (HUM-2a) : l'humidité de la tuile `(x, y)` du globe par `n` trajets au hasard du schéma de la grille
+    /// ([`crate::humidity_grid::random_walks`]), le second compteur de la grille.
+    pub fn humidity_walks(&self, x: i64, y: i64, n: usize) -> f64 {
+        let g = self.globe.expect("un globe");
+        let (lat, lon) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+        crate::humidity_grid::random_walks(&self.altitude, &self.wind, &self.humidity_cfg, &g, self.centre, lat, lon, n)
     }
 
     /// Biome en (x, y) — évalue tout le pipeline. Si l'appelant a déjà
