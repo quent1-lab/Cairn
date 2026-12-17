@@ -31,14 +31,17 @@ use cairn_worldgen::{Biome, WorldGen, WorldGenConfig};
 const G: Globe = Globe::CAIRN;
 
 /// Le monde du globe de la seed, avec les variantes du mélange (HUM-2a) lues dans l'environnement : `HUM_R` (le
-/// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), et `HUM_REMONTEE` (présent :
-/// la remontée par requête au lieu de la grille).
+/// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), `HUM_REMONTEE` (présent :
+/// la remontée par requête au lieu de la grille) et `HUM_STEPS` (son plafond).
 fn globe_w(seed: u64) -> WorldGen {
     let mut cfg = WorldGenConfig::default();
     if let Ok(r) = std::env::var("HUM_R") {
         cfg.humidity.eddy_ratio = r.parse().unwrap();
     }
     cfg.humidity.grid = std::env::var("HUM_REMONTEE").is_err();
+    if let Ok(n) = std::env::var("HUM_STEPS") {
+        cfg.humidity.steps = n.parse().unwrap();
+    }
     WorldGen::globe_with_config(WorldSeed(seed), G, cfg)
 }
 const SAUT: f64 = 1e-4;

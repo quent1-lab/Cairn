@@ -384,3 +384,43 @@ Entre parenthèses, le témoin.
   0 marche aux coutures).
 - **Le plan est identique au bit près** (`humidite profil plan 42 …`, 201 points, même empreinte au témoin et au code
   final) : T0 n'est pas à refiger.
+
+## HUM-2a — contre-lecture (contradicteur, 2026-12-17) et réponses
+
+1. **« Plus aucun désert » mêle quatre changements** (plafond levé, diffusion numérique, mélange, relief lu le long du
+   vent seul) ; deux bouts non mesurés sur la grille ; les plafonds promis au pré-mortem non rapportés. **Mesuré**
+   (`scripts/hum/decomposition.sh`, VM, `a277a9f` + `HUM_STEPS`, `pieds … 24`, `out/hum2/decomposition.txt`) : part de
+   désert des terres (et part sous 0,25 à 25-35°) :
+
+   | seed | remontée 1 024 | remontée 4 096 | grille r = 0 | r = 0,21 | r = 0,40 | r = 0,57 |
+   |---|---|---|---|---|---|---|
+   | 42 | 0,385 (0,81) | 0,385 (0,81) | 0,354 (0,73) | 0,123 (0,18) | 0 (0) | 0 (0) |
+   | 7 | 0,079 (0,46) | 0,079 (0,46) | 0,065 (0,36) | 0 (0) | 0 (0) | 0 (0) |
+   | 1337 | 0,234 (0,69) | 0,234 (0,69) | 0,183 (0,57) | 0 (0) | 0 (0) | 0 (0) |
+   | 2024 | 0,275 (0,80) | 0,275 (0,80) | 0,250 (0,76) | 0,069 (0,20) | 0 (0) | 0 (0) |
+
+   Le plafond ne joue **aucun rôle** (identique au bit près) ; la méthode (grille et diffusion numérique) retire 1 à
+   5 points ; **le mélange efface les déserts dès le bas de la fourchette** (0 à 12 % à r = 0,21, 0 au-delà), aux deux
+   bouts. La conclusion tient.
+2. **L'équivalence d'échelle sous-estime peut-être le mélange** (σ₁ √286 ≈ 108 km = 0,68 bande sur la mémoire de l'air
+   au-dessus des terres). Réponse : la comparaison se fait temps de résidence contre temps de résidence (un cycle
+   évaporation-pluie, 8,9 j ↔ 100 pas) ; la mémoire plus longue vient du recyclage, le même des deux côtés (ρ = 0,65
+   sourcé). Mais le bout bas (0,21) efface déjà la moitié des déserts : le point ne change pas la conclusion. **Noté**
+   pour SEC : une seule équivalence d'échelle, écrite, d'où découlent `base_rainout`, σ₁ et le vent.
+3. **Les sauts de diffusion traversent les chaînes sans payer** et peuvent remplir les ombres de pluie. **Non mesuré**
+   (l'instrument de HUM-1 est un profil synthétique) : à mesurer sur le globe à SEC, grille à r = 0 contre r = 0,40.
+4. **P1 tient parce que l'amplitude s'effondre** (h de 0,69-0,87 à 25-35°), pas forcément parce que les bords
+   s'adoucissent ; la rectitude n'est pas mesurée. **Accepté** : le jugement des bords et des bandes de HUM-2a reste
+   **suspendu jusqu'au retour des déserts** (SEC, SUB) ; il se refera avec un gradient rapporté à l'amplitude locale.
+5. **Le test des coutures** : justification affirmée plus que mesurée. **Mesuré** sur trois champs analytiques sans
+   couture possible (0,5 + 0,4 × x, y ou z de la sphère, aux 24 coins) : l'ancien appariement donne **1,50** partout,
+   la paire miroir 0,75 à 1,00. Le biais de l'ancien critère est prouvé, mais il n'explique que la moitié du 3,10 de
+   la seed 42 ; le reste est la pente locale de l'humidité à ces coins. Une couture de cube ne peut pas exister dans
+   une grille en latitude : pour l'humidité, le test ne garde que le passage tuile → sphère ; l'altitude garde le reste.
+6. **Le second compteur** : une seed, 155 points, plafonné, même schéma : il valide le solveur, pas le modèle.
+   **Accepté** (c'était son but) ; un tirage par bande de latitude sur 4 seeds reste à faire si un doute naît.
+7. **Risques pour SEC et SUB** : σ₁ ∝ √`base_rainout` : en touchant `base_rainout`, SEC déplacerait aussi le mélange
+   (deux changements en un) ; SUB, fonction de la seule latitude, redessinerait des bandes droites ; J2-b2 ne part pas
+   d'un globe sans déserts. **Accepté** : écrit au registre (SEC, SUB) et dans « Ce que j'ai pu manquer ».
+8. **HUM-2a sert-il son but ?** Le reproche des bandes linéaires est levé parce que le contraste a disparu ; le
+   jugement attend le retour des déserts (point 4).
