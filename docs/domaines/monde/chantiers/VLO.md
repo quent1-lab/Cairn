@@ -48,17 +48,17 @@ Grandeurs, par bande de 5° de |latitude| (les deux hémisphères, v compté ver
 part stationnaire u* = u − ū, v* = v − v̄ (écart-type le long de la bande, pondéré par cos φ).
 
 Prédictions (écrites avant le calcul) :
-- **E1** : à 20-35°, l'écart-type de v* vaut 1,5 à 3 m/s et dépasse |v̄| de la bande. Réfutée si < 1 m/s.
+- **E1** : à 20-35°, l'écart-type de v* vaut 1,5 à 3 m/s et dépasse |v̄| de la bande. Réfuterait : < 1 m/s.
 - **E2** : à 20-35°, l'écart-type de u* vaut 1,5 à 3 m/s, soit 30 à 80 % de |ū| dans les alizés (10-20°) et plus
-  que |ū| à 30° (le calme zonal). Réfutée si < 1 m/s.
+  que |ū| à 30° (le calme zonal). Réfuterait : < 1 m/s.
 - **E3** : à 15-35°, v* (vers le pôle) est corrélé **négativement** à la pente vers l'est de la part de terres lissée
   à l'échelle d'un océan (une côte ouest de continent, où la terre commence vers l'est, a le vent vers l'équateur) ;
-  |r| ≥ 0,3. Réfutée si |r| < 0,15 ou du signe opposé.
+  |r| ≥ 0,3. Réfuterait : |r| < 0,15 ou du signe opposé.
 - **E4** : à 45-65°, l'écart-type de v* vaut 1 à 3 m/s, mais le lien aux terres y est plus faible et d'un signe
   différent d'un hémisphère à l'autre (le Sud n'a presque pas de terres) : |r| < 0,3 au Sud.
 
 Ce que la mesure décide : si E1-E3 tiennent, la variation en longitude se modèle par un champ lié aux terres et aux
-mers (une loi mesurée sur la Terre, comme f(ω) dans SUB) ; si E3 est réfutée, le lien terre-mer n'est pas la bonne
+mers (une loi mesurée sur la Terre, comme f(ω) dans SUB) ; si E3 ne tient pas, le lien terre-mer n'est pas la bonne
 entrée et la forme du mécanisme revient à l'utilisateur.
 
 ### Résultat (sortie : `out/vlo/terre.txt`, script `scripts/vlo/terre.py` à `6b81353` + ce chantier)
@@ -98,9 +98,9 @@ pression au niveau de la mer de la même réanalyse (`slp.mon.ltm.1991-2020.nc`,
 
 Prédictions (écrites avant le calcul) :
 - **E5** : A(φ) < 0 à 15-40° (les terres plus basses que les océans) : −4 à −12 hPa par unité de part de terres,
-  r(p*, terres*) ≤ −0,4 ; A(φ) > 0 à 50-65° au Nord, r ≥ +0,3. Réfutée si le signe ou |r| < 0,2 à 15-40°.
+  r(p*, terres*) ≤ −0,4 ; A(φ) > 0 à 50-65° au Nord, r ≥ +0,3. Réfuterait : le signe ou |r| < 0,2 à 15-40°.
 - **E6** : le vent tiré de p̂ = A(φ) · terres* seul (r = 1 / jour, ρ = 1,2 kg/m³) retrouve v* observé à 15-35° avec
-  une corrélation ≥ 0,4 et un σ entre la moitié et le double du σ(v*) observé. Réfutée si r < 0,25.
+  une corrélation ≥ 0,4 et un σ entre la moitié et le double du σ(v*) observé. Réfuterait : r < 0,25.
 - Ce que la mesure décide : si E5 et E6 tiennent, la loi A(φ) (une table par bande de 5°, mesurée, comme f(ω) dans
   SUB) et le frottement sont les entrées ; leurs fourchettes (L de 10 à 40°, r de 1/2 à 2 / jour) font les deux bouts.
 
@@ -125,7 +125,7 @@ Au centre (L = 20°, r = 1 / jour), Nord puis Sud :
 - **E6 tient à 15-35°** : r(v) = 0,41-0,55 (Nord), 0,39-0,46 (Sud) ; σ(v̂) / σ(v*) = 0,57-0,80 au Nord, 0,37-0,55 au
   Sud (le bas de la fourchette, à 15-20° Sud dessous). La loi rend la moitié à huit dixièmes de l'amplitude : le
   reste vient de ce que la part de terres n'explique pas (les mers chaudes et froides, le relief, la saison).
-- **Les fourchettes** : L = 10° tient aussi (r(v) = 0,37-0,64, σ 0,43-1,01) ; **L = 40° est réfuté au Sud**
+- **Les fourchettes** : L = 10° tient aussi (r(v) = 0,37-0,64, σ 0,43-1,01) ; **L = 40° ne tient pas au Sud**
   (r(v) = −0,09 à 0,15 : les continents du Sud sont étroits). r = 1/2 à 2 / jour change σ(v̂) de 0,5-0,8 à 0,5-1,0,
   peu la corrélation. Fourchettes retenues : **L de 10 à 20°, r de 1/2 à 2 / jour**.
 - **Le contrôle** (le même modèle de vent appliqué à la pression observée p*) retrouve v* avec r = 0,37-0,86 hors de
