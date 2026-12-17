@@ -64,7 +64,8 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
 - **Amazonie, recyclage** : 25 % (ECMWF), 35 % (GFDL) · Eltahir & Bras 1994, QJRMS 120:861 · de seconde main.
 - **Longueur d'échelle du recyclage** (distance sur laquelle l'eau évaporée retombe) : 500-2 000 km sous les tropiques
   et en relief ; 3 000-5 000 km en climat tempéré ; > 7 000 km dans les déserts ; temps 3-20 jours · ERA-Interim
-  1999-2008 · van der Ent & Savenije 2011, ACP 11:1853, doi:10.5194/acp-11-1853-2011 · résumé seul.
+  1999-2008 · van der Ent & Savenije 2011, ACP 11:1853, doi:10.5194/acp-11-1853-2011 · **lu** (SEC, 2026-12-17) : définition λρ = Sₐ u / E (eau précipitable × vent / évaporation), éq. 6-7.
+- **Distance de recyclage de l'évaporation, en degrés** : jusqu'à 18° ; « several hundreds to thousands of kilometres » · Tuinenburg et al. 2020, ESSD 12:3177 · page HTML lue par le sourceur. **Vitesse de transport de la vapeur** u = |IVT| / PW : **non trouvée** (fixe la durée du pas du globe, donc σ₁ du mélange ; λρ / T_E donnent 1-6 m/s, `chantiers/SEC.md`).
 - **Temps de résidence de la vapeur** : 8,9 ± 0,4 j en moyenne mondiale (médiane ≈ 5 j) · van der Ent & Tuinenburg
   2017, HESS 21:779, doi:10.5194/hess-21-779-2017 · résumé seul.
 - **Côte et intérieur** : ≈ 912 mm/an à moins de 50 km de la côte, ≈ 727 mm/an à 100-150 km · GPCC V2018, 0,5°,
