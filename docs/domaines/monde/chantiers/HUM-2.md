@@ -21,7 +21,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → HUM-2
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 74d31da (2026-12-13, réponse au point de cap)
+- **Dernier point de cap** : c93ee38 (2026-12-17, réponse au point de cap)
 - **Dérogations** : 2026-12-13, point de cap après 3 prédictions réfutées (P7 à 16 et à 64 trajets, P2) : **recadrer**
   (décision de l'utilisateur, sur les cartes) : le mélange se calcule sur une **grille précalculée** (advection et
   diffusion sur une grille grossière du globe, calculée une fois par monde), la macro-grille de J2-d avancée ;
