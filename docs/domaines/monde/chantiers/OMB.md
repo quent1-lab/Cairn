@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → OMB
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : le commit qui enregistre cette dérogation (2026-12-17, après les mesures du changement)
+- **Dernier point de cap** : ec8e9f5 (2026-12-17, après les mesures du changement)
 - **Dérogations** : 2026-12-17, point de cap (garde-fou : 4 prédictions réfutées, T3, T4, O5, O7) : **continuer**
   (décision de l'utilisateur, sur la page des biomes des 4 seeds) : contre-lecture, puis la mesure de la découpe des
   sauts (2 et 4 tronçons) pour savoir si la pluie sur 75 % des terres en vient ; clore ensuite, le mécanisme allumé si
