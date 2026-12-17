@@ -97,7 +97,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Où reprendre
 
-**État (2026-12-13, soir)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
+**État (2026-12-17)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
 
 **J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
@@ -109,7 +109,9 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **HUM-1 clos** (2026-12-13, `bed620f`, `2629f42`, tests `71c19c2` ; T0 refigé à `71c19c2` ; `docs/domaines/monde/chantiers/HUM-1.md`) : la terre ne rend que 65 % de la pluie, l'air de l'amont part de l'état de l'amont ; des déserts apparaissent ; sur le globe ils tiennent à **la porte du calme** (le vent nul, exact et immobile à 30° et aux pôles) ; coût de l'humidité × 3-10 ; `un_enfant_suit_sa_mere` en attente (`NUI-1`).
 
-**Suite, session sim** : **`HUM-2`** en deux temps (décision de l'utilisateur, avant J2-b2) : **HUM-2a le mélange par les tourbillons** (les bandes d'humidité trop linéaires), puis **HUM-2b la saison des vents** (la porte du calme) ; chacun jugé sur les cartes et les transects ciblés de HUM-1 ; puis **J2-b2** (les taches de forêt et le fondu entre biomes, un écotone en mosaïque dans le modèle ; le sourceur d'abord), puis le défilé des seeds (à cadrer). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
+**HUM-2a clos** (2026-12-17, `a277a9f`, contre-lecture `b2a11a2` ; `docs/domaines/monde/chantiers/HUM-2a.md`) : le mélange par les tourbillons, une diffusion sourcée (r = 0,40) calculée sur **une grille précalculée du globe** (`humidity_grid`, allumée par défaut, 24-27 s par monde ; le plan inchangé au bit près, T0 intact) ; plus de bords nets ni de porte du calme, mais **plus aucun désert** (ils ne tenaient qu'au calme exact ; effacés dès r = 0,21). HUM-2 suspendu.
+
+**Suite, session sim** (décision de l'utilisateur, 2026-12-17) : **`SEC`** la longueur de séchage des terres à l'échelle de la planète (à l'ouverture : une seule équivalence d'échelle, σ₁ découplé de `base_rainout`), puis **`SUB`** la subsidence, puis le vent qui varie avec la longitude et **HUM-2b** (la saison des vents) ; puis **J2-b2** (taches de forêt, écotone ; le sourceur d'abord), puis le défilé des seeds. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
 
 **Session web** : J1 v2b close (2026-12-12, `6363145`, bilan et pistes d'une suite non ouvertes : `docs/domaines/technique/chantiers/J1-v2b.md` §8) ; vues du globe (J2-e) à mon signal, après J2-a1. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 

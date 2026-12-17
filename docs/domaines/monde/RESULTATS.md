@@ -246,3 +246,42 @@ Fichier : `chantiers/HUM-1.md`. Commits : `fdfb552` (ouverture, témoin), `bed62
 - Un seul ρ et une pluie de base non sourcée (`base_rainout`, 1 % par pas) : la longueur des intérieurs secs du plan en dépend ; relève de PLU. Ombre des reliefs : un ρ qui baisserait avec l'altitude creuserait l'ombre, non traité.
 - Le régime de la simulation non mesuré (flore, faune sous un climat plus sec ou plus humide : 7 foyers sur 8 plus humides) ; violence non expliquée (un an, 4 seeds) ; coût : un plafond par monde (256 sur le globe) ou un arrêt quand la remontée ne bouge plus le réduiraient, J2-d.
 - Globe et plan ne sont pas dans le même régime (e-pliage 1 140 km, circonférence 1 920 km) : les intérieurs secs du plan ne se transposent pas au globe.
+
+## HUM-2a — le mélange par les tourbillons (clos le 2026-12-17)
+
+Fichiers : `chantiers/HUM-2.md` (cap, bilan), `chantiers/HUM-2a.md` (le détail). Commits : `c36bb3c` (le mécanisme, éteint), `198e9c4` (la grille), `c06ee32` (le pôle), `a277a9f` (grille et mélange allumés, éventail retiré, test des coutures, bilan), `b2a11a2` (contre-lecture : décomposition des déserts, script), `48f7878` (HUM-2 suspendu). Sources : `SOURCES.md`, « Mélange par les tourbillons ». Régime : globe de Cairn (rayon 305,6 km), seeds 42 / 7 / 1337 / 2024, VM sauf cartes et convergence de l'éventail (Pi, `938cc9f`) ; témoin au code de HUM-1 (`2629f42`, binaire `out/hum2/humidite_temoin`) ; r = 0,40 sauf mention.
+
+**Acquis**
+- **Le mélange est une diffusion sourcée** : D ≈ 1,16·10⁶ m²/s, temps de résidence 8,9 j, soit 1 340 km d'étalement pour une bande de 3 340 km, **r = 0,40** (fourchette 0,21-0,57) ; ramené au globe, σ₁ = 6,4 km par pas (3,4 / 9,1 km aux bouts). Une seule équivalence d'échelle : un pas du modèle vaut τ / 100 (choix de Claude) ; le plan n'est pas touché (empreinte identique au bit près, 201 points : T0 intact).
+- **Une grille du globe à l'état stationnaire** (0,75°, 4 km à l'équateur, semi-lagrangienne, mélange par quatre échantillons à s = √2 σ₁, relief lu le long du vent seul, calotte polaire) : 24-27 s de construction par monde sur la VM (seed 42 : 27 s à r = 0, 24 s à r = 0,40), une requête = une interpolation ; une carte de 512 px en 18-68 s (1 300-2 400 s avec l'éventail, Pi).
+- **Deux compteurs concordent** (seed 42, 155 points de terre, `hasard 42 8 1024`, 11 min VM) : grille − trajets au hasard du même schéma = **+0,004** en moyenne, |écart| moyen 0,006, p99 0,023, max 0,030 (bruit de 1 024 tirages jusqu'à ≈ 0,015) ; elle valide le solveur, pas le modèle.
+- **Netteté** (`nettete`, grille à `198e9c4` + instrument) : p90 de l'écart en travers du vent par 10 km **0,034-0,053** (témoin 0,11-0,30) ; part au-dessus de 0,2 : **0** sur les 4 seeds (témoin 0,06-0,19). Part des terres sur un bord de moins de 50 km : de 6-19 % à 0.
+- **Porte du calme levée** : 27-78 % des terres de 25-35° sous 0,02 au témoin → **0 %**.
+- **Marches ciblées** (`cibles`) : équateur 2 → 0, 60° 12 → 0, 30° 0, coutures 5 → 0 (plus grand écart 4·10⁻⁵) ; au pôle, 19 marches sur 16 transects (2,8·10⁻³) avant la calotte, **0** après (`c06ee32`, 2,5·10⁻⁶).
+- **Plus aucun désert** sur les 4 seeds (témoin 8-38 % des terres ; `pieds`). Décomposition (`scripts/hum/decomposition.sh`, `a277a9f` + `HUM_STEPS`, `pieds … 24`, `out/hum2/decomposition.txt`) : part de désert (et part sous 0,25 à 25-35°) :
+
+  | seed | remontée 1 024 | remontée 4 096 | grille r = 0 | r = 0,21 | r = 0,40 | r = 0,57 |
+  |---|---|---|---|---|---|---|
+  | 42 | 0,385 (0,81) | 0,385 (0,81) | 0,354 (0,73) | 0,123 (0,18) | 0 (0) | 0 (0) |
+  | 7 | 0,079 (0,46) | 0,079 (0,46) | 0,065 (0,36) | 0 (0) | 0 (0) | 0 (0) |
+  | 1337 | 0,234 (0,69) | 0,234 (0,69) | 0,183 (0,57) | 0 (0) | 0 (0) | 0 (0) |
+  | 2024 | 0,275 (0,80) | 0,275 (0,80) | 0,250 (0,76) | 0,069 (0,20) | 0 (0) | 0 (0) |
+
+  Le plafond de remontée ne joue aucun rôle (identique au bit près) ; la méthode (grille et diffusion numérique) retire 1 à 5 points ; **le mélange efface les déserts dès le bas de la fourchette** (0-12 % à r = 0,21). Les déserts du globe ne tenaient qu'à l'artefact du calme exact. Deux causes réelles manquent : la longueur de séchage des terres restée en km (≈ 1 100 km de mémoire de l'air pour des continents de 350 km) et la subsidence → **SEC** puis **SUB** (décision de l'utilisateur, 2026-12-17 ; `CHANTIERS.md`).
+- **Tests** : `le_melange_porte_la_mer_dans_les_terres_sur_la_longueur_d_une_diffusion` (L ≈ 76 km ; rouge vu sans le mélange : humidité nulle), `l_humidite_de_la_grille_est_continue_au_pole` (rouge vu sans la calotte : 5,2·10⁻³). Bibliothèque `cairn-worldgen` 33/33 en release (VM) ; `tests/globe.rs` : les coins du test des coutures comparés à leur paire miroir (pire rapport 2,26, vert ; avant 3,10 sur la seed 42). Biais de l'ancien appariement prouvé sur trois champs analytiques sans couture (0,5 + 0,4 × x, y ou z, 24 coins) : 1,50 partout, paire miroir 0,75 à 1,00 ; il n'explique que la moitié du 3,10, le reste est la pente locale.
+- **Retiré** : l'éventail de trajets (`fan_offset`, `eddy_paths`, `walk_globe` à écart) ; la remontée du globe revient à la forme de J2-a2 derrière `grid: false`.
+
+**Réfutations** (à ne pas retenter sans raison nouvelle)
+- **P7 à 16 trajets** (p99 |h₁₆ − h₆₄| 0,068-0,093, seuil 0,02 ; 1-6 % des terres changent de biome ; `c36bb3c` sans le défaut éteint, VM) et **à 64 trajets** (p99 0,028-0,039 contre 128 ; Pi, `938cc9f`) : l'éventail n'échantillonne pas la bouffée ; ≈ 256 trajets seraient nécessaires.
+- **P2** (rapport des médianes travers / long sous 1,5) : 2,24-2,58 sur 3 seeds à 64 trajets, 1,29-2,00 sur la grille ; les médianes sont la pente de fond, pas les bords ; les p90 tombent de 2,8-9,1 à 1,2-1,7.
+- **P3 en partie** : la porte du calme est levée, mais la ceinture sèche (part sous 0,25 à 25-35° au-dessus de 20 %) disparaît (0 %, h moyen 0,69-0,87).
+- **G1** (grille à r = 0 contre la remontée : |Δh| p99 0,25-0,28 pour un seuil de 0,10, biome changé 3,8-8,3 %) : la diffusion numérique de l'interpolation bilinéaire (≈ 2,7 km² par pas) s'accumule le long du trajet.
+- **G2** (grille contre éventail de 128 trajets : biais +0,043 à +0,151, biome changé 6-33 %) : l'éventail n'est pas une diffusion (un trajet reste du même côté d'une côte) ; les deux compteurs ne mesuraient pas le même modèle.
+- **G3** (construction sous 10 s) : 24-27 s ; la convergence sur les terres (0,9965ᵏ < 10⁻⁹) demande des milliers de balayages.
+- **G4 au pôle** : corrigé par la calotte (`c06ee32`).
+
+**Limites** (`HUM-2a.md`, « Ce que j'ai pu manquer » et contre-lecture)
+- **Le jugement des bords et des bandes est suspendu** jusqu'au retour des déserts (SEC, SUB) : P1 tient en partie parce que l'amplitude s'effondre (h de 0,69-0,87 à 25-35°) ; la rectitude n'est pas mesurée ; à refaire avec un gradient rapporté à l'amplitude locale.
+- Diffusion numérique de la grille ≈ 7 % de variance à r = 0,40, mesurée sur une seed (+0,004) ; un D uniforme (la diffusivité varie de deux à trois fois, sans doute plus faible sous les hautes pressions subtropicales) ; coût de construction 24-27 s (le client WASM le paiera aux vues du globe, J2-e) ; la simulation ne lit pas le globe avant J2-d (≈ 22 Mo de gabarits à la construction, accès concurrent).
+- **Pour SEC et SUB** : σ₁ ∝ √`base_rainout` (SEC doit découpler le mélange avant de toucher `base_rainout`) ; les sauts de diffusion traversent les chaînes sans payer (non mesuré : grille r = 0 contre 0,40, à SEC) ; une subsidence fonction de la seule latitude redessinerait des bandes droites ; J2-b2 ne part pas d'un globe sans déserts. Vide de sourcing : la transition Sahel (350-450 km, soit 16-22 km au globe) est dix fois plus étroite que les bords prédits (160-270 km) ; renvoyée à PLU, non tranchée.
+- Le tirage par bande de latitude du second compteur sur 4 seeds reste à faire si un doute naît. HUM-2 est suspendu (HUM-2b après SEC et SUB).

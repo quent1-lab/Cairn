@@ -10,6 +10,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 - weather
 - hydrologie
 - `cairn_core::geo` (J2-a0, 2026-12-11 : écarts, distances, déplacements et adressages de la simulation, en plan aujourd'hui ; le cube-sphère à J2-a1 ; `chantiers/J2-a0.md`)
+- `humidity_grid` (HUM-2a, 2026-12-17 : l'humidité du globe sur une grille en latitude-longitude de 0,75° à l'état stationnaire, avec le mélange par diffusion ; `chantiers/HUM-2a.md`)
 - `cairn-worldgen` sur le globe (J2-a2, 2026-12-12 : `WorldGen::globe`, bruit 3D au point de la sphère, vent et humidité sur la sphère ; le plan reste à côté ; `chantiers/J2-a2.md`)
 
 ## Référence
