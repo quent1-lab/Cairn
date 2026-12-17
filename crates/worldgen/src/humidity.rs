@@ -99,6 +99,13 @@ pub struct HumidityConfig {
     /// 1 / `base_rainout` ; SEC l'en sépare : la pluie de base du globe change, la durée du pas non (choix de Claude ;
     /// la vitesse de transport de la vapeur reste à sourcer).
     pub eddy_residence_steps: f64,
+    /// **La subsidence, sur le globe** (SUB-2) : la descente moyenne de l'air (ω à 500 hPa, en hPa/j, positive vers le
+    /// bas) au maximum de la ceinture subtropicale, là où le vent de surface diverge le plus (30° au réglage actuel).
+    /// Ailleurs, la descente suit la divergence du vent de surface, ω = ω_pic × D / D(30°). Sur les terres, la pluie de
+    /// base n'y garde que l'efficacité [`subsidence_efficiency`] ; l'eau qui ne tombe pas reste dans l'air. Fourchette
+    /// mesurée (`docs/domaines/monde/chantiers/SUB.md`) : 10 (moyenne zonale des terres, NCEP R1) à 23 hPa/j (cœur du
+    /// Sahara) ; 14 sur les océans. 0 : sans subsidence. Lu par la grille seule ; sans effet au plan.
+    pub subsidence_omega_peak: f64,
 }
 
 impl Default for HumidityConfig {
@@ -132,6 +139,7 @@ impl Default for HumidityConfig {
             // Le milieu géométrique de la fourchette 500-5 000 km (SEC, choix de Claude).
             recycling_length_km: 1600.0,
             eddy_residence_steps: 100.0,
+            subsidence_omega_peak: 0.0,
         }
     }
 }
@@ -220,27 +228,57 @@ fn replay(cfg: &HumidityConfig, elevations: &[f64]) -> f64 {
 /// Les deux coefficients d'un pas de `from` à `to` : la part de mer recharge l'air de `ocean_evaporation` × sa part du
 /// pas, puis l'air garde la part `keep` de son eau (sa pluie, moins la part que la terre rend). Un pas est donc
 /// l'application affine m ↦ (m (1 − e) + e) × keep.
-pub(crate) fn coefficients(cfg: &HumidityConfig, from: f64, to: f64) -> (f64, f64) {
+///
+/// `f` est l'efficacité de la pluie de base au bout du pas (la subsidence, SUB-2 : 1 sans descente).
+pub(crate) fn coefficients(cfg: &HumidityConfig, from: f64, to: f64, f: f64) -> (f64, f64) {
     let sea = sea_fraction(from, to);
     let e = sea * cfg.ocean_evaporation;
     // La montée du pas, depuis le niveau de la mer quand il part du large : nulle si le pas finit en mer.
     let uplift = (to - from.max(0.0) - cfg.orographic_threshold).max(0.0);
-    let rainout = ((1.0 - sea) * cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
+    let rainout = ((1.0 - sea) * f * cfg.base_rainout + cfg.orographic_rainout * uplift).min(1.0);
     // La pluie du pas tombe toute sur les terres (la pluie de base sur leur part du pas ; l'orographique naît d'une
     // montée, qui finit à terre) ; la terre en rend la part `land_recycling` à l'air (HUM-1a).
     (e, 1.0 - rainout * (1.0 - cfg.land_recycling))
 }
 
+/// **L'indice de pluie** d'un pas de `from` à `to` (SUB-1) : la pluie qui tombe sur la terre au bout du pas, rapportée
+/// à la pluie de base d'un air de même eau sur terre plate. 1 sur terre plate ; au-dessus sur une pente au vent, où la
+/// pluie orographique s'ajoute (`orographic_rainout` × la montée, la même que dans [`coefficients`]). Les biomes du
+/// globe lisent p = h × cet indice : la pluie à l'échelle de h, égale à h sur terre plate (`chantiers/SUB.md`).
+///
+/// Sous la subsidence (SUB-2), la pluie de base n'a que l'efficacité `f` : l'indice part de f au lieu de 1.
+pub(crate) fn rain_index(cfg: &HumidityConfig, from: f64, to: f64, f: f64) -> f64 {
+    let uplift = (to - from.max(0.0) - cfg.orographic_threshold).max(0.0);
+    f + cfg.orographic_rainout * uplift / cfg.base_rainout
+}
+
+/// La pente de l'efficacité de la pluie avec la descente de l'air, par hPa/j (SUB-2) : mesurée sur les océans de 40° S
+/// à 40° N (GPCP v2.3 et NCEP R1, 1991-2020 ; P / W par classe de ω500, `scripts/sub/climatologie.py`) : l'efficacité,
+/// rapportée à l'air immobile, vaut 0,88 de 0 à 10 hPa/j, 0,55 de 10 à 20, 0,34 de 20 à 30.
+pub const SUBSIDENCE_SLOPE: f64 = 0.030;
+/// Le plancher de l'efficacité sous une forte descente (SUB-2) : 0,34, mesuré de 20 à plus de 40 hPa/j (même source).
+pub const SUBSIDENCE_FLOOR: f64 = 0.34;
+
+/// L'efficacité de la pluie de base sous une descente de l'air de `omega` hPa/j (SUB-2) : 1 sans descente, puis
+/// max([`SUBSIDENCE_FLOOR`], 1 − [`SUBSIDENCE_SLOPE`] × ω).
+pub fn subsidence_efficiency(omega: f64) -> f64 {
+    if omega <= 0.0 {
+        1.0
+    } else {
+        (1.0 - SUBSIDENCE_SLOPE * omega).max(SUBSIDENCE_FLOOR)
+    }
+}
+
 /// Un pas du rejeu.
 fn step(cfg: &HumidityConfig, moisture: f64, from: f64, to: f64) -> f64 {
-    let (e, keep) = coefficients(cfg, from, to);
+    let (e, keep) = coefficients(cfg, from, to, 1.0);
     (moisture * (1.0 - e) + e) * keep
 }
 
 /// Le point fixe d'un pas (HUM-1b) : m* = e·keep / (1 − (1 − e)·keep). Le dénominateur ne s'annule pas : sur terre
 /// (e = 0), la pluie de base rend `keep` < 1 ; en mer, e > 0.
 fn fixed_point(cfg: &HumidityConfig, from: f64, to: f64) -> f64 {
-    let (e, keep) = coefficients(cfg, from, to);
+    let (e, keep) = coefficients(cfg, from, to, 1.0);
     e * keep / (1.0 - (1.0 - e) * keep)
 }
 

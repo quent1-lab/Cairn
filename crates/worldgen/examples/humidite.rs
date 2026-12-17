@@ -35,7 +35,7 @@ const G: Globe = Globe::CAIRN;
 /// Le monde du globe de la seed, avec les variantes du mélange (HUM-2a) lues dans l'environnement : `HUM_R` (le
 /// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), `HUM_REMONTEE` (présent :
 /// la remontée par requête au lieu de la grille), `HUM_STEPS` (son plafond) et `HUM_LAMBDA` (SEC : la longueur de
-/// recyclage de la Terre, en km ; 0 : la pluie de base du plan).
+/// recyclage de la Terre, en km ; 0 : la pluie de base du plan) ; `HUM_SUB` (SUB-2 : la descente au pic, hPa/j).
 fn globe_w(seed: u64) -> WorldGen {
     let mut cfg = WorldGenConfig::default();
     if let Ok(r) = std::env::var("HUM_R") {
@@ -44,6 +44,10 @@ fn globe_w(seed: u64) -> WorldGen {
     cfg.humidity.grid = std::env::var("HUM_REMONTEE").is_err();
     if let Ok(l) = std::env::var("HUM_LAMBDA") {
         cfg.humidity.recycling_length_km = l.parse().unwrap();
+    }
+    // SUB-2 : la descente au pic de la ceinture subtropicale, en hPa/j (0 : sans subsidence).
+    if let Ok(o) = std::env::var("HUM_SUB") {
+        cfg.humidity.subsidence_omega_peak = o.parse().unwrap();
     }
     if let Ok(n) = std::env::var("HUM_STEPS") {
         cfg.humidity.steps = n.parse().unwrap();
@@ -567,7 +571,7 @@ fn plafond(seeds: &[u64], monde: &str, m: i64) {
 /// nombre de points, humidité moyenne, part sous 0,02 (l'air sans mer), part au-dessus de 0,98, part entre 0,02 et 0,25,
 /// part en désert. Un climat continu a peu de points aux deux bouts ; une porte du calme met les terres de 30° à 0 ou 1.
 fn pieds(seeds: &[u64], m: i64) {
-    println!("# pieds : globe, terres seules, M = {m}, bandes de 5°");
+    println!("# pieds : globe, terres seules, M = {m}, bandes de 5° ; le désert lu sur la pluie (SUB-1)");
     println!("seed\tbande\tpoints\th_moy\tpart<0.02\tpart>0.98\tpart_0.02-0.25\tpart_desert");
     for &seed in seeds {
         let w = globe_w(seed);
@@ -589,7 +593,7 @@ fn pieds(seeds: &[u64], m: i64) {
                     b.2 += (h < 0.02) as u8 as f64;
                     b.3 += (h > 0.98) as u8 as f64;
                     b.4 += (h >= 0.02 && h < 0.25) as u8 as f64;
-                    b.5 += est_desert(Biome::classify(e, w.mean_temperature(x, y, e), h)) as u8 as f64;
+                    b.5 += est_desert(Biome::classify(e, w.mean_temperature(x, y, e), w.precipitation(x, y))) as u8 as f64;
                 }
             }
         }
@@ -598,6 +602,52 @@ fn pieds(seeds: &[u64], m: i64) {
                 println!("{seed}\t{}-{}\t{}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}", 5 * k, 5 * k + 5, b.0, b.1 / b.0, b.2 / b.0, b.3 / b.0, b.4 / b.0, b.5 / b.0);
             }
         }
+    }
+}
+
+/// SUB-1 : ce que change la lecture de la pluie par les biomes (globe, terres seules, M × M points par face). Les deux
+/// compteurs sur les mêmes points : le biome lu sur h (avant SUB-1) et sur p ([`WorldGen::precipitation`]). Par seed :
+/// points de terre, part où p = h au bit près, part où p > 1,01 h, p / h moyen et 90ᵉ centile là où p > 1,01 h, part
+/// de désert et de forêt selon h puis selon p.
+fn pluie(seeds: &[u64], m: i64) {
+    println!("# pluie : globe, terres seules, M = {m}");
+    println!("seed	points	p=h	p>1.01h	p/h_moy>	p/h_p90>	desert_h	desert_p	foret_h	foret_p");
+    let foret = |b: Biome| matches!(b, Biome::TropicalForest | Biome::TemperateForest);
+    for &seed in seeds {
+        let w = globe_w(seed);
+        let (mut n, mut egal, mut plus, mut dh, mut dp, mut fh, mut fp) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        let mut rapports = Vec::new();
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (x, y) = (f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64);
+                    let e = w.elevation(x, y);
+                    if e <= 0.0 {
+                        continue;
+                    }
+                    let t = w.mean_temperature(x, y, e);
+                    let (h, p) = (w.humidity(x, y), w.precipitation(x, y));
+                    let (bh, bp) = (Biome::classify(e, t, h), Biome::classify(e, t, p));
+                    n += 1.0;
+                    egal += (p.to_bits() == h.to_bits()) as u8 as f64;
+                    if p > 1.01 * h {
+                        plus += 1.0;
+                        rapports.push(p / h);
+                    }
+                    dh += est_desert(bh) as u8 as f64;
+                    dp += est_desert(bp) as u8 as f64;
+                    fh += foret(bh) as u8 as f64;
+                    fp += foret(bp) as u8 as f64;
+                }
+            }
+        }
+        rapports.sort_by(|a, b| a.total_cmp(b));
+        let moy = rapports.iter().sum::<f64>() / rapports.len().max(1) as f64;
+        let p90 = rapports.get(((rapports.len() as f64 - 1.0) * 0.9) as usize).copied().unwrap_or(f64::NAN);
+        println!(
+            "{seed}\t{n}\t{:.3}\t{:.3}\t{moy:.2}\t{p90:.2}\t{:.3}\t{:.3}\t{:.3}\t{:.3}",
+            egal / n, plus / n, dh / n, dp / n, fh / n, fp / n
+        );
     }
 }
 
@@ -793,6 +843,7 @@ fn main() {
         }
         Some("convergence") => convergence(&s),
         Some("cibles") => cibles(&s),
+        Some("pluie") => pluie(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(24)),
         Some("pieds") => pieds(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(24)),
         Some("plafond") => plafond(&s, a.get(3).map(String::as_str).unwrap_or("plan"), a.get(4).map(|x| x.parse().unwrap()).unwrap_or(16)),
         Some("remontee") => remontee(

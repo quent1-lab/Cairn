@@ -179,6 +179,20 @@ impl WorldGen {
         humidity::humidity(&self.altitude, &self.wind, &self.humidity_cfg, x, y)
     }
 
+    /// **La pluie** en (x, y), à l'échelle de l'humidité (SUB-1, `docs/domaines/monde/chantiers/SUB.md`) : ce que lisent
+    /// les biomes. Sur le globe à grille, l'indice de pluie de la grille (h × l'indice du pas : égal à h sur terre plate,
+    /// au-dessus sur une pente au vent) ; ailleurs (le plan, témoin de T0 jusqu'à J2-d ; la remontée du globe),
+    /// l'humidité.
+    pub fn precipitation(&self, x: i64, y: i64) -> f64 {
+        if let Some(g) = &self.globe {
+            if self.humidity_cfg.grid && self.on_globe(g, x, y).is_some() {
+                let (lat, lon) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+                return self.humidity_grid_globe(g).precipitation_at(lat, lon);
+            }
+        }
+        self.humidity(x, y)
+    }
+
     /// La grille d'humidité du globe (HUM-2a), calculée à la première demande.
     pub fn humidity_grid_globe(&self, g: &Globe) -> &HumidityGrid {
         self.humidity_grid.get_or_init(|| HumidityGrid::build(&self.altitude, &self.wind, &self.globe_humidity_cfg(g), g, self.centre))
@@ -199,12 +213,11 @@ impl WorldGen {
     }
 
     /// Biome en (x, y) — évalue tout le pipeline. Si l'appelant a déjà
-    /// élévation, température et humidité, utiliser [`Biome::classify`].
+    /// élévation, température et pluie ([`WorldGen::precipitation`]), utiliser [`Biome::classify`].
     pub fn biome(&self, x: i64, y: i64) -> Biome {
         let e = self.elevation(x, y);
         let t = self.mean_temperature(x, y, e);
-        let h = self.humidity(x, y);
-        Biome::classify(e, t, h)
+        Biome::classify(e, t, self.precipitation(x, y))
     }
 
     /// Type de roche en (x, y).

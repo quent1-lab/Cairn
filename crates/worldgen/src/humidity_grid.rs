@@ -21,7 +21,7 @@ use cairn_core::Portable;
 use std::f64::consts::{FRAC_PI_2, PI};
 
 use crate::altitude::AltitudeField;
-use crate::humidity::{coefficients, eddy_spread, elevation_globe, HumidityConfig};
+use crate::humidity::{coefficients, eddy_spread, elevation_globe, rain_index, subsidence_efficiency, HumidityConfig};
 use crate::wind::WindField;
 
 /// Le pas de la grille en degrés : 4 km à l'équateur du globe de Cairn (305,6 km × 0,75° × π / 180 = 4,0 km), le pas
@@ -40,6 +40,9 @@ pub struct HumidityGrid {
     nlon: usize,
     nlat: usize,
     m: Vec<f64>,
+    /// L'indice de pluie à l'échelle de h (SUB-1) : p = h × [`rain_index`] du pas qui arrive à la maille ; les deux
+    /// valeurs des pôles après les mailles, comme `m`.
+    p: Vec<f64>,
     /// Balayages faits jusqu'à la tolérance (instrument).
     pub sweeps: usize,
 }
@@ -87,15 +90,20 @@ impl HumidityGrid {
         let stencil = |lat: f64, lon: f64| stencil(nlon, nlat, lat, lon);
         let s = std::f64::consts::SQRT_2 * eddy_spread(cfg, globe);
         let mixing = cfg.eddy_ratio > 0.0;
-        // Par maille : les coefficients du pas (recharge e, part gardée keep) et les échantillons de l'amont.
+        // Par maille : les coefficients du pas (recharge e, part gardée keep), les échantillons de l'amont et l'indice
+        // de pluie du pas.
         let mut cells: Vec<(f64, f64, Vec<Stencil>)> = Vec::with_capacity(nlon * nlat);
+        let mut index: Vec<f64> = Vec::with_capacity(nlon * nlat);
         for j in 0..nlat {
             for i in 0..nlon {
                 let (lat, lon) = centre_of(i, j);
                 let (east, poleward) = wind(lat.abs() / FRAC_PI_2);
                 let north = if lat < 0.0 { -poleward } else { poleward };
                 let (lat0, lon0) = advance(globe.radius, lat, lon, -east * cfg.step_tiles, -north * cfg.step_tiles);
-                let (e, keep) = coefficients(cfg, elevation(lat0, lon0), elevation(lat, lon));
+                let (from, to) = (elevation(lat0, lon0), elevation(lat, lon));
+                let f = subsidence_at(wind, cfg, lat);
+                let (e, keep) = coefficients(cfg, from, to, f);
+                index.push(rain_index(cfg, from, to, f));
                 let samples = if mixing {
                     [(s, 0.0), (-s, 0.0), (0.0, s), (0.0, -s)]
                         .iter()
@@ -136,7 +144,10 @@ impl HumidityGrid {
                 break;
             }
         }
-        Self { nlon, nlat, m, sweeps }
+        let mut p: Vec<f64> = m.iter().zip(&index).map(|(h, q)| h * q).collect();
+        p.extend([0.0, 0.0]);
+        set_poles(&mut p, nlon, nlat);
+        Self { nlon, nlat, m, p, sweeps }
     }
 
     /// Une grille remplie de valeurs données (tests).
@@ -144,12 +155,18 @@ impl HumidityGrid {
     fn from_values(nlon: usize, nlat: usize, mut m: Vec<f64>) -> Self {
         m.extend([0.0, 0.0]);
         set_poles(&mut m, nlon, nlat);
-        Self { nlon, nlat, m, sweeps: 0 }
+        Self { nlon, nlat, p: m.clone(), m, sweeps: 0 }
     }
 
     /// L'humidité au point (latitude, longitude), en radians, par interpolation bilinéaire.
     pub fn at(&self, lat: f64, lon: f64) -> f64 {
         stencil(self.nlon, self.nlat, lat, lon).iter().map(|&(c, w)| w * self.m[c as usize]).sum()
+    }
+
+    /// L'indice de pluie au point (latitude, longitude), en radians, par interpolation bilinéaire (SUB-1) : la pluie à
+    /// l'échelle de h, égale à h sur terre plate ; ce que lisent les biomes du globe.
+    pub fn precipitation_at(&self, lat: f64, lon: f64) -> f64 {
+        stencil(self.nlon, self.nlat, lat, lon).iter().map(|&(c, w)| w * self.p[c as usize]).sum()
     }
 }
 
@@ -159,6 +176,29 @@ fn set_poles(m: &mut [f64], nlon: usize, nlat: usize) {
     let (south, north) = (mean(0), mean(nlat - 1));
     m[nlon * nlat] = south;
     m[nlon * nlat + 1] = north;
+}
+
+/// La divergence du vent de surface à la latitude `lat` (radians), en 1 / rayon : D = (1 / cos φ) ∂(v cos φ)/∂φ, v la
+/// composante vers le pôle de `wind(λ)`, λ = |φ| / 90° (SUB-2). Positive, l'air diverge à la surface et descend d'en
+/// haut. Différence centrée sur 10⁻⁵ rad (les centres des mailles sont à plus de 0,375° de l'équateur et des pôles).
+pub(crate) fn surface_divergence(wind: &dyn Fn(f64) -> (f64, f64), lat: f64) -> f64 {
+    let phi = lat.abs();
+    let d = 1e-5;
+    let flux = |p: f64| wind(p / FRAC_PI_2).1 * p.cos_p();
+    (flux(phi + d) - flux(phi - d)) / (2.0 * d * phi.cos_p())
+}
+
+/// L'efficacité de la pluie de base à la latitude `lat` (SUB-2) : la descente ω = ω_pic × D / D(30°), puis
+/// [`subsidence_efficiency`]. 1 sans subsidence, ou si le vent ne diverge pas à 30°.
+pub(crate) fn subsidence_at(wind: &dyn Fn(f64) -> (f64, f64), cfg: &HumidityConfig, lat: f64) -> f64 {
+    if cfg.subsidence_omega_peak <= 0.0 {
+        return 1.0;
+    }
+    let peak = surface_divergence(wind, 30f64.to_radians());
+    if peak <= 0.0 {
+        return 1.0;
+    }
+    subsidence_efficiency(cfg.subsidence_omega_peak * surface_divergence(wind, lat) / peak)
 }
 
 /// Les quatre mailles qui entourent le point (latitude, longitude) et leurs poids bilinéaires.
@@ -227,7 +267,7 @@ pub fn random_walks(
             let north = if la < 0.0 { -poleward } else { poleward };
             let (la0, lo0) = advance(globe.radius, la, lo, -east * cfg.step_tiles, -north * cfg.step_tiles);
             let e0 = elevation(la0, lo0);
-            coefs.push(coefficients(cfg, e0, e_here));
+            coefs.push(coefficients(cfg, e0, e_here, subsidence_at(&|l| wind.east_poleward(l), cfg, la)));
             at_sea = if e0 <= -crate::humidity::COAST_THICKNESS / 2.0 { at_sea + 1 } else { 0 };
             if at_sea > memory {
                 break;
@@ -264,6 +304,55 @@ mod tests {
     fn cfg_cairn() -> HumidityConfig {
         let v = WindField::new(WindConfig::default()).mean_magnitude();
         globe_config(&HumidityConfig::default(), &Globe::CAIRN, v)
+    }
+
+    /// SUB-1 : les biomes du globe lisent la pluie, à l'échelle de h. Mer à l'ouest du méridien 0, terre plate sur
+    /// 40 km, puis une rampe au vent qui monte de 0,03 (120 m) par 4 km ; vent d'est uniforme de 1, sans mélange. Sur
+    /// terre plate, l'indice de pluie vaut h au bit près ; sur la rampe, h × (1 + `orographic_rainout` × (montée du pas
+    /// − seuil) / `base_rainout`) : 1 + 2,5 × 0,02 / 0,057 ≈ 1,88 au globe de Cairn. Lu au centre d'une maille (à 0,375°
+    /// de latitude), à 10⁻³ près sur l'excès. Tant que les biomes lisent h, l'indice vaut h partout : 1 sur la rampe.
+    #[test]
+    fn la_pluie_d_une_pente_au_vent_s_ajoute_a_celle_de_la_plaine() {
+        let g = Globe::CAIRN;
+        let v = WindField::new(WindConfig::default()).mean_magnitude();
+        let cfg = globe_config(&HumidityConfig { eddy_ratio: 0.0, ..HumidityConfig::default() }, &g, v);
+        let km = |lon: f64| lon * g.radius * 2e-3; // radians de longitude à l'équateur → km
+        let relief = |lon: f64| if lon < 0.0 { -0.5 } else { 0.1 + 0.03 * ((km(lon) - 40.0).max(0.0) / 4.0) };
+        let grille = HumidityGrid::build_with(&|_lat, lon| relief(lon), &|_| (1.0, 0.0), &cfg, &g);
+        let cell = CELL_DEG.to_radians();
+        let centre = |i: usize| (0.5 * cell, -PI + (i as f64 + 0.5) * cell);
+        // Une maille de la plaine (vers 20 km de la côte) et une de la rampe (vers 80 km).
+        let i0 = (PI / cell) as usize;
+        let (plaine, rampe) = (centre(i0 + 5), centre(i0 + 20));
+        let (hp, pp) = (grille.at(plaine.0, plaine.1), grille.precipitation_at(plaine.0, plaine.1));
+        assert!(hp > 0.05 && pp.to_bits() == hp.to_bits(), "plaine : h = {hp}, indice = {pp}");
+        let (hr, pr) = (grille.at(rampe.0, rampe.1), grille.precipitation_at(rampe.0, rampe.1));
+        let montee = 0.03 * 4.0 / 4.0; // la montée d'un pas de 4 km sur la rampe
+        let attendu = 1.0 + cfg.orographic_rainout * (montee - cfg.orographic_threshold) / cfg.base_rainout;
+        assert!(
+            hr > 0.01 && ((pr / hr - 1.0) / (attendu - 1.0) - 1.0).abs() < 1e-3,
+            "rampe : h = {hr:.4}, indice = {pr:.4} : rapport {:.4}, attendu {attendu:.4}",
+            pr / hr
+        );
+    }
+
+    /// SUB-2 : sous la subsidence, la pluie de base n'a que l'efficacité f(ω). Terre plate partout à l'est du méridien 0,
+    /// mer à l'ouest, vent par défaut (alizés, vents d'ouest : le vent de surface diverge le plus à 30°, où il est calme ;
+    /// le mélange y porte l'air de la mer), ω_pic = 14 hPa/j : à 30° (centre de maille, 29,625°, à 10 km de la côte),
+    /// p / h = f(14) = 1 − 0,030 × 14 = 0,58, à 1 % près (la divergence n'y est qu'à 0,5 % de son pic). Sans
+    /// subsidence, p = h sur terre plate : 1.
+    #[test]
+    fn sous_la_subsidence_la_pluie_de_base_perd_son_efficacite() {
+        let g = Globe::CAIRN;
+        let vent = WindField::new(WindConfig::default());
+        let v = vent.mean_magnitude();
+        let cfg = globe_config(&HumidityConfig { subsidence_omega_peak: 14.0, ..HumidityConfig::default() }, &g, v);
+        let grille = HumidityGrid::build_with(&|_lat, lon| if lon < 0.0 { -0.5 } else { 0.1 }, &|l| vent.east_poleward(l), &cfg, &g);
+        let cell = CELL_DEG.to_radians();
+        let (lat, lon) = (-FRAC_PI_2 + ((FRAC_PI_2 + 30f64.to_radians()) / cell).floor() * cell + 0.5 * cell, 2.5 * cell);
+        let (h, p) = (grille.at(lat, lon), grille.precipitation_at(lat, lon));
+        let attendu = crate::humidity::subsidence_efficiency(14.0);
+        assert!(h > 0.01 && (p / h / attendu - 1.0).abs() < 0.01, "à {:.3}° : h = {h:.4}, p = {p:.4}, p / h = {:.4}, attendu {attendu:.3}", lat.to_degrees(), p / h);
     }
 
     /// SEC : le mélange par pas ne dépend pas de la pluie de base. Le pas garde sa longueur (4 km au vent de 1) ; sa

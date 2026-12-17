@@ -32,7 +32,8 @@ fn couleurs(w: &WorldGen, t: (i64, i64)) -> [Rgb<u8>; 4] {
         gradient(HYPSO_STOPS, e),
         darken_if(mer, gradient(THERMAL_STOPS, temp)),
         darken_if(mer, gradient(MOISTURE_STOPS, h)),
-        Rgb(biome_color(Biome::classify(e, temp, h))),
+        // Les biomes lisent la pluie (SUB-1) ; la couche d'humidité montre l'eau de l'air.
+        Rgb(biome_color(Biome::classify(e, temp, w.precipitation(t.0, t.1)))),
     ]
 }
 
@@ -77,6 +78,10 @@ fn main() {
         cfg.humidity.grid = std::env::var("HUM_REMONTEE").is_err();
         if let Ok(l) = std::env::var("HUM_LAMBDA") {
             cfg.humidity.recycling_length_km = l.parse().unwrap();
+        }
+        // SUB-2 : la descente au pic de la ceinture subtropicale, en hPa/j (0 : sans subsidence).
+        if let Ok(o) = std::env::var("HUM_SUB") {
+            cfg.humidity.subsidence_omega_peak = o.parse().unwrap();
         }
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
