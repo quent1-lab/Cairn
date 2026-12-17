@@ -21,11 +21,15 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → VLO
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 35ff056 (2026-12-17, premier point de cap)
+- **Dernier point de cap** : 95c0961 (2026-12-17, second point de cap : clore)
 - **Dérogations** : 2026-12-17, point de cap (garde-fou : 4 prédictions réfutées, V1 en grandeur, V2, V4, et le sens
   de V3) : **recadrer** (décision de l'utilisateur, sur la page des cartes des 4 seeds) : le vent stationnaire
   s'efface entre 15° et 5° de latitude, hors du domaine où la loi est mesurée ; l'équateur garde le seul vent zonal ;
   remesurer les 4 seeds et les bouts, puis clore. Échéance gardée au 2026-12-21.
+  2026-12-17, second point de cap (garde-fou : W1 et W2 réfutées, une seed chacune) : **clore, le vent stationnaire
+  allumé par défaut sur le globe** (décision de l'utilisateur, sur la page des cartes, équateur exclu) ; la sécheresse
+  restante à 0-10° (seed 42) et la descente de l'air sur les hautes pressions (SUB-2 lue sur la divergence du vent
+  total) au registre ; ensuite HUM-2b.
 
 ## Lire (état à l'ouverture, `6b81353`)
 
@@ -308,3 +312,67 @@ mesurée de 15 à 65° (mesure 2) ; sous 10°, elle ne rend pas le vent de la Te
 - **Bilan sur les cartes** : les traînées obliques et droites de l'humidité ont disparu sur les quatre seeds ; les
   déserts suivent l'intérieur des continents et les côtes plutôt que des droites. Les terres sèchent un peu
   (p moyen −0,06 à −0,10 ; part sous 0,25 +0,02 à +0,08).
+
+## Ce que j'ai pu manquer (VLO)
+
+- **La loi vient d'un seul hémisphère et d'une seule Terre** : la table A(|φ|) est celle du Nord, dont la forme tient
+  à deux grands océans et deux grands continents ; sur un globe dont les terres sont réparties autrement (beaucoup de
+  petites îles, un continent polaire), la régression d'une Terre ne dit rien de sûr. La loi n'a été vérifiée qu'à
+  partir de ses propres entrées (C1 : |r| ≈ 0,9-1 sur Cairn, il n'y a pas d'autre source).
+- **La moyenne annuelle d'une circulation saisonnière** : les anticyclones subtropicaux sont surtout un phénomène
+  d'été (moussons), les dépressions subpolaires d'hiver ; la loi annuelle les additionne. HUM-2b (la saison) devra
+  remplacer cette moyenne, pas s'y ajouter.
+- **La subsidence n'a pas suivi** : SUB-2 lit toujours la divergence du vent zonal ; avec le vent stationnaire, l'air
+  diverge sur les hautes pressions des océans et des côtes ouest, où la Terre a ses déserts côtiers. C'est la moitié
+  du mécanisme des côtes ouest arides, absente ici (V3 : l'écart est − ouest n'a bougé que de +0,03 à +0,13).
+- **La cohérence d'orientation** mesure les contours de h à 10-60° ; elle voit aussi les côtes (un continent allongé
+  donne des contours parallèles sans aucun vent) : sa baisse (0,00 à 0,11) sous-estime peut-être ce que les cartes
+  montrent (les traînées obliques ont disparu).
+- **Les voisins non rebranchés** : la remontée par trajets du globe (`humidity::humidity_globe`, `wind_globe`, éteinte
+  par défaut), le second compteur de la grille (`humidity_grid::random_walks`) et les instruments de `humidite.rs`
+  (netteté, ombres, plaines) lisent le vent zonal seul ; ils ne concordent plus avec la grille quand le vent
+  stationnaire est en service.
+- **Le régime** : 4 seeds, la grille de 0,75°, moyenne annuelle ; pas de mesure du coût sur la Pi.
+
+## Contre-lecture (contradicteur, 2026-12-17) et réponses
+
+1. **Le frottement est peut-être trop faible** (r/f ≈ 0,16 à 30°, 9° entre le vent et les isobares : le vent tourne
+   autour des continents plus qu'il n'y converge ; le contrôle sort 1,3-2,4 fois trop fort ; la part sous 0,25 baisse
+   avec r). **Accepté, mesuré sur la Terre** (`out/vlo/loi_L20_r{2,4,8}.txt`, Nord, 15-55°) : le contrôle (vent tiré de
+   la pression observée) rend σ(v*) à 1,43-2,50 fois à r = 2, 1,23-2,44 à r = 4, 0,86-2,10 à r = 8 ; la loi garde
+   r(v) = 0,3-0,6 et σ 0,7-1,5 à r = 2-8. Aucun r ne rend l'amplitude partout. L'angle réel entre vent de surface et
+   isobares (15-30° sur mer, 30-45° sur terre, à sourcer) donnerait r ≈ 2-4 / jour à 30° : le bas de la fourchette
+   retenue (1/2) est sans doute hors du réel, le centre (1) en dessous. Au bout r = 2 déjà mesuré, les déserts sont
+   moins étendus qu'au centre (42 : 0,350 contre 0,384 ; 2024 : 0,143 contre 0,198). → **au registre, en tête**
+   (`VLO-2`) : sourcer l'angle, puis le frottement selon la surface (mer, terre).
+2. **Le second compteur ne concorde plus** (`random_walks`, les instruments de `humidite.rs` lisent le vent zonal).
+   **Accepté, noté** (« Ce que j'ai pu manquer ») : au registre avec `VLO-2`, test rouge d'abord.
+3. **La cohérence ne prouve pas la disparition des bandes** (toute perturbation la fait baisser ; dominée par les
+   côtes). **Accepté** : la conclusion repose sur les cartes, jugées par l'utilisateur ; le placebo (un vent de même σ
+   décorrélé des terres) au registre avec `VLO-2`.
+4. **Une porte du calme qui renaît** là où les deux vents s'opposent (25-35°). **Noté** : non mesuré ; à l'instrument
+   de `VLO-2` (variation de p contre variation de |v|).
+5. **Seed 42 à 0-10°, l'étalon non séparé après l'effacement ; une rampe choisie après avoir vu le désert.**
+   **Accepté en partie** : la rampe est une décision de l'utilisateur sur une loi mesurée hors de son domaine (pas une
+   impossibilité physique, notée comme telle) ; si `VLO-2` donne un frottement plus fort, elle se rejuge.
+6. **L'étalon par seed plutôt que fixe** (1,18-1,25 selon les terres). **Noté** : un facteur fixe (1,27, la Terre)
+   et le vent de la longueur de recyclage (flux de colonne) se jugent dans `VLO-2`.
+7. **Les hautes latitudes** (A à 80-90° tiré de la pression réduite au niveau de la mer, lissage en degrés de
+   longitude près du pôle). **Noté** : sans effet sur les biomes (le froid y décide) ; à l'instrument de `VLO-2`. Et
+   C1 (|r| ≤ −0,5) est vrai par construction : retiré des preuves.
+8. **Le plan au bit près non rejoué ; `wind_globe` reste zonal.** Le plan ne lit ni la grille ni le vent stationnaire
+   (`WindField::wind` inchangé) : au bit près par construction, T0 non rejoué ; tests de `cairn-worldgen` verts en
+   release (43 + 6). `wind_globe` zonal : au registre (la simulation du globe, J2-d, devra lire le vent total).
+
+## Bilan de VLO (clos le 2026-12-17)
+
+- **Mesuré sur la Terre** : le vent de surface varie avec la longitude autant que sa moyenne zonale ; une loi « terres
+  → pression → vent » (table A(|φ|), frottement linéaire) le retrouve à 15-35° (r = 0,4-0,55, la moitié à huit
+  dixièmes de l'amplitude) ; elle ne tient pas à 0-10°.
+- **En service sur le globe** : le vent stationnaire s'ajoute au vent zonal dans la grille d'humidité, effacé de 15° à
+  5° (décision de l'utilisateur) ; l'étalon de SEC compte le vent total. Les traînées obliques et droites ont disparu
+  des cartes des 4 seeds ; la cohérence d'orientation baisse de 0,00 à 0,11 ; les terres sèchent un peu (part sous
+  p = 0,25 : +0,02 à +0,08).
+- **Réfutations** : V1 (en grandeur), V2 et V4 (les terres sèchent au lieu de se mouiller), W1 (seed 42), W2 (seed 7).
+- **Au registre** : `VLO-2` (le frottement sourcé, le second compteur, le placebo, l'étalon fixe, le calme, les
+  hautes latitudes) ; la subsidence lue sur la divergence du vent total (avec HUM-2b) ; `wind_globe` (J2-d).
