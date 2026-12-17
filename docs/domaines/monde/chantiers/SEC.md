@@ -8,7 +8,7 @@ jugé sur les cartes ; la subsidence (`SUB`) suit.
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-17
 - **Sert** : J2 (le globe) : un climat dont l'intérieur des terres sèche à l'échelle de ses continents, pour que les
   déserts et les bords d'humidité se jugent (HUM-2a suspendu) avant la subsidence et les taches de forêt (J2-b2).
 - **Ouvert le** : 2026-12-17
@@ -20,10 +20,14 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → SEC
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 1b67eca (2026-12-17, ouverture)
+- **Dernier point de cap** : 29e85b7 (2026-12-17, réponse au point de cap : garder 1 600 km et clore)
 - **Dérogations** : 2026-12-17, point de cap après S3 réfutée (et le seuil des 3 réfutations du garde-fou) :
   **garder λρ = 1 600 km et clore SEC** (décision de l'utilisateur, sur les cartes des 4 seeds aux quatre valeurs) ;
   **un mélange qui paie le relief** (les ombres remplies, S5) va au registre, **après SUB** (décision de l'utilisateur).
+  2026-12-17, second point de cap (garde-fou : 4 réfutations depuis le premier), après la correction du mélange
+  (contre-lecture, point 1) et les cartes corrigées : **garder 1 600 km et clore** (décision de l'utilisateur) ; les
+  anneaux de biomes qui suivent les côtes (« bulles ») se jugent sur les cartes de SUB, du vent en longitude et de
+  J2-b2.
 
 ## Lire (code à `1b67eca`)
 
@@ -194,3 +198,122 @@ trois valeurs.
   vent l'air de côtés que le trajet au vent ne voit pas. Un excès négatif n'est pas une ombre remplie : c'est la
   référence (le pied au vent) qui n'est plus l'amont de l'air. La forme d'un mélange qui paierait le relief est une
   autre question que SEC (contre-lecture de HUM-2a, point 3).
+
+## Bilan de SEC (réécrit après la correction de la contre-lecture)
+
+- **L'équivalence d'échelle est écrite et en service** : sur le globe, une longueur de la Terre vaut × R / R_Terre ;
+  le pas garde sa longueur (4 km au vent de 1) et sa durée (τ = 8,9 j = 100 pas, `eddy_residence_steps`) ; la pluie de
+  base des terres vient de la longueur de recyclage λρ = **1 600 km** de Terre (milieu géométrique de la fourchette
+  sourcée 500-5 000 km) : `base_rainout` 0,057 au lieu de 0,01, l'air sèche au-dessus des terres sur 143 km au vent
+  moyen au lieu de 817. **Le mélange par pas n'en dépend pas** (σ₁ = 6,4 km, celui de HUM-2a). Le plan est identique
+  au bit près ; T0 intact.
+- **Ce qu'il fait** (4 seeds, r = 0,40) : **les déserts reviennent dans l'intérieur des grandes terres** : 26 / 4 / 0 /
+  16 % des terres (statu quo : 0 partout ; sur Terre, environ un tiers) ; l'humidité des terres baisse (0,71-0,88 →
+  0,40-0,62) ; les ombres des chaînes ont un excès de 0,07 à 0,49 (réel 30-50 %) ; la grille converge en 6,5-9,3 s
+  par monde (témoin 10-26 s).
+- **La valeur pèse** : 0-5 % de déserts à 5 000 km, 34-62 % à 500 km. 1 600 km retenus par l'utilisateur sur les
+  cartes.
+- **L'erreur corrigée** (contre-lecture, point 1) : la première version gardait σ₁ ∝ √`base_rainout` ; le mélange par
+  pas gonflait de 2,4 fois (une vitesse de la vapeur implicite de 1,35 m/s) et effaçait les déserts et les ombres. La
+  première série de mesures (`out/sec/bancs/`, conclusion « la distance à la mer ne fait pas de déserts ») est
+  **fausse** ; elle reste plus haut comme trace.
+- **Révélé, à juger sur les cartes des chantiers suivants** : les biomes forment des **anneaux qui suivent les côtes**
+  (remarque de l'utilisateur, 2026-12-17 : des « bulles ») ; réalistes en partie (Australie), trop réguliers : mélange
+  uniforme et isotrope, vent faible près des calmes, biomes seuils d'un seul champ lisse, subsidence absente. Ils
+  relèvent de SUB, du vent en longitude et de J2-b2.
+- **Réfutations** : S3 et S4 (en partie) sur la première version, causées par l'erreur ; la prédiction des plaines
+  (témoin) et C3 : **les plaines ne sèchent pas le long du vent sur 80 km** (DR ≈ 0), non expliqué.
+
+## Ce que j'ai pu manquer (SEC)
+
+- **La recharge en mer n'a pas suivi l'équivalence** (0,15 par pas, ≈ 27 km au vent de 1, choix de discrétisation
+  non sourcé, 15 fois plus rapide que le réel) : un bras de mer de 30 km recharge l'air à 1 ; sur Terre ramenée au
+  globe, il faudrait ≈ 230 km. Les côtes et les terres séparées par des détroits sont donc plus humides que
+  l'équivalence ne le dirait ; c'est peut-être une part de l'absence de déserts, non mesurée.
+- **Un seul λρ pour tous les climats** : sur Terre, λρ va de 500 km (tropiques, relief) à 5 000 km (tempéré) ; le
+  modèle n'en fait varier que la part due au vent. Les tropiques du globe sèchent peut-être trop lentement, les
+  latitudes moyennes trop vite.
+- **Le vent moyen v̄ est celui de la sphère entière**, pas des terres ; un globe dont les terres tombent dans les
+  calmes a un vent moyen des terres plus faible, donc des terres qui sèchent sur moins de km.
+- **La vitesse de transport de la vapeur n'est pas sourcée** : elle fixe la durée du pas, donc σ₁ ; implicite à
+  7,8 m/s (HUM-2a). λρ / T_E sourcés donneraient 1-6 m/s, soit σ₁ de 6 à 13 km : un mélange par pas jusqu'à deux fois
+  plus fort, qui ramènerait des anneaux plus lisses et moins de déserts.
+- **Les plaines ne sèchent pas le long du vent** (C3) : soit les plaines retenues sont près des calmes, soit le
+  champ est façonné par la distance à la côte plus que par le vent (contre-lecture, points 3 et 5) ; l'instrument qui
+  trancherait (h selon la distance à la mer et selon le trajet au vent) est le témoin naturel de SUB.
+- **Les ombres se mesurent sur peu de chaînes** (5 et 6 sur deux seeds) : l'excès médian de ces seeds ne veut presque
+  rien dire ; seule la seed 42 (91 chaînes) et la seed 7 (62) comptent.
+- **La part de désert dépend des seuils de `Biome::classify`** (0,22-0,25) : une humidité de 0,26 n'est pas un désert
+  mais en est proche ; la carte de l'humidité (en bas à gauche) montre des intérieurs à 0,3-0,4 que la part de désert
+  ne voit pas.
+
+## Contre-lecture (contradicteur, 2026-12-17) et réponses
+
+1. **L'équivalence est incohérente** : garder σ₁ = r × bande × √`base_rainout`, c'est tenir T_P = τ = 8,9 j ; avec
+   λρ = 1 600 km, elle impose une vitesse de transport de la vapeur u = ρ λρ / τ ≈ **1,35 m/s** (statu quo : 7,8 m/s),
+   et gonfle le mélange par pas (15,3 km au lieu de 6,4). **Accepté, c'est une erreur de ma part** : le pas garde sa
+   longueur, sa durée Δt est fixée par le vent (Δt = 4 km × v̄ / (u × s)), et σ₁ = √(2 D Δt) × s ne dépend que de u,
+   pas de la pluie de base. Mon argument (« l'étalement par temps de vidange reste r × bande ») supposait le temps de
+   vidange des terres égal au temps de résidence mondial, quand λρ = 1 600 km dit justement qu'il est plus court.
+   Le refus de découpler était le second changement : S2 « tenue » le prouvait (76 km indépendants de λρ : le mélange
+   a suivi la pluie). **Corrigé dans SEC** (un changement : la pluie de base seule, comme le registre le demandait) :
+   σ₁ reste celui de HUM-2a (r × bande / √100 : τ = 100 pas, u implicite 7,8 m/s au vent moyen) ; u reste à sourcer
+   (le sourceur ne l'a pas trouvé ; λρ / T_E sourcés donnent 1-6 m/s, soit σ₁ de 6 à 13 km). Remesuré ci-dessous.
+2. **L'échec de S3 était annoncé par S2** (le mélange fixait la longueur de séchage, nombre de Péclet × 2,4). **Accepté**
+   : la conclusion « la distance à la mer ne fait pas de déserts » tombe avec le point 1 ; remesurée.
+3. **Une prédiction réfutée manque au bilan** : les plaines devaient sécher de 0,1-0,3 sur 160 km ; mesuré ≈ 0 au
+   témoin et même à 500 km. **Accepté** : réfutée ; le mélange gonflé effaçait le séchage le long du vent. À relire
+   après la correction.
+4. **Les biomes lisent l'eau de l'air h, pas la pluie** : un désert subtropical réel garde une colonne d'eau notable ;
+   une subsidence qui baisserait la pluie ferait **monter** h. **Accepté pour SUB** : à l'ouverture de SUB, sourcer
+   l'eau précipitable des déserts subtropicaux et décider sur quoi `Biome::classify` doit lire (h ou la pluie) avant
+   toute force de subsidence.
+5. **Les déserts dépendent de la géographie (taille des terres)** : **noté** ; la part de désert en fonction de la
+   distance à la mer, toutes seeds ensemble, est l'instrument qui le dirait (non fait).
+6. **Les excès négatifs** : W peut être en mer (h = 1), P près d'une autre côte ; h(W) baisse ; dans un champ dominé
+   par la diffusion, la ligne de vent n'est plus le chemin de l'air. **Accepté** : l'instrument ne filtre ni W en mer
+   ni la distance à la mer ; ses excès négatifs ne prouvent pas un passage par les côtés. À refaire (W à terre,
+   distance à la mer) pour le chantier des ombres, après SUB.
+7. **Recharge en mer et v̄ des terres** : non mesurés, notés (« Ce que j'ai pu manquer »).
+8. **But** : la valeur 1 600 km a été jugée dans un régime où elle ne pesait presque pas (mélange gonflé) : à rejuger
+   après la correction.
+
+### Prédictions de la correction (écrites avant la mesure)
+
+σ₁ = 6,4 km par pas (HUM-2a) quelle que soit λρ ; la pénétration du mélange seul dans des terres sans vent tombe de
+76 km à **32 km** au milieu (13 km à 500 km, 54 km à 5 000 km). Régime : le même (4 seeds, `pieds … 24`, r = 0,40).
+
+- **C1 (test)** : σ₁ ne dépend plus de λρ (6,4 km à 0, 500, 1 600, 5 000 km) ; rouge vu sur le code de `29e85b7`
+  (15,3 km au milieu).
+- **C2 (déserts)** : au milieu, des déserts sur **au moins 2 seeds** au-dessus de 5 % des terres (seed 42 : 15-40 % ;
+  2024 : 5-30 % ; 1337 : 0-20 % ; 7 : 0-10 %). Repère : HUM-2a à r = 0,21 et pluie de 0,01 donnait 12 / 0 / 0 / 7 %.
+  Réfuterait : au plus une seed au-dessus de 2 %.
+- **C3 (plaines)** : le DR des plaines à 80 km remonte au-dessus de 0,1 au milieu sur au moins 3 seeds.
+- **C4 (statu quo)** : à λρ = 0, rien ne change au bit près (même σ₁, même pluie).
+
+### La correction : mesures (VM ; code : `29e85b7` + σ₁ découplé, non commité ; binaire `out/sec/humidite_sec2` ; `scripts/sec/bancs.sh … 0 1600 500 5000`, `out/sec/bancs2/`)
+
+- **C1 tenue** : `le_melange_par_pas_ne_depend_pas_de_la_pluie_de_base`, rouge vu sur `29e85b7` (σ₁ = 27,4 km à
+  500 km, 6,4 au statu quo), vert après ; bibliothèque 35/35, `tests/globe.rs` 6/6. **C4 tenue** : statu quo identique
+  au témoin (déserts, ombres) ; plan identique au bit près (seeds 42, 7).
+
+| λρ (km de Terre) | désert des terres (42 / 7 / 1337 / 2024) | h moyen des terres | désert à 25-35° | construction |
+|---|---|---|---|---|
+| statu quo | 0 / 0 / 0 / 0 | 0,71 / 0,86 / 0,88 / 0,82 | 0 / 0 / 0 / 0 | 10-26 s |
+| 5 000 | 0,052 / 0 / 0 / 0 | 0,62 / 0,81 / 0,82 / 0,74 | 0,07 / 0 / 0 / 0 | 9-20 s |
+| **1 600** | **0,257 / 0,040 / 0 / 0,157** | 0,40 / 0,62 / 0,62 / 0,54 | 0,35 / 0,05 / 0 / 0,38 | 6,5-9,3 s |
+| 500 | 0,623 / 0,366 / 0,338 / 0,451 | 0,20 / 0,35 / 0,37 / 0,31 | 0,72 / 0,31 / 0,43 / 0,76 | 3,4-4,6 s |
+
+- **C2 tenue** : au milieu, deux seeds au-dessus de 5 % (42 : 26 %, 2024 : 16 %), chacune dans sa fourchette prédite
+  (7 : 4 %, 1337 : 0). Sur Terre, les déserts chauds et froids couvrent environ un tiers des terres : ordre de grandeur
+  tenu pour 42 et 2024, pas pour 7 et 1337 (terres plus petites : point 5 de la contre-lecture).
+- **La valeur pèse désormais** : de 0-5 % (5 000 km) à 34-62 % (500 km) de déserts ; le choix dans la fourchette
+  n'est plus inoffensif (point 8).
+- **Les ombres** (excès médian des chaînes, 42 / 7 / 1337 / 2024) : statu quo 0,21 / 0,06 / 0,04 / 0,12 ; **1 600 :
+  0,49 / 0,07 / 0,13 / 0,38** (réel 30-50 % pour 2-3 km) ; plus aucun excès négatif au milieu : ils venaient du mélange
+  gonflé.
+- **C3 réfutée** : le DR des plaines à 80 km reste ≈ 0 au milieu (0,007 / 0,087 / 0,012 / −0,018). Les terres plates
+  ne sèchent pas le long du vent sur 80 km, alors que la mémoire de l'air y vaut 143 km × |v| / v̄. Non expliqué :
+  l'instrument choisit des plaines (160 km plats sur terre) qui sont peut-être surtout près des calmes, où le mélange
+  l'emporte sur le vent ; à vérifier (|v| des plaines) avant SUB.
+- **Coût** : 268-385 balayages, 6,5-9,3 s par monde (témoin 10-26 s).

@@ -266,6 +266,22 @@ mod tests {
         globe_config(&HumidityConfig::default(), &Globe::CAIRN, v)
     }
 
+    /// SEC : le mélange par pas ne dépend pas de la pluie de base. Le pas garde sa longueur (4 km au vent de 1) ; sa
+    /// durée est fixée par le vent, et σ₁ = √(2 D Δt) × s avec elle : ramener la pluie de base à la taille de la
+    /// planète (λρ) ne change pas l'étalement d'un pas. σ₁ au globe de Cairn : 6,4 km (HUM-2a) aux trois valeurs de
+    /// la fourchette et au statu quo. Avant la correction, σ₁ ∝ √`base_rainout` : 15,3 km à λρ = 1 600 km.
+    #[test]
+    fn le_melange_par_pas_ne_depend_pas_de_la_pluie_de_base() {
+        let g = Globe::CAIRN;
+        let v = WindField::new(WindConfig::default()).mean_magnitude();
+        let sigma = |l: f64| eddy_spread(&globe_config(&HumidityConfig { recycling_length_km: l, ..HumidityConfig::default() }, &g, v), &g);
+        let base = sigma(0.0);
+        for l in [500.0, 1600.0, 5000.0] {
+            let s = sigma(l);
+            assert!((s / base - 1.0).abs() < 1e-12, "λρ = {l} km : σ₁ = {:.2} km, statu quo {:.2} km", s * 2e-3, base * 2e-3);
+        }
+    }
+
     /// SEC : les terres sèchent sur la longueur de recyclage de la Terre ramenée au globe. Sans mélange, vent d'est
     /// uniforme de 1, mer à l'ouest du méridien 0, terre plate à l'est : l'air garde 1 − (1 − ρ) × `base_rainout` de son
     /// eau par pas de 4 km, et décroît comme exp(−x / L), avec, par l'équivalence d'échelle,
@@ -296,8 +312,8 @@ mod tests {
     /// HUM-2a : le mélange porte l'eau de la mer dans les terres sur la longueur d'une diffusion. Air calme, mer à
     /// l'ouest du méridien 0, terre plate à l'est : sur terre, chaque pas l'air garde `keep` = 1 − (1 − ρ) ×
     /// `base_rainout` de son eau et prend la moyenne des quatre échantillons à s = √2 σ₁ ; l'état stationnaire décroît
-    /// vers l'intérieur comme exp(−x / L), avec keep × (cosh(s / L) + 1) / 2 = 1 : L ≈ 76 km au globe de Cairn
-    /// (r = 0,40), quelle que soit la pluie de base (SEC : l'étalement pendant un temps de vidange ne change pas).
+    /// vers l'intérieur comme exp(−x / L), avec keep × (cosh(s / L) + 1) / 2 = 1 : L ≈ 32 km au globe de Cairn
+    /// (r = 0,40, λρ = 1 600 km ; 76 km à la pluie de base du plan, avant SEC).
     /// Mesuré à l'équateur entre 20 et 20 + L km de la côte : le rapport vaut e⁻¹ à 10 % près. Sans le mélange, l'air immobile au-dessus des terres n'a jamais vu la mer : 0.
     #[test]
     fn le_melange_porte_la_mer_dans_les_terres_sur_la_longueur_d_une_diffusion() {
