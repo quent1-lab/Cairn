@@ -25,7 +25,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Dérogations** : 2026-12-17, point de cap (trois prédictions réfutées en partie : U4, B4 sur toutes les terres,
   B7 ; contre-lecture, points 1 et 3) : **clore SUB, SUB-1 en service, SUB-2 éteinte** (décision de l'utilisateur, sur
   les cartes des 4 seeds) ; la place de la ceinture attend la saison des vents (HUM-2b) et le vent qui varie avec la
-  longitude ; ensuite OMB. Le témoin des plaines, non fait, part avec OMB.
+  longitude (fait : VLO, 2026-12-17) ; ensuite OMB. Le témoin des plaines, non fait, part avec OMB.
 
 ## Lire (état à l'ouverture, `5810394`)
 

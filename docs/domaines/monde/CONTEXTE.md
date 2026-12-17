@@ -14,6 +14,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 - `humidity::rain_index`, `HumidityGrid::precipitation_at`, `WorldGen::precipitation` (SUB-1, 2026-12-17 : la pluie que lisent les biomes du globe) ; `humidity::subsidence_efficiency`, `humidity_grid::surface_divergence`, `subsidence_at` (SUB-2, éteinte ; `chantiers/SUB.md`)
 - `humidity_grid` (HUM-2a, 2026-12-17 : l'humidité du globe sur une grille en latitude-longitude de 0,75° à l'état stationnaire, avec le mélange par diffusion ; `chantiers/HUM-2a.md`)
 - `humidity_grid::jump_cost` et `HumidityConfig::eddy_pays_relief` (OMB, 2026-12-17 : chaque saut de diffusion paie la montée de son trajet en 3 tronçons d'au plus un pas du vent, sa pluie dans l'indice de pluie ; réglages d'instrument `eddy_jump_pieces`, `eddy_jump_rain` ; `chantiers/OMB.md`)
+- `stationary_wind` et `WindConfig::stationary` (VLO, 2026-12-17 : le vent qui varie avec la longitude, tiré des terres par une loi mesurée sur la Terre, ajouté au vent zonal dans la grille d'humidité du globe, effacé de 15° à 5° ; l'étalon de SEC sur le vent total ; `docs/CODE.md` §1.1, `chantiers/VLO.md`)
 - `cairn-worldgen` sur le globe (J2-a2, 2026-12-12 : `WorldGen::globe`, bruit 3D au point de la sphère, vent et humidité sur la sphère ; le plan reste à côté ; `chantiers/J2-a2.md`)
 
 ## Référence

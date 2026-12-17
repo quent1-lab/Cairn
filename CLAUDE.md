@@ -97,7 +97,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Où reprendre
 
-**État (2026-12-17, fin d'OMB)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
+**État (2026-12-17, fin de VLO)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
 
 **J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
@@ -117,7 +117,9 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **OMB clos** (2026-12-17, `ec8e9f5` ; `docs/domaines/monde/chantiers/OMB.md`) : sur la grille du globe, le mélange paie le relief et sa pluie compte pour les biomes (ombres plus creuses, forêt +2 à +5 points) ; la pluie des sauts dépend de leur découpe : la forme « mémoire de l'altitude » au registre (`OMB-2`).
 
-**Suite, session sim** (décision de l'utilisateur, 2026-12-17) : le vent qui varie avec la longitude et **HUM-2b** (la saison des vents ; la place de la ceinture de SUB-2 s'y rejuge) ; puis **J2-b2** (taches de forêt, écotone ; le sourceur d'abord), puis le défilé des seeds. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
+**VLO clos** (2026-12-17, `95c0961` ; `docs/domaines/monde/chantiers/VLO.md`) : le vent qui varie avec la longitude, tiré d'une loi terres → pression → vent mesurée sur la Terre (NCEP), en service sur la grille du globe, effacé de 15° à 5° de latitude (la loi n'y tient pas) ; les traînées obliques ont disparu des cartes, les terres sèchent un peu ; `VLO-2` au registre (le frottement sourcé d'abord : r ≈ 2-4 / jour plutôt que 1).
+
+**Suite, session sim** (décision de l'utilisateur, 2026-12-17) : **HUM-2b** (la saison des vents ; la place de la ceinture de SUB-2 et la subsidence lue sur la divergence du vent total s'y rejugent), puis **J2-b2** (taches de forêt, écotone ; le sourceur d'abord), puis le défilé des seeds. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
 
 **Session web** : J1 v2b close (2026-12-12, `6363145`, bilan et pistes d'une suite non ouvertes : `docs/domaines/technique/chantiers/J1-v2b.md` §8) ; vues du globe (J2-e) à mon signal, après J2-a1. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 

@@ -21,7 +21,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → VLO
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 95c0961 (2026-12-17, second point de cap : clore)
+- **Dernier point de cap** : 0b2fd8b (2026-12-17, second point de cap : clore)
 - **Dérogations** : 2026-12-17, point de cap (garde-fou : 4 prédictions réfutées, V1 en grandeur, V2, V4, et le sens
   de V3) : **recadrer** (décision de l'utilisateur, sur la page des cartes des 4 seeds) : le vent stationnaire
   s'efface entre 15° et 5° de latitude, hors du domaine où la loi est mesurée ; l'équateur garde le seul vent zonal ;
@@ -308,6 +308,7 @@ mesurée de 15 à 65° (mesure 2) ; sous 10°, elle ne rend pas le vent de la Te
   de l'étalon (+18-25 % de pluie de base par pas).
 - **W2 réfutée sur la seed 7** (la baisse de cohérence passe de 0,037 à 0,004 ; ses bandes obliques étaient à 10-15°) ;
   tient sur les trois autres (à 0,015 près).
+- Test `le_vent_stationnaire_s_efface_a_l_equateur` : **rouge vu** sans le poids (2,45 m/s sous 5°), vert rétabli.
 - **W3 tient** : de 20 à 70°, chaque bande reste celle d'avant l'effacement à 0,03 près.
 - **Bilan sur les cartes** : les traînées obliques et droites de l'humidité ont disparu sur les quatre seeds ; les
   déserts suivent l'intérieur des continents et les côtes plutôt que des droites. Les terres sèchent un peu
@@ -362,7 +363,7 @@ mesurée de 15 à 65° (mesure 2) ; sous 10°, elle ne rend pas le vent de la Te
    C1 (|r| ≤ −0,5) est vrai par construction : retiré des preuves.
 8. **Le plan au bit près non rejoué ; `wind_globe` reste zonal.** Le plan ne lit ni la grille ni le vent stationnaire
    (`WindField::wind` inchangé) : au bit près par construction, T0 non rejoué ; tests de `cairn-worldgen` verts en
-   release (43 + 6). `wind_globe` zonal : au registre (la simulation du globe, J2-d, devra lire le vent total).
+   release à `95c0961` (43 + 6). `wind_globe` zonal : au registre (la simulation du globe, J2-d, devra lire le vent total).
 
 ## Bilan de VLO (clos le 2026-12-17)
 
