@@ -69,7 +69,8 @@ mélange et le vent.
 - **D'où** : λρ du modèle = 4 km × v̄ / (ρ × `base_rainout`) doit valoir λρ_Terre × s, soit
   **`base_rainout` (globe) = 4 km × v̄ / (ρ × λρ_Terre × s)**. Au milieu retenu (ci-dessous), 1 600 km : **0,057**
   (statu quo 0,01).
-- **Le mélange** : σ₁ = r × (largeur d'une bande) × √`base_rainout` (HUM-2a) **est déjà cette équivalence** :
+- **Le mélange** (raisonnement de l'ouverture, **faux**, corrigé après la contre-lecture, point 1 : σ₁ ne dépend que
+  de la durée du pas, qui ne change pas) : σ₁ = r × (largeur d'une bande) × √`base_rainout` (HUM-2a) **est déjà cette équivalence** :
   l'étalement pendant un temps de vidange (100 pas aujourd'hui, 17 au milieu) reste r × bande = 0,40 × 160 km, le
   sourcé ; σ₁ par pas croît (6,4 → 15,3 km au milieu) parce que le pas dure plus longtemps. Le contradicteur demandait
   de **découpler** σ₁ de `base_rainout` avant d'y toucher : ce serait un second changement (l'étalement par temps de
