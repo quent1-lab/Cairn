@@ -22,6 +22,8 @@
 //!   du vent et en travers)
 //! `cargo run --release -p cairn-worldgen --example humidite -- ombres [seeds] [M]` (SEC : rapport d'assèchement des
 //!   chaînes sur le globe, et des plaines de même longueur)
+//! `cargo run --release -p cairn-worldgen --example humidite -- plaines [seeds] [M]` (OMB : h des terres plates selon
+//!   la distance à la mer et selon le trajet au vent sur terre)
 //! `cargo run --release -p cairn-worldgen --example humidite -- profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y]`
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
@@ -703,27 +705,65 @@ fn nettete(seeds: &[u64], m: i64) {
     }
 }
 
-/// SEC : les ombres des reliefs sur les terres du globe (M × M points par face ; contre-lecture de HUM-2a, point 3 :
-/// le mélange traverse-t-il les chaînes sans payer ?). En chaque point de terre P où le vent n'est pas calme
-/// (|v| > 0,1), on remonte le vent par pas de 4 km sur 160 km. **Chaîne** : le plus haut point C des 120 premiers km
-/// domine P d'au moins 0,25 (1 000 m), et W, 40 km au-delà de C, est lui aussi dominé par C d'au moins 0,25 (une
-/// chaîne, pas un plateau) ; DR = 1 − h(P) / h(W) (réel : 30-50 % pour une chaîne de 2-3 km, `../SOURCES.md`).
-/// **Plaines** : aucune montée de plus de 0,02 sur les 160 km au vent, tout le trajet sur terre ; DR(k) = 1 − h(P) /
-/// h(k pas au vent), le séchage sans relief à chaque distance. **Excès** d'une chaîne : son DR moins le DR médian des
-/// plaines à la même distance de P à W ; la part de l'assèchement due au relief. Observation seule.
-fn ombres(seeds: &[u64], m: i64) {
+/// La distance à la mer (isotrope) d'un point du globe, en km : le premier anneau (pas de 8 km, jusqu'à 240 km)
+/// dont l'une de 16 directions tombe en mer ; 248 au-delà. Instrument (OMB).
+fn dist_mer(w: &WorldGen, p: (f64, f64)) -> f64 {
+    for r in 1..=30 {
+        let d = km_to_tiles(8.0 * r as f64);
+        for k in 0..16 {
+            let a = k as f64 * std::f64::consts::PI / 8.0;
+            let t = G.tile_of(G.advance(p, (d * a.cos(), d * a.sin())).0);
+            if w.elevation(t.0, t.1) <= 0.0 {
+                return 8.0 * r as f64;
+            }
+        }
+    }
+    248.0
+}
+
+/// Le trajet au vent depuis `p` : `n` pas de 4 km (direction du vent normalisée) ; par pas, (altitude, tuile).
+fn trajet_au_vent(w: &WorldGen, mut p: (f64, f64), n: usize) -> Vec<(f64, (i64, i64))> {
     let pas = km_to_tiles(4.0);
+    let mut path = Vec::with_capacity(n);
+    for _ in 0..n {
+        let (vx, vy) = w.wind.wind_globe(&G, p);
+        let m = (vx * vx + vy * vy).sqrt().max(1e-9);
+        p = G.advance(p, (-vx / m * pas, -vy / m * pas)).0;
+        let t = G.tile_of(p);
+        path.push((w.elevation(t.0, t.1), t));
+    }
+    path
+}
+
+fn quantile(v: &mut Vec<f64>, p: f64) -> f64 {
+    v.sort_by(|a, b| a.total_cmp(b));
+    if v.is_empty() { f64::NAN } else { v[((v.len() - 1) as f64 * p) as usize] }
+}
+
+/// SEC, refait à OMB : les ombres des reliefs sur les terres du globe (M × M points par face ; le mélange
+/// traverse-t-il les chaînes sans payer ?). En chaque point de terre P où le vent n'est pas calme (|v| > 0,1), on
+/// remonte le vent par pas de 4 km sur 160 km. **Chaîne** : le plus haut point C des 120 premiers km domine P d'au
+/// moins 0,25 (1 000 m), et W, 40 km au-delà de C, est lui aussi dominé par C d'au moins 0,25 ; DR = 1 − h(P) / h(W)
+/// (réel : 30-50 % pour une chaîne de 2-3 km, `../SOURCES.md`). **Plaines** : aucune montée de plus de 0,02 sur les
+/// 160 km au vent, tout le trajet sur terre ; DR(k) = 1 − h(P) / h(k pas au vent). **Excès** d'une chaîne : son DR
+/// moins le DR médian des plaines à la même distance de P à W.
+///
+/// OMB (contre-lecture de SEC, point 6) : la ligne `tout` est celle de SEC ; les suivantes ne gardent que les chaînes
+/// dont **tout le trajet de P à W est à terre**, puis celles dont P et W sont à au moins 20 et 40 km de toute mer
+/// ([`dist_mer`]) ; puis, parmi les chaînes à terre, par vent en P (sous et au-dessus de 0,5) et par hauteur de la
+/// chaîne (sous et au-dessus de 0,5, soit 2 000 m). Le globe de Cairn n'a presque aucune chaîne à 40 km de la mer. La colonne `pluie` : DR de la pluie p (SUB-1) au lieu de h. Les plaines :
+/// leur DR à 80 km, toutes et par vent. Observation seule.
+fn ombres(seeds: &[u64], m: i64) {
     println!("# ombres : globe, terres seules, |v| > 0,1, M = {m}, chaîne ≥ 0,25 (1 000 m), DR = 1 − h(P)/h(W)");
-    println!("seed\tchaines\tdist_med_km\tDR_p25\tDR_med\tDR_p75\texces_p25\texces_med\texces_p75\thW_med\tplaines\tDRplaine_80km");
-    let q = |v: &mut Vec<f64>, p: f64| {
-        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        if v.is_empty() { f64::NAN } else { v[((v.len() - 1) as f64 * p) as usize] }
-    };
+    println!("seed\tensemble\tchaines\tdist_med_km\tDR_med\texces_p25\texces_med\texces_p75\texces_pluie_med\thW_med");
+    // Une chaîne : (indice de W, DR, DR de la pluie, h(W), |v| en P, hauteur, trajet à terre, d(P), d(W)).
+    struct Ch { kw: usize, dr: f64, drp: f64, hw: f64, v: f64, haut: f64, terre: bool, dp: f64, dw: f64 }
     for &seed in seeds {
         let w = globe_w(seed);
-        let (mut chaines, mut hw) = (Vec::new(), Vec::new());
+        let mut chaines: Vec<Ch> = Vec::new();
         let mut plaines: Vec<Vec<f64>> = vec![Vec::new(); 40];
-        let mut np = 0;
+        let mut plaines_p: Vec<Vec<f64>> = vec![Vec::new(); 40];
+        let (mut pl80_faible, mut pl80_fort) = (Vec::new(), Vec::new());
         for f in 0..6 {
             for j in 0..m {
                 for i in 0..m {
@@ -732,30 +772,28 @@ fn ombres(seeds: &[u64], m: i64) {
                     if e0 <= 0.0 {
                         continue;
                     }
-                    let mut p = (x as f64 + 0.5, y as f64 + 0.5);
+                    let p = (x as f64 + 0.5, y as f64 + 0.5);
                     let (vx, vy) = w.wind.wind_globe(&G, p);
-                    if (vx * vx + vy * vy).sqrt() <= 0.1 {
+                    let v = (vx * vx + vy * vy).sqrt();
+                    if v <= 0.1 {
                         continue;
                     }
-                    // Le trajet au vent : 40 pas (160 km), altitudes et tuiles.
-                    let mut path = Vec::with_capacity(40);
-                    for _ in 0..40 {
-                        let (vx, vy) = w.wind.wind_globe(&G, p);
-                        let n = (vx * vx + vy * vy).sqrt().max(1e-9);
-                        p = G.advance(p, (-vx / n * pas, -vy / n * pas)).0;
-                        let t = G.tile_of(p);
-                        path.push((w.elevation(t.0, t.1), t));
-                    }
-                    let h0 = w.humidity(x, y);
+                    let path = trajet_au_vent(&w, p, 40);
+                    let (h0, p0) = (w.humidity(x, y), w.precipitation(x, y));
                     let (kc, ec) = path[..30].iter().enumerate().fold((0, f64::MIN), |a, (k, &(e, _))| if e > a.1 { (k, e) } else { a });
                     if ec - e0 >= 0.25 {
                         let kw = (kc + 10).min(39);
                         let (ew, tw) = path[kw];
                         if ec - ew >= 0.25 {
-                            let hw0 = w.humidity(tw.0, tw.1);
-                            if hw0 > 1e-6 {
-                                chaines.push((kw, 1.0 - h0 / hw0));
-                                hw.push(hw0);
+                            let (hw0, pw0) = (w.humidity(tw.0, tw.1), w.precipitation(tw.0, tw.1));
+                            if hw0 > 1e-6 && pw0 > 1e-6 {
+                                let terre = path[..=kw].iter().all(|&(e, _)| e > 0.0);
+                                let (dp, dw) = if terre {
+                                    (dist_mer(&w, p), dist_mer(&w, (tw.0 as f64 + 0.5, tw.1 as f64 + 0.5)))
+                                } else {
+                                    (0.0, 0.0)
+                                };
+                                chaines.push(Ch { kw, dr: 1.0 - h0 / hw0, drp: 1.0 - p0 / pw0, hw: hw0, v, haut: ec - e0, terre, dp, dw });
                             }
                         }
                         continue;
@@ -771,26 +809,116 @@ fn ombres(seeds: &[u64], m: i64) {
                         prev = e;
                     }
                     if plat {
-                        np += 1;
                         for (k, &(_, t)) in path.iter().enumerate() {
-                            let hk = w.humidity(t.0, t.1);
+                            let (hk, pk) = (w.humidity(t.0, t.1), w.precipitation(t.0, t.1));
                             if hk > 1e-6 {
                                 plaines[k].push(1.0 - h0 / hk);
+                                if k == 19 {
+                                    if v < 0.5 { pl80_faible.push(1.0 - h0 / hk) } else { pl80_fort.push(1.0 - h0 / hk) }
+                                }
+                            }
+                            if pk > 1e-6 {
+                                plaines_p[k].push(1.0 - p0 / pk);
                             }
                         }
                     }
                 }
             }
         }
-        let med_plaine: Vec<f64> = plaines.iter_mut().map(|v| q(v, 0.5)).collect();
-        let mut dr: Vec<f64> = chaines.iter().map(|c| c.1).collect();
-        let mut exces: Vec<f64> = chaines.iter().map(|&(k, d)| d - med_plaine[k]).collect();
-        let mut dist: Vec<f64> = chaines.iter().map(|&(k, _)| 4.0 * (k + 1) as f64).collect();
+        let med: Vec<f64> = plaines.iter_mut().map(|v| quantile(v, 0.5)).collect();
+        let med_p: Vec<f64> = plaines_p.iter_mut().map(|v| quantile(v, 0.5)).collect();
+        let ligne = |nom: &str, sel: &dyn Fn(&Ch) -> bool| {
+            let c: Vec<&Ch> = chaines.iter().filter(|c| sel(c)).collect();
+            let mut dr: Vec<f64> = c.iter().map(|c| c.dr).collect();
+            let mut ex: Vec<f64> = c.iter().map(|c| c.dr - med[c.kw]).collect();
+            let mut exp: Vec<f64> = c.iter().map(|c| c.drp - med_p[c.kw]).collect();
+            let mut dist: Vec<f64> = c.iter().map(|c| 4.0 * (c.kw + 1) as f64).collect();
+            let mut hw: Vec<f64> = c.iter().map(|c| c.hw).collect();
+            println!(
+                "{seed}\t{nom}\t{}\t{:.0}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}",
+                c.len(), quantile(&mut dist, 0.5), quantile(&mut dr, 0.5), quantile(&mut ex.clone(), 0.25),
+                quantile(&mut ex, 0.5), quantile(&mut ex.clone(), 0.75), quantile(&mut exp, 0.5), quantile(&mut hw, 0.5)
+            );
+        };
+        ligne("tout", &|_| true);
+        ligne("terre", &|c| c.terre);
+        ligne("terre_20km", &|c| c.terre && c.dp >= 20.0 && c.dw >= 20.0);
+        ligne("terre_40km", &|c| c.terre && c.dp >= 40.0 && c.dw >= 40.0);
+        ligne("terre_v<0.5", &|c| c.terre && c.v < 0.5);
+        ligne("terre_v>=0.5", &|c| c.terre && c.v >= 0.5);
+        ligne("terre_<2km", &|c| c.terre && c.haut < 0.5);
+        ligne("terre_>=2km", &|c| c.terre && c.haut >= 0.5);
+        let (n_f, n_o) = (pl80_faible.len(), pl80_fort.len());
         println!(
-            "{seed}\t{}\t{:.0}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{np}\t{:.3}",
-            chaines.len(), q(&mut dist, 0.5), q(&mut dr, 0.25), q(&mut dr, 0.5), q(&mut dr, 0.75),
-            q(&mut exces, 0.25), q(&mut exces, 0.5), q(&mut exces, 0.75), q(&mut hw, 0.5), med_plaine[19]
+            "{seed}\tplaines_DR80\ttoutes {:.3} ({}) ; v<0.5 {:.3} ({n_f}) ; v>=0.5 {:.3} ({n_o}) ; pluie {:.3}",
+            med[19], plaines[19].len(), quantile(&mut pl80_faible, 0.5), quantile(&mut pl80_fort, 0.5), med_p[19]
         );
+    }
+}
+
+/// OMB, le témoin des plaines (critère de fin de SUB, reporté) : h des terres sans relief au vent, selon la distance à
+/// la mer (isotrope, [`dist_mer`]) et selon le trajet au vent sur terre (pas de 4 km jusqu'à la mer, 400 km au plus).
+/// Un point compte s'il est à terre, |v| > 0,1, et si aucun pas de son trajet au vent jusqu'à la mer (ou 400 km) ne
+/// monte vers lui de plus de 0,01 (`orographic_threshold` : aucune pluie orographique sur le trajet). Tableau : h
+/// médian (et nombre de points) par classe de trajet (lignes) et de distance à la mer (colonnes), pour |v| sous et
+/// au-dessus de 0,5. Si h suit le vent, il baisse le long d'une ligne à distance fixe ; s'il suit la côte, le long
+/// d'une colonne. Observation seule.
+fn plaines(seeds: &[u64], m: i64) {
+    const D: [f64; 5] = [20.0, 40.0, 80.0, 160.0, f64::INFINITY];
+    const F: [f64; 5] = [40.0, 80.0, 160.0, 400.0, f64::INFINITY];
+    let classe = |b: &[f64; 5], x: f64| b.iter().position(|&s| x < s).unwrap();
+    println!("# plaines : globe, terres, |v| > 0,1, trajet au vent sans montée > 0,01, M = {m} ; h médian (n)");
+    for &seed in seeds {
+        let w = globe_w(seed);
+        // [vent][trajet][distance] -> h
+        let mut t: Vec<Vec<Vec<Vec<f64>>>> = vec![vec![vec![Vec::new(); 5]; 5]; 2];
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (x, y) = (f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64);
+                    let e0 = w.elevation(x, y);
+                    if e0 <= 0.0 {
+                        continue;
+                    }
+                    let p = (x as f64 + 0.5, y as f64 + 0.5);
+                    let (vx, vy) = w.wind.wind_globe(&G, p);
+                    let v = (vx * vx + vy * vy).sqrt();
+                    if v <= 0.1 {
+                        continue;
+                    }
+                    let path = trajet_au_vent(&w, p, 100);
+                    let mut prev = e0;
+                    let mut fetch = 400.0_f64 + 1.0;
+                    let mut plat = true;
+                    for (k, &(e, _)) in path.iter().enumerate() {
+                        if e <= 0.0 {
+                            fetch = 4.0 * (k + 1) as f64;
+                            break;
+                        }
+                        if prev - e > 0.01 {
+                            plat = false;
+                            break;
+                        }
+                        prev = e;
+                    }
+                    if !plat {
+                        continue;
+                    }
+                    let d = dist_mer(&w, p);
+                    t[(v >= 0.5) as usize][classe(&F, fetch)][classe(&D, d)].push(w.humidity(x, y));
+                }
+            }
+        }
+        for (iv, nom) in ["v<0.5", "v>=0.5"].iter().enumerate() {
+            println!("{seed}\t{nom}\ttrajet\\dist\t<20\t20-40\t40-80\t80-160\t>=160");
+            for (k, lab) in ["<40", "40-80", "80-160", "160-400", ">=400"].iter().enumerate() {
+                let cells: Vec<String> = t[iv][k]
+                    .iter_mut()
+                    .map(|c| if c.is_empty() { "-".into() } else { format!("{:.2} ({})", quantile(c, 0.5), c.len()) })
+                    .collect();
+                println!("{seed}\t{nom}\t{lab}\t{}", cells.join("\t"));
+            }
+        }
     }
 }
 
@@ -894,6 +1022,7 @@ fn main() {
         }
         Some("nettete") => nettete(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(32)),
         Some("ombres") => ombres(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(32)),
+        Some("plaines") => plaines(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(24)),
         Some("bandes") => bandes(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         _ => eprintln!("usage : humidite marches|bandes [seeds] [...]"),
     }
