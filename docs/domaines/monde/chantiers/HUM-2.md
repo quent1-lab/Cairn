@@ -14,7 +14,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Sert** : J2 (le globe) : un climat dont les taches de forêt (J2-b2) se jugent sur des bords d'humidité qui ne sont
   pas des artefacts du transport (bords nets et droits, calme exact).
 - **Ouvert le** : 2026-12-13
-- **Échéance** : 2026-12-18
+- **Échéance** : 2026-12-20
 - **Critère de fin** : HUM-2a : le mélange sourcé (en fourchette), test rouge vu qui vise la grandeur (l'étalement
   latéral), mesuré aux deux bouts de la fourchette sur 4 seeds (netteté, porte du calme, marches ciblées, coût), cartes
   des 4 seeds montrées à l'utilisateur. HUM-2b : même forme, cadré après HUM-2a.
@@ -27,6 +27,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   diffusion sur une grille grossière du globe, calculée une fois par monde), la macro-grille de J2-d avancée ;
   **r = 0,40** ; ensuite, le vent qui varie avec la longitude (la cause 2 des bandes droites). Échéance gardée au
   2026-12-18.
+  2026-12-17, point de cap après G1, G2, G3 réfutés : **continuer** (décision de l'utilisateur) : cartes des 4 seeds
+  avec la grille, netteté, porte du calme et marches remesurées, clôture de HUM-2a ; échéance reportée au 2026-12-20 ;
+  le coût de construction (24-27 s par monde) noté pour J2-d.
 
 ## HUM-2a — lire (code à `8f6b6bf`)
 
