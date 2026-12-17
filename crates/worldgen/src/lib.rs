@@ -17,6 +17,7 @@ pub mod humidity_grid;
 pub mod hydrology;
 pub mod latitude;
 pub mod pipeline;
+pub mod stationary_wind;
 pub mod temperature;
 pub mod wind;
 

@@ -3,6 +3,7 @@
 //! requêtes point à point.
 
 use cairn_core::WorldSeed;
+use cairn_core::Portable;
 use cairn_core::globe::Globe;
 use std::f64::consts::FRAC_PI_2;
 
@@ -12,6 +13,7 @@ use crate::fbm::Point;
 use crate::geology::{Deposit, Geology, GeologyConfig, RockType};
 use crate::humidity::{self, HumidityConfig};
 use crate::humidity_grid::HumidityGrid;
+use crate::stationary_wind::{StationaryWind, EARTH_MEAN_ZONAL_WIND};
 use std::sync::OnceLock;
 use crate::temperature::{TemperatureConfig, TemperatureField};
 use crate::wind::{WindConfig, WindField};
@@ -63,6 +65,8 @@ pub struct WorldGen {
     centre: [f64; 3],
     /// La grille d'humidité du globe (HUM-2a), calculée à la première requête si `humidity_cfg.grid`.
     humidity_grid: OnceLock<HumidityGrid>,
+    /// Le vent stationnaire du globe (VLO), calculé à la première demande.
+    stationary_wind: OnceLock<StationaryWind>,
 }
 
 impl WorldGen {
@@ -82,6 +86,7 @@ impl WorldGen {
             globe: None,
             centre: [0.0; 3],
             humidity_grid: OnceLock::new(),
+            stationary_wind: OnceLock::new(),
         }
     }
 
@@ -196,6 +201,22 @@ impl WorldGen {
     /// La grille d'humidité du globe (HUM-2a), calculée à la première demande.
     pub fn humidity_grid_globe(&self, g: &Globe) -> &HumidityGrid {
         self.humidity_grid.get_or_init(|| HumidityGrid::build(&self.altitude, &self.wind, &self.globe_humidity_cfg(g), g, self.centre))
+    }
+
+    /// L'altitude du globe `g` au point (latitude, longitude), en radians (instrument ; la grille d'humidité et le vent
+    /// stationnaire la lisent ainsi).
+    pub fn globe_elevation_at(&self, g: &Globe, lat: f64, lon: f64) -> f64 {
+        let ((sa, ca), (so, co)) = (lat.sin_cos_p(), lon.sin_cos_p());
+        humidity::elevation_globe(&self.altitude, g, self.centre, g.from_sphere([ca * co, ca * so, sa]))
+    }
+
+    /// Le vent stationnaire du globe `g` (VLO), calculé à la première demande à la configuration du vent, qu'il soit en
+    /// service ou non (`WindConfig::stationary`).
+    pub fn stationary_wind_globe(&self, g: &Globe) -> &StationaryWind {
+        self.stationary_wind.get_or_init(|| {
+            let elevation = |lat: f64, lon: f64| self.globe_elevation_at(g, lat, lon);
+            StationaryWind::build(&elevation, self.wind.config(), self.wind.mean_magnitude() / EARTH_MEAN_ZONAL_WIND)
+        })
     }
 
     /// La configuration de l'humidité sur le globe `g` : la pluie de base ramenée à la taille de la planète par
