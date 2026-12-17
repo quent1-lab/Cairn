@@ -255,19 +255,53 @@ pub fn random_walks(
 #[cfg(test)]
 mod tests {
     use super::{HumidityGrid, CELL_DEG};
-    use crate::humidity::{eddy_spread, HumidityConfig};
+    use crate::humidity::{eddy_spread, globe_config, HumidityConfig, EARTH_RADIUS_KM};
+    use crate::wind::{WindConfig, WindField};
     use cairn_core::globe::Globe;
     use std::f64::consts::{FRAC_PI_2, PI, SQRT_2};
+
+    /// La configuration de l'humidité du globe de Cairn au réglage par défaut (équivalence d'échelle de SEC).
+    fn cfg_cairn() -> HumidityConfig {
+        let v = WindField::new(WindConfig::default()).mean_magnitude();
+        globe_config(&HumidityConfig::default(), &Globe::CAIRN, v)
+    }
+
+    /// SEC : les terres sèchent sur la longueur de recyclage de la Terre ramenée au globe. Sans mélange, vent d'est
+    /// uniforme de 1, mer à l'ouest du méridien 0, terre plate à l'est : l'air garde 1 − (1 − ρ) × `base_rainout` de son
+    /// eau par pas de 4 km, et décroît comme exp(−x / L), avec, par l'équivalence d'échelle,
+    /// L = λρ_Terre × s × ρ / (1 − ρ) × |v| / v̄ (s = R / R_Terre, v̄ = 0,715) : **199 km** au globe de Cairn à
+    /// λρ = 1 600 km. Mesuré à l'équateur entre 30 et 30 + L km de la côte (à l'équateur, le pas tombe juste sur une
+    /// maille : pas de diffusion numérique le long du vent) : le rapport vaut e⁻¹ à 5 % près. Avant SEC, la pluie de
+    /// base du plan (0,01) donnait L = 1 143 km : un rapport de 0,84.
+    #[test]
+    fn les_terres_sechent_sur_la_longueur_du_recyclage_ramenee_au_globe() {
+        let g = Globe::CAIRN;
+        let v = WindField::new(WindConfig::default()).mean_magnitude();
+        let brut = HumidityConfig { eddy_ratio: 0.0, ..HumidityConfig::default() };
+        let cfg = globe_config(&brut, &g, v);
+        let terre = |_lat: f64, lon: f64| if lon < 0.0 { -0.5 } else { 0.1 };
+        let grille = HumidityGrid::build_with(&terre, &|_| (1.0, 0.0), &cfg, &g);
+        let rho = brut.land_recycling;
+        let l = brut.recycling_length_km * (g.radius * 2e-3 / EARTH_RADIUS_KM) * rho / (1.0 - rho) / v;
+        let km = |d: f64| d / 2e-3 / g.radius; // km → radians de longitude à l'équateur
+        let (a, b) = (grille.at(0.0, km(30.0)), grille.at(0.0, km(30.0 + l)));
+        let rapport = b / a;
+        assert!(
+            a > 0.05 && (rapport / (-1.0f64).exp() - 1.0).abs() < 0.05,
+            "L attendu {l:.1} km ; humidité à 30 km {a:.4}, à 30 + L km {b:.4} : rapport {rapport:.3}, attendu {:.3}",
+            (-1.0f64).exp()
+        );
+    }
 
     /// HUM-2a : le mélange porte l'eau de la mer dans les terres sur la longueur d'une diffusion. Air calme, mer à
     /// l'ouest du méridien 0, terre plate à l'est : sur terre, chaque pas l'air garde `keep` = 1 − (1 − ρ) ×
     /// `base_rainout` de son eau et prend la moyenne des quatre échantillons à s = √2 σ₁ ; l'état stationnaire décroît
     /// vers l'intérieur comme exp(−x / L), avec keep × (cosh(s / L) + 1) / 2 = 1 : L ≈ 76 km au globe de Cairn
-    /// (r = 0,40). Mesuré à l'équateur entre 20 et 20 + L km de la côte : le rapport vaut e⁻¹ à 10 % près. Sans le
-    /// mélange, l'air immobile au-dessus des terres n'a jamais vu la mer : 0.
+    /// (r = 0,40), quelle que soit la pluie de base (SEC : l'étalement pendant un temps de vidange ne change pas).
+    /// Mesuré à l'équateur entre 20 et 20 + L km de la côte : le rapport vaut e⁻¹ à 10 % près. Sans le mélange, l'air immobile au-dessus des terres n'a jamais vu la mer : 0.
     #[test]
     fn le_melange_porte_la_mer_dans_les_terres_sur_la_longueur_d_une_diffusion() {
-        let (g, cfg) = (Globe::CAIRN, HumidityConfig::default());
+        let (g, cfg) = (Globe::CAIRN, cfg_cairn());
         let terre = |_lat: f64, lon: f64| if lon < 0.0 { -0.5 } else { 0.1 };
         let grille = HumidityGrid::build_with(&terre, &|_| (0.0, 0.0), &cfg, &g);
         let keep = 1.0 - (1.0 - cfg.land_recycling) * cfg.base_rainout;

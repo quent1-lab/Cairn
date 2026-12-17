@@ -34,13 +34,17 @@ const G: Globe = Globe::CAIRN;
 
 /// Le monde du globe de la seed, avec les variantes du mélange (HUM-2a) lues dans l'environnement : `HUM_R` (le
 /// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), `HUM_REMONTEE` (présent :
-/// la remontée par requête au lieu de la grille) et `HUM_STEPS` (son plafond).
+/// la remontée par requête au lieu de la grille), `HUM_STEPS` (son plafond) et `HUM_LAMBDA` (SEC : la longueur de
+/// recyclage de la Terre, en km ; 0 : la pluie de base du plan).
 fn globe_w(seed: u64) -> WorldGen {
     let mut cfg = WorldGenConfig::default();
     if let Ok(r) = std::env::var("HUM_R") {
         cfg.humidity.eddy_ratio = r.parse().unwrap();
     }
     cfg.humidity.grid = std::env::var("HUM_REMONTEE").is_err();
+    if let Ok(l) = std::env::var("HUM_LAMBDA") {
+        cfg.humidity.recycling_length_km = l.parse().unwrap();
+    }
     if let Ok(n) = std::env::var("HUM_STEPS") {
         cfg.humidity.steps = n.parse().unwrap();
     }

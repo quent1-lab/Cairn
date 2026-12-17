@@ -181,7 +181,13 @@ impl WorldGen {
 
     /// La grille d'humidité du globe (HUM-2a), calculée à la première demande.
     pub fn humidity_grid_globe(&self, g: &Globe) -> &HumidityGrid {
-        self.humidity_grid.get_or_init(|| HumidityGrid::build(&self.altitude, &self.wind, &self.humidity_cfg, g, self.centre))
+        self.humidity_grid.get_or_init(|| HumidityGrid::build(&self.altitude, &self.wind, &self.globe_humidity_cfg(g), g, self.centre))
+    }
+
+    /// La configuration de l'humidité sur le globe `g` : la pluie de base ramenée à la taille de la planète par
+    /// l'équivalence d'échelle ([`humidity::globe_config`], SEC).
+    pub fn globe_humidity_cfg(&self, g: &Globe) -> HumidityConfig {
+        humidity::globe_config(&self.humidity_cfg, g, self.wind.mean_magnitude())
     }
 
     /// Instrument (HUM-2a) : l'humidité de la tuile `(x, y)` du globe par `n` trajets au hasard du schéma de la grille
@@ -189,7 +195,7 @@ impl WorldGen {
     pub fn humidity_walks(&self, x: i64, y: i64, n: usize) -> f64 {
         let g = self.globe.expect("un globe");
         let (lat, lon) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
-        crate::humidity_grid::random_walks(&self.altitude, &self.wind, &self.humidity_cfg, &g, self.centre, lat, lon, n)
+        crate::humidity_grid::random_walks(&self.altitude, &self.wind, &self.globe_humidity_cfg(&g), &g, self.centre, lat, lon, n)
     }
 
     /// Biome en (x, y) — évalue tout le pipeline. Si l'appelant a déjà

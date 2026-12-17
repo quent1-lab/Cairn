@@ -39,6 +39,7 @@ thread_local! {
     static PATH_ELEVATIONS: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
 }
 
+#[derive(Clone, Copy)]
 pub struct HumidityConfig {
     /// Plafond du nombre de pas de la remontée au vent ; elle s'arrête avant, après assez de pleine mer
     /// ([`sea_memory`], HUM-1b).
@@ -85,6 +86,13 @@ pub struct HumidityConfig {
     /// au lieu de la remontée par requête ; le mélange y est une diffusion vraie. Allumée par défaut (2026-12-17) ;
     /// éteinte, la remontée de J2-a2 (la croix de cinq trajets, sans mélange).
     pub grid: bool,
+    /// **La longueur de séchage des terres, sur le globe** (SEC) : la longueur d'échelle du recyclage des
+    /// précipitations sur Terre, λρ = Sₐ u / E (eau précipitable × vent / évaporation), en km de la Terre ; elle est
+    /// ramenée au globe par l'équivalence d'échelle de [`globe_config`]. Fourchette sourcée hors des déserts :
+    /// 500-2 000 km sous les tropiques et en relief, 3 000-5 000 km en climat tempéré (van der Ent & Savenije 2011,
+    /// `docs/domaines/monde/SOURCES.md`). 0 : la pluie de base du plan, `base_rainout`, sur le globe aussi (avant SEC :
+    /// λρ ≈ 9 200 km de Terre, une valeur de désert). Lu par la grille seule ; sans effet au plan.
+    pub recycling_length_km: f64,
 }
 
 impl Default for HumidityConfig {
@@ -115,6 +123,8 @@ impl Default for HumidityConfig {
             // Le milieu de la fourchette sourcée (HUM-2a, décision de l'utilisateur, 2026-12-17).
             eddy_ratio: 0.40,
             grid: true,
+            // Le milieu géométrique de la fourchette 500-5 000 km (SEC, choix de Claude).
+            recycling_length_km: 1600.0,
         }
     }
 }
@@ -343,6 +353,28 @@ fn advect_globe(
         }
         replay(cfg, elevations)
     })
+}
+
+/// Le rayon moyen de la Terre, en km : l'étalon de l'équivalence d'échelle du globe (SEC).
+pub const EARTH_RADIUS_KM: f64 = 6371.0;
+
+/// **L'équivalence d'échelle du globe** (SEC, `docs/domaines/monde/chantiers/SEC.md`) : la configuration de
+/// l'humidité sur le globe `globe`, dont le vent a la magnitude moyenne `mean_wind` (sur la sphère, pondérée par la
+/// surface : [`crate::wind::WindField::mean_magnitude`]).
+///
+/// Une longueur de la Terre vaut × s = R / R_Terre sur le globe (les bandes de circulation, les continents, et ici la
+/// longueur de recyclage λρ). Le pas est l'unité de temps Δt : l'air y avance de `step_tiles` au vent de 1, y perd la
+/// part `base_rainout` = Δt / T_P de son eau, et s'y étale de σ₁ ([`eddy_spread`], qui garde l'étalement pendant un
+/// temps de vidange). Le pas gardant sa longueur (la maille de la grille), c'est Δt qui s'ajuste : λρ du modèle,
+/// `step_tiles` × v̄ / (ρ × `base_rainout`), vaut λρ_Terre × s, d'où
+/// `base_rainout` = `step_tiles` × v̄ / (ρ × λρ_Terre × s). Au globe de Cairn et à 1 600 km : 0,057 (au plan, 0,01).
+pub fn globe_config(cfg: &HumidityConfig, globe: &Globe, mean_wind: f64) -> HumidityConfig {
+    let mut c = *cfg;
+    if cfg.recycling_length_km > 0.0 {
+        let scaled = km_to_tiles(cfg.recycling_length_km) * globe.radius / km_to_tiles(EARTH_RADIUS_KM);
+        c.base_rainout = (cfg.step_tiles * mean_wind / (cfg.land_recycling * scaled)).min(1.0);
+    }
+    c
 }
 
 /// L'étalement par pas du mélange sur le globe, σ₁, en tuiles (HUM-2a) : après k pas, l'air s'est étalé de σ₁ √k par

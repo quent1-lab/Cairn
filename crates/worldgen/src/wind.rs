@@ -78,6 +78,22 @@ impl WindField {
         (envelope * self.cfg.zonal_strength, envelope * self.cfg.meridional_strength)
     }
 
+    /// La magnitude du vent moyennée sur la sphère, pondérée par la surface (cos de la latitude) : 0,715 au réglage
+    /// par défaut. L'étalon de vitesse de l'équivalence d'échelle du globe ([`crate::humidity::globe_config`], SEC).
+    /// Intégrale par la règle du point milieu sur 9 000 bandes de latitude (déterministe).
+    pub fn mean_magnitude(&self) -> f64 {
+        const N: usize = 9000;
+        let (mut sum, mut weight) = (0.0, 0.0);
+        for k in 0..N {
+            let lambda = (k as f64 + 0.5) / N as f64;
+            let w = (lambda * FRAC_PI_2).cos_p();
+            let (e, p) = self.east_poleward(lambda);
+            sum += w * e.hypot_p(p);
+            weight += w;
+        }
+        sum / weight
+    }
+
     /// Vent dominant au point `pos` du globe, dans le **repère de la grille** en ce point (celui de
     /// [`Globe::delta`] et [`Globe::advance`]) : la composante zonale suit l'est local, la méridienne le pôle de
     /// l'hémisphère (J2-a2, pré-mortem point 2 : un vent laissé dans le repère de la grille tournerait d'une face à

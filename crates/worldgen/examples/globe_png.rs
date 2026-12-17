@@ -75,6 +75,9 @@ fn main() {
             cfg.humidity.eddy_ratio = r.parse().unwrap();
         }
         cfg.humidity.grid = std::env::var("HUM_REMONTEE").is_err();
+        if let Ok(l) = std::env::var("HUM_LAMBDA") {
+            cfg.humidity.recycling_length_km = l.parse().unwrap();
+        }
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();

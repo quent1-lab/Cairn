@@ -21,7 +21,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
 - **Dernier point de cap** : 1b67eca (2026-12-17, ouverture)
-- **Dérogations** : aucune
+- **Dérogations** : 2026-12-17, point de cap après S3 réfutée (et le seuil des 3 réfutations du garde-fou) :
+  **garder λρ = 1 600 km et clore SEC** (décision de l'utilisateur, sur les cartes des 4 seeds aux quatre valeurs) ;
+  **un mélange qui paie le relief** (les ombres remplies, S5) va au registre, **après SUB** (décision de l'utilisateur).
 
 ## Lire (code à `1b67eca`)
 
