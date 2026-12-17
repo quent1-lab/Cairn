@@ -8,7 +8,7 @@ pleuvoir : l'air humide du versant au vent passe la crête par les sauts sans ri
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-17
 - **Sert** : J2 (le globe) : des ombres de pluie qui ne dépendent pas de la façon dont l'air passe la chaîne (vent ou
   tourbillons), avant le vent qui varie avec la longitude, HUM-2b et les taches de forêt (J2-b2).
 - **Ouvert le** : 2026-12-17
@@ -20,11 +20,15 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → OMB
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : ec8e9f5 (2026-12-17, après les mesures du changement)
+- **Dernier point de cap** : ec8e9f5 (2026-12-17, premier point) ; le second (clore) est enregistré au commit de clôture d'OMB
 - **Dérogations** : 2026-12-17, point de cap (garde-fou : 4 prédictions réfutées, T3, T4, O5, O7) : **continuer**
   (décision de l'utilisateur, sur la page des biomes des 4 seeds) : contre-lecture, puis la mesure de la découpe des
   sauts (2 et 4 tronçons) pour savoir si la pluie sur 75 % des terres en vient ; clore ensuite, le mécanisme allumé si
   cela tient.
+  2026-12-17, second point de cap (le seuil de la découpe franchi, D2) : **mécanisme allumé à 3 tronçons (au plus un
+  pas du vent chacun), clore** (décision de l'utilisateur) ; la dépendance à la découpe notée ; la forme « mémoire de
+  l'altitude » (l'air ne pleut qu'au-dessus de la hauteur où il a déjà plu) au registre ; ensuite le vent qui varie
+  avec la longitude.
 
 ## Lire (état à l'ouverture, `b928b45`)
 
@@ -203,6 +207,8 @@ Régime : VM, globe de Cairn, seeds 42, 7, 1337, 2024, réglage en service ; `sc
 - **Un saut depuis la mer paie la hauteur de la côte**, comme le pas du vent : sur une côte haute, la bande côtière
   reçoit l'eau de la mer par le mélange moins facilement qu'avant ; non mesuré à part.
 - **La subsidence** (éteinte) ne touche pas la pluie des sauts, comme elle ne touche pas la pluie orographique du pas.
+- Après la contre-lecture et la découpe : la pompe (un air qui va et vient sur un flanc repleut à chaque montée) et
+  la dépendance à la découpe, mesurée (D2) ; voir « Contre-lecture » et « Bilan ».
 
 ## Contre-lecture (contradicteur, 2026-12-17) et réponses
 
@@ -275,3 +281,22 @@ Réglages d'instrument : `eddy_jump_pieces` (0 = au plus un pas par tronçon : 3
   le mélange qui paie le relief retire de l'eau à l'air sans qu'elle tombe nulle part pour les biomes : (a) seul n'est
   pas un modèle cohérent (l'eau perdue doit pleuvoir quelque part). La recommandation du contradicteur (garder (a),
   sortir (b)) donnerait un globe plus sec par un défaut de bilan ; les deux vont ensemble.
+
+## Bilan d'OMB
+
+- **En service** (`ec8e9f5`, réglages d'instrument `9eb9971`) : sur la grille du globe, chaque saut du mélange
+  (9,1 km) paie la montée de son trajet en 3 tronçons, avec la pluie orographique du pas du vent, et sa pluie entre
+  dans l'indice de pluie que lisent les biomes. Aucune constante nouvelle. Le plan identique au bit près ; T0 intact.
+- **Ce qu'il fait** (4 seeds) : l'air ne franchit plus les chaînes gratuitement ; l'excès des ombres passe de 0,49 /
+  0,07 / 0,13 / 0,38 à 0,60 / 0,28 / 0,21 / 0,42 (réel 30-50 % pour 2-3 km : la seed 42 le dépasse, pour des chaînes de
+  1-2 km) ; h des terres −0,03 ; désert +0 à +2 points ; forêt +2 à +5 points ; la pluie des sauts touche 72-78 % des
+  terres (16-22 % avant), avec ≈ +35 % là où elle tombe ; la montagne est arrosée de tous côtés ; les biomes un peu
+  moins en anneaux. Coût de la grille × 1,15-1,43 (10-12 s par monde).
+- **Sa limite** (contre-lecture, point 1, mesurée) : la pluie des sauts dépend de leur découpe (58-88 % des terres de 4
+  à 2 tronçons) ; le sens et l'ordre de grandeur non. La montée payée sans sa pluie n'est pas un modèle cohérent (D3).
+- **Le témoin** : les ombres du globe sont côtières (0 à 8 chaînes à 40 km de la mer) ; le pied au vent en mer n'était
+  pas la cause des excès négatifs de SEC ; les plaines de SEC (C3) sont surtout des trajets le long d'une côte,
+  nourris par le côté (hypothèse, contre-lecture point 7).
+- **Au registre** : la forme « mémoire de l'altitude » (sans pompe ni dépendance au pas ; loi à sourcer) ; la pluie des
+  sauts déposée sur la maille du flanc (point 4) ; un témoin sans traversée (point 6) ; les crêtes distinctes comptées
+  (point 5) ; la maille et le pas divisés par deux (point 1, au-delà de la découpe).

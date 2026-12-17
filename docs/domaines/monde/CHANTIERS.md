@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
-Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB
+Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2
 
 | Code | Registre | Fichier |
 |---|---|---|
@@ -20,4 +20,5 @@ Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM
 | J2-b1 | ✔ clos le 2026-12-13 : l'échelle des continents du globe en rayons (350 km au rayon de Cairn, décision de l'utilisateur) ; 33/40 seeds à au moins 2 terres de 10 000 km² (177/200 sur d'autres seeds), plan au bit près, test des terres rouge vu ; P2-P4 réfutées, H-champ tient ; suite `HUM-0` puis J2-b2 (taches de forêt) | chantiers/J2-b1.md |
 | SEC | ✔ clos le 2026-12-17 (`d610425`) : la pluie de base des terres ramenée à la planète (λρ = 1 600 km), les déserts reviennent ; suite SUB | chantiers/SEC.md |
 | SUB | ✔ clos le 2026-12-17 (`9c5a18d`) : SUB-1 (les biomes du globe lisent la pluie) en service ; SUB-2 (la subsidence) codée, éteinte par décision de l'utilisateur (ceinture 5 à 10° trop près du pôle) | chantiers/SUB.md |
-| OMB | ○ ouvert au registre seulement le 2026-12-17 (décision de l'utilisateur, point de cap de SEC) : **un mélange qui paie le relief** : le mélange porte l'air humide par-dessus les crêtes sans pluie orographique (les sauts de diffusion traversent les chaînes) ; après SUB (clos) ; le témoin des plaines (h selon la distance à la mer et selon le trajet au vent), laissé par SUB, part avec OMB ; l'instrument `humidite ombres` à refaire (W à terre, distance à la mer : ses excès négatifs ne prouvaient pas un passage par les côtés) | chantiers/SEC.md |
+| OMB | ✔ clos le 2026-12-17 (`8464f36`, `ec8e9f5`, `9eb9971`) : le mélange de la grille du globe paie le relief ; allumé à 3 tronçons (décision de l'utilisateur) ; résultats : `RESULTATS.md` | chantiers/OMB.md ; RESULTATS.md |
+| OMB-2 | ○ ouvert au registre seulement le 2026-12-17 (décision de l'utilisateur, second point de cap d'OMB) : la forme « mémoire de l'altitude » : l'air garde la hauteur où il a déjà plu et ne pleut qu'au-dessus ; supprime la pompe et la dépendance à la découpe ; loi à sourcer ; après le vent en longitude et HUM-2b, sauf décision contraire | chantiers/OMB.md |
