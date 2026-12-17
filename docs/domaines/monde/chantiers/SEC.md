@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → SEC
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 29e85b7 (2026-12-17, réponse au point de cap : garder 1 600 km et clore)
+- **Dernier point de cap** : d610425 (2026-12-17, second point de cap : garder 1 600 km et clore, après la correction)
 - **Dérogations** : 2026-12-17, point de cap après S3 réfutée (et le seuil des 3 réfutations du garde-fou) :
   **garder λρ = 1 600 km et clore SEC** (décision de l'utilisateur, sur les cartes des 4 seeds aux quatre valeurs) ;
   **un mélange qui paie le relief** (les ombres remplies, S5) va au registre, **après SUB** (décision de l'utilisateur).
@@ -110,7 +110,7 @@ mélange et le vent.
   distance P-W (la part de l'assèchement due au relief). Les prédictions ci-dessus valent pour l'excès : à r = 0,
   0,15-0,45 ; à r = 0,40, au moins un tiers plus bas.
 
-## Prédictions du changement (écrites avant la mesure)
+## Prédictions du changement (écrites avant la mesure ; S2 et S3 reposaient sur le raisonnement faux du mélange)
 
 Régime : globe de Cairn, seeds 42, 7, 1337, 2024, grille à r = 0,40 ; `pieds … 24` (terres, bandes de 5°),
 `ombres … 64`, `grille` (coût), cartes à 512 px. Valeurs : λρ = **1 600 km** (milieu), **500** et **5 000 km**
@@ -157,7 +157,7 @@ trois valeurs.
   échantillonnée : 0,21), sous les 30-50 % réels des chaînes de 2-3 km ; les plaines ne sèchent pas sur 80 km
   (DR ≈ 0). C'est le témoin de S5.
 
-## Mesures (VM ; code : `cf24b15` + l'équivalence, non commité ; binaire `out/sec/humidite_sec` ; `scripts/sec/bancs.sh … 0 1600 500 5000`, `out/sec/bancs/`)
+## Mesures de la première version, FAUSSES (σ₁ gonflé de 2,4 fois : contre-lecture, point 1 ; les mesures en service sont à « La correction : mesures ») (VM ; code : `29e85b7` ; binaire `out/sec/humidite_sec` ; `scripts/sec/bancs.sh … 0 1600 500 5000`, `out/sec/bancs/`)
 
 - **S1 tenue** : le test de la longueur de séchage, rouge vu mécanisme neutralisé (rapport 0,840 : L = 1 143 km), vert
   rétabli (e⁻¹ à 5 % près, L = 199 km). **S2 tenue** : le test du mélange (76 km) vert sans retouche de sa grandeur.
@@ -292,7 +292,7 @@ trois valeurs.
 - **C3 (plaines)** : le DR des plaines à 80 km remonte au-dessus de 0,1 au milieu sur au moins 3 seeds.
 - **C4 (statu quo)** : à λρ = 0, rien ne change au bit près (même σ₁, même pluie).
 
-### La correction : mesures (VM ; code : `29e85b7` + σ₁ découplé, non commité ; binaire `out/sec/humidite_sec2` ; `scripts/sec/bancs.sh … 0 1600 500 5000`, `out/sec/bancs2/`)
+### La correction : mesures (VM ; code : `d610425` ; binaire `out/sec/humidite_sec2` ; `scripts/sec/bancs.sh … 0 1600 500 5000`, `out/sec/bancs2/`)
 
 - **C1 tenue** : `le_melange_par_pas_ne_depend_pas_de_la_pluie_de_base`, rouge vu sur `29e85b7` (σ₁ = 27,4 km à
   500 km, 6,4 au statu quo), vert après ; bibliothèque 35/35, `tests/globe.rs` 6/6. **C4 tenue** : statu quo identique
