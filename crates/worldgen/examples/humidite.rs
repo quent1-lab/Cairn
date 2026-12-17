@@ -20,6 +20,8 @@
 //! `cargo run --release -p cairn-worldgen --example humidite -- pieds [seeds] [M]` (HUM-1, débat 1 : la porte du calme)
 //! `cargo run --release -p cairn-worldgen --example humidite -- nettete [seeds] [M]` (HUM-2a : netteté des bords, le long
 //!   du vent et en travers)
+//! `cargo run --release -p cairn-worldgen --example humidite -- ombres [seeds] [M]` (SEC : rapport d'assèchement des
+//!   chaînes sur le globe, et des plaines de même longueur)
 //! `cargo run --release -p cairn-worldgen --example humidite -- profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y]`
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
@@ -647,6 +649,97 @@ fn nettete(seeds: &[u64], m: i64) {
     }
 }
 
+/// SEC : les ombres des reliefs sur les terres du globe (M × M points par face ; contre-lecture de HUM-2a, point 3 :
+/// le mélange traverse-t-il les chaînes sans payer ?). En chaque point de terre P où le vent n'est pas calme
+/// (|v| > 0,1), on remonte le vent par pas de 4 km sur 160 km. **Chaîne** : le plus haut point C des 120 premiers km
+/// domine P d'au moins 0,25 (1 000 m), et W, 40 km au-delà de C, est lui aussi dominé par C d'au moins 0,25 (une
+/// chaîne, pas un plateau) ; DR = 1 − h(P) / h(W) (réel : 30-50 % pour une chaîne de 2-3 km, `../SOURCES.md`).
+/// **Plaines** : aucune montée de plus de 0,02 sur les 160 km au vent, tout le trajet sur terre ; DR(k) = 1 − h(P) /
+/// h(k pas au vent), le séchage sans relief à chaque distance. **Excès** d'une chaîne : son DR moins le DR médian des
+/// plaines à la même distance de P à W ; la part de l'assèchement due au relief. Observation seule.
+fn ombres(seeds: &[u64], m: i64) {
+    let pas = km_to_tiles(4.0);
+    println!("# ombres : globe, terres seules, |v| > 0,1, M = {m}, chaîne ≥ 0,25 (1 000 m), DR = 1 − h(P)/h(W)");
+    println!("seed\tchaines\tdist_med_km\tDR_p25\tDR_med\tDR_p75\texces_p25\texces_med\texces_p75\thW_med\tplaines\tDRplaine_80km");
+    let q = |v: &mut Vec<f64>, p: f64| {
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        if v.is_empty() { f64::NAN } else { v[((v.len() - 1) as f64 * p) as usize] }
+    };
+    for &seed in seeds {
+        let w = globe_w(seed);
+        let (mut chaines, mut hw) = (Vec::new(), Vec::new());
+        let mut plaines: Vec<Vec<f64>> = vec![Vec::new(); 40];
+        let mut np = 0;
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (x, y) = (f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64);
+                    let e0 = w.elevation(x, y);
+                    if e0 <= 0.0 {
+                        continue;
+                    }
+                    let mut p = (x as f64 + 0.5, y as f64 + 0.5);
+                    let (vx, vy) = w.wind.wind_globe(&G, p);
+                    if (vx * vx + vy * vy).sqrt() <= 0.1 {
+                        continue;
+                    }
+                    // Le trajet au vent : 40 pas (160 km), altitudes et tuiles.
+                    let mut path = Vec::with_capacity(40);
+                    for _ in 0..40 {
+                        let (vx, vy) = w.wind.wind_globe(&G, p);
+                        let n = (vx * vx + vy * vy).sqrt().max(1e-9);
+                        p = G.advance(p, (-vx / n * pas, -vy / n * pas)).0;
+                        let t = G.tile_of(p);
+                        path.push((w.elevation(t.0, t.1), t));
+                    }
+                    let h0 = w.humidity(x, y);
+                    let (kc, ec) = path[..30].iter().enumerate().fold((0, f64::MIN), |a, (k, &(e, _))| if e > a.1 { (k, e) } else { a });
+                    if ec - e0 >= 0.25 {
+                        let kw = (kc + 10).min(39);
+                        let (ew, tw) = path[kw];
+                        if ec - ew >= 0.25 {
+                            let hw0 = w.humidity(tw.0, tw.1);
+                            if hw0 > 1e-6 {
+                                chaines.push((kw, 1.0 - h0 / hw0));
+                                hw.push(hw0);
+                            }
+                        }
+                        continue;
+                    }
+                    // Plaine : en remontant, une montée vers P est une descente du trajet remonté.
+                    let mut prev = e0;
+                    let mut plat = true;
+                    for &(e, _) in path.iter() {
+                        if prev - e > 0.02 || e <= 0.0 {
+                            plat = false;
+                            break;
+                        }
+                        prev = e;
+                    }
+                    if plat {
+                        np += 1;
+                        for (k, &(_, t)) in path.iter().enumerate() {
+                            let hk = w.humidity(t.0, t.1);
+                            if hk > 1e-6 {
+                                plaines[k].push(1.0 - h0 / hk);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let med_plaine: Vec<f64> = plaines.iter_mut().map(|v| q(v, 0.5)).collect();
+        let mut dr: Vec<f64> = chaines.iter().map(|c| c.1).collect();
+        let mut exces: Vec<f64> = chaines.iter().map(|&(k, d)| d - med_plaine[k]).collect();
+        let mut dist: Vec<f64> = chaines.iter().map(|&(k, _)| 4.0 * (k + 1) as f64).collect();
+        println!(
+            "{seed}\t{}\t{:.0}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{np}\t{:.3}",
+            chaines.len(), q(&mut dist, 0.5), q(&mut dr, 0.25), q(&mut dr, 0.5), q(&mut dr, 0.75),
+            q(&mut exces, 0.25), q(&mut exces, 0.5), q(&mut exces, 0.75), q(&mut hw, 0.5), med_plaine[19]
+        );
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let s = if matches!(a.get(1).map(String::as_str), Some("serie" | "profil")) { Vec::new() } else { seeds(a.get(2)) };
@@ -745,6 +838,7 @@ fn main() {
             }
         }
         Some("nettete") => nettete(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(32)),
+        Some("ombres") => ombres(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(32)),
         Some("bandes") => bandes(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         _ => eprintln!("usage : humidite marches|bandes [seeds] [...]"),
     }
