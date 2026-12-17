@@ -68,16 +68,13 @@ fn main() {
     let g = Globe::CAIRN;
     std::fs::create_dir_all("out").expect("dossier out");
     for seed in seeds {
-        // Variantes du mélange (HUM-2a) : `HUM_R`, `HUM_N` ; `GLOBE_PNG_SUFFIXE` s'ajoute au nom des images ;
+        // Variantes du mélange (HUM-2a) : `HUM_R`, `HUM_REMONTEE` ; `GLOBE_PNG_SUFFIXE` s'ajoute au nom des images ;
         // `GLOBE_PNG_EQR_SEUL` saute les six faces.
         let mut cfg = WorldGenConfig::default();
         if let Ok(r) = std::env::var("HUM_R") {
             cfg.humidity.eddy_ratio = r.parse().unwrap();
         }
-        if let Ok(n) = std::env::var("HUM_N") {
-            cfg.humidity.eddy_paths = n.parse().unwrap();
-        }
-        cfg.humidity.grid = std::env::var("HUM_GRILLE").is_ok();
+        cfg.humidity.grid = std::env::var("HUM_REMONTEE").is_err();
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();

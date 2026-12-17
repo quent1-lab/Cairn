@@ -31,17 +31,14 @@ use cairn_worldgen::{Biome, WorldGen, WorldGenConfig};
 const G: Globe = Globe::CAIRN;
 
 /// Le monde du globe de la seed, avec les variantes du mélange (HUM-2a) lues dans l'environnement : `HUM_R` (le
-/// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), `HUM_N` (le nombre de trajets) et
-/// `HUM_GRILLE` (présent : la grille précalculée).
+/// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), et `HUM_REMONTEE` (présent :
+/// la remontée par requête au lieu de la grille).
 fn globe_w(seed: u64) -> WorldGen {
     let mut cfg = WorldGenConfig::default();
     if let Ok(r) = std::env::var("HUM_R") {
         cfg.humidity.eddy_ratio = r.parse().unwrap();
     }
-    if let Ok(n) = std::env::var("HUM_N") {
-        cfg.humidity.eddy_paths = n.parse().unwrap();
-    }
-    cfg.humidity.grid = std::env::var("HUM_GRILLE").is_ok();
+    cfg.humidity.grid = std::env::var("HUM_REMONTEE").is_err();
     WorldGen::globe_with_config(WorldSeed(seed), G, cfg)
 }
 const SAUT: f64 = 1e-4;
@@ -361,7 +358,7 @@ fn convergence(seeds: &[u64]) {
     println!("seed\tpas\tpoints\th_moy\tpart_h<0.55\tpart_foret\th_min");
     for &seed in seeds {
         for steps in [64usize, 128, 256] {
-            let cfg = WorldGenConfig { humidity: HumidityConfig { steps, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
+            let cfg = WorldGenConfig { humidity: HumidityConfig { steps, grid: false, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
             let w = WorldGen::with_config(WorldSeed(seed), cfg);
             let (mut n, mut sh, mut sous, mut foret, mut hmin) = (0.0, 0.0, 0.0, 0.0, 1.0f64);
             for j in 0..64 {
@@ -409,7 +406,7 @@ fn remontee(seeds: &[u64], monde: &str, m: i64, rho: Option<f64>) {
         let mondes: Vec<WorldGen> = PAS
             .iter()
             .map(|&steps| {
-                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, land_recycling: rho, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
+                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, land_recycling: rho, grid: false, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
                 if monde == "plan" { WorldGen::with_config(WorldSeed(seed), cfg) } else { WorldGen::globe_with_config(WorldSeed(seed), G, cfg) }
             })
             .collect();
@@ -516,7 +513,7 @@ fn plafond(seeds: &[u64], monde: &str, m: i64) {
         let mondes: Vec<WorldGen> = PAS
             .iter()
             .map(|&steps| {
-                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
+                let cfg = WorldGenConfig { humidity: HumidityConfig { steps, grid: false, ..HumidityConfig::default() }, ..WorldGenConfig::default() };
                 if monde == "plan" { WorldGen::with_config(WorldSeed(seed), cfg) } else { WorldGen::globe_with_config(WorldSeed(seed), G, cfg) }
             })
             .collect();
@@ -706,7 +703,7 @@ fn main() {
         ),
         Some("points") => points(&s, a.get(3).map(|x| x.parse().unwrap()).unwrap_or(48)),
         Some("hasard") => {
-            // hasard [seeds] [M] [n] : la grille (HUM_GRILLE) contre n trajets au hasard du même schéma, aux terres de
+            // hasard [seeds] [M] [n] : la grille contre n trajets au hasard du même schéma, aux terres de
             // M × M points par face : par seed, écart moyen, |écart| moyen, p99, max (HUM-2a, deux compteurs).
             let m: i64 = a.get(3).map(|x| x.parse().unwrap()).unwrap_or(8);
             let n: usize = a.get(4).map(|x| x.parse().unwrap()).unwrap_or(1024);

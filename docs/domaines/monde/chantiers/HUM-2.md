@@ -330,3 +330,57 @@ Entre parenthèses, le témoin.
   mer. La longueur de la pluie (`base_rainout`) est restée en km quand les bandes et les continents sont passés en
   fraction de la planète (rapport 2,5 bandes contre ≈ 0,6 sur Terre, noté dès l'échelle de HUM-2a). Et le modèle n'a
   pas la subsidence : l'air sec qui descend à 15-35° (la cellule de Hadley), la cause réelle des déserts subtropicaux.
+
+### Clôture de HUM-2a (code de clôture : grille et mélange allumés sur le globe)
+
+- **Retiré** : l'éventail de trajets (`fan_offset`, `eddy_paths`, `walk_globe` à écart), écarté parce qu'il n'est pas
+  une diffusion ; la remontée par requête du globe revient à sa forme de J2-a2 (la croix de cinq trajets), gardée
+  derrière `grid: false` (bancs historiques, `HUM_REMONTEE`).
+- **Allumé par défaut** : `HumidityConfig::grid = true`, `eddy_ratio = 0,40`. Le plan n'est pas touché (sa remontée ne
+  lit ni l'un ni l'autre) : T0 intact.
+- **Tests** : `le_melange_porte_la_mer_dans_les_terres_sur_la_longueur_d_une_diffusion` (air calme, côte droite : la
+  décroissance vers l'intérieur sur L ≈ 76 km, la longueur de la diffusion ; rouge vu sans le mélange : humidité nulle)
+  et `l_humidite_de_la_grille_est_continue_au_pole` (rouge vu sans la calotte : 5,2·10⁻³).
+- **Pôle corrigé** (`c06ee32`, `cibles`, `out/hum2/cibles_g40_pole.txt`) : 0 marche isolée sur 16 transects (2,5·10⁻⁶) ;
+  équateur, 30°, 60°, coutures inchangés (0 ; 4·10⁻⁵ au plus).
+
+## Bilan de HUM-2a
+
+- **Le mélange par les tourbillons est une diffusion sourcée** (D ≈ 1,16·10⁶ m²/s, temps de résidence 8,9 j, ramenés à
+  la largeur des bandes : r = 0,40), calculée sur **une grille du globe à l'état stationnaire** (4 km, 24-27 s par monde
+  sur la VM, une requête = une interpolation) ; un second compteur indépendant (1 024 trajets au hasard par point) la
+  retrouve à 0,006 près.
+- **Ce qu'il fait** : plus de bords nets (part des terres sur un bord de moins de 50 km : de 6-19 % à 0), plus de
+  bandes droites, plus de porte du calme (27-78 % des terres de 25-35° sous 0,02 → 0), plus de marches sur les lignes
+  de convergence ni aux coutures.
+- **Ce qu'il révèle** : **plus aucun désert** sur les 4 seeds (8-38 % des terres au code de HUM-1). Les déserts du globe
+  ne tenaient qu'à l'artefact du calme exact. Deux causes réelles manquent : la longueur de séchage des terres restée
+  en km (≈ 1 100 km de mémoire de l'air pour des continents de 350 km) et la subsidence. → deux chantiers (décision de
+  l'utilisateur, 2026-12-17).
+- **Réfutations** : P2 (le rapport des médianes : les médianes sont la pente de fond, pas les bords) ; P3 en partie
+  (la ceinture sèche disparaît) ; P7 à 16 et à 64 trajets (les fantômes de l'éventail) ; G1 (la diffusion numérique
+  de la grille s'accumule le long du trajet) ; G2 (l'éventail n'était pas une diffusion) ; G3 (24-27 s au lieu de
+  10) ; G4 au pôle (corrigé).
+
+## Ce que j'ai pu manquer (HUM-2a)
+
+- **La diffusion numérique de la grille** (≈ 2,7 km² par pas, contre 41 km² de mélange) : à r = 0,40 elle ajoute
+  ≈ 7 % de variance, mesurée seulement par l'écart grille-trajets au hasard sur une seed (+0,004) ; un mélange plus
+  faible (r = 0,21) en serait plus affecté. Non mesuré sur les 4 seeds.
+- **Un D uniforme** : sur Terre, la diffusivité varie de deux à trois fois avec la latitude et la saison, sans doute
+  plus faible sous les hautes pressions subtropicales (pré-mortem, point 6) : précisément là où le mélange a effacé les
+  déserts. Une partie de l'humidité de 30° peut venir de ce choix, pas seulement de l'absence de subsidence.
+- **Le coût de construction** (24-27 s par monde, 230 000 évaluations du relief et ≈ 1 000 balayages) : le client WASM
+  le paiera aux vues du globe (J2-e) ; une convergence accélérée ou une grille plus grossière sont possibles, non
+  mesurées.
+- **La simulation sur le globe** n'existe pas encore : la grille ne sert que le générateur ; à J2-d, la mémoire
+  (≈ 22 Mo de gabarits pendant la construction) et l'accès concurrent sont à revoir.
+- **Tests en release (VM)** : bibliothèque 33/33 ; `tests/globe.rs` : `le_globe_n_a_pas_de_couture` échouait sur les
+  coins de la seed 42 (coutures 1,57·10⁻⁶ contre 5,06·10⁻⁷, rapport 3,10 pour 3). Mesuré : les paires de couture des
+  coins sont **plus courtes** (0,82 tuile contre 0,94) ; l'écart vient de la direction : aux coins, l'intérieur prenait
+  toutes les voisines de la face, quand les arêtes comparent chaque paire à sa paire miroir ; sur le champ lisse de la
+  grille, l'écart suit la direction de la paire par rapport à la pente. Les coins prennent désormais la paire miroir,
+  comme les arêtes : pire rapport **2,26**, vert. La grille en latitude n'a pas de couture par construction (`cibles` :
+  0 marche aux coutures).
+- **Le plan est identique au bit près** (`humidite profil plan 42 …`, 201 points, même empreinte au témoin et au code
+  final) : T0 n'est pas à refiger.

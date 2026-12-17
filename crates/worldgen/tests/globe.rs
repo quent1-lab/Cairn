@@ -45,7 +45,7 @@ type Paire = ((i64, i64), (i64, i64));
 /// Les paires à comparer, par arête du cube (12, chacune vue de la face de plus petit numéro) puis les coins : pour
 /// chaque arête, `(couture, intérieur)` en 40 points répartis le long de l'arête (la tuile du bord et sa voisine de
 /// l'autre face ; la même tuile et sa voisine vers l'intérieur) ; pour les coins, la tuile de chaque coin de face et
-/// ses voisines des autres faces (couture), ou de sa face (intérieur), regroupées.
+/// ses voisines des autres faces (couture), et pour chacune la voisine opposée dans sa face (intérieur), regroupées.
 fn paires() -> Vec<(String, Vec<Paire>, Vec<Paire>)> {
     let n = G.n;
     let face = |t: (i64, i64)| t.0.div_euclid(G.pitch());
@@ -79,8 +79,16 @@ fn paires() -> Vec<(String, Vec<Paire>, Vec<Paire>)> {
                     if (du, dv) == (0, 0) {
                         continue;
                     }
+                    // La paire de couture et sa paire miroir, dans la face (la même tuile et sa voisine dans la
+                    // direction opposée), comme aux arêtes. Avant HUM-2a, l'intérieur prenait toutes les voisines de la
+                    // face, dans toutes les directions : sur le champ lisse de la grille d'humidité, l'écart entre
+                    // voisines suit la direction de la paire par rapport à la pente, et le groupe des coins sortait à
+                    // 3,1 fois l'intérieur (seed 42) sans aucun saut (`cibles` : 0 marche aux coutures).
                     if let Some(w) = G.neighbor(t, du, dv) {
-                        if face(w) == f { coins_i.push((t, w)) } else { coins_c.push((t, w)) }
+                        if face(w) != f {
+                            coins_c.push((t, w));
+                            coins_i.push((t, tuile(f, u - du, v - dv)));
+                        }
                     }
                 }
             }

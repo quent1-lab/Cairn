@@ -74,10 +74,16 @@ fn advance(radius: f64, lat: f64, lon: f64, de: f64, dn: f64) -> (f64, f64) {
 impl HumidityGrid {
     /// Calcule la grille du globe (une fois par monde).
     pub fn build(altitude: &AltitudeField, wind: &WindField, cfg: &HumidityConfig, globe: &Globe, centre: [f64; 3]) -> Self {
+        let elevation = |lat: f64, lon: f64| elevation_globe(altitude, globe, centre, globe.from_sphere(unit(lat, lon)));
+        Self::build_with(&elevation, &|lambda| wind.east_poleward(lambda), cfg, globe)
+    }
+
+    /// La grille d'un relief et d'un vent donnés : `elevation(latitude, longitude)`, en radians, et
+    /// `wind(λ)` = (vers l'est, vers le pôle) à la fraction de latitude λ (tests : un relief et un vent posés à la main).
+    pub fn build_with(elevation: &dyn Fn(f64, f64) -> f64, wind: &dyn Fn(f64) -> (f64, f64), cfg: &HumidityConfig, globe: &Globe) -> Self {
         let (nlon, nlat) = ((360.0 / CELL_DEG).round() as usize, (180.0 / CELL_DEG).round() as usize);
         let cell = CELL_DEG.to_radians();
         let centre_of = |i: usize, j: usize| (-FRAC_PI_2 + (j as f64 + 0.5) * cell, -PI + (i as f64 + 0.5) * cell);
-        let elevation = |lat: f64, lon: f64| elevation_globe(altitude, globe, centre, globe.from_sphere(unit(lat, lon)));
         let stencil = |lat: f64, lon: f64| stencil(nlon, nlat, lat, lon);
         let s = std::f64::consts::SQRT_2 * eddy_spread(cfg, globe);
         let mixing = cfg.eddy_ratio > 0.0;
@@ -86,7 +92,7 @@ impl HumidityGrid {
         for j in 0..nlat {
             for i in 0..nlon {
                 let (lat, lon) = centre_of(i, j);
-                let (east, poleward) = wind.east_poleward(lat.abs() / FRAC_PI_2);
+                let (east, poleward) = wind(lat.abs() / FRAC_PI_2);
                 let north = if lat < 0.0 { -poleward } else { poleward };
                 let (lat0, lon0) = advance(globe.radius, lat, lon, -east * cfg.step_tiles, -north * cfg.step_tiles);
                 let (e, keep) = coefficients(cfg, elevation(lat0, lon0), elevation(lat, lon));
@@ -249,7 +255,34 @@ pub fn random_walks(
 #[cfg(test)]
 mod tests {
     use super::{HumidityGrid, CELL_DEG};
-    use std::f64::consts::{FRAC_PI_2, PI};
+    use crate::humidity::{eddy_spread, HumidityConfig};
+    use cairn_core::globe::Globe;
+    use std::f64::consts::{FRAC_PI_2, PI, SQRT_2};
+
+    /// HUM-2a : le mélange porte l'eau de la mer dans les terres sur la longueur d'une diffusion. Air calme, mer à
+    /// l'ouest du méridien 0, terre plate à l'est : sur terre, chaque pas l'air garde `keep` = 1 − (1 − ρ) ×
+    /// `base_rainout` de son eau et prend la moyenne des quatre échantillons à s = √2 σ₁ ; l'état stationnaire décroît
+    /// vers l'intérieur comme exp(−x / L), avec keep × (cosh(s / L) + 1) / 2 = 1 : L ≈ 76 km au globe de Cairn
+    /// (r = 0,40). Mesuré à l'équateur entre 20 et 20 + L km de la côte : le rapport vaut e⁻¹ à 10 % près. Sans le
+    /// mélange, l'air immobile au-dessus des terres n'a jamais vu la mer : 0.
+    #[test]
+    fn le_melange_porte_la_mer_dans_les_terres_sur_la_longueur_d_une_diffusion() {
+        let (g, cfg) = (Globe::CAIRN, HumidityConfig::default());
+        let terre = |_lat: f64, lon: f64| if lon < 0.0 { -0.5 } else { 0.1 };
+        let grille = HumidityGrid::build_with(&terre, &|_| (0.0, 0.0), &cfg, &g);
+        let keep = 1.0 - (1.0 - cfg.land_recycling) * cfg.base_rainout;
+        let s = SQRT_2 * eddy_spread(&cfg, &g);
+        let l = s / (2.0 / keep - 1.0).acosh();
+        let km = |d: f64| d / 2e-3 / g.radius; // km → radians de longitude à l'équateur
+        let (a, b) = (grille.at(0.0, km(20.0)), grille.at(0.0, km(20.0 + l * 2e-3)));
+        let rapport = b / a;
+        assert!(
+            a > 0.05 && (rapport / (-1.0f64).exp() - 1.0).abs() < 0.10,
+            "L = {:.1} km ; humidité à 20 km {a:.4}, à 20 + L km {b:.4} : rapport {rapport:.3}, attendu {:.3}",
+            l * 2e-3,
+            (-1.0f64).exp()
+        );
+    }
 
     /// HUM-2a : l'humidité de la grille est continue en passant le pôle. Une grille remplie d'un champ lisse,
     /// 0,5 + 0,4 x (x = cos lat cos lon), lue le long du méridien 0 puis 180 à travers le pôle nord : aucun écart d'un
