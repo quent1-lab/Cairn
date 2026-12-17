@@ -112,6 +112,11 @@ pub struct HumidityConfig {
     /// monte, que le vent moyen ou un tourbillon le porte. La pluie qui en tombe compte dans l'indice de pluie (SUB-1).
     /// Éteint : les sauts franchissent les chaînes sans rien perdre (HUM-2a à SUB). Lu par la grille seule.
     pub eddy_pays_relief: bool,
+    /// OMB, instrument : le nombre de tronçons d'un saut ; 0 = au plus un pas chacun (en service : 3 au globe de Cairn).
+    pub eddy_jump_pieces: usize,
+    /// OMB : la pluie des sauts entre dans l'indice de pluie (en service) ; éteint, les sauts paient la montée (h) mais
+    /// leur pluie n'est pas comptée dans p (contre-lecture d'OMB, point 3 : deux changements à séparer).
+    pub eddy_jump_rain: bool,
 }
 
 impl Default for HumidityConfig {
@@ -148,6 +153,8 @@ impl Default for HumidityConfig {
             subsidence_omega_peak: 0.0,
             // OMB (choix de Claude) : aucune constante nouvelle.
             eddy_pays_relief: true,
+            eddy_jump_pieces: 0,
+            eddy_jump_rain: true,
         }
     }
 }

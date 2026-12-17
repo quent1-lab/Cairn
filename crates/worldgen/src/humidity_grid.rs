@@ -134,7 +134,7 @@ impl HumidityGrid {
         let mixing = cfg.eddy_ratio > 0.0;
         let pays = mixing && cfg.eddy_pays_relief;
         // Les tronçons d'un saut : au plus un pas chacun (OMB).
-        let pieces = (s / cfg.step_tiles).ceil().max(1.0) as usize;
+        let pieces = if cfg.eddy_jump_pieces > 0 { cfg.eddy_jump_pieces } else { (s / cfg.step_tiles).ceil().max(1.0) as usize };
         // Par maille : les coefficients du pas (recharge e, part gardée keep), les échantillons de l'amont et l'indice
         // de pluie du pas.
         let mut cells: Vec<(f64, f64, Vec<Sample>)> = Vec::with_capacity(nlon * nlat);
@@ -203,7 +203,7 @@ impl HumidityGrid {
             .map(|((h, q), (_, _, samples))| {
                 let jumps = samples.iter().map(|(st, _, r)| r * st.iter().map(|&(c, w)| w * m[c as usize]).sum::<f64>()).sum::<f64>()
                     / samples.len() as f64;
-                if jumps > 0.0 {
+                if jumps > 0.0 && cfg.eddy_jump_rain {
                     h * q + jumps / cfg.base_rainout
                 } else {
                     h * q

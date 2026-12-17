@@ -87,6 +87,13 @@ fn main() {
         if let Ok(o) = std::env::var("HUM_OMB") {
             cfg.humidity.eddy_pays_relief = o != "0";
         }
+        // OMB, instrument : le nombre de tronçons d'un saut, et la pluie des sauts dans p (0 : non comptée).
+        if let Ok(n) = std::env::var("HUM_OMB_TRONCONS") {
+            cfg.humidity.eddy_jump_pieces = n.parse().unwrap();
+        }
+        if let Ok(o) = std::env::var("HUM_OMB_PLUIE") {
+            cfg.humidity.eddy_jump_rain = o != "0";
+        }
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();

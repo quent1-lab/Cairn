@@ -234,3 +234,44 @@ Régime : VM, globe de Cairn, seeds 42, 7, 1337, 2024, réglage en service ; `sc
    découpe pèse.
 - **Sert-il son but ?** En partie (le contradicteur) : la fuite par le mélange est fermée sur h ; la pluie de p est
    suspecte. Sa recommandation : garder (a), sortir (b) jusqu'aux points 1, 2 et 4. À trancher sur la mesure qui suit.
+
+## La découpe des sauts et la pluie des sauts (après le point de cap)
+
+Réglages d'instrument : `eddy_jump_pieces` (0 = au plus un pas par tronçon : 3 au globe de Cairn), `eddy_jump_rain`
+(la pluie des sauts dans p). `scripts/omb/decoupe.sh` : 2, 3, 4 tronçons ; 3 tronçons sans la pluie des sauts dans p
+(« a seul », contre-lecture, point 3). Régime : le même (4 seeds, `pluie … 24`, `ombres … 64`, `pieds … 24`).
+
+### Prédictions (écrites avant la mesure)
+
+- **D1 (3 tronçons)** : redonne les mesures du changement au chiffre près.
+- **D2 (la découpe)** : deux effets en sens contraires (plus de tronçons : chacun monte moins et passe plus souvent
+  sous le seuil ; mais la somme des montées voit plus de bosses) ; sens non prédit. **Seuil de décision écrit** : si,
+  de 2 à 4 tronçons, l'excès des ombres (42, 7) bouge de moins de 0,03 et la part p > 1,01 h de moins de 10 points,
+  la forme tient contre sa découpe ; sinon le point 1 de la contre-lecture tient, et la pluie des sauts dépend d'un
+  choix numérique.
+- **D3 (a seul)** : h identique au réglage complet au bit près (excès des ombres sur h identique) ; p > 1,01 h revient
+  à 16-25 % ; la forêt revient à ± 1 point de SUB ; le désert garde l'effet d'O4 (+0 à +2 points).
+
+### Mesures (VM ; binaire `out/omb/humidite_decoupe` ; `scripts/omb/decoupe.sh`, `out/omb/decoupe/`)
+
+| seed | excès des ombres (h) 2 / 3 / 4 tronçons | p > 1,01 h 2 / 3 / 4 | h moyen des terres 2 / 3 / 4 | forêt (p) 2 / 3 / 4 · a seul | désert · a seul |
+|---|---|---|---|---|---|
+| 42 | 0,627 / 0,603 / 0,582 | 0,87 / 0,77 / 0,66 | 0,355 / 0,369 / 0,380 | 0,302 / 0,289 / 0,278 · 0,231 | 0,270 · 0,326 |
+| 7 | 0,292 / 0,275 / 0,249 | 0,88 / 0,78 / 0,66 | 0,564 / 0,582 / 0,595 | 0,563 / 0,556 / 0,548 · 0,465 | 0,035 · 0,068 |
+| 1337 | 0,221 / 0,209 / 0,196 | 0,87 / 0,73 / 0,58 | 0,581 / 0,597 / 0,609 | 0,583 / 0,564 / 0,544 · 0,471 | 0,006 · 0,026 |
+| 2024 | 0,449 / 0,424 / 0,407 | 0,86 / 0,72 / 0,58 | 0,504 / 0,518 / 0,528 | 0,436 / 0,419 / 0,411 · 0,370 | 0,154 · 0,192 |
+
+(Témoin SUB, sans OMB : excès 0,494 / 0,065 / 0,125 / 0,375 ; p > 1,01 h 0,16-0,22 ; forêt 0,264 / 0,519 / 0,510 /
+0,401 ; désert 0,252 / 0,029 / 0 / 0,153. Désert : `pieds`, à 3 tronçons, la découpe le bouge d'au plus 0,5 point.)
+
+- **D1 tenue** : 3 tronçons redonnent les mesures du changement.
+- **D2 : le seuil de décision est franchi** : de 2 à 4 tronçons, l'excès bouge de 0,045 (42) et 0,043 (7), la part
+  p > 1,01 h de 21 à 29 points. **Le point 1 de la contre-lecture tient** : la pluie des sauts, et un peu l'ombre,
+  dépendent de la découpe. Ce qui ne dépend pas d'elle : le sens et l'ordre de grandeur. À toute découpe, l'excès des
+  ombres monte nettement au-dessus du statu quo (42 : +0,09 à +0,13 ; 7 : +0,18 à +0,23), la pluie des sauts touche
+  58-88 % des terres (statu quo 16-22 %), la forêt monte de 1 à 7 points, le désert ne bouge pas.
+- **D3 réfutée en partie** : h identique au bit près (tenu) ; p > 1,01 h revient exactement à SUB (tenu) ; mais la forêt
+  **baisse** de 3 à 5 points sous SUB et le désert **monte** de 2,6 à 7,4 points (prédit ± 1 et 0 à 2). Sans sa pluie,
+  le mélange qui paie le relief retire de l'eau à l'air sans qu'elle tombe nulle part pour les biomes : (a) seul n'est
+  pas un modèle cohérent (l'eau perdue doit pleuvoir quelque part). La recommandation du contradicteur (garder (a),
+  sortir (b)) donnerait un globe plus sec par un défaut de bilan ; les deux vont ensemble.
