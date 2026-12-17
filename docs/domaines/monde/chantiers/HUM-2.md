@@ -30,6 +30,10 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   2026-12-17, point de cap après G1, G2, G3 réfutés : **continuer** (décision de l'utilisateur) : cartes des 4 seeds
   avec la grille, netteté, porte du calme et marches remesurées, clôture de HUM-2a ; échéance reportée au 2026-12-20 ;
   le coût de construction (24-27 s par monde) noté pour J2-d.
+  2026-12-17, point de cap après P3 (la ceinture sèche disparue) et G4 (le pôle) : **clore HUM-2a avec la grille et
+  le mélange allumés sur le globe**, puis deux chantiers sourcés, un changement chacun, jugés sur les cartes : la
+  longueur de séchage des terres ramenée à la taille de la planète, puis la subsidence ; le vent en longitude et
+  HUM-2b ensuite (décision de l'utilisateur).
 
 ## HUM-2a — lire (code à `8f6b6bf`)
 
