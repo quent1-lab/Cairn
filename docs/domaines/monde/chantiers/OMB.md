@@ -20,8 +20,11 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → OMB
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : b928b45 (2026-12-17, ouverture)
-- **Dérogations** : aucune
+- **Dernier point de cap** : le commit qui enregistre cette dérogation (2026-12-17, après les mesures du changement)
+- **Dérogations** : 2026-12-17, point de cap (garde-fou : 4 prédictions réfutées, T3, T4, O5, O7) : **continuer**
+  (décision de l'utilisateur, sur la page des biomes des 4 seeds) : contre-lecture, puis la mesure de la découpe des
+  sauts (2 et 4 tronçons) pour savoir si la pluie sur 75 % des terres en vient ; clore ensuite, le mécanisme allumé si
+  cela tient.
 
 ## Lire (état à l'ouverture, `b928b45`)
 
@@ -97,8 +100,8 @@ DR des plaines à 80 km (toutes ; vent < 0,5 ; vent ≥ 0,5) : 42 : 0,007 ; 0,00
   seed 42, les chaînes à 20 km de la mer sont dans l'intérieur sec (h(W) = 0,04) : rien à ombrer. Les ombres du globe
   sont des ombres côtières.
 - **T2 non jugeable** (0 à 8 chaînes à 40 km de la mer).
-- **T3 réfutée sur la seule seed qui a les deux classes** (42 : excès 0,565 sous vent faible, 0,392 sous vent fort,
-  l'inverse de la prédiction) ; les autres seeds n'ont presque aucune chaîne sous vent faible.
+- **T3 non jugeable** (contre-lecture, point 5 ; lue d'abord comme réfutée sur la seule seed qui a les deux classes, 42 : excès 0,565 sous vent faible, 0,392 sous vent fort, l'inverse de la
+  prédiction ; mais ce sont des points d'une ou deux chaînes) ; les autres seeds n'ont presque aucune chaîne sous vent faible.
 - **Les chaînes de 2 km et plus de la seed 7** (14) ont un excès négatif (−0,23) : leur versant sous le vent est plus
   humide que le pied au vent. Non expliqué ici (le pied au vent dans un intérieur sec, le versant près d'une autre
   côte ?) ; à relire après le changement.
@@ -128,6 +131,10 @@ sauts / `base_rainout`). Aucune constante nouvelle. Éteint, la grille est celle
   vert avec (**0,422** ; prédit sous 0,75, ≈ 0,65 pour une traversée sans retour : les allers-retours sur les flancs
   paient aussi). Sans crête, h à 34 km passe de 0,257 à 0,232 : la côte du test est à 400 m, les sauts depuis la mer la
   paient.
+- **Un voisin** : le test de SUB-2 (`sous_la_subsidence_la_pluie_de_base_perd_son_efficacite`) posait une terre plate
+  à 0,1 (400 m) au bord de la mer ; les sauts partis de la mer paient désormais cette falaise et ajoutent leur pluie à
+  p. Sa terre passe à 0,005 (20 m, sous le seuil) : il garde son objet (la subsidence sur terre plate). Bibliothèque
+  38/38, `tests/globe.rs` 6/6 (release).
 
 ### Prédictions du changement (écrites avant la mesure)
 
@@ -147,3 +154,83 @@ Régime : VM, globe de Cairn, seeds 42, 7, 1337, 2024, réglage en service ; `sc
 - **O6 (plaines)** : DR des plaines à 80 km inchangé à ± 0,02 (sans relief, les sauts ne paient rien).
 - **O7 (coût)** : 12 évaluations du relief de plus par maille : construction × 1,5 à 3 (témoin 6,5-9,3 s) ; balayages
   à ± 10 %.
+
+### Mesures du changement (VM ; code de ce commit ; binaire `out/omb/humidite_omb` ; `scripts/omb/bancs.sh … 0 1`, `out/omb/bancs/`, `out/omb/bancs_tableau.txt`)
+
+| seed | excès des ombres (terre) | h moyen des terres | désert des terres | forêt (sur p) | p > 1,01 h | grille |
+|---|---|---|---|---|---|---|
+| 42 | 0,494 → **0,603** | 0,401 → 0,369 | 0,252 → 0,270 | 0,264 → 0,289 | 0,20 → 0,77 | 10,8 → 12,4 s ; 385 → 344 balayages |
+| 7 | 0,065 → **0,275** | 0,618 → 0,582 | 0,029 → 0,035 | 0,519 → 0,556 | 0,22 → 0,78 | 7,7 → 10,5 s ; 268 → 242 |
+| 1337 | 0,125 → 0,209 (6 chaînes) | 0,624 → 0,597 | 0 → 0,006 | 0,510 → 0,564 | 0,17 → 0,73 | 7,1 → 10,2 s ; 268 → 251 |
+| 2024 | 0,375 → 0,424 (3 chaînes) | 0,543 → 0,518 | 0,153 → 0,154 | 0,401 → 0,419 | 0,16 → 0,72 | 9,9 → 11,3 s ; 374 → 317 |
+
+(Désert des terres : `pieds`, part de la classification ; forêt et p > 1,01 h : `pluie`.)
+
+- **O1 tenue** : éteint, `ombres` et `plaines` identiques au témoin octet pour octet ; `pluie` redonne SUB-1 au chiffre
+  près.
+- **O2 tenue** : le plan identique au bit près (`profil plan <seed> 0 1000000 2000000 10000`, 4 seeds, même empreinte
+  au témoin et au changement).
+- **O3 tenue en sens, dépassée en grandeur** : l'excès monte sur les 4 seeds ; 42 : +0,109 (prédit +0,01 à +0,10) ;
+  7 : +0,210 (prédit +0,02 à +0,15) ; les chaînes de 2 km de la seed 7 : −0,233 → −0,158 (vers 0, tenu). La part de
+  l'air qui passait les chaînes par le mélange était plus grande que le nombre de Péclet ne le disait : sous vent fort
+  aussi (42, vent ≥ 0,5 : 0,392 → 0,461 ; vent < 0,5 : 0,565 → 0,659). **La seed 42 dépasse maintenant le réel** :
+  0,60 d'excès pour des chaînes de 1 à 2 km, quand le réel donne 30-50 % pour 2-3 km.
+- **O4 tenue** : h moyen des terres −0,025 à −0,036 ; désert +0,1 à +1,8 point.
+- **O5 réfutée** : la part des terres où p > 1,01 h passe de 16-22 % à **72-78 %** (prédit +5 à +20 points) ; la forêt
+  monte de 1,8 à 5,4 points (prédit ± 3 : dépassé sur 7 et 1337). Les sauts vont dans les quatre directions : en
+  presque tout point de terre l'un d'eux monte de plus que le seuil (40 m sur 3 km) et fait pleuvoir ; p / h moyen là
+  où p > 1,01 h reste 1,28-1,38 (inchangé), et son 90ᵉ centile aussi (42 : 1,81 → 1,82) : **les terres touchées
+  pour la première fois reçoivent autant de pluie en plus (≈ +35 %) que les anciennes** (contre-lecture, point 2 ; ma
+  première lecture, « un peu de pluie presque partout », était fausse).
+- **O6 tenue** : le DR des plaines à 80 km bouge de 0,008 au plus.
+- **O7 réfutée par le bas** : la construction coûte × 1,15 à 1,43 (prédit × 1,5 à 3) ; les balayages baissent de 6 à
+  15 % (prédit ± 10 %).
+
+## Ce que j'ai pu manquer (OMB)
+
+- **La pluie des sauts dépend de la découpe** : le seuil orographique (0,01, 40 m) vaut par tronçon, et les tronçons
+  d'un saut font 3 km dans les quatre directions quel que soit le vent, quand le pas du vent fait 4 |v| km dans une
+  seule. Les 72-78 % de terres où les sauts font pleuvoir viennent peut-être autant de cette découpe que de la
+  physique : un seuil par km de pente (13 m/km) ne serait pas franchi aux mêmes endroits. Non mesuré (une découpe en 2
+  ou 4 tronçons le dirait).
+- **La pluie orographique a été réglée pour le seul pas du vent** (HUM-1a, profil synthétique : 0,33-0,50 pour une
+  chaîne de 2-3 km) ; le mélange paie désormais en plus. La seed 42 dépasse le réel (0,60 pour 1-2 km). Ce n'est pas
+  une raison de baisser `orographic_rainout` (règle 10 : le chiffre de terrain valide l'ordre de grandeur) ; c'est
+  peut-être le signe que la forme du coût (la montée de 0,01 pleut 2,5 × sa hauteur, sans dépendre de l'eau de l'air
+  ni de la température) est trop simple.
+- **Les ombres du globe sont côtières** (témoin) : l'excès d'une chaîne mêle l'ombre et la distance à la mer des deux
+  versants ; seules 2 seeds ont assez de chaînes.
+- **Un saut depuis la mer paie la hauteur de la côte**, comme le pas du vent : sur une côte haute, la bande côtière
+  reçoit l'eau de la mer par le mélange moins facilement qu'avant ; non mesuré à part.
+- **La subsidence** (éteinte) ne touche pas la pluie des sauts, comme elle ne touche pas la pluie orographique du pas.
+
+## Contre-lecture (contradicteur, 2026-12-17) et réponses
+
+1. **Le coût des sauts dépend de la résolution** : un saut est un déplacement de diffusion (s ∝ √Δt) ; un pas deux
+   fois plus court donne deux sauts √2 fois plus courts, et la montée payée par unité de temps croît de √2 ; de même
+   avec plus de tronçons. Le dépassement d'O3 et le 0,422 du test peuvent n'être que cela. **Accepté comme risque
+   principal** : la découpe (2, 3, 4 tronçons) se mesure maintenant (décision de l'utilisateur) ; la maille et le pas
+   divisés par deux, plus lourds (la maille est une constante), restent à faire si la découpe pèse.
+2. **O5 se lit à l'envers** : les terres nouvellement touchées reçoivent ≈ +35 % de pluie, comme les anciennes.
+   **Accepté**, corrigé plus haut. Une montée de 80 m sur 3 km franchit le seuil, et la pluie des sauts est rapportée à
+   `base_rainout` (0,057) : la même sensibilité que le pas du vent depuis SUB-1, mais dans quatre directions.
+3. **Deux changements en un commit** : (a) les sauts paient la montée (h) ; (b) leur pluie entre dans p (les biomes).
+   **Accepté** (règle 4) : un banc avec (a) seul se fait avec la découpe.
+4. **La pluie des sauts est créditée à x**, jusqu'à ≈ 13 km du flanc où elle tombe ; et le terme du pas est à l'échelle
+   de h après la pluie, celui des sauts de l'eau avant. **Accepté, noté** : à l'échelle de la maille (4 km) l'écart est
+   de 1 à 3 mailles ; le dépôt par tronçon se fait si (b) est gardé.
+5. **Les points d'une chaîne ne sont pas indépendants** (P tous les 7,5 km : les 90 « chaînes » de la seed 42 sont
+   peut-être deux ou trois reliefs) ; T3 serait non jugeable plutôt que réfutée. **Accepté** : T3 passe à « non
+   jugeable » (33 contre 57 points, sans compte des crêtes distinctes) ; « tenue en sens » d'O3 vaut pour quatre
+   seeds, chacune de peu de reliefs.
+6. **L'excès monte peut-être par une taxe sur toutes les pentes**, pas par la traversée. **Accepté comme autre
+   explication** ; non mesuré (un témoin sans traversée, W' au vent de W sans crête entre eux, le trancherait).
+7. **C3 par les trajets côtiers n'est pas établi** (T5 compare des points différents). **Accepté** : l'explication
+   reste une hypothèse ; le DR le long du chemin selon la distance à la mer des deux bouts la trancherait (instrument).
+8. **La forme ne bat pas encore le statu quo** : payer chaque montée sans mémoire de l'altitude déjà atteinte fait une
+   pompe (un air qui va et vient sur un flanc repleut à chaque montée) ; axes fixes ; tourbillons qui contournent le
+   relief. **Accepté comme limite de la forme** ; l'axe proposé (l'air garde la hauteur où il a déjà plu, et ne pleut
+   qu'au-dessus) supprimerait la pompe et la dépendance au pas, mais demande une loi sourcée : chantier à part si la
+   découpe pèse.
+- **Sert-il son but ?** En partie (le contradicteur) : la fuite par le mélange est fermée sur h ; la pluie de p est
+   suspecte. Sa recommandation : garder (a), sortir (b) jusqu'aux points 1, 2 et 4. À trancher sur la mesure qui suit.

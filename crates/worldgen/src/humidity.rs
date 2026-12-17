@@ -106,6 +106,12 @@ pub struct HumidityConfig {
     /// mesurée (`docs/domaines/monde/chantiers/SUB.md`) : 10 (moyenne zonale des terres, NCEP R1) à 23 hPa/j (cœur du
     /// Sahara) ; 14 sur les océans. 0 : sans subsidence. Lu par la grille seule ; sans effet au plan.
     pub subsidence_omega_peak: f64,
+    /// **Le mélange paie le relief, sur le globe** (OMB) : un saut de diffusion de la grille (de l'échantillon au départ
+    /// du pas, s = √2 σ₁) paie la montée de son trajet, lue par tronçons d'au plus un pas (`step_tiles`), avec la même
+    /// pluie orographique que le pas du vent (`orographic_rainout`, `orographic_threshold`) : l'air qui passe une crête
+    /// monte, que le vent moyen ou un tourbillon le porte. La pluie qui en tombe compte dans l'indice de pluie (SUB-1).
+    /// Éteint : les sauts franchissent les chaînes sans rien perdre (HUM-2a à SUB). Lu par la grille seule.
+    pub eddy_pays_relief: bool,
 }
 
 impl Default for HumidityConfig {
@@ -140,6 +146,8 @@ impl Default for HumidityConfig {
             recycling_length_km: 1600.0,
             eddy_residence_steps: 100.0,
             subsidence_omega_peak: 0.0,
+            // OMB (choix de Claude) : aucune constante nouvelle.
+            eddy_pays_relief: true,
         }
     }
 }

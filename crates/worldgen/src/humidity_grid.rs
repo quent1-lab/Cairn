@@ -11,8 +11,12 @@
 //!   rangée.
 //! - Une itération est un pas de temps du modèle (semi-lagrangien) : départ x₀ = x reculé du vent sur 4 km (grand
 //!   cercle) ; quatre échantillons à s = √2 σ₁ de x₀ (est, ouest, nord, sud), interpolés, moyennés ; puis le pas du
-//!   rejeu avec la part de mer et la montée **de x₀ à x** (le relief se lit le long du vent seul : un échantillon de
-//!   diffusion qui gravit une pente ne fait pas pleuvoir).
+//!   rejeu avec la part de mer et la montée **de x₀ à x**.
+//! - **Le mélange paie le relief** (OMB, [`HumidityConfig::eddy_pays_relief`]) : chaque échantillon arrive en x₀ en
+//!   payant la montée de son saut, lue par tronçons d'au plus un pas (`step_tiles`) avec la pluie orographique du pas
+//!   du vent ; l'air qui passe une crête monte, quel que soit ce qui le porte. La pluie de ces sauts s'ajoute à
+//!   l'indice de pluie. Avant OMB, un échantillon qui gravissait une pente ne faisait pas pleuvoir : les sauts
+//!   franchissaient les chaînes sans rien perdre.
 //! - Gauss-Seidel en place, sens de balayage alternés (déterministe : l'ordre est fixe), jusqu'à ce que l'humidité ne
 //!   bouge plus de [`TOLERANCE`].
 
@@ -34,6 +38,44 @@ pub const MAX_SWEEPS: usize = 20_000;
 
 /// Un point d'interpolation bilinéaire : quatre mailles et leurs poids.
 type Stencil = [(u32, f64); 4];
+
+/// Un échantillon de l'amont : son point d'interpolation, la part de son eau qui arrive au départ du pas (la montée
+/// du saut payée, OMB ; 1 sans relief ou sans mélange) et la pluie tombée en chemin, en part de son eau.
+type Sample = (Stencil, f64, f64);
+
+/// Ce que le saut de diffusion de `(lat0, lon0) + (de, dn)` à `(lat0, lon0)` laisse à l'air et fait pleuvoir (OMB) :
+/// le saut est lu par `n` tronçons égaux, de l'échantillon vers le départ ; chacun paie sa montée comme le pas du vent
+/// ([`crate::humidity::coefficients`], sans la pluie de base ni la recharge, qui sont du pas). Rend (part gardée, pluie
+/// en part de l'eau de l'échantillon).
+fn jump_cost(
+    elevation: &dyn Fn(f64, f64) -> f64,
+    cfg: &HumidityConfig,
+    radius: f64,
+    (lat0, lon0, e0): (f64, f64, f64),
+    (de, dn): (f64, f64),
+    n: usize,
+) -> (f64, f64) {
+    let (mut keep, mut rain) = (1.0, 0.0);
+    let mut prev = {
+        let (la, lo) = advance(radius, lat0, lon0, de, dn);
+        elevation(la, lo)
+    };
+    for j in (0..n).rev() {
+        let to = if j == 0 {
+            e0
+        } else {
+            let t = j as f64 / n as f64;
+            let (la, lo) = advance(radius, lat0, lon0, de * t, dn * t);
+            elevation(la, lo)
+        };
+        let uplift = (to - prev.max(0.0) - cfg.orographic_threshold).max(0.0);
+        let r = (cfg.orographic_rainout * uplift).min(1.0);
+        rain += keep * r;
+        keep *= 1.0 - r * (1.0 - cfg.land_recycling);
+        prev = to;
+    }
+    (keep, rain)
+}
 
 /// L'humidité du globe, à l'état stationnaire, sur la grille.
 pub struct HumidityGrid {
@@ -90,9 +132,12 @@ impl HumidityGrid {
         let stencil = |lat: f64, lon: f64| stencil(nlon, nlat, lat, lon);
         let s = std::f64::consts::SQRT_2 * eddy_spread(cfg, globe);
         let mixing = cfg.eddy_ratio > 0.0;
+        let pays = mixing && cfg.eddy_pays_relief;
+        // Les tronçons d'un saut : au plus un pas chacun (OMB).
+        let pieces = (s / cfg.step_tiles).ceil().max(1.0) as usize;
         // Par maille : les coefficients du pas (recharge e, part gardée keep), les échantillons de l'amont et l'indice
         // de pluie du pas.
-        let mut cells: Vec<(f64, f64, Vec<Stencil>)> = Vec::with_capacity(nlon * nlat);
+        let mut cells: Vec<(f64, f64, Vec<Sample>)> = Vec::with_capacity(nlon * nlat);
         let mut index: Vec<f64> = Vec::with_capacity(nlon * nlat);
         for j in 0..nlat {
             for i in 0..nlon {
@@ -109,11 +154,16 @@ impl HumidityGrid {
                         .iter()
                         .map(|&(de, dn)| {
                             let (la, lo) = advance(globe.radius, lat0, lon0, de, dn);
-                            stencil(la, lo)
+                            let (k, r) = if pays {
+                                jump_cost(elevation, cfg, globe.radius, (lat0, lon0, from), (de, dn), pieces)
+                            } else {
+                                (1.0, 0.0)
+                            };
+                            (stencil(la, lo), k, r)
                         })
                         .collect()
                 } else {
-                    vec![stencil(lat0, lon0)]
+                    vec![(stencil(lat0, lon0), 1.0, 0.0)]
                 };
                 cells.push((e, keep, samples));
             }
@@ -131,7 +181,7 @@ impl HumidityGrid {
                     let i = if rev_i { nlon - 1 - ii } else { ii };
                     let k = j * nlon + i;
                     let (e, keep, samples) = &cells[k];
-                    let up = samples.iter().map(|st| st.iter().map(|&(c, w)| w * m[c as usize]).sum::<f64>()).sum::<f64>()
+                    let up = samples.iter().map(|(st, k, _)| k * st.iter().map(|&(c, w)| w * m[c as usize]).sum::<f64>()).sum::<f64>()
                         / samples.len() as f64;
                     let new = ((up * (1.0 - e) + e) * keep).clamp(0.0, 1.0);
                     change = change.max((new - m[k]).abs());
@@ -144,7 +194,22 @@ impl HumidityGrid {
                 break;
             }
         }
-        let mut p: Vec<f64> = m.iter().zip(&index).map(|(h, q)| h * q).collect();
+        // L'indice de pluie : celui du pas, plus la pluie des sauts (OMB), à la même échelle (rapportée à la pluie de
+        // base) ; nulle sans relief payé, et alors p = h × l'indice du pas au bit près.
+        let mut p: Vec<f64> = m
+            .iter()
+            .zip(&index)
+            .zip(&cells)
+            .map(|((h, q), (_, _, samples))| {
+                let jumps = samples.iter().map(|(st, _, r)| r * st.iter().map(|&(c, w)| w * m[c as usize]).sum::<f64>()).sum::<f64>()
+                    / samples.len() as f64;
+                if jumps > 0.0 {
+                    h * q + jumps / cfg.base_rainout
+                } else {
+                    h * q
+                }
+            })
+            .collect();
         p.extend([0.0, 0.0]);
         set_poles(&mut p, nlon, nlat);
         Self { nlon, nlat, m, p, sweeps }
@@ -336,7 +401,8 @@ mod tests {
         );
     }
 
-    /// SUB-2 : sous la subsidence, la pluie de base n'a que l'efficacité f(ω). Terre plate partout à l'est du méridien 0,
+    /// SUB-2 : sous la subsidence, la pluie de base n'a que l'efficacité f(ω). Terre plate et basse (20 m, sous le seuil
+    /// orographique : depuis OMB, les sauts du mélange partis de la mer paieraient la hauteur d'une côte de 400 m) partout à l'est du méridien 0,
     /// mer à l'ouest, vent par défaut (alizés, vents d'ouest : le vent de surface diverge le plus à 30°, où il est calme ;
     /// le mélange y porte l'air de la mer), ω_pic = 14 hPa/j : à 30° (centre de maille, 29,625°, à 10 km de la côte),
     /// p / h = f(14) = 1 − 0,030 × 14 = 0,58, à 1 % près (la divergence n'y est qu'à 0,5 % de son pic). Sans
@@ -347,7 +413,7 @@ mod tests {
         let vent = WindField::new(WindConfig::default());
         let v = vent.mean_magnitude();
         let cfg = globe_config(&HumidityConfig { subsidence_omega_peak: 14.0, ..HumidityConfig::default() }, &g, v);
-        let grille = HumidityGrid::build_with(&|_lat, lon| if lon < 0.0 { -0.5 } else { 0.1 }, &|l| vent.east_poleward(l), &cfg, &g);
+        let grille = HumidityGrid::build_with(&|_lat, lon| if lon < 0.0 { -0.5 } else { 0.005 }, &|l| vent.east_poleward(l), &cfg, &g);
         let cell = CELL_DEG.to_radians();
         let (lat, lon) = (-FRAC_PI_2 + ((FRAC_PI_2 + 30f64.to_radians()) / cell).floor() * cell + 0.5 * cell, 2.5 * cell);
         let (h, p) = (grille.at(lat, lon), grille.precipitation_at(lat, lon));
@@ -421,6 +487,33 @@ mod tests {
             l * 2e-3,
             (-1.0f64).exp()
         );
+    }
+
+    /// OMB : le mélange paie la crête qu'il franchit. Air calme (le vent ne porte rien : seul le mélange amène l'eau de
+    /// la mer), mer à l'ouest du méridien 0, terre plate (0,1) à l'est, et une crête triangulaire de 0,5 (2 000 m) entre
+    /// 10 et 22 km de la côte. Derrière, à 34 km, l'humidité rapportée à celle de la même terre sans crête : l'air qui
+    /// passe a monté de 0,5 au moins une fois, soit, par tronçons d'au plus 4 km, une part gardée de ≈ 0,65 pour une
+    /// traversée sans retour (moins avec les allers-retours sur les flancs) : le rapport est sous 0,75. Tant que les
+    /// sauts du mélange ne paient pas, la crête est transparente à l'air calme : rapport 1.
+    #[test]
+    fn le_melange_paie_la_crete_qu_il_franchit() {
+        let (g, cfg) = (Globe::CAIRN, cfg_cairn());
+        assert!(cfg.eddy_pays_relief);
+        let km = |lon: f64| lon * g.radius * 2e-3; // radians de longitude à l'équateur → km
+        let plat = |_lat: f64, lon: f64| if lon < 0.0 { -0.5 } else { 0.1 };
+        let crete = |_lat: f64, lon: f64| {
+            if lon < 0.0 {
+                -0.5
+            } else {
+                0.1 + 0.5 * (1.0 - (km(lon) - 16.0).abs() / 6.0).max(0.0)
+            }
+        };
+        let (a, b) = (HumidityGrid::build_with(&plat, &|_| (0.0, 0.0), &cfg, &g), HumidityGrid::build_with(&crete, &|_| (0.0, 0.0), &cfg, &g));
+        let x = 34.0 / 2e-3 / g.radius;
+        let (ha, hb) = (a.at(0.0, x), b.at(0.0, x));
+        let rapport = hb / ha;
+        println!("à 34 km : sans crête {ha:.4}, derrière la crête {hb:.4} : rapport {rapport:.3}");
+        assert!(ha > 0.05 && rapport < 0.75, "à 34 km : sans crête {ha:.4}, derrière la crête {hb:.4} : rapport {rapport:.3}");
     }
 
     /// HUM-2a : l'humidité de la grille est continue en passant le pôle. Une grille remplie d'un champ lisse,

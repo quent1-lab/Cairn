@@ -37,7 +37,8 @@ const G: Globe = Globe::CAIRN;
 /// Le monde du globe de la seed, avec les variantes du mélange (HUM-2a) lues dans l'environnement : `HUM_R` (le
 /// rapport de l'étalement à la largeur d'une bande, 0 = la croix de HUM-0a), `HUM_REMONTEE` (présent :
 /// la remontée par requête au lieu de la grille), `HUM_STEPS` (son plafond) et `HUM_LAMBDA` (SEC : la longueur de
-/// recyclage de la Terre, en km ; 0 : la pluie de base du plan) ; `HUM_SUB` (SUB-2 : la descente au pic, hPa/j).
+/// recyclage de la Terre, en km ; 0 : la pluie de base du plan) ; `HUM_SUB` (SUB-2 : la descente au pic, hPa/j) ;
+/// `HUM_OMB` (OMB : 0 éteint le mélange qui paie le relief).
 fn globe_w(seed: u64) -> WorldGen {
     let mut cfg = WorldGenConfig::default();
     if let Ok(r) = std::env::var("HUM_R") {
@@ -50,6 +51,10 @@ fn globe_w(seed: u64) -> WorldGen {
     // SUB-2 : la descente au pic de la ceinture subtropicale, en hPa/j (0 : sans subsidence).
     if let Ok(o) = std::env::var("HUM_SUB") {
         cfg.humidity.subsidence_omega_peak = o.parse().unwrap();
+    }
+    // OMB : le mélange qui paie le relief (0 : éteint, la grille de SUB).
+    if let Ok(o) = std::env::var("HUM_OMB") {
+        cfg.humidity.eddy_pays_relief = o != "0";
     }
     if let Ok(n) = std::env::var("HUM_STEPS") {
         cfg.humidity.steps = n.parse().unwrap();

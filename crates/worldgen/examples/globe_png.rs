@@ -83,6 +83,10 @@ fn main() {
         if let Ok(o) = std::env::var("HUM_SUB") {
             cfg.humidity.subsidence_omega_peak = o.parse().unwrap();
         }
+        // OMB : le mélange qui paie le relief (0 : éteint).
+        if let Ok(o) = std::env::var("HUM_OMB") {
+            cfg.humidity.eddy_pays_relief = o != "0";
+        }
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();
