@@ -104,8 +104,9 @@ impl HumidityGrid {
                 cells.push((e, keep, samples));
             }
         }
-        // L'état de départ : la mer pleine partout ; l'itération en sèche les terres.
-        let mut m = vec![1.0; nlon * nlat];
+        // L'état de départ : la mer pleine partout ; l'itération en sèche les terres. Deux valeurs de plus : les pôles
+        // (sud, nord), moyennes des dernières rangées, remises à jour à chaque balayage.
+        let mut m = vec![1.0; nlon * nlat + 2];
         let mut sweeps = 0;
         while sweeps < MAX_SWEEPS {
             let mut change: f64 = 0.0;
@@ -123,6 +124,7 @@ impl HumidityGrid {
                     m[k] = new;
                 }
             }
+            set_poles(&mut m, nlon, nlat);
             sweeps += 1;
             if change < TOLERANCE {
                 break;
@@ -131,22 +133,52 @@ impl HumidityGrid {
         Self { nlon, nlat, m, sweeps }
     }
 
+    /// Une grille remplie de valeurs données (tests).
+    #[cfg(test)]
+    fn from_values(nlon: usize, nlat: usize, mut m: Vec<f64>) -> Self {
+        m.extend([0.0, 0.0]);
+        set_poles(&mut m, nlon, nlat);
+        Self { nlon, nlat, m, sweeps: 0 }
+    }
+
     /// L'humidité au point (latitude, longitude), en radians, par interpolation bilinéaire.
     pub fn at(&self, lat: f64, lon: f64) -> f64 {
         stencil(self.nlon, self.nlat, lat, lon).iter().map(|&(c, w)| w * self.m[c as usize]).sum()
     }
 }
 
+/// Les valeurs des pôles (après les mailles) : la moyenne de la dernière rangée de chaque côté.
+fn set_poles(m: &mut [f64], nlon: usize, nlat: usize) {
+    let mean = |j: usize| m[j * nlon..(j + 1) * nlon].iter().sum::<f64>() / nlon as f64;
+    let (south, north) = (mean(0), mean(nlat - 1));
+    m[nlon * nlat] = south;
+    m[nlon * nlat + 1] = north;
+}
+
 /// Les quatre mailles qui entourent le point (latitude, longitude) et leurs poids bilinéaires.
+///
+/// Au-delà de la dernière rangée (une demi-maille jusqu'au pôle), la **calotte** : la dernière rangée interpolée en
+/// longitude, fondue vers la valeur du pôle (la moyenne de cette rangée, rangée après la grille) à mesure qu'on
+/// approche du pôle ; sans elle, la valeur sautait au pôle d'une longitude à l'autre (banc `cibles`, 2,8·10⁻³).
 fn stencil(nlon: usize, nlat: usize, lat: f64, lon: f64) -> Stencil {
     let cell = CELL_DEG.to_radians();
-    let fj = ((lat + FRAC_PI_2) / cell - 0.5).clamp(0.0, (nlat - 1) as f64);
+    let raw = (lat + FRAC_PI_2) / cell - 0.5;
     let fi = (lon + PI) / cell - 0.5;
-    let (j0, i0) = (fj.floor().min((nlat - 2) as f64), fi.floor());
-    let (b, a) = (fj - j0, fi - i0);
-    let (j0, i0) = (j0 as usize, i0.rem_euclid(nlon as f64) as usize);
+    let i0f = fi.floor();
+    let a = fi - i0f;
+    let i0 = i0f.rem_euclid(nlon as f64) as usize;
     let i1 = (i0 + 1) % nlon;
     let idx = |i: usize, j: usize| (j * nlon + i) as u32;
+    let top = (nlat - 1) as f64;
+    if raw < 0.0 || raw > top {
+        // La calotte : t va de 0 sur la dernière rangée à 1 au pôle (une demi-maille plus loin).
+        let (row, pole, t) = if raw < 0.0 { (0, nlon * nlat, (-raw / 0.5).min(1.0)) } else { (nlat - 1, nlon * nlat + 1, ((raw - top) / 0.5).min(1.0)) };
+        return [(idx(i0, row), (1.0 - t) * (1.0 - a)), (idx(i1, row), (1.0 - t) * a), (pole as u32, t), (pole as u32, 0.0)];
+    }
+    let fj = raw;
+    let j0 = fj.floor().min((nlat - 2) as f64);
+    let b = fj - j0;
+    let j0 = j0 as usize;
     [
         (idx(i0, j0), (1.0 - a) * (1.0 - b)),
         (idx(i1, j0), a * (1.0 - b)),
@@ -212,4 +244,41 @@ pub fn random_walks(
         total += m.clamp(0.0, 1.0);
     }
     total / n as f64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{HumidityGrid, CELL_DEG};
+    use std::f64::consts::{FRAC_PI_2, PI};
+
+    /// HUM-2a : l'humidité de la grille est continue en passant le pôle. Une grille remplie d'un champ lisse,
+    /// 0,5 + 0,4 x (x = cos lat cos lon), lue le long du méridien 0 puis 180 à travers le pôle nord : aucun écart d'un
+    /// pas de 10⁻⁶ rad (0,3 m ; la pente du champ y vaut 4·10⁻⁷) au suivant ne dépasse 10⁻⁵. Tant que l'interpolation s'arrête à la dernière rangée, la
+    /// valeur saute au pôle de la longitude 0 à la longitude 180 (≈ 5·10⁻³ ici ; banc `cibles` : 2,8·10⁻³ au pôle).
+    #[test]
+    fn l_humidite_de_la_grille_est_continue_au_pole() {
+        let (nlon, nlat) = ((360.0 / CELL_DEG).round() as usize, (180.0 / CELL_DEG).round() as usize);
+        let cell = CELL_DEG.to_radians();
+        let m = (0..nlat)
+            .flat_map(|j| (0..nlon).map(move |i| (j, i)))
+            .map(|(j, i)| {
+                let (lat, lon) = (-FRAC_PI_2 + (j as f64 + 0.5) * cell, -PI + (i as f64 + 0.5) * cell);
+                0.5 + 0.4 * lat.cos() * lon.cos()
+            })
+            .collect();
+        let g = HumidityGrid::from_values(nlon, nlat, m);
+        // De 89,5° sur le méridien 0 à 89,5° sur le méridien 180, par le pôle.
+        let d = 1e-6;
+        let mut prev = g.at(FRAC_PI_2 - 0.5f64.to_radians(), 0.0);
+        let mut t = FRAC_PI_2 - 0.5f64.to_radians() + d;
+        let mut pire: f64 = 0.0;
+        while t < FRAC_PI_2 + 0.5f64.to_radians() {
+            let (lat, lon) = if t <= FRAC_PI_2 { (t, 0.0) } else { (PI - t, PI - 1e-12) };
+            let v = g.at(lat, lon);
+            pire = pire.max((v - prev).abs());
+            prev = v;
+            t += d;
+        }
+        assert!(pire < 1e-5, "plus grand écart d'un pas au suivant : {pire:.2e}");
+    }
 }

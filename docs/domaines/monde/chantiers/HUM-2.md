@@ -305,3 +305,24 @@ Entre parenthèses, le témoin.
 - **Conclusion** : l'écart entre la grille et l'éventail (G2) est un écart **de modèle** : l'éventail sous-estimait le
   mélange près des côtes. La diffusion vraie rend les terres plus humides que ne le montraient les cartes de l'éventail
   (seed 42 : +0,15 en moyenne). G1, G2 et G3 réfutés : point de cap (règle 12).
+
+### La grille à r = 0,40 : mesures (VM, `198e9c4` plus l'instrument, binaires `out/hum2/{humidite,globe_png}_g` ; `out/hum2/{nettete,pieds,cibles}_g40.txt`, cartes `out/hum2/cartes/globe_<seed>_g40_eqr.png`)
+
+- **Cartes** : 18-68 s par carte de 512 px (construction de la grille comprise ; 1 300-2 400 s avec l'éventail sur la
+  Pi). Les bandes droites et les bords nets ont disparu, mais **les déserts aussi** : la seed 42 garde une bande de
+  savane, la seed 2024 n'a plus que de la savane.
+- **P1 tenue** : p90 en travers 0,034-0,053 (témoin 0,11-0,30) ; part au-dessus de 0,2 : **0** sur les 4 seeds.
+- **P2 réfutée** (déjà) : rapport des médianes 1,29-2,00 ; des p90, 1,2-1,7 (témoin 2,8-9,1).
+- **P3** : porte du calme **levée** (0 % sous 0,02 à 25-35°, de 27-78 %) ; mais **la ceinture sèche a disparu** :
+  0 % sous 0,25 à 25-35° sur les 4 seeds (h moyen 0,69-0,87) : **seconde moitié réfutée**. **Aucun désert** sur les
+  terres des 4 seeds (`pieds`, toutes bandes ; témoin HUM-1 : 8-38 %).
+- **P4 tenue** : marches isolées : équateur 2 → **0**, 60° 12 → **0**, 30° 0, coutures 5 → **0** (plus grand écart
+  4·10⁻⁵).
+- **G4 réfuté au pôle** : 19 marches isolées sur 16 transects (2,8·10⁻³) : au-delà de la dernière rangée de mailles,
+  l'interpolation est bloquée sur cette rangée et saute d'une longitude à l'autre en passant le pôle. Correctif à
+  part (une calotte : la valeur du pôle est la moyenne de la dernière rangée).
+- **Lecture des déserts** : ils ne tenaient qu'à la porte du calme. Sur le globe, l'air ne sèche au-dessus des terres
+  que sur ≈ 286 pas (1 100 km au vent de 1), quand les continents font 350 km : aucun intérieur n'est assez loin de la
+  mer. La longueur de la pluie (`base_rainout`) est restée en km quand les bandes et les continents sont passés en
+  fraction de la planète (rapport 2,5 bandes contre ≈ 0,6 sur Terre, noté dès l'échelle de HUM-2a). Et le modèle n'a
+  pas la subsidence : l'air sec qui descend à 15-35° (la cellule de Hadley), la cause réelle des déserts subtropicaux.
