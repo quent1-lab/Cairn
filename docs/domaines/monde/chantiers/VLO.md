@@ -9,7 +9,7 @@ la défaire ; et la ceinture de subsidence de SUB-2 ne peut être qu'uniforme (p
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-17
 - **Sert** : J2 (le globe) : des bords d'humidité et de biomes qui ne sont pas des droites imposées par un vent zonal,
   avant HUM-2b (la saison des vents) et les taches de forêt (J2-b2).
 - **Ouvert le** : 2026-12-17
