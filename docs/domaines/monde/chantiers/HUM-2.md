@@ -3,14 +3,14 @@
 Ouvert le 2026-12-13 (décision de l'utilisateur, `../CONTEXTE.md`, après la carte de la seed 42 au code de HUM-1 : les
 bandes d'humidité sont très linéaires, les biomes vont en bandes). Deux temps, un changement chacun, jugés sur les cartes :
 
-- **HUM-2a, le mélange par les tourbillons** (ce fichier, d'abord) ;
+- **HUM-2a, le mélange par les tourbillons** (clos le 2026-12-17 ; détail : `HUM-2a.md`) ;
 - **HUM-2b, la saison des vents** : les ceintures migrent au fil de l'année, l'humidité moyenne sur l'année (la porte
   du calme de 30° et des pôles ; `HUM-1.md`, « Point 1 — mesure »).
 
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : suspendu (HUM-2a clos le 2026-12-17 ; HUM-2b après SEC et SUB, décision de l'utilisateur)
 - **Sert** : J2 (le globe) : un climat dont les taches de forêt (J2-b2) se jugent sur des bords d'humidité qui ne sont
   pas des artefacts du transport (bords nets et droits, calme exact).
 - **Ouvert le** : 2026-12-13
