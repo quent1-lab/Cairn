@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. Tenu par la session web.
 
-Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV, LOC, REJ, COTE
+Codes de ce domaine : IHM (plan d'ensemble), STY, ACC, DOC, ISO, ECH, MINI, FON, TEC, AFF, E3D, INV, LOC, REJ, COTE, DEF
 
 - ✔ **IHM-0** audit et découpage de l'interface — [chantiers/IHM.md](chantiers/IHM.md)
 Ordre et contenu de départ : [chantiers/IHM.md](chantiers/IHM.md) §11. Chaque chantier
@@ -40,3 +40,4 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **COTE** le client voit la mer au-delà du bord de l'île (CADRAGE §31.6) : `Hello::land`, protocole 6, `world_of` ; élévation client = simulation au bit près sur 29 160 points, côte droite à 100 km du foyer — [chantiers/COTE.md](chantiers/COTE.md)
 - ✔ **J1-pré** puis **J1 v1** le bac à sable de la technique (demande de la session sim, 2026-11-24 ; v1 close le 2026-11-28) — vit dans le domaine technique, [../technique/chantiers/J1.md](../technique/chantiers/J1.md) §3.4
 - ✔ **J1 v2** (tâche de la session sim, 2026-12-11) : v2a close le 2026-12-11, v2b close le 2026-12-12 — vit dans le domaine technique, [../technique/chantiers/J1-v2b.md](../technique/chantiers/J1-v2b.md) §8
+- ▶ **DEF** le défilé des seeds du globe, que l'utilisateur classe (demande de la session sim, 2026-12-18 ; piste A retenue) — [chantiers/DEF.md](chantiers/DEF.md)

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Défilé des seeds</title>
+<!-- Chantier DEF (docs/domaines/interface/chantiers/DEF.md) : piste A de la maquette, retenue le 2026-12-18.
+     Jetons : docs/domaines/STYLE.md. -->
+<style>
+:root{--fond:#12151c;--surface:#1b202b;--surface-2:#232a37;--texte:#e6e9ee;--texte-doux:#949eb0;--bordure:#2c3442;--accent:#e7a94b;--accent-texte:#1d1406;--lichen:#8dbf6a;--fini:#6cc28e;--encours:#d9a441}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2{font-family:"Pixelify Sans",Inter,system-ui;font-weight:600}
+h1{font-size:20px;margin:0}
+h2{font-size:16px;margin:0 0 8px}
+.cren{clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}
+header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--bordure)}
+header .meta{margin-left:auto}
+select{background:var(--surface-2);color:var(--texte);border:1px solid var(--bordure);font:13px Inter,system-ui;padding:4px 6px}
+main{padding:16px;max-width:1240px;margin:0 auto}
+.meta{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;font-size:13px;color:var(--texte-doux)}
+.meta b{color:var(--texte);font:600 19px "Pixelify Sans",Inter}
+code{font:12px ui-monospace,monospace;color:var(--texte)}
+/* Une image du lot porte les quatre couches en 2 × 2 (globe_png) ; la vue n'en montre qu'une. */
+.vue{position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;background:#0d1016}
+.vue img{position:absolute;display:block}
+.vide{position:absolute;inset:0;display:grid;place-items:center;color:var(--texte-doux);font-size:13px;text-align:center;padding:16px}
+.colonnes{display:grid;grid-template-columns:1fr 260px;gap:16px}
+.cote{background:var(--surface);padding:14px;align-self:start}
+.barre{display:flex;gap:2px;margin:8px 0}.barre i{flex:1;height:8px;background:var(--bordure)}.barre i.p{background:var(--encours)}.barre.fini i.p{background:var(--fini)}
+.rang{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btn{border:0;padding:10px 16px;font:600 15px Inter,system-ui;cursor:pointer;background:var(--surface-2);color:var(--texte)}
+.btn.principal{background:var(--accent);color:var(--accent-texte)}
+.btn.choisi{outline:2px solid var(--texte);outline-offset:-2px}
+.btn kbd{font:600 12px Inter;opacity:.7;margin-left:6px}
+.btn:disabled{opacity:.4;cursor:default}
+.pousse{margin-left:auto}
+textarea{width:100%;background:var(--surface-2);color:var(--texte);border:1px solid var(--bordure);font:13px Inter,system-ui;padding:8px;resize:vertical;min-height:38px}
+.couches{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.couches button{background:var(--surface-2);border:2px solid transparent;padding:0;cursor:pointer;color:var(--texte-doux);text-align:left}
+.couches button.actif{border-color:var(--accent);color:var(--texte)}
+.couches span{display:block;font-size:12px;padding:2px 4px}
+.legende{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px;color:var(--texte-doux);margin:6px 0 0}
+.legende i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+.bilan{list-style:none;margin:0;padding:0;font-size:13px}
+.bilan li{display:flex;justify-content:space-between;gap:6px;padding:2px 4px;cursor:pointer;color:var(--texte-doux)}
+.bilan li:hover,.bilan li.ici{background:var(--surface-2);color:var(--texte)}
+.bilan .n-garder{color:var(--fini)}.bilan .n-ecarter{opacity:.6}
+.compte{font-size:13px;color:var(--texte-doux);margin:0 0 8px}
+.erreur{color:var(--accent);font-size:13px;min-height:1em}
+.aide{font-size:12px;color:var(--texte-doux);margin-top:8px}
+@media (max-width:780px){.colonnes{grid-template-columns:1fr}.btn{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Défilé des seeds</h1>
+  <select id="lot" aria-label="Lot"></select>
+  <span class="meta" id="entete"></span>
+</header>
+<main>
+  <div class="colonnes">
+    <div>
+      <div class="vue cren" id="vue"><div class="vide" id="vide">Chargement…</div></div>
+      <div class="meta" style="margin-top:8px"><span>seed <b id="seed">—</b></span><span id="pos"></span><span id="noteici"></span></div>
+      <div class="barre" id="barre"></div>
+      <div class="rang">
+        <button class="btn principal cren" data-note="garder">Garder<kbd>1</kbd></button>
+        <button class="btn cren" data-note="bof">Bof<kbd>2</kbd></button>
+        <button class="btn cren" data-note="ecarter">Écarter<kbd>3</kbd></button>
+        <button class="btn cren pousse" id="prec">Revenir<kbd>←</kbd></button>
+        <button class="btn cren" id="suiv">Passer<kbd>→</kbd></button>
+      </div>
+      <textarea class="cren" id="mot" placeholder="Un mot sur ce monde (facultatif) : « trop de mer », « belle chaîne au sud »… Il part avec la note."></textarea>
+      <div class="erreur" id="erreur"></div>
+    </div>
+    <aside class="cote cren">
+      <h2>Couches</h2>
+      <div class="couches" id="couches"></div>
+      <div class="legende" id="legende"></div>
+      <h2 style="margin-top:16px">Classement</h2>
+      <p class="compte" id="compte"></p>
+      <ul class="bilan" id="bilan"></ul>
+      <p class="aide">Clavier : 1, 2, 3 pour noter ; ← et → pour se déplacer ; C pour changer de couche.</p>
+    </aside>
+  </div>
+</main>
+<script>
+"use strict";
+const COUCHES = [["biomes", "Biomes", 3], ["altitude", "Altitude", 0], ["temperature", "Température", 1], ["humidite", "Humidité", 2]];
+const NOTES = {garder: "Garder", bof: "Bof", ecarter: "Écarter"};
+const RANG = {garder: 0, bof: 1, ecarter: 2};
+const BIOMES = {Ocean: "Océan", Coast: "Côte", Glacier: "Glacier", Tundra: "Toundra", Taiga: "Taïga",
+  ColdDesert: "Désert froid", Steppe: "Steppe", Grassland: "Prairie", TemperateForest: "Forêt tempérée",
+  HotDesert: "Désert chaud", Savanna: "Savane", TropicalForest: "Forêt tropicale"};
+const $ = id => document.getElementById(id);
+let lots = [], lot = null, i = 0, couche = 0, motDe = null;
+
+// Place dans `cadre` (rapport 2:1) la couche k de l'image d'un monde : quatre couches de L × L/2,
+// séparées par 8 pixels (globe_png). Les pourcentages de left et top se rapportent au cadre.
+function poser(img, k) {
+  const L = lot.largeur, H = L / 2, m = 8;
+  img.style.width = ((2 * L + m) / L * 100) + "%";
+  img.style.left = (-(k % 2) * (L + m) / L * 100) + "%";
+  img.style.top = (-Math.floor(k / 2) * (H + m) / H * 100) + "%";
+}
+const url = s => `/lots/${encodeURIComponent(lot.nom)}/${s}.png`;
+const fr = n => n.toLocaleString("fr-FR");
+
+async function charger(garder) {
+  try {
+    lots = await (await fetch("/api/lots")).json();
+  } catch (e) { $("erreur").textContent = "Serveur injoignable."; return; }
+  const nom = garder && lot ? lot.nom : (lots[0] || {}).nom;
+  $("lot").innerHTML = lots.map(l => `<option value="${l.nom}">${l.nom}</option>`).join("");
+  $("lot").hidden = lots.length < 2;
+  choisirLot(nom, garder);
+}
+function choisirLot(nom, garder) {
+  lot = lots.find(l => l.nom === nom) || null;
+  if (!lot) { $("vide").textContent = "Aucun lot préparé (crates/server/defile/preparer.sh)."; return; }
+  $("lot").value = lot.nom;
+  if (!garder) {
+    // On reprend à la première seed prête qui n'a pas de note.
+    const k = lot.prets.findIndex(s => !lot.notes[s]);
+    i = k < 0 ? 0 : k;
+  }
+  $("entete").innerHTML = `générateur <code>${lot.generateur}</code> · commit <code>${lot.commit}</code> · ${fr(lot.prets.length)} / ${fr(lot.seeds.length)} images prêtes`;
+  $("legende").innerHTML = lot.legende.map(([b, c]) => `<span><i style="background:rgb(${c})"></i>${BIOMES[b] || b}</span>`).join("");
+  rendre();
+}
+
+function rendre() {
+  const prets = lot.prets, s = prets[i];
+  const vue = $("vue"), cle = s === undefined ? "" : `${s}/${couche}`;
+  // Relire la liste pendant la préparation ne doit ni faire clignoter l'image ni effacer le mot en cours.
+  if (vue.dataset.cle !== cle) {
+    vue.dataset.cle = cle;
+    vue.querySelectorAll("img").forEach(e => e.remove());
+    $("vide").hidden = s !== undefined;
+    if (s === undefined) $("vide").textContent = "Les images de ce lot sont en cours de calcul (30 s par monde environ).";
+    else {
+      const img = new Image(); img.alt = `Globe de la seed ${s}, couche ${COUCHES[couche][1].toLowerCase()}`;
+      img.src = url(s); poser(img, COUCHES[couche][2]); vue.appendChild(img);
+      if (prets[i + 1] !== undefined) new Image().src = url(prets[i + 1]); // la suivante se charge d'avance
+    }
+  }
+  $("seed").textContent = s === undefined ? "—" : s;
+  $("pos").textContent = prets.length ? `${fr(i + 1)} / ${fr(prets.length)}` : "";
+  const n = s !== undefined && lot.notes[s];
+  $("noteici").textContent = n ? `notée : ${NOTES[n.note].toLowerCase()}` : "";
+  if (motDe !== s) { $("mot").value = n ? n.mot : ""; motDe = s; }
+  document.querySelectorAll("[data-note]").forEach(b => { b.disabled = s === undefined; b.classList.toggle("choisi", !!n && b.dataset.note === n.note); });
+  $("prec").disabled = i <= 0; $("suiv").disabled = i >= prets.length - 1;
+  // 20 segments : la part du lot notée.
+  const notees = lot.seeds.filter(x => lot.notes[x]).length;
+  const pleins = Math.round(20 * notees / lot.seeds.length);
+  $("barre").className = "barre" + (notees === lot.seeds.length ? " fini" : "");
+  $("barre").innerHTML = Array.from({length: 20}, (_, k) => `<i class="${k < pleins ? "p" : ""}"></i>`).join("");
+  $("couches").innerHTML = COUCHES.map(([, nom, k], j) => `<button class="${j === couche ? "actif" : ""}" data-j="${j}"><div class="vue">${s === undefined ? "" : `<img src="${url(s)}" alt="" data-k="${k}">`}</div><span>${nom}</span></button>`).join("");
+  $("couches").querySelectorAll("img").forEach(e => poser(e, +e.dataset.k));
+  $("couches").querySelectorAll("button").forEach(b => b.onclick = () => { couche = +b.dataset.j; rendre(); });
+  // Le classement : garder, bof, écarter, puis l'ordre du lot.
+  const notesL = Object.entries(lot.notes).sort((a, b) => RANG[a[1].note] - RANG[b[1].note] || lot.seeds.indexOf(+a[0]) - lot.seeds.indexOf(+b[0]));
+  const par = k => notesL.filter(([, n]) => n.note === k).length;
+  $("compte").textContent = notesL.length ? `Notes : ${fr(notesL.length)} / ${fr(lot.seeds.length)} · garder ${par("garder")} · bof ${par("bof")} · écarter ${par("ecarter")}` : "Aucune note encore.";
+  $("bilan").innerHTML = notesL.map(([seed, n]) => `<li data-s="${seed}" class="${+seed === s ? "ici" : ""}" title="${n.mot.replace(/"/g, "&quot;")}"><span>${seed}${n.mot ? " · " + n.mot.replace(/</g, "&lt;").slice(0, 24) : ""}</span><span class="n-${n.note}">${NOTES[n.note]}</span></li>`).join("");
+  $("bilan").querySelectorAll("li").forEach(li => li.onclick = () => { const k = lot.prets.indexOf(+li.dataset.s); if (k >= 0) { i = k; couche = 0; rendre(); } });
+}
+
+async function noter(note) {
+  const s = lot.prets[i];
+  if (s === undefined) return;
+  $("erreur").textContent = "";
+  try {
+    const r = await fetch("/api/note", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({lot: lot.nom, seed: s, note, mot: $("mot").value.trim()})});
+    if (!r.ok) throw new Error();
+    const n = await r.json();
+    lot.notes[s] = {note: n.note, mot: n.mot, date: n.date};
+  } catch (e) { $("erreur").textContent = "La note n'a pas été enregistrée. Réessayer."; return; }
+  // La suivante : la prochaine sans note, sinon la suivante tout court.
+  const k = lot.prets.findIndex((x, j) => j > i && !lot.notes[x]);
+  if (k >= 0) i = k; else if (i < lot.prets.length - 1) i++;
+  couche = 0; motDe = null; rendre();
+}
+function aller(d) { const j = i + d; if (j >= 0 && j < lot.prets.length) { i = j; couche = 0; rendre(); } }
+
+document.querySelectorAll("[data-note]").forEach(b => b.onclick = () => noter(b.dataset.note));
+$("prec").onclick = () => aller(-1);
+$("suiv").onclick = () => aller(1);
+$("lot").onchange = e => choisirLot(e.target.value, false);
+document.addEventListener("keydown", e => {
+  if (!lot || e.target.tagName === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = {"1": "garder", "2": "bof", "3": "ecarter"}[e.key];
+  if (k) noter(k);
+  else if (e.key === "ArrowLeft") aller(-1);
+  else if (e.key === "ArrowRight") aller(1);
+  else if (e.key === "c" || e.key === "C") { couche = (couche + 1) % COUCHES.length; rendre(); }
+});
+// Pendant la préparation d'un lot, les images arrivent : on relit la liste toutes les 30 s.
+setInterval(() => { if (lot && lot.prets.length < lot.seeds.length) charger(true); }, 30000);
+charger(false);
+</script>
+</body>
+</html>

@@ -171,3 +171,11 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   sorties brutes des bancs), dans le dépôt intégré, sans rien recopier. Une ligne illisible est montrée telle
   quelle. J1 sans chiffres : critères « pas encore mesurés » et état des préalables. `/suivi/` ne répond
   qu'à la machine et aux adresses Tailscale (404 sinon).
+- 2026-12-18 (DEF) : le défilé des seeds suit la **piste A** de la maquette : une seed à la fois, biomes en
+  grand, les trois autres couches en vignettes ; notes garder, bof, écarter, et un mot facultatif.
+- 2026-12-18 (DEF, choix de Claude, à renverser par l'utilisateur s'il veut) : l'outil est **à part du
+  serveur de Cairn** (`crates/server/defile/`, Python sans dépendance), parce que `cairn-server` démarre la
+  simulation ; **lots de 40 seeds** tirées dans [1, 2³²[, préparés d'avance (20 min environ) ; les notes
+  vivent **dans le lot** (`out/defile/<lot>/classements.jsonl`, avec seed, commit et dernier commit du
+  générateur) ; page privée sur Tailscale, port 8091 ; projection plate seulement (le globe qui tourne
+  viendra avec J2-e) ; pas de geste de glissement au téléphone, les boutons suffisent. `chantiers/DEF.md`.
