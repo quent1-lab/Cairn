@@ -362,8 +362,143 @@ fn mode_bruit(wl_km: f64, octaves: usize, gain: f64) {
     }
 }
 
+/// Mode `verif` (REL, contre-lecture) : sur une grille de 6 × 200 × 200 points de terre du globe, par seed :
+/// - le champ des zones A (amplitude / masque) : moyenne de A², p50, p99 et aplatissement de ln A (V3) ;
+/// - la pente à 900 m de la seule continentalité, dans les plaines (< 300 m) et partout (V1) ;
+/// - la part de forêt par décile de A (V8).
+fn mode_verif(seeds: &[u64]) {
+    const ALT_M: f64 = 4_000.0;
+    let m = 200i64;
+    let k = G.n / m;
+    let d = 225i64; // ± 450 m : base de 900 m
+    println!("# verif, grille 6 x {m} x {m}");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let (mut a2, mut n) = (0.0, 0u64);
+        let mut lna = Vec::new();
+        let (mut pc_plaine, mut pc_tout) = (Vec::new(), Vec::new());
+        let mut par_a: Vec<(f64, bool)> = Vec::new();
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (u, v) = (i * k + k / 2, j * k + k / 2);
+                    let x = f * G.pitch() + u;
+                    let e = w.elevation(x, v);
+                    if e <= 0.0 || u < d || v < d || u + d >= G.n || v + d >= G.n {
+                        continue;
+                    }
+                    let (c, amp, _) = w.relief_parts(x, v).expect("globe");
+                    let t = ((c / 0.4).clamp(0.0, 1.0)).powi(2) * (3.0 - 2.0 * (c / 0.4).clamp(0.0, 1.0));
+                    let a = amp / (0.1 + 0.5 * t);
+                    a2 += a * a;
+                    n += 1;
+                    lna.push(a.ln());
+                    let cx = |x: i64, v: i64| w.relief_parts(x, v).expect("globe").0;
+                    let gx = (cx(x + d, v) - cx(x - d, v)) * ALT_M / 900.0;
+                    let gy = (cx(x, v + d) - cx(x, v - d)) * ALT_M / 900.0;
+                    let s = (gx * gx + gy * gy).sqrt().atan().to_degrees();
+                    pc_tout.push(s);
+                    if e * ALT_M < 300.0 {
+                        pc_plaine.push(s);
+                    }
+                    let b = w.biome(x, v);
+                    par_a.push((a, matches!(b, Biome::TemperateForest | Biome::TropicalForest | Biome::Taiga)));
+                }
+            }
+        }
+        let q = |v: &mut Vec<f64>, p: f64| {
+            v.sort_by(|a, b| a.total_cmp(b));
+            v[((v.len() - 1) as f64 * p) as usize]
+        };
+        let mu = lna.iter().sum::<f64>() / lna.len() as f64;
+        let var = lna.iter().map(|x| (x - mu).powi(2)).sum::<f64>() / lna.len() as f64;
+        let kurt = lna.iter().map(|x| (x - mu).powi(4)).sum::<f64>() / lna.len() as f64 / (var * var);
+        println!(
+            "{seed} : E[A²] {:.3} ; ln A : moyenne {mu:.3}, écart type {:.3}, p1 {:.2}, p50 {:.2}, p99 {:.2}, aplatissement {kurt:.2} (gaussien 3)",
+            a2 / n as f64,
+            var.sqrt(),
+            q(&mut lna, 0.01),
+            q(&mut lna, 0.5),
+            q(&mut lna, 0.99)
+        );
+        println!(
+            "{seed} : pente de la seule continentalité à 900 m : plaines médiane {:.2}° (p90 {:.2}°), toutes terres médiane {:.2}°",
+            q(&mut pc_plaine, 0.5),
+            q(&mut pc_plaine, 0.9),
+            q(&mut pc_tout, 0.5)
+        );
+        par_a.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let dec: Vec<String> = (0..10)
+            .map(|i| {
+                let s = &par_a[i * par_a.len() / 10..(i + 1) * par_a.len() / 10];
+                format!("{:.0}", 100.0 * s.iter().filter(|p| p.1).count() as f64 / s.len() as f64)
+            })
+            .collect();
+        println!("{seed} : forêt % par décile de A (du plus lisse au plus rugueux) : {}", dec.join(" "));
+    }
+}
+
+/// Mode `mers` (REL, cartes) : les eaux sous le niveau de la mer du globe en composantes 4-connexes (grille de
+/// 6 × M × M) ; la plus grande est l'océan, les autres des « mers intérieures » (des creux du relief sous 0 m, classés
+/// océan ou côte par `Biome::classify`). Argument `sigma` : l'écart type des zones de rugosité (0 : REL-a2).
+fn mode_mers(seeds: &[u64], m: i64, sigma: Option<f64>) {
+    let k = G.n / m;
+    let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
+    println!("# mers intérieures, grille 6 x {m} x {m}, sigma {:?}", sigma);
+    for &seed in seeds {
+        let mut cfg = cairn_worldgen::WorldGenConfig::default();
+        if let Some(s) = sigma {
+            cfg.altitude.relief_zones = Some(cairn_worldgen::altitude::ReliefZones { sigma: s.abs(), ..cairn_worldgen::altitude::GLOBE_RELIEF_ZONES });
+        }
+        // sigma négatif : le témoin d'avant REL (10 octaves de gain 0,5, sans zones), au bit près.
+        static TEMOIN: [f64; 10] = [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625, 0.0078125, 0.00390625, 0.001953125];
+        if sigma.is_some_and(|s| s < 0.0 || (s == 0.0 && s.is_sign_negative())) {
+            cfg.altitude.relief_amplitudes = Some(&TEMOIN);
+        }
+        let w = WorldGen::globe_with_config(WorldSeed(seed), G, cfg);
+        let cells = (6 * m * m) as usize;
+        let mut sea = vec![0u8; cells];
+        let mut area = vec![0.0; cells];
+        let mut land = 0.0;
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let t = (f * G.pitch() + i * k + k / 2, j * k + k / 2);
+                    let s = idx(f, i, j);
+                    area[s] = G.tile_area(t) * (k * k) as f64 / 1.0e6;
+                    if w.elevation(t.0, t.1) <= 0.0 {
+                        sea[s] = 1;
+                    } else {
+                        land += area[s];
+                    }
+                }
+            }
+        }
+        let mut comps: Vec<f64> = patches(&sea, &area, m, k).remove(&1).unwrap_or_default().iter().map(|p| p.0).collect();
+        comps.sort_by(|a, b| b.total_cmp(a));
+        let inner: f64 = comps.iter().skip(1).sum();
+        let big = comps.iter().skip(1).filter(|&&a| a >= 10.0).count();
+        println!(
+            "{seed} : terres {land:.0} km² ; mers intérieures {} (dont {big} de 10 km² ou plus), {inner:.0} km², {:.2} % des terres",
+            comps.len().saturating_sub(1),
+            100.0 * inner / land
+        );
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("mers") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        let sigma: Option<f64> = args.next().and_then(|s| s.parse().ok());
+        return mode_mers(&seeds, 480, sigma);
+    }
+    if std::env::args().nth(1).as_deref() == Some("verif") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_verif(&seeds);
+    }
     if std::env::args().nth(1).as_deref() == Some("bruit") {
         args.next();
         let wl: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(60.0);

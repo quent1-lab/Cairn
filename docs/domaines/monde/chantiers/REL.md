@@ -317,3 +317,47 @@ seed 42 : 4,5 avant, seuil 10, Terre 24-28) ; vert après. **Plan au bit près**
   plaines sont deux fois trop rugueuses** (médiane 1,2-1,3° contre 0,58°), la médiane générale un peu haute : sur la
   Terre, la rugosité suit l'altitude (corrélation de rang 0,58 : les basses terres sont des bassins lisses) ; ici les
   zones sont tirées indépendamment de l'altitude.
+
+## Débat (2026-12-18, contre-lecture)
+
+Contradicteur (Opus) sur ce fichier, le code et les sorties ; vérifications par `globe_taches verif` et `mers`
+(`out/rel/b/verif.txt`, code de `5c9f067` plus ces modes).
+
+1. **Les plaines trop rugueuses viennent peut-être de la continentalité, pas du lien rugosité-altitude** (ses
+   longueurs ramenées au globe, pas sa hauteur ±4 000 m). **Retenu, vérifié** : la seule continentalité donne aux
+   plaines une pente médiane de **0,80-0,86° à 900 m** (4 seeds), déjà au-dessus de toutes les plaines de la Terre
+   (0,58°). La cause est l'échelle verticale des continents ; `REL-c` (lier les zones à l'altitude) ne la corrigerait
+   pas. **REL-c reformulé** : l'échelle verticale du globe (quand une longueur est ramenée × R / R_Terre, ce qui suit
+   pour la hauteur), une question de vision, au registre.
+2. **La validation n'est pas indépendante** (la moyenne quadratique de la pente est γ(L) / L, ajusté ; 93 m est
+   voisin de 278 m ; σ est ajusté). **Retenu** : les seules sorties non ajustées sont la médiane, les plaines et la
+   forêt, et les trois sont réfutées ; la conclusion devient « le relief rend le variogramme et la dispersion de la
+   Terre, qu'on lui a donnés ; la médiane et les plaines n'y sont pas ». Des statistiques tenues hors de l'ajustement
+   (hypsométrie, courbure, taille des taches d'exposition) au registre, à déclarer avant toute suite.
+3. **E[A²] ≠ 1** (bruit borné, pas gaussien). **Retenu, vérifié** : E[A²] = 0,69 / 0,86 / 0,91 / 0,85 ; écart type
+   de ln A 1,11-1,20 (visé 1,16), aplatissement 2,70-2,80 (gaussien 3). La baisse de γ de 16-20 % à 3-10 km en vient.
+   Correction (normaliser par E[A²] mesuré) au registre avec REL-c : elle touche l'ajustement du spectre.
+4. **Le test du contraste ne mesure pas la statistique de la Terre** (γ à 928 m dans 5 km contre γ à 9,3 km dans
+   111 km ; le σ du masque contient du bruit d'estimation). **Retenu en partie** : la mise à l'échelle est écrite et
+   assumée (décision de l'utilisateur) ; le bruit d'estimation sous-estime σ_A (sens connu). La mesure sur Copernicus
+   à la même fenêtre (≈ 1 h) au registre.
+5. **L'accord à 90 m peut venir de deux erreurs qui se compensent** (canopée de Copernicus, plaines trop rugueuses).
+   **Retenu comme limite** : écrit ; un modèle de sol nu (FABDEM) au registre.
+6. **Distribution comprimée** (médiane haute, queue basse sur les 4 seeds) ; pas d'intervalle sur la Terre.
+   **Retenu** : expliqué par 1 et 3 ; le bootstrap des tuiles au registre (`terre.py` ne garde pas les tuiles).
+7. **Zones isotropes** ; sur la Terre, des chaînes allongées, et l'orientation des crêtes fait la mosaïque
+   d'exposition. **Retenu pour J2-b2** : la corrélation moyenne de la Terre est isotrope (en longitude 0,50, en
+   latitude 0,45 à 4°) mais l'allongement local n'est pas mesuré ; J2-b2 mesurera d'abord la taille des taches
+   d'exposition homogène, Terre contre globe.
+8. **La forêt en plus vient-elle des pentes ou des blocs de 28 km ?** **Vérifié** : la part de forêt croît avec A
+   (déciles de A, du plus lisse au plus rugueux, seed 42 : 26 → 56 % ; 7 : 47 → 85 % ; 1337 : 65 → 84 % ; 2024 :
+   38 → 72 %), à peu près plate sur les 5 premiers déciles : la pluie orographique des zones rugueuses (SUB-1, OMB).
+   Sur la Terre, les montagnes reçoivent plus de pluie ; la fourchette ±4 n'était pas sourcée. Écrit, non corrigé.
+- **Sert-il encore son but ?** Oui pour l'ordre 2 du relief ; « des formes réelles » (vallées, crêtes, drainage) n'y
+  sont pas, et l'exposition utile à J2-b2 n'est pas encore mesurée. Clore, comme décidé.
+
+**Révélé sur les cartes** (`out/rel/cartes/`) : les zones rugueuses creusent sous le niveau de la mer, à
+l'intérieur des terres, de petits creux classés océan ou côte : 376 à 680 « mers intérieures » par seed (6 à 16 de
+plus de 10 km²), 0,5 à 2,7 % des terres ; témoin d'avant REL : 0 à 4 (`globe_taches mers`, signe −0 pour le témoin,
+reproduit au bit près). Ce seraient des lacs ou des creux secs ; le globe n'a pas d'hydrologie (J2-a2) : au registre
+avec les lacs.
