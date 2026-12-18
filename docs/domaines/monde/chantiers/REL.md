@@ -26,6 +26,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   puis REL-b (décision de l'utilisateur).
   2026-12-18, second point de cap (garde-fou : 5 prédictions réfutées de REL-a2, pentes 4 fois trop fortes partout) :
   **continuer avec REL-b** (décision de l'utilisateur).
+  2026-12-18, troisième point de cap (garde-fou : 3 prédictions réfutées de REL-b, plaines deux fois trop rugueuses,
+  forêt + 4 à + 6 points) : **clore REL** après les cartes des 4 seeds et la contre-lecture ; le lien entre rugosité et
+  altitude au registre (`REL-c`) ; ensuite la reprise de J2-b2 (décision de l'utilisateur).
 
 ## Lire (code à `8c93227`)
 
