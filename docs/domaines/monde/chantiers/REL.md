@@ -130,3 +130,30 @@ code de `b1428fa` plus ce mode, générateur inchangé).
   moyenne, 77 m de 300 à 1 000 m, 199 m de 1 000 à 2 000 m, 367 m au-dessus.
 - **Question d'échelle** : au rayon de Cairn, ramenées par l'équivalence de SEC (× 0,048), les zones de rugosité
   feraient ≈ 25-30 km ; à la taille de la Terre, ≈ 600 km, soit le tiers du tour du globe (1 920 km).
+
+## Décision et plan (2026-12-18)
+
+- **Décision de l'utilisateur** : les zones de montagnes **à l'échelle du globe** (≈ 600 km × R / R_Terre ≈ 29 km),
+  comme les continents (J2-b1) et le climat (SEC) ; les pentes et le spectre local du relief restent ceux de la Terre.
+- **Deux changements, mesurés chacun seul** (règle 4) :
+  - **REL-a, le spectre (D2)** : sur le globe seulement, le gain de chaque octave du relief est 2^(−H), H l'exposant
+    mesuré sur la Terre à l'échelle de l'octave (0,36 de 10 à 30 km, 0,39 de 3 à 10 km, 0,54 de 0,9 à 3 km, 0,70 de
+    0,3 à 0,9 km, 0,84 sous 0,3 km) ; au-dessus de 30 km, le gain 0,5 d'aujourd'hui (non mesuré) ; 12 octaves au lieu
+    de 10 (jusqu'à 73 m) ; la normalisation reste celle d'aujourd'hui (les grandes octaves inchangées, γ à 30 km
+    gardé). **Aucune constante réglée** : pas de facteur ajusté sur une pente.
+  - **REL-b, les zones (D1)** : l'amplitude du relief tirée d'un champ log-normal à corrélation de ≈ 29 km, son écart
+    type des log mesuré sur la Terre (p90 / p10 = 28 : σ = ln 28 / 2,563 = 1,30), à la place du masque tiré de la
+    continentalité. Prédictions écrites après la mesure de REL-a.
+- **Le plan reste au bit près** (le relief du plan n'est pas touché).
+
+## REL-a — prédictions (écrites avant le code)
+
+Régime : le globe entier, 4 seeds (42, 7, 1337, 2024), mêmes instruments (`globe_taches rugosite` et `pentes`).
+- **γ mis en commun** (Terre entre parenthèses) : 30 km : 314-368 → 300-420 (350) ; 10 km : 129-149 → 180-320 (236) ;
+  3 km : 41-48 → 90-200 (147) ; 928 m : 13-15 → 40-120 (77) ; 93 m : 1,4-1,7 → 6-22 (13). **Réfuterait** : γ à 928 m
+  ou à 93 m hors d'un facteur 2 de la Terre.
+- **H du globe** : 0,3-0,5 de 3 à 30 km, 0,6-0,9 sous 1 km.
+- **Pentes** (le relief est rugueux partout, D1 n'est pas traité : un excès attendu en plaine) : médiane à 900 m
+  1,0 → 2,5-5° (Terre 1,1°) ; part > 5° à 900 m 0 → 10-45 % (Terre 20,5 %) ; médiane à 90 m 1,1 → 4-9° (Terre 2,2°).
+- **Voisins** : part de terres ± 3 points ; 2 à 10 % des terres changent de biome ; le coût d'une altitude + 15 à 30 %
+  (12 octaves au lieu de 10).
