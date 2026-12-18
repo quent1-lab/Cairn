@@ -29,11 +29,12 @@ fn couleurs(w: &WorldGen, t: (i64, i64)) -> [Rgb<u8>; 4] {
     let h = w.humidity(t.0, t.1);
     let mer = e <= 0.0;
     [
-        gradient(HYPSO_STOPS, e),
+        // La mer ramenée (REL-c) se montre à sa profondeur de la Terre.
+        gradient(HYPSO_STOPS, w.biome_elevation(e)),
         darken_if(mer, gradient(THERMAL_STOPS, temp)),
         darken_if(mer, gradient(MOISTURE_STOPS, h)),
         // Les biomes lisent la pluie (SUB-1) ; la couche d'humidité montre l'eau de l'air.
-        Rgb(biome_color(Biome::classify(e, temp, w.precipitation(t.0, t.1)))),
+        Rgb(biome_color(Biome::classify(w.biome_elevation(e), temp, w.precipitation(t.0, t.1)))),
     ]
 }
 

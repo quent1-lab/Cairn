@@ -263,11 +263,22 @@ impl WorldGen {
     }
 
     /// Biome en (x, y) — évalue tout le pipeline. Si l'appelant a déjà
-    /// élévation, température et pluie ([`WorldGen::precipitation`]), utiliser [`Biome::classify`].
+    /// élévation, température et pluie ([`WorldGen::precipitation`]), utiliser [`Biome::classify`] sur
+    /// [`WorldGen::biome_elevation`].
     pub fn biome(&self, x: i64, y: i64) -> Biome {
         let e = self.elevation(x, y);
         let t = self.mean_temperature(x, y, e);
-        Biome::classify(e, t, self.precipitation(x, y))
+        Biome::classify(self.biome_elevation(e), t, self.precipitation(x, y))
+    }
+
+    /// L'élévation que lit [`Biome::classify`] (REL-c) : sur le globe, la mer est ramenée × k = R / R_Terre ; sa
+    /// profondeur se reporte à la Terre (÷ k) pour départager côte et océan (seuil de − 0,08, soit 320 m sur la
+    /// Terre). Les terres et le plan sont inchangés.
+    pub fn biome_elevation(&self, e: f64) -> f64 {
+        match self.altitude.vertical_ratio() {
+            Some(k) if e < 0.0 => (e / k).max(-1.0),
+            _ => e,
+        }
     }
 
     /// Type de roche en (x, y).
@@ -388,6 +399,38 @@ mod tests {
         };
         let rapport = gamma(928.0) / gamma(10_297.0);
         assert!(rapport > 0.2, "rapport des rugosités à 928 m et 10,3 km : {rapport:.3} (Terre 0,33)");
+    }
+
+    /// REL-c (`docs/domaines/monde/chantiers/REL-c.md`) : la mer du globe, ramenée × R / R_Terre, a moins de 190 m de
+    /// fond ; lue telle quelle, toute la mer passait sous le seuil de la côte (320 m). Le test vise la part d'océan
+    /// dans la mer : sur la Terre ramenée, la côte (plateau continental) est l'exception.
+    #[test]
+    fn la_mer_du_globe_garde_ses_oceans() {
+        let g = Globe::CAIRN;
+        let w = WorldGen::globe(WorldSeed(42), g);
+        let pas = 4_021i64;
+        let (mut mer, mut ocean) = (0u32, 0u32);
+        for f in 0..6 {
+            let mut v = pas / 2;
+            while v < g.n {
+                let mut u = pas / 2;
+                while u < g.n {
+                    let (x, y) = (f * g.pitch() + u, v);
+                    let e = w.elevation(x, y);
+                    if e <= 0.0 {
+                        mer += 1;
+                        if Biome::classify(w.biome_elevation(e), 0.0, 0.0) == Biome::Ocean {
+                            ocean += 1;
+                        }
+                    }
+                    u += pas;
+                }
+                v += pas;
+            }
+        }
+        assert!(mer > 500, "trop peu de points de mer : {mer}");
+        let part = ocean as f64 / mer as f64;
+        assert!(part > 0.5, "part d'océan dans la mer du globe : {part:.2}");
     }
 
     /// REL-c, étape 1b (`docs/domaines/monde/chantiers/REL-c.md`) : les terres gardent des hauteurs de la Terre

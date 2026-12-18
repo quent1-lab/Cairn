@@ -307,6 +307,11 @@ impl AltitudeField {
         m / 4_000.0
     }
 
+    /// Le rapport k = R / R_Terre de l'échelle verticale (REL-c) ; `None` sans elle (le plan).
+    pub fn vertical_ratio(&self) -> Option<f64> {
+        self.vertical.map(|(_, k)| k)
+    }
+
     /// Le plateau en `p` (instrument de REL-c) : sa hauteur pleine en mètres, la distance à la côte estimée (km) et la
     /// rampe m_P ; `None` hors de l'échelle verticale ou en mer.
     pub fn plateau_parts(&self, p: Point) -> Option<(f64, f64, f64)> {

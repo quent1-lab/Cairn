@@ -340,3 +340,12 @@ presque pas, alors qu'à l'étape 1 la rampe trop large l'éteignait (m médian 
 terres 200-700 m) **rouge vu** : 115 m avec P neutralisé, passe avec ; `les_plaines_du_globe_ont_la_pente_de_la_terre`
 et `la_rugosite_du_globe_varie_comme_sur_la_terre` (p90 / p10 9,3 < 10) marqués `ignore`, avec leur raison : faux par
 construction depuis 1b (les plateaux donnent une pente de fond aux terres lisses).
+
+**Voisin : côte et océan** (2026-12-18) : `WorldGen::biome_elevation` reporte la profondeur de la mer du globe à la
+Terre (÷ k) avant `Biome::classify` (seuil de − 0,08 = 320 m), dans `WorldGen::biome` et `globe_png` (couleur
+d'altitude comprise) ; les terres et le plan sont inchangés ; côte et océan redeviennent ceux d'avant REL-c. Test
+`la_mer_du_globe_garde_ses_oceans` (part d'océan dans la mer > 0,5) **rouge vu** : 0,00 sans le report, passe avec.
+**À reprendre à J2-d** : `crates/sim/src/chunk.rs` et le client appellent `Biome::classify` sur l'élévation brute
+(plan seulement aujourd'hui).
+Coût : `globe_taches` 148 s (ramené) et 157 s (réel) contre 153 s à REL : la prédiction de + 10 à 30 % est réfutée
+(pas de surcoût mesurable : la grille d'humidité domine).
