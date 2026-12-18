@@ -486,6 +486,79 @@ fn mode_mers(seeds: &[u64], m: i64, sigma: Option<f64>) {
     }
 }
 
+/// Mode `plateaux` (REL-c, étape 1b) : sur les terres, la hauteur pleine du plateau P (quantiles, là où la rampe vaut
+/// 1), la part des terres selon la rampe, la corrélation de P en fonction de la distance de grand cercle (paires tirées
+/// au hasard) et la pente due à P dans la bande de rampe (base 900 m).
+fn mode_plateaux(seeds: &[u64], m: i64) {
+    let k_cell = G.n / m;
+    let mut rng = cairn_core::Pcg32::new(77, 3);
+    println!("# REL-c plateaux, grille 6 x {m} x {m}");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut pts: Vec<([f64; 3], f64)> = Vec::new();
+        let (mut pleins, mut rampe_pentes) = (Vec::new(), Vec::new());
+        let (mut n_terre, mut n_plein) = (0u64, 0u64);
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let t = (f * G.pitch() + i * k_cell + k_cell / 2, j * k_cell + k_cell / 2);
+                    let Some((pm, _d, mp)) = w.plateau_parts(t.0, t.1) else { continue };
+                    n_terre += 1;
+                    let (lat, lon) = G.lat_lon((t.0 as f64 + 0.5, t.1 as f64 + 0.5));
+                    pts.push(([lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()], pm));
+                    if mp >= 1.0 {
+                        n_plein += 1;
+                        pleins.push(pm);
+                    } else if mp > 0.0 && i * k_cell + k_cell / 2 + 450 < G.n && j * k_cell + k_cell / 2 + 450 < G.n {
+                        let g = |x: i64, y: i64| w.plateau_parts(x, y).map(|(pm, _, mp)| pm * mp).unwrap_or(0.0);
+                        let a = g(t.0, t.1);
+                        let (b, c) = (g(t.0 + 450, t.1), g(t.0, t.1 + 450));
+                        rampe_pentes.push((((b - a).powi(2) + (c - a).powi(2)).sqrt() / 900.0).atan().to_degrees());
+                    }
+                }
+            }
+        }
+        pleins.sort_by(|a, b| a.total_cmp(b));
+        rampe_pentes.sort_by(|a, b| a.total_cmp(b));
+        let q = |v: &Vec<f64>, x: f64| if v.is_empty() { f64::NAN } else { v[((v.len() - 1) as f64 * x) as usize] };
+        println!(
+            "{seed} : rampe pleine sur {:.1} % des terres ; P plein p1 / p10 / p50 / p90 / p99 = {:.0} / {:.0} / {:.0} / {:.0} / {:.0} m ; pente due à P dans la rampe : médiane {:.2}°, moyenne {:.2}°",
+            100.0 * n_plein as f64 / n_terre as f64,
+            q(&pleins, 0.01), q(&pleins, 0.1), q(&pleins, 0.5), q(&pleins, 0.9), q(&pleins, 0.99),
+            q(&rampe_pentes, 0.5),
+            rampe_pentes.iter().sum::<f64>() / rampe_pentes.len().max(1) as f64,
+        );
+        let bins = [10.0, 21.0, 43.0, 85.0, 170.0, 340.0, 680.0];
+        let mut acc = vec![(Vec::new(), Vec::new()); bins.len()];
+        let r_km = cairn_core::scale::tiles_to_km(G.radius);
+        for _ in 0..400_000 {
+            let a = &pts[(rng.next_u32() as usize) % pts.len()];
+            let b = &pts[(rng.next_u32() as usize) % pts.len()];
+            let dot = (a.0[0] * b.0[0] + a.0[1] * b.0[1] + a.0[2] * b.0[2]).clamp(-1.0, 1.0);
+            let dk = r_km * dot.acos();
+            for (i, &bk) in bins.iter().enumerate() {
+                if (dk - bk).abs() <= 0.25 * bk {
+                    acc[i].0.push(a.1);
+                    acc[i].1.push(b.1);
+                }
+            }
+        }
+        let corr = |x: &Vec<f64>, y: &Vec<f64>| {
+            let n = x.len() as f64;
+            let (mx, my) = (x.iter().sum::<f64>() / n, y.iter().sum::<f64>() / n);
+            let (mut sxy, mut sxx, mut syy) = (0.0, 0.0, 0.0);
+            for (a, b) in x.iter().zip(y) {
+                sxy += (a - mx) * (b - my);
+                sxx += (a - mx).powi(2);
+                syy += (b - my).powi(2);
+            }
+            sxy / (sxx * syy).sqrt()
+        };
+        let line: Vec<String> = bins.iter().zip(&acc).map(|(b, (x, y))| format!("{b} km : {:.2} ({})", corr(x, y), x.len())).collect();
+        println!("{seed} : corrélation de P (paires) : {}", line.join(" ; "));
+    }
+}
+
 /// Mode `niveau` (REL-c, sonde 2) : sur les terres (c > 0), la distribution du relief fin r_S (octaves 2 à 11) et du
 /// relief large r_L (octaves 0 et 1), sommes divisées par la norme, et de l'amplitude du relief ; pour situer le niveau
 /// de base (les vallées du relief fin ne descendent pas sous la mer).
@@ -746,6 +819,11 @@ fn main() {
         let par_seed: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(40);
         let dossier = args.next().unwrap_or_else(|| "out/j2b2/expo".to_string());
         return mode_exposition(&seeds, par_seed, &dossier);
+    }
+    if std::env::args().nth(1).as_deref() == Some("plateaux") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_plateaux(&seeds, 240);
     }
     if std::env::args().nth(1).as_deref() == Some("niveau") {
         args.next();

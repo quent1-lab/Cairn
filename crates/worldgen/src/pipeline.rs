@@ -138,6 +138,13 @@ impl WorldGen {
         Some(self.altitude.parts_at(p))
     }
 
+    /// Sur le globe, le plateau de la tuile (instrument de REL-c, [`AltitudeField::plateau_parts`]).
+    pub fn plateau_parts(&self, x: i64, y: i64) -> Option<(f64, f64, f64)> {
+        let g = self.globe?;
+        let (p, _) = self.on_globe(&g, x, y)?;
+        self.altitude.plateau_parts(p)
+    }
+
     /// La seed du monde. Les consommateurs (chunks, simulation) en dérivent
     /// leurs propres flux aléatoires via `WorldSeed::derive`.
     pub fn seed(&self) -> WorldSeed {

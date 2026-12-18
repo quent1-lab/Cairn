@@ -52,14 +52,45 @@ pub struct VerticalScale {
     /// Le niveau de base : la profondeur des vallées les plus creuses du relief fin, en unités du relief fin
     /// (− quantile 0,1 % mesuré sur les terres, `globe_taches niveau`).
     pub base_level: f64,
-    /// La largeur, en continentalité, sur laquelle massif et relief fin naissent depuis la côte.
-    pub coast_width: f64,
+    /// La largeur, en km de distance à la côte, sur laquelle le massif naît depuis la côte (une rampe courte, qui évite
+    /// une marche ; étape 1b).
+    pub relief_ramp_km: f64,
+    /// Les plateaux (étape 1b).
+    pub plateau: Plateau,
 }
 
+/// **Les plateaux** (REL-c, étape 1b, décision de l'utilisateur : une hauteur réelle des terres indépendante de la
+/// rugosité). P = la hauteur d'un bruit fractal de la sphère (gain 2^(−1/2)), ramené à une gaussienne par son écart
+/// type mesuré, portée sur les quantiles de l'altitude des terres lisses de la Terre ; il naît de la côte sur
+/// `ramp_km` de distance.
+#[derive(Clone, Copy, Debug)]
+pub struct Plateau {
+    /// Longueur d'onde de la première octave, en rayons du globe.
+    pub wavelength_radii: f64,
+    pub octaves: usize,
+    /// Écart type du bruit (mesuré, `globe_taches bruit`).
+    pub noise_std: f64,
+    /// La largeur de la rampe depuis la côte, en km.
+    pub ramp_km: f64,
+}
+
+/// **L'altitude des terres lisses de la Terre** (REL-c, `scripts/relc/plateaux_terre.py`) : cellules de 1° intérieures
+/// du tercile le plus lisse (ETOPO 2022 1′), quantile et altitude moyenne en mètres.
+pub const EARTH_SMOOTH_LAND_QUANTILES: [(f64, f64); 21] = [
+    (0.01, 20.0), (0.05, 42.0), (0.10, 66.0), (0.15, 88.0), (0.20, 107.0), (0.25, 123.0), (0.30, 140.0),
+    (0.35, 162.0), (0.40, 186.0), (0.45, 213.0), (0.50, 243.0), (0.55, 274.0), (0.60, 297.0), (0.65, 326.0),
+    (0.70, 357.0), (0.75, 394.0), (0.80, 432.0), (0.85, 479.0), (0.90, 581.0), (0.95, 973.0), (0.99, 1185.0),
+];
+
 /// **L'échelle verticale du globe** (REL-c) : 2 octaves ramenées ; niveau de base 0,366 (− quantile 0,1 % du relief fin
-/// sur les terres : 0,364-0,368 sur 4 seeds, `out/relc/sonde2.csv`) ; largeur 0,4 (celle du masque des montagnes en
-/// place, choix non sourcé). Le rayon de la Terre : 6 371 km.
-pub const GLOBE_VERTICAL: VerticalScale = VerticalScale { large_octaves: 2, base_level: 0.366, coast_width: 0.4 };
+/// sur les terres : 0,364-0,368 sur 4 seeds, `out/relc/sonde2.csv`) ; rampe du massif 2 km (choix) ; plateaux de
+/// corrélation 45 km (930 km sur la Terre, ramenés), rampe 12 km (250 km sur la Terre, ramenés).
+pub const GLOBE_VERTICAL: VerticalScale = VerticalScale {
+    large_octaves: 2,
+    base_level: 0.366,
+    relief_ramp_km: 2.0,
+    plateau: Plateau { wavelength_radii: 193.0 / 305.6, octaves: 7, noise_std: 0.1252, ramp_km: 12.0 },
+};
 
 /// Le rayon moyen de la Terre, en km (REL-c : le rapport k = R / R_Terre).
 pub const EARTH_RADIUS_KM: f64 = 6_371.0;
@@ -136,6 +167,8 @@ pub struct AltitudeField {
     zones: Option<(Fbm, ReliefZones)>,
     /// L'échelle verticale et son rapport k = R / R_Terre (REL-c), sur le globe.
     vertical: Option<(VerticalScale, f64)>,
+    /// Le bruit des plateaux (REL-c, étape 1b).
+    plateau: Option<Fbm>,
     cfg: AltitudeConfig,
 }
 
@@ -164,6 +197,7 @@ impl AltitudeField {
             },
             zones: None,
             vertical: None,
+            plateau: None,
             cfg,
         }
     }
@@ -178,6 +212,11 @@ impl AltitudeField {
         }
         if let Some(v) = self.cfg.vertical {
             self.vertical = Some((v, cairn_core::scale::tiles_to_km(radius) / EARTH_RADIUS_KM));
+            let pl = v.plateau;
+            let amps: Vec<f64> = (0..pl.octaves).map(|k| std::f64::consts::FRAC_1_SQRT_2.powi(k as i32)).collect();
+            let norm: f64 = amps.iter().sum();
+            self.plateau =
+                Some(Fbm::with_spectrum(seed.derive(salt::PLATEAU), 1.0 / (pl.wavelength_radii * radius), &amps, norm));
         }
         self
     }
@@ -222,11 +261,62 @@ impl AltitudeField {
             k * (c + self.cfg.relief_base * a_zone * (r_l + r_s))
         } else {
             let a_old = (self.cfg.relief_base + self.cfg.relief_mountain * smoothstep(0.0, 0.4, c)) * a_zone;
-            let m = smoothstep(0.0, v.coast_width, c);
-            let a_in = (self.cfg.relief_base + self.cfg.relief_mountain) * a_zone;
-            k * (c + a_old * (r_l + (1.0 - m) * r_s)) + m * a_in * (v.base_level + r_s)
+            let d = self.coast_distance_km(p, c);
+            let m_r = smoothstep(0.0, v.relief_ramp_km, d);
+            let m_p = smoothstep(0.0, v.plateau.ramp_km, d);
+            k * (c + a_old * (r_l + (1.0 - m_r) * r_s))
+                + m_p * self.plateau_height(p, v.plateau)
+                + m_r * a_old * (v.base_level + r_s)
         };
         e.clamp(-1.0, 1.0)
+    }
+
+    /// La distance à la côte estimée en `p` (km) : c / |∇c|, le gradient de la continentalité pris par différences de
+    /// 1 km sur les trois axes de l'espace (le bruit de la sphère est en 3D ; la composante radiale, du même ordre que
+    /// les deux autres, majore |∇c| d'environ √(3/2) : la distance est un peu sous-estimée, à l'échelle de la rampe).
+    fn coast_distance_km(&self, p: Point, c: f64) -> f64 {
+        let Point::Sphere(q) = p else { return f64::INFINITY };
+        const H: f64 = 500.0; // tuiles : 1 km
+        let mut g2 = 0.0;
+        for i in 0..3 {
+            let mut q2 = q;
+            q2[i] += H;
+            let dc = self.continents.at(Point::Sphere(q2)) - self.cfg.sea_bias - c;
+            g2 += dc * dc;
+        }
+        let grad_per_km = g2.sqrt() / cairn_core::scale::tiles_to_km(H);
+        c / grad_per_km.max(1e-12)
+    }
+
+    /// La hauteur du plateau en `p`, en unités d'altitude (1 = 4 000 m) : le bruit ramené à une gaussienne, puis aux
+    /// quantiles de la Terre (bornés à p1 et p99).
+    fn plateau_height(&self, p: Point, pl: Plateau) -> f64 {
+        let Some(f) = &self.plateau else { return 0.0 };
+        let u = normal_cdf(f.at(p) / pl.noise_std);
+        let t = &EARTH_SMOOTH_LAND_QUANTILES;
+        let m = if u <= t[0].0 {
+            t[0].1
+        } else if u >= t[t.len() - 1].0 {
+            t[t.len() - 1].1
+        } else {
+            let i = t.iter().position(|&(q, _)| q >= u).unwrap_or(t.len() - 1);
+            let (q0, h0) = t[i - 1];
+            let (q1, h1) = t[i];
+            h0 + (h1 - h0) * (u - q0) / (q1 - q0)
+        };
+        m / 4_000.0
+    }
+
+    /// Le plateau en `p` (instrument de REL-c) : sa hauteur pleine en mètres, la distance à la côte estimée (km) et la
+    /// rampe m_P ; `None` hors de l'échelle verticale ou en mer.
+    pub fn plateau_parts(&self, p: Point) -> Option<(f64, f64, f64)> {
+        let (v, _) = self.vertical?;
+        let c = self.continents.at(p) - self.cfg.sea_bias;
+        if c <= 0.0 {
+            return None;
+        }
+        let d = self.coast_distance_km(p, c);
+        Some((self.plateau_height(p, v.plateau) * 4_000.0, d, smoothstep(0.0, v.plateau.ramp_km, d)))
     }
 
     /// Les morceaux de l'altitude en `p` (instrument de REL-a2) : la continentalité (moins `sea_bias`), le multiplicateur
@@ -238,6 +328,15 @@ impl AltitudeField {
         let amp = (self.cfg.relief_base + self.cfg.relief_mountain * mountains) * self.zone_factor(p);
         (c, amp, self.relief.octave_values(p))
     }
+}
+
+/// La fonction de répartition de la loi normale (Abramowitz et Stegun 7.1.26, erreur < 1,5 × 10⁻⁷).
+fn normal_cdf(z: f64) -> f64 {
+    let x = z.abs() / std::f64::consts::SQRT_2;
+    let t = 1.0 / (1.0 + 0.3275911 * x);
+    let y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * (-x * x).exp();
+    let erf = if z < 0.0 { -y } else { y };
+    0.5 * (1.0 + erf)
 }
 
 /// Interpolation lisse : 0 avant `edge0`, 1 après `edge1`, cubique entre.
