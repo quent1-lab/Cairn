@@ -268,6 +268,8 @@ Régime : le globe entier, 4 seeds (42, 7, 1337, 2024), mêmes instruments (`glo
   un gain 2^(−1/2) (le spectre d'une covariance exponentielle) avec une première onde de **120 km et 7 octaves** donne
   0,855 / 0,716 / 0,487 / 0,161 / −0,03 (écart type du bruit 0,1268) : juste jusqu'à 21 km, traîne trop courte
   au-delà. 120 km = 0,393 rayon.
+- **Correction avant le code** (test rouge, ci-dessous) : à l'échelle ramenée de la cellule de 1° (fenêtres de 5 km),
+  le masque donne p90 / p10 = 4,5 (σ = 0,59), pas 2,5 : **σ_A = √(1,30² − 0,59²) = 1,16**.
 - **Le champ** : A = exp(σ_A × n / 0,1268 − σ_A²), de moyenne des carrés 1 si n / 0,1268 est gaussien (le γ mis en
   commun gardé), multiplie le masque du relief ; sur le globe seul.
 
@@ -281,3 +283,34 @@ Régime : 4 seeds, mêmes instruments ; Terre entre parenthèses.
 - Voisins : forêt à ± 4 points du témoin de J2-b2 (le surplus de REL-a2 venait des pentes partout) ; terres ± 1 point ;
   terres écrêtées < 0,5 %.
 - **Réfuterait** : la médiane à 900 m hors de 0,5-2° ou la part > 5° hors de 8-35 %.
+
+### REL-b — mesuré (code de ce commit, VM, 2026-12-18 ; `out/rel/b/`)
+
+`ReliefZones`, `GLOBE_RELIEF_ZONES`, `AltitudeField::with_zones` (`altitude.rs`), sel `RELIEF_ZONES` ; le globe seul.
+**Test rouge vu** : `la_rugosite_du_globe_varie_comme_sur_la_terre` (γ à 928 m dans des fenêtres de 5 km, p90 / p10,
+seed 42 : 4,5 avant, seuil 10, Terre 24-28) ; vert après. **Plan au bit près** (`5c48b0f4848b1f56`,
+`dd70452b806f2614`).
+
+| | REL-a2 | REL-b (4 seeds) | Terre | prédit | verdict |
+|---|---|---|---|---|---|
+| γ 93 / 928 m | 12-16,5 / 67-91 | 10,5-14 / 58-76 | 13,1 / 77 | ± 20 % de REL-a2 | tenue |
+| γ 3 / 10 / 30 km | 124-165 / 200-249 / 355-417 | 103-133 / 169-205 / 310-372 | 147 / 236 / 350 | ± 20 % | tenue (− 16 à − 20 % à 3-10 km) |
+| pente médiane 900 m | 3,5-4,75° | 1,47-1,70° | 1,11° | 0,6-1,4° | manquée (sous le seuil de réfutation, 2°) |
+| part > 5° à 900 m | 31-48 % | 12,8-18,1 % | 20,5 % | 12-30 % | tenue |
+| p90 à 900 m | 9,3-13° | 6,0-8,1° | 10,8° | 6-14° | tenue |
+| pente médiane 90 m | 6,3-8,5° | 2,0-2,5° | 2,19° | 1,2-3° | tenue |
+| part > 5° à 90 m | 62-73 % | 23-30 % | 32,8 % | 20-40 % | tenue |
+| p99 à 90 m | 30-37° | 33-42° | 38,9° | 30-50° | tenue |
+| plaines, médiane 900 m | 2,6-2,7° | 1,21-1,30° | 0,58° | 0,4-1,0° | manquée |
+| montagnes, médiane 900 m (p90) | 8,3-9,9° | 2,8-3,7° (13,7-17°) | 3,45° (19,7°) | 2-6° | tenue |
+
+- **Voisins** : terres 40,5 / 23,3 / 21,6 / 28,1 % du globe (± 0,4 point) ; écrêtées ≤ 0,008 % ; **forêt + 4,2 à + 5,8
+  points sur le témoin de J2-b2** (prédit ± 4 : manquée ; la savane − 2 à − 5 points) ; taches de forêt 5 à 15 fois
+  plus nombreuses (510-710 par seed), aire vue d'un point − 30 % à + 30 % ; glaciers + 0 à + 0,5, toundra ± 0,5 ;
+  `globe_taches` 153 s (témoin 175 s).
+- **Lecture** : le relief du globe est maintenant **dans l'ordre de grandeur de la Terre à toutes les bases et sur
+  toute la distribution** : à 90 m, médiane, queue et part au-dessus de 5° à quelques points près ; à 900 m, la part
+  au-dessus de 5° (13-18 % contre 20,5 %) et les montagnes (médiane 2,8-3,7° contre 3,45°). Reste un écart : **les
+  plaines sont deux fois trop rugueuses** (médiane 1,2-1,3° contre 0,58°), la médiane générale un peu haute : sur la
+  Terre, la rugosité suit l'altitude (corrélation de rang 0,58 : les basses terres sont des bassins lisses) ; ici les
+  zones sont tirées indépendamment de l'altitude.

@@ -29,7 +29,32 @@ pub struct AltitudeConfig {
     /// Le spectre du relief (REL-a2) : l'amplitude de chaque octave, à la place du gain 0,5 ; `None` sur le plan
     /// (inchangé). Le globe prend [`GLOBE_RELIEF_AMPLITUDES`].
     pub relief_amplitudes: Option<&'static [f64]>,
+    /// Les zones de rugosité (REL-b) : un champ log-normal qui multiplie l'amplitude du relief ; `None` sur le plan.
+    /// Le globe prend [`GLOBE_RELIEF_ZONES`].
+    pub relief_zones: Option<ReliefZones>,
 }
+
+/// Les zones de rugosité du relief (REL-b, `docs/domaines/monde/chantiers/REL.md`) : A = exp(σ × n / écart_type − σ²),
+/// n un bruit fractal de gain 2^(−1/2) ; A multiplie le relief, sa moyenne des carrés vaut ≈ 1 (le variogramme mis en
+/// commun gardé), sa médiane e^(−σ²) : des plaines lisses, des zones rugueuses.
+#[derive(Clone, Copy, Debug)]
+pub struct ReliefZones {
+    /// Longueur d'onde de la première octave, en rayons du globe.
+    pub wavelength_radii: f64,
+    pub octaves: usize,
+    /// Écart type du log de A.
+    pub sigma: f64,
+    /// Écart type du bruit n (mesuré, `globe_taches bruit`).
+    pub noise_std: f64,
+}
+
+/// **Les zones de rugosité du globe** (REL-b) : sur la Terre (ETOPO 2022 1′, `scripts/rel/rugosite_carte.py`), le log de
+/// la rugosité varie entre cellules de 1° avec p90 / p10 = 28 (σ = 1,30), dont le masque de la continentalité porte
+/// σ = 0,59 à l'échelle ramenée (fenêtres de 5 km) : σ = √(1,30² − 0,59²) = 1,16 ; sa corrélation est exponentielle,
+/// de longueur ≈ 580 km, ramenée à l'échelle du globe (décision de l'utilisateur) ≈ 28 km au rayon de Cairn, que rend
+/// un bruit de gain 2^(−1/2), première onde de 120 km (0,393 rayon), 7 octaves (écart type mesuré 0,1268).
+pub const GLOBE_RELIEF_ZONES: ReliefZones =
+    ReliefZones { wavelength_radii: 120.0 / 305.6, octaves: 7, sigma: 1.16, noise_std: 0.1268 };
 
 impl Default for AltitudeConfig {
     fn default() -> Self {
@@ -50,6 +75,7 @@ impl Default for AltitudeConfig {
             relief_base: 0.1,
             relief_mountain: 0.5,
             relief_amplitudes: None,
+            relief_zones: None,
         }
     }
 }
@@ -75,6 +101,8 @@ pub const GLOBE_RELIEF_AMPLITUDES: [f64; 12] =
 pub struct AltitudeField {
     continents: Fbm,
     relief: Fbm,
+    /// Le bruit des zones de rugosité et ses paramètres (REL-b), sur le globe.
+    zones: Option<(Fbm, ReliefZones)>,
     cfg: AltitudeConfig,
 }
 
@@ -101,7 +129,27 @@ impl AltitudeField {
                 ),
                 None => Fbm::new(seed.derive(salt::RELIEF), cfg.relief_octaves, cfg.relief_frequency),
             },
+            zones: None,
             cfg,
+        }
+    }
+
+    /// Les zones de rugosité sur un globe de rayon `radius` tuiles (REL-b) ; appelé par `WorldGen::globe_with_config`.
+    pub fn with_zones(mut self, seed: WorldSeed, radius: f64) -> Self {
+        if let Some(z) = self.cfg.relief_zones {
+            let amps: Vec<f64> = (0..z.octaves).map(|k| std::f64::consts::FRAC_1_SQRT_2.powi(k as i32)).collect();
+            let norm: f64 = amps.iter().sum();
+            let f = Fbm::with_spectrum(seed.derive(salt::RELIEF_ZONES), 1.0 / (z.wavelength_radii * radius), &amps, norm);
+            self.zones = Some((f, z));
+        }
+        self
+    }
+
+    /// Le multiplicateur des zones de rugosité en `p` (1 sans zones).
+    fn zone_factor(&self, p: Point) -> f64 {
+        match &self.zones {
+            Some((f, z)) => (z.sigma * f.at(p) / z.noise_std - z.sigma * z.sigma).exp(),
+            None => 1.0,
         }
     }
 
@@ -116,7 +164,11 @@ impl AltitudeField {
         let c = self.continents.at(p) - self.cfg.sea_bias;
         let r = self.relief.at(p);
         let mountains = smoothstep(0.0, 0.4, c);
-        let e = c + r * (self.cfg.relief_base + self.cfg.relief_mountain * mountains);
+        let mut amp = self.cfg.relief_base + self.cfg.relief_mountain * mountains;
+        if self.zones.is_some() {
+            amp *= self.zone_factor(p);
+        }
+        let e = c + r * amp;
         e.clamp(-1.0, 1.0)
     }
 
@@ -126,7 +178,8 @@ impl AltitudeField {
     pub fn parts_at(&self, p: Point) -> (f64, f64, Vec<f64>) {
         let c = self.continents.at(p) - self.cfg.sea_bias;
         let mountains = smoothstep(0.0, 0.4, c);
-        (c, self.cfg.relief_base + self.cfg.relief_mountain * mountains, self.relief.octave_values(p))
+        let amp = (self.cfg.relief_base + self.cfg.relief_mountain * mountains) * self.zone_factor(p);
+        (c, amp, self.relief.octave_values(p))
     }
 }
 

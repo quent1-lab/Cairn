@@ -106,10 +106,13 @@ impl WorldGen {
     pub fn globe_with_config(seed: WorldSeed, globe: Globe, mut cfg: WorldGenConfig) -> Self {
         cfg.altitude.continent_frequency = 1.0 / (crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII * globe.radius);
         cfg.altitude.relief_amplitudes.get_or_insert(&crate::altitude::GLOBE_RELIEF_AMPLITUDES);
+        cfg.altitude.relief_zones.get_or_insert(crate::altitude::GLOBE_RELIEF_ZONES);
+        let base = Self::with_config(seed, cfg);
         Self {
             globe: Some(globe),
             centre: Point::globe_centre(seed.derive(crate::salt::GLOBE_CENTRE)),
-            ..Self::with_config(seed, cfg)
+            altitude: base.altitude.with_zones(seed, globe.radius),
+            ..base
         }
     }
 
@@ -377,5 +380,44 @@ mod tests {
         };
         let rapport = gamma(928.0) / gamma(10_297.0);
         assert!(rapport > 0.2, "rapport des rugosités à 928 m et 10,3 km : {rapport:.3} (Terre 0,33)");
+    }
+
+    /// REL-b (`docs/domaines/monde/chantiers/REL.md`) : sur la Terre, la rugosité varie d'un lieu à l'autre d'un
+    /// facteur 24 à 28 entre le dixième le plus lisse et le dixième le plus rugueux (γ entre cellules de 1°, Copernicus
+    /// et ETOPO) ; des plaines presque lisses et des montagnes. Au rayon de Cairn, la cellule de 1° devient une fenêtre
+    /// de ≈ 5 km. Le test vise ce rapport : γ à 928 m dans des fenêtres de 5 km des terres du globe, p90 / p10.
+    #[test]
+    fn la_rugosite_du_globe_varie_comme_sur_la_terre() {
+        let g = Globe::CAIRN;
+        let w = WorldGen::globe(WorldSeed(42), g);
+        let (cote, pas, lag) = (2_500i64, 250i64, 464i64); // 5 km, 500 m, 928 m
+        let mut gammas = Vec::new();
+        let saut = g.n / 18; // ≈ 27 km entre fenêtres
+        for f in 0..6 {
+            for wj in 0..17 {
+                for wi in 0..17 {
+                    let (u0, v0) = (saut / 2 + wi * saut, saut / 2 + wj * saut);
+                    let (mut s, mut n) = (0.0, 0u32);
+                    for j in 0..cote / pas {
+                        for i in 0..cote / pas {
+                            let x = f * g.pitch() + u0 + i * pas;
+                            let (a, b) = (w.elevation(x, v0 + j * pas), w.elevation(x + lag, v0 + j * pas));
+                            if a > 0.0 && b > 0.0 {
+                                s += (b - a).powi(2);
+                                n += 1;
+                            }
+                        }
+                    }
+                    if n >= 80 {
+                        gammas.push((s / n as f64).sqrt());
+                    }
+                }
+            }
+        }
+        assert!(gammas.len() > 200, "trop peu de fenêtres de terre : {}", gammas.len());
+        gammas.sort_by(|a, b| a.total_cmp(b));
+        let q = |p: f64| gammas[((gammas.len() - 1) as f64 * p) as usize];
+        let rapport = q(0.9) / q(0.1);
+        assert!(rapport > 10.0, "rugosité p90 / p10 entre fenêtres de 5 km : {rapport:.1} (Terre 24-28)");
     }
 }

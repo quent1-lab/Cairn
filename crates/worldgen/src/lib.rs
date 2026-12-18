@@ -45,6 +45,8 @@ pub(crate) mod salt {
     pub const CONTINENTS: u64 = 1;
     pub const RELIEF: u64 = 2;
     pub const TEMPERATURE: u64 = 3;
+    /// Les zones de rugosité du relief du globe (REL-b).
+    pub const RELIEF_ZONES: u64 = 4;
     /// Le centre du globe dans l'espace du bruit (J2-a2).
     pub const GLOBE_CENTRE: u64 = 20;
 }
