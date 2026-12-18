@@ -21,7 +21,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
 - **Dernier point de cap** : bc10e86 (2026-12-18, ouverture)
-- **Dérogations** : aucune
+- **Dérogations** : 2026-12-18, point de cap (garde-fou : « 5 prédictions réfutées », le mot compté dans les seuils
+  écrits ; une seule l'est, en partie, H5) : **clore, la saison allumée par défaut** (décision de l'utilisateur, sur la
+  page des cartes des 4 seeds) ; les moussons (la loi de VLO par mois) au registre (`HUM-2b-2`) ; ensuite J2-b2.
 
 ## Lire (code à `bc10e86`)
 
