@@ -306,7 +306,7 @@ Deux bouts : **ramené** (corrélation de P 45 km, W = 12 km) et **réel** (930 
 ## Étape 1b mesurée, aux deux bouts (2026-12-18)
 
 Code `a1cf9ef` (bout ramené) et la même constante portée au bout réel (`Plateau` : 3 990 km / 305,6, écart type
-0,1098, rampe 250 km ; non commité). Sorties `out/relc/e1b_ramene/`, `out/relc/e1b_reel/` (`mesure1b.sh`) ; carte des
+0,1098, rampe 250 km ; non commité, la constante seule différait, rappelée ici). Sorties `out/relc/e1b_ramene/`, `out/relc/e1b_reel/` (`mesure1b.sh`) ; carte des
 altitudes, 4 seeds × 4 variantes : `out/relc/altitudes_4_variantes.png`.
 
 | | Terre | étape 1 | 1b ramené (45 km) | 1b réel (930 km) |
@@ -401,7 +401,7 @@ Contradicteur (Opus) sur ce fichier, CONTEXTE.md et le code. Réponses :
 - **Acquis** (4 seeds) : la marche continent-mer et la mer ramenées, la côte toujours celle des continents (terres
   ± 0,7 point, mers intérieures 0,06-1,65 % des terres) ; des hauteurs de la Terre : altitude p50 / p90 / p99 =
   288-387 / 747-1 107 / 1 541-2 267 m (Terre intérieure 455 / 1 610 / 4 820), collines 39-49 % des terres (43 %) ;
-  forêt ± 2 points.
+  forêt − 4 à 0 point (− 2,4 / − 1,4 / − 3,7 / + 0,2).
 - **Le prix, accepté** (décision de l'utilisateur) : le relief 2 à 3 fois trop raide (plaines 1,50-1,61° à 900 m
   contre 0,58°, toutes terres 2,5-3,1° contre 1,11°), γ + 30 à + 55 % à 10-30 km, dispersion de la rugosité p90 / p10
   9,3 (Terre 24-28) ; deux tests de REL marqués `ignore`.

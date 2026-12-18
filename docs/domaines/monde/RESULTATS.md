@@ -443,3 +443,36 @@ Fichier : `chantiers/REL.md` (pentes et rugosité de la Terre, plan, prédiction
 - Accord à 90 m : canopée de Copernicus et plaines trop rugueuses se compensent peut-être. Zones isotropes (l'orientation des crêtes pour J2-b2 non mesurée).
 
 **Révélé** : les zones rugueuses creusent sous la mer, à l'intérieur des terres : 376-680 « mers intérieures » par seed (6 à 16 de plus de 10 km²), 0,5-2,7 % des terres, témoin 0 à 4 (`globe_taches mers`). Au registre avec les lacs.
+
+## REL-c — l'échelle verticale du globe (clos le 2026-12-18)
+
+Fichier : `chantiers/REL-c.md` (sondes, plans, pré-mortems, mesures, contre-lecture, clôture). Commits : `7fdd37e` (ouverture, sonde 1), `d6c5ba9` (étape 1), `a1cf9ef` (étape 1b, les plateaux), `3074269` (tests), `9cca1c2` (voisin : côte et océan), contre-lecture `7daf9cc`, clos `d959abf`. Régime : globe entier, R = 305,6 km, 4 seeds (42, 7, 1337, 2024), VM, grille 6 × 480 × 480 (cellule ≈ 1 km) ; témoin REL (`cff31d7`, `out/rel/b/`) ; Terre = ETOPO 2022 1′ (`scripts/relc/plateaux_terre.py`, `scripts/relc/cote_terre.py`, cellules de 1° de `out/rel/carte_cellules.csv`). Quatre points de cap, décisions de l'utilisateur (`CONTEXTE.md`, `chantiers/REL-c.md`, « Cap »).
+
+**En service** (`d6c5ba9`, `a1cf9ef`, `9cca1c2` ; globe seul, plan au bit près, empreintes `5c48b0f4848b1f56` et `dd70452b806f2614`) :
+- `GLOBE_VERTICAL` : k = R / R_Terre = 0,048 sur la marche continent-mer, les octaves de 150 et 75 km du relief et la mer ; le massif porté par un niveau de base q = 0,366 (− quantile 0,1 % du relief fin sur les terres : 0,364-0,368 sur 4 seeds, `out/relc/sonde2.csv`), rampe de 2 km ;
+- `Plateau` : la hauteur des terres lisses de la Terre (20 à 1 185 m, p1 à p99), corrélation 45 km (930 km ramenés), rampe 12 km depuis la côte ; la distance à la côte par c / |∇c| ; `Fbm::split_at` ;
+- voisin : `WorldGen::biome_elevation` reporte la profondeur de la mer à la Terre (÷ k) avant `Biome::classify` ;
+- instruments `globe_taches verticale`, `niveau`, `plateaux` ; scripts `scripts/relc/`.
+
+**Acquis** (4 seeds, `a1cf9ef`, bout ramené, `out/relc/e1b_ramene/`)
+- La côte reste celle des continents : terres ± 0,7 point du témoin (étape 1 : 41,0 / 24,4 / 22,0 / 28,3 % du globe contre 40,5 / 24,1 / 21,6 / 28,0), mers intérieures 0,06-1,65 % des terres.
+- Des hauteurs de la Terre : altitude p50 / p90 / p99 = 288-387 / 747-1 107 / 1 541-2 267 m (Terre intérieure 455 / 1 610 / 4 820), collines (300-1 000 m) 39-49 % des terres (Terre 43 %), montagnes 5-12 % (24 %) ; mer à 33-39 m de profondeur médiane à l'étape 1 (témoin 696-813 m) ; forêt − 4 à 0 point (− 2,4 / − 1,4 / − 3,7 / + 0,2).
+- Étape 1 (`d6c5ba9`) : plaines (< 300 m) à 0,36-0,69° de pente médiane à 900 m (Terre 0,58°), mais terres basses et plates, massifs rares et raides (altitude p50 37-79 m, collines 7-13 %, montagnes 1-3 %).
+- Voisin (`9cca1c2`) : côte et océan redeviennent ceux d'avant REL-c ; test `la_mer_du_globe_garde_ses_oceans` rouge vu (part d'océan dans la mer 0,00 sans le report, > 0,5 avec).
+- Test `les_terres_du_globe_ont_des_hauteurs_de_la_terre` (seed 42, médiane des terres 200-700 m) rouge vu : 115 m avec P neutralisé, passe avec.
+- Coût : `globe_taches` 148 s (ramené) et 157 s (réel) contre 153 s à REL (la prédiction de + 10 à 30 % réfutée : la grille d'humidité domine).
+
+**Prix accepté** (décision de l'utilisateur, quatrième point de cap : les hauteurs priment) : le relief 2 à 3 fois trop raide (plaines 1,50-1,61° à 900 m contre 0,58°, toutes terres 2,5-3,1° contre 1,11°, collines 4,0-4,4° contre 1,07°) ; γ à 10-30 km + 30 à + 55 % (313-371 / 452-543 m contre 236 / 350) ; dispersion de la rugosité p90 / p10 9,3 (Terre 24-28) ; deux tests de REL marqués `ignore` (`les_plaines_du_globe_ont_la_pente_de_la_terre`, `la_rugosite_du_globe_varie_comme_sur_la_terre`), faux par construction.
+
+**Réfuté** (prédictions écrites avant ; 6 réfutées à l'étape 1, 6 à l'étape 1b)
+- Sonde 1 : ramener la seule continentalité (k = 0,048) laisse le relief tracer la côte (7 414-8 140 terres, mers intérieures 8-16 % des terres, `out/relc/sonde1.csv`).
+- Étape 1 : mers intérieures < 1 % (1,75 % sur 42), altitude p50 / p90 / p99 hors fourchette (37-79 / 231-424 / 995-1 835 m) ; la loi de la Terre (altitude ≈ 30 m × γ^0,58) réfutée en forme : le massif suit l'amplitude du relief linéairement, sans dispersion, sans hauts plateaux lisses.
+- Étape 1b : plaines 0,5-1,0° réfutée au bout ramené (1,50-1,61°) et au bout réel (0,98-1,19°, fausse au-dessus de 1,0°) ; collines 1-4° de peu (4,0-4,4°) ; γ ± 30 % réfutée à 10-30 km ; corrélation de P à 43 km 0,22 sur 1337 (cible 0,37) ; taïga et toundra + 1 à + 5 points (+ 0 à + 1). Au bout réel, la rampe de 250 km ne se remplit sur aucune terre (0,1-0,7 %) : P n'est qu'un tirage par seed.
+- Sur la Terre, le relief ne s'atténue pas près des côtes (γ 121 m sur la côte, 33-64 m à l'intérieur, `out/relc/cote_terre.txt`) : la recommandation du point de cap d'ouverture était fausse sur ce point.
+- **Lecture, corrigée par la contre-lecture** : toute hauteur réelle posée sur une longueur ramenée raidit les pentes d'un facteur ≈ 21 ; « plaines à la pente de la Terre et hauteurs réelles s'excluent » n'est démontré que pour une forme de bruit (gain 2^(−1/2), 7 octaves, pour P et pour A) ; octaves tronquées ou plateaux en marches non mesurés (`PLT`).
+
+**Limites** : 4 seeds au rayon de Cairn (k et les rampes en km absolus ne suivent pas un autre rayon) ; `coast_distance_km` mesure la distance au contour c = 0, non à la côte vraie ; biais de sélection des plaines < 300 m (P soulève les terres lisses) ; corrélation de rang altitude-rugosité, P aux bornes p1 et p99 (≈ 2 % des plateaux pleins plats à 20 et 1 185 m), plateaux plafonnés à 1 185 m (Tibet, Altiplano exclus du tercile lisse) ; σ = 1,16 de REL-b tiré sans P, q mesuré sur le spectre de REL ; `biome_elevation` divise aussi par k les mares des terres (0,06-1,65 % des terres classées océan) ; voisins du climat (déserts de SEC, pluie de relief d'OMB, températures) lus seulement par la forêt et quelques biomes.
+
+**Révélé** : savane + 3 à + 8 points à l'étape 1 (plaines plus chaudes de ≈ 2-3 °C) ; la mer ramenée entière tombe sous le seuil côte / océan de `Biome::classify` (voisin corrigé par `biome_elevation`) ; `Biome::classify` est appelée sur l'élévation brute par `crates/sim/src/chunk.rs` et le client (plan seulement aujourd'hui, à reprendre à J2-d).
+
+**Au registre** (`CHANTIERS.md`, décision de l'utilisateur, 2026-12-18) : `PLT` (la forme des plateaux, pente de P seul et du massif seul, pente des plaines où m_P = 1, distance vraie à la côte), `REL-c2` (spectre, E[A²], σ et q réajustés avec P ; corrélation de rang altitude-rugosité ; un test qui fige le prix) ; à J2-d : `Biome::classify` dans `chunk.rs` et le client, les mares classées océan, le coût par appel d'`elevation_at`.
