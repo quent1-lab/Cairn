@@ -11,7 +11,7 @@ mers et des seules terres (une maille de 2,5° compte si land > 0,5) :
   - R-N, R-S : le zéro de ū (des alizés aux vents d'ouest) entre 15° et 45° ; P-N, P-S : le zéro de ū entre 45° et 75° ;
   - J-N, J-S : le maximum de ū (vents d'ouest) entre 30° et 70°.
 Puis, par ligne : la moyenne annuelle, l'amplitude et le mois du maximum de l'harmonique annuelle (1 = janvier),
-l'écart max − min des 12 mois.
+l'écart max − min des 12 mois, l'amplitude de l'harmonique semi-annuelle (contre-lecture, point 2).
 
 Usage : terre.py <dossier des fichiers .nc>   (numpy et netCDF4 requis)
 """
@@ -82,12 +82,14 @@ def harmonic(vals):
     m = np.arange(12)
     v = np.array(vals)
     if np.isnan(v).any():
-        return np.nan, np.nan, np.nan, np.nan
+        return np.nan, np.nan, np.nan, np.nan, np.nan
     c = 2 / 12 * (v * np.cos(2 * np.pi * (m + 0.5) / 12)).sum()
     s = 2 / 12 * (v * np.sin(2 * np.pi * (m + 0.5) / 12)).sum()
     amp = np.hypot(c, s)
     month = (np.arctan2(s, c) / (2 * np.pi) * 12 - 0.5) % 12 + 1
-    return v.mean(), amp, month, v.max() - v.min()
+    c2 = 2 / 12 * (v * np.cos(4 * np.pi * (m + 0.5) / 12)).sum()
+    s2 = 2 / 12 * (v * np.sin(4 * np.pi * (m + 0.5) / 12)).sum()
+    return v.mean(), amp, month, v.max() - v.min(), np.hypot(c2, s2)
 
 
 masks = {"tout": np.ones_like(LAND), "mers": ~LAND, "terres": LAND}
@@ -110,10 +112,10 @@ for name in ("tout", "mers", "terres"):
         lines["J-S"].append(argmax_lat(u, lat, -70, -30))
         lines["J-N"].append(argmax_lat(u, lat, 30, 70))
     print(f"== {name}")
-    print(f"{'ligne':8} " + " ".join(f"{m:>6}" for m in range(1, 13)) + "   moy   ampl  mois_max  max-min")
+    print(f"{'ligne':8} " + " ".join(f"{m:>6}" for m in range(1, 13)) + "   moy   ampl  mois_max  max-min  ampl2")
     for k, vals in lines.items():
-        mean, amp, month, rng = harmonic(vals)
-        print(f"{k:8} " + " ".join(f"{x:6.1f}" for x in vals) + f" {mean:6.1f} {amp:5.1f} {month:6.1f} {rng:7.1f}")
+        mean, amp, month, rng, amp2 = harmonic(vals)
+        print(f"{k:8} " + " ".join(f"{x:6.1f}" for x in vals) + f" {mean:6.1f} {amp:5.1f} {month:6.1f} {rng:7.1f} {amp2:6.1f}")
 
 # Entre l'équateur et l'ITCZ d'été : le vent zonal moyen (m/s, positif vers l'est) des bandes de 0 à 10° de l'hémisphère
 # d'été (juillet-août au Nord, janvier-février au Sud), mers et terres à part : les alizés y tournent-ils à l'ouest ?

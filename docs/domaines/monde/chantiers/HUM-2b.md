@@ -7,7 +7,7 @@ sur l'année »). Seconde partie de `HUM-2.md` (HUM-2a, le mélange, y est clos)
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-18
 - **Sert** : J2 (le globe) : un climat dont les ceintures ne sont pas des lignes fixes toute l'année, avant les taches
   de forêt (J2-b2) ; la place de la ceinture sèche (SUB-2) s'y rejuge ensuite.
 - **Ouvert le** : 2026-12-18
@@ -181,3 +181,57 @@ change ; les bords des déserts proches de l'équateur reculent un peu.
 
 **Garde-fou** (2026-12-18) : alerte « 4 prédictions réfutées » ; le compte lit le mot dans les seuils écrits des
 prédictions ; une seule l'est en vérité, en partie (H5). Point de cap posé à l'utilisateur.
+
+## Contre-lecture (contradicteur, 2026-12-18) et réponses
+
+Pas d'erreur de signe ni de sommation trouvée (passage de l'équateur cohérent, moyenne pondérée juste). Points, le plus
+important d'abord, et réponses :
+
+1. **L'entrée mêle mécanisme et résultat** : le bas de la fourchette de s_E (7,2) est le centroïde de la pluie GPCP,
+   une sortie que le modèle devrait produire (règle 10) ; et le zéro de v̄ « toutes longitudes » (11,7) contient la
+   mousson des terres, que HUM-2b-2 compterait deux fois. **Tenu.** L'entrée propre est le zéro de v̄ sur les mers
+   seules, 10,5° (le centre en service, 9,5°, est à 1° en dessous) ; le centroïde de la pluie doit servir de **second
+   compteur** (la migration de la pluie du modèle sur les 3 grilles, comparée aux 7,2-9,1° mesurés), jamais d'entrée.
+   Non refait ici (chantier clos) : **à faire en tête de HUM-2b-2**, qui doit de toute façon séparer mers et terres.
+2. **s_P et la symétrie** : 2,6° est le milieu de deux régimes (Sud 0,5, Nord 4,7). Vérifié (`terre.py`, harmonique
+   semi-annuelle ajoutée) : au Sud le zéro subpolaire bouge de 0,4-0,9° en semi-annuel, de 1,9-4,0° en écart extrême :
+   **le Sud ne bouge presque pas, confirmé** ; au Nord, semi-annuel 3,6°, écart extrême 13-16° (bruité). La valeur
+   symétrique est une moyenne de deux hémisphères qui diffèrent par leurs continents : l'amplitude devrait naître de la
+   part de terres de chaque hémisphère (axe d'amélioration, avec HUM-2b-2).
+3. **L'effet faible vient-il de VLO** (le vent stationnaire reste à ses latitudes annuelles et casse le calme déplacé) ?
+   Mesuré ci-dessous (VLO éteint, avec et sans saison).
+4. **L'autre bout de la distribution** : si la part des terres très humides baisse aussi, la saison lisse au lieu
+   d'apporter de l'eau. Mesuré ci-dessous.
+5. **L'étalon et la divergence** : la magnitude moyenne du vent change avec la saison (étirement de φ₀(φ)) ; la
+   subsidence lit la divergence du vent annuel à la latitude image sans le facteur dφ₀/dφ. **Tenu, latent** : SUB-2 est
+   éteinte ; le jour où la subsidence est relue (sur la divergence du vent total, au registre), elle doit lire la
+   divergence du vent de chaque saison, test par différence finie d'abord. Noté au registre.
+6. **La quadrature sur une seule seed** : mesurée ci-dessous sur les 4 seeds, |lat| < 15° à part.
+7. **Verdicts indulgents** : H3 (0 à +0,15) n'excluait presque rien ; H4 « tenue » alors que l'effet va dans le même
+   sens partout ; « H5 n'a pas de sens à tenir » est un sauvetage après coup ; les bouts déplacent les trois amplitudes
+   ensemble. **Tenu** : H4 se lit « tenue en grandeur, avec un sens net (moins de déserts) » ; H5 reste **réfutée en
+   partie**, sans sauvetage ; des seuils plus serrés et des bouts croisés (s_E bas avec s_P haut) pour HUM-2b-2.
+8. **Le but servi en partie** : la place de SUB-2 ne s'est pas rejugée ; les grilles des saisons sont jetées alors
+   qu'elles serviraient à PLU (la saison sèche). **Tenu** : la place de la ceinture se rejuge avec la subsidence relue
+   (point 5), pas avec la seule migration ; garder les grilles de p des saisons (480 × 240 × 8 octets ≈ 0,9 Mo chacune)
+   est à décider avec PLU.
+
+**Mesures de la contre-lecture** (`scripts/hum2b/contre.sh`, binaire `out/hum2b/bin/vent-contre` = `99c7a13` plus deux
+lignes d'instrument ; sorties `out/hum2b/contre/` ; seeds 42 / 7 / 1337 / 2024) :
+
+- **Point 3 : l'hypothèse ne tient pas.** VLO éteint, la saison donne à 0-10° +0,016 / +0,018 / +0,020 / +0,005 (avec
+  VLO : +0,028 / +0,039 / +0,031 / +0,020) ; déserts −1,7 / −1,3 / −0,5 / −2,0 points. L'effet est plus faible sans le
+  vent stationnaire, il n'est pas masqué par lui : la migration du seul vent zonal est faible sur ce globe.
+- **Point 4 : surtout un gain du côté sec, un peu de lissage.** Part des terres au-dessus de p = 0,8 : 0,117 / 0,262 /
+  0,249 / 0,187 → 0,116 / 0,253 / 0,251 / 0,180 (−0,1 à −0,9 point, +0,2 sur 1337) ; p90 de −0,007 à +0,001. La queue
+  sèche perd 2 à 4 points, la queue humide 1 au plus : p moyen monte (+0,004 à +0,013).
+- **Point 6 : n = 3 tient sur les 4 seeds, de justesse près de l'équateur.** Toutes terres : p99 |Δp| 0,0056-0,0072,
+  biomes changés 0,10-0,26 % ; |lat| < 15° : p99 0,0087-0,0099 (le tiers de l'effet à l'équateur), biomes changés 0 /
+  0,61 / 0 / 0,41 % sur 7 / 1337 / 2024 et **0,92 % sur 42** (au-dessus du seuil de 0,5 %, écrit pour toutes les
+  terres). Pour HUM-2b-2 (des moussons, des contrastes plus forts) : n = 6 à remesurer.
+
+**Bilan de la contre-lecture** : le mécanisme et son code tiennent ; l'effet est faible pour une raison propre à la
+migration zonale, pas à cause de VLO ; ce qui reste à faire va au registre avec HUM-2b-2 : l'entrée tirée des mers
+seules (10,5°) et le centroïde de la pluie comme second compteur (point 1), l'amplitude tirée de la part de terres de
+chaque hémisphère (point 2), la divergence du vent de chaque saison pour la subsidence (point 5), n = 6, les grilles des
+saisons gardées pour PLU (point 8).

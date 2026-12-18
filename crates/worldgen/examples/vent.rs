@@ -69,6 +69,7 @@ fn world_n(seed: u64, nodes: Option<usize>) -> WorldGen {
 fn saison(seed: u64, n1: usize, n2: usize, m: i64) {
     let (a, b) = (world_n(seed, Some(n1)), world_n(seed, Some(n2)));
     let (mut d, mut changed) = (Vec::new(), 0usize);
+    let (mut d15, mut changed15) = (Vec::new(), 0usize);
     for f in 0..6 {
         for j in 0..m {
             for i in 0..m {
@@ -76,8 +77,14 @@ fn saison(seed: u64, n1: usize, n2: usize, m: i64) {
                 if a.elevation(x, y) <= 0.0 {
                     continue;
                 }
-                d.push((a.precipitation(x, y) - b.precipitation(x, y)).abs());
-                changed += (a.biome(x, y) != b.biome(x, y)) as usize;
+                let dp = (a.precipitation(x, y) - b.precipitation(x, y)).abs();
+                let ch = (a.biome(x, y) != b.biome(x, y)) as usize;
+                d.push(dp);
+                changed += ch;
+                if G.lat_lon((x as f64 + 0.5, y as f64 + 0.5)).0.abs() < 15f64.to_radians() {
+                    d15.push(dp);
+                    changed15 += ch;
+                }
             }
         }
     }
@@ -90,6 +97,17 @@ fn saison(seed: u64, n1: usize, n2: usize, m: i64) {
         d[n - 1],
         changed as f64 / n as f64
     );
+    let n15 = d15.len();
+    if n15 > 0 {
+        let mean = d15.iter().sum::<f64>() / n15 as f64;
+        d15.sort_by(|x, y| x.total_cmp(y));
+        println!(
+            "seed {seed}   |lat| < 15° : terres {n15}, |Δp| moyen {mean:.4}, p99 {:.4}, max {:.4}, biomes changés {:.4}",
+            d15[(n15 - 1) * 99 / 100],
+            d15[n15 - 1],
+            changed15 as f64 / n15 as f64
+        );
+    }
 }
 
 fn seeds(a: Option<&String>) -> Vec<u64> {
@@ -264,6 +282,19 @@ fn bandes(seeds: &[u64]) {
             })
             .collect();
         println!("{seed:5}   p moyen par bande de 10° de |lat| (0-70°) : {}", means.join(" "));
+        // HUM-2b, contre-lecture point 4 : l'autre bout de la distribution.
+        let wet = pts.iter().filter(|q| q.2 > 0.8).map(|q| q.0).sum::<f64>() / sw;
+        let mut ps: Vec<(f64, f64)> = pts.iter().map(|q| (q.2, q.0)).collect();
+        ps.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (mut acc, mut p90) = (0.0, f64::NAN);
+        for (v, ww) in &ps {
+            acc += ww;
+            if acc >= 0.9 * sw {
+                p90 = *v;
+                break;
+            }
+        }
+        println!("{seed:5}   part p > 0,8 : {wet:.3} ; p90 : {p90:.3}");
     }
 }
 
