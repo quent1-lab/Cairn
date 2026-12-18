@@ -144,8 +144,97 @@ fn mode_pentes(seeds: &[u64], base_m: f64) {
     }
 }
 
+/// Mode `rugosite` (REL) : le variogramme du relief, comme `scripts/rel/rugosite_terre.py` sur la Terre. Fenêtres de
+/// 120 km (4 × 4 par face, l'analogue des tuiles de 1°) ; dans chaque fenêtre, un réseau de points espacés de 2 km ;
+/// γ(L) = racine de la moyenne des carrés des écarts d'altitude entre deux points de terre distants de L sur les deux
+/// axes de la face. Sortie : γ mis en commun, H entre lags, distribution entre fenêtres de γ à 3 et 10 km.
+fn mode_rugosite(seeds: &[u64]) {
+    const ALT_M: f64 = 4_000.0; // `TemperatureConfig::max_elevation_m`
+    const LAGS_M: [f64; 6] = [93.0, 278.0, 928.0, 3061.0, 10297.0, 30891.0];
+    let win = G.n / 4;
+    let step = 1000i64; // 2 km
+    println!("# rugosité, fenêtres de 120 km, réseau de 2 km");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut tot = [(0.0f64, 0u64); 6];
+        let mut wins: Vec<(u64, f64, f64)> = Vec::new(); // (paires à 10 km, γ 3 km, γ 10 km)
+        for f in 0..6 {
+            for wj in 0..4 {
+                for wi in 0..4 {
+                    let mut loc = [(0.0f64, 0u64); 6];
+                    let mut v = wj * win + step / 2;
+                    while v < (wj + 1) * win {
+                        let mut u = wi * win + step / 2;
+                        while u < (wi + 1) * win {
+                            let x = f * G.pitch() + u;
+                            let e = w.elevation(x, v);
+                            if e > 0.0 {
+                                for (l, &lm) in LAGS_M.iter().enumerate() {
+                                    let d = (lm / 2.0).round() as i64;
+                                    if u + d < G.n {
+                                        let e2 = w.elevation(x + d, v);
+                                        if e2 > 0.0 {
+                                            loc[l].0 += ((e2 - e) * ALT_M).powi(2);
+                                            loc[l].1 += 1;
+                                        }
+                                    }
+                                    if v + d < G.n {
+                                        let e2 = w.elevation(x, v + d);
+                                        if e2 > 0.0 {
+                                            loc[l].0 += ((e2 - e) * ALT_M).powi(2);
+                                            loc[l].1 += 1;
+                                        }
+                                    }
+                                }
+                            }
+                            u += step;
+                        }
+                        v += step;
+                    }
+                    for l in 0..6 {
+                        tot[l].0 += loc[l].0;
+                        tot[l].1 += loc[l].1;
+                    }
+                    if loc[4].1 > 0 {
+                        let g = |l: usize| (loc[l].0 / loc[l].1 as f64).sqrt();
+                        wins.push((loc[4].1, g(3), g(4)));
+                    }
+                }
+            }
+        }
+        println!("seed,lag_m,paires,gamma_m,pente_moyenne_deg_equiv");
+        let gs: Vec<f64> = tot.iter().map(|t| (t.0 / t.1.max(1) as f64).sqrt()).collect();
+        for l in 0..6 {
+            println!("{seed},{:.0},{},{:.2},{:.2}", LAGS_M[l], tot[l].1, gs[l], (gs[l] / LAGS_M[l]).atan().to_degrees());
+        }
+        let hs: Vec<String> = (1..6).map(|l| format!("{:.0}-{:.0} m : {:.3}", LAGS_M[l - 1], LAGS_M[l], (gs[l] / gs[l - 1]).ln() / (LAGS_M[l] / LAGS_M[l - 1]).ln())).collect();
+        println!("# {seed} H : {}", hs.join(" ; "));
+        for (i, lab) in [(1usize, "3 km"), (2, "10 km")] {
+            let mut v: Vec<(f64, f64)> = wins.iter().map(|p| (if i == 1 { p.1 } else { p.2 }, p.0 as f64)).collect();
+            v.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let tw: f64 = v.iter().map(|p| p.1).sum();
+            let q = |x: f64| {
+                let mut acc = 0.0;
+                for p in &v {
+                    acc += p.1;
+                    if acc >= x * tw {
+                        return p.0;
+                    }
+                }
+                f64::NAN
+            };
+            println!("# {seed} γ à {lab} entre fenêtres ({} fenêtres) : p10 {:.0} m, p25 {:.0}, p50 {:.0}, p75 {:.0}, p90 {:.0}", v.len(), q(0.1), q(0.25), q(0.5), q(0.75), q(0.9));
+        }
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("rugosite") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_rugosite(&seeds);
+    }
     if std::env::args().nth(1).as_deref() == Some("pentes") {
         args.next();
         let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);

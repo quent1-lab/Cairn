@@ -81,3 +81,37 @@ grille de 6 × 400 × 400 points, 4 seeds (42, 7, 1337, 2024). Même définition
   forêt (20-30 m de haut) font des pentes fausses à 90 m, surtout en plaine ; la base de 900 m et la médiane en
   souffrent moins. Les inlandsis et les terres au-delà de 60° sont exclus. 150 tuiles : l'erreur d'échantillonnage des
   percentiles n'est pas mesurée (une seconde graine la donnerait).
+
+## La rugosité par échelle (variogramme), Terre et globe (2026-12-18)
+
+γ(L) = racine de la moyenne des carrés des écarts d'altitude entre deux points de terre distants de L (deux axes) ;
+la pente moyenne à la base L est ≈ γ(L) / L, l'exposant de Hurst H la pente de log γ contre log L. **Terre** :
+`scripts/rel/rugosite_terre.py` (mêmes 150 tuiles que `terre.py`, sortie `out/rel/rugosite_terre.txt`). **Globe** :
+`globe_taches rugosite` (fenêtres de 120 km, 4 × 4 par face, réseau de 2 km ; sortie `out/rel/globe_rugosite.txt` ;
+code de `b1428fa` plus ce mode, générateur inchangé).
+
+| L | Terre γ (m) | globe γ (m), 4 seeds | Terre H (vers le L suivant) | globe H |
+|---|---|---|---|---|
+| 93 m | 13,1 | 1,4-1,7 | 0,84 | 0,96-0,97 |
+| 278 m | 33,2 | 4,1-4,7 | 0,70 | 0,96-0,97 |
+| 928 m | 77,4 | 13-15 | 0,54 | 0,94-0,96 |
+| 3,1 km | 147 | 41-48 | 0,39 | 0,92-0,94 |
+| 10,3 km | 236 | 129-149 | 0,36 | 0,81-0,83 |
+| 30,9 km | 350 | 314-368 | | |
+
+| γ à 10 km entre fenêtres (pondéré par la terre) | p10 | p25 | p50 | p75 | p90 |
+|---|---|---|---|---|---|
+| Terre (tuiles de 1°) | 18 | 27 | 51 | 250 | 399 |
+| globe (fenêtres de 120 km, 4 seeds) | 71-95 | 93-108 | 121-137 | 148-171 | 169-189 |
+
+- **À 30 km, le globe a la rugosité de la Terre** (350 m) ; en dessous, il en a de moins en moins : 3 fois moins à
+  3 km, 5 fois à 1 km, 8 fois à 90 m. **D2 confirmé et chiffré** : le spectre de la Terre n'est pas une loi de
+  puissance unique (H de 0,36 entre 3 et 30 km à 0,84 sous 300 m : les versants lisses sous ≈ 1 km) ; celui du globe
+  est presque linéaire (H ≈ 0,95, le gain 0,5).
+- **D1 confirmé et chiffré** : d'une fenêtre à l'autre, la rugosité de la Terre varie d'un facteur 22 (p90 / p10 à
+  10 km), celle du globe d'un facteur 2. La fenêtre médiane du globe est **plus rugueuse** que celle de la Terre (130
+  contre 51 m) ; ses fenêtres les plus rugueuses le sont 2 fois moins (180 contre 400 m). La Terre est faite de
+  plaines presque lisses et de chaînes très rugueuses ; le globe d'une rugosité moyenne partout.
+- **Ce que j'ai pu manquer** : la canopée de Copernicus gonfle γ au plus petit lag (90 m), moins au-delà ; les tuiles
+  de 1° mesurent l'amplitude sur 111 km, les fenêtres du globe sur 120 km (comparables) ; le globe n'a qu'un réseau de
+  2 km (γ à 93 m mesuré sur des paires isolées, sans biais attendu).
