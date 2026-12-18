@@ -37,6 +37,10 @@ Tout vit dans `crates/server/defile/` :
   qu'à la machine et à Tailscale (404 sinon). Port 8091 par défaut.
 - `index.html` : la piste A. Couches recadrées dans l'image 2 × 2 par le navigateur ; clavier 1, 2, 3, ←, →, C ;
   reprise à la première seed sans note ; les images d'un lot en préparation arrivent toutes les 30 s.
+- Mode globe (demande de l'utilisateur, 2026-12-18) : boutons « Globe » et « À plat », touche G. Le navigateur
+  projette la couche en orthographique inverse (chaque pixel remonte à sa latitude et sa longitude, puis au
+  pixel de la carte) ; face visible et antipode côte à côte, un seul disque sous 600 px de large ; on tourne
+  en faisant glisser.
 
 ## Vérification (2026-12-18, `main` à `5af9a8b`)
 - Lot d'essai de 3 seeds (`out/defile/2026-12-18_1823_5af9a8bd`, générateur `7fdd37ea`) : build release de
@@ -47,5 +51,8 @@ Tout vit dans `crates/server/defile/` :
   commit et générateur ; à la recharge, reprise à la seed sans note ; couches recadrées sans marge visible ;
   aucune erreur JavaScript, aucun débordement. Notes d'essai effacées ensuite.
 - Refusé : une note sur un lot `../x` (400).
+- Mode globe : rendu relu sur bureau (deux disques, rotation posée par programme) et téléphone (un disque) ;
+  un glissement simulé de 120 px vers la droite et 60 px vers le bas tourne de −0,52 rad en longitude et
+  +0,26 rad en latitude (rayon ≈ 230 px) ; aucune erreur JavaScript.
 - Non vérifié : un vrai écran tactile ; un lot de 40 (la durée totale, l'arrivée des images pendant la
   préparation).

@@ -24,6 +24,13 @@ code{font:12px ui-monospace,monospace;color:var(--texte)}
 /* Une image du lot porte les quatre couches en 2 × 2 (globe_png) ; la vue n'en montre qu'une. */
 .vue{position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;background:#0d1016}
 .vue img{position:absolute;display:block}
+.vue canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.vue canvas:active{cursor:grabbing}
+.mode{display:flex;gap:2px;margin-left:auto}
+.mode button{background:var(--surface-2);color:var(--texte-doux);border:0;padding:4px 10px;font:600 13px Inter,system-ui;cursor:pointer}
+.mode button.actif{background:var(--accent);color:var(--accent-texte)}
+@media (max-width:600px){#vue.en-globe{aspect-ratio:1/1}}
+.vide[hidden]{display:none}
 .vide{position:absolute;inset:0;display:grid;place-items:center;color:var(--texte-doux);font-size:13px;text-align:center;padding:16px}
 .colonnes{display:grid;grid-template-columns:1fr 260px;gap:16px}
 .cote{background:var(--surface);padding:14px;align-self:start}
@@ -62,7 +69,7 @@ textarea{width:100%;background:var(--surface-2);color:var(--texte);border:1px so
   <div class="colonnes">
     <div>
       <div class="vue cren" id="vue"><div class="vide" id="vide">Chargement…</div></div>
-      <div class="meta" style="margin-top:8px"><span>seed <b id="seed">—</b></span><span id="pos"></span><span id="noteici"></span></div>
+      <div class="meta" style="margin-top:8px"><span>seed <b id="seed">—</b></span><span id="pos"></span><span id="noteici"></span><span class="mode" role="group" aria-label="Vue"><button class="cren" data-mode="globe">Globe</button><button class="cren" data-mode="plat">À plat</button></span></div>
       <div class="barre" id="barre"></div>
       <div class="rang">
         <button class="btn principal cren" data-note="garder">Garder<kbd>1</kbd></button>
@@ -81,7 +88,7 @@ textarea{width:100%;background:var(--surface-2);color:var(--texte);border:1px so
       <h2 style="margin-top:16px">Classement</h2>
       <p class="compte" id="compte"></p>
       <ul class="bilan" id="bilan"></ul>
-      <p class="aide">Clavier : 1, 2, 3 pour noter ; ← et → pour se déplacer ; C pour changer de couche.</p>
+      <p class="aide">Clavier : 1, 2, 3 pour noter ; ← et → pour se déplacer ; C pour changer de couche ; G pour globe ou à plat. Le globe tourne en le faisant glisser.</p>
     </aside>
   </div>
 </main>
@@ -95,6 +102,92 @@ const BIOMES = {Ocean: "Océan", Coast: "Côte", Glacier: "Glacier", Tundra: "To
   HotDesert: "Désert chaud", Savanna: "Savane", TropicalForest: "Forêt tropicale"};
 const $ = id => document.getElementById(id);
 let lots = [], lot = null, i = 0, couche = 0, motDe = null;
+let mode = localStorage.getItem("defile-mode") === "plat" ? "plat" : "globe";
+
+// Le globe : la couche montrée, projetée en orthographique, face visible et face cachée côte à côte
+// (une seule sur un écran étroit, qu'on tourne). Chaque pixel de l'écran remonte à sa latitude et sa
+// longitude (projection orthographique inverse), puis au pixel de la carte équirectangulaire.
+const G = {url: null, src: null, w: 0, k: 3, lam: 0, phi: 0, prise: null, demande: false};
+const toile = document.createElement("canvas");
+function globeMontrer(u, k) {
+  G.k = k;
+  if (G.url !== u) {
+    G.url = u; G.src = null;
+    const im = new Image();
+    im.onload = () => {
+      if (G.url !== u) return;
+      const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+      const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+      G.src = x.getImageData(0, 0, im.width, im.height).data; G.w = im.width; globeDessiner();
+    };
+    im.src = u;
+  }
+  globeDessiner();
+}
+function globeDisques(W, H) {
+  // Deux disques si la place est large, un seul sinon ; le second regarde l'antipode du premier.
+  const deux = W / H > 1.5, R = (deux ? Math.min(H, W / 2) : Math.min(W, H)) / 2 - 3;
+  return deux ? [[W / 4, H / 2, R, 0], [3 * W / 4, H / 2, R, 1]] : [[W / 2, H / 2, R, 0]];
+}
+function globeDessiner() {
+  if (!toile.isConnected) return;
+  const r = toile.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (!W || !H) return;
+  if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; }
+  const ctx = toile.getContext("2d"), img = ctx.createImageData(W, H), out = img.data;
+  if (G.src) {
+    const L = lot.largeur, Hs = L / 2, ox = (G.k % 2) * (L + 8), oy = Math.floor(G.k / 2) * (Hs + 8);
+    const src = G.src, sw = G.w, PI = Math.PI;
+    for (const [cx, cy, R, dos] of globeDisques(W, H)) {
+      const phi0 = dos ? -G.phi : G.phi, lam0 = G.lam + (dos ? PI : 0);
+      const sp = Math.sin(phi0), cp = Math.cos(phi0);
+      for (let py = Math.max(0, Math.floor(cy - R)); py < Math.min(H, Math.ceil(cy + R)); py++) {
+        const y = (cy - py - 0.5) / R;
+        for (let px = Math.max(0, Math.floor(cx - R)); px < Math.min(W, Math.ceil(cx + R)); px++) {
+          const x = (px + 0.5 - cx) / R, d = x * x + y * y;
+          if (d > 1) continue;
+          const z = Math.sqrt(1 - d);
+          const lat = Math.asin(Math.max(-1, Math.min(1, z * sp + y * cp)));
+          let u = (lam0 + Math.atan2(x, z * cp - y * sp)) / (2 * PI) + 0.5;
+          u -= Math.floor(u);
+          const sx = ox + Math.min(L - 1, Math.floor(u * L));
+          const sy = oy + Math.min(Hs - 1, Math.max(0, Math.floor((0.5 - lat / PI) * Hs)));
+          const a = (sy * sw + sx) * 4, o = (py * W + px) * 4;
+          const f = 0.72 + 0.28 * z; // un peu d'ombre vers le bord, pour lire la sphère
+          out[o] = src[a] * f; out[o + 1] = src[a + 1] * f; out[o + 2] = src[a + 2] * f; out[o + 3] = 255;
+        }
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function globeDemander() {
+  if (G.demande) return;
+  G.demande = true;
+  requestAnimationFrame(() => { G.demande = false; globeDessiner(); });
+}
+toile.addEventListener("pointerdown", e => {
+  const r = toile.getBoundingClientRect(), dpr = toile.width / r.width;
+  const disques = globeDisques(toile.width, toile.height);
+  const px = (e.clientX - r.left) * dpr;
+  const disque = disques.length > 1 && px > toile.width / 2 ? disques[1] : disques[0];
+  G.prise = {x: e.clientX, y: e.clientY, R: disque[2] / dpr, dos: disque[3]};
+  toile.setPointerCapture(e.pointerId);
+});
+toile.addEventListener("pointermove", e => {
+  if (!G.prise) return;
+  const p = G.prise, dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  // Glisser vers la droite fait venir l'ouest ; vers le bas, le nord (vu de dos, le nord est de l'autre côté).
+  G.lam -= dx / p.R;
+  G.phi = Math.max(-1.4, Math.min(1.4, G.phi + (p.dos ? -dy : dy) / p.R));
+  globeDemander();
+});
+const lacher = () => { G.prise = null; };
+toile.addEventListener("pointerup", lacher);
+toile.addEventListener("pointercancel", lacher);
+window.addEventListener("resize", globeDemander);
 
 // Place dans `cadre` (rapport 2:1) la couche k de l'image d'un monde : quatre couches de L × L/2,
 // séparées par 8 pixels (globe_png). Les pourcentages de left et top se rapportent au cadre.
@@ -132,16 +225,19 @@ function choisirLot(nom, garder) {
 
 function rendre() {
   const prets = lot.prets, s = prets[i];
-  const vue = $("vue"), cle = s === undefined ? "" : `${s}/${couche}`;
+  const vue = $("vue"), cle = s === undefined ? "" : `${s}/${couche}/${mode}`;
+  vue.classList.toggle("en-globe", mode === "globe");
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("actif", b.dataset.mode === mode));
   // Relire la liste pendant la préparation ne doit ni faire clignoter l'image ni effacer le mot en cours.
   if (vue.dataset.cle !== cle) {
     vue.dataset.cle = cle;
-    vue.querySelectorAll("img").forEach(e => e.remove());
+    vue.querySelectorAll("img, canvas").forEach(e => e.remove());
     $("vide").hidden = s !== undefined;
     if (s === undefined) $("vide").textContent = "Les images de ce lot sont en cours de calcul (30 s par monde environ).";
     else {
-      const img = new Image(); img.alt = `Globe de la seed ${s}, couche ${COUCHES[couche][1].toLowerCase()}`;
-      img.src = url(s); poser(img, COUCHES[couche][2]); vue.appendChild(img);
+      const alt = `Globe de la seed ${s}, couche ${COUCHES[couche][1].toLowerCase()}`;
+      if (mode === "globe") { toile.setAttribute("aria-label", alt); vue.appendChild(toile); globeMontrer(url(s), COUCHES[couche][2]); }
+      else { const img = new Image(); img.alt = alt; img.src = url(s); poser(img, COUCHES[couche][2]); vue.appendChild(img); }
       if (prets[i + 1] !== undefined) new Image().src = url(prets[i + 1]); // la suivante se charge d'avance
     }
   }
@@ -187,6 +283,8 @@ async function noter(note) {
 function aller(d) { const j = i + d; if (j >= 0 && j < lot.prets.length) { i = j; couche = 0; rendre(); } }
 
 document.querySelectorAll("[data-note]").forEach(b => b.onclick = () => noter(b.dataset.note));
+function changerMode(m) { mode = m; localStorage.setItem("defile-mode", m); if (lot) rendre(); }
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => changerMode(b.dataset.mode));
 $("prec").onclick = () => aller(-1);
 $("suiv").onclick = () => aller(1);
 $("lot").onchange = e => choisirLot(e.target.value, false);
@@ -197,6 +295,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft") aller(-1);
   else if (e.key === "ArrowRight") aller(1);
   else if (e.key === "c" || e.key === "C") { couche = (couche + 1) % COUCHES.length; rendre(); }
+  else if (e.key === "g" || e.key === "G") changerMode(mode === "globe" ? "plat" : "globe");
 });
 // Pendant la préparation d'un lot, les images arrivent : on relit la liste toutes les 30 s.
 setInterval(() => { if (lot && lot.prets.length < lot.seeds.length) charger(true); }, 30000);

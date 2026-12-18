@@ -177,5 +177,8 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   serveur de Cairn** (`crates/server/defile/`, Python sans dépendance), parce que `cairn-server` démarre la
   simulation ; **lots de 40 seeds** tirées dans [1, 2³²[, préparés d'avance (20 min environ) ; les notes
   vivent **dans le lot** (`out/defile/<lot>/classements.jsonl`, avec seed, commit et dernier commit du
-  générateur) ; page privée sur Tailscale, port 8091 ; projection plate seulement (le globe qui tourne
-  viendra avec J2-e) ; pas de geste de glissement au téléphone, les boutons suffisent. `chantiers/DEF.md`.
+  générateur) ; page privée sur Tailscale, port 8091 ; projection plate au départ ; pas de geste de glissement au téléphone, les boutons suffisent. `chantiers/DEF.md`.
+- 2026-12-18 (DEF, utilisateur) : **un mode globe** pour la vue principale, à basculer avec la vue à plat :
+  la forme déformée de la carte à plat ne doit pas peser sur l'avis. Choix de Claude : globe par défaut
+  (le choix se garde dans le navigateur), face visible et antipode côte à côte (un seul globe sur un écran
+  étroit), qu'on tourne en le faisant glisser, sans rotation automatique ; une légère ombre vers le bord.
