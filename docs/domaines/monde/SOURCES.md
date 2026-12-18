@@ -155,3 +155,17 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
   Montgomery et Brandon 2002, seconde main) ; Meybeck et al. 2001 (Mt. Res. Dev. 21:34) : montagnes 33,3, plaines
   33,2, plateaux 16,8 millions de km² des terres non englacées, à 30′ (seconde main).
 
+
+## J2-b2 — l'exposition des versants (2026-12-18, sourceur et lecture)
+
+- **Rayonnement net entre versants**, prairie à hautes herbes de Konza (Kansas, ≈ 39° N), FIFE : versants nord et sud
+  de ≈ 16-22° ; écart de Rn au midi solaire > 150 W/m² (20-30 %) ; en moyenne journalière, 25 W/m² (15 %) en début de
+  saison, 60 W/m² (30-50 %) en septembre ; peu d'écart entre est et ouest. NASA NTRS 19910007160 (« A Study of the
+  Surface Energy Balance on Slopes in a Tallgrass Prairie »), PDF lu en partie (texte mal extrait), pentes exactes
+  à confirmer. https://ntrs.nasa.gov/api/citations/19910007160/downloads/19910007160.pdf
+- **Évapotranspiration par exposition**, toundra alpine du Colorado : en deux séquences de séchage, est et ouest 80 %,
+  nord 60 % de celle du versant sud ; pente et latitude non trouvées ; seconde main (Arctic and Alpine Research 1986,
+  à vérifier). https://informahealthcare.com/doi/abs/10.1080/00040851.1986.12004065
+- **Part diffuse annuelle** et **Rn / Rs annuel** : non trouvés (sourceur, 2026-12-18) ; une valeur Rn / Kd ≈ 0,4-0,6
+  sur des prairies alpines du plateau tibétain (seconde main, hors régime).
+  https://ecologicalprocesses.springeropen.com/articles/10.1186/2192-1709-3-7
