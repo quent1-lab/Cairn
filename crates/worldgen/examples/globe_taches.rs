@@ -560,8 +560,80 @@ fn mode_exposition(seeds: &[u64], par_seed: usize, dossier: &str) {
     std::fs::write(format!("{dossier}/index.csv"), index).expect("index");
 }
 
+/// Mode `ligne` (J2-b2) : la longueur L = 1 / |∇ ln p| de l'indice de pluie p sur la ligne de la forêt (p franchit 0,62
+/// en climat tempéré, 4-19 °C ; 0,55 en climat chaud, ≥ 19 °C ; `Biome::classify`), sur une grille de 6 × M × M
+/// cellules. Une cellule est sur la ligne si p et l'un de ses quatre voisins sont de part et d'autre du seuil, les deux
+/// en terre et dans la même classe de température. Gradient par différences centrées sur les deux axes de la face, pas
+/// vrais (`Globe::distance`). Un mécanisme qui déplace ln p de ±δ donne une transition large de ≈ 2δ × L.
+fn mode_ligne(seeds: &[u64], m: i64) {
+    let k = G.n / m;
+    println!("# ligne de la forêt, grille 6 x {m} x {m} (cellule {:.2} km au centre d'une face)", k as f64 * 0.002);
+    println!("seed,climat,cellules,L_p10_km,L_p50_km,L_p90_km");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let cells = (6 * m * m) as usize;
+        let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
+        let (mut p, mut zone) = (vec![f64::NAN; cells], vec![0u8; cells]);
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (x, v) = (f * G.pitch() + i * k + k / 2, j * k + k / 2);
+                    let e = w.elevation(x, v);
+                    if e <= 0.0 {
+                        continue;
+                    }
+                    let t = w.mean_temperature(x, v, e);
+                    let s = idx(f, i, j);
+                    p[s] = w.precipitation(x, v);
+                    zone[s] = if (4.0..19.0).contains(&t) { 1 } else if t >= 19.0 { 2 } else { 0 };
+                }
+            }
+        }
+        let mut l: [Vec<f64>; 2] = [Vec::new(), Vec::new()];
+        for f in 0..6 {
+            for j in 1..m - 1 {
+                for i in 1..m - 1 {
+                    let s = idx(f, i, j);
+                    let z = zone[s];
+                    if z == 0 || p[s].is_nan() {
+                        continue;
+                    }
+                    let seuil = if z == 1 { 0.62 } else { 0.55 };
+                    let voisins = [idx(f, i + 1, j), idx(f, i - 1, j), idx(f, i, j + 1), idx(f, i, j - 1)];
+                    if voisins.iter().any(|&q| p[q].is_nan() || zone[q] != z) {
+                        continue;
+                    }
+                    if !voisins.iter().any(|&q| (p[q] >= seuil) != (p[s] >= seuil)) {
+                        continue;
+                    }
+                    let c = |i: i64, j: i64| ((f * G.pitch() + i * k + k / 2) as f64, (j * k + k / 2) as f64);
+                    let du = G.distance(c(i - 1, j), c(i + 1, j)) * 0.002; // km
+                    let dv = G.distance(c(i, j - 1), c(i, j + 1)) * 0.002;
+                    let gu = (p[voisins[0]].ln() - p[voisins[1]].ln()) / du;
+                    let gv = (p[voisins[2]].ln() - p[voisins[3]].ln()) / dv;
+                    l[z as usize - 1].push(1.0 / (gu * gu + gv * gv).sqrt());
+                }
+            }
+        }
+        for (z, mut v) in l.into_iter().enumerate() {
+            if v.is_empty() {
+                continue;
+            }
+            v.sort_by(|a, b| a.total_cmp(b));
+            let q = |x: f64| v[((v.len() - 1) as f64 * x) as usize];
+            println!("{seed},{},{},{:.1},{:.1},{:.1}", ["tempere_0.62", "chaud_0.55"][z], v.len(), q(0.1), q(0.5), q(0.9));
+        }
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("ligne") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        let m: i64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(480);
+        return mode_ligne(&seeds, m);
+    }
     if std::env::args().nth(1).as_deref() == Some("exposition") {
         args.next();
         let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
