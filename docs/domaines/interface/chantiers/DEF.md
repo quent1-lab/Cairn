@@ -9,7 +9,7 @@
 - Critère de fin : un lot réel préparé, la page servie, une note posée et relue dans `classements.jsonl` avec
   sa seed et son commit ; vérifiée au téléphone et sur ordinateur.
 - Chaîne et profondeur : DEF seul, profondeur 0 ; profondeur autorisée : 0
-- Dernier point de cap : à poser au premier commit
+- Dernier point de cap : `3318669` (outil rendu, lot d'essai vérifié ; reste le lot réel après REL-c)
 - Dérogations : aucune
 
 ## Ce qui existe (lu le 2026-12-18, `main` à `5af9a8b`)
