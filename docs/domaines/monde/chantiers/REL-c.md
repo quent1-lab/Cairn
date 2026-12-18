@@ -19,7 +19,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → REL-c
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : (2026-12-18, point de cap d'ouverture : continuer ; commit qui l'enregistre)
+- **Dernier point de cap** : 1e945121 (2026-12-18, point de cap d'ouverture : continuer)
 - **Dérogations** : aucune. 2026-12-18, point de cap d'ouverture (après la sonde 1) : **continuer**, échéance 22/12,
   profondeur 1 ; **les chaînes gardent leur hauteur réelle** (seules la marche continent-mer et la profondeur de la mer
   sont ramenées) ; **la côte reste tracée par les continents** (le relief s'atténue près de la mer, les basses terres
