@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → REL
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 4b3fa03 (2026-12-18, point de cap : continuer, REL-a2 puis REL-b)
+- **Dernier point de cap** : cd4a9d5 (2026-12-18, second point de cap : REL-b)
 - **Dérogations** : 2026-12-18, point de cap (garde-fou : 8 prédictions réfutées de REL-a) : **continuer**, ajuster le
   spectre par le calcul (REL-a2 : la contribution de chaque octave mesurée, le spectre qui rend le γ(L) de la Terre),
   puis REL-b (décision de l'utilisateur).
