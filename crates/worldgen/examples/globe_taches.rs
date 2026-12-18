@@ -116,12 +116,20 @@ fn mode_pentes(seeds: &[u64], base_m: f64) {
     for &seed in seeds {
         let w = WorldGen::globe(WorldSeed(seed), G);
         let mut by: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
+        let (mut tous, mut terre, mut ecretes) = (0u64, 0u64, 0u64);
         for f in 0..6 {
             for j in 0..m {
                 for i in 0..m {
                     let (u, v) = (i * k + k / 2, j * k + k / 2);
                     let x = f * G.pitch() + u;
                     let e = w.elevation(x, v);
+                    tous += 1;
+                    if e > 0.0 {
+                        terre += 1;
+                        if e >= 1.0 {
+                            ecretes += 1;
+                        }
+                    }
                     if e <= 0.0 || u < d || v < d || u + d >= G.n || v + d >= G.n {
                         continue;
                     }
@@ -135,6 +143,7 @@ fn mode_pentes(seeds: &[u64], base_m: f64) {
                 }
             }
         }
+        println!("# {seed} : terres {:.2} % du globe, écrêtées à 4 000 m {:.3} % des terres", 100.0 * terre as f64 / tous as f64, 100.0 * ecretes as f64 / terre.max(1) as f64);
         for (c, mut v) in by {
             v.sort_by(|a, b| a.total_cmp(b));
             let q = |p: f64| v[((v.len() - 1) as f64 * p) as usize];
@@ -238,13 +247,7 @@ fn mode_octaves(seeds: &[u64]) {
     const ALT_M: f64 = 4_000.0;
     const LAGS_M: [f64; 6] = [93.0, 278.0, 928.0, 3061.0, 10297.0, 30891.0];
     let norm = cairn_worldgen::Fbm::default_norm(10);
-    let amps: Vec<f64> = {
-        let mut a = vec![1.0];
-        for h in cairn_worldgen::altitude::GLOBE_RELIEF_HURST {
-            a.push(a[a.len() - 1] * 2f64.powf(-h));
-        }
-        a
-    };
+    let amps: Vec<f64> = cairn_worldgen::altitude::GLOBE_RELIEF_AMPLITUDES.to_vec();
     let nk = amps.len();
     let step = 1000i64;
     println!("# octaves : amplitudes en service {:?}", amps.iter().map(|a| format!("{a:.4}")).collect::<Vec<_>>());

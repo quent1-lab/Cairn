@@ -221,3 +221,33 @@ Régime : le globe entier, 4 seeds (42, 7, 1337, 2024), mêmes instruments (`glo
   (Terre 20,5 %) ; à 90 m : médiane 3-6° (2,2°), part > 5° 30-55 % (32,8 %).
 - Voisins : part de terres + 0 à 5 points (plus d'îles : le relief de la mer est aussi amplifié) ; glaciers et
   toundra + 1 à 5 points (plus de hauteurs) ; part des terres écrêtée à 4 000 m sous 1 %.
+
+### REL-a2 — mesuré (code de ce commit, VM, 2026-12-18 ; `out/rel/a2/`)
+
+`GLOBE_RELIEF_AMPLITUDES` (`altitude.rs`), `Fbm::with_spectrum` prend les amplitudes. Tests de `cairn-worldgen` verts
+(45) ; plan au bit près (`5c48b0f4848b1f56`, `dd70452b806f2614`) ; aucune terre écrêtée à 4 000 m.
+
+| | REL-a | REL-a2 (4 seeds) | Terre | prédit | verdict |
+|---|---|---|---|---|---|
+| γ 93 m (contrôle) | 5,3-7,1 | 12,1-16,5 | 13,1 | 10-18 | tenue |
+| γ 278 m / 928 m | 11-15 / 24-32 | 29-39 / 67-91 | 33 / 77 | ± 15 % | tenue |
+| γ 3 km / 10 km | 54-66 / 137-157 | 124-165 / 200-249 | 147 / 236 | ± 15 % | tenue |
+| γ 30 km | 318-372 | 355-417 | 350 | ± 15 % | réfutée sur 2 seeds (+18-19 %) |
+| pente médiane 900 m | 1,5-1,8° | 3,5-4,75° | 1,11° | 1,5-3° | **réfutée** |
+| part > 5° à 900 m | 2,6-7,7 % | 31-48 % | 20,5 % | 10-30 % | **réfutée** |
+| pente médiane 90 m | 2,8-3,8° | 6,3-8,5° | 2,19° | 3-6° | **réfutée** |
+| part > 5° à 90 m | 22-37 % | 62-73 % | 32,8 % | 30-55 % | **réfutée** |
+| plaines, médiane 900 m (part > 5°) | 1,14-1,23° | 2,6-2,7° (10-12 %) | 0,58° | | |
+| montagnes, médiane 900 m (p90) | 3,0-3,6° | 8,3-9,9° (16-18°) | 3,45° (19,7°) | | |
+
+- **Voisins** : terres inchangées (40,9 / 23,2 / 21,6 / 28,4 % du globe) ; **forêt + 7,7 à + 9,4 points** (la savane
+  − 5,5 à − 8 points, la prairie − 1 à − 2) : la pluie des pentes au vent (SUB-1, OMB) croît avec le relief ; taches
+  de forêt 10 à 20 fois plus nombreuses (≈ 1 000 par seed), aire vue d'un point − 16 % à + 26 % ; glaciers, toundra,
+  taïga à 1 point près ; `globe_taches` 115 s (175 au témoin, mesure bruitée).
+- **Lecture** : le variogramme de la Terre est rendu à toutes les échelles, mais **le γ mis en commun est une moyenne
+  des carrés, tenue par les montagnes** : sur la Terre, la moitié des terres est bien plus lisse que ce γ, et l'autre
+  bout bien plus rugueux. Donner à tout le globe la rugosité moyenne des carrés fait des pentes trop fortes partout
+  (médiane 4 fois celle de la Terre). C'est D1 : le contraste est ce qui fait la médiane, pas un détail de la queue.
+  Mes prédictions supposaient l'inverse (des pentes proches de la Terre dès le spectre juste).
+- **Attendu de REL-b** : une amplitude log-normale d'écart type σ = 1,30 et de moyenne des carrés 1 garde le γ mis en
+  commun et a une médiane de e^(−σ²) = 0,18 : la pente médiane divisée par ≈ 5 (vers 0,7-0,9° à 900 m, Terre 1,1°).

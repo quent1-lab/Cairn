@@ -72,17 +72,13 @@ impl Fbm {
         }
     }
 
-    /// Un bruit fractal à **spectre donné** (REL-a, `docs/domaines/monde/chantiers/REL.md`) : `gains[k]` est le
-    /// rapport d'amplitude de l'octave k + 1 à l'octave k (gains.len() + 1 octaves, mêmes seeds d'octave que
-    /// [`Fbm::new`] pour les premières) ; la somme est divisée par `norm` (et non par la somme des amplitudes : les
-    /// grandes octaves gardent l'amplitude d'un champ de référence). La valeur peut sortir de [−1, 1].
-    pub fn with_spectrum(seed: u64, frequency: f64, gains: &[f64], norm: f64) -> Self {
-        let mut f = Self::new(seed, gains.len() + 1, frequency);
-        let mut amps = vec![1.0];
-        for g in gains {
-            amps.push(amps[amps.len() - 1] * g);
-        }
-        f.spectrum = Some((amps, norm));
+    /// Un bruit fractal à **spectre donné** (REL-a2, `docs/domaines/monde/chantiers/REL.md`) : `amps[k]` est
+    /// l'amplitude de l'octave k (amps.len() octaves, mêmes seeds d'octave que [`Fbm::new`] pour les premières) ; la
+    /// somme est divisée par `norm` (et non par la somme des amplitudes : les grandes octaves gardent l'amplitude d'un
+    /// champ de référence). La valeur peut sortir de [−1, 1].
+    pub fn with_spectrum(seed: u64, frequency: f64, amps: &[f64], norm: f64) -> Self {
+        let mut f = Self::new(seed, amps.len(), frequency);
+        f.spectrum = Some((amps.to_vec(), norm));
         f
     }
 

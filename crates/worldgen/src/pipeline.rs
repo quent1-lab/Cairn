@@ -105,7 +105,7 @@ impl WorldGen {
     /// ([`crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII`]), quelle que soit celle de `cfg`.
     pub fn globe_with_config(seed: WorldSeed, globe: Globe, mut cfg: WorldGenConfig) -> Self {
         cfg.altitude.continent_frequency = 1.0 / (crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII * globe.radius);
-        cfg.altitude.relief_hurst.get_or_insert(&crate::altitude::GLOBE_RELIEF_HURST);
+        cfg.altitude.relief_amplitudes.get_or_insert(&crate::altitude::GLOBE_RELIEF_AMPLITUDES);
         Self {
             globe: Some(globe),
             centre: Point::globe_centre(seed.derive(crate::salt::GLOBE_CENTRE)),
