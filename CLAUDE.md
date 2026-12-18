@@ -97,7 +97,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Où reprendre
 
-**État (2026-12-18, fin de HUM-2b)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
+**État (2026-12-18, fin de REL)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
 
 **J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
@@ -121,9 +121,11 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **HUM-2b clos** (2026-12-18, `5e92b5f`, contre-lecture `67481fb` ; `docs/domaines/monde/chantiers/HUM-2b.md`) : les ceintures du vent zonal migrent avec la saison (loi mesurée sur la Terre : ±9,5° à l'équateur, ±3,9° à 30°, ±2,6° à 60°), humidité et pluie moyennées sur 3 moments de l'année, allumé par défaut (décision de l'utilisateur) ; effet faible (équateur +0,02 à +0,04, déserts −2 à −4 points), grille × 3 (26-34 s par monde sur la VM) ; les moussons (`HUM-2b-2`) au registre.
 
-**J2-b2 ouvert puis suspendu** (2026-12-18, `docs/domaines/monde/chantiers/J2-b2.md`) : témoin des taches du globe mesuré (forêt vue d'un point 3 600-6 300 km², dans l'ordre de grandeur de la Terre ramenée ; transition forêt-ouvert de largeur nulle) ; le relief du globe est presque plat (pente médiane ≈ 1°, aucune au-dessus de 5°) : **le relief d'abord** (décision de l'utilisateur).
+**J2-b2 suspendu** (2026-12-18, `docs/domaines/monde/chantiers/J2-b2.md`) : témoin des taches du globe (forêt vue d'un point 3 600-6 300 km², dans l'ordre de grandeur de la Terre ramenée ; transition forêt-ouvert de largeur nulle) ; le relief étant presque plat, **le relief d'abord** (décision de l'utilisateur).
 
-**Suite, session sim** : **REL** en cours (le relief du globe, une distribution des pentes sourcée ; `docs/domaines/monde/chantiers/REL.md`), puis la reprise de J2-b2 (la mosaïque par l'exposition et les ravins), puis le défilé des seeds. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
+**REL clos** (2026-12-18, `150cb1d`, `05ce007`, `cff31d7` ; `docs/domaines/monde/chantiers/REL.md`) : le relief du globe a la rugosité de la Terre (spectre et zones de ≈ 28 km) ; plaines trop rugueuses, `REL-c` (l'échelle verticale, question de vision) au registre.
+
+**Suite, session sim** : **reprise de J2-b2** (la mosaïque par l'exposition des versants ; mesurer d'abord la taille des taches d'exposition homogène, Terre contre globe), puis le défilé des seeds. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
 
 **Session web** : J1 v2b close (2026-12-12, `6363145`, bilan et pistes d'une suite non ouvertes : `docs/domaines/technique/chantiers/J1-v2b.md` §8) ; vues du globe (J2-e) à mon signal, après J2-a1. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 

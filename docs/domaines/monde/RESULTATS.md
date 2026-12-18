@@ -397,3 +397,33 @@ Fichier : `chantiers/HUM-2b.md` (cap, mesure de la Terre, mécanisme, prédictio
 - **L'étalon et la divergence** (point 5, latent) : la magnitude moyenne du vent de chaque saison n'est pas mesurée ; la subsidence (éteinte) lit la divergence du vent annuel à la latitude image sans le facteur dφ₀/dφ.
 - **La quadrature** : n = 3 tient sur 4 seeds, de justesse près de l'équateur (|lat| < 15° : p99 0,0087-0,0099, biomes changés 0 / 0,61 / 0 / 0,41 % sur 7 / 1337 / 2024 et 0,92 % sur 42, au-dessus du seuil de 0,5 % écrit pour toutes les terres) ; **le coût × 3** pèse sur le défilé des seeds et sur le client WASM (J2-e).
 - **Au registre** (`CHANTIERS.md`) : **HUM-2b-2** (les moussons, la loi de VLO par mois ; en tête l'entrée de la migration tirée des mers seules, 10,5°, et le centroïde de la pluie comme second compteur ; l'amplitude tirée de la part de terres de chaque hémisphère ; n = 6 à remesurer ; les grilles des saisons gardées pour PLU) ; la subsidence relue sur la divergence du vent de chaque saison.
+
+## J2-b2 — le témoin des taches de forêt, suspendu (2026-12-18)
+
+Fichier : `chantiers/J2-b2.md`. Commits : `462f1b8` (ouverture, témoin), `8c93227` (pentes du globe), `9f555c6` (suspendu). Chantier **suspendu**, à reprendre après REL (décision de l'utilisateur, `CONTEXTE.md`).
+- **Témoin** (`globe_taches`, code à `f8ca41a`, VM, 4 seeds 42 / 7 / 1337 / 2024, grille 6 × 480 × 480, 175 s) : forêt vue d'un point 3 620-6 257 km² (plus grande tache 6 138-9 170 km²), dans l'ordre de grandeur de la Terre ramenée (≈ 13 000 km² pour l'Amazonie) ; taches d'une cellule 21-42 % ; ce qui manque est la mosaïque.
+- **Pentes du globe** (`globe_taches pentes`, code à `462f1b8`, 6 × 400 × 400 points, 4 seeds) : à 1 km, médiane 0,82-0,94° en plaine, 1,36-1,68° en montagne, **aucune pente au-dessus de 5°**, la même à 100 m : l'exposition ne peut pas faire la mosaïque. C'est ce qui a ouvert `REL`.
+- Pas de mécanisme codé ; la mesure de la taille des taches d'exposition homogène, Terre contre globe, vient en premier à la reprise.
+
+## REL — le relief du globe (clos le 2026-12-18)
+
+Fichier : `chantiers/REL.md` (pentes et rugosité de la Terre, plan, prédictions, mesures, contre-lecture, clôture). Commits : `150cb1d` (REL-a), `226ef9c` et `05ce007` (REL-a2), `362fffc` et `cff31d7` (REL-b), contre-lecture `d1d153a`, clos `36bf0df`. Régime : globe entier, 4 seeds (42, 7, 1337, 2024), VM ; Terre = Copernicus GLO-90 (150 tuiles de 1°, `scripts/rel/terre.py`) et ETOPO 2022 1′ (`scripts/rel/rugosite_carte.py`).
+
+**En service** (`150cb1d`, `05ce007`, `cff31d7` ; globe seul, plan au bit près, empreintes `5c48b0f4848b1f56` et `dd70452b806f2614`) : `GLOBE_RELIEF_AMPLITUDES` (spectre de 12 octaves, de 150 km à 73 m, ajusté sur le variogramme de la Terre) et `GLOBE_RELIEF_ZONES` (amplitude log-normale, σ 1,16, corrélation ≈ 28 km, décision de l'utilisateur : zones à l'échelle du globe).
+
+**Acquis** (code de `cff31d7`)
+- Témoin (`462f1b8`) : pente médiane à 900 m 0,91-1,05° (Terre 1,11°), part > 5° 0 % (Terre 20,5 %), aucune queue ; rugosité γ 3 à 8 fois trop faible sous 30 km, dispersion entre fenêtres × 2 contre × 22 sur la Terre.
+- Après REL-b : γ 93 m / 928 m / 10 km / 30 km = 10,5-14 / 58-76 / 169-205 / 310-372 m (Terre 13,1 / 77 / 236 / 350). Pente à 90 m : médiane 2,0-2,5° (2,19°), part > 5° 23-30 % (32,8 %), p99 33-42° (38,9°). À 900 m : part > 5° 12,8-18,1 % (20,5 %), p90 6,0-8,1° (10,8°), montagnes médiane 2,8-3,7° (3,45°).
+- Terres inchangées (± 0,4 point), écrêtées ≤ 0,008 % ; `globe_taches` 153 s (témoin 175 s).
+- Tests rouges vus : `le_relief_du_globe_garde_du_detail_sous_le_kilometre` (0,105 avant, seuil 0,2) et `la_rugosite_du_globe_varie_comme_sur_la_terre` (p90 / p10 4,5 avant, seuil 10 ; Terre 24-28).
+
+**Réfuté** (prédictions écrites avant)
+- REL-a (spectre 2^(−H) par octave) : 8 prédictions réfutées ; une octave n'est pas une échelle de lag, γ à 10-30 km tenu par la continentalité (γ_c 287-300 m à 30 km). REL-a2 : γ de la Terre rendu, mais pentes 4 fois trop fortes partout (médiane 3,5-4,75° à 900 m) : le γ est une moyenne des carrés, le contraste manquait.
+- REL-b : médiane à 900 m 1,47-1,70° (prédit 0,6-1,4°), plaines 1,21-1,30° (Terre 0,58°), forêt + 4,2 à + 5,8 points (prédit ± 4).
+
+**Limites et débat** (contre-lecture, `REL.md`)
+- Les plaines trop rugueuses viennent de la continentalité (médiane 0,80-0,86° à 900 m seule), pas du lien rugosité-altitude : l'échelle verticale du globe, question de vision (`REL-c`).
+- E[A²] = 0,69 / 0,86 / 0,91 / 0,85, d'où γ − 16 à − 20 % à 3-10 km. La validation n'est pas indépendante de l'ajustement : seules la médiane, les plaines et la forêt le sont, et elles sont réfutées. La forêt croît avec A (pluie orographique des zones rugueuses), non corrigé.
+- Accord à 90 m : canopée de Copernicus et plaines trop rugueuses se compensent peut-être. Zones isotropes (l'orientation des crêtes pour J2-b2 non mesurée).
+
+**Révélé** : les zones rugueuses creusent sous la mer, à l'intérieur des terres : 376-680 « mers intérieures » par seed (6 à 16 de plus de 10 km²), 0,5-2,7 % des terres, témoin 0 à 4 (`globe_taches mers`). Au registre avec les lacs.
