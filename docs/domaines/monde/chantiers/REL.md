@@ -7,7 +7,7 @@ réelles, mesuré contre des cartes réelles (distribution des pentes, taille de
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-18
 - **Sert** : J2 (le globe), critère des formes de relief réelles ; la reprise de J2-b2, dont la mosaïque naîtra de
   l'exposition des versants et des ravins.
 - **Ouvert le** : 2026-12-18
@@ -361,3 +361,23 @@ l'intérieur des terres, de petits creux classés océan ou côte : 376 à 680 �
 plus de 10 km²), 0,5 à 2,7 % des terres ; témoin d'avant REL : 0 à 4 (`globe_taches mers`, signe −0 pour le témoin,
 reproduit au bit près). Ce seraient des lacs ou des creux secs ; le globe n'a pas d'hydrologie (J2-a2) : au registre
 avec les lacs.
+
+## Clôture (2026-12-18)
+
+- **En service** (`150cb1d`, `05ce007`, `cff31d7`, globe seul, plan au bit près) : `GLOBE_RELIEF_AMPLITUDES` (le
+  spectre du relief ajusté sur le variogramme de la Terre, 12 octaves de 150 km à 73 m), `GLOBE_RELIEF_ZONES` (zones
+  de rugosité log-normales, σ 1,16, corrélation ≈ 28 km), `Fbm::with_spectrum`, `AltitudeField::with_zones`,
+  `parts_at`, `WorldGen::relief_parts` ; tests `le_relief_du_globe_garde_du_detail_sous_le_kilometre` et
+  `la_rugosite_du_globe_varie_comme_sur_la_terre` (rouges vus).
+- **Acquis** : le relief du globe rend la rugosité de la Terre de 93 m à 30 km et sa dispersion entre lieux ; pentes à
+  90 m dans l'ordre de grandeur de la Terre (médiane 2,0-2,5° contre 2,2°, p99 33-42° contre 39°), montagnes à 900 m
+  (médiane 2,8-3,7° contre 3,45°). Réfuté et non corrigé : plaines deux fois trop rugueuses (la hauteur des
+  continents, non ramenée), médiane générale un peu haute, forêt + 4 à + 6 points (pluie des zones rugueuses), petites
+  mers intérieures (0,5-2,7 % des terres).
+- **Au registre** : `REL-c` (l'échelle verticale du globe, question de vision ; avec la normalisation de E[A²] et
+  un nouvel ajustement du spectre) ; les creux sous la mer à l'intérieur des terres (avec les lacs, hydrologie du
+  globe) ; validations hors ajustement (hypsométrie, courbure, sol nu FABDEM, bootstrap des tuiles, fenêtre de 5 km
+  sur Copernicus).
+- **Suite** : reprise de J2-b2 (décision de l'utilisateur), en mesurant d'abord la taille des taches d'exposition
+  homogène, Terre contre globe.
+
