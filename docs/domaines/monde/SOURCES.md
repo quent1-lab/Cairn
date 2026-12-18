@@ -142,3 +142,16 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
 - **Non trouvé** : taille et espacement des îlots de forêt dans les mosaïques (kolki, savane guinéenne, parkland) ;
   part de forêt selon l'exposition ; écart d'eau entre versants ou entre sols ; largeur des forêts-galeries.
   Europe PMC indisponible ce jour-là (503) : Staver et Hirota à relire en texte intégral.
+
+## REL — les pentes des terres (2026-12-18)
+
+- **Mesuré ici** : Copernicus DEM GLO-90 (≈ 90 m, modèle de surface ; https://copernicus-dem-90m.s3.amazonaws.com/,
+  licence Copernicus DEM), 150 tuiles de 1° entre 60° S et 60° N, `scripts/rel/terre.py`, sortie `out/rel/terre.txt` :
+  pente médiane des terres 2,19° à 90 m et 1,11° à 900 m ; p90 19,6° et 10,8° ; part au-dessus de 5° : 32,8 % et
+  20,5 % ; détail par classe d'altitude dans `chantiers/REL.md`.
+- **Littérature** (sourceur) : aucune distribution globale des pentes chiffrée trouvée (Geomorpho90m, Amatulli et al.
+  2020, doi 10.1038/s41597-020-0479-6, lu : pas de statistique globale ; HWSD : classes de pente en %, parts non
+  trouvées) ; pentes seuils des versants : pas de pente moyenne au-delà de 35-40° (DiBiase et al. 2012, attribué à
+  Montgomery et Brandon 2002, seconde main) ; Meybeck et al. 2001 (Mt. Res. Dev. 21:34) : montagnes 33,3, plaines
+  33,2, plateaux 16,8 millions de km² des terres non englacées, à 30′ (seconde main).
+
