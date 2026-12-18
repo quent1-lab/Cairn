@@ -78,3 +78,48 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   sur 1 % des terres) et plus de glaciers ni de toundra d'altitude.
 - **Seuil de décision atteint** : la forme de la côte, et avec elle la place des montagnes, est une question de modèle
   posée à l'utilisateur (point de cap d'ouverture).
+
+## La loi de la Terre : l'altitude suit la rugosité (2026-12-18)
+
+`out/rel/carte_cellules.csv` (REL, `scripts/rel/rugosite_carte.py`, ETOPO 2022 1′, 12 904 cellules de 1° de terre,
+60° S - 60° N) : altitude moyenne de la cellule par décile de γ à 9,3 km.
+
+| γ 9,3 km (m) | 0-12 | 12-20 | 20-29 | 29-42 | 42-63 | 63-98 | 98-154 | 154-228 | 228-332 | 332-1 063 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| altitude médiane (m) | 113 | 187 | 256 | 292 | 343 | 390 | 485 | 536 | 790 | 1 329 |
+| p10 - p90 | 7-414 | 31-484 | 57-589 | 66-756 | 76-1 035 | 86-1 138 | 110-1 319 | 170-1 716 | 241-2 095 | 421-3 751 |
+
+Loi de puissance ajustée : altitude ≈ 30 m × γ^0,58. Hypsométrie des moyennes de cellule (pondérée par l'aire de
+terre) : p10 94 m, p50 418 m, p90 1 514 m, p99 4 744 m. Les terres lisses sont basses, les rugueuses hautes (la
+corrélation de rang 0,58 de REL).
+
+## Plan (2026-12-18)
+
+**La forme** (globe seul ; le plan au bit près) : e = k c + m(c) [U + r × A × a] sur terre, e = k (c + 0,1 A r) en mer,
+avec :
+- **k = R / R_Terre = 0,048** : la marche continent-mer et la mer ramenées (décision de l'utilisateur) ;
+- **m(c) = smoothstep(0, 0,4, c)** : le relief et les massifs s'éteignent vers la côte, qui reste le contour c = 0
+  (décision de l'utilisateur ; la largeur 0,4 est celle du masque des montagnes en place, **choix non sourcé**, banc
+  aux deux bouts 0,2 et 0,8) ; le `relief_base` de 0,1 disparaît sur terre (c'est lui qui faisait les îles de la
+  sonde) ;
+- **U = la loi de la Terre** (tableau ci-dessus, interpolée en log) appliquée à la rugosité locale du modèle,
+  γ̂ = m(c) × A × a × G₉,₃ (G₉,₃ : γ à 9,3 km d'un relief d'amplitude 1, mesuré par `globe_taches rugosite`) :
+  **les massifs gardent une hauteur réelle**, portée par la rugosité, comme sur la Terre (décision de l'utilisateur :
+  les chaînes à leur hauteur réelle) ; médiane de la loi (choix ; p10 et p90 aux deux bouts) ;
+- a = 0,6 (l'amplitude intérieure actuelle, 0,1 + 0,5), A les zones de REL-b.
+
+**Ordre** (un changement à la fois, chacun mesuré) : 1. la forme ci-dessus avec le spectre de REL ; 2. le spectre
+réajusté sur le γ(L) de la Terre avec E[A²] normalisé, si γ sort de ± 20 % ; 3. les voisins à part : le seuil côte /
+océan de `Biome::classify` (− 0,08 = 320 m, plus profond que toute la mer ramenée ≈ 190 m : sur le globe, plus aucun
+océan), l'écrêtage à 4 000 m.
+
+**Prédictions de l'étape 1** (4 seeds, écrites avant) :
+- plan au bit près (empreintes `5c48b0f4848b1f56`, `dd70452b806f2614`) ;
+- terres à ± 2 points du témoin par seed ; mers intérieures < 1 % des terres ; nombre de terres dans × 0,5-2 du
+  témoin (394-613) ;
+- **plaines (< 300 m), pente médiane à 900 m : 0,4-0,9°** (Terre 0,58°, témoin 1,21-1,30°) ; **réfutée au-dessus
+  de 1,0°** ;
+- hypsométrie des terres (points) : p50 150-500 m, p90 800-2 500 m, p99 2 000-5 000 m (Terre, moyennes de 1° :
+  418 / 1 514 / 4 744) ; mer : profondeur médiane 30-60 m ; écrêtées < 0,1 % ;
+- γ à 3 / 10 / 30 km dans ± 30 % de la Terre (147 / 236 / 350 m), réfutée si γ 30 km < 200 m ;
+- forêt à ± 5 points du témoin ; glaciers et toundra d'altitude présents sur chaque seed (> 0,1 % des terres).
