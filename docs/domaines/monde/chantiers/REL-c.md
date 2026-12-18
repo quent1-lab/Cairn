@@ -218,3 +218,37 @@ Code : `GLOBE_VERTICAL`, `AltitudeField::elevation_vertical`, `Fbm::split_at` (c
 **Cartes** (`out/relc/carte_<seed>_avant_apres.png`, `globe_png` à `cff31d7` et `d6c5ba9`, montrées le 2026-12-18) :
 les côtes identiques ; les terres presque toutes vertes (basses), les massifs en taches éparses ; la mer uniforme,
 classée « côte » partout (le seuil de − 0,08, voisin à traiter) ; températures des terres un peu plus chaudes.
+
+**Décision de l'utilisateur** (2026-12-18, sur les cartes) : **rendre des plateaux** (étape 1b).
+
+## Étape 1b : les plateaux (plan, 2026-12-18)
+
+**La Terre** (`scripts/relc/plateaux_terre.py`, `out/relc/plateaux_terre.txt`, sur `out/rel/carte_cellules.csv`) :
+cellules de 1° intérieures (terre ≥ 99 %) du tercile le plus lisse (γ 9,3 km ≤ 30 m, 3 387 cellules) : altitude
+moyenne p1 / p10 / p25 / p50 / p75 / p90 / p99 = 20 / 66 / 123 / 243 / 394 / 581 / 1 185 m. C'est la hauteur des
+terres **sans le massif du relief** : une entrée sourcée, pas l'hypsométrie totale. Corrélation de l'altitude entre
+cellules intérieures : 0,95 / 0,88 / 0,74 / 0,55 / 0,33 / 0,11 en longitude à 1 / 2 / 4 / 8 / 16 / 32°, plus courte en
+latitude (0,92 / 0,81 / 0,60 / 0,28 / 0,05) : 1/e vers 7° ≈ 780 km.
+
+**La forme** : sur terre, e = k (c + a' A (r_L + (1 − m) r_S)) + m [P + a A (q + r_S)], où **P est la hauteur du
+plateau** : un bruit fractal de la sphère, indépendant des zones de rugosité (sel propre), ramené à une gaussienne par
+son écart type mesuré, puis porté sur les quantiles de la Terre ci-dessus (interpolation linéaire entre quantiles).
+Il s'éteint vers la côte avec m, comme le massif : la côte reste celle des continents ; une hauteur P sur une largeur
+de côte fait un escarpement (sur la Terre : le Grand Escarpement d'Afrique australe).
+
+**Choix non sourcé, banc aux deux bouts** : la longueur du plateau. **Ramenée** (780 km × 0,048 ≈ 37 km : plusieurs
+plateaux par terre, les pentes du plateau × 21 celles de la Terre, la contradiction d'origine) ou **réelle** (780 km,
+plus que la taille d'une terre : chaque terre a son niveau, haute ou basse, bordée d'un escarpement). Forme du bruit :
+celle des zones (gain 2^(−1/2), 7 octaves), première onde mise à l'échelle de la corrélation voulue.
+
+**Prédictions** (4 seeds, écrites avant ; « fausse si » entre parenthèses) :
+- plan au bit près ; terres à ± 2 points de l'étape 1 ; mers intérieures < 1 % sur 3 seeds au moins ;
+- **second compteur** : P sur les terres intérieures (m = 1) suit le tableau de la Terre à ± 20 % en p10 / p50 / p90
+  (fausse si un écart > 30 %) ;
+- hypsométrie des terres : p50 250-450 m, p90 600-1 500 m, p99 1 500-3 500 m (Terre intérieure 455 / 1 610 / 4 820) ;
+- collines (300-1 000 m) 25-45 % des terres (Terre 43 %), montagnes 3-12 % (Terre 24 %) ; pente médiane des collines
+  à 900 m 1-4° (Terre 1,07° ; étape 1 : 8,7-9,2°) ;
+- plaines, pente médiane à 900 m : longueur réelle 0,35-0,8°, ramenée 0,5-1,0° (fausse si > 1,0° à la longueur réelle) ;
+- validation hors entrée : corrélation de rang altitude-rugosité (fenêtres de 5 km) 0,2-0,6 (Terre 0,58 en cellules
+  de 1°) ;
+- plus froid : taïga et toundra + 1 à + 5 points, forêt ± 6 points de l'étape 1 ; écrêtées < 0,5 %.
