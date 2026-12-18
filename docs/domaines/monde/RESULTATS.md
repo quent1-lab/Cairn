@@ -398,12 +398,28 @@ Fichier : `chantiers/HUM-2b.md` (cap, mesure de la Terre, mécanisme, prédictio
 - **La quadrature** : n = 3 tient sur 4 seeds, de justesse près de l'équateur (|lat| < 15° : p99 0,0087-0,0099, biomes changés 0 / 0,61 / 0 / 0,41 % sur 7 / 1337 / 2024 et 0,92 % sur 42, au-dessus du seuil de 0,5 % écrit pour toutes les terres) ; **le coût × 3** pèse sur le défilé des seeds et sur le client WASM (J2-e).
 - **Au registre** (`CHANTIERS.md`) : **HUM-2b-2** (les moussons, la loi de VLO par mois ; en tête l'entrée de la migration tirée des mers seules, 10,5°, et le centroïde de la pluie comme second compteur ; l'amplitude tirée de la part de terres de chaque hémisphère ; n = 6 à remesurer ; les grilles des saisons gardées pour PLU) ; la subsidence relue sur la divergence du vent de chaque saison.
 
-## J2-b2 — le témoin des taches de forêt, suspendu (2026-12-18)
+## J2-b2 — les taches de forêt et l'écotone (clos le 2026-12-18)
 
-Fichier : `chantiers/J2-b2.md`. Commits : `462f1b8` (ouverture, témoin), `8c93227` (pentes du globe), `9f555c6` (suspendu). Chantier **suspendu**, à reprendre après REL (décision de l'utilisateur, `CONTEXTE.md`).
-- **Témoin** (`globe_taches`, code à `f8ca41a`, VM, 4 seeds 42 / 7 / 1337 / 2024, grille 6 × 480 × 480, 175 s) : forêt vue d'un point 3 620-6 257 km² (plus grande tache 6 138-9 170 km²), dans l'ordre de grandeur de la Terre ramenée (≈ 13 000 km² pour l'Amazonie) ; taches d'une cellule 21-42 % ; ce qui manque est la mosaïque.
-- **Pentes du globe** (`globe_taches pentes`, code à `462f1b8`, 6 × 400 × 400 points, 4 seeds) : à 1 km, médiane 0,82-0,94° en plaine, 1,36-1,68° en montagne, **aucune pente au-dessus de 5°**, la même à 100 m : l'exposition ne peut pas faire la mosaïque. C'est ce qui a ouvert `REL`.
-- Pas de mécanisme codé ; la mesure de la taille des taches d'exposition homogène, Terre contre globe, vient en premier à la reprise.
+Fichier : `chantiers/J2-b2.md`. Commits : `462f1b8` (ouverture, témoin), `8c93227` (pentes du globe), `9f555c6` (suspendu pour REL), `c012c45` (mode `exposition`, `scripts/j2b2/exposition.py`), `1108b25` (mode `ligne`), `2a015e0` (mesure du sable, `scripts/j2b2/sol.py`) ; clos le 2026-12-18 par décision de l'utilisateur (« clore, fondu par la vie »). **Aucun code de simulation ni du générateur** : des instruments et des mesures. Régime : globe entier, R = 305,6 km, 4 seeds (42, 7, 1337, 2024), VM ; Terre = Copernicus GLO-90 (149 fenêtres de 46 km, graine 1) et SoilGrids 2.0 (250 m, 148 tuiles de 1°).
+
+**Acquis**
+- **Témoin** (`globe_taches`, code à `f8ca41a`, grille 6 × 480 × 480, 175 s) : forêt vue d'un point 3 620-6 257 km² (plus grande tache 6 138-9 170 km²), dans l'ordre de grandeur de la Terre ramenée (≈ 13 000 km² pour l'Amazonie, ordre de grandeur non sourcé) : **critère 3 du jalon J2 tenu pour les grands blocs** ; taches d'une cellule 21-42 %. La transition forêt-milieu ouvert est de **largeur nulle par construction** (une marche de `Biome::classify`), contre un rapport de pluies de 2,5-3 et 2-21 km au rayon de Cairn sur la Terre (`SOURCES.md`, J2-b2).
+- **Pentes** (`globe_taches pentes`, code à `462f1b8`, avant REL) : médiane 0,82-0,94° en plaine, aucune pente au-dessus de 5° ; ce qui a ouvert `REL` (le relief de `cff31d7` sert ensuite).
+- **Taches d'exposition** (globe `c012c45`, relief de `cff31d7`, 4 seeds × 40 fenêtres contre 149 fenêtres de la Terre) : rapport globe / Terre de l'aire vue d'un point des ubacs 1,33 (180 m, 2°), 0,88 (180 m, 5°), 0,73 (900 m, 2°), 0,58 (900 m, 5°) ; part des ubacs à −18 / +11 % de la Terre ; **mais sans réseau de drainage** (aperçu `scripts/j2b2/apercu.py` : bulles contre vallées ramifiées et crêtes).
+- **Rayonnement des versants** (`scripts/j2b2/rayonnement.py`, borne haute, sans diffus ni ombres) : rapport ubac / adret 0,87-0,55 à 45° pour 5-20° de pente sur l'année ; en saison de croissance l'exposition équivaut à un rapport de pluies de ≈ 1,03 à 1,25, contre 2,5-3 pour la forêt-steppe.
+- **Ligne de la forêt** (`globe_taches ligne`, `1108b25`, 151 s) : la pluie du globe varie d'un facteur e en **12,2-14,3 km** (tempéré, médiane) et **14,0-16,3 km** (chaud) ; d'où, pour l'exposition, Δ ln p ≈ 3 % (10 % au plus) → fondu ≈ 0,4 à 1,3 km, dans les reliefs seulement.
+- **Sol** (SoilGrids, `scripts/j2b2/sol.py`) : écart type du sable 3,8 points (forêt-steppe 4,7), longueur de corrélation à ½ 8,9 km, terres sableuses 4,5 % (0-5 cm) et 2,1 % (60-100 cm) ; en pluie équivalente (Sala et al. 1988), grain fin ± 0,5-0,9 % (fondu 0,1-0,3 km), nappes de sable contre lœss 6-10 % en îles de 400-3 000 km² sur la Terre.
+- **Décision** : la transition reste **nette** sur la carte du générateur (< 1,5 km de fondu au mieux) ; la mosaïque réelle de 2-21 km vient, d'après Erdős et al. 2022, du feu, des herbivores et des années sèches, donc de la végétation simulée, jugée ensuite sur la largeur en km de la mosaïque avec ces chiffres comme témoin.
+
+**Réfuté** (prédictions écrites avant)
+- Taches d'exposition : part des ubacs de la Terre 17,8 % (prédit 20-40 %) ; rapport 0,5-2 tenu sur toutes les terres mais réfuté dans deux groupes de rugosité à 180 m et 2° (lisses 2,31, moyennes 2,74) ; « plus haute dans les plaines du globe » réfutée (2,6 % des deux côtés).
+- Longueur de la pluie sur la ligne : prédite 32-200 km (contradicteur), mesurée ≈ 13 km.
+- Sol : écart type du sable 3,8 points (prédit 5-15) ; terres sableuses 2,1 % à 60-100 cm (prédit 3-10 %) ; aire vue d'un point 6 500 km² (prédit 10-500, mers de sable des déserts) ; Naurzum sans tache sableuse dans SoilGrids. L'affirmation faite à l'utilisateur (« un sable retient 2 à 3 fois moins d'eau ») corrigée : en pluie équivalente, ± 5-20 %, non × 2,5-3.
+- Trois points de cap (continuer avec l'exposition puis le sol ; continuer avec la mesure du sol ; clore).
+
+**Limites** : fenêtre de 46 km (14-42 % de l'aire des taches touche le bord : rapports tirés vers 1) ; Copernicus est un modèle de surface ; SoilGrids lisse les petites échelles ; l'élasticité de Sala est celle de l'herbe, non de la forêt (l'eau profonde, sens inverse, non sourcée) ; le référent × 2,5-3 couvrait toute l'Eurasie ; exposition et sol à remesurer après `REL-c`.
+
+**Au registre** (`CHANTIERS.md`) : `EXP` (l'exposition ; l'écotone forêt-toundra, température des ubacs), `SOL` (les îles de sable), `MER` (les vallées et crêtes de l'érosion, avec l'hydrologie).
 
 ## REL — le relief du globe (clos le 2026-12-18)
 
