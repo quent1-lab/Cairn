@@ -476,3 +476,12 @@ Fichier : `chantiers/REL-c.md` (sondes, plans, pré-mortems, mesures, contre-lec
 **Révélé** : savane + 3 à + 8 points à l'étape 1 (plaines plus chaudes de ≈ 2-3 °C) ; la mer ramenée entière tombe sous le seuil côte / océan de `Biome::classify` (voisin corrigé par `biome_elevation`) ; `Biome::classify` est appelée sur l'élévation brute par `crates/sim/src/chunk.rs` et le client (plan seulement aujourd'hui, à reprendre à J2-d).
 
 **Au registre** (`CHANTIERS.md`, décision de l'utilisateur, 2026-12-18) : `PLT` (la forme des plateaux, pente de P seul et du massif seul, pente des plaines où m_P = 1, distance vraie à la côte), `REL-c2` (spectre, E[A²], σ et q réajustés avec P ; corrélation de rang altitude-rugosité ; un test qui fige le prix) ; à J2-d : `Biome::classify` dans `chunk.rs` et le client, les mares classées océan, le coût par appel d'`elevation_at`.
+
+## Vérification — la côte rectiligne de la seed 1845444836 (2026-12-18, générateur `9cca1c2d`)
+
+Signalée par le défilé (`docs/domaines/interface/chantiers/DEF.md`, « Notation neutre ») : une côte ouest nord-sud vers 11° E, sur ≈ 40° de latitude, où le désert touche la mer. Sonde jetable (continentalité c, multiplicateur du relief, octaves, le long des parallèles de −25° à 25°, pas de 0,25°) et lecture de la carte `globe_1845444836_eqr.png` ligne par ligne.
+- **Pas une couture** : les arêtes des faces équatoriales sont à ±45° de longitude ; 11° E est à l'intérieur de la face 0.
+- **Pas un saut** : c est continu à travers la côte (pente ≈ 0,02 par degré à l'équateur) ; la côte de la carte suit son contour c = 0 (10,7° E à l'équateur, 11,4-11,8° vers 11-14° N, 12,5° vers 11-14° S : elle ondule de 2°).
+- **Pas une zone calme** (hypothèse réfutée) : le facteur de rugosité sur la côte va de 0,15 à 1,34 selon la latitude ; le relief n'y ondule la côte que de 1-2°, comme ailleurs.
+- **Lecture** : une forme de hasard du champ des continents (longueur d'onde ≈ 1,15 rayon, ≈ 66° d'arc), dont un contour peut rester droit sur 40° ; le désert jusqu'à la mer est une côte ouest sous l'alizé, sous le vent du continent (Namib, Sahara atlantique). Le désert chaud jusqu'à l'équateur, second constat de l'agent, relève du climat vrai (J2-c).
+- **Ce que la vérification ne couvre pas** : une seule seed ; une tendance des contours de c à s'aligner sur les axes du réseau du simplex (méridiens) n'est pas mesurée sur le lot de 40.
