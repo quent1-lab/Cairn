@@ -115,3 +115,18 @@ code de `b1428fa` plus ce mode, générateur inchangé).
 - **Ce que j'ai pu manquer** : la canopée de Copernicus gonfle γ au plus petit lag (90 m), moins au-delà ; les tuiles
   de 1° mesurent l'amplitude sur 111 km, les fenêtres du globe sur 120 km (comparables) ; le globe n'a qu'un réseau de
   2 km (γ à 93 m mesuré sur des paires isolées, sans biais attendu).
+
+## La carte de la rugosité de la Terre (ETOPO 2022, 1′ ; 2026-12-18)
+
+`scripts/rel/rugosite_carte.py`, ETOPO 2022 v1 60 s (NOAA NCEI), cellules de 1° entre 60° S et 60° N avec au moins
+5 % de terre (12 904 cellules, pondérées par l'aire de terre) ; sorties `out/rel/rugosite_carte.txt` et
+`out/rel/carte_cellules.csv`.
+
+- **Deux instruments qui concordent** : γ à 9,3 km entre cellules p10 / p50 / p90 = 12 / 58 / 326 m (p90 / p10 = 28),
+  mis en commun 191 m ; Copernicus (150 tuiles, γ à 10,3 km) : 18 / 51 / 399 m, 236 m.
+- **La taille des zones de rugosité** : corrélation de log γ entre cellules distantes de 1° : 0,84-0,87 ; 2° :
+  0,67-0,71 ; 4° : 0,45-0,50 ; 8° : 0,24-0,29 ; 16° : 0,03-0,18. Elle tombe à 1/e vers 5-6°, **≈ 550-650 km**.
+- **La rugosité suit l'altitude** : corrélation de rang 0,58 ; γ médian à 9,3 km : 30 m sous 300 m d'altitude
+  moyenne, 77 m de 300 à 1 000 m, 199 m de 1 000 à 2 000 m, 367 m au-dessus.
+- **Question d'échelle** : au rayon de Cairn, ramenées par l'équivalence de SEC (× 0,048), les zones de rugosité
+  feraient ≈ 25-30 km ; à la taille de la Terre, ≈ 600 km, soit le tiers du tour du globe (1 920 km).
