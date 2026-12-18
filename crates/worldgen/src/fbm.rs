@@ -49,6 +49,9 @@ pub struct Fbm {
     frequency: f64,
     lacunarity: f64,
     gain: f64,
+    /// Un spectre mesuré (REL-a) : l'amplitude de chaque octave et la constante de normalisation, à la place de
+    /// `gain` ; `None` pour le bruit fractal ordinaire (le calcul est alors inchangé au bit près).
+    spectrum: Option<(Vec<f64>, f64)>,
 }
 
 impl Fbm {
@@ -65,7 +68,32 @@ impl Fbm {
             frequency,
             lacunarity: 2.0,
             gain: 0.5,
+            spectrum: None,
         }
+    }
+
+    /// Un bruit fractal à **spectre donné** (REL-a, `docs/domaines/monde/chantiers/REL.md`) : `gains[k]` est le
+    /// rapport d'amplitude de l'octave k + 1 à l'octave k (gains.len() + 1 octaves, mêmes seeds d'octave que
+    /// [`Fbm::new`] pour les premières) ; la somme est divisée par `norm` (et non par la somme des amplitudes : les
+    /// grandes octaves gardent l'amplitude d'un champ de référence). La valeur peut sortir de [−1, 1].
+    pub fn with_spectrum(seed: u64, frequency: f64, gains: &[f64], norm: f64) -> Self {
+        let mut f = Self::new(seed, gains.len() + 1, frequency);
+        let mut amps = vec![1.0];
+        for g in gains {
+            amps.push(amps[amps.len() - 1] * g);
+        }
+        f.spectrum = Some((amps, norm));
+        f
+    }
+
+    /// La constante de normalisation de [`Fbm::new`] à `octaves` octaves (la somme des amplitudes, dans le même ordre).
+    pub fn default_norm(octaves: usize) -> f64 {
+        let (mut amp, mut norm) = (1.0, 0.0);
+        for _ in 0..octaves {
+            norm += amp;
+            amp *= 0.5;
+        }
+        norm
     }
 
     /// Valeur du champ en un point du plan ou de la sphère, normalisée dans [-1, 1].
@@ -80,6 +108,15 @@ impl Fbm {
     /// au point de la sphère, à la même fréquence en 1/tuiles que le plan. Le simplex 3D n'a pas exactement la
     /// distribution du 2D (`J2.md`, « Débat », point 3).
     pub fn get3(&self, q: [f64; 3]) -> f64 {
+        if let Some((amps, norm)) = &self.spectrum {
+            let mut freq = self.frequency;
+            let mut sum = 0.0;
+            for (simplex, amp) in self.octaves.iter().zip(amps) {
+                sum += simplex.get([q[0] * freq, q[1] * freq, q[2] * freq]) * amp;
+                freq *= self.lacunarity;
+            }
+            return sum / norm;
+        }
         let mut freq = self.frequency;
         let mut amp = 1.0;
         let mut sum = 0.0;
@@ -95,6 +132,15 @@ impl Fbm {
 
     /// Valeur du champ en (x, y), normalisée dans [-1, 1].
     pub fn get(&self, x: f64, y: f64) -> f64 {
+        if let Some((amps, norm)) = &self.spectrum {
+            let mut freq = self.frequency;
+            let mut sum = 0.0;
+            for (simplex, amp) in self.octaves.iter().zip(amps) {
+                sum += simplex.get([x * freq, y * freq]) * amp;
+                freq *= self.lacunarity;
+            }
+            return sum / norm;
+        }
         let mut freq = self.frequency;
         let mut amp = 1.0;
         let mut sum = 0.0;

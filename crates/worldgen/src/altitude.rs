@@ -26,6 +26,9 @@ pub struct AltitudeConfig {
     pub relief_base: f64,
     /// Amplitude supplémentaire du relief à l'intérieur des terres.
     pub relief_mountain: f64,
+    /// Le spectre du relief (REL-a) : l'exposant de Hurst entre chaque octave et la suivante (gain 2^−H), à la place
+    /// du gain 0,5 ; `None` sur le plan (inchangé). Le globe prend [`GLOBE_RELIEF_HURST`].
+    pub relief_hurst: Option<&'static [f64]>,
 }
 
 impl Default for AltitudeConfig {
@@ -46,6 +49,7 @@ impl Default for AltitudeConfig {
             sea_bias: 0.1,
             relief_base: 0.1,
             relief_mountain: 0.5,
+            relief_hurst: None,
         }
     }
 }
@@ -57,6 +61,14 @@ impl Default for AltitudeConfig {
 /// la géographie garde sa forme quand le rayon change (monde de développement). Un choix de forme, pas une grandeur
 /// physique ; les autres échelles (relief, température, roches) restent absolues.
 pub const GLOBE_CONTINENT_WAVELENGTH_RADII: f64 = 350.0 / 305.6;
+
+/// **Le spectre du relief du globe** (REL-a, `docs/domaines/monde/chantiers/REL.md`) : l'exposant de Hurst H entre
+/// l'octave k et l'octave k + 1, dont la longueur d'onde est 150 km / 2^(k+1) (75 km … 73 m : 12 octaves). Mesuré sur
+/// la Terre (variogramme de Copernicus GLO-90, 150 tuiles de 1°, `scripts/rel/rugosite_terre.py`) : 0,357 de 10 à
+/// 31 km, 0,394 de 3 à 10 km, 0,535 de 0,9 à 3 km, 0,703 de 0,3 à 0,9 km, 0,844 sous 0,3 km ; au-dessus de 30 km, non
+/// mesuré, H = 1 (le gain 0,5 du plan). La Terre a des versants lisses sous le kilomètre et un relief qui garde du
+/// détail au-dessus ; un gain 0,5 partout (H = 1) n'en garde que le dixième à 1 km.
+pub const GLOBE_RELIEF_HURST: [f64; 11] = [1.0, 1.0, 0.357, 0.394, 0.394, 0.535, 0.535, 0.703, 0.703, 0.844, 0.844];
 
 pub struct AltitudeField {
     continents: Fbm,
@@ -76,11 +88,17 @@ impl AltitudeField {
                 cfg.continent_octaves,
                 cfg.continent_frequency,
             ),
-            relief: Fbm::new(
-                seed.derive(salt::RELIEF),
-                cfg.relief_octaves,
-                cfg.relief_frequency,
-            ),
+            relief: match cfg.relief_hurst {
+                // Le spectre mesuré : la normalisation reste celle du champ de `relief_octaves` octaves de gain 0,5,
+                // pour que les grandes octaves gardent leur amplitude.
+                Some(h) => Fbm::with_spectrum(
+                    seed.derive(salt::RELIEF),
+                    cfg.relief_frequency,
+                    &h.iter().map(|&h| 2f64.powf(-h)).collect::<Vec<_>>(),
+                    Fbm::default_norm(cfg.relief_octaves),
+                ),
+                None => Fbm::new(seed.derive(salt::RELIEF), cfg.relief_octaves, cfg.relief_frequency),
+            },
             cfg,
         }
     }

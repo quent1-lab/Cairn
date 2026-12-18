@@ -157,3 +157,41 @@ Régime : le globe entier, 4 seeds (42, 7, 1337, 2024), mêmes instruments (`glo
   1,0 → 2,5-5° (Terre 1,1°) ; part > 5° à 900 m 0 → 10-45 % (Terre 20,5 %) ; médiane à 90 m 1,1 → 4-9° (Terre 2,2°).
 - **Voisins** : part de terres ± 3 points ; 2 à 10 % des terres changent de biome ; le coût d'une altitude + 15 à 30 %
   (12 octaves au lieu de 10).
+
+## REL-a — mesuré (code de ce commit, VM, 2026-12-18 ; `out/rel/a/`)
+
+`GLOBE_RELIEF_HURST` dans `altitude.rs`, `Fbm::with_spectrum` ; le globe seul. **Test rouge vu** :
+`le_relief_du_globe_garde_du_detail_sous_le_kilometre` (rapport γ 928 m / γ 10,3 km sur les terres du globe, seed 42 :
+0,105 avant, seuil 0,2, Terre 0,33) ; vert après. **Plan au bit près** (empreintes `5c48b0f4848b1f56` (42) et
+`dd70452b806f2614` (7)).
+
+| | témoin | REL-a (4 seeds) | Terre | prédit | verdict |
+|---|---|---|---|---|---|
+| γ 30 km (m) | 314-368 | 318-372 | 350 | 300-420 | tenue |
+| γ 10 km | 129-149 | 137-157 | 236 | 180-320 | **réfutée** |
+| γ 3 km | 41-48 | 54-66 | 147 | 90-200 | **réfutée** |
+| γ 928 m | 13-15 | 24-32 | 77 | 40-120 | **réfutée** (facteur 2,4-3,2) |
+| γ 93 m | 1,4-1,7 | 5,3-7,1 | 13 | 6-22 | **réfutée** en partie (3 seeds sur 4 sous 6) |
+| H 3-30 km | 0,81-0,94 | 0,70-0,79 | 0,36-0,39 | 0,3-0,5 | **réfutée** |
+| H < 1 km | 0,96 | 0,63-0,70 | 0,70-0,84 | 0,6-0,9 | tenue |
+| pente médiane 900 m | 0,9-1,05° | 1,47-1,84° | 1,11° | 2,5-5° | **réfutée** |
+| part > 5° à 900 m | 0 % | 2,6-7,7 % | 20,5 % | 10-45 % | **réfutée** |
+| pente médiane 90 m | 1,0-1,1° | 2,8-3,8° | 2,19° | 4-9° | **réfutée** |
+| part > 5° à 90 m | 0 % | 22-37 % | 32,8 % | | |
+| montagnes, médiane 900 m (p90) | 1,4-1,7° (2,5-2,9) | 3,0-3,6° (5,9-6,6) | 3,45° (19,7) | | |
+| plaines, médiane 900 m | 0,8-0,9° | 1,14-1,23° | 0,58° | | |
+
+- **Voisins** : terres inchangées (points de terre −0,02 %) ; forêt +1,7 à +2,8 points ; taches de forêt 2,5 à 4 fois
+  plus nombreuses (les limites se découpent), aire vue d'un point −25 % à +10 % ; glaciers, toundra, déserts à
+  0,3 point près ; `globe_taches` 154 s contre 175 s (pas plus cher, à la précision d'une mesure).
+- **Lecture** : le gain 2^(−H) d'une octave ne fait pas le H du variogramme à son échelle. γ à 10-30 km sur le globe
+  est tenu par **les grandes octaves et la continentalité** (350 km, en régime linéaire : H proche de 1), qui ne
+  bougent pas ; plus d'énergie sous 10 km ne baisse pas assez H. Ma prédiction supposait une octave = une échelle de
+  lag. À 90 m, le globe ressemble maintenant à la Terre (médiane 2,8-3,8° contre 2,2°, part > 5° 22-37 % contre 33 %),
+  les montagnes aussi à 900 m (médiane 3,0-3,6° contre 3,45°) ; la queue à 900 m manque encore (p90 3,3-4,6° contre
+  10,8°) et les plaines sont deux fois trop rugueuses : c'est D1, le contraste, que REL-b doit faire.
+- **Ce que j'ai pu manquer** : la canopée de Copernicus gonfle la Terre à 90 m (le globe y paraît donc plus proche
+  qu'il n'est) ; la normalisation gardée laisse la somme sortir de [−1, 1] (part écrêtée non mesurée).
+- **Suite proposée** : ajuster l'amplitude de chaque octave par le calcul (la contribution de chaque octave au
+  variogramme du globe, mesurée, puis le spectre qui rend le γ(L) de la Terre), le γ(L) de la Terre étant l'entrée ;
+  ou garder REL-a tel quel et passer à REL-b (le contraste), dont dépend la queue.

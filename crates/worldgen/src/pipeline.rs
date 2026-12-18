@@ -105,6 +105,7 @@ impl WorldGen {
     /// ([`crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII`]), quelle que soit celle de `cfg`.
     pub fn globe_with_config(seed: WorldSeed, globe: Globe, mut cfg: WorldGenConfig) -> Self {
         cfg.altitude.continent_frequency = 1.0 / (crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII * globe.radius);
+        cfg.altitude.relief_hurst.get_or_insert(&crate::altitude::GLOBE_RELIEF_HURST);
         Self {
             globe: Some(globe),
             centre: Point::globe_centre(seed.derive(crate::salt::GLOBE_CENTRE)),
@@ -333,5 +334,40 @@ mod tests {
             m_ocean > m_inland + 0.1,
             "océan {m_ocean:.2}, terres hautes {m_inland:.2}"
         );
+    }
+
+    /// REL-a (`docs/domaines/monde/chantiers/REL.md`) : sur la Terre, le relief garde du détail sous le kilomètre ;
+    /// la rugosité à 928 m vaut le tiers de celle à 10 km (γ 77 contre 236 m, Copernicus GLO-90, 150 tuiles). Un
+    /// relief de gain 0,5 (H = 1) n'en garde que le dixième. Le test vise ce rapport, mesuré sur les terres du globe.
+    #[test]
+    fn le_relief_du_globe_garde_du_detail_sous_le_kilometre() {
+        let g = Globe::CAIRN;
+        let w = WorldGen::globe(WorldSeed(42), g);
+        // γ(L) : racine de la moyenne des carrés des écarts d'altitude entre deux points de terre distants de L.
+        let gamma = |lag_m: f64| {
+            let d = (lag_m / 2.0).round() as i64;
+            let (mut s, mut n) = (0.0, 0u32);
+            let pas = 2_011; // ≈ 4 km, premier, pour ne pas retomber sur les mêmes phases du bruit
+            for f in 0..6 {
+                let mut v = pas / 2;
+                while v + d < g.n {
+                    let mut u = pas / 2;
+                    while u + d < g.n {
+                        let x = f * g.pitch() + u;
+                        let (a, b, c) = (w.elevation(x, v), w.elevation(x + d, v), w.elevation(x, v + d));
+                        if a > 0.0 && b > 0.0 && c > 0.0 {
+                            s += (b - a).powi(2) + (c - a).powi(2);
+                            n += 2;
+                        }
+                        u += pas * 3;
+                    }
+                    v += pas * 3;
+                }
+            }
+            assert!(n > 2_000, "trop peu de paires de terre : {n}");
+            (s / n as f64).sqrt()
+        };
+        let rapport = gamma(928.0) / gamma(10_297.0);
+        assert!(rapport > 0.2, "rapport des rugosités à 928 m et 10,3 km : {rapport:.3} (Terre 0,33)");
     }
 }
