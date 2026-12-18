@@ -177,3 +177,37 @@ plan pour l'hypsométrie) :
 
 **Test rouge vu** : `les_plaines_du_globe_ont_la_pente_de_la_terre` (seed 42, base 900 m, points sous 300 m, médiane
 < 1°) : 1,20° sans l'échelle verticale (neutralisée), passe avec.
+
+## Étape 1 mesurée (2026-12-18)
+
+Code : `GLOBE_VERTICAL`, `AltitudeField::elevation_vertical`, `Fbm::split_at` (commit de ce bilan). Sorties
+`out/relc/e1/` (`mesure.sh`), 4 seeds, VM. Témoin : REL (`cff31d7`, `out/rel/b/`, `out/rel/terre.txt` pour la Terre).
+
+| | Terre | témoin (REL) | étape 1 | prédit | |
+|---|---|---|---|---|---|
+| plan, empreintes 42 / 7 | | `5c48b0f4848b1f56` / `dd70452b806f2614` | identiques | identiques | tenue |
+| terres % du globe | | 40,5 / 24,1 / 21,6 / 28,0 | 41,0 / 24,4 / 22,0 / 28,3 | ± 2 points | tenue |
+| mers intérieures, % des terres | | 2,7 / 0,5 / 1,2 / 1,0 | 1,75 / 0,13 / 0,29 / 0,40 | < 1 % | **réfutée** sur 42 |
+| altitude p50 (m) | 418 (moy. 1°) | 317-546 | 79 / 53 / 37 / 46 | 50-200 | **réfutée** (2 seeds) |
+| altitude p90 (m) | 1 514 | 859-1 201 | 424 / 315 / 264 / 231 | 300-900 | **réfutée** (2 seeds) |
+| altitude p99 (m) | 4 744 | 1 371-1 672 | 1 835 / 1 018 / 1 122 / 995 | 1 200-3 000 | **réfutée** (3 seeds) |
+| profondeur p50 (m) | ≈ 4 000 | 696-813 | 33-39 | 30-60 | tenue |
+| écrêtées à 4 000 m, % des terres | | ≤ 0,008 | 0,21 / 0,004 / 0,036 / 0,058 | 0,05-0,5 | **réfutée** (2 seeds) |
+| plaines < 300 m, médiane à 900 m | 0,58° | 1,21-1,30° | 0,69 / 0,52 / 0,36 / 0,47° | 0,3-0,8° | **tenue** |
+| plaines, médiane à 90 m | 1,32° | | 1,04 / 0,79 / 0,54 / 0,71° | 0,5-2° | tenue |
+| γ 3 / 10 / 30 km (m) | 147 / 236 / 350 | 103-133 / 169-205 / 310-372 | 124-191 / 201-298 / 281-431 | ± 30 % | tenue |
+| forêt, % des terres | | 33,3 / 60,4 / 65,0 / 48,3 | 29,6 / 57,3 / 60,3 / 44,6 | ± 5 points | tenue (− 3 à − 5) |
+| glaciers / toundra | | 1,8-5,0 / 5,1-7,3 | 1,2-3,4 / 4,0-5,8 | présents | tenue |
+
+**Révélé** :
+- **Les terres sont basses et plates, les massifs rares et raides.** Collines (300-1 000 m) : 7-13 % des terres (Terre
+  43 %), pente médiane à 900 m 8,7-9,2° (Terre 1,07°) ; montagnes (> 1 000 m) : 1-3 % (Terre 24 %), 24-27° (Terre
+  3,45°). Toutes terres : médiane à 900 m 0,46-1,01° (Terre 1,11°), à 90 m 0,69-1,51° (Terre 2,19° ; REL 2,0-2,5°).
+- **La cause se lit dans la forme** : le massif vaut amp × 1 460 m, l'altitude suit donc la rugosité **linéairement**
+  (exposant 1 ; Terre 0,58) et **sans dispersion** : une terre haute est forcément rugueuse ; les hauts plateaux lisses
+  de la Terre (Tibet, Altiplano, plateaux africains) n'ont pas d'équivalent. Leur hauteur vient sur la Terre de la
+  grande échelle (isostasie des continents), que la décision ramène. La loi de la Terre, gardée hors de l'ajustement,
+  est donc **réfutée en forme** (validation du pré-mortem, point 3).
+- Les pentes à 90 m ont baissé partout : la bande côtière (m < 1) a perdu le relief de base (0,1 × A) qui faisait les
+  îles de la sonde 1.
+- Savane + 3 à + 8 points (plaines plus chaudes : − 300 à − 500 m à la médiane, ≈ + 2 à + 3 °C).
