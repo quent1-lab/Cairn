@@ -486,6 +486,72 @@ fn mode_mers(seeds: &[u64], m: i64, sigma: Option<f64>) {
     }
 }
 
+/// Mode `verticale` (REL-c, sonde) : la continentalité ramenée d'un facteur k, le relief inchangé (e_k = e − (1 − k) c,
+/// sans écrêtage) ; par k, la part de terres, le nombre de terres et de mers intérieures, l'hypsométrie (mètres).
+fn mode_verticale(seeds: &[u64], m: i64, ks: &[f64]) {
+    const ALT_M: f64 = 4_000.0;
+    let k_cell = G.n / m;
+    let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
+    println!("# REL-c sonde, grille 6 x {m} x {m} ; e_k = e - (1 - k) c");
+    println!("seed,k,terres_pct_globe,terres_km2,terres_n,terres_10km2_n,plus_grande_terre_pct,mers_int_n,mers_int_pct_terres,alt_p10,alt_p50,alt_p90,alt_p99,prof_p50,prof_p90");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let cells = (6 * m * m) as usize;
+        let mut e1 = vec![0.0; cells];
+        let mut c = vec![0.0; cells];
+        let mut area = vec![0.0; cells];
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let t = (f * G.pitch() + i * k_cell + k_cell / 2, j * k_cell + k_cell / 2);
+                    let s = idx(f, i, j);
+                    area[s] = G.tile_area(t) * (k_cell * k_cell) as f64 / 1.0e6;
+                    e1[s] = w.elevation(t.0, t.1);
+                    c[s] = w.relief_parts(t.0, t.1).map(|p| p.0).unwrap_or(-1.0);
+                }
+            }
+        }
+        let total: f64 = area.iter().sum();
+        for &k in ks {
+            let e: Vec<f64> = e1.iter().zip(&c).map(|(e, c)| e - (1.0 - k) * c).collect();
+            let sea: Vec<u8> = e.iter().map(|&x| if x <= 0.0 { 1 } else { 2 }).collect();
+            let mut p = patches(&sea, &area, m, k_cell);
+            let mut seas: Vec<f64> = p.remove(&1).unwrap_or_default().iter().map(|x| x.0).collect();
+            let mut lands: Vec<f64> = p.remove(&2).unwrap_or_default().iter().map(|x| x.0).collect();
+            seas.sort_by(|a, b| b.total_cmp(a));
+            lands.sort_by(|a, b| b.total_cmp(a));
+            let land: f64 = lands.iter().sum();
+            let inner: f64 = seas.iter().skip(1).sum();
+            let q = |v: &mut Vec<(f64, f64)>, x: f64| -> f64 {
+                let tot: f64 = v.iter().map(|p| p.1).sum();
+                let mut acc = 0.0;
+                for &(h, a) in v.iter() {
+                    acc += a;
+                    if acc >= x * tot {
+                        return h;
+                    }
+                }
+                f64::NAN
+            };
+            let mut alt: Vec<(f64, f64)> = e.iter().zip(&area).filter(|p| *p.0 > 0.0).map(|(e, a)| (e * ALT_M, *a)).collect();
+            let mut prof: Vec<(f64, f64)> = e.iter().zip(&area).filter(|p| *p.0 <= 0.0).map(|(e, a)| (-e * ALT_M, *a)).collect();
+            alt.sort_by(|a, b| a.0.total_cmp(&b.0));
+            prof.sort_by(|a, b| a.0.total_cmp(&b.0));
+            println!(
+                "{seed},{k},{:.2},{land:.0},{},{},{:.1},{},{:.2},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}",
+                100.0 * land / total,
+                lands.len(),
+                lands.iter().filter(|&&a| a >= 10.0).count(),
+                100.0 * lands.first().copied().unwrap_or(0.0) / land.max(1e-9),
+                seas.len().saturating_sub(1),
+                100.0 * inner / land.max(1e-9),
+                q(&mut alt, 0.1), q(&mut alt, 0.5), q(&mut alt, 0.9), q(&mut alt, 0.99),
+                q(&mut prof, 0.5), q(&mut prof, 0.9),
+            );
+        }
+    }
+}
+
 /// Mode `exposition` (J2-b2) : des fenêtres d'altitude de 512 × 512 points espacés de 45 tuiles (90 m), centrées sur
 /// des points de terre tirés au hasard (|lat| ≤ 60°, la fenêtre dans une face, au moins 10 % de terre), écrites en
 /// `f32` petit-boutiste (mètres, lignes = v, colonnes = u) dans `<dossier>/<seed>_<k>.f32`, avec un index
@@ -640,6 +706,12 @@ fn main() {
         let par_seed: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(40);
         let dossier = args.next().unwrap_or_else(|| "out/j2b2/expo".to_string());
         return mode_exposition(&seeds, par_seed, &dossier);
+    }
+    if std::env::args().nth(1).as_deref() == Some("verticale") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        let ks: Vec<f64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![1.0, 0.3, 0.1, 0.048]);
+        return mode_verticale(&seeds, 480, &ks);
     }
     if std::env::args().nth(1).as_deref() == Some("mers") {
         args.next();
