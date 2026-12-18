@@ -298,3 +298,37 @@ Deux bouts : **ramené** (corrélation de P 45 km, W = 12 km) et **réel** (930 
 - les mers intérieures restent < 1 % (fausse si > 2 % sur une seed : le niveau de base ne tient pas) ;
 - les plaines < 300 m à 900 m : ramené 0,5-1,0°, réel 0,35-0,8° (fausse si > 1,0° au bout réel) ;
 - coût : l'altitude + 3 évaluations de c (3 octaves) : `globe_taches` + 10 à 30 %.
+
+## Étape 1b mesurée, aux deux bouts (2026-12-18)
+
+Code `a1cf9ef` (bout ramené) et la même constante portée au bout réel (`Plateau` : 3 990 km / 305,6, écart type
+0,1098, rampe 250 km ; non commité). Sorties `out/relc/e1b_ramene/`, `out/relc/e1b_reel/` (`mesure1b.sh`) ; carte des
+altitudes, 4 seeds × 4 variantes : `out/relc/altitudes_4_variantes.png`.
+
+| | Terre | étape 1 | 1b ramené (45 km) | 1b réel (930 km) |
+|---|---|---|---|---|
+| plan, empreintes | | identiques | identiques | identiques |
+| rampe pleine, % des terres | | | 60-79 | 0,1-0,7 |
+| P plein p10 / p50 / p90 (m) | 66 / 243 / 581 | | 53-76 / 218-267 / 474-708 | tirage par seed (p50 302-1 060) |
+| corrélation de P à 43 km | (cible 0,37) | | 0,22-0,34 | 0,83-0,90 |
+| altitude p50 / p90 / p99 (m) | 455 / 1 610 / 4 820 | 37-79 / 231-424 / 995-1 835 | 288-387 / 747-1 107 / 1 541-2 267 | 96-146 / 407-600 / 1 297-2 027 |
+| collines / montagnes, % des terres | 43 / 24 | 7-13 / 1-3 | 39-49 / 5-12 | 14-22 / 2-4 |
+| plaines < 300 m, médiane à 900 m | 0,58° | 0,36-0,69° | **1,50-1,61°** | **0,98-1,19°** |
+| collines, médiane à 900 m | 1,07° | 8,7-9,2° | 4,0-4,4° | 6,4-7,4° |
+| toutes terres, médiane à 900 m / 90 m | 1,11° / 2,19° | 0,46-1,01° / 0,69-1,51° | 2,5-3,1° / 3,2-3,9° | 1,3-1,9° / 2,0-2,7° |
+| γ 3 / 10 / 30 km (m) | 147 / 236 / 350 | 124-191 / 201-298 / 281-431 | 180-227 / 313-371 / 452-543 | 155-210 / 254-331 / 362-477 |
+| forêt, % des terres | | 29,6-60,3 | 30,9-61,3 | 29,1-59,1 |
+| test des plaines (< 1°) | | passe | **échoue** (1,61°) | **échoue** (1,20°) |
+
+**Prédictions** : bout ramené : hypsométrie, collines et montagnes **tenues** ; plaines (0,5-1,0°) **réfutée** ;
+collines 1-4° **réfutée** de peu (4,0-4,4°) ; γ ± 30 % **réfutée** à 10-30 km (+ 30 à + 55 %) ; corrélation de P
+**réfutée** sur 1337 (0,22) ; taïga et toundra + 1 à + 5 **réfutée** (+ 0 à + 1). Bout réel : la rampe de 250 km ne se
+remplit sur aucune terre, P n'y est qu'un tirage par seed (contradicteur, point 1) ; plaines **réfutée** (1,0-1,2°,
+fausse au-dessus de 1,0°). Plan au bit près, mers intérieures (< 1 % sur 3 seeds), forêt (± 6) : tenues aux deux bouts.
+
+**Lecture** : toute hauteur réelle posée sur une longueur ramenée raidit les pentes d'un facteur ≈ 21 : la marche
+continent-mer (REL), les plateaux de 45 km (1b ramené), et aussi le massif du niveau de base, qui suit les zones de
+rugosité de 28 km (ramenées de 580 km) : c'est lui qui relève les plaines au bout réel (1,0-1,2°), où P ne joue
+presque pas, alors qu'à l'étape 1 la rampe trop large l'éteignait (m médian 0,1-0,25) et laissait les plaines à
+0,4-0,7°. **Sur un globe de 305,6 km de rayon, des plaines à la pente de la Terre et des hauteurs réelles à grande
+échelle s'excluent** : il faut choisir laquelle des deux sert de référence (question de vision).
