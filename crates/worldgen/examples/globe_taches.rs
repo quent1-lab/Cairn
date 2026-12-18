@@ -486,8 +486,89 @@ fn mode_mers(seeds: &[u64], m: i64, sigma: Option<f64>) {
     }
 }
 
+/// Mode `exposition` (J2-b2) : des fenêtres d'altitude de 512 × 512 points espacés de 45 tuiles (90 m), centrées sur
+/// des points de terre tirés au hasard (|lat| ≤ 60°, la fenêtre dans une face, au moins 10 % de terre), écrites en
+/// `f32` petit-boutiste (mètres, lignes = v, colonnes = u) dans `<dossier>/<seed>_<k>.f32`, avec un index
+/// (`index.csv` : latitude, direction du nord en coordonnées de grille (u, v), pas vrais en mètres sur u et v). Les
+/// taches d'exposition se comptent dans `scripts/j2b2/exposition.py`, le même code que pour la Terre.
+fn mode_exposition(seeds: &[u64], par_seed: usize, dossier: &str) {
+    const ALT_M: f64 = 4_000.0;
+    const W: i64 = 512;
+    const PAS: i64 = 45; // 90 m
+    std::fs::create_dir_all(dossier).expect("dossier");
+    let mut index = String::from("seed,k,fichier,lat_deg,nord_u,nord_v,pas_u_m,pas_v_m,terre_pct\n");
+    let demi = W / 2 * PAS;
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        // Tirage déterministe (splitmix64), propre au banc.
+        let mut etat = seed ^ 0x9E37_79B9_7F4A_7C15;
+        let mut tirer = || {
+            etat = etat.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = etat;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^ (z >> 31)
+        };
+        let (mut faites, mut essais) = (0usize, 0u64);
+        while faites < par_seed && essais < 100_000 {
+            essais += 1;
+            let f = (tirer() % 6) as i64;
+            let u0 = demi + PAS + (tirer() % (G.n - 2 * demi - 2 * PAS) as u64) as i64;
+            let v0 = demi + PAS + (tirer() % (G.n - 2 * demi - 2 * PAS) as u64) as i64;
+            let x0 = f * G.pitch() + u0;
+            if w.elevation(x0, v0) <= 0.0 {
+                continue;
+            }
+            let lat = |x: i64, v: i64| G.lat_lon((x as f64, v as f64)).0;
+            let lat0 = lat(x0, v0).to_degrees();
+            if lat0.abs() > 60.0 {
+                continue;
+            }
+            let mut z = vec![0f32; (W * W) as usize];
+            let mut terre = 0usize;
+            for j in 0..W {
+                for i in 0..W {
+                    let e = w.elevation(x0 - demi + i * PAS, v0 - demi + j * PAS);
+                    z[(j * W + i) as usize] = (e * ALT_M) as f32;
+                    terre += (e > 0.0) as usize;
+                }
+            }
+            let pct = 100.0 * terre as f64 / (W * W) as f64;
+            if pct < 10.0 {
+                continue;
+            }
+            // Le nord en coordonnées de grille : le gradient de la latitude, par différences centrées d'un pas.
+            let pu = G.distance((x0 as f64 - PAS as f64, v0 as f64), (x0 as f64 + PAS as f64, v0 as f64)) / (2 * PAS) as f64;
+            let pv = G.distance((x0 as f64, (v0 - PAS) as f64), (x0 as f64, (v0 + PAS) as f64)) / (2 * PAS) as f64;
+            let du = (lat(x0 + PAS, v0) - lat(x0 - PAS, v0)) / (2.0 * PAS as f64 * pu);
+            let dv = (lat(x0, v0 + PAS) - lat(x0, v0 - PAS)) / (2.0 * PAS as f64 * pv);
+            let nn = (du * du + dv * dv).sqrt();
+            let nom = format!("{seed}_{faites}.f32");
+            let octets: Vec<u8> = z.iter().flat_map(|x| x.to_le_bytes()).collect();
+            std::fs::write(format!("{dossier}/{nom}"), octets).expect("écriture");
+            index.push_str(&format!(
+                "{seed},{faites},{nom},{lat0:.3},{:.6},{:.6},{:.3},{:.3},{pct:.1}\n",
+                du / nn,
+                dv / nn,
+                pu * PAS as f64 * 2.0,
+                pv * PAS as f64 * 2.0
+            ));
+            faites += 1;
+            eprintln!("# {seed} : fenêtre {faites}/{par_seed} ({essais} tirages)");
+        }
+    }
+    std::fs::write(format!("{dossier}/index.csv"), index).expect("index");
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("exposition") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        let par_seed: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(40);
+        let dossier = args.next().unwrap_or_else(|| "out/j2b2/expo".to_string());
+        return mode_exposition(&seeds, par_seed, &dossier);
+    }
     if std::env::args().nth(1).as_deref() == Some("mers") {
         args.next();
         let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
