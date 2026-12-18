@@ -56,3 +56,8 @@ Tout vit dans `crates/server/defile/` :
   +0,26 rad en latitude (rayon ≈ 230 px) ; aucune erreur JavaScript.
 - Non vérifié : un vrai écran tactile ; un lot de 40 (la durée totale, l'arrivée des images pendant la
   préparation).
+
+## Le lot à classer (2026-12-18)
+- `out/defile/2026-12-18_2218_89ee52fa` : 40 seeds, commit `89ee52f` (= `main` `697a9949`, REL-c clos, plus
+  le bit exécutable des scripts), générateur `9cca1c2d`. 32 à 67 s par monde (médiane 36), 26 min en tout.
+- Reste pour clore : les notes de l'utilisateur ; le serveur (port 8091) s'arrête ensuite, par PID.
