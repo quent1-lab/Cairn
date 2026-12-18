@@ -121,7 +121,9 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **HUM-2b clos** (2026-12-18, `5e92b5f`, contre-lecture `67481fb` ; `docs/domaines/monde/chantiers/HUM-2b.md`) : les ceintures du vent zonal migrent avec la saison (loi mesurée sur la Terre : ±9,5° à l'équateur, ±3,9° à 30°, ±2,6° à 60°), humidité et pluie moyennées sur 3 moments de l'année, allumé par défaut (décision de l'utilisateur) ; effet faible (équateur +0,02 à +0,04, déserts −2 à −4 points), grille × 3 (26-34 s par monde sur la VM) ; les moussons (`HUM-2b-2`) au registre.
 
-**Suite, session sim** (décision de l'utilisateur, 2026-12-18) : **J2-b2** (taches de forêt, écotone ; le sourceur d'abord), puis le défilé des seeds. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
+**J2-b2 ouvert puis suspendu** (2026-12-18, `docs/domaines/monde/chantiers/J2-b2.md`) : témoin des taches du globe mesuré (forêt vue d'un point 3 600-6 300 km², dans l'ordre de grandeur de la Terre ramenée ; transition forêt-ouvert de largeur nulle) ; le relief du globe est presque plat (pente médiane ≈ 1°, aucune au-dessus de 5°) : **le relief d'abord** (décision de l'utilisateur).
+
+**Suite, session sim** : **REL** en cours (le relief du globe, une distribution des pentes sourcée ; `docs/domaines/monde/chantiers/REL.md`), puis la reprise de J2-b2 (la mosaïque par l'exposition et les ravins), puis le défilé des seeds. La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
 
 **Session web** : J1 v2b close (2026-12-12, `6363145`, bilan et pistes d'une suite non ouvertes : `docs/domaines/technique/chantiers/J1-v2b.md` §8) ; vues du globe (J2-e) à mon signal, après J2-a1. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 
