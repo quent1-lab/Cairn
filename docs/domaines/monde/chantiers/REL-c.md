@@ -335,3 +335,8 @@ rugosité de 28 km (ramenées de 580 km) : c'est lui qui relève les plaines au 
 presque pas, alors qu'à l'étape 1 la rampe trop large l'éteignait (m médian 0,1-0,25) et laissait les plaines à
 0,4-0,7°. **Sur un globe de 305,6 km de rayon, des plaines à la pente de la Terre et des hauteurs réelles à grande
 échelle s'excluent** : il faut choisir laquelle des deux sert de référence (question de vision).
+
+**Tests** (2026-12-18, après la décision) : `les_terres_du_globe_ont_des_hauteurs_de_la_terre` (seed 42, médiane des
+terres 200-700 m) **rouge vu** : 115 m avec P neutralisé, passe avec ; `les_plaines_du_globe_ont_la_pente_de_la_terre`
+et `la_rugosite_du_globe_varie_comme_sur_la_terre` (p90 / p10 9,3 < 10) marqués `ignore`, avec leur raison : faux par
+construction depuis 1b (les plateaux donnent une pente de fond aux terres lisses).

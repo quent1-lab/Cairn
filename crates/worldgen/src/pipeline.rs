@@ -390,10 +390,42 @@ mod tests {
         assert!(rapport > 0.2, "rapport des rugosités à 928 m et 10,3 km : {rapport:.3} (Terre 0,33)");
     }
 
+    /// REL-c, étape 1b (`docs/domaines/monde/chantiers/REL-c.md`) : les terres gardent des hauteurs de la Terre
+    /// (altitude médiane des terres intérieures 455 m, cellules de 1°, ETOPO) bien que la marche continent-mer soit
+    /// ramenée ; sans les plateaux, la médiane tombait à 37-146 m. Le test vise la médiane des terres : 200 à 700 m.
+    #[test]
+    fn les_terres_du_globe_ont_des_hauteurs_de_la_terre() {
+        let g = Globe::CAIRN;
+        let w = WorldGen::globe(WorldSeed(42), g);
+        let pas = 2_011i64;
+        let mut alt = Vec::new();
+        for f in 0..6 {
+            let mut v = pas / 2;
+            while v < g.n {
+                let mut u = pas / 2;
+                while u < g.n {
+                    let e = w.elevation(f * g.pitch() + u, v);
+                    if e > 0.0 {
+                        alt.push(e * 4_000.0);
+                    }
+                    u += pas;
+                }
+                v += pas;
+            }
+        }
+        assert!(alt.len() > 1_000, "trop peu de points de terre : {}", alt.len());
+        alt.sort_by(|a, b| a.total_cmp(b));
+        let mediane = alt[alt.len() / 2];
+        assert!((200.0..700.0).contains(&mediane), "altitude médiane des terres : {mediane:.0} m (Terre 455 m)");
+    }
+
     /// REL-c (`docs/domaines/monde/chantiers/REL-c.md`) : sur la Terre, les plaines (points sous 300 m) ont une pente
     /// médiane de 0,58° à une base de 900 m (Copernicus GLO-90, `scripts/rel/terre.py`) ; avant REL-c, la marche
     /// continent-mer de 4 000 m portée sur 350 km leur en donnait 1,21-1,30°. Le test vise cette pente : médiane sous 1°.
+    /// Faux par construction depuis l'étape 1b (décision de l'utilisateur, 2026-12-18 : les hauteurs priment ; toute
+    /// hauteur réelle sur une longueur ramenée raidit les pentes, plaines 1,5-1,6°) : gardé comme mesure de l'écart.
     #[test]
+    #[ignore = "faux par construction depuis REL-c 1b (décision de l'utilisateur : les hauteurs priment)"]
     fn les_plaines_du_globe_ont_la_pente_de_la_terre() {
         let g = Globe::CAIRN;
         let w = WorldGen::globe(WorldSeed(42), g);
@@ -427,7 +459,10 @@ mod tests {
     /// facteur 24 à 28 entre le dixième le plus lisse et le dixième le plus rugueux (γ entre cellules de 1°, Copernicus
     /// et ETOPO) ; des plaines presque lisses et des montagnes. Au rayon de Cairn, la cellule de 1° devient une fenêtre
     /// de ≈ 5 km. Le test vise ce rapport : γ à 928 m dans des fenêtres de 5 km des terres du globe, p90 / p10.
+    /// Depuis REL-c 1b, les plateaux de 45 km donnent une pente de fond aux fenêtres lisses : p90 / p10 ≈ 9 (même
+    /// cause que les plaines trop raides, décision de l'utilisateur : les hauteurs priment).
     #[test]
+    #[ignore = "faux depuis REL-c 1b : les plateaux relèvent la rugosité des fenêtres lisses (p90 / p10 ≈ 9)"]
     fn la_rugosite_du_globe_varie_comme_sur_la_terre() {
         let g = Globe::CAIRN;
         let w = WorldGen::globe(WorldSeed(42), g);
