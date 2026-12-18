@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → REL
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : (ouverture, ce commit)
+- **Dernier point de cap** : 9f555c6 (2026-12-18, ouverture)
 - **Dérogations** : (aucune)
 
 ## Lire (code à `8c93227`)
