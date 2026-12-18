@@ -78,8 +78,10 @@ la page : même projection, pas de rotation. Comparaison : `comparer.py <lot> <n
   jouabilité 2,83 / 2,81) ; l'agent juge son échelle peu discriminante (mondes homogènes).
 - Deux constats de l'agent : (1) **côte rectiligne nord-sud sur 1845444836**, vérifiée sur la carte à plat :
   vers 11° E, sur une trentaine de degrés de latitude autour de l'équateur, en altitude comme en biomes (le
-  désert s'y arrête net) ; artefact probable du générateur, signalé à la session sim ; l'utilisateur l'avait
-  gardé. (2) Sur presque tous les mondes, un intérieur de désert de sable cerclé d'un anneau de forêt côtière,
+  désert s'y arrête net) ; signalée à la session sim comme artefact probable : **réfuté** (`a0b5ec2f`,
+  `../../monde/RESULTATS.md`, « la côte rectiligne ») : ni couture d'atlas ni saut, un contour du champ des
+  continents resté droit par hasard ; le désert jusqu'à la mer est une côte ouest sous l'alizé. L'utilisateur
+  l'avait gardé. (2) Sur presque tous les mondes, un intérieur de désert de sable cerclé d'un anneau de forêt côtière,
   quelle que soit la latitude, désert chaud jusqu'à l'équateur.
 - Ce que la comparaison ne couvre pas : un seul passage de l'agent (un tirage) ; des vues fixes de 220 px de
   rayon, sans rotation ; les notes de l'utilisateur sans mot, donc ce qui les décide reste inconnu.
