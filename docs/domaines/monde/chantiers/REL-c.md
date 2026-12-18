@@ -29,6 +29,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   2026-12-18, troisième point de cap (garde-fou : 6 prédictions réfutées de l'étape 1, globe bas et plat) : **les
   cartes des 4 seeds d'abord** (avant et après), la suite décidée sur pièces : garder le globe bas, ou rendre des
   plateaux (décision de l'utilisateur).
+  2026-12-18, quatrième point de cap (garde-fou : 6 prédictions réfutées de l'étape 1b ; plaines et hauteurs réelles
+  s'excluent sur le globe) : **les hauteurs priment, plateaux de 45 km** (`a1cf9ef`) ; le prix (relief 2 à 3 fois trop
+  raide, plaines 1,5-1,6°) s'écrit, le test des plaines devient faux par construction (décision de l'utilisateur).
 
 ## Lire (code à `bf169a9`)
 
