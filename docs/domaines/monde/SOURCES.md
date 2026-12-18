@@ -116,3 +116,29 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
 - Eau précipitable des déserts, P / W par latitude, ω de Hadley, vitesse de transport de la vapeur |IVT| / W : non
   lus dans la littérature (sourceur et `biblio_lire`, 2026-12-17 : PDF fermés ; pistes Trenberth 1998, Läderach &
   Sodemann 2016, Liu & Tang 2005) ; |IVT| / W reste à sourcer.
+
+## J2-b2 — écotones et taches de forêt (2026-12-18 ; sourceur, puis lecture d'Erdős 2022)
+
+- **Forêt-steppe d'Eurasie** (Erdős et al. 2022, Biol. Rev. 97:2195, doi 10.1111/brv.12889, PMC9804691, section II,
+  lue) : pluie annuelle **210 à 600 mm**, température moyenne 1 à 14 °C ; bande longue de 9 000 km, **large de 430 km
+  en moyenne**, ≈ 4,7 millions de km² ; la forêt occupe **10 à 70 %** du paysage en mosaïque. Bassin des Carpates
+  (III.1) : 500-600 mm, années de moins de 350 et de plus de 800 mm, limite de tolérance des forêts vers 500-550 mm.
+  Ce qui fait la mosaïque (III.2-III.5, qualitatif, la fin de l'article lue en résumé seulement) : versants exposés au
+  pôle (moins de rayonnement direct, sol plus humide), ravins et dépressions, sable, feu (intervalles sans feu de
+  quelques années à deux décennies), herbivores. **Aucun chiffre** sur l'écart entre versants ou entre sols, ni sur
+  la taille des îlots.
+- **Forêt tropicale et savane** (Staver et al. 2011, Science 334:230, seconde main par le résumé) : couvert arboré
+  bimodal pour **1 000 à 2 500 mm** par an et une saison sèche de moins de 7 mois ; le feu sépare les deux états.
+  Hirota et al. 2011 (Science 334:232) : trois états (forêt, savane vers 20 % de couvert, sans arbres), sur un indice
+  de pluie normalisé (non lu).
+- **Aspen parkland** : bande de 40 à 160 km de large en Saskatchewan (Wikipédia, non primaire) ; pluie de
+  l'écorégion 375 à ≈ 700 mm (WWF NA0802) ; indice P − ETP : forêt > 0, parkland de 0 à −15 (Hogg 1995, unité non
+  lue).
+- **Forêt-toundra** : isotherme de juillet de 10 à 12 °C (Montesano et al. 2020, ERL 15:105019, introduction, seconde
+  main) ; écotone ≈ 145 km de large dans le nord-ouest du Canada (Wikipédia, non primaire).
+- **Fragments de forêt tropicale** (Taubert et al. 2018, Nature 554:519, seconde main par le billet des auteurs) :
+  ≈ 130 millions de fragments, loi de puissance d'exposant ≈ 2,05. Haddad et al. 2015 : plus de 70 % de la forêt
+  mondiale à moins de 1 km d'une lisière (seconde main).
+- **Non trouvé** : taille et espacement des îlots de forêt dans les mosaïques (kolki, savane guinéenne, parkland) ;
+  part de forêt selon l'exposition ; écart d'eau entre versants ou entre sols ; largeur des forêts-galeries.
+  Europe PMC indisponible ce jour-là (503) : Staver et Hirota à relire en texte intégral.

@@ -1,0 +1,200 @@
+//! J2-b2 — les taches de biome et de forêt sur le globe (`docs/domaines/monde/chantiers/J2-b2.md`).
+//!
+//! Le globe d'une seed échantillonné sur une grille de 6 × M × M cellules (le centre de chaque cellule ; M = 480 donne
+//! une cellule de 1 km au centre d'une face) ; une tache est une composante 4-connexe de cellules de terre de même
+//! classe, à travers les arêtes du cube (`Globe::neighbor`). Deux familles de classes :
+//! - chaque biome de `Biome::classify` ;
+//! - `forêt` contre `ouvert` : les trois biomes à arbres (forêt tempérée, forêt tropicale, taïga) réunis, comme une
+//!   carte de couvert forestier ; le reste des terres est `ouvert`.
+//!
+//! Par seed et par classe : nombre de taches, aire médiane, **aire vue d'un point** (médiane pondérée par l'aire : la
+//! tache où tombe un point au hasard de la classe), plus grande tache, part des terres, part des taches d'une seule
+//! cellule. Aires vraies de la sphère (`Globe::tile_area`), en km².
+//!
+//! `cargo run --release -p cairn-worldgen --example globe_taches -- [seeds a,b,c] [M]`
+
+use cairn_core::globe::Globe;
+use cairn_core::WorldSeed;
+use cairn_worldgen::{Biome, WorldGen};
+use std::collections::BTreeMap;
+
+const G: Globe = Globe::CAIRN;
+
+fn weighted_median(areas: &mut [f64]) -> f64 {
+    areas.sort_by(|a, b| a.total_cmp(b));
+    let total: f64 = areas.iter().sum();
+    let mut acc = 0.0;
+    for &a in areas.iter() {
+        acc += a;
+        if acc >= total / 2.0 {
+            return a;
+        }
+    }
+    f64::NAN
+}
+
+fn is_forest(b: Biome) -> bool {
+    matches!(b, Biome::TemperateForest | Biome::TropicalForest | Biome::Taiga)
+}
+
+/// Les taches d'une grille de classes (0 = mer) : par classe, la liste (aire en km², nombre de cellules).
+fn patches(class: &[u8], area: &[f64], m: i64, k: i64) -> BTreeMap<u8, Vec<(f64, u64)>> {
+    let n = G.n;
+    let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
+    // Voisin d'une cellule dans une direction, à travers les arêtes (même construction que `globe_formes`).
+    let voisin = |f: i64, i: i64, j: i64, di: i64, dj: i64| -> usize {
+        let (i2, j2) = (i + di, j + dj);
+        if (0..m).contains(&i2) && (0..m).contains(&j2) {
+            return idx(f, i2, j2);
+        }
+        let u = if di > 0 { n - 1 } else if di < 0 { 0 } else { i * k + k / 2 };
+        let v = if dj > 0 { n - 1 } else if dj < 0 { 0 } else { j * k + k / 2 };
+        let t = G.neighbor((f * G.pitch() + u, v), di, dj).expect("voisin d'arête");
+        let f2 = t.0.div_euclid(G.pitch());
+        let (u2, v2) = (t.0.rem_euclid(G.pitch()), t.1);
+        idx(f2, (u2 / k).min(m - 1), (v2 / k).min(m - 1))
+    };
+    let mut seen = vec![false; class.len()];
+    let mut out: BTreeMap<u8, Vec<(f64, u64)>> = BTreeMap::new();
+    for f in 0..6 {
+        for j in 0..m {
+            for i in 0..m {
+                let s = idx(f, i, j);
+                let c = class[s];
+                if c == 0 || seen[s] {
+                    continue;
+                }
+                seen[s] = true;
+                let mut stack = vec![(f, i, j)];
+                let (mut a, mut cells) = (0.0, 0u64);
+                while let Some((f, i, j)) = stack.pop() {
+                    a += area[idx(f, i, j)];
+                    cells += 1;
+                    for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        let q = voisin(f, i, j, di, dj);
+                        if class[q] == c && !seen[q] {
+                            seen[q] = true;
+                            let q = q as i64;
+                            stack.push((q / (m * m), q % m, (q / m) % m));
+                        }
+                    }
+                }
+                out.entry(c).or_default().push((a, cells));
+            }
+        }
+    }
+    out
+}
+
+fn report(seed: u64, family: &str, name: &str, v: &[(f64, u64)], land: f64) {
+    let mut areas: Vec<f64> = v.iter().map(|p| p.0).collect();
+    let total: f64 = areas.iter().sum();
+    let max = areas.iter().copied().fold(0.0, f64::max);
+    let mut s = areas.clone();
+    s.sort_by(|a, b| a.total_cmp(b));
+    let med = s[s.len() / 2];
+    let wm = weighted_median(&mut areas);
+    let singles = v.iter().filter(|p| p.1 == 1).count();
+    println!(
+        "{seed},{family},{name},{},{med:.1},{wm:.0},{max:.0},{:.1},{:.1}",
+        v.len(),
+        100.0 * total / land.max(1e-9),
+        100.0 * singles as f64 / v.len() as f64
+    );
+}
+
+/// Mode `pentes` : la distribution des pentes des terres à la base `base_m` (différences centrées sur les deux axes
+/// de la face), sur une grille régulière de points ; par classe d'altitude. Sert à savoir si l'exposition des versants
+/// peut jouer (J2-b2).
+fn mode_pentes(seeds: &[u64], base_m: f64) {
+    const ALT_M: f64 = 4_000.0; // `TemperatureConfig::max_elevation_m`
+    let m = 400i64;
+    let k = G.n / m;
+    let d = (base_m / 2.0 / 2.0).round().max(1.0) as i64; // demi-base en tuiles de 2 m
+    println!("# pentes à la base {base_m} m, grille 6 x {m} x {m}");
+    println!("seed,classe,points,p10_deg,p50_deg,p90_deg,p99_deg,part_sup_5deg_pct");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut by: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (u, v) = (i * k + k / 2, j * k + k / 2);
+                    let x = f * G.pitch() + u;
+                    let e = w.elevation(x, v);
+                    if e <= 0.0 || u < d || v < d || u + d >= G.n || v + d >= G.n {
+                        continue;
+                    }
+                    let gx = (w.elevation(x + d, v) - w.elevation(x - d, v)) * ALT_M / base_m;
+                    let gy = (w.elevation(x, v + d) - w.elevation(x, v - d)) * ALT_M / base_m;
+                    let s = (gx * gx + gy * gy).sqrt().atan().to_degrees();
+                    let alt = e * ALT_M;
+                    let c = if alt < 300.0 { "a_plaine<300m" } else if alt < 1000.0 { "b_collines300-1000m" } else { "c_montagne>1000m" };
+                    by.entry(c).or_default().push(s);
+                    by.entry("toutes").or_default().push(s);
+                }
+            }
+        }
+        for (c, mut v) in by {
+            v.sort_by(|a, b| a.total_cmp(b));
+            let q = |p: f64| v[((v.len() - 1) as f64 * p) as usize];
+            let sup5 = v.iter().filter(|&&s| s > 5.0).count() as f64 / v.len() as f64;
+            println!("{seed},{c},{},{:.2},{:.2},{:.2},{:.2},{:.1}", v.len(), q(0.1), q(0.5), q(0.9), q(0.99), 100.0 * sup5);
+        }
+    }
+}
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("pentes") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        let base: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(100.0);
+        return mode_pentes(&seeds, base);
+    }
+    let seeds: Vec<u64> = args
+        .next()
+        .map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect())
+        .unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+    let m: i64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(480);
+    let k = G.n / m;
+    let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
+    println!("# globe R = 305,6 km, grille 6 x {m} x {m}, cellule de {:.2} km au centre d'une face", k as f64 * 0.002);
+    println!("seed,famille,classe,taches,aire_mediane_km2,aire_vue_d_un_point_km2,plus_grande_km2,part_terres_pct,taches_d_une_cellule_pct");
+    for &seed in &seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let cells = (6 * m * m) as usize;
+        let mut biome = vec![0u8; cells];
+        let mut forest = vec![0u8; cells];
+        let mut area = vec![0.0; cells];
+        let mut kinds: Vec<Biome> = Vec::new();
+        let mut land = 0.0;
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let t = (f * G.pitch() + i * k + k / 2, j * k + k / 2);
+                    let s = idx(f, i, j);
+                    area[s] = G.tile_area(t) * (k * k) as f64 / 1.0e6;
+                    let e = w.elevation(t.0, t.1);
+                    if e <= 0.0 {
+                        continue;
+                    }
+                    let b = Biome::classify(e, w.mean_temperature(t.0, t.1, e), w.precipitation(t.0, t.1));
+                    let c = kinds.iter().position(|&x| x == b).unwrap_or_else(|| {
+                        kinds.push(b);
+                        kinds.len() - 1
+                    });
+                    biome[s] = c as u8 + 1;
+                    forest[s] = if is_forest(b) { 1 } else { 2 };
+                    land += area[s];
+                }
+            }
+        }
+        for (c, v) in patches(&biome, &area, m, k) {
+            report(seed, "biome", kinds[c as usize - 1].name(), &v, land);
+        }
+        for (c, v) in patches(&forest, &area, m, k) {
+            report(seed, "couvert", if c == 1 { "forêt" } else { "ouvert" }, &v, land);
+        }
+    }
+}
