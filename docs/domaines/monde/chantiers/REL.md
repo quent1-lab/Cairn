@@ -253,3 +253,31 @@ Régime : le globe entier, 4 seeds (42, 7, 1337, 2024), mêmes instruments (`glo
   Mes prédictions supposaient l'inverse (des pentes proches de la Terre dès le spectre juste).
 - **Attendu de REL-b** : une amplitude log-normale d'écart type σ = 1,30 et de moyenne des carrés 1 garde le γ mis en
   commun et a une médiane de e^(−σ²) = 0,18 : la pente médiane divisée par ≈ 5 (vers 0,7-0,9° à 900 m, Terre 1,1°).
+
+## REL-b — les zones de rugosité (D1)
+
+### Entrées (2026-12-18)
+
+- **Écart type** : sur la Terre, le log de γ varie entre cellules de 1° avec p90 / p10 = 28 (σ = 1,30) ; le masque du
+  code (0,1 + 0,5 × montagnes) en donne déjà p90 / p10 ≈ 2,5 entre fenêtres de 120 km (σ ≈ 0,36, REL-a2). Le champ
+  des zones porte le reste : **σ_A = √(1,30² − 0,36²) = 1,25** (les deux log-écarts supposés indépendants).
+- **Forme et taille** (`globe_taches bruit`, 8 seeds × 20 000 points de la sphère) : sur la Terre, la corrélation de
+  log γ est exponentielle, de longueur ≈ 580 km, soit **≈ 28 km au rayon de Cairn** (décision de l'utilisateur : à
+  l'échelle du globe) ; ramenée, 0,85 / 0,69 / 0,48 / 0,26 / 0,10 à 5,3 / 10,7 / 21 / 43 / 85 km. Un bruit de gain 0,5
+  ne fait pas cette forme (il décroche trop vite puis s'annule : 60 km, 3 octaves : 0,89 / 0,66 / 0,26 / −0,06 / 0) ;
+  un gain 2^(−1/2) (le spectre d'une covariance exponentielle) avec une première onde de **120 km et 7 octaves** donne
+  0,855 / 0,716 / 0,487 / 0,161 / −0,03 (écart type du bruit 0,1268) : juste jusqu'à 21 km, traîne trop courte
+  au-delà. 120 km = 0,393 rayon.
+- **Le champ** : A = exp(σ_A × n / 0,1268 − σ_A²), de moyenne des carrés 1 si n / 0,1268 est gaussien (le γ mis en
+  commun gardé), multiplie le masque du relief ; sur le globe seul.
+
+### Prédictions (écrites avant le code)
+
+Régime : 4 seeds, mêmes instruments ; Terre entre parenthèses.
+- γ mis en commun à ± 20 % de REL-a2 à chaque lag (la moyenne des carrés de A vaut 1).
+- Pentes à 900 m : médiane 0,6-1,4° (1,11°) ; part > 5° 12-30 % (20,5 %) ; > 15° 3-10 % (6,1 %) ; p90 6-14° (10,8°).
+- Pentes à 90 m : médiane 1,2-3° (2,19°) ; part > 5° 20-40 % (32,8 %) ; p99 30-50° (38,9°).
+- Classes à 900 m : plaines médiane 0,4-1,0° (0,58°) ; montagnes médiane 2-6° (3,45°).
+- Voisins : forêt à ± 4 points du témoin de J2-b2 (le surplus de REL-a2 venait des pentes partout) ; terres ± 1 point ;
+  terres écrêtées < 0,5 %.
+- **Réfuterait** : la médiane à 900 m hors de 0,5-2° ou la part > 5° hors de 8-35 %.

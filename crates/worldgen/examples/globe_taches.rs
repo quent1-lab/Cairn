@@ -307,8 +307,70 @@ fn mode_octaves(seeds: &[u64]) {
     }
 }
 
+/// Mode `bruit` (REL-b) : l'écart type et la corrélation d'un bruit fractal 3D sur la sphère du globe, pour choisir
+/// le champ des zones de rugosité. Arguments : longueur d'onde de la première octave (km), nombre d'octaves. Corrélation
+/// entre deux points à 5,3, 10,7, 21, 43 et 85 km (les distances de la Terre, 1° à 16°, × R / R_Terre).
+fn mode_bruit(wl_km: f64, octaves: usize, gain: f64) {
+    use cairn_core::scale::km_to_tiles;
+    use cairn_worldgen::{Fbm, Point};
+    let r = G.radius;
+    let mut rng = cairn_core::Pcg32::new(12345, 7);
+    let dists_km = [5.3, 10.7, 21.0, 43.0, 85.0];
+    let mut sums = vec![(0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0u64); dists_km.len()];
+    let (mut s1, mut s2, mut n0) = (0.0, 0.0, 0u64);
+    for seed in 0..8u64 {
+        let amps: Vec<f64> = (0..octaves).map(|k| gain.powi(k as i32)).collect();
+        let f = Fbm::with_spectrum(seed * 7919 + 3, 1.0 / km_to_tiles(wl_km), &amps, amps.iter().sum());
+        let c = Point::globe_centre(seed);
+        let at = |d: [f64; 3]| f.at(Point::Sphere([c[0] + d[0] * r, c[1] + d[1] * r, c[2] + d[2] * r]));
+        for _ in 0..20_000 {
+            // un point uniforme sur la sphère et une direction tangente
+            let z = 2.0 * (rng.next_u32() as f64 / u32::MAX as f64) - 1.0;
+            let phi = std::f64::consts::TAU * (rng.next_u32() as f64 / u32::MAX as f64);
+            let s = (1.0 - z * z).sqrt();
+            let p = [s * phi.cos(), s * phi.sin(), z];
+            let a = std::f64::consts::TAU * (rng.next_u32() as f64 / u32::MAX as f64);
+            let e = [-phi.sin(), phi.cos(), 0.0];
+            let nn = [-z * phi.cos(), -z * phi.sin(), s];
+            let t = [a.cos() * e[0] + a.sin() * nn[0], a.cos() * e[1] + a.sin() * nn[1], a.cos() * e[2] + a.sin() * nn[2]];
+            let v0 = at(p);
+            s1 += v0;
+            s2 += v0 * v0;
+            n0 += 1;
+            for (i, &dk) in dists_km.iter().enumerate() {
+                let th = km_to_tiles(dk) / r;
+                let q = [p[0] * th.cos() + t[0] * th.sin(), p[1] * th.cos() + t[1] * th.sin(), p[2] * th.cos() + t[2] * th.sin()];
+                let v1 = at(q);
+                let w = &mut sums[i];
+                w.0 += v0;
+                w.1 += v1;
+                w.2 += v0 * v1;
+                w.3 += v0 * v0;
+                w.4 += v1 * v1;
+                w.5 += 1;
+            }
+        }
+    }
+    let m = s1 / n0 as f64;
+    println!("# bruit {wl_km} km, {octaves} octaves, gain {gain} : moyenne {m:.4}, écart type {:.4}", (s2 / n0 as f64 - m * m).sqrt());
+    for (i, w) in sums.iter().enumerate() {
+        let n = w.5 as f64;
+        let (ma, mb) = (w.0 / n, w.1 / n);
+        let cov = w.2 / n - ma * mb;
+        let corr = cov / ((w.3 / n - ma * ma).sqrt() * (w.4 / n - mb * mb).sqrt());
+        println!("{} km : corrélation {corr:.3}", dists_km[i]);
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("bruit") {
+        args.next();
+        let wl: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(60.0);
+        let oc: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(3);
+        let gain: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(0.5);
+        return mode_bruit(wl, oc, gain);
+    }
     if std::env::args().nth(1).as_deref() == Some("octaves") {
         args.next();
         let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
