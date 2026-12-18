@@ -86,6 +86,21 @@ impl Fbm {
         f
     }
 
+    /// La valeur brute de chaque octave en `p` (le simplex à la fréquence de l'octave, sans amplitude) : instrument de
+    /// REL-a2, qui mesure la contribution de chaque octave au relief.
+    pub fn octave_values(&self, p: Point) -> Vec<f64> {
+        let mut freq = self.frequency;
+        let mut out = Vec::with_capacity(self.octaves.len());
+        for simplex in &self.octaves {
+            out.push(match p {
+                Point::Plane(x, y) => simplex.get([x * freq, y * freq]),
+                Point::Sphere(q) => simplex.get([q[0] * freq, q[1] * freq, q[2] * freq]),
+            });
+            freq *= self.lacunarity;
+        }
+        out
+    }
+
     /// La constante de normalisation de [`Fbm::new`] à `octaves` octaves (la somme des amplitudes, dans le même ordre).
     pub fn default_norm(octaves: usize) -> f64 {
         let (mut amp, mut norm) = (1.0, 0.0);

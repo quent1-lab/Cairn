@@ -126,6 +126,14 @@ impl WorldGen {
         Some((p, lat.abs() / FRAC_PI_2))
     }
 
+    /// Sur le globe, les morceaux de l'altitude de la tuile (instrument de REL-a2, [`AltitudeField::parts_at`]) ;
+    /// `None` sur le plan ou hors des faces.
+    pub fn relief_parts(&self, x: i64, y: i64) -> Option<(f64, f64, Vec<f64>)> {
+        let g = self.globe?;
+        let (p, _) = self.on_globe(&g, x, y)?;
+        Some(self.altitude.parts_at(p))
+    }
+
     /// La seed du monde. Les consommateurs (chunks, simulation) en dérivent
     /// leurs propres flux aléatoires via `WorldSeed::derive`.
     pub fn seed(&self) -> WorldSeed {

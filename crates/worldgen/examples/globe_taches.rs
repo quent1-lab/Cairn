@@ -228,8 +228,89 @@ fn mode_rugosite(seeds: &[u64]) {
     }
 }
 
+/// Mode `octaves` (REL-a2) : la contribution de chaque morceau de l'altitude au variogramme des terres du globe. Sur
+/// le réseau de `rugosite` (2 km) et aux mêmes lags, pour les paires dont les deux points sont de la terre (altitude
+/// complète) : G_c(L) = moyenne des carrés des écarts de la continentalité, G_k(L) = la même chose pour l'octave k du
+/// relief à amplitude unité (4 000 m × multiplicateur × octave_k / norme), et γ²(L) mesuré. Le relief vaut
+/// Σ a_k × composante_k ; si les morceaux sont indépendants, γ² ≈ G_c + Σ a_k² G_k (contrôlé par la colonne
+/// `gamma2_modele`, avec les amplitudes en service).
+fn mode_octaves(seeds: &[u64]) {
+    const ALT_M: f64 = 4_000.0;
+    const LAGS_M: [f64; 6] = [93.0, 278.0, 928.0, 3061.0, 10297.0, 30891.0];
+    let norm = cairn_worldgen::Fbm::default_norm(10);
+    let amps: Vec<f64> = {
+        let mut a = vec![1.0];
+        for h in cairn_worldgen::altitude::GLOBE_RELIEF_HURST {
+            a.push(a[a.len() - 1] * 2f64.powf(-h));
+        }
+        a
+    };
+    let nk = amps.len();
+    let step = 1000i64;
+    println!("# octaves : amplitudes en service {:?}", amps.iter().map(|a| format!("{a:.4}")).collect::<Vec<_>>());
+    println!("seed,lag_m,paires,gamma2_mesure,gamma2_modele,G_c,{}", (0..nk).map(|k| format!("G_{k}")).collect::<Vec<_>>().join(","));
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut acc = vec![(0.0f64, 0.0f64, vec![0.0f64; nk], 0u64); 6];
+        for f in 0..6 {
+            let mut v = step / 2;
+            while v < G.n {
+                let mut u = step / 2;
+                while u < G.n {
+                    let x = f * G.pitch() + u;
+                    let e = w.elevation(x, v);
+                    if e > 0.0 {
+                        let (c0, m0, o0) = w.relief_parts(x, v).expect("globe");
+                        for (l, &lm) in LAGS_M.iter().enumerate() {
+                            let d = (lm / 2.0).round() as i64;
+                            for (x2, v2) in [(x + d, v), (x, v + d)] {
+                                if x2 - f * G.pitch() >= G.n || v2 >= G.n {
+                                    continue;
+                                }
+                                let e2 = w.elevation(x2, v2);
+                                if e2 <= 0.0 {
+                                    continue;
+                                }
+                                let (c1, m1, o1) = w.relief_parts(x2, v2).expect("globe");
+                                let a = &mut acc[l];
+                                a.0 += ((e2 - e) * ALT_M).powi(2);
+                                a.1 += ((c1 - c0) * ALT_M).powi(2);
+                                for k in 0..nk {
+                                    a.2[k] += ((m1 * o1[k] - m0 * o0[k]) * ALT_M / norm).powi(2);
+                                }
+                                a.3 += 1;
+                            }
+                        }
+                    }
+                    u += step;
+                }
+                v += step;
+            }
+        }
+        for (l, a) in acc.iter().enumerate() {
+            let n = a.3.max(1) as f64;
+            let gk: Vec<f64> = a.2.iter().map(|s| s / n).collect();
+            let model = a.1 / n + gk.iter().zip(&amps).map(|(g, a)| g * a * a).sum::<f64>();
+            println!(
+                "{seed},{:.0},{},{:.2},{:.2},{:.2},{}",
+                LAGS_M[l],
+                a.3,
+                a.0 / n,
+                model,
+                a.1 / n,
+                gk.iter().map(|g| format!("{g:.4}")).collect::<Vec<_>>().join(",")
+            );
+        }
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("octaves") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_octaves(&seeds);
+    }
     if std::env::args().nth(1).as_deref() == Some("rugosite") {
         args.next();
         let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);

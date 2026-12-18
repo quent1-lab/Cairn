@@ -197,3 +197,27 @@ Régime : le globe entier, 4 seeds (42, 7, 1337, 2024), mêmes instruments (`glo
 - **Suite proposée** : ajuster l'amplitude de chaque octave par le calcul (la contribution de chaque octave au
   variogramme du globe, mesurée, puis le spectre qui rend le γ(L) de la Terre), le γ(L) de la Terre étant l'entrée ;
   ou garder REL-a tel quel et passer à REL-b (le contraste), dont dépend la queue.
+
+## REL-a2 — le spectre ajusté (2026-12-18)
+
+- **Instrument** (`globe_taches octaves`, code de REL-a, 4 seeds ; `out/rel/a/octaves.csv`) : la contribution de chaque
+  morceau de l'altitude au variogramme des terres. Le modèle additif γ² ≈ G_c + Σ a_k² G_k rend le γ mesuré à 1-12 %
+  près (les morceaux sont presque indépendants). **La continentalité tient la rugosité aux grandes échelles** : γ_c =
+  287-300 m à 30 km, 104-120 m à 10 km, 32-37 m à 3 km (la Terre : 350, 236, 147).
+- **Ajustement** (`scripts/rel/spectre.py`, lissage λ = 0,3 ; octaves 150 et 75 km gardées à 1 et 0,5, non mesurées ;
+  93 m hors ajustement, contrôle) : amplitudes 1 / 0,5 / 0,408 / 0,432 / 0,455 / 0,392 / 0,261 / 0,147 / 0,0765 /
+  0,0391 / 0,0199 / 0,0101 (de 150 km à 73 m ; REL-a : 1 / 0,5 / 0,25 / 0,195 / 0,149 / 0,113 / 0,078 / 0,054 / 0,033
+  / 0,020 / 0,011 / 0,006). Le résultat bouge peu avec λ (0,1 à 1 : amplitudes à 10-25 % près). γ prédit (additif)
+  contre Terre : 278 m 33,7 / 33,2 ; 928 m 77,7 / 77,3 ; 3 km 142 / 147 ; 10 km 223 / 236 ; 30 km 386 / 350 ;
+  **93 m (contrôle) 14,1 / 13,1**.
+- **Ce n'est pas un réglage sur le critère** : l'entrée est le variogramme de la Terre (une statistique du terrain,
+  qui n'est pas un comportement simulé) ; ce qui valide est ce qui n'est pas ajusté : la distribution des pentes
+  (médiane, queue, classes), le lag de 93 m, les terres, les biomes.
+
+### REL-a2 — prédictions (écrites avant de brancher les amplitudes)
+
+- γ mis en commun à ± 15 % de la Terre aux lags ajustés (l'additivité tient) ; 93 m : 10-18 m.
+- Pentes à 900 m : médiane 1,5-3° (Terre 1,1° ; les plaines restent trop rugueuses, D1) ; part > 5° : 10-30 %
+  (Terre 20,5 %) ; à 90 m : médiane 3-6° (2,2°), part > 5° 30-55 % (32,8 %).
+- Voisins : part de terres + 0 à 5 points (plus d'îles : le relief de la mer est aussi amplifié) ; glaciers et
+  toundra + 1 à 5 points (plus de hauteurs) ; part des terres écrêtée à 4 000 m sous 1 %.

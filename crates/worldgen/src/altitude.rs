@@ -117,6 +117,15 @@ impl AltitudeField {
         let e = c + r * (self.cfg.relief_base + self.cfg.relief_mountain * mountains);
         e.clamp(-1.0, 1.0)
     }
+
+    /// Les morceaux de l'altitude en `p` (instrument de REL-a2) : la continentalité (moins `sea_bias`), le multiplicateur
+    /// du relief (0,1 + 0,5 × montagnes) et la valeur brute de chaque octave du relief ; l'altitude non écrêtée est
+    /// `c + multiplicateur × Σ amplitude_k × octave_k / norme`.
+    pub fn parts_at(&self, p: Point) -> (f64, f64, Vec<f64>) {
+        let c = self.continents.at(p) - self.cfg.sea_bias;
+        let mountains = smoothstep(0.0, 0.4, c);
+        (c, self.cfg.relief_base + self.cfg.relief_mountain * mountains, self.relief.octave_values(p))
+    }
 }
 
 /// Interpolation lisse : 0 avant `edge0`, 1 après `edge1`, cubique entre.
