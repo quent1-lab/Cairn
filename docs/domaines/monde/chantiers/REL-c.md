@@ -214,3 +214,7 @@ Code : `GLOBE_VERTICAL`, `AltitudeField::elevation_vertical`, `Fbm::split_at` (c
 - Les pentes à 90 m ont baissé partout : la bande côtière (m < 1) a perdu le relief de base (0,1 × A) qui faisait les
   îles de la sonde 1.
 - Savane + 3 à + 8 points (plaines plus chaudes : − 300 à − 500 m à la médiane, ≈ + 2 à + 3 °C).
+
+**Cartes** (`out/relc/carte_<seed>_avant_apres.png`, `globe_png` à `cff31d7` et `d6c5ba9`, montrées le 2026-12-18) :
+les côtes identiques ; les terres presque toutes vertes (basses), les massifs en taches éparses ; la mer uniforme,
+classée « côte » partout (le seuil de − 0,08, voisin à traiter) ; températures des terres un peu plus chaudes.
