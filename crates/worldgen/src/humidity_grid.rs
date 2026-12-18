@@ -130,7 +130,35 @@ impl HumidityGrid {
     ) -> Self {
         let elevation = |lat: f64, lon: f64| elevation_globe(altitude, globe, centre, globe.from_sphere(unit(lat, lon)));
         let extra = |lat: f64, lon: f64| stationary.map_or((0.0, 0.0), |s| s.at(lat, lon));
-        Self::build_with(&elevation, &|lambda| wind.east_poleward(lambda), &extra, cfg, globe)
+        let zonal = |lambda: f64| wind.east_poleward(lambda);
+        let nodes = wind.season_nodes();
+        if nodes.is_empty() {
+            return Self::build_with(&elevation, &zonal, &extra, cfg, globe);
+        }
+        // La saison des vents (HUM-2b) : la vapeur vit 9 jours, bien moins qu'une saison ; à chaque moment de l'année
+        // l'humidité est l'état stationnaire du vent de ce moment, et sa moyenne sur l'année celle de ces états.
+        let mut mean: Option<Self> = None;
+        let w = 1.0 / nodes.len() as f64;
+        for &c in &nodes {
+            let g = Self::build_season_with(&elevation, &zonal, &|lat| wind.season_latitude(lat, c), &extra, cfg, globe);
+            match &mut mean {
+                None => {
+                    mean = Some(Self {
+                        nlon: g.nlon,
+                        nlat: g.nlat,
+                        m: g.m.iter().map(|v| w * v).collect(),
+                        p: g.p.iter().map(|v| w * v).collect(),
+                        sweeps: g.sweeps,
+                    })
+                }
+                Some(a) => {
+                    a.m.iter_mut().zip(&g.m).for_each(|(x, v)| *x += w * v);
+                    a.p.iter_mut().zip(&g.p).for_each(|(x, v)| *x += w * v);
+                    a.sweeps += g.sweeps;
+                }
+            }
+        }
+        mean.expect("au moins un moment de l'année")
     }
 
     /// La grille d'un relief et d'un vent donnés : `elevation(latitude, longitude)`, en radians, le vent zonal
@@ -140,6 +168,20 @@ impl HumidityGrid {
     pub fn build_with(
         elevation: &dyn Fn(f64, f64) -> f64,
         wind: &dyn Fn(f64) -> (f64, f64),
+        extra: &dyn Fn(f64, f64) -> (f64, f64),
+        cfg: &HumidityConfig,
+        globe: &Globe,
+    ) -> Self {
+        Self::build_season_with(elevation, wind, &|lat| lat, extra, cfg, globe)
+    }
+
+    /// La grille d'un moment de l'année (HUM-2b) : en chaque maille de latitude φ, le vent zonal et la subsidence sont
+    /// ceux de la latitude annuelle `season(φ)` ([`WindField::season_latitude`]), la composante méridienne orientée vers
+    /// le pôle de l'hémisphère de celle-ci ; `season` = l'identité rend [`HumidityGrid::build_with`].
+    pub fn build_season_with(
+        elevation: &dyn Fn(f64, f64) -> f64,
+        wind: &dyn Fn(f64) -> (f64, f64),
+        season: &dyn Fn(f64) -> f64,
         extra: &dyn Fn(f64, f64) -> (f64, f64),
         cfg: &HumidityConfig,
         globe: &Globe,
@@ -160,13 +202,14 @@ impl HumidityGrid {
         for j in 0..nlat {
             for i in 0..nlon {
                 let (lat, lon) = centre_of(i, j);
-                let (east, poleward) = wind(lat.abs() / FRAC_PI_2);
-                let north = if lat < 0.0 { -poleward } else { poleward };
+                let lat_w = season(lat);
+                let (east, poleward) = wind(lat_w.abs() / FRAC_PI_2);
+                let north = if lat_w < 0.0 { -poleward } else { poleward };
                 let (se, sn) = extra(lat, lon);
                 let (east, north) = (east + se, north + sn);
                 let (lat0, lon0) = advance(globe.radius, lat, lon, -east * cfg.step_tiles, -north * cfg.step_tiles);
                 let (from, to) = (elevation(lat0, lon0), elevation(lat, lon));
-                let f = subsidence_at(wind, cfg, lat);
+                let f = subsidence_at(wind, cfg, lat_w);
                 let (e, keep) = coefficients(cfg, from, to, f);
                 index.push(rain_index(cfg, from, to, f));
                 let samples = if mixing {

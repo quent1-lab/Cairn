@@ -42,6 +42,13 @@ pub struct WindConfig {
     /// Réglage d'instrument (VLO) : l'étalon de vitesse de SEC compte le vent stationnaire (vrai par défaut) ; faux,
     /// il garde la moyenne du seul vent zonal (pour séparer les deux effets dans les mesures).
     pub stationary_in_scale: bool,
+    /// La saison des vents (HUM-2b, [`WindField::season_latitude`]) : l'amplitude de la migration des lignes de la
+    /// circulation, en degrés, aux lignes de l'équateur, de 30° et de 60° (les pôles ne bougent pas). Mesurée sur la
+    /// Terre (NCEP-NCAR R1 et GPCP, `scripts/hum2b/terre.py`) : 7,2-11,7 ; 3,3-4,5 ; 0,5-4,7 ; milieux par défaut.
+    pub season_shift_deg: [f64; 3],
+    /// Le nombre de moments de l'année dont la grille d'humidité du globe fait la moyenne (quadrature de
+    /// Gauss-Tchebychev, [`WindField::season_nodes`]) ; 0 : pas de saison, le vent annuel seul.
+    pub season_nodes: usize,
 }
 
 impl Default for WindConfig {
@@ -55,6 +62,8 @@ impl Default for WindConfig {
             friction_per_day: 1.0,
             pressure_law: crate::stationary_wind::PRESSURE_LAW_L20,
             stationary_in_scale: true,
+            season_shift_deg: [9.5, 3.9, 2.6],
+            season_nodes: 3,
         }
     }
 }
@@ -116,6 +125,45 @@ impl WindField {
         sum / weight
     }
 
+    /// Les facteurs de saison c dont la moyenne fait l'année (HUM-2b) : c(t) = cos 2πt, la moyenne sur t d'une fonction
+    /// de c par la quadrature de Gauss-Tchebychev à n nœuds, c_k = cos((2k − 1)π / 2n), poids égaux (exacte pour un
+    /// polynôme de degré 2n − 1 en c). Vide sans saison.
+    pub fn season_nodes(&self) -> Vec<f64> {
+        let n = self.cfg.season_nodes;
+        (1..=n).map(|k| ((2 * k - 1) as f64 * PI / (2 * n) as f64).cos_p()).collect()
+    }
+
+    /// La latitude annuelle φ₀ (radians, signée) dont le point de latitude `lat` est l'image au moment de facteur de
+    /// saison `c` (HUM-2b) : une ligne de latitude annuelle φ₀ est alors à φ₀ + c × s(|φ₀|), s linéaire par morceaux
+    /// entre les lignes du modèle (0°, 30°, 60° : [`WindConfig::season_shift_deg`] ; 90° : 0), c = 1 au plus au nord.
+    /// Le vent de ce moment en `lat` est le vent annuel de φ₀. `c` = 0 rend `lat` au bit près.
+    pub fn season_latitude(&self, lat: f64, c: f64) -> f64 {
+        if c == 0.0 {
+            return lat;
+        }
+        let [se, sr, sp] = self.cfg.season_shift_deg;
+        let knots = [-90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0];
+        let shift = [0.0, sp, sr, se, sr, sp, 0.0];
+        let image = |k: usize| knots[k] + c * shift[k];
+        let d = lat.to_degrees();
+        let mut k = 0;
+        while k < 5 && d > image(k + 1) {
+            k += 1;
+        }
+        let (a, b) = (image(k), image(k + 1));
+        (knots[k] + (d - a) * (knots[k + 1] - knots[k]) / (b - a)).to_radians()
+    }
+
+    /// Le vent zonal au moment de facteur de saison `c` à la latitude `lat` (radians, signée), en composantes **(vers
+    /// l'est, vers le nord)** (HUM-2b) : le vent annuel de la latitude φ₀ = [`WindField::season_latitude`], la
+    /// composante méridienne orientée vers le pôle de l'hémisphère de φ₀ (entre l'équateur et la ligne de convergence
+    /// d'été, l'air de l'autre hémisphère traverse l'équateur).
+    pub fn east_north_season(&self, lat: f64, c: f64) -> (f64, f64) {
+        let l0 = self.season_latitude(lat, c);
+        let (east, poleward) = self.east_poleward(l0.abs() / FRAC_PI_2);
+        (east, if l0 < 0.0 { -poleward } else { poleward })
+    }
+
     /// Vent dominant au point `pos` du globe, dans le **repère de la grille** en ce point (celui de
     /// [`Globe::delta`] et [`Globe::advance`]) : la composante zonale suit l'est local, la méridienne le pôle de
     /// l'hémisphère (J2-a2, pré-mortem point 2 : un vent laissé dans le repère de la grille tournerait d'une face à
@@ -161,6 +209,26 @@ mod tests {
         let (vx, vy) = field().wind(0, y_at(0.5));
         assert!(vx > 0.9, "vx = {vx}");
         assert!(vy > 0.0, "vy = {vy}");
+    }
+
+    /// HUM-2b : au plus au nord de l'année (c = 1), chaque ligne de calme s'est déplacée de l'amplitude mesurée de sa
+    /// ligne (s_E à l'équateur, s_R à 30°, s_P à 60°, des deux côtés) ; c = 0 rend le vent annuel au bit près.
+    #[test]
+    fn les_calmes_migrent_de_l_amplitude_de_leur_ligne() {
+        let w = field();
+        let [se, sr, sp] = w.config().season_shift_deg;
+        for (annual, moved) in [(0.0, se), (30.0, 30.0 + sr), (-30.0, -30.0 + sr), (60.0, 60.0 + sp), (-60.0, -60.0 + sp)] {
+            let l0 = w.season_latitude(f64::to_radians(moved), 1.0).to_degrees();
+            assert!((l0 - annual).abs() < 1e-9, "ligne de {annual}° : image {moved}° renvoie {l0}°");
+            let (e, n) = w.east_north_season(f64::to_radians(moved), 1.0);
+            assert!(e.hypot(n) < 1e-9, "calme de {annual}° déplacé à {moved}° : vent {e}, {n}");
+        }
+        // Six mois plus tard, le miroir.
+        let l0 = w.season_latitude(f64::to_radians(-se), -1.0);
+        assert!(l0.abs() < 1e-12, "{l0}");
+        for lat in [-1.2, -0.3, 0.0, 0.17, 0.9] {
+            assert_eq!(w.season_latitude(lat, 0.0).to_bits(), f64::to_bits(lat));
+        }
     }
 
     #[test]

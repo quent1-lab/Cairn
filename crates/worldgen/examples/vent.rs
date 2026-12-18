@@ -11,9 +11,13 @@
 //!   terres de 10-60° (tenseur de structure de ∇h par bande de 5° de chaque hémisphère : 1 si tous les contours d'une
 //!   bande sont parallèles, les bandes droites ; 0 sans direction ; moyenne des bandes pondérée par leurs points). Coût de construction du vent et de la grille.
 //!
+//! - `saison <seed> <n1> <n2> [M]` (HUM-2b, la quadrature de l'année) : la pluie p et le biome de M × M tuiles par face
+//!   (terres seules), la grille à n1 puis à n2 moments de l'année : moyenne, p99 et max de |Δp|, part des biomes changés.
+//!
 //! Variantes par l'environnement : `VLO` (1 : le vent stationnaire en service ; 0 : éteint), `VLO_L` (10 ou 20 : le
 //! lissage et sa loi), `VLO_R` (le frottement, par jour), `VLO_ETALON` (0 : l'étalon de vitesse de SEC garde le seul
-//! vent zonal).
+//! vent zonal) ; HUM-2b : `SAI_N` (le nombre de moments de l'année, 0 : pas de saison), `SAI_BOUT` (`bas` ou `haut` :
+//! les amplitudes de migration aux bouts de la fourchette mesurée).
 //!
 //! `cargo run --release -p cairn-worldgen --example vent -- loi|bandes [seeds, 42,7,1337,2024]`
 
@@ -27,6 +31,11 @@ use cairn_worldgen::{WorldGen, WorldGenConfig};
 const G: Globe = Globe::CAIRN;
 
 fn world(seed: u64) -> WorldGen {
+    world_n(seed, None)
+}
+
+/// Le monde de la variante de l'environnement, `nodes` remplaçant `SAI_N` s'il est donné.
+fn world_n(seed: u64, nodes: Option<usize>) -> WorldGen {
     let mut cfg = WorldGenConfig::default();
     if let Ok(v) = std::env::var("VLO") {
         cfg.wind.stationary = v != "0";
@@ -42,7 +51,45 @@ fn world(seed: u64) -> WorldGen {
     if let Ok(r) = std::env::var("VLO_R") {
         cfg.wind.friction_per_day = r.parse().expect("VLO_R");
     }
+    if let Ok(n) = std::env::var("SAI_N") {
+        cfg.wind.season_nodes = n.parse().expect("SAI_N");
+    }
+    if let Some(n) = nodes {
+        cfg.wind.season_nodes = n;
+    }
+    match std::env::var("SAI_BOUT").as_deref() {
+        Ok("bas") => cfg.wind.season_shift_deg = [7.2, 3.3, 0.5],
+        Ok("haut") => cfg.wind.season_shift_deg = [11.7, 4.5, 4.7],
+        _ => {}
+    }
     WorldGen::globe_with_config(WorldSeed(seed), G, cfg)
+}
+
+/// HUM-2b : la grille à n1 puis n2 moments de l'année, comparées sur les terres (M × M tuiles par face).
+fn saison(seed: u64, n1: usize, n2: usize, m: i64) {
+    let (a, b) = (world_n(seed, Some(n1)), world_n(seed, Some(n2)));
+    let (mut d, mut changed) = (Vec::new(), 0usize);
+    for f in 0..6 {
+        for j in 0..m {
+            for i in 0..m {
+                let (x, y) = (f * G.pitch() + ((i as f64 + 0.5) * G.n as f64 / m as f64) as i64, ((j as f64 + 0.5) * G.n as f64 / m as f64) as i64);
+                if a.elevation(x, y) <= 0.0 {
+                    continue;
+                }
+                d.push((a.precipitation(x, y) - b.precipitation(x, y)).abs());
+                changed += (a.biome(x, y) != b.biome(x, y)) as usize;
+            }
+        }
+    }
+    let n = d.len();
+    let mean = d.iter().sum::<f64>() / n as f64;
+    d.sort_by(|x, y| x.total_cmp(y));
+    println!(
+        "seed {seed} n {n1} contre {n2} : terres {n}, |Δp| moyen {mean:.4}, p99 {:.4}, max {:.4}, biomes changés {:.4}",
+        d[(n - 1) * 99 / 100],
+        d[n - 1],
+        changed as f64 / n as f64
+    );
 }
 
 fn seeds(a: Option<&String>) -> Vec<u64> {
@@ -208,6 +255,15 @@ fn bandes(seeds: &[u64]) {
             c(2, 1)
         );
         println!("{seed:5}   p < 0,25 par bande de 10° de |lat| (0-70°) : {}", bands.join(" "));
+        // HUM-2b : p moyen des terres par bande de 10° de |lat|.
+        let means: Vec<String> = (0..7)
+            .map(|b| {
+                let sel: Vec<_> = pts.iter().filter(|q| ((q.1 as f64 + 0.5).abs() / 10.0).floor() as i32 == b).collect();
+                let s: f64 = sel.iter().map(|q| q.0).sum();
+                format!("{:.3}", if s > 0.0 { sel.iter().map(|q| q.0 * q.2).sum::<f64>() / s } else { f64::NAN })
+            })
+            .collect();
+        println!("{seed:5}   p moyen par bande de 10° de |lat| (0-70°) : {}", means.join(" "));
     }
 }
 
@@ -217,6 +273,10 @@ fn main() {
     match a.get(1).map(String::as_str) {
         Some("loi") => loi(&s),
         Some("bandes") => bandes(&s),
+        Some("saison") => {
+            let v: Vec<usize> = a[2..5].iter().map(|x| x.parse().unwrap()).collect();
+            saison(v[0] as u64, v[1], v[2], a.get(5).map(|x| x.parse().unwrap()).unwrap_or(48));
+        }
         _ => eprintln!("usage : vent loi|bandes [seeds]"),
     }
 }

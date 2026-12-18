@@ -98,6 +98,15 @@ fn main() {
         if let Ok(v) = std::env::var("VLO") {
             cfg.wind.stationary = v != "0";
         }
+        // HUM-2b : le nombre de moments de l'année (0 : pas de saison) et les bouts de la fourchette (`bas`, `haut`).
+        if let Ok(n) = std::env::var("SAI_N") {
+            cfg.wind.season_nodes = n.parse().unwrap();
+        }
+        match std::env::var("SAI_BOUT").as_deref() {
+            Ok("bas") => cfg.wind.season_shift_deg = [7.2, 3.3, 0.5],
+            Ok("haut") => cfg.wind.season_shift_deg = [11.7, 4.5, 4.7],
+            _ => {}
+        }
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();
