@@ -24,6 +24,8 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Dérogations** : 2026-12-18, point de cap (garde-fou : 8 prédictions réfutées de REL-a) : **continuer**, ajuster le
   spectre par le calcul (REL-a2 : la contribution de chaque octave mesurée, le spectre qui rend le γ(L) de la Terre),
   puis REL-b (décision de l'utilisateur).
+  2026-12-18, second point de cap (garde-fou : 5 prédictions réfutées de REL-a2, pentes 4 fois trop fortes partout) :
+  **continuer avec REL-b** (décision de l'utilisateur).
 
 ## Lire (code à `8c93227`)
 
