@@ -61,3 +61,25 @@ Tout vit dans `crates/server/defile/` :
 - `out/defile/2026-12-18_2218_89ee52fa` : 40 seeds, commit `89ee52f` (= `main` `697a9949`, REL-c clos, plus
   le bit exécutable des scripts), générateur `9cca1c2d`. 32 à 67 s par monde (médiane 36), 26 min en tout.
 - Reste pour clore : les notes de l'utilisateur ; le serveur (port 8091) s'arrête ensuite, par PID.
+
+## Notation neutre (demande de l'utilisateur, 2026-12-18)
+L'utilisateur a noté les 40 seeds (24 garder, 16 bof, 0 écarter, aucun mot). Un agent neutre (contexte
+minimal, en aveugle) note les mêmes seeds sur trois critères (réalisme, répartition, jouabilité, de 1 à 3)
+et une note globale. Il voit les vues `vues_globe.py` (biomes et altitude, face à 30° N et antipode), pas
+la page : même projection, pas de rotation. Comparaison : `comparer.py <lot> <notes.json>`.
+- Prédiction écrite avant (Claude) : accord brut 55-70 %, kappa de Cohen 0,1-0,35 (accord faible) ;
+  l'agent emploiera « écarter », que l'utilisateur n'a pas employé. Réfuté si kappa > 0,5 (les deux
+  jugent la même chose) ou < 0 (ils jugent à l'opposé).
+- Résultat (lot `2026-12-18_2218_89ee52fa`, générateur `9cca1c2d` ; notes de l'agent copiées dans
+  `out/defile/<lot>/autres/agent-neutre.json`) : agent 33 garder, 6 bof, 1 écarter. Accord brut 57 %, attendu
+  au hasard 55 %, **kappa 0,04** : sous la fourchette prédite (0,1-0,35) sans franchir le seuil de réfutation
+  (< 0) ; pas d'accord au-delà du hasard. Les critères de l'agent ne séparent pas les deux notes de
+  l'utilisateur (moyennes sur ses « garder » / « bof » : réalisme 2,75 / 2,62, répartition 2,67 / 2,62,
+  jouabilité 2,83 / 2,81) ; l'agent juge son échelle peu discriminante (mondes homogènes).
+- Deux constats de l'agent : (1) **côte rectiligne nord-sud sur 1845444836**, vérifiée sur la carte à plat :
+  vers 11° E, sur une trentaine de degrés de latitude autour de l'équateur, en altitude comme en biomes (le
+  désert s'y arrête net) ; artefact probable du générateur, signalé à la session sim ; l'utilisateur l'avait
+  gardé. (2) Sur presque tous les mondes, un intérieur de désert de sable cerclé d'un anneau de forêt côtière,
+  quelle que soit la latitude, désert chaud jusqu'à l'équateur.
+- Ce que la comparaison ne couvre pas : un seul passage de l'agent (un tirage) ; des vues fixes de 220 px de
+  rayon, sans rotation ; les notes de l'utilisateur sans mot, donc ce qui les décide reste inconnu.
