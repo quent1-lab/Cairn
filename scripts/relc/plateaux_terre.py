@@ -42,3 +42,21 @@ for L in [1, 2, 4, 8, 16, 32]:
                 x.append(al)
                 y.append(d[k])
         print(f"{L},{nom},{len(x)},{np.corrcoef(x, y)[0, 1]:.3f}")
+print("# corrélation de l'altitude en distance de grand cercle (classes de ± 50 km ; 3 000 cellules de départ tirées)")
+print("distance_km,paires,correlation")
+rng = np.random.default_rng(1)
+ii = np.flatnonzero(inn)
+la = np.radians(lat[ii] + 0.5)
+lo = np.radians(lon[ii] + 0.5)
+al = a[ii]
+xs = {}
+for i in rng.choice(len(ii), size=min(3000, len(ii)), replace=False):
+    cosd = np.sin(la[i]) * np.sin(la) + np.cos(la[i]) * np.cos(la) * np.cos(lo - lo[i])
+    dk = 6371.0 * np.arccos(np.clip(cosd, -1, 1))
+    for b in (100, 200, 400, 600, 800, 1000, 1500, 2000, 3000):
+        m = (dk > b - 50) & (dk <= b + 50)
+        xs.setdefault(b, ([], []))
+        xs[b][0].extend([al[i]] * int(m.sum()))
+        xs[b][1].extend(al[m])
+for b, (x, y) in xs.items():
+    print(f"{b},{len(x)},{np.corrcoef(x, y)[0, 1]:.3f}")

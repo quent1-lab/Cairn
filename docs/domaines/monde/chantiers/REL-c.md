@@ -252,3 +252,49 @@ celle des zones (gain 2^(−1/2), 7 octaves), première onde mise à l'échelle 
 - validation hors entrée : corrélation de rang altitude-rugosité (fenêtres de 5 km) 0,2-0,6 (Terre 0,58 en cellules
   de 1°) ;
 - plus froid : taïga et toundra + 1 à + 5 points, forêt ± 6 points de l'étape 1 ; écrêtées < 0,5 %.
+
+## Débat (2026-12-18, pré-mortem de l'étape 1b) et sondes
+
+Contradicteur (Opus). Réponses :
+1. **Le second compteur ne vérifie que la transformation ; à 780 km, les quantiles d'une seed sont un tirage.**
+   **Retenu** : l'écart type du bruit est fixe (mesuré une fois, `globe_taches bruit`, 8 globes), jamais par seed ; le
+   second compteur devient **la corrélation de P en fonction de la distance**, comparée à la cible ; P sous p1 et
+   au-dessus de p99 relevé.
+2. **m vaut-il 1 sur assez de terres ?** **Retenu, mesuré** (`out/relc/sonde3.csv`) : c ≥ 0,4 sur 0,9 / 0 / 0 / 0 % des
+   terres, c ≥ 0,2 sur 12-31 %, c médian 0,08-0,14 : **la rampe de 0,4 couvre les terres entières** ; à l'étape 1, m
+   médian ≈ 0,1-0,25, le massif atténué presque partout. La rampe se définit désormais en km (ci-dessous).
+3. **Biais de l'entrée (tercile lisse ; P indépendant de A).** **Retenu** : écrit ; **l'hypsométrie de base est imposée
+   (choix de modèle)** et ne valide rien ; la corrélation altitude-rugosité se compare à la même échelle (fenêtres de
+   5 km du globe = cellules de 1° ramenées, l'équivalence de REL-b).
+4. **Degrés et km mélangés.** **Retenu, refait** en grand cercle (`plateaux_terre.py`) : corrélation 0,92 / 0,83 /
+   0,70 / 0,57 / 0,43 / 0,33 / 0,17 à 100 / 200 / 400 / 600 / 800 / 1 000 / 1 500 km : **1/e vers 930 km** (ramené
+   45 km). Bruit (gain 2^(−1/2), 7 octaves) : première onde 193 km → corrélation 0,37 à 43 km, écart type 0,1252 ;
+   première onde 3 990 km → 0,47 à 680 km, écart type 0,1098 (`out/relc/bruit45.txt`, `bruit930.txt`).
+5. **Prédictions.** **Retenu** : ajoutées ci-dessous.
+
+**La Terre selon la distance à la côte** (`scripts/relc/cote_terre.py`, `out/relc/cote_terre.txt`, cellules de 1°) :
+
+| distance (km) | côte | 0-100 | 100-200 | 200-300 | 300-500 | 500-600 | 600-1 000 | > 1 000 |
+|---|---|---|---|---|---|---|---|---|
+| altitude p50 (m) | 162 | 312 | 350 | 430 | 433-448 | 463 | 566 | 485 |
+| γ 9,3 km p50 (m) | 121 | 112 | 97 | 64 | 52-55 | 48 | 48 | 33 |
+
+**Le relief ne s'atténue pas près des côtes sur la Terre : il y est le plus fort** (côtes actives, fjords, rias) ;
+seule l'altitude monte, sur ≈ 250 km (ramené ≈ 12 km). Ma recommandation du point de cap d'ouverture (« comme sur la
+Terre, où les basses terres sont lisses ») était fausse sur ce point. **Choix de Claude** (à renverser) : la côte reste
+celle des continents (décision de l'utilisateur) par le seul **niveau de base** (les vallées ne descendent pas sous la
+mer), sans éteindre le relief ; une rampe courte (2 km) évite la marche à la côte.
+
+## Étape 1b, forme révisée
+
+Sur terre : e = k (c + a' A (r_L + (1 − m_R) r_S)) + m_P P + m_R a' A (q + r_S), avec a' = 0,1 + 0,5 × smoothstep(0,
+0,4, c) (le masque de REL, sur lequel le spectre est ajusté : la rugosité reste celle de REL), **d = c / |∇c|** (la
+distance à la côte estimée, en km, par la pente locale de c), m_R = smoothstep(0, 2 km, d), m_P = smoothstep(0, W, d).
+Deux bouts : **ramené** (corrélation de P 45 km, W = 12 km) et **réel** (930 km, W = 250 km).
+
+**Prédictions** (en plus de celles de l'étape 1b ci-dessus, qui restent ; « fausse si » entre parenthèses) :
+- second compteur : corrélation de P à 43 km 0,3-0,45 (ramené), à 680 km 0,4-0,55 (réel) ;
+- escarpement (bande 0 < m_P < 1) : pente moyenne due à P ≈ 1-2° (ramené), < 0,1° (réel) ;
+- les mers intérieures restent < 1 % (fausse si > 2 % sur une seed : le niveau de base ne tient pas) ;
+- les plaines < 300 m à 900 m : ramené 0,5-1,0°, réel 0,35-0,8° (fausse si > 1,0° au bout réel) ;
+- coût : l'altitude + 3 évaluations de c (3 octaves) : `globe_taches` + 10 à 30 %.

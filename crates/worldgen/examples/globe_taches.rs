@@ -315,7 +315,7 @@ fn mode_bruit(wl_km: f64, octaves: usize, gain: f64) {
     use cairn_worldgen::{Fbm, Point};
     let r = G.radius;
     let mut rng = cairn_core::Pcg32::new(12345, 7);
-    let dists_km = [5.3, 10.7, 21.0, 43.0, 85.0];
+    let dists_km = [5.3, 10.7, 21.0, 43.0, 85.0, 170.0, 340.0, 680.0];
     let mut sums = vec![(0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0u64); dists_km.len()];
     let (mut s1, mut s2, mut n0) = (0.0, 0.0, 0u64);
     for seed in 0..8u64 {
@@ -497,7 +497,7 @@ fn mode_niveau(seeds: &[u64], m: i64) {
     println!("seed,grandeur,q0.0001,q0.001,q0.01,q0.1,q0.5,q0.9,q0.99,q0.999");
     for &seed in seeds {
         let w = WorldGen::globe(WorldSeed(seed), G);
-        let (mut rs, mut rl, mut am, mut amrs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut rs, mut rl, mut am, mut amrs, mut cs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for f in 0..6 {
             for j in 0..m {
                 for i in 0..m {
@@ -510,12 +510,15 @@ fn mode_niveau(seeds: &[u64], m: i64) {
                     let l: f64 = o.iter().zip(amps.iter()).take(2).map(|(o, a)| o * a).sum::<f64>() / norm;
                     rs.push(s);
                     rl.push(l);
+                    cs.push(c);
                     am.push(amp);
                     amrs.push(amp * s * 4000.0);
                 }
             }
         }
-        for (nom, v) in [("r_S", &mut rs), ("r_L", &mut rl), ("amp", &mut am), ("amp_r_S_m", &mut amrs)] {
+        let part = |x: f64| cs.iter().filter(|&&c| c >= x).count() as f64 / cs.len() as f64;
+        println!("# {seed} : part des terres où c ≥ 0,1 / 0,2 / 0,4 / 0,6 : {:.3} / {:.3} / {:.3} / {:.3}", part(0.1), part(0.2), part(0.4), part(0.6));
+        for (nom, v) in [("r_S", &mut rs), ("r_L", &mut rl), ("amp", &mut am), ("amp_r_S_m", &mut amrs), ("c", &mut cs)] {
             v.sort_by(|a, b| a.total_cmp(b));
             let q = |x: f64| v[((v.len() - 1) as f64 * x) as usize];
             println!("{seed},{nom},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4}", q(0.0001), q(0.001), q(0.01), q(0.1), q(0.5), q(0.9), q(0.99), q(0.999));
