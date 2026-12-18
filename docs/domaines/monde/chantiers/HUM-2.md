@@ -4,13 +4,13 @@ Ouvert le 2026-12-13 (décision de l'utilisateur, `../CONTEXTE.md`, après la ca
 bandes d'humidité sont très linéaires, les biomes vont en bandes). Deux temps, un changement chacun, jugés sur les cartes :
 
 - **HUM-2a, le mélange par les tourbillons** (clos le 2026-12-17 ; détail : `HUM-2a.md`) ;
-- **HUM-2b, la saison des vents** : les ceintures migrent au fil de l'année, l'humidité moyenne sur l'année (la porte
+- **HUM-2b, la saison des vents** (clos le 2026-12-18 ; détail : `HUM-2b.md`) : les ceintures migrent au fil de l'année, l'humidité moyenne sur l'année (la porte
   du calme de 30° et des pôles ; `HUM-1.md`, « Point 1 — mesure »).
 
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : suspendu (HUM-2a clos le 2026-12-17 ; HUM-2b après SEC et SUB, décision de l'utilisateur)
+- **Statut** : clos (HUM-2a clos le 2026-12-17 ; HUM-2b clos le 2026-12-18, `HUM-2b.md`) ; plus aucune partie ouverte
 - **Sert** : J2 (le globe) : un climat dont les taches de forêt (J2-b2) se jugent sur des bords d'humidité qui ne sont
   pas des artefacts du transport (bords nets et droits, calme exact).
 - **Ouvert le** : 2026-12-13
@@ -57,6 +57,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   la fourchette (r = 0,21 : 0-12 %) ; le jugement des bords et des bandes reste suspendu jusqu'au retour des déserts
   (SEC, puis SUB, au registre).
 
-## HUM-2b — la saison des vents
+## HUM-2b — bilan (clos le 2026-12-18 ; le détail : `HUM-2b.md`)
 
-(à cadrer après SEC et SUB, décision de l'utilisateur du 2026-12-17)
+- Les ceintures du vent zonal migrent avec la saison selon une loi mesurée sur la Terre (NCEP-NCAR R1, GPCP : 9,5° à l'équateur, 3,9° à 30°, 2,6° à 60°) ; l'humidité et la pluie du globe sont la moyenne des états stationnaires de 3 moments de l'année ; allumé par défaut (décision de l'utilisateur) ; plan au bit près.
+- Effet faible (équateur +0,02 à +0,04 de pluie, déserts −2 à −4 points), coût × 3 ; H5 réfutée en partie. Les moussons (la loi de VLO par mois) : `HUM-2b-2` au registre (`../CHANTIERS.md`). Commits `8c637a0`, `5e92b5f`, `f07a6b0`, `99c7a13`, `67481fb` ; chiffres et régime : `../RESULTATS.md`.

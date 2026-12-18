@@ -179,7 +179,7 @@ machine (le même calcul sans saison : 39,6 / 8,5 / 8,9 / 9,2 s dans `eteint.txt
 (512 px, `out/globe_<seed>_sai0_eqr.png` et `_sai1_`, page `out/hum2b_comparaison.html`) : à l'œil, presque rien ne
 change ; les bords des déserts proches de l'équateur reculent un peu.
 
-**Garde-fou** (2026-12-18) : alerte « 4 prédictions réfutées » ; le compte lit le mot dans les seuils écrits des
+**Garde-fou** (2026-12-18) : alerte « 4 prédictions réfutées » (5 après le commit `5e92b5f`) ; le compte lit le mot dans les seuils écrits des
 prédictions ; une seule l'est en vérité, en partie (H5). Point de cap posé à l'utilisateur.
 
 ## Contre-lecture (contradicteur, 2026-12-18) et réponses
