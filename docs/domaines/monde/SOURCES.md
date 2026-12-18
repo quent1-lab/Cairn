@@ -169,3 +169,23 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
 - **Part diffuse annuelle** et **Rn / Rs annuel** : non trouvés (sourceur, 2026-12-18) ; une valeur Rn / Kd ≈ 0,4-0,6
   sur des prairies alpines du plateau tibétain (seconde main, hors régime).
   https://ecologicalprocesses.springeropen.com/articles/10.1186/2192-1709-3-7
+
+## J2-b2 — le sol et la forêt (2026-12-18, sourceur et lecture)
+
+- **Sala et al. 1988** (Ecology 69:40-45), **lu en entier** (texte d'un scan) : 9 498 sites des Grandes Plaines
+  centrales (États-Unis), production aérienne des prairies (ANPP, g/m²) ; années moyennes : **ANPP = 32 + 0,45·P −
+  352·WHC + 0,95·WHC·P** (R² 0,67 ; P en mm/an, WHC = réserve en eau en proportion de la masse sèche) ; à **370 mm**
+  la texture ne change rien ; en dessous, les sols sableux produisent plus, au-dessus, moins (texture inverse) ; la
+  plage de WHC des sites n'a pas pu être lue (coupée par une figure).
+  https://mountainscholar.org/handle/10217/81175
+- **Erdős et al. 2022** (Biol. Rev. 97:2195), relu sur la texture : « une texture grossière peut faire naître la
+  forêt-steppe hors de son intervalle de climat » ; Naurzum (Kazakhstan) : une vaste forêt-steppe sur sable entourée de
+  steppe pure sur limons et argiles ; dans le bassin des Carpates, le sol des forêts sur sable plus humide que celui des
+  steppes ; **aucun chiffre** d'écart en pluie équivalente. doi 10.1111/brv.12889
+- **Réserve utile par texture** : sable 8,3 cm/m, limon sableux 12,5, limons et argile 18,3 (UC IPM, lu ; lieu non
+  précisé) https://ipm.ucanr.edu/PMG/FIG/pot-f17.html ; fiches de vulgarisation : sable 0,8-1,0 po/pied, limons
+  1,5-2,3 (seconde main).
+- **Sankaran et al. 2005** (Nature) : couvert ligneux maximal limité par la pluie sous 650 mm/an ; coefficients de
+  texture −0,25 (argile), +0,15 (sable), variable non précisée (seconde main, fiche ORNL DAAC).
+- **Taille des taches de texture** : introuvable (SoilGrids, SOIL 8:559 2022 non lu) ; « la plupart des variogrammes
+  atteignent leur palier sous 100 m à l'échelle du champ » (seconde main, source non identifiée).
