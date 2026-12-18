@@ -7,7 +7,7 @@ la Terre), et la continentalité seule leur en donne déjà 0,80-0,86°.
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-18
 - **Sert** : J2 (le globe), critère des formes de relief réelles ; la décision de l'utilisateur du 2026-12-18
   (`../CONTEXTE.md`) : les hauteurs ramenées avec les longueurs, « tout doit être cohérent ».
 - **Ouvert le** : 2026-12-18
@@ -32,6 +32,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   2026-12-18, quatrième point de cap (garde-fou : 6 prédictions réfutées de l'étape 1b ; plaines et hauteurs réelles
   s'excluent sur le globe) : **les hauteurs priment, plateaux de 45 km** (`a1cf9ef`) ; le prix (relief 2 à 3 fois trop
   raide, plaines 1,5-1,6°) s'écrit, le test des plaines devient faux par construction (décision de l'utilisateur).
+  2026-12-18, après la contre-lecture : **clore**, `PLT` et `REL-c2` au registre (décision de l'utilisateur).
 
 ## Lire (code à `bf169a9`)
 
@@ -379,3 +380,36 @@ Contradicteur (Opus) sur ce fichier, CONTEXTE.md et le code. Réponses :
 7. **But servi en partie** : la hauteur des terres oui ; γ hors ± 20 % (+ 30 à + 55 %) déclenchait l'étape 2 (spectre,
    E[A²]), non faite ; σ = 1,16 de REL-b tiré sans P ; les tests ignorés ne protègent rien. **Retenu** : `REL-c2` au
    registre (spectre, E[A²], σ et q réajustés avec P) ; un test qui fige le prix accepté reste à écrire avec REL-c2.
+
+## Ce que j'ai pu manquer
+
+- **La forme du bruit** décide peut-être de tout (contre-lecture, point 1) : la conclusion « plaines et hauteurs
+  s'excluent » ne vaut que pour 7 octaves de gain 2^(−1/2) ; `PLT` la tranchera.
+- **Le régime** : 4 seeds au rayon de Cairn ; le rapport k et les rampes en km absolus ne suivent pas un autre rayon.
+- **Les voisins du climat** (déserts de SEC, pluie de relief d'OMB, températures) ne sont lus qu'à travers la part de
+  forêt et de quelques biomes ; un déplacement des déserts passerait inaperçu.
+
+## Clôture (2026-12-18)
+
+- **En service** (`d6c5ba9`, `a1cf9ef`, voisin `biome_elevation`, tests ; globe seul, plan au bit près, empreintes
+  `5c48b0f4848b1f56` et `dd70452b806f2614`) : `GLOBE_VERTICAL` (k = R / R_Terre = 0,048 sur la marche continent-mer,
+  les octaves de 150 et 75 km et la mer ; massif porté par le niveau de base q = 0,366 ; rampe du massif 2 km) ;
+  `Plateau` (hauteur des terres lisses de la Terre, 20 à 1 185 m, corrélation 45 km, rampe 12 km depuis la côte) ;
+  `coast_distance_km` (c / |∇c|) ; `Fbm::split_at` ; `WorldGen::biome_elevation` (côte et océan à la profondeur de la
+  Terre) ; instruments `globe_taches verticale`, `niveau`, `plateaux` ; scripts `scripts/relc/plateaux_terre.py` et
+  `cote_terre.py`.
+- **Acquis** (4 seeds) : la marche continent-mer et la mer ramenées, la côte toujours celle des continents (terres
+  ± 0,7 point, mers intérieures 0,06-1,65 % des terres) ; des hauteurs de la Terre : altitude p50 / p90 / p99 =
+  288-387 / 747-1 107 / 1 541-2 267 m (Terre intérieure 455 / 1 610 / 4 820), collines 39-49 % des terres (43 %) ;
+  forêt ± 2 points.
+- **Le prix, accepté** (décision de l'utilisateur) : le relief 2 à 3 fois trop raide (plaines 1,50-1,61° à 900 m
+  contre 0,58°, toutes terres 2,5-3,1° contre 1,11°), γ + 30 à + 55 % à 10-30 km, dispersion de la rugosité p90 / p10
+  9,3 (Terre 24-28) ; deux tests de REL marqués `ignore`.
+- **Réfuté et appris** : ramener la seule continentalité laisse le relief tracer la côte (7 400 îles) ; la rampe de
+  0,4 en continentalité couvre les terres entières ; sur la Terre le relief ne s'atténue pas près des côtes (γ 121 m
+  sur la côte, 33-64 m à l'intérieur) ; l'altitude ne suit la rugosité qu'en exposant 0,58 ; toute hauteur réelle sur
+  une longueur ramenée raidit × 21 (pour cette forme de bruit).
+- **Au registre** : `PLT` (la forme des plateaux : octaves tronquées ou marches, pente de P seul et du massif seul,
+  pente des plaines où m_P = 1, distance vraie à la côte) ; `REL-c2` (spectre, E[A²], σ des zones et q réajustés avec
+  P ; corrélation de rang altitude-rugosité ; un test qui fige le prix) ; à J2-d : `Biome::classify` dans `chunk.rs`
+  et le client, les mares des terres classées océan, le coût par appel d'`elevation_at`.
