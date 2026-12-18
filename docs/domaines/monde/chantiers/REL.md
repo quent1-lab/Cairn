@@ -21,7 +21,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
 - **Dernier point de cap** : 9f555c6 (2026-12-18, ouverture)
-- **Dérogations** : (aucune)
+- **Dérogations** : 2026-12-18, point de cap (garde-fou : 8 prédictions réfutées de REL-a) : **continuer**, ajuster le
+  spectre par le calcul (REL-a2 : la contribution de chaque octave mesurée, le spectre qui rend le γ(L) de la Terre),
+  puis REL-b (décision de l'utilisateur).
 
 ## Lire (code à `8c93227`)
 
