@@ -155,3 +155,23 @@ m(c) = smoothstep(0, 0,4, c), et **q le niveau de base** : la profondeur des val
 q = − quantile 0,1 % de r_S (mesuré : sonde 2). Le massif qui porte le relief est donc haut de m A a q : il naît de la
 même amplitude que le relief (les zones de REL-b), et ses vallées touchent au plus la mer. Seul choix non sourcé : le
 quantile (0,01 % et 1 % aux deux bouts) ; la largeur 0,4 (0,2 et 0,8 aux deux bouts).
+
+**Sonde 2** (`globe_taches niveau`, `out/relc/sonde2.csv`, terres c > 0, grille 6 × 240 × 240, code de REL) : relief
+fin r_S, quantile 0,01 / 0,1 / 1 % = − 0,41 à − 0,44 / **− 0,364 à − 0,368** / − 0,285 à − 0,289 (4 seeds) ; amplitude
+du relief médiane 0,047-0,063, p90 0,23-0,33, p99 0,80-1,35, p99,9 1,6-3,5. Le massif vaut amp × 0,366 × 4 000 m ≈
+amp × 1 460 m.
+
+**Prédictions de l'étape 1, révisées par la sonde 2** (écrites avant la mesure ; elles remplacent celles du premier
+plan pour l'hypsométrie) :
+- hypsométrie des terres (points) : p50 50-200 m, p90 300-900 m, p99 1 200-3 000 m (le globe plus bas que la Terre,
+  418 / 1 514 / 4 744 : la part continentale de la Terre est ramenée par décision) ; mer : profondeur médiane 30-60 m ;
+  écrêtées (e = 1) 0,05-0,5 % des terres ;
+- terres à ± 2 points du témoin (40,5 / 24,1 / 21,6 / 28,0), mers intérieures < 1 % des terres ;
+- plaines (< 300 m), pente médiane à 900 m : 0,3-0,8° (réfutée au-dessus de 1,0°) ; à 90 m, plaines 0,5-2° ;
+- γ 3 / 10 / 30 km dans ± 30 % de la Terre (147 / 236 / 350 m) ; réfutée si γ 30 km < 200 m ;
+- forêt à ± 5 points du témoin ; glaciers et toundra présents sur chaque seed ; les plaines plus basses de ≈ 200-400 m :
+  + 1 à + 3 °C, la taïga recule vers les pôles, la toundra d'altitude se resserre sur les massifs ;
+- plan au bit près.
+
+**Test rouge vu** : `les_plaines_du_globe_ont_la_pente_de_la_terre` (seed 42, base 900 m, points sous 300 m, médiane
+< 1°) : 1,20° sans l'échelle verticale (neutralisée), passe avec.
