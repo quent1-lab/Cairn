@@ -334,7 +334,9 @@ continent-mer (REL), les plateaux de 45 km (1b ramené), et aussi le massif du n
 rugosité de 28 km (ramenées de 580 km) : c'est lui qui relève les plaines au bout réel (1,0-1,2°), où P ne joue
 presque pas, alors qu'à l'étape 1 la rampe trop large l'éteignait (m médian 0,1-0,25) et laissait les plaines à
 0,4-0,7°. **Sur un globe de 305,6 km de rayon, des plaines à la pente de la Terre et des hauteurs réelles à grande
-échelle s'excluent** : il faut choisir laquelle des deux sert de référence (question de vision).
+échelle s'excluent** : il faut choisir laquelle des deux sert de référence (question de vision). *Corrigé par la
+contre-lecture : démontré pour une seule forme de bruit (gain 2^(−1/2), 7 octaves, pour P et pour A) ; une autre forme
+(octaves tronquées, plateaux en marches) pourrait l'éviter, non mesurée (`PLT`).*
 
 **Tests** (2026-12-18, après la décision) : `les_terres_du_globe_ont_des_hauteurs_de_la_terre` (seed 42, médiane des
 terres 200-700 m) **rouge vu** : 115 m avec P neutralisé, passe avec ; `les_plaines_du_globe_ont_la_pente_de_la_terre`
@@ -349,3 +351,31 @@ d'altitude comprise) ; les terres et le plan sont inchangés ; côte et océan r
 (plan seulement aujourd'hui).
 Coût : `globe_taches` 148 s (ramené) et 157 s (réel) contre 153 s à REL : la prédiction de + 10 à 30 % est réfutée
 (pas de surcoût mesurable : la grille d'humidité domine).
+
+## Débat (2026-12-18, contre-lecture)
+
+Contradicteur (Opus) sur ce fichier, CONTEXTE.md et le code. Réponses :
+1. **« S'excluent » n'est démontré que pour une forme de bruit** : la pente à 900 m vient des dernières octaves de P
+   (193 km → 3 km) et de A, que la corrélation sourcée (cellules de 1°, ≈ 5 km ramenés) ne contraint pas ; des P et A
+   tronqués à 3-4 octaves, ou des plateaux en marches, garderaient peut-être les plaines basses. **Retenu** : la
+   conclusion est corrigée ci-dessus ; la forme des plateaux au registre (`PLT`), avec la pente de P seul et du massif
+   seul à 900 m.
+2. **Biais de sélection des plaines < 300 m** (P soulève les terres lisses ; ce qui reste dessous est surtout dans la
+   rampe) ; pente par décile de A et par distance, pente de l'escarpement, promises, non rapportées. **Retenu comme
+   manque** : la pente des plaines là où m_P = 1 au registre avec `PLT`.
+3. **Prédictions non relevées** : corrélation de rang altitude-rugosité (la seule validation hors entrée), écrêtées en
+   1b (0,02-0,27 % des terres, `pentes900.txt` : relevé ici), P aux bornes p1 et p99 (≈ 2 % des plateaux pleins plats
+   à 20 et 1 185 m) ; les plateaux plafonnent à 1 185 m (le Tibet, l'Altiplano, rugueux, exclus du tercile lisse).
+   **Retenu** : écrit ; la corrélation de rang au registre (`REL-c2`).
+4. **`coast_distance_km` mesure la distance au contour c = 0, pas à la côte vraie** ; la composante radiale du
+   gradient est un bruit, pas un biais constant. **Retenu comme limite** : la distance vraie (BFS sur la grille)
+   contre d, au registre (`PLT`).
+5. **Fragilités** : `ramp_km` en km absolus quand P est en rayons (incohérent si le rayon change) ; q mesuré sur le
+   spectre de REL ; **`biome_elevation` divise aussi par k les mares des terres** (c > 0, e < 0 : une mare de 20 m
+   devient « océan », 0,06-1,65 % des terres) ; le coût par appel d'`elevation_at` non mesuré. **Retenu** : au registre
+   (`J2-d`, `MER` pour les mares).
+6. **Voisins non mesurés** : déserts (SEC), pluie de relief (OMB, l'escarpement de 12 km sous la maille ?),
+   températures (vues par les biomes seulement), `chunk.rs` et le client. **Retenu** : écrit, au registre.
+7. **But servi en partie** : la hauteur des terres oui ; γ hors ± 20 % (+ 30 à + 55 %) déclenchait l'étape 2 (spectre,
+   E[A²]), non faite ; σ = 1,16 de REL-b tiré sans P ; les tests ignorés ne protègent rien. **Retenu** : `REL-c2` au
+   registre (spectre, E[A²], σ et q réajustés avec P) ; un test qui fige le prix accepté reste à écrire avec REL-c2.
