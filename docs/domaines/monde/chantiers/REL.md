@@ -295,17 +295,17 @@ seed 42 : 4,5 avant, seuil 10, Terre 24-28) ; vert après. **Plan au bit près**
 |---|---|---|---|---|---|
 | γ 93 / 928 m | 12-16,5 / 67-91 | 10,5-14 / 58-76 | 13,1 / 77 | ± 20 % de REL-a2 | tenue |
 | γ 3 / 10 / 30 km | 124-165 / 200-249 / 355-417 | 103-133 / 169-205 / 310-372 | 147 / 236 / 350 | ± 20 % | tenue (− 16 à − 20 % à 3-10 km) |
-| pente médiane 900 m | 3,5-4,75° | 1,47-1,70° | 1,11° | 0,6-1,4° | manquée (sous le seuil de réfutation, 2°) |
+| pente médiane 900 m | 3,5-4,75° | 1,47-1,70° | 1,11° | 0,6-1,4° | **réfutée** (sous le seuil de « réfuterait », 2°) |
 | part > 5° à 900 m | 31-48 % | 12,8-18,1 % | 20,5 % | 12-30 % | tenue |
 | p90 à 900 m | 9,3-13° | 6,0-8,1° | 10,8° | 6-14° | tenue |
 | pente médiane 90 m | 6,3-8,5° | 2,0-2,5° | 2,19° | 1,2-3° | tenue |
 | part > 5° à 90 m | 62-73 % | 23-30 % | 32,8 % | 20-40 % | tenue |
 | p99 à 90 m | 30-37° | 33-42° | 38,9° | 30-50° | tenue |
-| plaines, médiane 900 m | 2,6-2,7° | 1,21-1,30° | 0,58° | 0,4-1,0° | manquée |
+| plaines, médiane 900 m | 2,6-2,7° | 1,21-1,30° | 0,58° | 0,4-1,0° | **réfutée** |
 | montagnes, médiane 900 m (p90) | 8,3-9,9° | 2,8-3,7° (13,7-17°) | 3,45° (19,7°) | 2-6° | tenue |
 
 - **Voisins** : terres 40,5 / 23,3 / 21,6 / 28,1 % du globe (± 0,4 point) ; écrêtées ≤ 0,008 % ; **forêt + 4,2 à + 5,8
-  points sur le témoin de J2-b2** (prédit ± 4 : manquée ; la savane − 2 à − 5 points) ; taches de forêt 5 à 15 fois
+  points sur le témoin de J2-b2** (prédit ± 4 : **réfutée** ; la savane − 2 à − 5 points) ; taches de forêt 5 à 15 fois
   plus nombreuses (510-710 par seed), aire vue d'un point − 30 % à + 30 % ; glaciers + 0 à + 0,5, toundra ± 0,5 ;
   `globe_taches` 153 s (témoin 175 s).
 - **Lecture** : le relief du globe est maintenant **dans l'ordre de grandeur de la Terre à toutes les bases et sur
