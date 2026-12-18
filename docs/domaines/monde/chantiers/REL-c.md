@@ -123,3 +123,35 @@ océan), l'écrêtage à 4 000 m.
   418 / 1 514 / 4 744) ; mer : profondeur médiane 30-60 m ; écrêtées < 0,1 % ;
 - γ à 3 / 10 / 30 km dans ± 30 % de la Terre (147 / 236 / 350 m), réfutée si γ 30 km < 200 m ;
 - forêt à ± 5 points du témoin ; glaciers et toundra d'altitude présents sur chaque seed (> 0,1 % des terres).
+
+## Débat (2026-12-18, pré-mortem du plan)
+
+Contradicteur (Opus) sur ce fichier, REL.md, CONTEXTE.md et le code. Réponses :
+
+1. **Le signe du crochet décide de la côte** (U + r A a < 0 creuse la mer en plein continent ; U ∝ γ^0,58 croît moins
+   vite que le relief). **Retenu** : réglé par la forme révisée (ci-dessous), où le niveau de base borne les vallées.
+2. **Les octaves de 150 et 75 km oubliées** (3 100 et 1 550 km sur la Terre, portées à hauteur de montagne). **Retenu** :
+   elles portent une hauteur avec une longueur ramenée ; ramenées avec c (k), comme le veut la décision.
+3. **La loi U est un résultat scripté** (l'hypsométrie et la corrélation altitude-rugosité fixées par construction,
+   plus de validation hors ajustement ; la médiane efface la dispersion). **Retenu** : la loi de la Terre devient une
+   **validation**, pas une entrée. Forme révisée : la hauteur au-dessus du niveau de base suit l'amplitude du relief,
+   bornée par le niveau de base (une vallée ne s'incise pas sous la mer ; Ahnert 1970, à sourcer).
+4. **Double compte des côtes dans la loi.** Sans objet comme entrée ; pour la validation, la loi se refait sur les
+   cellules intérieures.
+5. **Les plaines jugées dans la seule bande côtière.** **Retenu** : la pente des plaines se lit aussi par décile de A
+   et par classe de c (bande côtière m(c) < 0,5 et intérieur).
+6. **L'étape 2 change U.** Sans objet avec la forme révisée (la hauteur suit l'amplitude, le spectre la déplace
+   aussi) : l'étape 2 sera mesurée comme un changement à part, ses prédictions écrites avant.
+7. **Voisins sans prédiction.** **Retenu** : prédictions ajoutées (ci-dessous) ; toute la mer devient « côte » au seuil
+   de − 0,08 : les biomes se lisent sur les terres seules jusqu'au voisin du seuil ; les côtes rugueuses (fjords,
+   rias) disparaissent par construction, c'est écrit.
+8. **Le chantier sert-il encore ?** Oui ; le spectre réajusté reste conditionnel (γ hors ± 20 %).
+
+## Plan révisé (2026-12-18)
+
+Sur terre : e = k (c + r_L A a') + m(c) A a (q + r_S) ; en mer : e = k (c + 0,1 A r). Avec r_L les octaves de 150 et
+75 km, r_S les dix autres (sommes divisées par la norme), a = 0,6, a' l'amplitude actuelle (0,1 + 0,5 × montagnes),
+m(c) = smoothstep(0, 0,4, c), et **q le niveau de base** : la profondeur des vallées les plus creuses du relief fin,
+q = − quantile 0,1 % de r_S (mesuré : sonde 2). Le massif qui porte le relief est donc haut de m A a q : il naît de la
+même amplitude que le relief (les zones de REL-b), et ses vallées touchent au plus la mer. Seul choix non sourcé : le
+quantile (0,01 % et 1 % aux deux bouts) ; la largeur 0,4 (0,2 et 0,8 aux deux bouts).
