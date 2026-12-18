@@ -107,6 +107,7 @@ impl WorldGen {
         cfg.altitude.continent_frequency = 1.0 / (crate::altitude::GLOBE_CONTINENT_WAVELENGTH_RADII * globe.radius);
         cfg.altitude.relief_amplitudes.get_or_insert(&crate::altitude::GLOBE_RELIEF_AMPLITUDES);
         cfg.altitude.relief_zones.get_or_insert(crate::altitude::GLOBE_RELIEF_ZONES);
+        cfg.altitude.vertical.get_or_insert(crate::altitude::GLOBE_VERTICAL);
         let base = Self::with_config(seed, cfg);
         Self {
             globe: Some(globe),
@@ -380,6 +381,39 @@ mod tests {
         };
         let rapport = gamma(928.0) / gamma(10_297.0);
         assert!(rapport > 0.2, "rapport des rugosités à 928 m et 10,3 km : {rapport:.3} (Terre 0,33)");
+    }
+
+    /// REL-c (`docs/domaines/monde/chantiers/REL-c.md`) : sur la Terre, les plaines (points sous 300 m) ont une pente
+    /// médiane de 0,58° à une base de 900 m (Copernicus GLO-90, `scripts/rel/terre.py`) ; avant REL-c, la marche
+    /// continent-mer de 4 000 m portée sur 350 km leur en donnait 1,21-1,30°. Le test vise cette pente : médiane sous 1°.
+    #[test]
+    fn les_plaines_du_globe_ont_la_pente_de_la_terre() {
+        let g = Globe::CAIRN;
+        let w = WorldGen::globe(WorldSeed(42), g);
+        let d = 450i64; // 900 m
+        let pas = 2_011i64;
+        let mut pentes = Vec::new();
+        for f in 0..6 {
+            let mut v = pas / 2;
+            while v + d < g.n {
+                let mut u = pas / 2;
+                while u + d < g.n {
+                    let x = f * g.pitch() + u;
+                    let a = w.elevation(x, v);
+                    if a > 0.0 && a * 4_000.0 < 300.0 {
+                        let (b, c) = (w.elevation(x + d, v), w.elevation(x, v + d));
+                        let grad = ((b - a).powi(2) + (c - a).powi(2)).sqrt() * 4_000.0 / 900.0;
+                        pentes.push(grad.atan().to_degrees());
+                    }
+                    u += pas;
+                }
+                v += pas;
+            }
+        }
+        assert!(pentes.len() > 1_000, "trop peu de points de plaine : {}", pentes.len());
+        pentes.sort_by(|a, b| a.total_cmp(b));
+        let mediane = pentes[pentes.len() / 2];
+        assert!(mediane < 1.0, "pente médiane des plaines à 900 m : {mediane:.2}° (Terre 0,58°)");
     }
 
     /// REL-b (`docs/domaines/monde/chantiers/REL.md`) : sur la Terre, la rugosité varie d'un lieu à l'autre d'un

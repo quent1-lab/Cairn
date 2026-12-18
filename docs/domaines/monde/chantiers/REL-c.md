@@ -24,6 +24,8 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   profondeur 1 ; **les chaînes gardent leur hauteur réelle** (seules la marche continent-mer et la profondeur de la mer
   sont ramenées) ; **la côte reste tracée par les continents** (le relief s'atténue près de la mer, les basses terres
   lisses) (décisions de l'utilisateur).
+  2026-12-18, second point de cap (garde-fou : 4 « réfutées » comptées, qui étaient des critères écrits d'avance) :
+  **continuer** ; les critères s'écrivent désormais « fausse si » (décision de l'utilisateur).
 
 ## Lire (code à `bf169a9`)
 

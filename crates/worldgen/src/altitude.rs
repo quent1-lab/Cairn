@@ -32,7 +32,37 @@ pub struct AltitudeConfig {
     /// Les zones de rugosité (REL-b) : un champ log-normal qui multiplie l'amplitude du relief ; `None` sur le plan.
     /// Le globe prend [`GLOBE_RELIEF_ZONES`].
     pub relief_zones: Option<ReliefZones>,
+    /// L'échelle verticale (REL-c) : la marche continent-mer et les grandes ondes ramenées, le massif porté par le niveau
+    /// de base ; `None` sur le plan. Le globe prend [`GLOBE_VERTICAL`].
+    pub vertical: Option<VerticalScale>,
 }
+
+/// L'échelle verticale du globe (REL-c, `docs/domaines/monde/chantiers/REL-c.md`). Une hauteur portée par une longueur
+/// ramenée × R / R_Terre l'est aussi : la marche entre continent et mer (c) et les octaves du relief au-dessus de
+/// l'échelle mesurée (150 et 75 km, soit 3 100 et 1 550 km sur la Terre) sont multipliées par k = R / R_Terre ; la mer
+/// entière aussi (décision de l'utilisateur). Les massifs gardent une hauteur réelle (décision de l'utilisateur) : sur
+/// terre, le relief fin (octaves de 37 km à 73 m, ajustées sur la Terre à longueur égale) repose sur un massif de
+/// hauteur `base_level` × son amplitude, de sorte que ses vallées les plus creuses touchent au plus la mer (une vallée
+/// ne s'incise pas sous son niveau de base) ; massif et relief s'éteignent vers la côte sur `coast_width` de
+/// continentalité, et la côte reste le contour des continents (décision de l'utilisateur).
+#[derive(Clone, Copy, Debug)]
+pub struct VerticalScale {
+    /// Le nombre d'octaves du relief ramenées avec la continentalité.
+    pub large_octaves: usize,
+    /// Le niveau de base : la profondeur des vallées les plus creuses du relief fin, en unités du relief fin
+    /// (− quantile 0,1 % mesuré sur les terres, `globe_taches niveau`).
+    pub base_level: f64,
+    /// La largeur, en continentalité, sur laquelle massif et relief fin naissent depuis la côte.
+    pub coast_width: f64,
+}
+
+/// **L'échelle verticale du globe** (REL-c) : 2 octaves ramenées ; niveau de base 0,366 (− quantile 0,1 % du relief fin
+/// sur les terres : 0,364-0,368 sur 4 seeds, `out/relc/sonde2.csv`) ; largeur 0,4 (celle du masque des montagnes en
+/// place, choix non sourcé). Le rayon de la Terre : 6 371 km.
+pub const GLOBE_VERTICAL: VerticalScale = VerticalScale { large_octaves: 2, base_level: 0.366, coast_width: 0.4 };
+
+/// Le rayon moyen de la Terre, en km (REL-c : le rapport k = R / R_Terre).
+pub const EARTH_RADIUS_KM: f64 = 6_371.0;
 
 /// Les zones de rugosité du relief (REL-b, `docs/domaines/monde/chantiers/REL.md`) : A = exp(σ × n / écart_type − σ²),
 /// n un bruit fractal de gain 2^(−1/2) ; A multiplie le relief, sa moyenne des carrés vaut ≈ 1 (le variogramme mis en
@@ -76,6 +106,7 @@ impl Default for AltitudeConfig {
             relief_mountain: 0.5,
             relief_amplitudes: None,
             relief_zones: None,
+            vertical: None,
         }
     }
 }
@@ -103,6 +134,8 @@ pub struct AltitudeField {
     relief: Fbm,
     /// Le bruit des zones de rugosité et ses paramètres (REL-b), sur le globe.
     zones: Option<(Fbm, ReliefZones)>,
+    /// L'échelle verticale et son rapport k = R / R_Terre (REL-c), sur le globe.
+    vertical: Option<(VerticalScale, f64)>,
     cfg: AltitudeConfig,
 }
 
@@ -130,6 +163,7 @@ impl AltitudeField {
                 None => Fbm::new(seed.derive(salt::RELIEF), cfg.relief_octaves, cfg.relief_frequency),
             },
             zones: None,
+            vertical: None,
             cfg,
         }
     }
@@ -141,6 +175,9 @@ impl AltitudeField {
             let norm: f64 = amps.iter().sum();
             let f = Fbm::with_spectrum(seed.derive(salt::RELIEF_ZONES), 1.0 / (z.wavelength_radii * radius), &amps, norm);
             self.zones = Some((f, z));
+        }
+        if let Some(v) = self.cfg.vertical {
+            self.vertical = Some((v, cairn_core::scale::tiles_to_km(radius) / EARTH_RADIUS_KM));
         }
         self
     }
@@ -162,6 +199,9 @@ impl AltitudeField {
     /// Altitude normalisée en un point du plan ou de la sphère (J2-a2) : la même combinaison des deux champs.
     pub fn elevation_at(&self, p: Point) -> f64 {
         let c = self.continents.at(p) - self.cfg.sea_bias;
+        if let Some((v, k)) = self.vertical {
+            return self.elevation_vertical(p, c, v, k);
+        }
         let r = self.relief.at(p);
         let mountains = smoothstep(0.0, 0.4, c);
         let mut amp = self.cfg.relief_base + self.cfg.relief_mountain * mountains;
@@ -169,6 +209,23 @@ impl AltitudeField {
             amp *= self.zone_factor(p);
         }
         let e = c + r * amp;
+        e.clamp(-1.0, 1.0)
+    }
+
+    /// L'altitude du globe à l'échelle verticale (REL-c, [`VerticalScale`]). En mer : k (c + a' A r), tout ramené. Sur
+    /// terre : k (c + a' A (r_L + (1 − m) r_S)) + m a A (q + r_S), avec a' = 0,1 + 0,5 × montagnes l'amplitude d'avant,
+    /// a = 0,6 l'amplitude de l'intérieur, m = smoothstep(0, largeur, c) ; continue à la côte (m = 0).
+    fn elevation_vertical(&self, p: Point, c: f64, v: VerticalScale, k: f64) -> f64 {
+        let a_zone = self.zone_factor(p);
+        let (r_l, r_s) = self.relief.split_at(p, v.large_octaves);
+        let e = if c <= 0.0 {
+            k * (c + self.cfg.relief_base * a_zone * (r_l + r_s))
+        } else {
+            let a_old = (self.cfg.relief_base + self.cfg.relief_mountain * smoothstep(0.0, 0.4, c)) * a_zone;
+            let m = smoothstep(0.0, v.coast_width, c);
+            let a_in = (self.cfg.relief_base + self.cfg.relief_mountain) * a_zone;
+            k * (c + a_old * (r_l + (1.0 - m) * r_s)) + m * a_in * (v.base_level + r_s)
+        };
         e.clamp(-1.0, 1.0)
     }
 

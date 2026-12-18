@@ -98,6 +98,29 @@ impl Fbm {
     }
 
     /// La constante de normalisation de [`Fbm::new`] à `octaves` octaves (la somme des amplitudes, dans le même ordre).
+    /// Le champ à spectre (REL-c) en deux sommes : les `n` premières octaves et les suivantes, chacune divisée par la
+    /// norme ; leur somme vaut [`Fbm::at`] (à l'arrondi près). Sans spectre, toutes les octaves vont dans la première.
+    pub fn split_at(&self, p: Point, n: usize) -> (f64, f64) {
+        let Some((amps, norm)) = &self.spectrum else {
+            return (self.at(p), 0.0);
+        };
+        let mut freq = self.frequency;
+        let (mut large, mut fine) = (0.0, 0.0);
+        for (k, (simplex, amp)) in self.octaves.iter().zip(amps).enumerate() {
+            let v = match p {
+                Point::Plane(x, y) => simplex.get([x * freq, y * freq]),
+                Point::Sphere(q) => simplex.get([q[0] * freq, q[1] * freq, q[2] * freq]),
+            } * amp;
+            if k < n {
+                large += v;
+            } else {
+                fine += v;
+            }
+            freq *= self.lacunarity;
+        }
+        (large / norm, fine / norm)
+    }
+
     pub fn default_norm(octaves: usize) -> f64 {
         let (mut amp, mut norm) = (1.0, 0.0);
         for _ in 0..octaves {

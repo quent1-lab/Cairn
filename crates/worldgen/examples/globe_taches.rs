@@ -486,6 +486,43 @@ fn mode_mers(seeds: &[u64], m: i64, sigma: Option<f64>) {
     }
 }
 
+/// Mode `niveau` (REL-c, sonde 2) : sur les terres (c > 0), la distribution du relief fin r_S (octaves 2 à 11) et du
+/// relief large r_L (octaves 0 et 1), sommes divisées par la norme, et de l'amplitude du relief ; pour situer le niveau
+/// de base (les vallées du relief fin ne descendent pas sous la mer).
+fn mode_niveau(seeds: &[u64], m: i64) {
+    let k_cell = G.n / m;
+    let amps = cairn_worldgen::altitude::GLOBE_RELIEF_AMPLITUDES;
+    let norm = cairn_worldgen::fbm::Fbm::default_norm(10);
+    println!("# REL-c sonde 2, grille 6 x {m} x {m}, terres c > 0 ; quantiles");
+    println!("seed,grandeur,q0.0001,q0.001,q0.01,q0.1,q0.5,q0.9,q0.99,q0.999");
+    for &seed in seeds {
+        let w = WorldGen::globe(WorldSeed(seed), G);
+        let (mut rs, mut rl, mut am, mut amrs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let t = (f * G.pitch() + i * k_cell + k_cell / 2, j * k_cell + k_cell / 2);
+                    let Some((c, amp, o)) = w.relief_parts(t.0, t.1) else { continue };
+                    if c <= 0.0 {
+                        continue;
+                    }
+                    let s: f64 = o.iter().zip(amps.iter()).skip(2).map(|(o, a)| o * a).sum::<f64>() / norm;
+                    let l: f64 = o.iter().zip(amps.iter()).take(2).map(|(o, a)| o * a).sum::<f64>() / norm;
+                    rs.push(s);
+                    rl.push(l);
+                    am.push(amp);
+                    amrs.push(amp * s * 4000.0);
+                }
+            }
+        }
+        for (nom, v) in [("r_S", &mut rs), ("r_L", &mut rl), ("amp", &mut am), ("amp_r_S_m", &mut amrs)] {
+            v.sort_by(|a, b| a.total_cmp(b));
+            let q = |x: f64| v[((v.len() - 1) as f64 * x) as usize];
+            println!("{seed},{nom},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4}", q(0.0001), q(0.001), q(0.01), q(0.1), q(0.5), q(0.9), q(0.99), q(0.999));
+        }
+    }
+}
+
 /// Mode `verticale` (REL-c, sonde) : la continentalité ramenée d'un facteur k, le relief inchangé (e_k = e − (1 − k) c,
 /// sans écrêtage) ; par k, la part de terres, le nombre de terres et de mers intérieures, l'hypsométrie (mètres).
 fn mode_verticale(seeds: &[u64], m: i64, ks: &[f64]) {
@@ -706,6 +743,11 @@ fn main() {
         let par_seed: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(40);
         let dossier = args.next().unwrap_or_else(|| "out/j2b2/expo".to_string());
         return mode_exposition(&seeds, par_seed, &dossier);
+    }
+    if std::env::args().nth(1).as_deref() == Some("niveau") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_niveau(&seeds, 240);
     }
     if std::env::args().nth(1).as_deref() == Some("verticale") {
         args.next();
