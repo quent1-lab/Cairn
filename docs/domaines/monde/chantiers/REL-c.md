@@ -26,6 +26,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   lisses) (décisions de l'utilisateur).
   2026-12-18, second point de cap (garde-fou : 4 « réfutées » comptées, qui étaient des critères écrits d'avance) :
   **continuer** ; les critères s'écrivent désormais « fausse si » (décision de l'utilisateur).
+  2026-12-18, troisième point de cap (garde-fou : 6 prédictions réfutées de l'étape 1, globe bas et plat) : **les
+  cartes des 4 seeds d'abord** (avant et après), la suite décidée sur pièces : garder le globe bas, ou rendre des
+  plateaux (décision de l'utilisateur).
 
 ## Lire (code à `bf169a9`)
 
