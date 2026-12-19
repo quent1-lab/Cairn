@@ -11,7 +11,8 @@ l'écart type du relief fin ; z mesuré). Ajustement de a_k (k ≥ 2, θ_k = ln 
 Σ_L (ln γ²_modèle − ln γ²_Terre)² sur 278 m à 31 km, plus le lissage λ Σ (θ_{k−1} − 2 θ_k + θ_{k+1})² de REL-a2
 (`scripts/rel/spectre.py`). Le lag de 93 m (canopée de Copernicus) sert de contrôle.
 
-Usage : ~/outils/pdfenv/bin/python scripts/relc2/spectre.py <spectre.csv> [rugosite_terre.txt] [lambda]
+Usage : ~/outils/pdfenv/bin/python scripts/relc2/spectre.py <spectre.csv> [rugosite_terre.txt] [lambda] [egal] [sans=<seed>]
+`egal` : chaque seed pèse autant (sinon : au nombre de paires) ; `sans=42` : la seed 42 retirée (contre-lecture).
 """
 import sys
 
@@ -20,6 +21,8 @@ import numpy as np
 csv_path = sys.argv[1]
 terre_path = sys.argv[2] if len(sys.argv) > 2 else "out/rel/rugosite_terre.txt"
 lam = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3
+egal = "egal" in sys.argv[4:]
+sans = {float(a[5:]) for a in sys.argv[4:] if a.startswith("sans=")}
 
 lignes = [l.strip() for l in open(csv_path)]
 entete = next(l for l in lignes if l.startswith("seed,lag_m"))
@@ -41,9 +44,13 @@ nl = len(lags)
 W = np.zeros(nl)
 GB, GBQ, GQ, Gm = np.zeros(nl), np.zeros(nl), np.zeros(nl), np.zeros(nl)
 G = np.zeros((nl, len(ks)))
+rows = [r for r in rows if r[0] not in sans]
+paires = {}
+for r in rows:
+    paires[(r[0], r[1])] = r[2]
 for r in rows:
     i = lags.index(r[1])
-    n = r[2]
+    n = 1.0 if egal else r[2]
     W[i] += n
     Gm[i] += n * r[3]
     GB[i] += n * r[5]
@@ -55,6 +62,7 @@ for a in (GB, GBQ, GQ, Gm):
 G /= W[:, None]
 
 fins = [[float(x) for x in l.split(",")] for l in lignes[fin_entete + 1:] if l and l[0].isdigit()]
+fins = [f for f in fins if f[0] not in sans]
 npts = np.array([f[1] for f in fins])
 z = float(np.average([f[5] for f in fins], weights=npts))
 sd_mes = float(np.average([f[3] for f in fins], weights=npts))

@@ -7,7 +7,7 @@ l'intérieur des terres.
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-19
 - **Sert** : J2 (le globe), critère des formes de relief réelles ; le reste de l'excès de pente des plaines
   intérieures (0,91-0,96° là où m_P = 1, Terre 0,58°) et de γ à 10-30 km (+ 22 à + 52 %).
 - **Ouvert le** : 2026-12-19
@@ -236,8 +236,10 @@ puis 0,58-0,62°) ; montagnes plus raides **réfutée** (elles baissent) ; hypso
 - Les plaines rejoignent la Terre à σ = 1,75 (intérieur 0,58-0,62° contre 0,58°) mais **en même temps que tout le
   reste devient trop lisse** (toutes terres 0,98-1,01°, 90 m 1,12-1,17° contre 2,19°) : ce n'est pas la distribution de
   la Terre, c'est la même distribution plus basse.
-- Ce qui borne la dispersion est donc **le plancher** (le plateau) et **la queue du bruit** ; la correction de E[A²]
-  (REL-b, au registre depuis) rendrait le γ moyen à σ plus grand, sans rien changer au plancher.
+- ~~Ce qui borne la dispersion est donc le plancher (le plateau) et la queue du bruit.~~ Corrigé par la contre-lecture
+  (point 1, ci-dessous) : la queue bornée explique la baisse du niveau (E[A²]), pas une dispersion inchangée ; **ce qui
+  fait la dispersion des fenêtres n'est pas identifié** ; les chiffres désignent un terme qui ne suit pas A (B, le
+  plateau, ou la rampe côtière), non mesuré.
 
 ## Ce que j'ai pu manquer
 
@@ -252,3 +254,53 @@ puis 0,58-0,62°) ; montagnes plus raides **réfutée** (elles baissent) ; hypso
   sur σ = 1,16.
 - **Le régime** : 4 seeds au rayon de Cairn ; la seed 42 est écrêtée à 4 000 m sur une part qui tient un tiers de son
   γ² (les autres non) ; aucune carte n'a été regardée (aucune variante n'allait en service).
+
+## Débat (2026-12-19, contre-lecture)
+
+Contradicteur (Opus), sur ce fichier, le code et `out/relc2/`. Réponses :
+1. **La queue bornée du bruit ne peut pas expliquer une dispersion inchangée** (p90 / p10 ne voit pas un facteur
+   global ; A devrait passer de p90 / p10 ≈ 19 à ≈ 88 de σ = 1,16 à 1,75). **Retenu, relu par moitiés**
+   (`e2/s*/rang.csv`) : p50 / p10 = 2,9-3,2 et p90 / p50 = 3,3-3,9 à σ = 1,16 ; 2,8-3,2 et 3,6-4,3 à σ = 1,75 : les deux
+   moitiés ne bougent pas, et le median baisse de 2 fois quand celui de A baisse de 5,6 (e^(−(1,75² − 1,16²))) : la
+   distribution des fenêtres est tenue par un terme qui ne suit pas A, sur toute sa largeur, pas seulement au p10. Le
+   verdict est corrigé (« non identifié ») ; la mesure par terme dans les fenêtres au registre.
+2. **Le plancher a d'autres suspects** : les fenêtres côtières (gardées à moitié de terre ; sur la rampe de 2 km, le
+   relief fin est × k), a' qui croît vers l'intérieur. **Retenu comme hypothèse** : au registre avec la mesure par
+   terme [T_k, T_P, T_q, T_r] et la part de fenêtres à moins de 2 km de la côte.
+3. **« Le massif, pas le plateau » sur un mauvais critère** (un terme seul sous la Terre n'est pas innocenté : B prend
+   38-52 % du γ² de la Terre à 10 km, 40-63 % à 30 km ; la base réajustée fait encore 369 m à 30 km, P n'était pas dans
+   l'espace ajusté ; le verdict sur la coupure à 4 octaves n'est pas rendu). **Retenu** : la lecture de l'étape 0 se
+   lit « le massif est le plus gros terme à 10-30 km ; B en porte 40-60 % » ; la coupure des plateaux reste un choix
+   de Claude non tranché ; P (amplitude, coupure) dans l'espace ajusté au registre. La tension (l'étape 0 accuse ce qui
+   suit A, l'étape 2 voulait disperser A) est juste : l'excès du massif vient de la variance de A autant que de q.
+4. **L'ajustement pèse la seed 42** (la plus de paires, la plus écrêtée). **Retenu, mesuré**
+   (`out/relc2/e1_ponderations.txt`) : poids égal par seed, q = 0,236 et amplitudes à 7 % près ; sans la seed 42,
+   q = 0,271 (+ 21 %) et les octaves de 37 km à 2 km + 18 à + 24 % : l'étape 1 dépend du tirage à 20 % près, le sens
+   (grandes octaves ÷ 2,5-3, q en baisse, base à 367-369 m à 30 km) tient.
+5. **La dispersion n'est pas comparée dans la même géométrie** (Terre : lag / fenêtre ≈ 1 / 12 ; globe ≈ 1 / 5,7 ; la
+   corrélation de rang aussi). **Retenu comme limite** ; la même statistique sur Copernicus (γ à 928 m dans 5,3 km)
+   au registre.
+6. **L'écrêtage à 4 000 m est une porte tout ou rien sous le p99 de la Terre** (4 820 m), qui coupe un tiers du γ² de la
+   seed 42. **Retenu** : au registre (voisin).
+Le chantier a servi en partie : l'instrument (additif à 8 % hors écrêtage) et la réfutation « le spectre ne fait pas
+les plaines » sont acquis ; ni les plaines ni γ à 10-30 km ne sont corrigés.
+
+## Clôture (2026-12-19)
+
+- **Aucun code du générateur** ; le relief en service est celui de PLT (`5b9cbdaa`). Livré : instruments
+  `globe_taches spectre` (la contribution de chaque terme au variogramme des terres, γ² non écrêté, niveau de base) et
+  `globe_taches rang` (corrélation de rang altitude-rugosité, dispersion de la rugosité entre fenêtres de 5,3 km) ;
+  `RELC2_AMPS`, `RELC2_Q`, `RELC2_SIGMA` dans `examples/commun/forme.rs` ; `scripts/relc2/spectre.py` (l'ajustement
+  du relief fin avec plateau et massif, q lié à r_S, pondération par seed).
+- **Acquis** (4 seeds) : au globe en service, le massif q Q est le plus gros terme du variogramme à 10-30 km (203-316 m
+  à 10 km, 315-494 m à 30 km), B (plateau, continentalité) en porte 40-60 % du γ² de la Terre ; additivité à 8 % près
+  hors écrêtage, l'écrêtage à 4 000 m retire un tiers du γ² de la seed 42 ; corrélation de rang 0,61-0,70 (Terre 0,58),
+  dispersion 10,4-12,5 (Terre 24-28).
+- **Réfuté et appris** : le spectre réajusté avec plateau et massif rend le variogramme de la Terre (10 km 245 m,
+  30 km 379 m contre 236 et 350) mais raidit les plaines (intérieur 1,01-1,04° contre 0,91-0,96°) et baisse les
+  hauteurs (p90 − 14 à − 17 %) : le variogramme mis en commun ne dit rien des plaines ; monter σ baisse la rugosité
+  partout sans la disperser (σ = 1,75 : plaines intérieures 0,58-0,62°, mais 90 m 1,1° contre 2,2°) ; ce qui fait la
+  dispersion des fenêtres ne suit pas A et n'est pas identifié.
+- **Au registre** (`REL-c3`) : mesurer par terme la rugosité des fenêtres (p10, p50, p90) et la part côtière, avant
+  tout changement de forme ; E[A²] normalisé sur le bruit réel, à part ; P (amplitude, coupure) dans l'espace ajusté ;
+  la dispersion de Copernicus dans la géométrie du globe ; l'écrêtage à 4 000 m.
