@@ -261,7 +261,7 @@ Contradicteur (Opus), sur ce fichier, le code et `out/relc2/`. Réponses :
 1. **La queue bornée du bruit ne peut pas expliquer une dispersion inchangée** (p90 / p10 ne voit pas un facteur
    global ; A devrait passer de p90 / p10 ≈ 19 à ≈ 88 de σ = 1,16 à 1,75). **Retenu, relu par moitiés**
    (`e2/s*/rang.csv`) : p50 / p10 = 2,9-3,2 et p90 / p50 = 3,3-3,9 à σ = 1,16 ; 2,8-3,2 et 3,6-4,3 à σ = 1,75 : les deux
-   moitiés ne bougent pas, et le median baisse de 2 fois quand celui de A baisse de 5,6 (e^(−(1,75² − 1,16²))) : la
+   moitiés ne bougent pas, et la médiane baisse de 2 fois quand celui de A baisse de 5,6 (e^(−(1,75² − 1,16²))) : la
    distribution des fenêtres est tenue par un terme qui ne suit pas A, sur toute sa largeur, pas seulement au p10. Le
    verdict est corrigé (« non identifié ») ; la mesure par terme dans les fenêtres au registre.
 2. **Le plancher a d'autres suspects** : les fenêtres côtières (gardées à moitié de terre ; sur la rampe de 2 km, le

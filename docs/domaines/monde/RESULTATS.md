@@ -509,6 +509,25 @@ Fichier : `chantiers/PLT.md` (décomposition, deux formes, verdict, mise en serv
 
 **Au registre** : `REL-c2` reçoit de PLT le spectre du relief fin réajusté avec P et q (double comptage à l'intérieur ; décidera de la coupure), les collines à 2,1-2,5 fois la Terre, γ à 10-30 km + 22 à + 52 %, la dispersion de la rugosité (13,3 contre 24-28), les voisins du climat (pluie de relief, forêt qui cède à la savane).
 
+## REL-c2 — le spectre du relief fin avec plateaux et massif (clos le 2026-12-19, sans code du générateur)
+
+Fichier : `chantiers/REL-c2.md` (témoin décomposé, étapes 1 et 2, débat, clôture). Commits : `f4dec5c4` (ouverture, instrument, témoin, ajustement), `87988592` (étape 2, σ des zones par l'environnement), `9b9621d7` (étape 2 mesurée), `60f11c6d` (contre-lecture, clôture). Régime : globe entier, R = 305,6 km, 4 seeds (42, 7, 1337, 2024), VM, γ sur les paires de terre (réseau de 2 km), pentes à 900 m ; témoin PLT en service (`5b9cbdaa`, `out/plt/service/`) ; Terre = Copernicus et ETOPO. Trois points de cap, décisions de l'utilisateur (`CONTEXTE.md`). Le relief en service reste celui de PLT.
+
+**Livré** : `globe_taches spectre` et `rang`, `RELC2_AMPS` / `RELC2_Q` / `RELC2_SIGMA` (`examples/commun/forme.rs`), `scripts/relc2/spectre.py` ; générateur inchangé.
+
+**Acquis** (4 seeds)
+- Le massif q Q est le plus gros terme du variogramme à 10-30 km (203-316 m à 10 km, 315-494 m à 30 km) ; B (plateau, continentalité) en porte 40-60 % du γ² de la Terre. Modèle additif à 8 % près hors écrêtage ; l'écrêtage à 4 000 m retire un tiers du γ² de la seed 42.
+- Corrélation de rang altitude-rugosité 0,61-0,70 (Terre 0,58) ; dispersion de la rugosité 10,4-12,5 (Terre 24-28).
+
+**Réfuté et appris**
+- Le spectre réajusté (λ = 0,3, q = 0,224) rend le variogramme de la Terre (10 km 245 m, 30 km 379 m contre 236 et 350) mais raidit les plaines intérieures (1,01-1,04° contre 0,91-0,96°) et baisse les hauteurs (p90 − 14 à − 17 %) : le variogramme mis en commun ne dit rien des plaines.
+- Monter σ (1,45 et 1,75) baisse la rugosité partout sans la disperser (p90 / p10 10-14 aux trois σ) ; à σ = 1,75 les plaines intérieures atteignent 0,58-0,62° mais 90 m tombe à 1,12-1,17° (Terre 2,19°).
+- Ce qui fait la dispersion des fenêtres ne suit pas A et n'est pas identifié (verdict corrigé par la contre-lecture).
+
+**Limites** : 4 seeds au rayon de Cairn ; le plancher des fenêtres lisses est déduit, non mesuré ; la dispersion n'est pas comparée dans la même géométrie que la Terre (lag / fenêtre 1/12 contre 1/5,7) ; l'ajustement pèse la seed 42 (sans elle q + 21 %) ; les deux réglages ne sont pas combinés ; aucune carte regardée.
+
+**Au registre** (`REL-c3`) : la rugosité par terme dans les fenêtres (p10, p50, p90) et la part côtière ; E[A²] normalisé sur le bruit réel ; P (amplitude, coupure) dans l'espace ajusté ; la dispersion de Copernicus dans la géométrie du globe ; l'écrêtage à 4 000 m. La coupure à 4 octaves reste un choix de Claude non tranché.
+
 ## Vérification — la côte rectiligne de la seed 1845444836 (2026-12-18, générateur `9cca1c2d`)
 
 Signalée par le défilé (`docs/domaines/interface/chantiers/DEF.md`, « Notation neutre ») : une côte ouest nord-sud vers 11° E, sur ≈ 40° de latitude, où le désert touche la mer. Sonde jetable (continentalité c, multiplicateur du relief, octaves, le long des parallèles de −25° à 25°, pas de 0,25°) et lecture de la carte `globe_1845444836_eqr.png` ligne par ligne.
