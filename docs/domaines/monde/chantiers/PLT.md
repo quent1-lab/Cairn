@@ -21,7 +21,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → PLT
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : COMMIT (2026-12-19, cartes puis marches)
+- **Dernier point de cap** : 5412ff8f (2026-12-19, cartes puis marches)
 - **Dérogations** : 2026-12-19, premier point de cap (garde-fou : 3 « réfutées » comptées après l'étape 0, dont une
   seule prédiction manquée, de peu : la distance à la côte près du bord) : **continuer**, échéance 21/12 et
   profondeur 1 inchangées (décision de l'utilisateur).
