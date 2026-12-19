@@ -318,6 +318,210 @@ fn mode_octaves(seeds: &[u64]) {
     }
 }
 
+/// Mode `spectre` (REL-c2, `docs/domaines/monde/chantiers/REL-c2.md`) : la contribution de chaque terme de l'altitude
+/// des terres du globe à son variogramme. Sur terre, e = B + q Q + w r_S, avec B = k (c + a' A r_L) + m_P P (la
+/// continentalité et les deux grandes octaves ramenées, le plateau), Q = m_R a' A (le massif par unité de niveau de
+/// base), w = a' A (m_R + k (1 − m_R)) (le poids du relief fin) et r_S = Σ_{k ≥ 2} a_k o_k / norme. Sur le réseau et
+/// aux lags de `rugosite`, paires de terre : γ² mesuré, G_B, G_BQ = moyenne de ΔB ΔQ, G_Q, et G_k = la moyenne des
+/// carrés de Δ(w o_k / norme) (octave k à amplitude unité). Si les termes sont indépendants,
+/// γ² ≈ G_B + 2 q G_BQ + q² G_Q + Σ a_k² G_k (colonne `gamma2_modele`). Par seed : V_k = moyenne de (o_k / norme)² sur
+/// les terres, sd(r_S) et son quantile 0,1 % (le niveau de base) ; second compteur : B + q Q + w r_S contre la somme
+/// des termes de `vertical_terms` (l'altitude non écrêtée).
+fn mode_spectre(seeds: &[u64]) {
+    const ALT_M: f64 = 4_000.0;
+    const LAGS_M: [f64; 6] = [93.0, 278.0, 928.0, 3061.0, 10297.0, 30891.0];
+    let mut cfg = cairn_worldgen::WorldGenConfig::default();
+    forme::appliquer(&mut cfg);
+    let vs = cfg.altitude.vertical.unwrap_or(cairn_worldgen::altitude::GLOBE_VERTICAL);
+    let q = vs.base_level;
+    let nl = vs.large_octaves;
+    let amps: Vec<f64> = cfg.altitude.relief_amplitudes.unwrap_or(&cairn_worldgen::altitude::GLOBE_RELIEF_AMPLITUDES).to_vec();
+    let norm = cairn_worldgen::Fbm::default_norm(10);
+    let nk = amps.len();
+    let step = 1000i64;
+    println!("# spectre : q = {q}, octaves ramenées {nl}, amplitudes {:?}", amps.iter().map(|a| format!("{a:.4}")).collect::<Vec<_>>());
+    println!(
+        "seed,lag_m,paires,gamma2_mesure,gamma2_modele,G_B,G_BQ,G_Q,{},gamma2_non_ecrete",
+        (nl..nk).map(|k| format!("G_{k}")).collect::<Vec<_>>().join(",")
+    );
+    let mut fin = Vec::new();
+    for &seed in seeds {
+        let w = monde(seed);
+        let kr = 305.6 / cairn_worldgen::altitude::EARTH_RADIUS_KM;
+        // (B, Q, w, valeurs des octaves) d'un point de terre ; second compteur.
+        let mut ecart_max = 0.0f64;
+        let mut parts = |x: i64, y: i64| -> Option<(f64, f64, f64, Vec<f64>)> {
+            let (terms, _) = w.vertical_terms(x, y)?;
+            let (c, aa, o) = w.relief_parts(x, y)?;
+            let m_r = terms[2] / (aa * q);
+            let r_l: f64 = (0..nl).map(|k| amps[k] * o[k]).sum::<f64>() / norm;
+            let r_s: f64 = (nl..nk).map(|k| amps[k] * o[k]).sum::<f64>() / norm;
+            let b = kr * (c + aa * r_l) + terms[1];
+            let qq = m_r * aa;
+            let ww = aa * (m_r + kr * (1.0 - m_r));
+            let e = b + q * qq + ww * r_s;
+            ecart_max = ecart_max.max((e - terms.iter().sum::<f64>()).abs());
+            Some((b, qq, ww, o))
+        };
+        let mut acc = vec![(0.0f64, 0.0f64, 0.0f64, 0.0f64, vec![0.0f64; nk], 0u64); 6];
+        // γ² de l'altitude non écrêtée (B + q Q + w r_S) : sépare l'écrêtage à 4 000 m de la non-additivité.
+        let mut brut = [0.0f64; 6];
+        let (mut vk, mut rs, mut n_land) = (vec![0.0f64; nk], Vec::new(), 0u64);
+        for f in 0..6 {
+            let mut v = step / 2;
+            while v < G.n {
+                let mut u = step / 2;
+                while u < G.n {
+                    let x = f * G.pitch() + u;
+                    if w.elevation(x, v) > 0.0 {
+                        if let Some((b0, q0, w0, o0)) = parts(x, v) {
+                            n_land += 1;
+                            for k in nl..nk {
+                                vk[k] += (o0[k] / norm).powi(2);
+                            }
+                            rs.push((nl..nk).map(|k| amps[k] * o0[k]).sum::<f64>() / norm);
+                            let e0 = w.elevation(x, v);
+                            for (l, &lm) in LAGS_M.iter().enumerate() {
+                                let d = (lm / 2.0).round() as i64;
+                                for (x2, v2) in [(x + d, v), (x, v + d)] {
+                                    if x2 - f * G.pitch() >= G.n || v2 >= G.n {
+                                        continue;
+                                    }
+                                    let e2 = w.elevation(x2, v2);
+                                    if e2 <= 0.0 {
+                                        continue;
+                                    }
+                                    let Some((b1, q1, w1, o1)) = parts(x2, v2) else { continue };
+                                    let a = &mut acc[l];
+                                    a.0 += ((e2 - e0) * ALT_M).powi(2);
+                                    let (db, dq) = ((b1 - b0) * ALT_M, (q1 - q0) * ALT_M);
+                                    let rs = |o: &[f64]| (nl..nk).map(|k| amps[k] * o[k]).sum::<f64>() / norm;
+                                    brut[l] += ((b1 + q * q1 + w1 * rs(&o1) - b0 - q * q0 - w0 * rs(&o0)) * ALT_M).powi(2);
+                                    a.1 += db * db;
+                                    a.2 += db * dq;
+                                    a.3 += dq * dq;
+                                    for k in nl..nk {
+                                        a.4[k] += ((w1 * o1[k] - w0 * o0[k]) * ALT_M / norm).powi(2);
+                                    }
+                                    a.5 += 1;
+                                }
+                            }
+                        }
+                    }
+                    u += step;
+                }
+                v += step;
+            }
+        }
+        for (l, a) in acc.iter().enumerate() {
+            let n = a.5.max(1) as f64;
+            let gk: Vec<f64> = (nl..nk).map(|k| a.4[k] / n).collect();
+            let model = a.1 / n + 2.0 * q * a.2 / n + q * q * a.3 / n
+                + gk.iter().zip(&amps[nl..]).map(|(g, a)| g * a * a).sum::<f64>();
+            println!(
+                "{seed},{:.0},{},{:.2},{:.2},{:.2},{:.4},{:.4},{},{:.2}",
+                LAGS_M[l],
+                a.5,
+                a.0 / n,
+                model,
+                a.1 / n,
+                a.2 / n,
+                a.3 / n,
+                gk.iter().map(|g| format!("{g:.4}")).collect::<Vec<_>>().join(","),
+                brut[l] / n
+            );
+        }
+        rs.sort_by(|a, b| a.total_cmp(b));
+        let mean = rs.iter().sum::<f64>() / rs.len() as f64;
+        let sd = (rs.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / rs.len() as f64).sqrt();
+        let q001 = -rs[(rs.len() as f64 * 0.001) as usize];
+        fin.push(format!(
+            "{seed},{n_land},{ecart_max:.2e},{sd:.5},{q001:.4},{:.3},{}",
+            q001 / sd,
+            (nl..nk).map(|k| format!("{:.6}", vk[k] / n_land as f64)).collect::<Vec<_>>().join(",")
+        ));
+    }
+    println!("seed,points_terre,ecart_max_second_compteur,sd_rS,quantile_0.1pct_rS,z,{}", (nl..nk).map(|k| format!("V_{k}")).collect::<Vec<_>>().join(","));
+    for l in fin {
+        println!("{l}");
+    }
+}
+
+/// Mode `rang` (REL-c2) : la corrélation de rang (Spearman) entre l'altitude moyenne et la rugosité, entre fenêtres de
+/// terre, la seule validation du relief hors de son ajustement. Sur la Terre (`scripts/rel/rugosite_carte.py`) : cellules
+/// de 1° (≈ 111 km), γ à 9,3 km, ρ = 0,58 ; ramené au globe comme les zones de rugosité (REL-b) : fenêtres de 5,3 km,
+/// γ à 928 m. Chaque fenêtre : 6 × 6 points (pas de 883 m), paires à + 928 m sur les deux axes, toutes deux de terre ;
+/// gardée si au moins la moitié de ses points sont de la terre.
+fn mode_rang(seeds: &[u64]) {
+    const ALT_M: f64 = 4_000.0;
+    let win = 2650i64; // 5,3 km
+    let pas = win / 6;
+    let d = 464i64; // 928 m
+    println!("seed,fenetres,rho_altitude_rugosite,altitude_mediane_m,gamma_928_median_m");
+    for &seed in seeds {
+        let w = monde(seed);
+        let mut alt = Vec::new();
+        let mut gam = Vec::new();
+        for f in 0..6 {
+            let mut wv = 0;
+            while wv + win <= G.n {
+                let mut wu = 0;
+                while wu + win <= G.n {
+                    let (mut s_e, mut n_e, mut s_g, mut n_g) = (0.0, 0u32, 0.0, 0u32);
+                    for j in 0..6 {
+                        for i in 0..6 {
+                            let (u, v) = (wu + pas / 2 + i * pas, wv + pas / 2 + j * pas);
+                            let x = f * G.pitch() + u;
+                            let e = w.elevation(x, v);
+                            if e <= 0.0 {
+                                continue;
+                            }
+                            s_e += e * ALT_M;
+                            n_e += 1;
+                            for (x2, v2) in [(x + d, v), (x, v + d)] {
+                                if x2 - f * G.pitch() >= G.n || v2 >= G.n {
+                                    continue;
+                                }
+                                let e2 = w.elevation(x2, v2);
+                                if e2 > 0.0 {
+                                    s_g += ((e2 - e) * ALT_M).powi(2);
+                                    n_g += 1;
+                                }
+                            }
+                        }
+                    }
+                    if n_e >= 18 && n_g > 0 {
+                        alt.push(s_e / n_e as f64);
+                        gam.push((s_g / n_g as f64).sqrt());
+                    }
+                    wu += win;
+                }
+                wv += win;
+            }
+        }
+        let rangs = |v: &[f64]| -> Vec<f64> {
+            let mut o: Vec<usize> = (0..v.len()).collect();
+            o.sort_by(|&a, &b| v[a].total_cmp(&v[b]));
+            let mut r = vec![0.0; v.len()];
+            for (i, &k) in o.iter().enumerate() {
+                r[k] = i as f64;
+            }
+            r
+        };
+        let (ra, rg) = (rangs(&alt), rangs(&gam));
+        let n = ra.len() as f64;
+        let m = (n - 1.0) / 2.0;
+        let cov: f64 = ra.iter().zip(&rg).map(|(a, b)| (a - m) * (b - m)).sum();
+        let var: f64 = ra.iter().map(|a| (a - m).powi(2)).sum();
+        let med = |v: &[f64]| {
+            let mut s = v.to_vec();
+            s.sort_by(|a, b| a.total_cmp(b));
+            s[s.len() / 2]
+        };
+        println!("{seed},{},{:.3},{:.0},{:.1}", alt.len(), cov / var, med(&alt), med(&gam));
+    }
+}
+
 /// Mode `bruit` (REL-b) : l'écart type et la corrélation d'un bruit fractal 3D sur la sphère du globe, pour choisir
 /// le champ des zones de rugosité. Arguments : longueur d'onde de la première octave (km), nombre d'octaves. Corrélation
 /// entre deux points à 5,3, 10,7, 21, 43 et 85 km (les distances de la Terre, 1° à 16°, × R / R_Terre).
@@ -1060,6 +1264,16 @@ fn main() {
         let gain: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(0.5);
         let bloc: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(0.0);
         return mode_bruit(wl, oc, gain, bloc);
+    }
+    if std::env::args().nth(1).as_deref() == Some("rang") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_rang(&seeds);
+    }
+    if std::env::args().nth(1).as_deref() == Some("spectre") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_spectre(&seeds);
     }
     if std::env::args().nth(1).as_deref() == Some("octaves") {
         args.next();
