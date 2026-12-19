@@ -140,3 +140,47 @@ bouts ; **P4 seul** et **A4 seul** pour attribuer. Choix non sourcé : le nombre
 **Seuil de décision** : si P4 A4 ou P5 A5 tient les plaines ≤ 1,0° et l'hypsométrie, « s'excluent » est réfuté :
 mesurer les voisins (γ, dispersion de la rugosité, biomes) et montrer les cartes des 4 seeds à l'utilisateur, qui
 décide de la mise en service. Sinon, les plateaux en marches.
+
+## Étape 1 mesurée (2026-12-19)
+
+Code `0aa2366b` (générateur inchangé, forme posée par `examples/commun/forme.rs`) ; `out/plt/etape1.sh`, sorties
+`out/plt/e1/`. Écarts types mesurés (8 globes) : P4 0,1479, P5 0,1369, A4 0,1498, A5 0,1387 ; A7 rejoué 0,1268
+(la constante en service : l'instrument concorde).
+
+Plaines < 300 m, médiane de pente à 900 m (degrés), 4 seeds (42 / 7 / 1337 / 2024) :
+
+| | Terre | en service (P7 A7) | P4 seul | A4 seul | P5 A5 | P4 A4 |
+|---|---|---|---|---|---|---|
+| plaines | 0,58 | 1,50-1,61 | 1,18-1,24 | 1,36-1,43 | 1,14-1,19 | **1,02-1,07** |
+| plaines où m_P = 1 | | 1,66-1,79 | 1,12-1,20 | 1,46-1,58 | 1,09-1,16 | 0,91-0,96 |
+| plaines dans la rampe | | 1,36-1,48 | | | | 1,14-1,18 |
+| T_P seul | | 0,79-0,87 | 0,40-0,49 | 0,79-0,87 | 0,51-0,59 | 0,40-0,49 |
+| T_q seul | | 0,56-0,67 | 0,56-0,67 | 0,25-0,29 | 0,34-0,40 | 0,25-0,29 |
+| T_r seul | | 0,47-0,59 | 0,47-0,59 | 0,44-0,56 | 0,45-0,56 | 0,44-0,56 |
+| toutes terres | 1,11 | 2,54-3,10 | 1,88-2,29 | 2,28-2,70 | 1,82-2,15 | **1,60-1,87** |
+
+P4 A4 et P5 A5 : hypsométrie des terres identique à REL-c à 1 % près (p50 / p90 / p99 = 286-387 / 746-1 102 /
+1 518-2 261 m pour P4 A4) ; terres, côtes et mers intérieures (0,04-1,65 % des terres) inchangées. Corrélation de P
+(cible : la Terre ramenée, 0,83 à 9,6 km, 0,70 à 19 km, 0,33-0,43 à 38-48 km) : en service 0,75-0,79 / 0,47-0,64 /
+0,22-0,34 à 10 / 21 / 43 km ; P4 0,82-0,85 / 0,54-0,64 / 0,24-0,36 ; P5 0,78-0,81 / 0,48-0,63 / 0,23-0,35. Pente due à
+P dans la rampe : médiane 1,00-1,16° en service, 0,74-0,88° P4.
+
+**Prédictions** : P4 A4 plaines 0,6-0,85° **réfutée** (1,02-1,07°, au-dessus de 1,0) ; T_P 0,15-0,35° **réfutée**
+(0,40-0,49°) ; T_q **tenue** ; P5 A5 plaines **réfutée** (1,14-1,19°, au-dessus de 1,1) ; T_P 0,3-0,5° **réfutée** de
+peu (0,51-0,59°) ; P4 seul et A4 seul, T_r, hypsométrie, toutes terres, mers intérieures **tenues** ; corrélation de P
+à 43 km **réfutée** sur 1337 (0,24) et à 10 km **réfutée** de peu (0,82-0,85, sous 0,85 sur 2 seeds).
+
+**Lecture** :
+- **Tronquer coûte rien et gagne beaucoup** : sans les octaves de P et de A sous 15-24 km, les plaines passent de
+  1,50-1,61° à 1,02-1,07° et toutes les terres de 2,5-3,1° à 1,6-1,9°, à hauteurs égales ; la corrélation de P se
+  rapproche de la Terre à 10 km (0,82-0,85 contre 0,83). Les octaves fines de P et de A étaient sans source et
+  faisaient la moitié de l'excès.
+- **Ce qui reste est la grande échelle** : T_P à 4 octaves (0,40-0,49°) est la pente du plateau lui-même (≈ 250 m sur
+  ≈ 45 km), et les rampes depuis la côte (P sur 12 km, le massif sur 2 km) font les plaines de la rampe plus raides
+  (1,14-1,18°) que l'intérieur (0,91-0,96°). La rampe de P est sourcée (sur la Terre l'altitude monte de 162 à 430 m
+  sur ≈ 250 km, ramenés 12 km : ≈ 1,3°) : **cette partie de l'exclusion est réelle**, conséquence directe d'une
+  hauteur de la Terre sur une longueur ramenée.
+- **« S'excluent » est donc à moitié vrai** : la forme du bruit (octaves fines) portait la moitié de l'écart ; le
+  reste, ≈ 0,4-0,5° au-dessus de la Terre, tient aux hauteurs réelles sur longueurs ramenées. Seule une forme qui
+  concentre la pente de P dans des escarpements (plateaux en marches) pourrait baisser la médiane des plaines
+  au-dessous ; elle ne baisserait pas la pente moyenne.
