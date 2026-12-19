@@ -7,7 +7,7 @@ s'excluent » n'est démontré que pour une forme de bruit (7 octaves de gain 2^
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-19
 - **Sert** : J2 (le globe), critère des formes de relief réelles ; lève ou confirme le prix accepté à la clôture de
   REL-c (relief 2 à 3 fois trop raide, plaines 1,50-1,61° à 900 m contre 0,58°).
 - **Ouvert le** : 2026-12-19
@@ -361,3 +361,24 @@ Contradicteur (Opus), sur ce fichier, REL-c, CONTEXTE, le code et `out/plt/`. R�
    (les deux bouts baissent, le p10 plus) ; collines et dispersion vont à `REL-c2`.
 7. **Régime** (d deux fois trop courte au bord, rampes en km absolus). **Retenu comme limite** (déjà dans « Ce que j'ai
    pu manquer »).
+
+## Clôture (2026-12-19)
+
+- **En service** (`5b9cbdaa`, globe seul, plan au bit près, empreintes `5c48b0f4848b1f56` et `dd70452b806f2614`) :
+  `GLOBE_VERTICAL.plateau` à 4 octaves (écart type 0,1479), `GLOBE_RELIEF_ZONES` à 4 octaves (0,1498) ; test
+  `les_plaines_du_globe_n_ont_pas_la_pente_des_octaves_fines` (rouge vu à 1,61°, 1,02° après) ;
+  `la_rugosite_du_globe_varie_comme_sur_la_terre` réactivé (13,3, seuil 10). Instruments : `AltitudeField::vertical_terms`,
+  `WorldGen::vertical_terms`, `globe_taches composantes` (la pente décomposée, la distance vraie à la côte),
+  `globe_taches bruit … <bloc_km>` (moyennes par blocs), `examples/commun/forme.rs` (octaves de P et A par
+  l'environnement, aussi dans `globe_png`). Les marches, mesurées puis retirées (`ea3bc25f`).
+- **Acquis** (4 seeds) : plaines 1,02-1,07° à 900 m (1,50-1,61° avant, Terre 0,58°), collines 2,29-2,63° (4,03-4,36°,
+  Terre 1,07°), montagnes 3,42-9,79° (6,73-14,23°, Terre 3,45°), toutes terres 1,60-1,87° (2,54-3,10°, Terre 1,11°), à
+  90 m 2,18-2,70° (Terre 2,19°) ; hauteurs inchangées ; forêt − 1,3 à − 2,6 points (vers la savane).
+- **Réfuté et appris** : la pente des plaines n'a pas de coupable unique (plateau ≈ 0,8°, massif ≈ 0,6°, relief fin
+  ≈ 0,5°) ; le relief fin seul donne déjà la pente de la Terre ; les marches déplacent la pente sans la baisser ; d =
+  c / |∇c| est 2 fois trop courte au bord de la côte, ≈ 1,2 plus loin ; au grain de la source, la corrélation des
+  plateaux ne fonde pas la coupure à 4 octaves.
+- **Choix de Claude, à renverser** : 4 octaves plutôt que 5 (`../CONTEXTE.md`).
+- **À `REL-c2`** : le spectre du relief fin réajusté avec P et q (double comptage à l'intérieur ; décidera de la
+  coupure) ; collines 2,1-2,5 fois la Terre ; γ à 10-30 km + 22 à + 52 % ; la dispersion de la rugosité (13,3 contre
+  24-28) ; les voisins du climat (pluie de relief, la forêt qui cède à la savane).
