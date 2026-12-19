@@ -21,7 +21,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → REL-c2
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 34006092 (2026-12-19, ouverture)
+- **Dernier point de cap** : 2744f1a7 (2026-12-19, premier point de cap : continuer)
 - **Dérogations** : 2026-12-19, premier point de cap (garde-fou : 4 prédictions réfutées au témoin ; le massif, pas
   le plateau, dépasse la Terre à 10-30 km) : **continuer**, mesurer la variante réajustée sur 4 seeds ; échéance 21/12
   et profondeur 1 inchangées ; une baisse des hauteurs au-delà de 15 % au p90 revient à l'utilisateur sur les cartes
