@@ -173,3 +173,31 @@ p90 − 14 à − 17 %, p99 − 19 à − 28 %) ; corrélation de rang **tenue**
 - **Ce qui fait la pente des plaines est la distribution de la rugosité**, pas le spectre : la Terre a des plaines bien
   plus lisses et des montagnes bien plus rugueuses à variogramme moyen égal (dispersion p90 / p10 24-28 entre cellules,
   le globe 13,3). C'est σ des zones (REL-b, 1,16, tiré sans plateau ni massif), l'autre entrée du critère de fin.
+
+## Étape 2 : la dispersion de la rugosité (prédictions, 2026-12-19)
+
+**Lire** : A = exp(σ n / écart type − σ²) (REL-b) ; σ = 1,16 a été tiré de la Terre (p90 / p10 = 28 entre cellules de
+1°, σ = 1,30) moins le masque de la continentalité (0,59), avant le plateau et le massif. Mesuré sur le globe en
+service : p90 / p10 = 13,3 (seed 42, test), soit un σ total de 1,01 seulement : le plancher de pente des plateaux et
+le bruit borné (aplatissement 2,7) resserrent la distribution. **Forme** : σ seul change (`RELC2_SIGMA`), spectre et q
+en service ; deux bouts, **σ = 1,45 et 1,75**, contre le témoin 1,16. Choix non sourcé : aucun ; la valeur à retenir
+est celle qui rend la dispersion de la Terre (24-28), une statistique du terrain (comme REL-b), et ce qui valide est
+hors d'elle (pentes par classe, hypsométrie, corrélation de rang, forêt). La correction de E[A²] (< 1, bruit borné)
+n'est pas faite ici (un changement à la fois) : elle baisse γ quand σ monte.
+
+Instrument : `globe_taches rang` élargi (10 × 10 points par fenêtre de 5,3 km, toutes les fenêtres, 4 seeds) rend
+aussi p90 / p10 de γ à 928 m entre fenêtres (la statistique du test, sur tout le globe).
+
+**Prédictions** (« fausse si ») :
+- dispersion p90 / p10 : témoin 11-15 ; σ 1,45 : 16-22 ; σ 1,75 : 22-32 (fausse si elle ne monte pas de 25 % de 1,16
+  à 1,45) ;
+- plaines < 300 m à 900 m : témoin 1,02-1,07° ; 1,45 : 0,85-0,98° ; 1,75 : 0,70-0,90° ; plaines où m_P = 1 : 0,91-0,96°
+  → 0,70-0,85° → 0,55-0,75° (fausse si l'intérieur ne baisse pas de 0,08° à 1,75) ;
+- montagnes plus raides, collines à ± 15 % ;
+- hypsométrie : p50 − 5 à − 15 % (1,45), − 10 à − 25 % (1,75) (le massif médian suit e^(−σ²)) ; p99 à ± 15 % ;
+- γ mis en commun à 3 km : − 5 à − 20 % (E[A²] baisse) ;
+- corrélation de rang 0,65-0,80 (monte : le massif, qui suit A, fait plus de l'altitude) ;
+- forêt ± 2 points.
+
+**Seuil de décision** : le σ qui met la dispersion dans 24-28 va aux cartes si les plaines intérieures baissent et si
+l'altitude médiane perd moins de 15 % ; sinon la question revient à l'utilisateur (les hauteurs priment, REL-c).

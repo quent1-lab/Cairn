@@ -3,7 +3,7 @@
 //! - `PLT_P_OCT`, `PLT_P_STD` : octaves du bruit des plateaux et son écart type mesuré (`globe_taches bruit`) ;
 //! - `PLT_A_OCT`, `PLT_A_STD` : de même pour les zones de rugosité.
 //! - `RELC2_AMPS` (12 amplitudes séparées par des virgules) et `RELC2_Q` : le spectre du relief et le niveau de base
-//!   réajustés de REL-c2 (`docs/domaines/monde/chantiers/REL-c2.md`, `scripts/relc2/spectre.py`).
+//!   réajustés de REL-c2 ; `RELC2_SIGMA` : σ des zones de rugosité (REL-c2, étape 2) (`docs/domaines/monde/chantiers/REL-c2.md`, `scripts/relc2/spectre.py`).
 //! Les plateaux en marches de PLT (étape 2, n'apportent rien) ont été retirés ; ils sont dans l'histoire de git.
 
 use cairn_worldgen::WorldGenConfig;
@@ -25,6 +25,11 @@ pub fn appliquer(cfg: &mut WorldGenConfig) {
         let mut z = GLOBE_RELIEF_ZONES;
         z.octaves = n as usize;
         z.noise_std = var("PLT_A_STD").expect("PLT_A_STD avec PLT_A_OCT");
+        cfg.altitude.relief_zones = Some(z);
+    }
+    if let Some(sigma) = var("RELC2_SIGMA") {
+        let mut z = cfg.altitude.relief_zones.unwrap_or(GLOBE_RELIEF_ZONES);
+        z.sigma = sigma;
         cfg.altitude.relief_zones = Some(z);
     }
     if let Ok(a) = std::env::var("RELC2_AMPS") {

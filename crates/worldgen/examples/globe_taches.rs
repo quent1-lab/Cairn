@@ -450,14 +450,16 @@ fn mode_spectre(seeds: &[u64]) {
 /// Mode `rang` (REL-c2) : la corrélation de rang (Spearman) entre l'altitude moyenne et la rugosité, entre fenêtres de
 /// terre, la seule validation du relief hors de son ajustement. Sur la Terre (`scripts/rel/rugosite_carte.py`) : cellules
 /// de 1° (≈ 111 km), γ à 9,3 km, ρ = 0,58 ; ramené au globe comme les zones de rugosité (REL-b) : fenêtres de 5,3 km,
-/// γ à 928 m. Chaque fenêtre : 6 × 6 points (pas de 883 m), paires à + 928 m sur les deux axes, toutes deux de terre ;
-/// gardée si au moins la moitié de ses points sont de la terre.
+/// γ à 928 m. Chaque fenêtre : 10 × 10 points (pas de 530 m), paires à + 928 m sur les deux axes, toutes deux de
+/// terre ; gardée si au moins la moitié de ses points sont de la terre. Rend aussi la dispersion de la rugosité entre
+/// fenêtres, p90 / p10 de γ (Terre 24-28 entre cellules de 1°, REL-b ; c'est la statistique du test
+/// `la_rugosite_du_globe_varie_comme_sur_la_terre`, sur toutes les fenêtres et 4 seeds).
 fn mode_rang(seeds: &[u64]) {
     const ALT_M: f64 = 4_000.0;
     let win = 2650i64; // 5,3 km
-    let pas = win / 6;
+    let pas = win / 10;
     let d = 464i64; // 928 m
-    println!("seed,fenetres,rho_altitude_rugosite,altitude_mediane_m,gamma_928_median_m");
+    println!("seed,fenetres,rho_altitude_rugosite,altitude_mediane_m,gamma_928_median_m,gamma_p10,gamma_p90,dispersion_p90_p10");
     for &seed in seeds {
         let w = monde(seed);
         let mut alt = Vec::new();
@@ -468,8 +470,8 @@ fn mode_rang(seeds: &[u64]) {
                 let mut wu = 0;
                 while wu + win <= G.n {
                     let (mut s_e, mut n_e, mut s_g, mut n_g) = (0.0, 0u32, 0.0, 0u32);
-                    for j in 0..6 {
-                        for i in 0..6 {
+                    for j in 0..10 {
+                        for i in 0..10 {
                             let (u, v) = (wu + pas / 2 + i * pas, wv + pas / 2 + j * pas);
                             let x = f * G.pitch() + u;
                             let e = w.elevation(x, v);
@@ -490,7 +492,7 @@ fn mode_rang(seeds: &[u64]) {
                             }
                         }
                     }
-                    if n_e >= 18 && n_g > 0 {
+                    if n_e >= 50 && n_g > 0 {
                         alt.push(s_e / n_e as f64);
                         gam.push((s_g / n_g as f64).sqrt());
                     }
@@ -518,7 +520,19 @@ fn mode_rang(seeds: &[u64]) {
             s.sort_by(|a, b| a.total_cmp(b));
             s[s.len() / 2]
         };
-        println!("{seed},{},{:.3},{:.0},{:.1}", alt.len(), cov / var, med(&alt), med(&gam));
+        let mut gs = gam.clone();
+        gs.sort_by(|a, b| a.total_cmp(b));
+        let qg = |p: f64| gs[((gs.len() - 1) as f64 * p) as usize];
+        println!(
+            "{seed},{},{:.3},{:.0},{:.1},{:.1},{:.1},{:.1}",
+            alt.len(),
+            cov / var,
+            med(&alt),
+            med(&gam),
+            qg(0.1),
+            qg(0.9),
+            qg(0.9) / qg(0.1)
+        );
     }
 }
 
