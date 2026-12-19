@@ -30,6 +30,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   variogramme mais raidit les plaines) : **étape 2, la dispersion** : le spectre en service gardé (le réajustement
   n'est pas mis en service), σ des zones de rugosité mesuré plus grand ; échéance 21/12 inchangée (décision de
   l'utilisateur).
+  2026-12-19, troisième point de cap (garde-fou : 5 prédictions réfutées de l'étape 2 ; monter σ baisse la rugosité
+  partout sans la disperser) : **clore, verdict écrit**, relief en service inchangé ; au registre, un bruit des zones à
+  queue vraie et E[A²] normalisé, avec le plancher mesuré (décision de l'utilisateur).
 
 ## Lire (code à `34006092`)
 
@@ -235,3 +238,17 @@ puis 0,58-0,62°) ; montagnes plus raides **réfutée** (elles baissent) ; hypso
   la Terre, c'est la même distribution plus basse.
 - Ce qui borne la dispersion est donc **le plancher** (le plateau) et **la queue du bruit** ; la correction de E[A²]
   (REL-b, au registre depuis) rendrait le γ moyen à σ plus grand, sans rien changer au plancher.
+
+## Ce que j'ai pu manquer
+
+- **Le plancher n'est pas mesuré, il est déduit** : γ ≈ 4-8 m à 928 m dans les fenêtres lisses est attribué au
+  plateau et à la continentalité parce qu'il ne suit pas σ ; une mesure du γ de B seul dans les mêmes fenêtres
+  trancherait (autre explication que les chiffres n'excluent pas : la rampe du massif m_R, ou a', qui ne suivent pas
+  A non plus).
+- **La statistique de dispersion n'est pas celle de la Terre** : γ à 928 m dans 5,3 km (≈ 100 paires) contre γ à
+  9,3 km dans des cellules de 111 km sur ETOPO (mise à l'échelle de REL-b) ; le bruit d'estimation d'une petite
+  fenêtre élargit la distribution, celui de la Terre aussi, pas du même montant.
+- **Les deux réglages n'ont pas été combinés** (spectre réajusté et σ) : un changement à la fois ; l'étape 1 ajustait
+  sur σ = 1,16.
+- **Le régime** : 4 seeds au rayon de Cairn ; la seed 42 est écrêtée à 4 000 m sur une part qui tient un tiers de son
+  γ² (les autres non) ; aucune carte n'a été regardée (aucune variante n'allait en service).
