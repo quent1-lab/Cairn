@@ -201,3 +201,37 @@ aussi p90 / p10 de γ à 928 m entre fenêtres (la statistique du test, sur tout
 
 **Seuil de décision** : le σ qui met la dispersion dans 24-28 va aux cartes si les plaines intérieures baissent et si
 l'altitude médiane perd moins de 15 % ; sinon la question revient à l'utilisateur (les hauteurs priment, REL-c).
+
+### Étape 2 mesurée (2026-12-19)
+
+Binaire `out/relc2/globe_taches_e2` (code `87988592`), `out/relc2/e2.sh` (1 562 s) ; sorties `out/relc2/e2/s{1.16,1.45,
+1.75}/` ; témoin des pentes et de l'hypsométrie : PLT en service (`out/plt/service/`).
+
+| | Terre | σ = 1,16 (en service) | σ = 1,45 | σ = 1,75 |
+|---|---|---|---|---|
+| dispersion p90 / p10 (γ 928 m, fenêtres de 5,3 km) | 24-28 | 10,4-12,5 | 11,2-13,7 | 10,5-13,6 |
+| γ 928 m entre fenêtres, p10 / p90 (m) | | 7,5-8,5 / 78-106 | 5,6-5,8 / 62-80 | 4,2-4,6 / 48-58 |
+| γ mis en commun 928 m / 3 km / 10 km | 77 / 147 / 236 | 73 / 157 / 314 | 63 / 141 / 295 | 51 / 121 / 263 |
+| plaines < 300 m, 900 m | 0,58° | 1,02-1,07° | 0,80-0,89° | 0,65-0,76° |
+| plaines où m_P = 1 | | 0,91-0,96° | 0,71-0,75° | 0,58-0,62° |
+| collines / montagnes, 900 m | 1,07° / 3,45° | 2,29-2,63° / 3,42-9,79° | 1,76-2,00° / 2,18-8,85° | 1,40-1,53° / 1,49-5,08° |
+| toutes terres, 900 m / 90 m | 1,11° / 2,19° | 1,60-1,87° / 2,18-2,70° | 1,22-1,32° / 1,50-1,69° | 0,98-1,01° / 1,12-1,17° |
+| altitude p50 / p99 (m) | 455 / 4 820 | 286-387 / 1 518-2 261 | 249-335 / 1 363-1 973 | 221-295 / 1 243-1 564 |
+| corrélation de rang | 0,58 | 0,61-0,70 | 0,56-0,66 | 0,52-0,62 |
+| forêt, part des terres | | 29,6 / 56,6 / 58,7 / 46,3 % | 28,6 / 54,9 / 56,8 / 45,4 % | 27,9 / 53,8 / 55,7 / 44,9 % |
+
+**Prédictions** : dispersion **réfutée** (elle ne bouge pas : 10-14 aux trois σ) ; plaines **tenue** (intérieur 0,71-0,75°
+puis 0,58-0,62°) ; montagnes plus raides **réfutée** (elles baissent) ; hypsométrie : p50 **tenue**, p99 **réfutée** à
+1,75 (− 25 à − 31 %) ; γ à 3 km **tenue** à 1,45 (− 10 %), **réfutée** à 1,75 (− 23 %) ; corrélation de rang **réfutée**
+(elle baisse) ; forêt **tenue** (− 0,7 à − 2,9 points).
+
+**Lecture** :
+- **Monter σ ne disperse pas la rugosité, il la baisse partout.** Le p10 et le p90 des fenêtres baissent ensemble :
+  en bas, un **plancher** (γ ≈ 4-8 m à 928 m dans les fenêtres lisses, la pente du plateau et de la continentalité,
+  qui ne suivent pas A) ; en haut, le terme − σ² de A n'est pas rendu par la queue du bruit, borné (aplatissement 2,7) :
+  E[A²] baisse (γ mis en commun − 14 à − 30 % à 928 m). σ agit comme une amplitude globale.
+- Les plaines rejoignent la Terre à σ = 1,75 (intérieur 0,58-0,62° contre 0,58°) mais **en même temps que tout le
+  reste devient trop lisse** (toutes terres 0,98-1,01°, 90 m 1,12-1,17° contre 2,19°) : ce n'est pas la distribution de
+  la Terre, c'est la même distribution plus basse.
+- Ce qui borne la dispersion est donc **le plancher** (le plateau) et **la queue du bruit** ; la correction de E[A²]
+  (REL-b, au registre depuis) rendrait le γ moyen à σ plus grand, sans rien changer au plancher.
