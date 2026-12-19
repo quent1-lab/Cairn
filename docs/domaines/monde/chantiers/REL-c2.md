@@ -26,6 +26,10 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   le plateau, dépasse la Terre à 10-30 km) : **continuer**, mesurer la variante réajustée sur 4 seeds ; échéance 21/12
   et profondeur 1 inchangées ; une baisse des hauteurs au-delà de 15 % au p90 revient à l'utilisateur sur les cartes
   (décision de l'utilisateur).
+  2026-12-19, second point de cap (garde-fou : 5 prédictions réfutées de l'étape 1 ; le spectre réajusté rend le
+  variogramme mais raidit les plaines) : **étape 2, la dispersion** : le spectre en service gardé (le réajustement
+  n'est pas mis en service), σ des zones de rugosité mesuré plus grand ; échéance 21/12 inchangée (décision de
+  l'utilisateur).
 
 ## Lire (code à `34006092`)
 
