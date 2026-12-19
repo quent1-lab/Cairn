@@ -280,3 +280,28 @@ le code des marches retiré (dans l'histoire de git, `ea3bc25f`). Test `les_plai
 **réfutée** sur 7 et 2024 (137-143, sous 150 : plus bas que prévu, à la valeur de la Terre) ; γ à 10 et 30 km
 **réfutées** sur 42 (343 et 532 au-dessus) : à 30 km, γ ne bouge presque pas (− 1 à − 2 %), l'excès y tient aux
 grandes échelles (P, A, massif), `REL-c2`.
+
+**Voisins** (pentes médianes ; `pentes900.txt`, `pentes90.txt` ; témoin REL-c `out/relc/e1b_ramene/`, Terre REL) :
+
+| | Terre | REL-c (P7 A7) | PLT (P4 A4) |
+|---|---|---|---|
+| plaines, 900 m (p90) | 0,58° (3,7°) | 1,50-1,61° (3,99-4,12°) | 1,02-1,07° (3,02-3,18°) |
+| collines 300-1 000 m, 900 m | 1,07° | 4,03-4,36° | 2,29-2,63° |
+| montagnes > 1 000 m, 900 m | 3,45° | 6,73-14,23° | 3,42-9,79° |
+| toutes terres, 900 m | 1,11° | 2,54-3,10° | 1,60-1,87° |
+| toutes terres, 90 m | 2,19° | 3,15-3,94° | 2,18-2,70° |
+
+Hypsométrie inchangée (p50 / p90 / p99 = 286-387 / 746-1 102 / 1 518-2 261 m).
+
+## Ce que j'ai pu manquer
+
+- **Le climat n'est lu que par la forêt** (− 1,3 à − 2,6 points) et par les cartes des biomes : la pluie de relief
+  (OMB) dépend des pentes, que PLT baisse de moitié ; un recul des ombres de pluie ou des déserts passerait inaperçu.
+- **La rampe du massif (2 km) et la distance estimée d** : d est ≈ 2 fois trop courte à moins de 2 km de la côte ;
+  les plaines de la rampe (1,14-1,18°) restent plus raides que l'intérieur (0,91-0,96°) ; ni la rampe ni d n'ont été
+  changées.
+- **Le nombre d'octaves est un choix entre deux bouts** (4 et 5) ; 3 octaves n'a pas été mesuré (la corrélation de P à
+  10 km, 0,82-0,85 à 4 octaves, s'écarterait de la Terre, 0,83, vers le haut) ; une autre explication des mêmes
+  chiffres : ce n'est pas l'absence de source sous 5 km mais la variance du relief fin, déjà ajustée sur la Terre, qui
+  devrait être réduite (REL-c2) ; les deux lectures donnent la même pente, pas le même γ.
+- **Le régime** : 4 seeds, le rayon de Cairn ; les échelles sont en rayons, la rampe en km absolus.
