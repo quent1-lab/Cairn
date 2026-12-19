@@ -324,6 +324,33 @@ impl AltitudeField {
         Some((self.plateau_height(p, v.plateau) * 4_000.0, d, smoothstep(0.0, v.plateau.ramp_km, d)))
     }
 
+    /// Les termes de l'altitude des terres en `p` (instrument de PLT, `docs/domaines/monde/chantiers/PLT.md`) :
+    /// [T_k, T_P, T_q, T_r] = [k (c + a' A (r_L + (1 − m_R) r_S)), m_P P, m_R a' A q, m_R a' A r_S], dont la somme est
+    /// l'altitude non écrêtée de [`Self::elevation_vertical`], et la rampe m_P ; `None` hors de l'échelle verticale ou
+    /// en mer.
+    pub fn vertical_terms(&self, p: Point) -> Option<([f64; 4], f64)> {
+        let (v, k) = self.vertical?;
+        let c = self.continents.at(p) - self.cfg.sea_bias;
+        if c <= 0.0 {
+            return None;
+        }
+        let a_zone = self.zone_factor(p);
+        let (r_l, r_s) = self.relief.split_at(p, v.large_octaves);
+        let a_old = (self.cfg.relief_base + self.cfg.relief_mountain * smoothstep(0.0, 0.4, c)) * a_zone;
+        let d = self.coast_distance_km(p, c);
+        let m_r = smoothstep(0.0, v.relief_ramp_km, d);
+        let m_p = smoothstep(0.0, v.plateau.ramp_km, d);
+        Some((
+            [
+                k * (c + a_old * (r_l + (1.0 - m_r) * r_s)),
+                m_p * self.plateau_height(p, v.plateau),
+                m_r * a_old * v.base_level,
+                m_r * a_old * r_s,
+            ],
+            m_p,
+        ))
+    }
+
     /// Les morceaux de l'altitude en `p` (instrument de REL-a2) : la continentalité (moins `sea_bias`), le multiplicateur
     /// du relief (0,1 + 0,5 × montagnes) et la valeur brute de chaque octave du relief ; l'altitude non écrêtée est
     /// `c + multiplicateur × Σ amplitude_k × octave_k / norme`.

@@ -20,6 +20,8 @@ use std::time::Instant;
 
 #[path = "commun/palette.rs"]
 mod palette;
+#[path = "commun/forme.rs"]
+mod forme;
 use palette::{HYPSO_STOPS, MOISTURE_STOPS, THERMAL_STOPS, biome_color, darken_if, gradient};
 
 /// Les quatre couleurs d'une tuile : altitude, température, humidité, biome.
@@ -108,6 +110,8 @@ fn main() {
             Ok("haut") => cfg.wind.season_shift_deg = [11.7, 4.5, 4.7],
             _ => {}
         }
+        // PLT : la forme des plateaux et des zones de rugosité.
+        forme::appliquer(&mut cfg);
         let suffixe = std::env::var("GLOBE_PNG_SUFFIXE").unwrap_or_default();
         let w = WorldGen::globe_with_config(WorldSeed(seed), g, cfg);
         let t0 = Instant::now();

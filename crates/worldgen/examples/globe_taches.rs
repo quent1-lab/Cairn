@@ -20,6 +20,17 @@ use std::collections::BTreeMap;
 
 const G: Globe = Globe::CAIRN;
 
+#[path = "commun/forme.rs"]
+mod forme;
+
+/// Le globe d'une seed, à la forme demandée par l'environnement (PLT, `commun/forme.rs`) ; sans variable, le globe en
+/// service.
+fn monde(seed: u64) -> WorldGen {
+    let mut cfg = cairn_worldgen::WorldGenConfig::default();
+    forme::appliquer(&mut cfg);
+    WorldGen::globe_with_config(WorldSeed(seed), G, cfg)
+}
+
 fn weighted_median(areas: &mut [f64]) -> f64 {
     areas.sort_by(|a, b| a.total_cmp(b));
     let total: f64 = areas.iter().sum();
@@ -114,7 +125,7 @@ fn mode_pentes(seeds: &[u64], base_m: f64) {
     println!("# pentes à la base {base_m} m, grille 6 x {m} x {m}");
     println!("seed,classe,points,p10_deg,p50_deg,p90_deg,p99_deg,part_sup_5deg_pct");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let mut by: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
         let (mut tous, mut terre, mut ecretes) = (0u64, 0u64, 0u64);
         for f in 0..6 {
@@ -164,7 +175,7 @@ fn mode_rugosite(seeds: &[u64]) {
     let step = 1000i64; // 2 km
     println!("# rugosité, fenêtres de 120 km, réseau de 2 km");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let mut tot = [(0.0f64, 0u64); 6];
         let mut wins: Vec<(u64, f64, f64)> = Vec::new(); // (paires à 10 km, γ 3 km, γ 10 km)
         for f in 0..6 {
@@ -253,7 +264,7 @@ fn mode_octaves(seeds: &[u64]) {
     println!("# octaves : amplitudes en service {:?}", amps.iter().map(|a| format!("{a:.4}")).collect::<Vec<_>>());
     println!("seed,lag_m,paires,gamma2_mesure,gamma2_modele,G_c,{}", (0..nk).map(|k| format!("G_{k}")).collect::<Vec<_>>().join(","));
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let mut acc = vec![(0.0f64, 0.0f64, vec![0.0f64; nk], 0u64); 6];
         for f in 0..6 {
             let mut v = step / 2;
@@ -373,7 +384,7 @@ fn mode_verif(seeds: &[u64]) {
     let d = 225i64; // ± 450 m : base de 900 m
     println!("# verif, grille 6 x {m} x {m}");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let (mut a2, mut n) = (0.0, 0u64);
         let mut lna = Vec::new();
         let (mut pc_plaine, mut pc_tout) = (Vec::new(), Vec::new());
@@ -494,7 +505,7 @@ fn mode_plateaux(seeds: &[u64], m: i64) {
     let mut rng = cairn_core::Pcg32::new(77, 3);
     println!("# REL-c plateaux, grille 6 x {m} x {m}");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let mut pts: Vec<([f64; 3], f64)> = Vec::new();
         let (mut pleins, mut rampe_pentes) = (Vec::new(), Vec::new());
         let (mut n_terre, mut n_plein) = (0u64, 0u64);
@@ -569,7 +580,7 @@ fn mode_niveau(seeds: &[u64], m: i64) {
     println!("# REL-c sonde 2, grille 6 x {m} x {m}, terres c > 0 ; quantiles");
     println!("seed,grandeur,q0.0001,q0.001,q0.01,q0.1,q0.5,q0.9,q0.99,q0.999");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let (mut rs, mut rl, mut am, mut amrs, mut cs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for f in 0..6 {
             for j in 0..m {
@@ -608,7 +619,7 @@ fn mode_verticale(seeds: &[u64], m: i64, ks: &[f64]) {
     println!("# REL-c sonde, grille 6 x {m} x {m} ; e_k = e - (1 - k) c");
     println!("seed,k,terres_pct_globe,terres_km2,terres_n,terres_10km2_n,plus_grande_terre_pct,mers_int_n,mers_int_pct_terres,alt_p10,alt_p50,alt_p90,alt_p99,prof_p50,prof_p90");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let cells = (6 * m * m) as usize;
         let mut e1 = vec![0.0; cells];
         let mut c = vec![0.0; cells];
@@ -665,6 +676,176 @@ fn mode_verticale(seeds: &[u64], m: i64, ks: &[f64]) {
     }
 }
 
+/// Mode `composantes` (PLT, `docs/domaines/monde/chantiers/PLT.md`) : la pente à 900 m des terres décomposée en ses
+/// termes [T_k, T_P, T_q, T_r] (`WorldGen::vertical_terms`), chacun seul et l'altitude privée de chacun, sur une grille de
+/// 6 × 400 × 400 points (différences centrées, comme `pentes`) ; classes : plaines (< 300 m), plaines où m_P = 1,
+/// toutes terres. Second compteur : la somme des termes contre `elevation`. Puis la distance vraie à la côte (la cellule
+/// de mer la plus proche sur la grille 6 × 480 × 480, en grand cercle) contre d = c / |∇c|.
+fn mode_composantes(seeds: &[u64]) {
+    const ALT_M: f64 = 4_000.0;
+    const BASE_M: f64 = 900.0;
+    let m = 400i64;
+    let k = G.n / m;
+    let d = (BASE_M / 2.0 / 2.0).round() as i64;
+    let noms = ["total_elev", "total_somme", "T_k", "T_P", "T_q", "T_r", "sans_T_k", "sans_T_P", "sans_T_q", "sans_T_r", "sans_T_P_T_q"];
+    println!("# PLT composantes, pente à {BASE_M} m, grille 6 x {m} x {m} ; médianes en degrés");
+    println!("seed,classe,points,{}", noms.join(","));
+    let r_km = cairn_core::scale::tiles_to_km(G.radius);
+    let unit = |t: (i64, i64)| {
+        let (lat, lon) = G.lat_lon((t.0 as f64 + 0.5, t.1 as f64 + 0.5));
+        [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()]
+    };
+    for &seed in seeds {
+        let w = monde(seed);
+        let mut by: BTreeMap<&str, Vec<Vec<f64>>> = BTreeMap::new();
+        let mut err_max = 0.0f64;
+        let mut echant: Vec<((i64, i64), f64)> = Vec::new(); // (tuile, d estimée) pour la distance vraie
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (u, v) = (i * k + k / 2, j * k + k / 2);
+                    let x = f * G.pitch() + u;
+                    let e = w.elevation(x, v);
+                    if e <= 0.0 || u < d || v < d || u + d >= G.n || v + d >= G.n {
+                        continue;
+                    }
+                    // Hors du contour c = 0 (la frange côtière où e > 0), l'altitude n'est que le terme ramené T_k.
+                    let (t0, mp) = w.vertical_terms(x, v).unwrap_or(([e, 0.0, 0.0, 0.0], 0.0));
+                    if e < 1.0 {
+                        err_max = err_max.max((t0.iter().sum::<f64>() - e).abs());
+                    }
+                    if (i + j) % 8 == 0 {
+                        if let Some((_, dk, _)) = w.plateau_parts(x, v) {
+                            echant.push(((x, v), dk));
+                        }
+                    }
+                    let tt = |x: i64, y: i64| w.vertical_terms(x, y).map(|t| t.0).unwrap_or([w.elevation(x, y), 0.0, 0.0, 0.0]);
+                    let (tx1, tx0, ty1, ty0) = (tt(x + d, v), tt(x - d, v), tt(x, v + d), tt(x, v - d));
+                    let g = |a: [f64; 4], b: [f64; 4], w: [f64; 4]| -> f64 { (0..4).map(|q| w[q] * (a[q] - b[q])).sum::<f64>() * ALT_M / BASE_M };
+                    let slope = |w: [f64; 4]| -> f64 { g(tx1, tx0, w).hypot(g(ty1, ty0, w)).atan().to_degrees() };
+                    let ex = (w.elevation(x + d, v) - w.elevation(x - d, v)) * ALT_M / BASE_M;
+                    let ey = (w.elevation(x, v + d) - w.elevation(x, v - d)) * ALT_M / BASE_M;
+                    let row = vec![
+                        ex.hypot(ey).atan().to_degrees(),
+                        slope([1.0; 4]),
+                        slope([1.0, 0.0, 0.0, 0.0]),
+                        slope([0.0, 1.0, 0.0, 0.0]),
+                        slope([0.0, 0.0, 1.0, 0.0]),
+                        slope([0.0, 0.0, 0.0, 1.0]),
+                        slope([0.0, 1.0, 1.0, 1.0]),
+                        slope([1.0, 0.0, 1.0, 1.0]),
+                        slope([1.0, 1.0, 0.0, 1.0]),
+                        slope([1.0, 1.0, 1.0, 0.0]),
+                        slope([1.0, 0.0, 0.0, 1.0]),
+                    ];
+                    if e * ALT_M < 300.0 {
+                        by.entry("a_plaine<300m").or_default().push(row.clone());
+                        if mp >= 1.0 {
+                            by.entry("b_plaine_mP=1").or_default().push(row.clone());
+                        } else {
+                            by.entry("c_plaine_rampe").or_default().push(row.clone());
+                        }
+                    }
+                    by.entry("toutes").or_default().push(row);
+                }
+            }
+        }
+        println!("# {seed} : écart max somme des termes - elevation (hors écrêtage) {err_max:.2e}");
+        for (c, rows) in &by {
+            let med: Vec<String> = (0..noms.len())
+                .map(|q| {
+                    let mut v: Vec<f64> = rows.iter().map(|r| r[q]).collect();
+                    v.sort_by(|a, b| a.total_cmp(b));
+                    format!("{:.2}", v[(v.len() - 1) / 2])
+                })
+                .collect();
+            println!("{seed},{c},{},{}", rows.len(), med.join(","));
+        }
+        // La distance vraie à la côte : cellules de mer (e <= 0) voisines d'une terre sur la grille 6 x 480 x 480.
+        let mc = 480i64;
+        let kc = G.n / mc;
+        let mut mer = vec![false; (6 * mc * mc) as usize];
+        let id = |f: i64, i: i64, j: i64| ((f * mc + j) * mc + i) as usize;
+        for f in 0..6 {
+            for j in 0..mc {
+                for i in 0..mc {
+                    mer[id(f, i, j)] = w.elevation(f * G.pitch() + i * kc + kc / 2, j * kc + kc / 2) <= 0.0;
+                }
+            }
+        }
+        let b = 10.0 / r_km; // seau de 10 km
+        let key = |p: [f64; 3]| ((p[0] / b).floor() as i64, (p[1] / b).floor() as i64, (p[2] / b).floor() as i64);
+        let mut seaux: std::collections::HashMap<(i64, i64, i64), Vec<[f64; 3]>> = std::collections::HashMap::new();
+        for f in 0..6 {
+            for j in 0..mc {
+                for i in 0..mc {
+                    if !mer[id(f, i, j)] {
+                        continue;
+                    }
+                    let cote = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|&(di, dj)| {
+                        let (i2, j2) = (i + di, j + dj);
+                        (0..mc).contains(&i2) && (0..mc).contains(&j2) && !mer[id(f, i2, j2)]
+                    });
+                    if cote {
+                        let p = unit((f * G.pitch() + i * kc + kc / 2, j * kc + kc / 2));
+                        seaux.entry(key(p)).or_default().push(p);
+                    }
+                }
+            }
+        }
+        let bins = [(0.0, 2.0), (2.0, 6.0), (6.0, 12.0), (12.0, 25.0), (25.0, 1e9)];
+        let mut par: Vec<Vec<f64>> = vec![Vec::new(); bins.len()];
+        let mut tous = Vec::new();
+        let mut dvraie_tous: Vec<(f64, f64)> = Vec::new();
+        for &(t, dk) in &echant {
+            let p = unit(t);
+            let kp = key(p);
+            let mut best = f64::INFINITY;
+            for rr in 0..8i64 {
+                for a in -rr..=rr {
+                    for bb in -rr..=rr {
+                        for c in -rr..=rr {
+                            if a.abs().max(bb.abs()).max(c.abs()) != rr {
+                                continue;
+                            }
+                            if let Some(v) = seaux.get(&(kp.0 + a, kp.1 + bb, kp.2 + c)) {
+                                for q in v {
+                                    let dot = (p[0] * q[0] + p[1] * q[1] + p[2] * q[2]).clamp(-1.0, 1.0);
+                                    best = best.min(r_km * dot.acos());
+                                }
+                            }
+                        }
+                    }
+                }
+                if best <= rr as f64 * 10.0 {
+                    break;
+                }
+            }
+            if !best.is_finite() {
+                continue;
+            }
+            dvraie_tous.push((best, dk));
+            let ratio = best / dk.max(1e-6);
+            tous.push(ratio);
+            if let Some(ib) = bins.iter().position(|&(lo, hi)| dk >= lo && dk < hi) {
+                par[ib].push(ratio);
+            }
+        }
+        let q = |v: &mut Vec<f64>, x: f64| {
+            v.sort_by(|a, b| a.total_cmp(b));
+            if v.is_empty() { f64::NAN } else { v[((v.len() - 1) as f64 * x) as usize] }
+        };
+        let mut l = vec![format!("tous ({}) : {:.2} / {:.2} / {:.2}", tous.len(), q(&mut tous.clone(), 0.1), q(&mut tous.clone(), 0.5), q(&mut tous.clone(), 0.9))];
+        for (ib, v) in par.iter_mut().enumerate() {
+            l.push(format!("d {}-{} km ({}) : {:.2} / {:.2} / {:.2}", bins[ib].0, bins[ib].1.min(999.0), v.len(), q(&mut v.clone(), 0.1), q(&mut v.clone(), 0.5), q(&mut v.clone(), 0.9)));
+        }
+        println!("# {seed} distance vraie / d (p10 / p50 / p90), par d estimée : {}", l.join(" ; "));
+        let rampe_vraie = dvraie_tous.iter().filter(|p| p.0 < 12.0).count() as f64 / dvraie_tous.len().max(1) as f64;
+        let rampe_d = dvraie_tous.iter().filter(|p| p.1 < 12.0).count() as f64 / dvraie_tous.len().max(1) as f64;
+        println!("# {seed} terres à moins de 12 km de la côte : vraie {:.1} %, estimée {:.1} %", 100.0 * rampe_vraie, 100.0 * rampe_d);
+    }
+}
+
 /// Mode `exposition` (J2-b2) : des fenêtres d'altitude de 512 × 512 points espacés de 45 tuiles (90 m), centrées sur
 /// des points de terre tirés au hasard (|lat| ≤ 60°, la fenêtre dans une face, au moins 10 % de terre), écrites en
 /// `f32` petit-boutiste (mètres, lignes = v, colonnes = u) dans `<dossier>/<seed>_<k>.f32`, avec un index
@@ -678,7 +859,7 @@ fn mode_exposition(seeds: &[u64], par_seed: usize, dossier: &str) {
     let mut index = String::from("seed,k,fichier,lat_deg,nord_u,nord_v,pas_u_m,pas_v_m,terre_pct\n");
     let demi = W / 2 * PAS;
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         // Tirage déterministe (splitmix64), propre au banc.
         let mut etat = seed ^ 0x9E37_79B9_7F4A_7C15;
         let mut tirer = || {
@@ -749,7 +930,7 @@ fn mode_ligne(seeds: &[u64], m: i64) {
     println!("# ligne de la forêt, grille 6 x {m} x {m} (cellule {:.2} km au centre d'une face)", k as f64 * 0.002);
     println!("seed,climat,cellules,L_p10_km,L_p50_km,L_p90_km");
     for &seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let cells = (6 * m * m) as usize;
         let idx = |f: i64, i: i64, j: i64| ((f * m + j) * m + i) as usize;
         let (mut p, mut zone) = (vec![f64::NAN; cells], vec![0u8; cells]);
@@ -820,6 +1001,11 @@ fn main() {
         let dossier = args.next().unwrap_or_else(|| "out/j2b2/expo".to_string());
         return mode_exposition(&seeds, par_seed, &dossier);
     }
+    if std::env::args().nth(1).as_deref() == Some("composantes") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
+        return mode_composantes(&seeds);
+    }
     if std::env::args().nth(1).as_deref() == Some("plateaux") {
         args.next();
         let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
@@ -880,7 +1066,7 @@ fn main() {
     println!("# globe R = 305,6 km, grille 6 x {m} x {m}, cellule de {:.2} km au centre d'une face", k as f64 * 0.002);
     println!("seed,famille,classe,taches,aire_mediane_km2,aire_vue_d_un_point_km2,plus_grande_km2,part_terres_pct,taches_d_une_cellule_pct");
     for &seed in &seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let w = monde(seed);
         let cells = (6 * m * m) as usize;
         let mut biome = vec![0u8; cells];
         let mut forest = vec![0u8; cells];

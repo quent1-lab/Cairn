@@ -145,6 +145,14 @@ impl WorldGen {
         self.altitude.plateau_parts(p)
     }
 
+    /// Sur le globe, les termes de l'altitude des terres de la tuile (instrument de PLT,
+    /// [`AltitudeField::vertical_terms`]).
+    pub fn vertical_terms(&self, x: i64, y: i64) -> Option<([f64; 4], f64)> {
+        let g = self.globe?;
+        let (p, _) = self.on_globe(&g, x, y)?;
+        self.altitude.vertical_terms(p)
+    }
+
     /// La seed du monde. Les consommateurs (chunks, simulation) en dérivent
     /// leurs propres flux aléatoires via `WorldSeed::derive`.
     pub fn seed(&self) -> WorldSeed {
