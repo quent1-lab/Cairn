@@ -187,3 +187,61 @@ peu (0,51-0,59°) ; P4 seul et A4 seul, T_r, hypsométrie, toutes terres, mers i
   reste, ≈ 0,4-0,5° au-dessus de la Terre, tient aux hauteurs réelles sur longueurs ramenées. Seule une forme qui
   concentre la pente de P dans des escarpements (plateaux en marches) pourrait baisser la médiane des plaines
   au-dessous ; elle ne baisserait pas la pente moyenne.
+
+## Étape 2 : plateaux en marches (prédictions, 2026-12-19)
+
+**Forme** (choix de Claude, non sourcé dans sa géométrie ; le paysage en gradins existe sur la Terre : cuestas,
+escaliers de plateaux, grands escarpements) : sur la base P4 A4, la hauteur du plateau P (en m, après les quantiles)
+devient P_t = Δ (n + s(f)), avec u = P / Δ, n = ⌊u⌋, f = u − n et s = smoothstep(½ − w/2, ½ + w/2, f) : des paliers
+plats, et une contremarche sur la fraction w de chaque pas ; la moyenne est gardée, chaque hauteur bouge d'au plus Δ/2.
+Désactivée par défaut (`Plateau::terrace = None`, globe et plan au bit près). Deux bouts : **Δ = 100 m, w = 0,2**
+(contremarches de ≈ 2°, sur ≈ 3 km) et **Δ = 250 m, w = 0,1** (≈ 4°, ≈ 3,5 km).
+
+**Prédictions** (plaines < 300 m, médiane à 900 m ; « fausse si ») :
+- T_P seul, médiane : < 0,1° aux deux bouts (la plupart des points sur un palier ; fausse si > 0,2°) ;
+- plaines : Δ100 0,65-0,9°, Δ250 0,55-0,8° (fausse si > 1,0° à un bout) ;
+- plaines, moyenne de la pente : à ± 15 % de P4 A4 (la marche déplace la pente, ne l'ôte pas) ; p90 en hausse ;
+- toutes terres, médiane : 1,3-1,7° ;
+- hypsométrie p50 / p90 à ± 10 % de P4 A4 ; mers intérieures < 2 %.
+
+**Seuil** : la forme en marches ne vaut que si les plaines passent sous 1,0° aux deux bouts ; la mise en service
+(P4 A4 seul, ou avec marches) se décide sur les cartes des 4 seeds.
+
+## Étape 2 mesurée (2026-12-19)
+
+Code : `Plateau::terrace` (éteint par défaut ; empreintes du plan `5c48b0f4848b1f56` et `dd70452b806f2614`
+inchangées), `out/plt/etape2.sh`, sorties `out/plt/e2/` (P4 A4 et en service rejoués : identiques à l'étape 1).
+Première passe perdue (`env` ne lance pas une fonction du shell), relancée.
+
+Plaines < 300 m, à 900 m (degrés), 4 seeds :
+
+| | Terre | en service | P4 A4 | M100 (Δ 100 m, w 0,2) | M250 (Δ 250 m, w 0,1) |
+|---|---|---|---|---|---|
+| plaines, médiane | 0,58 | 1,50-1,61 | 1,02-1,07 | 1,04-1,11 | 1,02-1,15 |
+| plaines, moyenne | | 1,97-2,04 | 1,44-1,48 | 1,56-1,59 | 1,70-1,78 |
+| plaines, p90 | | 3,99-4,12 | 3,02-3,18 | 3,48-3,62 | 3,99-4,33 |
+| plaines où m_P = 1, médiane | | 1,66-1,79 | 0,91-0,96 | 0,89-0,98 | 0,72-1,00 |
+| T_P seul, médiane (plaines) | | 0,79-0,87 | 0,40-0,49 | 0,05-0,34 | 0,00-0,03 |
+| toutes terres, médiane | 1,11 | 2,54-3,10 | 1,60-1,87 | 1,70-2,01 | 1,56-1,89 |
+
+Hypsométrie : M100 identique à P4 A4 ; M250 p50 / p90 / p99 = 296-372 / 767-1 094 / 1 542-2 264 m (à 5 % près), p10
+plus bas (28-58 m contre 44-109). Mers intérieures inchangées. Cartes : `out/plt/planche_alt.png`,
+`out/plt/planche_biome.png` (4 seeds × en service / P4 A4 / M250), `out/plt/zoom_42.png` (fenêtre de ≈ 560 × 370 km) :
+biomes presque identiques ; P4 A4 fait des hautes terres en larges taches lisses, les marches des courbes de niveau.
+
+**Prédictions** : T_P < 0,1° **tenue** pour M250, **réfutée** pour M100 (0,19-0,34° sur 3 seeds) ; plaines M100 et
+M250 **réfutées** (au-dessus de 1,0°) ; moyenne à ± 15 % **tenue** pour M100 (+ 6 à + 8 %), **réfutée** pour M250
+(+ 15 à + 24 %) ; toutes terres 1,3-1,7° **réfutée** (1,56-2,01°) ; hypsométrie et mers **tenues**.
+
+**Lecture** : une marche ôte la pente du plateau sur les paliers, mais ses contremarches, avec la bande de 900 m qui
+les voit, couvrent assez de terres pour que la médiane des plaines ne baisse pas (1,02-1,15°) ; la moyenne et le p90
+montent. Seules les plaines intérieures de M250 descendent un peu (0,72-1,00°). **Les marches n'apportent rien.**
+
+## Verdict sur « s'excluent » (2026-12-19)
+
+**À moitié vrai.** Sur 1,50-1,61° de pente médiane des plaines, ≈ 0,5° tenait à la forme du bruit (les octaves de P
+et de A sous 15-24 km, sans source) et se retire sans rien perdre des hauteurs (P4 A4 : 1,02-1,07°, toutes terres
+1,60-1,87°, hypsométrie à 1 % près, corrélation de P plus proche de la Terre). Le reste (≈ 0,45° au-dessus de la
+Terre) est réel : la pente du plateau à sa propre échelle et sa montée depuis la côte, une hauteur de la Terre sur une
+longueur ramenée ; aucune des trois formes essayées ne le retire. Le prix accepté à REL-c passe de × 2,6-2,8 (plaines)
+et × 2,3-2,8 (toutes terres) à × 1,8 et × 1,4-1,7 avec P4 A4.

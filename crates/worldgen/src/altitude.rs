@@ -72,6 +72,9 @@ pub struct Plateau {
     pub noise_std: f64,
     /// La largeur de la rampe depuis la côte, en km.
     pub ramp_km: f64,
+    /// Les plateaux en marches (PLT, étape 2, `docs/domaines/monde/chantiers/PLT.md`) : (hauteur d'une marche Δ en m,
+    /// fraction w du pas en contremarche) ; `None` : la hauteur continue (en service).
+    pub terrace: Option<(f64, f64)>,
 }
 
 /// **L'altitude des terres lisses de la Terre** (REL-c, `scripts/relc/plateaux_terre.py`) : cellules de 1° intérieures
@@ -89,7 +92,7 @@ pub const GLOBE_VERTICAL: VerticalScale = VerticalScale {
     large_octaves: 2,
     base_level: 0.366,
     relief_ramp_km: 2.0,
-    plateau: Plateau { wavelength_radii: 193.0 / 305.6, octaves: 7, noise_std: 0.1252, ramp_km: 12.0 },
+    plateau: Plateau { wavelength_radii: 193.0 / 305.6, octaves: 7, noise_std: 0.1252, ramp_km: 12.0, terrace: None },
 };
 
 /// Le rayon moyen de la Terre, en km (REL-c : le rapport k = R / R_Terre).
@@ -303,6 +306,16 @@ impl AltitudeField {
             let (q0, h0) = t[i - 1];
             let (q1, h1) = t[i];
             h0 + (h1 - h0) * (u - q0) / (q1 - q0)
+        };
+        // Les marches : P_t = Δ (n + s(f)), u = P / Δ, n = ⌊u⌋, f = u − n, s = smoothstep(½ − w/2, ½ + w/2, f) :
+        // des paliers plats, la contremarche sur la fraction w du pas ; chaque hauteur bouge d'au plus Δ/2.
+        let m = match pl.terrace {
+            Some((step, w)) => {
+                let u = m / step;
+                let n = u.floor();
+                step * (n + smoothstep(0.5 - w / 2.0, 0.5 + w / 2.0, u - n))
+            }
+            None => m,
         };
         m / 4_000.0
     }

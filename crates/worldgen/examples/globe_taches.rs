@@ -689,7 +689,7 @@ fn mode_composantes(seeds: &[u64]) {
     let d = (BASE_M / 2.0 / 2.0).round() as i64;
     let noms = ["total_elev", "total_somme", "T_k", "T_P", "T_q", "T_r", "sans_T_k", "sans_T_P", "sans_T_q", "sans_T_r", "sans_T_P_T_q"];
     println!("# PLT composantes, pente à {BASE_M} m, grille 6 x {m} x {m} ; médianes en degrés");
-    println!("seed,classe,points,{}", noms.join(","));
+    println!("seed,classe,points,{},moyenne_total,p90_total", noms.join(","));
     let r_km = cairn_core::scale::tiles_to_km(G.radius);
     let unit = |t: (i64, i64)| {
         let (lat, lon) = G.lat_lon((t.0 as f64 + 0.5, t.1 as f64 + 0.5));
@@ -759,7 +759,10 @@ fn mode_composantes(seeds: &[u64]) {
                     format!("{:.2}", v[(v.len() - 1) / 2])
                 })
                 .collect();
-            println!("{seed},{c},{},{}", rows.len(), med.join(","));
+            let mut t: Vec<f64> = rows.iter().map(|r| r[0]).collect();
+            t.sort_by(|a, b| a.total_cmp(b));
+            let moy = t.iter().sum::<f64>() / t.len() as f64;
+            println!("{seed},{c},{},{},{moy:.2},{:.2}", rows.len(), med.join(","), t[(t.len() - 1) * 9 / 10]);
         }
         // La distance vraie à la côte : cellules de mer (e <= 0) voisines d'une terre sur la grille 6 x 480 x 480.
         let mc = 480i64;
