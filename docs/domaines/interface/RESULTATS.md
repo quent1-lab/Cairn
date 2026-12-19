@@ -68,3 +68,11 @@ Avec `Hello::land` (protocole 6) et `world_of`, l'élévation du client égale c
 simulation au bit près sur 29 160 points d'une croix qui traverse les quatre bords ; hors des
 terres, 580 / 580 points en mer (un client sans bord les peignait tous en terre). Côte droite à
 100,0 km du foyer. Détail : [chantiers/COTE.md](chantiers/COTE.md).
+
+## DEF — le défilé des seeds (2026-12-19)
+Lot de 40 seeds sur le générateur de REL-c (`9cca1c2d`, lot `2026-12-18_2218_89ee52fa`, 32 à 67 s par monde,
+26 min) : l'utilisateur garde 24, en met 16 en bof, n'en écarte aucun. Un agent neutre, en aveugle sur des
+vues en globe et noté sur réalisme, répartition et jouabilité : 33 / 6 / 1 ; kappa de Cohen 0,04 (accord brut
+57 %, hasard 55 %) : pas d'accord au-delà du hasard, et ses critères ne séparent pas les deux notes de
+l'utilisateur. La côte rectiligne qu'il a écartée n'est pas un artefact (session sim, `a0b5ec2f`). Détail :
+[chantiers/DEF.md](chantiers/DEF.md).

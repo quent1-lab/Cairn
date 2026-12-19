@@ -1,7 +1,7 @@
 # DEF — le défilé des seeds
 
 ## Cap
-- Statut : en cours (mode fonctionnalité, skill `cadrage`)
+- Statut : clos le 2026-12-19 (décision de l'utilisateur)
 - Sert : la décision de l'utilisateur du 2026-12-12 (`docs/domaines/monde/CONTEXTE.md`) : après les taches de
   forêt, une interface qui montre de nombreuses seeds du globe tirées au hasard, que l'utilisateur classe.
   Demande de la session sim, 2026-12-18.
@@ -9,7 +9,7 @@
 - Critère de fin : un lot réel préparé, la page servie, une note posée et relue dans `classements.jsonl` avec
   sa seed et son commit ; vérifiée au téléphone et sur ordinateur.
 - Chaîne et profondeur : DEF seul, profondeur 0 ; profondeur autorisée : 0
-- Dernier point de cap : `3318669` (outil rendu, lot d'essai vérifié ; reste le lot réel après REL-c)
+- Dernier point de cap : la clôture (2026-12-19)
 - Dérogations : aucune
 
 ## Ce qui existe (lu le 2026-12-18, `main` à `5af9a8b`)
@@ -60,7 +60,7 @@ Tout vit dans `crates/server/defile/` :
 ## Le lot à classer (2026-12-18)
 - `out/defile/2026-12-18_2218_89ee52fa` : 40 seeds, commit `89ee52f` (= `main` `697a9949`, REL-c clos, plus
   le bit exécutable des scripts), générateur `9cca1c2d`. 32 à 67 s par monde (médiane 36), 26 min en tout.
-- Reste pour clore : les notes de l'utilisateur ; le serveur (port 8091) s'arrête ensuite, par PID.
+- Notes de l'utilisateur : 40 / 40 (24 garder, 16 bof, 0 écarter, aucun mot). Serveur arrêté par PID à la clôture.
 
 ## Notation neutre (demande de l'utilisateur, 2026-12-18)
 L'utilisateur a noté les 40 seeds (24 garder, 16 bof, 0 écarter, aucun mot). Un agent neutre (contexte
@@ -85,3 +85,19 @@ la page : même projection, pas de rotation. Comparaison : `comparer.py <lot> <n
   quelle que soit la latitude, désert chaud jusqu'à l'équateur.
 - Ce que la comparaison ne couvre pas : un seul passage de l'agent (un tirage) ; des vues fixes de 220 px de
   rayon, sans rotation ; les notes de l'utilisateur sans mot, donc ce qui les décide reste inconnu.
+
+## Clôture (2026-12-19)
+Critère de fin tenu : un lot réel de 40 seeds sur le générateur de REL-c, la page servie, 40 notes dans
+`classements.jsonl` avec seed, commit et générateur ; vérifié sur bureau et en largeur téléphone (navigateur
+piloté). Livré dans `crates/server/defile/` : `preparer.sh`, `serveur.py`, `index.html` (piste A, modes globe
+et à plat), `vues_globe.py`, `comparer.py`.
+
+Ce que j'ai pu manquer :
+- Le geste au doigt sur le globe n'a pas été essayé sur un vrai écran tactile (glissement simulé seulement).
+- La comparaison avec l'agent neutre est un seul tirage, sur des vues fixes ; et sans mot de l'utilisateur,
+  rien ne dit ce qui sépare ses « garder » de ses « bof » : le kappa de 0,04 peut venir de critères
+  différents comme d'une échelle qui sature sur des mondes homogènes.
+- Les seeds tirées dans [1, 2³²[ ne couvrent qu'une part des graines possibles (u64) ; sans effet si le
+  générateur mélange bien la graine, non vérifié.
+- Relancer le défilé : `crates/server/defile/serveur.py` détaché dans une scope plafonnée (port 8091), puis
+  l'arrêter par PID.

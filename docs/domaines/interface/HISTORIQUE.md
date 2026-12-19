@@ -27,3 +27,4 @@
 - 2026-11-24 : COTE — le client voit la mer au-delà du bord de l'île : `Hello::land` (protocole 6), `world_of` ; élévation du client = simulation au bit près (29 160 points), côte droite à 100 km du foyer (exemple `cote`).
 - 2026-11-26 — SUI clos : le vrai suivi `/suivi/` (privé, machine et Tailscale), relu à chaque requête dans `main` et les sorties des bancs, sans copie ; vérifié dans Chromium (bureau, téléphone).
 - 2026-11-26 — SUI : les étapes de la feuille de route repliées sur leur nom, détail au clic (demande de l'utilisateur).
+- 2026-12-19 — DEF clos : le défilé des seeds (piste A, modes globe et à plat), lot de 40 noté par l'utilisateur, notation neutre comparée (kappa 0,04) ; `crates/server/defile/`.
