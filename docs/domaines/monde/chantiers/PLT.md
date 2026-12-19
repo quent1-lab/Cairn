@@ -248,3 +248,35 @@ et de A sous 15-24 km, sans source) et se retire sans rien perdre des hauteurs (
 Terre) est réel : la pente du plateau à sa propre échelle et sa montée depuis la côte, une hauteur de la Terre sur une
 longueur ramenée ; aucune des trois formes essayées ne le retire. Le prix accepté à REL-c passe de × 2,6-2,8 (plaines)
 et × 2,3-2,8 (toutes terres) à × 1,8 et × 1,4-1,7 avec P4 A4.
+
+## Mise en service (2026-12-19)
+
+`GLOBE_VERTICAL.plateau` : 4 octaves, écart type 0,1479 ; `GLOBE_RELIEF_ZONES` : 4 octaves, écart type 0,1498 ;
+le code des marches retiré (dans l'histoire de git, `ea3bc25f`). Test `les_plaines_du_globe_n_ont_pas_la_pente_des_octaves_fines`
+(seed 42, médiane des plaines < 1,2° à 900 m) **rouge vu** avant la mise en service : 1,61°. Mesures
+`out/plt/service.sh`, sorties `out/plt/service/` ; témoin (7 octaves, par l'environnement) dans le même dossier.
+
+**Prédictions** (écrites avant ; « fausse si ») :
+- le test passe (0,95-1,15°) ; tous les autres tests de `cairn-worldgen` aussi ; le plan au bit près (empreintes) ;
+- second compteur : `composantes` rend au centième les chiffres de P4 A4 de l'étape 1 (forme posée par
+  l'environnement contre forme en service ; fausse si un écart) ;
+- γ à 3 / 10 / 30 km (REL-c 180-227 / 313-371 / 452-543 m, Terre 147 / 236 / 350) : 150-200 / 250-330 / 380-500 ;
+- dispersion de la rugosité p90 / p10 (test ignoré de REL, 9,3 ; Terre 24-28) : 7-14 (fausse si < 6) ;
+- forêt, part des terres : ± 3 points du témoin sur chaque seed.
+
+**Mesuré** (code de la mise en service ; `out/plt/service/`) :
+- tests de `cairn-worldgen` verts (48 + 6) ; le test des plaines rend 1,02° (passe) ; le test ignoré
+  `les_plaines_du_globe_ont_la_pente_de_la_terre` rend 1,02° (seuil 1,0 : reste ignoré, l'écart réel) ;
+  `la_rugosite_du_globe_varie_comme_sur_la_terre` **passe** : p90 / p10 = 13,3 (9,3 avant, seuil 10, Terre 24-28),
+  réactivé (rouge à 9,3 sur la forme d'avant) ;
+- plan au bit près (`5c48b0f4848b1f56`, `dd70452b806f2614`) ;
+- `composantes` identique au centième à P4 A4 de l'étape 1 ;
+- γ à 3 / 10 / 30 km (m) : témoin 180-227 / 313-371 / 452-543, en service 137-176 / 288-343 / 443-532 (Terre 147 / 236
+  / 350) ;
+- forêt, part des terres : témoin 30,9 / 59,0 / 61,3 / 48,5 %, en service 29,6 / 56,6 / 58,7 / 46,3 % (− 1,3 à
+  − 2,6 points) ; `globe_taches` 151 s.
+
+**Prédictions** : test, plan, second compteur, dispersion (13,3 dans 7-14), forêt (± 3) **tenues** ; γ à 3 km
+**réfutée** sur 7 et 2024 (137-143, sous 150 : plus bas que prévu, à la valeur de la Terre) ; γ à 10 et 30 km
+**réfutées** sur 42 (343 et 532 au-dessus) : à 30 km, γ ne bouge presque pas (− 1 à − 2 %), l'excès y tient aux
+grandes échelles (P, A, massif), `REL-c2`.

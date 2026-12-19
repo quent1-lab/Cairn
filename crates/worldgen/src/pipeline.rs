@@ -470,16 +470,11 @@ mod tests {
         assert!((200.0..700.0).contains(&mediane), "altitude médiane des terres : {mediane:.0} m (Terre 455 m)");
     }
 
-    /// REL-c (`docs/domaines/monde/chantiers/REL-c.md`) : sur la Terre, les plaines (points sous 300 m) ont une pente
-    /// médiane de 0,58° à une base de 900 m (Copernicus GLO-90, `scripts/rel/terre.py`) ; avant REL-c, la marche
-    /// continent-mer de 4 000 m portée sur 350 km leur en donnait 1,21-1,30°. Le test vise cette pente : médiane sous 1°.
-    /// Faux par construction depuis l'étape 1b (décision de l'utilisateur, 2026-12-18 : les hauteurs priment ; toute
-    /// hauteur réelle sur une longueur ramenée raidit les pentes, plaines 1,5-1,6°) : gardé comme mesure de l'écart.
-    #[test]
-    #[ignore = "faux par construction depuis REL-c 1b (décision de l'utilisateur : les hauteurs priment)"]
-    fn les_plaines_du_globe_ont_la_pente_de_la_terre() {
+    /// La pente médiane à 900 m des plaines (points sous 300 m) du globe d'une seed, sur une grille de points espacés
+    /// de ≈ 4 km (différences d'un côté sur les deux axes de la face).
+    fn pente_mediane_des_plaines(seed: u64) -> f64 {
         let g = Globe::CAIRN;
-        let w = WorldGen::globe(WorldSeed(42), g);
+        let w = WorldGen::globe(WorldSeed(seed), g);
         let d = 450i64; // 900 m
         let pas = 2_011i64;
         let mut pentes = Vec::new();
@@ -502,18 +497,39 @@ mod tests {
         }
         assert!(pentes.len() > 1_000, "trop peu de points de plaine : {}", pentes.len());
         pentes.sort_by(|a, b| a.total_cmp(b));
-        let mediane = pentes[pentes.len() / 2];
+        pentes[pentes.len() / 2]
+    }
+
+    /// REL-c (`docs/domaines/monde/chantiers/REL-c.md`) : sur la Terre, les plaines (points sous 300 m) ont une pente
+    /// médiane de 0,58° à une base de 900 m (Copernicus GLO-90, `scripts/rel/terre.py`) ; avant REL-c, la marche
+    /// continent-mer de 4 000 m portée sur 350 km leur en donnait 1,21-1,30°. Le test vise cette pente : médiane sous 1°.
+    /// Faux par construction depuis l'étape 1b (décision de l'utilisateur, 2026-12-18 : les hauteurs priment) : une
+    /// hauteur réelle sur une longueur ramenée raidit les pentes ; PLT en a retiré la moitié (plaines 1,02-1,07°), le
+    /// reste est réel (`docs/domaines/monde/chantiers/PLT.md`). Gardé comme mesure de l'écart.
+    #[test]
+    #[ignore = "faux par construction depuis REL-c 1b (décision de l'utilisateur : les hauteurs priment ; PLT : 1,02-1,07°)"]
+    fn les_plaines_du_globe_ont_la_pente_de_la_terre() {
+        let mediane = pente_mediane_des_plaines(42);
         assert!(mediane < 1.0, "pente médiane des plaines à 900 m : {mediane:.2}° (Terre 0,58°)");
+    }
+
+    /// PLT (`docs/domaines/monde/chantiers/PLT.md`) : les plateaux et les zones de rugosité n'ont pas d'octaves sous
+    /// 15-24 km, échelle que la Terre ne contraint pas (lue en cellules de 1°, ≈ 5 km ramenés) et où le relief fin,
+    /// ajusté sur la Terre, porte déjà sa pente ; avec elles, les plaines du globe montaient à 1,50-1,61° à 900 m
+    /// (Terre 0,58°), sans elles 1,02-1,07°, à hauteurs égales. Le test vise cette pente : médiane sous 1,2°.
+    #[test]
+    fn les_plaines_du_globe_n_ont_pas_la_pente_des_octaves_fines() {
+        let mediane = pente_mediane_des_plaines(42);
+        assert!(mediane < 1.2, "pente médiane des plaines à 900 m : {mediane:.2}° (PLT 1,02-1,07°, Terre 0,58°)");
     }
 
     /// REL-b (`docs/domaines/monde/chantiers/REL.md`) : sur la Terre, la rugosité varie d'un lieu à l'autre d'un
     /// facteur 24 à 28 entre le dixième le plus lisse et le dixième le plus rugueux (γ entre cellules de 1°, Copernicus
     /// et ETOPO) ; des plaines presque lisses et des montagnes. Au rayon de Cairn, la cellule de 1° devient une fenêtre
     /// de ≈ 5 km. Le test vise ce rapport : γ à 928 m dans des fenêtres de 5 km des terres du globe, p90 / p10.
-    /// Depuis REL-c 1b, les plateaux de 45 km donnent une pente de fond aux fenêtres lisses : p90 / p10 ≈ 9 (même
-    /// cause que les plaines trop raides, décision de l'utilisateur : les hauteurs priment).
+    /// Faux de REL-c 1b à PLT (les octaves fines des plateaux et des zones donnaient une pente de fond aux fenêtres
+    /// lisses : p90 / p10 = 9,3) ; 13,3 depuis PLT (`docs/domaines/monde/chantiers/PLT.md`).
     #[test]
-    #[ignore = "faux depuis REL-c 1b : les plateaux relèvent la rugosité des fenêtres lisses (p90 / p10 ≈ 9)"]
     fn la_rugosite_du_globe_varie_comme_sur_la_terre() {
         let g = Globe::CAIRN;
         let w = WorldGen::globe(WorldSeed(42), g);

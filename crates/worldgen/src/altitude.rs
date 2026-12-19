@@ -72,9 +72,6 @@ pub struct Plateau {
     pub noise_std: f64,
     /// La largeur de la rampe depuis la côte, en km.
     pub ramp_km: f64,
-    /// Les plateaux en marches (PLT, étape 2, `docs/domaines/monde/chantiers/PLT.md`) : (hauteur d'une marche Δ en m,
-    /// fraction w du pas en contremarche) ; `None` : la hauteur continue (en service).
-    pub terrace: Option<(f64, f64)>,
 }
 
 /// **L'altitude des terres lisses de la Terre** (REL-c, `scripts/relc/plateaux_terre.py`) : cellules de 1° intérieures
@@ -87,12 +84,15 @@ pub const EARTH_SMOOTH_LAND_QUANTILES: [(f64, f64); 21] = [
 
 /// **L'échelle verticale du globe** (REL-c) : 2 octaves ramenées ; niveau de base 0,366 (− quantile 0,1 % du relief fin
 /// sur les terres : 0,364-0,368 sur 4 seeds, `out/relc/sonde2.csv`) ; rampe du massif 2 km (choix) ; plateaux de
-/// corrélation 45 km (930 km sur la Terre, ramenés), rampe 12 km (250 km sur la Terre, ramenés).
+/// corrélation 45 km (930 km sur la Terre, ramenés), rampe 12 km (250 km sur la Terre, ramenés). **4 octaves** (PLT,
+/// `docs/domaines/monde/chantiers/PLT.md`, décision de l'utilisateur) : la dernière onde est de 24 km ; les octaves plus
+/// fines, que la Terre ne contraint pas (lue en cellules de 1°, ≈ 5 km ramenés), doublaient la pente que le relief fin
+/// donne déjà aux plaines ; écart type du bruit à 4 octaves mesuré 0,1479 (`globe_taches bruit 193 4 0.7071`).
 pub const GLOBE_VERTICAL: VerticalScale = VerticalScale {
     large_octaves: 2,
     base_level: 0.366,
     relief_ramp_km: 2.0,
-    plateau: Plateau { wavelength_radii: 193.0 / 305.6, octaves: 7, noise_std: 0.1252, ramp_km: 12.0, terrace: None },
+    plateau: Plateau { wavelength_radii: 193.0 / 305.6, octaves: 4, noise_std: 0.1479, ramp_km: 12.0 },
 };
 
 /// Le rayon moyen de la Terre, en km (REL-c : le rapport k = R / R_Terre).
@@ -116,9 +116,11 @@ pub struct ReliefZones {
 /// la rugosité varie entre cellules de 1° avec p90 / p10 = 28 (σ = 1,30), dont le masque de la continentalité porte
 /// σ = 0,59 à l'échelle ramenée (fenêtres de 5 km) : σ = √(1,30² − 0,59²) = 1,16 ; sa corrélation est exponentielle,
 /// de longueur ≈ 580 km, ramenée à l'échelle du globe (décision de l'utilisateur) ≈ 28 km au rayon de Cairn, que rend
-/// un bruit de gain 2^(−1/2), première onde de 120 km (0,393 rayon), 7 octaves (écart type mesuré 0,1268).
+/// un bruit de gain 2^(−1/2), première onde de 120 km (0,393 rayon), **4 octaves** (PLT, décision de l'utilisateur : la
+/// dernière onde est de 15 km ; les octaves plus fines, sans source, ajoutaient au massif une pente de 0,3-0,4° dans les
+/// plaines ; 7 octaves jusqu'à PLT, écart type 0,1268), écart type mesuré 0,1498 (`globe_taches bruit 120 4 0.7071`).
 pub const GLOBE_RELIEF_ZONES: ReliefZones =
-    ReliefZones { wavelength_radii: 120.0 / 305.6, octaves: 7, sigma: 1.16, noise_std: 0.1268 };
+    ReliefZones { wavelength_radii: 120.0 / 305.6, octaves: 4, sigma: 1.16, noise_std: 0.1498 };
 
 impl Default for AltitudeConfig {
     fn default() -> Self {
@@ -306,16 +308,6 @@ impl AltitudeField {
             let (q0, h0) = t[i - 1];
             let (q1, h1) = t[i];
             h0 + (h1 - h0) * (u - q0) / (q1 - q0)
-        };
-        // Les marches : P_t = Δ (n + s(f)), u = P / Δ, n = ⌊u⌋, f = u − n, s = smoothstep(½ − w/2, ½ + w/2, f) :
-        // des paliers plats, la contremarche sur la fraction w du pas ; chaque hauteur bouge d'au plus Δ/2.
-        let m = match pl.terrace {
-            Some((step, w)) => {
-                let u = m / step;
-                let n = u.floor();
-                step * (n + smoothstep(0.5 - w / 2.0, 0.5 + w / 2.0, u - n))
-            }
-            None => m,
         };
         m / 4_000.0
     }
