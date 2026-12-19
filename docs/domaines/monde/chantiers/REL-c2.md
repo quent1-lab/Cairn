@@ -127,3 +127,45 @@ octaves de 37 et 18 km 0,07-0,23, celles de 5-2 km à 10 % près ; λ change sur
 **Seuil de décision** : la variante va aux cartes si γ tient la Terre à ± 15 % de 278 m à 10 km sur 3 seeds au moins
 et si les plaines intérieures baissent ; une baisse de l'hypsométrie au-delà de 15 % au p90 est un prix contre la
 décision « les hauteurs priment » (REL-c) : elle se pose à l'utilisateur sur les cartes.
+
+### Étape 1 mesurée (2026-12-19)
+
+Binaire `out/relc2/globe_taches_e0b` (code `f4dec5c4`), variante par l'environnement (`out/relc2/e1.sh`, 537 s) ;
+sorties `out/relc2/e1/` ; témoin : PLT en service (`out/plt/service/`, même code du générateur).
+
+| | Terre | témoin (en service) | variante réajustée |
+|---|---|---|---|
+| γ mis en commun 278 m / 928 m / 3 km | 33 / 77 / 147 | 30 / 73 / 157 | 34 / 71 / 127 |
+| γ mis en commun 10 km / 30 km | 236 / 350 | 314 / 482 | 245 / 379 |
+| γ 93 m (contrôle) | 13,1 | 12,3 | 14,6 |
+| plaines < 300 m, 900 m | 0,58° | 1,02-1,07° | 1,06-1,09° |
+| plaines où m_P = 1, 900 m | | 0,91-0,96° | 1,01-1,04° |
+| plaines de la rampe, 900 m | | 1,14-1,18° | 1,12-1,15° |
+| collines 300-1 000 m, 900 m | 1,07° | 2,29-2,63° | 2,20-2,59° |
+| montagnes > 1 000 m, 900 m | 3,45° | 6,32-9,79° | 2,38-7,40° |
+| toutes terres, 900 m / 90 m | 1,11° / 2,19° | 1,60-1,87° / 2,18-2,70° | 1,50-1,75° / 2,30-2,91° |
+| plaines, 90 m | | 1,34-1,44° | 1,58-1,70° |
+| altitude p50 / p90 / p99 (m) | 455 / 1 610 / 4 820 | 286-387 / 746-1 102 / 1 518-2 261 | 253-341 / 627-951 / 1 270-1 619 |
+| corrélation de rang | 0,58 | 0,61-0,70 | 0,57-0,65 |
+| forêt, part des terres | | 29,6 / 56,6 / 58,7 / 46,3 % | 29,1 / 56,5 / 58,2 / 46,0 % |
+
+Plaines intérieures décomposées (m_P = 1) : T_r seul 0,60-0,70° → **0,70-0,81°**, T_q 0,27-0,33° → 0,21-0,25°, T_P
+inchangé. Les plaines < 300 m comptent 10-17 % de points de plus (des terres rugueuses, dont le massif a baissé,
+passent sous 300 m).
+
+**Prédictions** : γ à ± 12 % du γ prédit **tenue** (à 4 % près à chaque lag mis en commun) ; plaines **réfutée**
+(plus raides, intérieur + 0,08 à + 0,10°) ; collines **réfutée** (à peine moins) ; montagnes **réfutée** (− 24 à
+− 62 %, hors de − 25 à − 40 % sur 2 seeds) ; 90 m **réfutée** (plus raide) ; hypsométrie **tenue** (p50 − 12 à − 14 %,
+p90 − 14 à − 17 %, p99 − 19 à − 28 %) ; corrélation de rang **tenue** (0,57-0,65, sous le témoin) ; forêt **réfutée**
+(− 0,1 à − 0,5 point, moins que prévu) ; dispersion de la rugosité non mesurée.
+
+**Lecture** :
+- **Le réajustement rend la Terre à l'entrée (le variogramme mis en commun) et l'éloigne hors de l'entrée** : plaines
+  et pente à 90 m plus raides, hauteurs plus basses ; seules la corrélation de rang et les montagnes vont vers la
+  Terre. Le seuil (γ à ± 15 % sur 3 seeds et plaines en baisse) n'est pas atteint.
+- **Le variogramme mis en commun ne dit rien des plaines** : il est tenu par les terres rugueuses (REL-a2 l'avait vu).
+  En baissant les grandes octaves, l'ajustement remonte celles de 1 à 2 km pour garder γ à 928 m et 3 km, et ce sont
+  elles qui font la pente à 900 m ; partout, donc dans les plaines.
+- **Ce qui fait la pente des plaines est la distribution de la rugosité**, pas le spectre : la Terre a des plaines bien
+  plus lisses et des montagnes bien plus rugueuses à variogramme moyen égal (dispersion p90 / p10 24-28 entre cellules,
+  le globe 13,3). C'est σ des zones (REL-b, 1,16, tiré sans plateau ni massif), l'autre entrée du critère de fin.
