@@ -97,7 +97,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Où reprendre
 
-**État (2026-12-18, fin de REL-c)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
+**État (2026-12-19, fin de PLT)** : plan validé dans [docs/PLAN.md](docs/PLAN.md) ; **LOU clos** (CADRAGE §54) ; la coexistence des prédateurs **suspendue jusqu'à J2** (forme cible : espèces nommées décrites par des traits sourcés, §55) ; **la session sim est passée à J2** (le globe, `docs/domaines/monde/chantiers/J2.md` ; rayon 305,6 km, 50 ans de jeu par jour réel visés sur la Pi, plancher 20 : §56-57). **J2-a0 clos** (`2655a74` : la géométrie passe par `cairn_core::geo`, T0 9/9 au bit près ; T0 figé aujourd'hui à `71c19c2` (HUM-1), rejouer un commit : `~/cairn/out/j0/verif.sh <commit>` sur la Pi).
 
 **J2-a1 clos** (`06e3334` : `cairn_core::globe`, atlas à bandes espacées, métrique vraie, testé seul ; `delta` ≈ 300 ns, J2-d compte les appels avant de brancher ; la cellule de mémoire coupée au bord des faces, choix de Claude, `monde/CONTEXTE.md`).
 
@@ -125,9 +125,11 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **REL clos** (2026-12-18, `150cb1d`, `05ce007`, `cff31d7` ; `docs/domaines/monde/chantiers/REL.md`) : le relief du globe a la rugosité de la Terre (spectre et zones de ≈ 28 km).
 
-**REL-c clos** (2026-12-18, `d6c5ba9`, `a1cf9ef` ; `docs/domaines/monde/chantiers/REL-c.md`) : continents et mer ramenés, plateaux à la hauteur de la Terre ; relief 2 à 3 fois trop raide, prix accepté (les hauteurs priment) ; `PLT` et `REL-c2` au registre.
+**REL-c clos** (2026-12-18, `d6c5ba9`, `a1cf9ef` ; `docs/domaines/monde/chantiers/REL-c.md`) : continents et mer ramenés, plateaux à la hauteur de la Terre ; relief 2 à 3 fois trop raide, prix accepté (les hauteurs priment).
 
-**Suite, session sim** : à choisir avec l'utilisateur (`PLT`, `REL-c2`, la suite de J2 : J2-c le climat vrai, J2-d la simulation sur le globe ; `docs/domaines/monde/CHANTIERS.md`). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
+**PLT clos** (2026-12-19, `5b9cbdaa` ; `docs/domaines/monde/chantiers/PLT.md`) : plateaux et zones de rugosité du globe à 4 octaves (4 plutôt que 5 : choix de Claude, non sourcé) ; plaines 1,02-1,07° à 900 m (1,50-1,61° avant, Terre 0,58°), hauteurs inchangées ; le reste de l'écart : la rampe depuis la côte et, à l'intérieur, le relief fin superposé aux plateaux (`REL-c2`) ; les marches n'apportent rien.
+
+**Suite, session sim** : à choisir avec l'utilisateur (`REL-c2`, la suite de J2 : J2-c le climat vrai, J2-d la simulation sur le globe ; `docs/domaines/monde/CHANTIERS.md`). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
 
 **Session web** : **le défilé des seeds** (DEF, `docs/domaines/interface/chantiers/DEF.md`, intégré `aae1298`) peut tirer son lot de 40 seeds sur la tête de `main` après la clôture de REL-c (commit envoyé à la session web) ; J1 v2b close (2026-12-12, `6363145`) ; vues du globe (J2-e) à mon signal. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 
