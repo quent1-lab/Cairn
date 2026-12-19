@@ -85,9 +85,10 @@ pub const EARTH_SMOOTH_LAND_QUANTILES: [(f64, f64); 21] = [
 /// **L'échelle verticale du globe** (REL-c) : 2 octaves ramenées ; niveau de base 0,366 (− quantile 0,1 % du relief fin
 /// sur les terres : 0,364-0,368 sur 4 seeds, `out/relc/sonde2.csv`) ; rampe du massif 2 km (choix) ; plateaux de
 /// corrélation 45 km (930 km sur la Terre, ramenés), rampe 12 km (250 km sur la Terre, ramenés). **4 octaves** (PLT,
-/// `docs/domaines/monde/chantiers/PLT.md`, décision de l'utilisateur) : la dernière onde est de 24 km ; les octaves plus
-/// fines, que la Terre ne contraint pas (lue en cellules de 1°, ≈ 5 km ramenés), doublaient la pente que le relief fin
-/// donne déjà aux plaines ; écart type du bruit à 4 octaves mesuré 0,1479 (`globe_taches bruit 193 4 0.7071`).
+/// `docs/domaines/monde/chantiers/PLT.md`, mise en service décidée par l'utilisateur ; le nombre, choix de Claude
+/// entre 4 et 5, non sourcé) : la dernière onde est de 24 km ; les octaves plus fines doublaient la pente que le relief
+/// fin, ajusté sur toute l'altitude de la Terre, donne déjà aux plaines ; écart type du bruit à 4 octaves mesuré
+/// 0,1479 (`globe_taches bruit 193 4 0.7071`).
 pub const GLOBE_VERTICAL: VerticalScale = VerticalScale {
     large_octaves: 2,
     base_level: 0.366,
@@ -117,7 +118,7 @@ pub struct ReliefZones {
 /// σ = 0,59 à l'échelle ramenée (fenêtres de 5 km) : σ = √(1,30² − 0,59²) = 1,16 ; sa corrélation est exponentielle,
 /// de longueur ≈ 580 km, ramenée à l'échelle du globe (décision de l'utilisateur) ≈ 28 km au rayon de Cairn, que rend
 /// un bruit de gain 2^(−1/2), première onde de 120 km (0,393 rayon), **4 octaves** (PLT, décision de l'utilisateur : la
-/// dernière onde est de 15 km ; les octaves plus fines, sans source, ajoutaient au massif une pente de 0,3-0,4° dans les
+/// dernière onde est de 15 km, choix de Claude ; les octaves plus fines ajoutaient au massif une pente de 0,3-0,4° dans les
 /// plaines ; 7 octaves jusqu'à PLT, écart type 0,1268), écart type mesuré 0,1498 (`globe_taches bruit 120 4 0.7071`).
 pub const GLOBE_RELIEF_ZONES: ReliefZones =
     ReliefZones { wavelength_radii: 120.0 / 305.6, octaves: 4, sigma: 1.16, noise_std: 0.1498 };

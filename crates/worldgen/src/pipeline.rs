@@ -504,8 +504,9 @@ mod tests {
     /// médiane de 0,58° à une base de 900 m (Copernicus GLO-90, `scripts/rel/terre.py`) ; avant REL-c, la marche
     /// continent-mer de 4 000 m portée sur 350 km leur en donnait 1,21-1,30°. Le test vise cette pente : médiane sous 1°.
     /// Faux par construction depuis l'étape 1b (décision de l'utilisateur, 2026-12-18 : les hauteurs priment) : une
-    /// hauteur réelle sur une longueur ramenée raidit les pentes ; PLT en a retiré la moitié (plaines 1,02-1,07°), le
-    /// reste est réel (`docs/domaines/monde/chantiers/PLT.md`). Gardé comme mesure de l'écart.
+    /// hauteur réelle sur une longueur ramenée raidit les pentes ; PLT en a retiré la moitié (plaines 1,02-1,07°) ; le
+    /// reste tient à la rampe depuis la côte et, à l'intérieur, au relief fin superposé aux plateaux (`REL-c2`,
+    /// `docs/domaines/monde/chantiers/PLT.md`). Gardé comme mesure de l'écart.
     #[test]
     #[ignore = "faux par construction depuis REL-c 1b (décision de l'utilisateur : les hauteurs priment ; PLT : 1,02-1,07°)"]
     fn les_plaines_du_globe_ont_la_pente_de_la_terre() {
@@ -514,9 +515,10 @@ mod tests {
     }
 
     /// PLT (`docs/domaines/monde/chantiers/PLT.md`) : les plateaux et les zones de rugosité n'ont pas d'octaves sous
-    /// 15-24 km, échelle que la Terre ne contraint pas (lue en cellules de 1°, ≈ 5 km ramenés) et où le relief fin,
-    /// ajusté sur la Terre, porte déjà sa pente ; avec elles, les plaines du globe montaient à 1,50-1,61° à 900 m
-    /// (Terre 0,58°), sans elles 1,02-1,07°, à hauteurs égales. Le test vise cette pente : médiane sous 1,2°.
+    /// 15-24 km (choix de Claude entre deux bouts mesurés), échelles où le relief fin, ajusté sur la Terre, porte déjà
+    /// sa pente ; avec elles, les plaines du globe montaient à 1,50-1,61° à 900 m (Terre 0,58°), sans elles 1,02-1,07°,
+    /// à hauteurs égales. Le test vise cette pente : médiane sous 1,2° (il garde le retour aux octaves fines, il ne
+    /// départage pas 4 et 5 octaves).
     #[test]
     fn les_plaines_du_globe_n_ont_pas_la_pente_des_octaves_fines() {
         let mediane = pente_mediane_des_plaines(42);

@@ -240,14 +240,19 @@ M250 **réfutées** (au-dessus de 1,0°) ; moyenne à ± 15 % **tenue** pour M10
 les voit, couvrent assez de terres pour que la médiane des plaines ne baisse pas (1,02-1,15°) ; la moyenne et le p90
 montent. Seules les plaines intérieures de M250 descendent un peu (0,72-1,00°). **Les marches n'apportent rien.**
 
-## Verdict sur « s'excluent » (2026-12-19)
+## Verdict sur « s'excluent » (2026-12-19, corrigé après la contre-lecture)
 
-**À moitié vrai.** Sur 1,50-1,61° de pente médiane des plaines, ≈ 0,5° tenait à la forme du bruit (les octaves de P
-et de A sous 15-24 km, sans source) et se retire sans rien perdre des hauteurs (P4 A4 : 1,02-1,07°, toutes terres
-1,60-1,87°, hypsométrie à 1 % près, corrélation de P plus proche de la Terre). Le reste (≈ 0,45° au-dessus de la
-Terre) est réel : la pente du plateau à sa propre échelle et sa montée depuis la côte, une hauteur de la Terre sur une
-longueur ramenée ; aucune des trois formes essayées ne le retire. Le prix accepté à REL-c passe de × 2,6-2,8 (plaines)
-et × 2,3-2,8 (toutes terres) à × 1,8 et × 1,4-1,7 avec P4 A4.
+**À moitié vrai, et pas pour une seule raison.** Sur 1,50-1,61° de pente médiane des plaines, ≈ 0,5° tenait aux
+octaves fines de P et de A et se retire sans rien perdre des hauteurs (P4 A4 : 1,02-1,07°, toutes terres 1,60-1,87°,
+hypsométrie à 1 % près). Le reste (≈ 0,45° au-dessus de la Terre) a deux causes selon le lieu :
+- **à la côte** (la rampe, 42-62 % des plaines) : la montée du plateau depuis la côte, une hauteur de la Terre sur une
+  longueur ramenée ; sans T_P, les plaines de la rampe tombent à 0,47-0,57° ;
+- **à l'intérieur** (m_P = 1, 38-58 % des plaines ; 0,91-0,96°) : le relief fin seul y donne déjà 0,60-0,70°, au-dessus
+  de la Terre ; sans T_r 0,59-0,63°, sans T_P 0,66-0,78° : P, q et le relief fin se superposent ; c'est un double
+  comptage de la variance aux échelles de quelques km (le spectre du relief fin est ajusté sur toute l'altitude de la
+  Terre), à traiter dans `REL-c2` (spectre réajusté avec P et q), pas une hauteur réelle sur une longueur ramenée.
+Aucune des trois formes essayées ne retire ce reste ; les marches baissent l'intérieur (0,72-1,00° pour M250) et
+raidissent d'autant la rampe (1,20-1,27°).
 
 ## Mise en service (2026-12-19)
 
@@ -305,3 +310,54 @@ Hypsométrie inchangée (p50 / p90 / p99 = 286-387 / 746-1 102 / 1 518-2 261 m).
   chiffres : ce n'est pas l'absence de source sous 5 km mais la variance du relief fin, déjà ajustée sur la Terre, qui
   devrait être réduite (REL-c2) ; les deux lectures donnent la même pente, pas le même γ.
 - **Le régime** : 4 seeds, le rayon de Cairn ; les échelles sont en rayons, la rampe en km absolus.
+
+## Débat (2026-12-19, contre-lecture) — mesure du point 2, prédiction
+
+La corrélation de P en moyennes de blocs de 5,3 km (le grain des cellules de 1° de la Terre ramenées ;
+`globe_taches bruit 193 <n> 0.7071 5.3`), pour P4, P5, P7. Prédiction (écrite avant) : la moyenne par blocs relève
+toutes les corrélations courtes ; P7 0,93-0,95 à 5,3 km et 0,83-0,86 à 10,7 km, P4 0,95-0,97 et 0,85-0,88 ; la Terre
+(0,917 à 4,8 km, 0,83 à 9,6 km, 0,70 à 19 km) serait alors plus proche de P7 que de P4 aux courtes distances : la
+corrélation ne fonderait pas le choix de 4 octaves (fausse si P4 est le plus proche de la Terre à 5-11 km).
+
+**Mesuré** (`out/plt/bruit_blocs_P{4,5,7}.txt`, 8 globes) — corrélation de P en blocs de 5,3 km, P4 / P5 / P7 contre
+la Terre (cellules de 1° du tercile lisse, ramenées ; interpolée aux mêmes distances) :
+
+| distance | P4 | P5 | P7 | Terre |
+|---|---|---|---|---|
+| 5,3 km | 0,962 | 0,946 | 0,942 | ≈ 0,91 (0,917 à 4,8 km) |
+| 10,7 km | 0,873 | 0,852 | 0,847 | ≈ 0,815 |
+| 21 km | 0,698 | 0,683 | 0,679 | ≈ 0,67 |
+| 43 km | 0,397 | 0,388 | 0,385 | ≈ 0,38 |
+
+Prédiction **tenue** : au grain de la source, toutes les formes sont trop corrélées aux courtes distances, et P7 le
+moins ; la source ne fonde pas les 4 octaves, elle pencherait plutôt pour plus de variance fine (mais elle compare P
+seul à toute l'altitude de la Terre, dont les cellules portent aussi le relief de 5 à 20 km que le modèle met dans q
+et r_S).
+
+## Débat (2026-12-19, contre-lecture)
+
+Contradicteur (Opus), sur ce fichier, REL-c, CONTEXTE, le code et `out/plt/`. Réponses :
+1. **« L'autre moitié est réelle » : vrai à la côte, faux à l'intérieur** (m_P = 1 : T_r seul 0,60-0,70°, sans T_r
+   0,59-0,63°). **Retenu** : verdict réécrit (ci-dessus) ; l'intérieur va à `REL-c2` ; le commentaire du test ignoré
+   corrigé.
+2. **« Aucune source sous 15-24 km » trop large ; comparaison à grain différent.** **Retenu, mesuré** (tableau
+   ci-dessus) : au grain des cellules, la corrélation ne fonde pas P4 et pencherait vers P7 ; « sans source » ne vaut
+   que sous ≈ 5 km (les octaves de 6 et 3 km de P, de 3,8 et 1,9 km de A).
+3. **Le choix de 4 octaves est un réglage sur le critère** (règle 10 ; le seuil du test, 1,2°, écrit après la mesure,
+   P5 A5 le passe aussi). **Retenu** : écrit comme **choix de Claude, non sourcé** (`../CONTEXTE.md`) : entre les deux
+   bouts mesurés, le plus proche de la Terre sur la pente de toutes les classes (plaines, collines, montagnes, 90 m) ;
+   l'argument de mécanisme (le double comptage avec le relief fin, qui porte déjà les échelles de 37 km et moins)
+   désignerait plutôt 3 octaves, non mesuré ; c'est `REL-c2` qui doit décider, en réajustant le spectre avec P et q.
+   Le test garde le retour aux octaves fines (1,61°), pas le choix entre 4 et 5.
+4. **Les marches visent le mauvais terme** (M250 : T_P 0, plaines inchangées). **Retenu** : relu par classe
+   (`out/plt/e2/M250_composantes.txt`) : intérieur 0,72-1,00° (plus bas que P4 A4 sur 3 seeds), rampe 1,20-1,27° (plus
+   raide) ; la médiane des plaines ne bouge pas parce que les deux se compensent ; écrit dans le verdict.
+5. **Le recul de la forêt n'est pas expliqué.** **Retenu, relu** (`out/plt/service/taches.csv` contre le témoin) :
+   forêt tropicale − 1,0 à − 2,1 points, tempérée − 0,3 à − 0,8, savane + 1,6 à + 2,1, steppe + 0,4 à + 0,6, déserts
+   − 0,1 à − 0,5 : la forêt cède à la savane, pas au désert ; la pluie de relief (OMB, qui dépend des pentes) est
+   l'explication probable, non mesurée (`REL-c2`, voisins du climat).
+6. **Le haut de la distribution** (collines 2,1-2,5 fois la Terre, pire que les plaines ; dispersion 13,3 sur une seed).
+   **Retenu, écrit** : γ à 3 km entre fenêtres de 120 km, p10 / p90 : témoin 86-101 / 226-309 m, PLT 64-67 / 174-249 m
+   (les deux bouts baissent, le p10 plus) ; collines et dispersion vont à `REL-c2`.
+7. **Régime** (d deux fois trop courte au bord, rampes en km absolus). **Retenu comme limite** (déjà dans « Ce que j'ai
+   pu manquer »).
