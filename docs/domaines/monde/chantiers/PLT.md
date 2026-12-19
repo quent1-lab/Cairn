@@ -21,13 +21,16 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-b → PLT
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 5412ff8f (2026-12-19, cartes puis marches)
+- **Dernier point de cap** : COMMIT (2026-12-19, P4 A4 en service, clore)
 - **Dérogations** : 2026-12-19, premier point de cap (garde-fou : 3 « réfutées » comptées après l'étape 0, dont une
   seule prédiction manquée, de peu : la distance à la côte près du bord) : **continuer**, échéance 21/12 et
   profondeur 1 inchangées (décision de l'utilisateur).
   2026-12-19, second point de cap (garde-fou : 6 prédictions réfutées de l'étape 1, P4 A4 plaines 1,02-1,07°) :
   **les cartes des 4 seeds (en service contre P4 A4), puis les plateaux en marches** comme seconde forme ; la mise en
   service se décide ensuite sur les deux formes ; échéance 21/12 inchangée (décision de l'utilisateur).
+  2026-12-19, troisième point de cap (garde-fou : 4 prédictions réfutées de l'étape 2, les marches n'apportent rien) :
+  **P4 A4 en service, clore** ; le code des marches retiré ; test qui vise la pente des plaines, voisins, contre-lecture
+  (décision de l'utilisateur).
 
 ## Lire (code à `a3570a70`)
 
