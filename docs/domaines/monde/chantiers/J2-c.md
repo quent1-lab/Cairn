@@ -61,8 +61,8 @@ du Sud ne la montrent pas (0 à − 0,1).
 
 | Code | Ce qu'il fait | Type (règle 11) | Sortie visible |
 |---|---|---|---|
-| **J2-c1** | la température moyenne du globe par latitude, la loi zonale de la Terre au niveau de la mer à la place de 30 − 55 λ² ; plan au bit près | A, écart mesuré (ci-dessus) | courbe par latitude, carte des biomes |
-| **J2-c2** | l'amplitude des saisons et leur retard selon la latitude et la continentalité (loi mesurée sur la Terre), champ du générateur sur le globe ; plan au bit près | B, mécanisme absent | carte de l'hiver et de l'été, courbes par latitude |
+| **J2-c1** | ✔ clos le 2026-12-20 (`J2-c1.md`) : la température moyenne du globe par latitude, la loi zonale de la Terre au niveau de la mer à la place de 30 − 55 λ² ; plan au bit près | A, écart mesuré (ci-dessus) | courbe par latitude, carte des biomes |
+| **J2-c2** | ✔ clos le 2026-12-20 (`088c7801`, `J2-c2.md`) : l'amplitude des saisons et leur retard selon la latitude et la part de terres en amont du vent (loi mesurée sur la Terre), champ du générateur sur le globe ; plan au bit près | B, mécanisme absent | carte de l'hiver et de l'été, courbes par latitude |
 | **J2-c3** | la simulation lit la latitude en degrés et le climat de sa tuile (moyenne, amplitude, retard) : l'interface que branche J2-d ; les littéraux `360` passent par `DAYS_PER_YEAR` ; critère 4 du jalon en test (durée du jour et insolation contre la formule astronomique) ; plan au bit près, T0 intact | refactor (T0 témoin) | — |
 | **365 jours** | la constante basculée en un commit à part, au début de J2-d, quand le monde change de toute façon (`CADRAGE.md` §22.1) | décidé | — |
 | ANO, PLU, NEI | ensuite, une à la fois (`J2.md`) | | |
