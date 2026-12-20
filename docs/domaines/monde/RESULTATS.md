@@ -528,6 +528,27 @@ Fichier : `chantiers/REL-c2.md` (témoin décomposé, étapes 1 et 2, débat, cl
 
 **Au registre** (`REL-c3`) : la rugosité par terme dans les fenêtres (p10, p50, p90) et la part côtière ; E[A²] normalisé sur le bruit réel ; P (amplitude, coupure) dans l'espace ajusté ; la dispersion de Copernicus dans la géométrie du globe ; l'écrêtage à 4 000 m. La coupure à 4 octaves reste un choix de Claude non tranché.
 
+## J2-c1 — la température moyenne du globe par latitude (clos le 2026-12-20)
+
+Fichier : `chantiers/J2-c1.md` (loi retenue, prédictions, mesures, débat) ; étape : `chantiers/J2-c.md`. Commits : `b50906b5` (ouverture de J2-c, lecture contre la Terre), `60c12c90` (la loi en service), `b3c6f97a` (point de cap), `9ac11f21` (table corrigée après la contre-lecture). Régime : globe entier, R = 305,6 km, 4 seeds (42, 7, 1337, 2024), `globe_climat` à M = 160, VM ; témoin `ae7b8a33` ; Terre = NCEP-NCAR R1, air à sigma 0,995, 1991-2020, ramenée au niveau de la mer à 6,5 °C/km (`scripts/j2c/terre.py`). Un point de cap (décision de l'utilisateur, `CONTEXTE.md`, 2026-12-20) : en service, clore.
+
+**Livré** : `EARTH_SEA_LEVEL_C` (18 bandes de 5°, bandes vraies, moyenne des deux hémisphères sous 60°, Nord seul sans le Groenland au-delà) et `zonal_from_table` (interpolation linéaire entre les centres des bandes) dans `temperature.rs` ; `TemperatureConfig::zonal_table` posée par `WorldGen::globe` ; le plan garde la parabole 30 − 55 λ² (témoin de T0) ; l'exemple `globe_climat` ; `scripts/j2c/terre.py` ; le test `la_temperature_du_globe_suit_celle_de_la_terre`.
+
+**Acquis** (4 seeds)
+- **P1 tient** : température au niveau de la mer, moyenne des 4 seeds moins la table, de 0,00 à + 0,19 °C en valeur absolue de 0° à 80°, 0,38 et 0,45 °C à 80-90° ; par seed, 0,35 °C au plus de 0° à 75° (`out/j2c/variante_b.csv`).
+- **P5 tient** : empreinte du plan identique avant et après sur les 4 seeds, parts des terres par bande identiques, la pluie ne lit pas la température.
+- Parts des terres, variante moins témoin (table corrigée) : biomes chauds − 8,1 à − 10,7 points (forêt tropicale − 3,5 à − 5,4, savane − 2,3 à − 4,2, désert chaud − 0,4 à − 3,7) ; tempérés et désert froid + 0,3 à + 4,3 ; taïga + 2,2 à + 3,0 ; toundra + 3,1 à + 4,5 ; glacier + 0,3 à + 1,0. P2 et P4 tiennent.
+- Test rouge vu avant le code : 29,80 °C à 2,5° (Terre 26,52), vert après ; les 50 tests du générateur verts (1 ignoré, d'avant).
+
+**Réfuté et appris**
+- **P3 en partie réfutée** : taïga tient (+ 2,2 à + 3,0 contre + 1 à + 7) ; toundra réfutée de peu sur 2 seeds (+ 4,4 et + 4,5 contre 0 à + 4) ; glacier réfuté sur les 4 (+ 0,3 à + 1,0 contre − 2 à 0). Lecture, non mesurée : la prédiction ne lisait que les latitudes des seuils au niveau de la mer, or les terres hautes de 65-75° passent plus tôt sous − 4 et − 12 °C ; à ventiler par altitude si cela compte.
+- Une première table (avant contre-lecture, `out/j2c/variante.csv`) était décalée d'un demi-pas vers le pôle : la loi baisse de 0,7 à 1,2 °C de 40° à 80° (42,5° : 13,61 → 12,57). La référence au-delà de 65° était incohérente (cassure venue de la côte antarctique dans la bande 60-65° S ; le Groenland ne change le Nord que de 0,4 °C au plus) : règle changée. Les tables de `J2-c.md` (« Lecture ») gardent le décalage : signalé là.
+- La Terre contre l'ancienne parabole : à 2,5°, 30,0 → 26,5 °C ; à 62,5°, 3,5 → − 0,4 °C (table corrigée, `EARTH_SEA_LEVEL_C`).
+
+**Limites** : 4 seeds ; une seule réanalyse (NCEP R1) ; le test vérifie que le globe applique la loi, non que la carte des biomes est juste ; la loi est celle de la bande entière, terre et mer ensemble (la continentalité, + 2 à + 4 °C des terres sous 30°, − 1 à − 2 °C de 50° à 65°, relève de J2-c2) ; le bruit de ± 3 °C à 250 km n'est pas ramené au globe (≈ 47° d'arc) ; l'Antarctique écarté (le pôle suit l'Arctique : − 15,6 °C à 87,5°, − 22,2 au Sud) ; les seuils de `Biome::classify` (19, 4, − 4, − 12 °C) ne sont pas sourcés ; le seuil de 19 °C n'a pas été jugé (la forêt tropicale perd 3,5 à 5,4 points là où la moyenne passe dessous, 35-40°).
+
+**Au registre** : `J2-c2` reçoit, en tête, de décomposer la moyenne de la Terre en mer + continentalité (double compte), de juger le bruit de 250 km et une seconde source ; `BIO` (sourcer les seuils de `Biome::classify` et juger le classifieur seul sur le climat réel de la Terre).
+
 ## Vérification — la côte rectiligne de la seed 1845444836 (2026-12-18, générateur `9cca1c2d`)
 
 Signalée par le défilé (`docs/domaines/interface/chantiers/DEF.md`, « Notation neutre ») : une côte ouest nord-sud vers 11° E, sur ≈ 40° de latitude, où le désert touche la mer. Sonde jetable (continentalité c, multiplicateur du relief, octaves, le long des parallèles de −25° à 25°, pas de 0,25°) et lecture de la carte `globe_1845444836_eqr.png` ligne par ligne.
