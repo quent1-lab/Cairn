@@ -101,3 +101,76 @@ rendue à l'air n'enlève rien à la pluie brute). Pour des mm, il manque deux c
   mécanisme manquant est nommé et la question va à l'utilisateur.
 - **Ce qui est un choix non sourcé** : la pluie brute (ρ compris) comparée à GPCP, qui mesure la pluie brute ; W_mer
   pris à la même latitude que la terre (l'air vient de la mer en amont, pas toujours à la même latitude).
+
+### Mesures (2026-12-20, code `c49ff81a` + l'instrument `globe_pluie_mm`)
+
+**A1, le témoin** (`globe_pluie_mm`, 4 seeds, réglage en service ; `scripts/nei/pluie_mm.py` ; sorties
+`out/nei/pluie_globe.csv`, `out/nei/pluie_mm.txt`, non suivies). W_mer de la Terre (NCEP R1 `pr_wtr`, mer, annuel) :
+42 mm à l'équateur, 32 à 20°, 26 à 30°, 20 à 40°, 15 à 50°, 10 à 60°. Au globe, `base_rainout` 0,066-0,068, Δt = 2,14 h,
+d'où un temps de vidange des terres T_P = 1,30-1,35 jour. Pluie des terres, médianes pondérées par l'aire, mm/jour :
+
+| \|lat.\| | Terre (GPCP) | W terre | W / P Terre (j) | seed 7 | 42 | 1337 | 2024 | rapport |
+|---|---|---|---|---|---|---|---|---|
+| 0-10° | 4,89 | 39,3 | 8,2 | 17,7 | 11,8 | 25,6 | 14,5 | 3,3 |
+| 10-20° | 2,60 | 27,6 | 10,9 | 15,3 | 9,4 | 19,6 | 16,3 | 6,1 |
+| 20-30° | 1,05 | 18,8 | 18,3 | 12,6 | 7,8 | 12,1 | 9,0 | 10,1 |
+| 30-40° | 1,34 | 15,0 | 8,6 | 10,2 | 5,5 | 7,9 | 6,5 | 5,4 |
+| 40-50° | 1,57 | 13,2 | 8,1 | 9,3 | 3,5 | 5,4 | 9,9 | 4,7 |
+| 50-60° | 1,74 | 11,3 | 6,7 | 5,9 | 2,3 | 6,3 | 6,7 | 3,5 |
+| 60-70° | 1,28 | 8,1 | 5,8 | 3,3 | 1,0 | 4,4 | 4,0 | 2,8 |
+
+Rapport médian des bandes **4,7** (dans 3-8), mais de 2,8 à 10,1 : **max / min 3,55 > 3, A1 réfutée sur sa forme**. Le
+pic est la bande des déserts (20-30°), où la Terre sèche (W / P = 18 jours) et le globe non : le défaut connu de PLU
+(pas de saison sèche, subtropiques trop humides), pas la durée du pas.
+
+**A2, la vitesse du transport** (`scripts/nei/transport.py`, NCEP R1, q, u, v de 1000 à 300 hPa, écoulement moyen
+de chaque mois, sans le transport par les perturbations ; sortie `out/nei/transport.txt`) : |Q| / W sur les terres
+(sous 1 000 m) **2,7 m/s** (vecteur de l'année ; 3,3 en moyenne des mois), 1,9-4,2 selon la bande ; sur toute la
+Terre, en moyenne pondérée par l'aire (le pendant de v̄, le vent moyen de la sphère du modèle) **5,0 m/s** (5,5). Le
+modèle suppose 7,8 m/s au vent moyen. Au pendant exact (la sphère), Δt ne s'allonge que de 1,4 à 1,6 : le rapport de
+A1 tomberait à ≈ 3, **A2 réfutée** (le facteur 2 n'est pas atteint). Aux vitesses des terres, il tomberait à ≈ 1,6.
+
+**La longueur de recyclage qu'impliquent ces mesures** (même script ; E de la chaleur latente de NCEP R1) : λρ = W u / E
+sur les terres vaut **2 800 km** (vecteur de l'année ; 3 400 en moyenne des mois), 2 200 à 3 500 selon la bande, plus
+encore avec le transport par les perturbations (absent). Le modèle a λρ = 1 600 km (SEC, décision de l'utilisateur,
+dans la fourchette sourcée de van der Ent et Savenije 2011, 500-2 000 km sous les tropiques, 3 000-5 000 en climat
+tempéré). **Le jeu cohérent de la Terre** : u ≈ 2,7 m/s, λρ ≈ 2 800 km, ρ = 0,65 donnent T_P = ρ λρ / u ≈ 7,8 jours,
+celui que mesure W / P (6-18 jours). **Le modèle** : u implicite 7,8 m/s, λρ = 1 600 km, T_P ≈ 1,3 jour. La pluie du
+globe en mm est 5 fois trop forte parce que **les deux** s'écartent de la Terre dans le même sens : la vapeur y va
+trois fois trop vite et y tombe sur une longueur deux fois trop courte.
+
+### Contre-lecture (contradicteur, 2026-12-20, après A1 et A2 réfutées) et réponses
+
+1. **« Le jeu cohérent de la Terre » est une identité** (λρ = W u / E donne T_P = ρ λρ / u = ρ W / E = W / P) : seul
+   le rapport u / λρ est contraint ; u sans les perturbations (q'v') est biaisé vers le bas, λρ avec lui. **Accepté** :
+   la phrase « les deux s'écartent dans le même sens » ne tient pas ; ce qui tient : **le modèle fait pleuvoir ses
+   terres en 1,3 jour quand la Terre met 6 à 18 jours** (W / P), et il tient en même temps τ = 8,9 jours pour le
+   mélange : **il se contredit lui-même** sur l'échelle de temps de l'eau. Le partage entre u et λρ demande le
+   transport complet (R1 à 4 relevés par jour, quelques Go) ou le u de van der Ent et Savenije.
+2. **Le facteur 5 n'est pas un scalaire** (déduit du tableau, p ≈ h : l'eau de l'air du modèle vaut 0,55-0,75 fois
+   celle des terres de la Terre ; il fait pleuvoir 6 à 14 fois trop vite un air 25-45 % trop sec) ; ramener T_P seul
+   rendrait 0-10° et 40-70° trop secs (0,5-0,8) avant que h ne remonte. **Accepté**, non mesuré (les colonnes sont
+   dans `pluie_globe.csv`).
+3. **La conversion est juste dans sa forme** ; Δt n'entre dans la dynamique que par σ₁ (les 7,8 m/s ne sont que le
+   choix N = 100). Risques de facteur : la pluie orographique gonflée par le relief trop raide (REL-c), GPCP lissé à
+   2,5°, W_mer et h qui varient ensemble dans l'année. **Accepté**, non mesuré.
+4. **Biais de `transport.py`** : niveaux extrapolés sous le sol, E > 0,2 écarte les déserts, le vecteur de l'année
+   annule les moussons, le biais de E de R1 à sourcer ; u et λρ sans doute trop bas tous deux. **Accepté.**
+5. **Les déserts de SEC** : u seul (N ≈ 290) multiplie σ₁ par ≈ 1,7 (≈ 11 km ; la première version de SEC, à 15 km,
+   effaçait les déserts) ; u et λρ ensemble les effacent davantage ; une conversion à part (T_P pris sur W / P de
+   GPCP) est un résultat pris pour une entrée (règle 10) et ferait une neige que le bilan d'eau ne connaît pas. Autre
+   explication : les déserts de SEC compensent peut-être une erreur (λρ court, N arbitraire) qui cache la saison
+   sèche manquante (PLU). **Accepté** : la pluie en mm touche le cycle de l'eau entier.
+6. **A1 n'est réfutée que par la bande 20-30°** (sans elle, max / min 2,2) ; la bande de la neige (40-70°) va de 2,8 à
+   4,7. **Accepté.**
+7. **NEI-a est devenu une refonte du cycle de l'eau** (SEC, σ₁, déserts) : une profondeur 3 de fait. Pour la durée, la
+   pluie compte peu ; pour l'épaisseur, aucune référence de la Terre (R1 écarté). **Accepté, et mesuré** (ci-dessous).
+8. **Le pendant de 7,8 m/s pour la pluie des terres est le vent des terres du modèle**, non mesuré. **Accepté.**
+
+**Mesure du point 7** (`scripts/nei/degre_jour.py`, NCEP R1 : air à 2 m journalier, pluie mensuelle ; manteau par
+degré-jour, neige sous 0 °C, fonte DDF = 3 mm/°C/jour, deux ans de mise en route ; 2 107 mailles de terre à froid,
+hors calottes ; sortie `out/nei/degre_jour.txt`) : contre D1 de R1, écart médian − 19 jours (|écart| 21 j, corrélation
+0,89). Sur les 2 047 mailles à au moins 30 jours de neige, la durée bouge de **− 16 jours** (p10 − 26, p90 − 12) avec
+la pluie × 0,2, de **+ 27 jours** (+ 16 à + 47) avec la pluie × 5 ; de + 5 / − 6 jours avec DDF 2 / 6 ; de + 1 jour avec
+la neige sous + 1 °C. **La pluie du globe telle qu'elle est (≈ × 4,7) allongerait la durée de 3 à 4 semaines** ; son
+épaisseur serait fausse d'un facteur de cet ordre.
