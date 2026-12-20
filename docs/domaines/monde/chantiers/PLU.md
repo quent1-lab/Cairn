@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → PLU → PLU-b
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
-- **Dernier point de cap** : e7cdec9e (2026-12-20, après PLU-a)
+- **Dernier point de cap** : a03dac23 (2026-12-20, après PLU-b)
 - **Dérogations** : 2026-12-20, après PLU-b (garde-fou : 3 prédictions réfutées, Q2, Q3, Q4 désert), décision de l'utilisateur « Garder, clore » : le mouvement vertical reste en service, PLU-c (le cycle de la pluie en champ pour J2-d), puis contre-lecture et clôture ; la saison sèche renvoyée à la forme de la circulation (HUM-2b-2). 2026-12-20, profondeur 2 accordée par l'utilisateur (point de cap après PLU-a : « Ascendance seule », la recommandation) : PLU-b, l'ascendance sous la saison des vents, la subsidence éteinte.
 
 ## Lecture (2026-12-20, `090582dd`)
