@@ -39,12 +39,12 @@ pub struct TemperatureConfig {
 
 /// La température moyenne annuelle de la Terre au niveau de la mer (°C), par bande de 5° de |latitude| (centres
 /// 2,5°, 7,5°, …, 87,5°) : NCEP-NCAR R1, air à sigma 0,995, climatologie 1991-2020, ramenée au niveau de la mer à
-/// 6,5 °C/km, terre et mer ensemble pondérées par l'aire, moyenne des deux hémisphères ; au-delà de 65°, le Nord
-/// seul (l'Antarctique, à 2 500 m sous une inversion, ne se ramène pas ainsi). `scripts/j2c/terre.py` ;
-/// `docs/domaines/monde/chantiers/J2-c1.md`.
+/// 6,5 °C/km, terre et mer ensemble pondérées par l'aire, bande vraie (rangées de nœuds de 2,5° en trapèze) ; moyenne
+/// des deux hémisphères sous 60° ; au-delà, le Nord seul sans le Groenland (les calottes, à 2-3 km sous une
+/// inversion, ne se ramènent pas ainsi). `scripts/j2c/terre.py` ; `docs/domaines/monde/chantiers/J2-c1.md`.
 pub const EARTH_SEA_LEVEL_C: [f64; 18] = [
-    26.52, 26.73, 26.65, 26.06, 24.86, 22.96, 20.45, 17.34, 13.61, 9.41, 5.87, 2.93, -0.80, -3.33, -6.95, -9.92,
-    -13.26, -15.55,
+    26.53, 26.74, 26.53, 25.80, 24.43, 22.38, 19.71, 16.47, 12.57, 8.48, 5.15, 2.13, -0.36, -4.25, -8.04, -11.01,
+    -14.03, -15.56,
 ];
 
 /// La table zonale lue à `lat_deg` (0 à 90) : interpolée linéairement entre les centres des bandes, constante en

@@ -110,14 +110,33 @@ for hem, sel in (("N", lat > 0), ("S", lat < 0)):
         print(f"{hem},{lo}-{lo + 10},{n},{rs[0]:.2f},{rs[1]:.2f},{rs[2]:.2f},{slope:.1f}")
 
 print()
-print("# Loi zonale (J2-c1) : T0 moyenne de la bande, terre et mer ensemble, pondérée par l'aire (cos φ) ;")
-print("# moyenne des deux hémisphères, sauf au-delà de 65° S où l'Antarctique (2 500 m) ne se ramène pas : Nord seul")
-print("bande,centre,T0_N,T0_S,T0_loi")
+print("# Loi zonale (J2-c1) : T0 de la bande de 5° centrée sur `centre`, terre et mer ensemble, pondérée par l'aire")
+print("# (cos φ) ; rangées de nœuds lo, lo + 2,5, lo + 5 aux poids ½, 1, ½ (trapèze : la bande vraie, centrée) ;")
+print("# loi = moyenne des deux hémisphères sous 60° ; à partir de la bande 60-65° (qui touche la côte de l'Antarctique")
+print("# à 65° S, 2 500 m, qui ne se ramène pas par 6,5 °C/km), le Nord seul, sans le Groenland (même raison ; terres de")
+print("# 59° à 84° N, 75° à 10° O).")
+print("bande,centre,T0_N,T0_S,T0_loi,T0_N_sans_Groenland")
 W = np.cos(np.radians(lat))[:, None] * np.ones((1, nlon))
+lon_w = np.where(lon > 180, lon - 360, lon)
+GROEN = LAND & (lat[:, None] >= 59) & (lat[:, None] <= 84) & (lon_w[None, :] >= -75) & (lon_w[None, :] <= -10)
+
+
+def bande(hem, lo, masque=None):
+    num = den = 0.0
+    for d, poids in ((0.0, 0.5), (2.5, 1.0), (5.0, 0.5)):
+        r = np.where(np.isclose(lat, (lo + d) if hem == "N" else -(lo + d)))[0]
+        if len(r) == 0:
+            continue
+        w = W[r[0]] * poids
+        if masque is not None:
+            w = w * ~masque[r[0]]
+        num += (T0[r[0]] * w).sum()
+        den += w.sum()
+    return num / den
+
+
 for lo in range(0, 90, 5):
-    vals = {}
-    for hem, sel in (("N", lat > 0), ("S", lat < 0)):
-        band = (sel & (np.abs(lat) >= lo) & (np.abs(lat) < lo + 5))[:, None] & np.ones((1, nlon), bool)
-        vals[hem] = (T0[band] * W[band]).sum() / W[band].sum()
-    law = vals["N"] if lo >= 65 else 0.5 * (vals["N"] + vals["S"])
-    print(f"{lo}-{lo + 5},{lo + 2.5},{vals['N']:.2f},{vals['S']:.2f},{law:.2f}")
+    n, s_ = bande("N", lo), bande("S", lo)
+    ng = bande("N", lo, GROEN)
+    law = ng if lo >= 60 else 0.5 * (n + s_)
+    print(f"{lo}-{lo + 5},{lo + 2.5},{n:.2f},{s_:.2f},{law:.2f},{ng:.2f}")

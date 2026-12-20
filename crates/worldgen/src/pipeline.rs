@@ -411,7 +411,7 @@ mod tests {
     }
 
     /// J2-c1 (`docs/domaines/monde/chantiers/J2-c1.md`) : la température moyenne du globe au niveau de la mer suit la
-    /// Terre (NCEP R1 1991-2020, moyenne zonale terre et mer, deux hémisphères, `scripts/j2c/terre.py`) à 1 °C près
+    /// Terre (NCEP R1 1991-2020, moyenne zonale terre et mer, `scripts/j2c/terre.py`) à 1 °C près
     /// par bande de 5° ; l'ancienne loi (30 − 55 λ²) avait + 3,5 °C à l'équateur et + 4 à + 5 °C de 40° à 65°. Le
     /// bruit local (± 3 °C à 250 km) est de moyenne nulle sur une bande.
     #[test]
@@ -419,7 +419,7 @@ mod tests {
         let g = Globe::CAIRN;
         let w = WorldGen::globe(WorldSeed(42), g);
         // (centre de la bande en degrés, T0 de la Terre en °C)
-        let terre = [(2.5, 26.52), (22.5, 24.86), (42.5, 13.61), (52.5, 5.87), (62.5, -0.80), (77.5, -9.92)];
+        let terre = [(2.5, 26.53), (22.5, 24.43), (42.5, 12.57), (52.5, 5.15), (62.5, -0.36), (77.5, -11.01)];
         let mut somme = [(0.0f64, 0.0f64); 18];
         let pas = 2_011i64;
         for f in 0..6 {

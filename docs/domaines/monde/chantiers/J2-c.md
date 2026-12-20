@@ -33,6 +33,11 @@ parenthèses quand il diffère) :
 | 70-75° | − 8,1 | − 6,2 | − 5,7 | 18,2 | 15,1 | 14,5 | 29 | 41 |
 | 80-85° | − 12,3 | − 13,6 | − 16,2 | 15,5 | 16,4 | 16,5 | 28 | 31 |
 
+**Biais de découpe** (contre-lecture de J2-c1) : sur la grille de 2,5°, chaque bande de ce tableau ne retient que
+les rangées lo et lo + 2,5 ; ses valeurs de la Terre portent sur lo + 1,25°, plus près de l'équateur (≈ 1 °C plus
+chaud que le centre de la bande de 40° à 80°). L'écart réel du modèle aux latitudes moyennes est donc plus grand
+d'≈ 1 °C. La loi de J2-c1 est tirée de bandes vraies (`J2-c1.md`, « Débat », point 1).
+
 Le modèle donne la moyenne terrestre à la valeur de l'équateur et la valeur au niveau de la mer ; A1 et retard du
 modèle sont ceux de `seasonal_offset` au milieu de la bande. Sous 15° sur terre, le retard n'a pas de sens
 (l'harmonique annuelle y est faible, la saison des pluies la commande). Au-delà de 70°, la mer est en partie
