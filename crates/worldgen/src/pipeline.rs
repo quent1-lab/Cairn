@@ -13,6 +13,7 @@ use crate::fbm::Point;
 use crate::geology::{Deposit, Geology, GeologyConfig, RockType};
 use crate::humidity::{self, HumidityConfig};
 use crate::humidity_grid::HumidityGrid;
+use crate::season::SeasonGrid;
 use crate::stationary_wind::{StationaryWind, EARTH_MEAN_ZONAL_WIND};
 use std::sync::OnceLock;
 use crate::temperature::{TemperatureConfig, TemperatureField};
@@ -67,6 +68,8 @@ pub struct WorldGen {
     humidity_grid: OnceLock<HumidityGrid>,
     /// Le vent stationnaire du globe (VLO), calculé à la première demande.
     stationary_wind: OnceLock<StationaryWind>,
+    /// La part de terres du globe pour la saison (J2-c2), calculée à la première demande.
+    season_grid: OnceLock<SeasonGrid>,
 }
 
 impl WorldGen {
@@ -87,6 +90,7 @@ impl WorldGen {
             centre: [0.0; 3],
             humidity_grid: OnceLock::new(),
             stationary_wind: OnceLock::new(),
+            season_grid: OnceLock::new(),
         }
     }
 
@@ -249,6 +253,22 @@ impl WorldGen {
             let elevation = |lat: f64, lon: f64| self.globe_elevation_at(g, lat, lon);
             StationaryWind::build(&elevation, self.wind.config(), self.wind.mean_magnitude() / EARTH_MEAN_ZONAL_WIND)
         })
+    }
+
+    /// La grille de la continentalité du globe `g` (J2-c2), calculée à la première demande.
+    pub fn season_grid_globe(&self, g: &Globe) -> &SeasonGrid {
+        self.season_grid.get_or_init(|| SeasonGrid::build(&|lat: f64, lon: f64| self.globe_elevation_at(g, lat, lon)))
+    }
+
+    /// **La saison** de la tuile (x, y) sur le globe (J2-c2, `docs/domaines/monde/chantiers/J2-c2.md`) : la
+    /// demi-amplitude du cycle annuel de la température (°C) et le retard de son maximum sur le solstice d'été local
+    /// (jours), selon la latitude et la part de terres alentour ([`crate::season`]). `None` sur le plan (sa saison
+    /// reste celle de la simulation, ± 18 °C × la fraction de latitude, témoin de T0 jusqu'à J2-d) et hors des faces.
+    pub fn seasonal_cycle(&self, x: i64, y: i64) -> Option<(f64, f64)> {
+        let g = self.globe.as_ref()?;
+        self.on_globe(g, x, y)?;
+        let (lat, lon) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+        Some(self.season_grid_globe(g).cycle_at(lat, lon))
     }
 
     /// La configuration de l'humidité sur le globe `g` : la pluie de base ramenée à la taille de la planète par
