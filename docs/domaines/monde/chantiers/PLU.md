@@ -17,11 +17,11 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   fixé avant la mesure ; (3) selon le verdict : soit le cycle de la pluie gardé en champ du générateur (comme
   `seasonal_cycle`, lu par rien avant J2-d), plan au bit près, testé ; soit le mécanisme manquant nommé et une
   question « point de cap » à l'utilisateur.
-- **Chaîne** : J2 → J2-c → PLU
-- **Profondeur** : 1
-- **Profondeur autorisée** : 1
-- **Dernier point de cap** : 090582dd (2026-12-20, ouverture)
-- **Dérogations** : aucune.
+- **Chaîne** : J2 → J2-c → PLU → PLU-b
+- **Profondeur** : 2
+- **Profondeur autorisée** : 2
+- **Dernier point de cap** : le commit qui enregistre cette décision (2026-12-20, après PLU-a)
+- **Dérogations** : 2026-12-20, profondeur 2 accordée par l'utilisateur (point de cap après PLU-a : « Ascendance seule », la recommandation) : PLU-b, l'ascendance sous la saison des vents, la subsidence éteinte.
 
 ## Lecture (2026-12-20, `090582dd`)
 
@@ -165,3 +165,10 @@ des terres (HUM-2b-2) et de la migration des trajectoires des dépressions.
   après le solstice. Sans effet sur r1 et SI, il compte pour le champ que lira la simulation.
 - **Autre explication non exclue** de la contre-phase tropicale : la migration de ± 9,5° déplace les alizés de la
   ceinture sèche sur des terres qui, l'été, reçoivent moins d'air de mer (VLO reste annuel) ; non vérifié.
+
+## Point de cap (2026-12-20, après PLU-a)
+
+Question posée (verdict sous le seuil) : ascendance seule, ascendance et subsidence, garder le champ faible, suspendre.
+**Réponse de l'utilisateur : « Ascendance seule »** (la recommandation). PLU-b : la pluie de base plus efficace sous
+l'air qui monte, lue sur la divergence du vent de chaque moment de l'année (HUM-2b) ; la subsidence reste éteinte ;
+puis le cycle de la pluie gardé en champ pour J2-d.
