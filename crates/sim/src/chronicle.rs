@@ -206,7 +206,7 @@ pub fn tell_parts(
     tree: &TechTree,
     climate: &Climate,
 ) -> (String, String) {
-    let when = date(event.tick, event.pos.1, climate);
+    let when = date(event.tick, event.pos, climate);
     let clan = |id: ClanId| names::clan_name(seed, id);
     let who = |id: AgentId, sex: Sex| names::agent_name(seed, id, sex);
     // La forme narrative porte son déterminant (« la maîtrise du feu ») : c'est
@@ -355,9 +355,9 @@ pub fn tell_parts(
 
 /// « An 12, hiver » — ou « An 12 » sous les tropiques, où la saison ne veut
 /// rien dire (voir [`Climate::season`]).
-fn date(tick: u64, y: i64, climate: &Climate) -> String {
+fn date(tick: u64, (x, y): (i64, i64), climate: &Climate) -> String {
     let time = SimTime { tick };
-    match climate.season(y, time) {
+    match climate.season(x, y, time) {
         Some(s) => format!("An {}, {}", time.year(), s.label()),
         None => format!("An {}", time.year()),
     }

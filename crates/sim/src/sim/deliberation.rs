@@ -70,9 +70,9 @@ impl Sim {
                         knows_agriculture: agriculture.is_some_and(|a| knowledge.has(a)),
                         fervor: faith.fervor,
                         wound: wound.0,
-                        light: self.climate.light(pos.tile().1, time),
+                        light: self.climate.light(pos.tile().0, pos.tile().1, time),
                         cover_sight: crate::fauna::sight_tiles(self.world.tile(pos.tile().0, pos.tile().1).biome),
-                        daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
+                        daylight_left_h: self.climate.daylight_left_hours(pos.tile().0, pos.tile().1, time),
                         returns: yields.weights(),
                     };
                     behavior.task = brain::decide(

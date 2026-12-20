@@ -52,7 +52,7 @@ impl Sim {
             // « improductif » se paie. Le savoir-faire, lui, vit dans `Skills`.
             let before = (pos.x, pos.y);
             let kcal_before = ledger.kcal;
-            let sight = crate::climate::sight(self.climate.light(pos.tile().1, time));
+            let sight = crate::climate::sight(self.climate.light(pos.tile().0, pos.tile().1, time));
             let work = demography::work_capacity(demo.age_years(time.tick))
                 * (1.0 - WOUND_WORK_PENALTY * wound.0);
             let outcome = execute(

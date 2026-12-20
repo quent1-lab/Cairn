@@ -1,11 +1,17 @@
 //! La température **instantanée** : la moyenne annuelle du worldgen, modulée
 //! par la saison et l'heure (BRIEF §2.5). C'est la couche temporelle du
-//! climat — pure fonction de (tuile, y, tick), déterministe.
+//! climat — pure fonction de (tuile, tick), déterministe.
 //!
-//! - **Saison** : décalage `-ℓ · A · cos(2π·phase)` où ℓ est la latitude
-//!   signée. À phase 0 (solstice d'hiver « nord »), les bandes ℓ > 0 sont en
-//!   hiver pendant que les bandes ℓ < 0 sont en été — hémisphères opposés,
-//!   continuité assurée aux pôles comme aux équateurs.
+//! - **Le lieu** ([`Local`], J2-c3) : la latitude en degrés et la saison de la
+//!   tuile, tirées de la géométrie du monde. Sur le plan, la latitude signée ℓ
+//!   du worldgen (onde triangulaire en y) : 90 ℓ degrés, une demi-amplitude de
+//!   ℓ × 18 °C, sans retard. Sur le globe, la latitude vraie du centre de la
+//!   tuile et la saison de la Terre selon la part de terres en amont du vent
+//!   (`cairn_worldgen::season`, J2-c2 : demi-amplitude A1 et retard du maximum).
+//! - **Saison** : décalage `-A · cos(2π·(phase − retard))`, A signée par
+//!   l'hémisphère. À phase 0 (solstice d'hiver « nord »), le nord est en hiver
+//!   pendant que le sud est en été — hémisphères opposés, continuité assurée
+//!   aux pôles comme aux équateurs.
 //! - **Jour/nuit** : sinusoïde de pic à 15 h, creux à 3 h, dont l'amplitude
 //!   croît quand l'air est sec — la vapeur d'eau amortit le refroidissement
 //!   nocturne, d'où les nuits glaciales du désert.
@@ -16,15 +22,26 @@
 
 use cairn_core::Portable;
 
+use std::sync::Arc;
+
+use cairn_core::globe::Globe;
 use cairn_core::{DAYS_PER_YEAR, SimTime, TICKS_PER_DAY, WorldSeed};
+use cairn_worldgen::WorldGen;
 use cairn_worldgen::latitude::Latitude;
+use cairn_worldgen::season::SeasonGrid;
 
 use crate::tile::Tile;
 
-/// Amplitude saisonnière au pôle (± °C autour de la moyenne annuelle).
-/// L'amplitude réelle croît linéairement avec |latitude| : nulle à
-/// l'équateur (pas de saisons), maximale au pôle.
+/// Amplitude saisonnière au pôle **du plan** (± °C autour de la moyenne
+/// annuelle). L'amplitude y croît linéairement avec |latitude| : nulle à
+/// l'équateur (pas de saisons), maximale au pôle. Le globe lit la saison de la
+/// Terre (`cairn_worldgen::season`).
 pub const SEASONAL_AMPLITUDE_C: f64 = 18.0;
+
+/// L'année tropique de la Terre, en jours : le retard de la saison, mesuré en
+/// jours de la Terre (J2-c2), se convertit en part d'année, qui ne dépend pas
+/// de la longueur de l'année du jeu.
+pub const TROPICAL_YEAR_DAYS: f64 = 365.2422;
 
 /// Amplitude jour/nuit en air saturé (± °C)…
 pub const DIURNAL_HUMID_C: f64 = 2.0;
@@ -60,19 +77,64 @@ pub const ANOMALY_SUMMER_PER_AMPLITUDE: f64 = 0.30;
 /// [`Climate::with_anomaly_scale`].
 pub const ANOMALY_SCALE: f64 = 0.0;
 
-#[derive(Clone, Copy)]
+/// Le climat d'un lieu (J2-c3) : ce que la simulation lit de la géométrie du
+/// monde pour une tuile.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Local {
+    /// Latitude en degrés : 0 sur un équateur, ±90 sur un pôle.
+    pub lat_deg: f64,
+    /// Demi-amplitude de la saison (°C), du signe de l'hémisphère : positive
+    /// au nord, où la phase 0 est l'hiver.
+    pub signed_amplitude_c: f64,
+    /// Retard du maximum de la température sur le solstice d'été local, en
+    /// part d'année (0 sur le plan).
+    pub lag: f64,
+    /// La saison est-elle assez ample pour qu'on la nomme ([`Climate::season`]) ?
+    pub seasonal: bool,
+}
+
+impl Local {
+    /// Phase de l'année du lieu : 0 au cœur de son hiver, 0,5 au cœur de son
+    /// été (le retard compris), dans [0, 1).
+    fn season_phase(&self, time: SimTime) -> f64 {
+        // Les hémisphères sont en opposition : le demi-tour d'année au sud.
+        let mut p = time.year_phase() - self.lag + if self.signed_amplitude_c < 0.0 { 0.5 } else { 0.0 };
+        p -= p.floor();
+        p
+    }
+}
+
+/// La géométrie dont le climat tire ses lieux.
+#[derive(Clone)]
+enum Geometry {
+    /// Le plan : la latitude signée du worldgen, fonction de y seul.
+    Plane(Latitude),
+    /// Le globe : sa géométrie et la grille de sa saison (J2-c2).
+    Globe(Globe, Arc<SeasonGrid>),
+}
+
+/// Demi-amplitude sous laquelle on ne nomme pas de saison (°C) : celle du plan
+/// à |ℓ| = [`SEASONLESS_LATITUDE`] (0,15 × 18 °C).
+pub const SEASONLESS_AMPLITUDE_C: f64 = SEASONLESS_LATITUDE * SEASONAL_AMPLITUDE_C;
+
+#[derive(Clone)]
 pub struct Climate {
-    latitude: Latitude,
+    geometry: Geometry,
     seed: WorldSeed,
     anomaly_scale: f64,
 }
 
 impl Climate {
-    /// Construit le climat depuis la latitude **du worldgen** — la même
-    /// géométrie que la couche de température moyenne, pas une copie locale
-    /// qui pourrait diverger.
-    pub fn new(latitude: Latitude, seed: WorldSeed) -> Self {
-        Self { latitude, seed, anomaly_scale: ANOMALY_SCALE }
+    /// Construit le climat depuis **le worldgen** — la même géométrie que la
+    /// couche de température moyenne, pas une copie locale qui pourrait
+    /// diverger. Sur le globe, calcule sa grille de saison à la première
+    /// demande (quelques secondes).
+    pub fn new(worldgen: &WorldGen) -> Self {
+        let geometry = match worldgen.globe_geometry() {
+            Some(g) => Geometry::Globe(g, worldgen.season_grid_shared(&g)),
+            None => Geometry::Plane(worldgen.temperature.latitude()),
+        };
+        Self { geometry, seed: worldgen.seed(), anomaly_scale: ANOMALY_SCALE }
     }
 
     /// Le même climat avec une autre échelle d'anomalie (tests, instruments).
@@ -81,32 +143,72 @@ impl Climate {
         self
     }
 
-    /// Écart-type (°C) de l'anomalie du jour à la latitude de `y`, à la phase
-    /// de l'année de `time` : proportionnel à la demi-amplitude saisonnière
-    /// locale (nul à l'équateur), plus fort l'hiver que l'été.
-    pub fn anomaly_sigma(&self, y: i64, time: SimTime) -> f64 {
-        let l = self.latitude.signed_fraction(y);
+    /// Le climat du lieu de la tuile (x, y). Sur le plan, x ne compte pas. Sur
+    /// le globe, le centre de la tuile ; hors des faces, la latitude que donne
+    /// l'atlas (la simulation n'y va pas).
+    pub fn local(&self, x: i64, y: i64) -> Local {
+        match &self.geometry {
+            Geometry::Plane(latitude) => {
+                let l = latitude.signed_fraction(y);
+                Local {
+                    lat_deg: 90.0 * l,
+                    signed_amplitude_c: l * SEASONAL_AMPLITUDE_C,
+                    lag: 0.0,
+                    // Écrit en latitude, comme avant J2-c3, pour garder les bits.
+                    seasonal: l.abs() >= SEASONLESS_LATITUDE,
+                }
+            }
+            Geometry::Globe(globe, grid) => {
+                let (lat, lon) = globe.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+                let (a1, lag_days) = grid.cycle_at(lat, lon);
+                Local {
+                    lat_deg: lat.to_degrees(),
+                    signed_amplitude_c: if lat < 0.0 { -a1 } else { a1 },
+                    lag: lag_days / TROPICAL_YEAR_DAYS,
+                    seasonal: a1 >= SEASONLESS_AMPLITUDE_C,
+                }
+            }
+        }
+    }
+
+    /// Écart-type (°C) de l'anomalie du jour en (x, y), à la phase de l'année
+    /// de `time` : proportionnel à la demi-amplitude saisonnière locale (nul à
+    /// l'équateur), plus fort l'hiver que l'été.
+    pub fn anomaly_sigma(&self, x: i64, y: i64, time: SimTime) -> f64 {
+        Self::anomaly_sigma_at(self.anomaly_scale, &self.local(x, y), time)
+    }
+
+    fn anomaly_sigma_at(scale: f64, local: &Local, time: SimTime) -> f64 {
+        let s = local.signed_amplitude_c;
         // +1 au cœur de l'hiver local, −1 au cœur de l'été.
-        let winterness = l.signum() * (std::f64::consts::TAU * time.year_phase()).cos_p();
+        let winterness = s.signum() * (std::f64::consts::TAU * (time.year_phase() - local.lag)).cos_p();
         let mid = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE + ANOMALY_SUMMER_PER_AMPLITUDE);
         let half = 0.5 * (ANOMALY_WINTER_PER_AMPLITUDE - ANOMALY_SUMMER_PER_AMPLITUDE);
-        self.anomaly_scale * l.abs() * SEASONAL_AMPLITUDE_C * (mid + half * winterness)
+        scale * s.abs() * (mid + half * winterness)
     }
 
     /// L'anomalie du jour (°C) en (x, y) : l'écart à la saison moyenne
     /// (`crate::anomaly`). `day` compte les jours depuis l'origine ; la phase
     /// de l'année en est tirée.
-    pub fn anomaly(&self, x: f64, y: i64, day: i64) -> f64 {
+    pub fn anomaly(&self, x: i64, y: i64, day: i64) -> f64 {
+        self.anomaly_at(&self.local(x, y), x, y, day)
+    }
+
+    fn anomaly_at(&self, local: &Local, x: i64, y: i64, day: i64) -> f64 {
         let time = SimTime {
             tick: day.rem_euclid(DAYS_PER_YEAR as i64) as u64 * TICKS_PER_DAY + TICKS_PER_DAY / 2,
         };
-        self.anomaly_sigma(y, time) * crate::anomaly::unit(self.seed, x, y as f64, day)
+        Self::anomaly_sigma_at(self.anomaly_scale, local, time) * crate::anomaly::unit(self.seed, x as f64, y as f64, day)
     }
 
-    /// Décalage saisonnier en °C au jour donné, à la latitude de `y`.
-    pub fn seasonal_offset(&self, y: i64, time: SimTime) -> f64 {
-        let l = self.latitude.signed_fraction(y);
-        -l * SEASONAL_AMPLITUDE_C * (std::f64::consts::TAU * time.year_phase()).cos_p()
+    /// Décalage saisonnier en °C en (x, y) à l'instant donné.
+    pub fn seasonal_offset(&self, x: i64, y: i64, time: SimTime) -> f64 {
+        Self::seasonal_offset_at(&self.local(x, y), time)
+    }
+
+    /// Décalage saisonnier en °C d'un lieu déjà lu.
+    pub fn seasonal_offset_at(local: &Local, time: SimTime) -> f64 {
+        -local.signed_amplitude_c * (std::f64::consts::TAU * (time.year_phase() - local.lag)).cos_p()
     }
 
     /// Température moyenne **du jour** en (x, y) : moyenne de la tuile,
@@ -114,7 +216,8 @@ impl Climate {
     /// que consulte l'écologie.
     pub fn daily_mean(&self, tile: &Tile, x: i64, y: i64, time: SimTime) -> f64 {
         let day = (time.tick / TICKS_PER_DAY) as i64;
-        tile.temperature as f64 + self.seasonal_offset(y, time) + self.anomaly(x as f64, y, day)
+        let local = self.local(x, y);
+        tile.temperature as f64 + Self::seasonal_offset_at(&local, time) + self.anomaly_at(&local, x, y, day)
     }
 
     /// Température de l'air ressentie sur la tuile à cette heure précise.
@@ -127,29 +230,30 @@ impl Climate {
         self.daily_mean(tile, x, y, time) + diurnal
     }
 
-    /// Latitude en degrés à `y` : 0 sur un équateur, ±90 sur un pôle (la même
-    /// géométrie triangulaire que les saisons).
-    pub fn latitude_deg(&self, y: i64) -> f64 {
-        90.0 * self.latitude.signed_fraction(y)
+    /// Latitude en degrés de la tuile (x, y) : 0 sur un équateur, ±90 sur un
+    /// pôle (sur le plan, la même géométrie triangulaire que les saisons).
+    pub fn latitude_deg(&self, x: i64, y: i64) -> f64 {
+        self.local(x, y).lat_deg
     }
 
-    /// Hauteur du soleil (degrés) au milieu de l'heure en cours, à `y`.
-    pub fn sun_elevation_deg(&self, y: i64, time: SimTime) -> f64 {
-        sun_elevation_deg(self.latitude_deg(y), time)
+    /// Hauteur du soleil (degrés) au milieu de l'heure en cours, en (x, y).
+    pub fn sun_elevation_deg(&self, x: i64, y: i64, time: SimTime) -> f64 {
+        sun_elevation_deg(self.latitude_deg(x, y), time)
     }
 
-    /// La lumière du jour, 0 (nuit noire) à 1 (plein jour), à `y` : voir
+    /// La lumière du jour, 0 (nuit noire) à 1 (plein jour), en (x, y) : voir
     /// [`daylight`]. Sans la lune, qui viendra plus tard.
-    pub fn light(&self, y: i64, time: SimTime) -> f32 {
-        daylight(self.sun_elevation_deg(y, time))
+    pub fn light(&self, x: i64, y: i64, time: SimTime) -> f32 {
+        daylight(self.sun_elevation_deg(x, y, time))
     }
 
-    /// Heures de jour qui restent à `y` depuis l'heure en cours : tant que la
-    /// lumière suffit à voir à moitié (MAR-4 : une sortie rentre avant la nuit).
-    /// 24 si le soleil ne se couche pas.
-    pub fn daylight_left_hours(&self, y: i64, time: SimTime) -> f32 {
+    /// Heures de jour qui restent en (x, y) depuis l'heure en cours : tant que
+    /// la lumière suffit à voir à moitié (MAR-4 : une sortie rentre avant la
+    /// nuit). 24 si le soleil ne se couche pas.
+    pub fn daylight_left_hours(&self, x: i64, y: i64, time: SimTime) -> f32 {
+        let lat = self.latitude_deg(x, y);
         (0..24u64)
-            .position(|h| self.light(y, SimTime { tick: time.tick + h }) < 0.5)
+            .position(|h| daylight(sun_elevation_deg(lat, SimTime { tick: time.tick + h })) < 0.5)
             .map_or(24.0, |h| h as f32)
     }
 
@@ -159,7 +263,7 @@ impl Climate {
     /// anomalie comprise ([`growth_response`]). La production d'un jour est la
     /// NPP annuelle × ce poids / [`Self::expected_annual_growth_weight`].
     pub fn growth_weight(&self, mean_temp: f64, x: i64, y: i64, day: i64) -> f64 {
-        self.growth_weight_at(self.day_temperature(mean_temp, x, y, day), y, day)
+        self.growth_weight_at(self.day_temperature(mean_temp, x, y, day), x, y, day)
     }
 
     /// La température du jour `day` (sans cycle diurne) pour une maille de
@@ -167,25 +271,28 @@ impl Climate {
     /// l'anomalie du jour. Celle que lit la pousse ([`Self::growth_weight`]) et
     /// la perte du fourrage sur pied (HER).
     pub fn day_temperature(&self, mean_temp: f64, x: i64, y: i64, day: i64) -> f64 {
-        mean_temp + self.seasonal_offset(y, mid_day(day)) + self.anomaly(x as f64, y, day)
+        let local = self.local(x, y);
+        mean_temp + Self::seasonal_offset_at(&local, mid_day(day)) + self.anomaly_at(&local, x, y, day)
     }
 
-    /// Le poids de pousse du jour `day` à `y` quand sa température `t` est
+    /// Le poids de pousse du jour `day` en (x, y) quand sa température `t` est
     /// déjà connue ([`Self::day_temperature`]).
-    pub fn growth_weight_at(&self, t: f64, y: i64, day: i64) -> f64 {
-        insolation(self.latitude_deg(y), mid_day(day)) * growth_response(t)
+    pub fn growth_weight_at(&self, t: f64, x: i64, y: i64, day: i64) -> f64 {
+        insolation(self.latitude_deg(x, y), mid_day(day)) * growth_response(t)
     }
 
     /// La somme des poids de pousse **attendue** sur une année (sous la loi de
     /// l'anomalie du jour) : la NPP mesurée est une moyenne sur des années
     /// réelles, la répartir ainsi la garde en moyenne. Sans anomalie (σ = 0),
     /// c'est la somme de l'année moyenne.
-    pub fn expected_annual_growth_weight(&self, mean_temp: f64, y: i64) -> f64 {
+    pub fn expected_annual_growth_weight(&self, mean_temp: f64, x: i64, y: i64) -> f64 {
+        let local = self.local(x, y);
         (0..DAYS_PER_YEAR as i64)
             .map(|d| {
                 let time = mid_day(d);
-                let m = mean_temp + self.seasonal_offset(y, time);
-                insolation(self.latitude_deg(y), time) * expected_growth_response(m, self.anomaly_sigma(y, time))
+                let m = mean_temp + Self::seasonal_offset_at(&local, time);
+                insolation(local.lat_deg, time)
+                    * expected_growth_response(m, Self::anomaly_sigma_at(self.anomaly_scale, &local, time))
             })
             .sum()
     }
@@ -195,25 +302,21 @@ impl Climate {
         self.daily_mean(tile, x, y, time) > GROWTH_THRESHOLD_C
     }
 
-    /// La saison **locale** à la latitude de `y`. `None` près de l'équateur,
-    /// où l'amplitude saisonnière est trop faible pour qu'une saison veuille
-    /// dire quoi que ce soit — un an y est plat, et la Chronique s'abstient
-    /// alors d'en parler plutôt que d'inventer un hiver tropical.
+    /// La saison **locale** en (x, y). `None` là où l'amplitude saisonnière est
+    /// trop faible pour qu'une saison veuille dire quoi que ce soit (près de
+    /// l'équateur) — un an y est plat, et la Chronique s'abstient alors d'en
+    /// parler plutôt que d'inventer un hiver tropical. Les quarts sont centrés
+    /// sur le cœur de l'hiver et de l'été du lieu, retard compris.
     ///
     /// Purement descriptif : rien dans la simulation ne lit une `Season`
     /// (la physiologie et l'écologie lisent la **température**, pas une
     /// étiquette) — même discipline que `tech::Age`.
-    pub fn season(&self, y: i64, time: SimTime) -> Option<Season> {
-        let l = self.latitude.signed_fraction(y);
-        if l.abs() < SEASONLESS_LATITUDE {
+    pub fn season(&self, x: i64, y: i64, time: SimTime) -> Option<Season> {
+        let local = self.local(x, y);
+        if !local.seasonal {
             return None;
         }
-        // Phase locale : 0 = cœur de l'hiver *ici*. Les bandes australes
-        // (ℓ < 0) sont en opposition de phase — même géométrie que
-        // `seasonal_offset`, d'où le demi-tour d'année.
-        let mut p = time.year_phase() + if l < 0.0 { 0.5 } else { 0.0 };
-        p -= p.floor();
-        Some(match p {
+        Some(match local.season_phase(time) {
             p if p < 0.125 || p >= 0.875 => Season::Winter,
             p if p < 0.375 => Season::Spring,
             p if p < 0.625 => Season::Summer,
@@ -295,6 +398,16 @@ pub fn sun_elevation_deg(lat_deg: f64, time: SimTime) -> f64 {
     (phi.sin_p() * delta.sin_p() + phi.cos_p() * delta.cos_p() * omega.cos_p()).asin_p().to_degrees()
 }
 
+/// La durée du jour (heures) à la latitude `lat_deg`, au jour de `time` : le
+/// centre du soleil au-dessus de l'horizon, 2 ω₀ / 15° (cos ω₀ = − tan φ tan δ,
+/// la formule de [`sun_elevation_deg`] et de [`insolation`]) ; 0 dans la nuit
+/// polaire, 24 au soleil de minuit. Critère 4 de J2 (J2-c3) ; la simulation
+/// vit l'heure entière ([`Climate::light`]).
+pub fn day_length_hours(lat_deg: f64, time: SimTime) -> f64 {
+    let (phi, delta) = (lat_deg.to_radians(), declination_deg(time).to_radians());
+    2.0 * (-phi.tan_p() * delta.tan_p()).clamp(-1.0, 1.0).acos_p().to_degrees() / 15.0
+}
+
 /// Lumière pour l'œil selon la hauteur du soleil : nulle sous le crépuscule
 /// civil (−6°), pleine à +6° (l'éclairement y dépasse déjà de loin ce qu'il
 /// faut pour voir) ; linéaire entre les deux. Choix de forme.
@@ -346,6 +459,193 @@ mod tests {
     use cairn_core::{TICKS_PER_YEAR, WorldSeed};
     use cairn_worldgen::WorldGen;
 
+    // ── Critère 4 de J2 (J2-c3) : l'astronomie de la simulation contre une
+    // géométrie de l'orbite écrite à part. Planète sur une orbite circulaire,
+    // axe incliné de 23,44°, soleil à la longitude écliptique L ; la direction
+    // du soleil dans le repère de l'équateur est (cos L, sin L cos ε,
+    // sin L sin ε) : déclinaison asin(sin ε sin L), quand la simulation la
+    // prend linéaire en angle (−ε cos 2π phase). Le zénith du lieu tourne avec
+    // la planète ; la hauteur du soleil est leur produit scalaire. Le soleil
+    // est tenu fixe sur la journée, comme dans la simulation.
+
+    /// Direction du soleil à la phase de l'année (L = −90° au solstice d'hiver
+    /// du nord, phase 0).
+    fn sun_vector(phase: f64) -> [f64; 3] {
+        let eps = AXIAL_TILT_DEG.to_radians();
+        let l = std::f64::consts::TAU * phase - std::f64::consts::FRAC_PI_2;
+        [l.cos(), l.sin() * eps.cos(), l.sin() * eps.sin()]
+    }
+
+    /// Sinus de la hauteur du soleil à la latitude `lat_deg`, `h` heures après
+    /// le midi solaire.
+    fn sin_elevation_ref(lat_deg: f64, phase: f64, h: f64) -> f64 {
+        let s = sun_vector(phase);
+        let alpha = s[1].atan2(s[0]) + (15.0 * h).to_radians();
+        let phi = lat_deg.to_radians();
+        phi.cos() * alpha.cos() * s[0] + phi.cos() * alpha.sin() * s[1] + phi.sin() * s[2]
+    }
+
+    /// Durée du jour (h) et insolation (unités de [`insolation`]) de la
+    /// géométrie, par intégration à la minute.
+    fn day_ref(lat_deg: f64, phase: f64) -> (f64, f64) {
+        let n = 24 * 60;
+        let (mut up, mut sum) = (0usize, 0.0);
+        for k in 0..n {
+            let h = -12.0 + 24.0 * (k as f64 + 0.5) / n as f64;
+            let e = sin_elevation_ref(lat_deg, phase, h);
+            if e > 0.0 {
+                up += 1;
+                sum += e;
+            }
+        }
+        // ½ ∫ max(0, sin h) dω sur le tour : 1 à l'équateur à l'équinoxe.
+        (24.0 * up as f64 / n as f64, 0.5 * sum * std::f64::consts::TAU / n as f64)
+    }
+
+    fn latitudes() -> impl Iterator<Item = f64> {
+        (0..180).map(|k| -89.5 + k as f64)
+    }
+
+    /// P3 : la hauteur du soleil, heure par heure, à toutes les latitudes et
+    /// tous les jours : au plus 0,30° de la géométrie (prédit 0,20 à 0,25°,
+    /// l'écart de la déclinaison linéaire).
+    #[test]
+    fn la_hauteur_du_soleil_suit_l_orbite() {
+        let mut max = (0.0f64, 0.0, 0);
+        for lat in latitudes() {
+            for tick in 0..TICKS_PER_YEAR {
+                let t = SimTime { tick };
+                let h = t.hour_of_day() as f64 + 0.5 - 12.0;
+                let r = sin_elevation_ref(lat, t.year_phase(), h).clamp(-1.0, 1.0).asin().to_degrees();
+                let e = (sun_elevation_deg(lat, t) - r).abs();
+                if e > max.0 {
+                    max = (e, lat, tick);
+                }
+            }
+        }
+        println!("hauteur du soleil : écart max {:.3}° (latitude {}, tick {})", max.0, max.1, max.2);
+        assert!(max.0 <= 0.30, "écart {:.3}° à {}°, tick {}", max.0, max.1, max.2);
+    }
+
+    /// La durée du jour et l'insolation de la simulation, avec celles de la
+    /// géométrie intégrée à la minute, par latitude et par jour.
+    struct DayStats {
+        /// Durée du jour jusqu'à 70° : écart max (min), latitude, jour.
+        length: (f64, f64, u64),
+        /// Jours sans lever ou sans coucher du soleil : écart max par an et sa latitude.
+        polar: (i64, f64),
+        /// Insolation : écart max (unités de [`insolation`]), latitude, jour.
+        insolation: (f64, f64, u64),
+        /// Heures de jour vécues (milieu de l'heure au jour) : écart max (h), latitude, jour.
+        hourly: (f64, f64, u64),
+    }
+
+    fn day_stats() -> DayStats {
+        let mut st = DayStats { length: (0.0, 0.0, 0), polar: (0, 0.0), insolation: (0.0, 0.0, 0), hourly: (0.0, 0.0, 0) };
+        for lat in latitudes() {
+            let mut polar = 0i64;
+            for day in 0..DAYS_PER_YEAR {
+                let t = SimTime { tick: day * TICKS_PER_DAY + TICKS_PER_DAY / 2 };
+                let (d_ref, i_ref) = day_ref(lat, t.year_phase());
+                let d_sim = day_length_hours(lat, t);
+                polar += i64::from(d_sim <= 0.0 || d_sim >= 24.0) - i64::from(d_ref <= 0.0 || d_ref >= 24.0);
+                let e = (d_sim - d_ref).abs() * 60.0;
+                if lat.abs() <= 70.0 && e > st.length.0 {
+                    st.length = (e, lat, day);
+                }
+                let e = (insolation(lat, t) - i_ref).abs();
+                if e > st.insolation.0 {
+                    st.insolation = (e, lat, day);
+                }
+                let e = (day_hours(lat, day) as f64 - d_ref).abs();
+                if e > st.hourly.0 {
+                    st.hourly = (e, lat, day);
+                }
+            }
+            if polar.abs() > st.polar.0 {
+                st.polar = (polar.abs(), lat);
+            }
+        }
+        println!("durée du jour (≤ 70°) : écart max {:.1} min (latitude {}, jour {})", st.length.0, st.length.1, st.length.2);
+        println!("jours polaires : écart max {} jours par an (latitude {})", st.polar.0, st.polar.1);
+        println!("insolation : écart max {:.4} (latitude {}, jour {})", st.insolation.0, st.insolation.1, st.insolation.2);
+        println!("heures de jour vécues : écart max {:.2} h (latitude {}, jour {})", st.hourly.0, st.hourly.1, st.hourly.2);
+        st
+    }
+
+    /// P5 : l'insolation du jour, à toutes les latitudes et tous les jours, à
+    /// 1,5 % au plus de celle de l'équateur à l'équinoxe (mesuré : 1,36 %, au
+    /// pôle ; la déclinaison linéaire).
+    #[test]
+    fn l_insolation_suit_l_orbite() {
+        let st = day_stats();
+        assert!(st.insolation.0 <= 0.015, "insolation : {:.4} à {}°, jour {}", st.insolation.0, st.insolation.1, st.insolation.2);
+    }
+
+    /// P4, le critère 4 de J2 : la durée du jour à 15 min près jusqu'à 70°, et
+    /// au plus 3 jours polaires d'écart par an au-delà. **Rouge** tant que la
+    /// déclinaison est linéaire en angle (J2-c3, mesuré : 38,6 min à 68,5°,
+    /// 4 jours par an à 83,5° ; moins de 6 min jusqu'au cercle polaire) : la
+    /// déclinaison vraie, asin(sin ε sin L), change T0 et vient avec les
+    /// 365 jours au début de J2-d ; ce test est alors son test rouge.
+    #[test]
+    #[ignore = "rouge jusqu'à la déclinaison vraie (début de J2-d)"]
+    fn la_duree_du_jour_suit_l_orbite() {
+        let st = day_stats();
+        assert!(st.length.0 <= 15.0, "durée du jour : {:.1} min à {}°, jour {}", st.length.0, st.length.1, st.length.2);
+        assert!(st.polar.0 <= 3, "jours polaires : {} jours à {}°", st.polar.0, st.polar.1);
+    }
+
+    /// Une tuile de terre du globe vers 50° N, la plus continentale de son
+    /// parallèle, et une tuile vers 45° S.
+    fn globe_tiles(wg: &WorldGen) -> ((i64, i64), (i64, i64)) {
+        let g = wg.globe_geometry().expect("un globe");
+        let tile = |lat: f64, lon: f64| {
+            let (la, lo) = (lat.to_radians(), lon.to_radians());
+            g.tile_of(g.from_sphere([la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]))
+        };
+        let nord = (0..360)
+            .map(|k| tile(50.0, -180.0 + k as f64 + 0.5))
+            .filter(|&(x, y)| wg.elevation(x, y) > 0.0 && wg.seasonal_cycle(x, y).is_some())
+            .max_by(|a, b| wg.seasonal_cycle(a.0, a.1).unwrap().0.total_cmp(&wg.seasonal_cycle(b.0, b.1).unwrap().0))
+            .expect("une terre à 50° N");
+        let sud = (0..360)
+            .map(|k| tile(-45.0, -180.0 + k as f64 + 0.5))
+            .find(|&(x, y)| wg.seasonal_cycle(x, y).is_some())
+            .expect("une tuile à 45° S");
+        (nord, sud)
+    }
+
+    /// P6, la grandeur visée : sur le globe, la simulation lit la latitude
+    /// vraie et la saison du générateur. Le jour le plus froid d'une terre
+    /// continentale vers 50° N tombe `retard × 360 / 365,24` jours après la
+    /// phase 0 (un jour près), sa demi-amplitude est A1 ; au sud, l'hiver est
+    /// en opposition, retard compris.
+    #[test]
+    fn sur_le_globe_le_climat_lit_la_saison_de_la_tuile() {
+        let wg = WorldGen::globe(WorldSeed(42), Globe::CAIRN);
+        let climate = Climate::new(&wg);
+        let g = wg.globe_geometry().unwrap();
+        let (nord, sud) = globe_tiles(&wg);
+        for (tile, winter_phase) in [(nord, 0.0), (sud, 0.5)] {
+            let (x, y) = tile;
+            let (a1, lag) = wg.seasonal_cycle(x, y).unwrap();
+            let (lat, _) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+            assert_eq!(climate.latitude_deg(x, y), lat.to_degrees());
+            let offsets: Vec<f64> = (0..DAYS_PER_YEAR as i64).map(|d| climate.seasonal_offset(x, y, mid_day(d))).collect();
+            let (coldest, min) = offsets.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1)).map(|(d, &v)| (d as f64, v)).unwrap();
+            let max = offsets.iter().copied().fold(f64::MIN, f64::max);
+            let expected = ((winter_phase + lag / TROPICAL_YEAR_DAYS) * DAYS_PER_YEAR as f64 - 0.5).rem_euclid(DAYS_PER_YEAR as f64);
+            let gap = (coldest - expected).abs().min(DAYS_PER_YEAR as f64 - (coldest - expected).abs());
+            println!("tuile {tile:?}, latitude {:.2}° : A1 {a1:.2} °C, retard {lag:.1} j ; jour le plus froid {coldest} (attendu {expected:.1}), min {min:.2}, max {max:.2}", lat.to_degrees());
+            assert!(gap <= 1.0, "jour le plus froid {coldest}, attendu {expected:.1}");
+            assert!((max - a1).abs() < 0.01 && (min + a1).abs() < 0.01, "amplitude {min:.3} / {max:.3}, A1 {a1:.3}");
+        }
+        // La terre continentale du nord culmine plus tôt que la mer, d'un mois au moins.
+        let (_, lag_n) = wg.seasonal_cycle(nord.0, nord.1).unwrap();
+        assert!(lag_n < 45.0 && wg.seasonal_cycle(nord.0, nord.1).unwrap().0 > 10.0, "pas une terre continentale : {lag_n:.1} j");
+    }
+
     /// Heures de jour (soleil au-dessus de l'horizon) d'un jour donné.
     fn day_hours(lat_deg: f64, day: u64) -> usize {
         (0..24).filter(|h| sun_elevation_deg(lat_deg, SimTime { tick: day * cairn_core::TICKS_PER_DAY + h }) > 0.0).count()
@@ -371,7 +671,7 @@ mod tests {
 
     fn setup() -> (Climate, Tile) {
         let wg = WorldGen::new(WorldSeed(42));
-        let climate = Climate::new(wg.temperature.latitude(), wg.seed()).with_anomaly_scale(1.0);
+        let climate = Climate::new(&wg).with_anomaly_scale(1.0);
         let mut chunk = crate::Chunk::generate(crate::ChunkCoord { x: 0, y: 0 }, &wg);
         (climate, *chunk.tile(0, 0, &wg))
     }
@@ -457,8 +757,8 @@ mod tests {
         let (climate, _) = setup();
         let period = cairn_worldgen::DEFAULT_PLANET_PERIOD as i64;
         let t = SimTime { tick: 0 };
-        let nord = climate.seasonal_offset(period / 4, t);
-        let sud = climate.seasonal_offset(-period / 4, t);
+        let nord = climate.seasonal_offset(0, period / 4, t);
+        let sud = climate.seasonal_offset(0, -period / 4, t);
         assert!(nord < -5.0, "bande nord en hiver à phase 0 (offset {nord:.1})");
         assert!(sud > 5.0, "bande sud en été à phase 0 (offset {sud:.1})");
     }
@@ -474,7 +774,7 @@ mod tests {
     #[test]
     fn pas_d_ecart_saisonnier_a_l_equateur() {
         let (climate, _) = setup();
-        assert_eq!(climate.seasonal_offset(0, SimTime { tick: 0 }), 0.0);
+        assert_eq!(climate.seasonal_offset(0, 0, SimTime { tick: 0 }), 0.0);
     }
 
     /// La saison nommée suit la température : quand `seasonal_offset` est au
@@ -485,15 +785,15 @@ mod tests {
         let period = cairn_worldgen::DEFAULT_PLANET_PERIOD as i64;
         let (nord, sud) = (period / 4, -period / 4);
         let t0 = SimTime { tick: 0 };
-        assert_eq!(climate.season(nord, t0), Some(Season::Winter));
-        assert_eq!(climate.season(sud, t0), Some(Season::Summer));
+        assert_eq!(climate.season(0, nord, t0), Some(Season::Winter));
+        assert_eq!(climate.season(0, sud, t0), Some(Season::Summer));
         let t_mi = SimTime { tick: TICKS_PER_YEAR / 2 };
-        assert_eq!(climate.season(nord, t_mi), Some(Season::Summer));
-        assert_eq!(climate.season(sud, t_mi), Some(Season::Winter));
+        assert_eq!(climate.season(0, nord, t_mi), Some(Season::Summer));
+        assert_eq!(climate.season(0, sud, t_mi), Some(Season::Winter));
         // Le quart d'année après le solstice d'hiver : le printemps du nord.
-        assert_eq!(climate.season(nord, SimTime { tick: TICKS_PER_YEAR / 4 }), Some(Season::Spring));
+        assert_eq!(climate.season(0, nord, SimTime { tick: TICKS_PER_YEAR / 4 }), Some(Season::Spring));
         // À l'équateur, on ne nomme rien.
-        assert_eq!(climate.season(0, t0), None);
+        assert_eq!(climate.season(0, 0, t0), None);
     }
 
     /// **Le banc `etincelle` doit connaître des jours sous zéro.** Il choisit

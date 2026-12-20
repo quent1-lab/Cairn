@@ -177,7 +177,7 @@ fn main() {
     println!(
         "# FRD-0 {scene} {seed} · départ j{start_day} · {years} an(s) · anomalie ×{anomaly} · feu donné {grant_fire} · {placed} humains · T foyer {:.1} °C · latitude {:.1}° · biome du foyer {home_biome:?}",
         home_tile.temperature,
-        sim.climate.latitude_deg(home.1)
+        sim.climate.latitude_deg(home.0, home.1)
     );
 
     let mut days = std::fs::File::create(format!("{prefix}.jours.csv")).expect("jours");
@@ -364,7 +364,7 @@ fn main() {
                     let sleeping = behavior.activity == Activity::Sleeping;
                     if tick / TICKS_PER_DAY >= start_day {
                         let m = sk.entry(id.0).or_default();
-                        let elevation = sim.climate.sun_elevation_deg(pos.tile().1, SimTime { tick });
+                        let elevation = sim.climate.sun_elevation_deg(pos.tile().0, pos.tile().1, SimTime { tick });
                         m.hour(outdoor_lux(elevation));
                         if (tick / TICKS_PER_DAY).saturating_sub(start_day) >= 30 {
                             *sk_sched.entry((quarter, hour, m.asleep, sleeping)).or_insert(0) += 1;
@@ -437,7 +437,7 @@ fn main() {
                 };
                 let sleeping = behavior.activity == Activity::Sleeping;
                 let rain = weather::shift_at((pos.x, pos.y), &sim.weather) > 0.0;
-                let elevation = sim.climate.sun_elevation_deg(y, time);
+                let elevation = sim.climate.sun_elevation_deg(x, y, time);
                 let age = demo.age_years(tick);
                 let body = energy::Body::of(age, demo.sex);
                 let mass = f64::from(body.mass_kg);
@@ -983,7 +983,7 @@ impl Bois {
             };
             let tile = sim.world.peek_tile(camp.0, camp.1);
             let air = sim.climate.instant(&tile, camp.0, camp.1, SimTime { tick });
-            let night_h = (0..TICKS_PER_DAY).filter(|k| sim.climate.sun_elevation_deg(camp.1, SimTime { tick: tick + k }) < 0.0).count() as f64;
+            let night_h = (0..TICKS_PER_DAY).filter(|k| sim.climate.sun_elevation_deg(camp.0, camp.1, SimTime { tick: tick + k }) < 0.0).count() as f64;
             let fires = (members as f64 / 3.5).ceil();
             let (_, rings, burnt) = self.camps.get_mut(&id).expect("inséré");
             let forest_ha: f64 = rings.iter().map(|r| r[0] + r[1] + r[2]).sum();

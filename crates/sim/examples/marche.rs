@@ -131,13 +131,13 @@ fn run(seed: u64, cold: bool, days: u64, start_day: u64) -> Report {
     let day_hours = |sim: &Sim| {
         let day = sim.time.tick / TICKS_PER_DAY * TICKS_PER_DAY;
         (0..TICKS_PER_DAY)
-            .filter(|h| sim.climate.sun_elevation_deg(home.1, cairn_core::SimTime { tick: day + h }) > 0.0)
+            .filter(|h| sim.climate.sun_elevation_deg(home.0, home.1, cairn_core::SimTime { tick: day + h }) > 0.0)
             .count()
     };
     let mut r = Report {
         label: format!("{} {seed}", if cold { "froid" } else { "tempéré" }),
         by_hour: vec![vec![[0; 10]; 24]; 2],
-        lat: sim.climate.latitude_deg(home.1),
+        lat: sim.climate.latitude_deg(home.0, home.1),
         ..Report::default()
     };
     let first_day_hours = day_hours(&sim);
@@ -195,7 +195,7 @@ fn run(seed: u64, cold: bool, days: u64, start_day: u64) -> Report {
         }
         let tick = sim.time.tick;
         let hour = (tick % TICKS_PER_DAY) as usize;
-        let dark = sim.climate.light(home.1, sim.time) == 0.0;
+        let dark = sim.climate.light(home.0, home.1, sim.time) == 0.0;
         for (_, (demo, behavior)) in sim.agents.query::<(&Demographics, &Behavior)>().iter() {
             if !demo.is_adult(tick) {
                 continue;

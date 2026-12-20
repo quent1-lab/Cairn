@@ -50,7 +50,7 @@ pub fn glow(elevation_deg: f64) -> f64 {
 /// `alpha` de l'heure suivante (interpolée entre les deux heures que calcule
 /// la simulation : le tick est l'heure).
 pub fn sun_at(wg: &WorldGen, y: f64, tick: u64, alpha: f64) -> f64 {
-    let lat = Climate::new(wg.temperature.latitude(), wg.seed()).latitude_deg(y as i64);
+    let lat = Climate::new(wg).latitude_deg(0, y as i64); // le plan : x ne compte pas (le globe : J2-e)
     let a = sun_elevation_deg(lat, SimTime { tick });
     let b = sun_elevation_deg(lat, SimTime { tick: tick + 1 });
     a + (b - a) * alpha.clamp(0.0, 1.0)

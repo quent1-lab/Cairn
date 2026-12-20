@@ -510,7 +510,7 @@ impl Sim {
     /// veut une humidité rapide).
     pub fn with_config(seed: WorldSeed, chunk_capacity: usize, cfg: WorldGenConfig) -> Self {
         let world = World::with_config(seed, chunk_capacity, cfg);
-        let climate = Climate::new(world.worldgen().temperature.latitude(), world.worldgen().seed());
+        let climate = Climate::new(world.worldgen());
         Self {
             world,
             climate,
@@ -593,7 +593,7 @@ impl Sim {
         let (demo, traits) = demography::founder(self.world.seed(), id.0, self.time.tick);
         // Un fondateur a vécu sous la lumière de son lieu : son horloge y est calée.
         let tau = crate::circadian::own_period(self.world.seed(), id.0, demo.sex == Sex::Female);
-        let clock = crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30, tau);
+        let clock = crate::circadian::Skeldon::settled(self.climate.latitude_deg(x.floor() as i64, y.floor() as i64), self.time.tick, 30, tau);
         let entity = self.agents.spawn((
             id,
             Position { x, y },
@@ -644,7 +644,7 @@ impl Sim {
             .and_then(|m| {
                 self.agents.query::<(&AgentId, &Physiology)>().iter().find(|(_, (i, _))| **i == m).map(|(_, (_, p))| p.clock)
             })
-            .unwrap_or_else(|| crate::circadian::Skeldon::settled(self.climate.latitude_deg(y.floor() as i64), self.time.tick, 30, 24.2));
+            .unwrap_or_else(|| crate::circadian::Skeldon::settled(self.climate.latitude_deg(x.floor() as i64, y.floor() as i64), self.time.tick, 30, 24.2));
         // … mais sa période propre est la sienne.
         let clock = crate::circadian::Skeldon { tau: crate::circadian::own_period(self.world.seed(), id.0, sex == Sex::Female), ..clock };
         let entity = self.agents.spawn((
@@ -940,9 +940,9 @@ impl Sim {
             knows_agriculture,
             fervor,
             wound,
-            light: self.climate.light(pos.tile().1, time),
+            light: self.climate.light(pos.tile().0, pos.tile().1, time),
             cover_sight: crate::fauna::sight_tiles(self.world.tile(pos.tile().0, pos.tile().1).biome),
-            daylight_left_h: self.climate.daylight_left_hours(pos.tile().1, time),
+            daylight_left_h: self.climate.daylight_left_hours(pos.tile().0, pos.tile().1, time),
             returns,
         };
         Some(brain::inspect(
@@ -2776,7 +2776,7 @@ mod tests {
             let (bon, autre) = if v[fauna::BROWSE] > v[fauna::GRASS] { (fauna::BROWSE, fauna::GRASS) } else { (fauna::GRASS, fauna::BROWSE) };
             assert!(avant[bon] > 100.0 * 40.0 * species.daily_ration_kg(), "la maille n'est pas abondante : {avant:?}");
             // À l'appétit du jour (HIV-1c : celui du cerf baisse hors de l'été).
-            let a = species.appetite_at(fauna::photo_day(&sim.climate, y as i64, 135));
+            let a = species.appetite_at(fauna::photo_day(&sim.climate, x as i64, y as i64, 135));
             let attendu = 40.0 * species.daily_ration_kg() * a / 24.0;
             let pris = avant[bon] - apres[bon];
             assert!(
@@ -2796,7 +2796,7 @@ mod tests {
         let (mut sim, home) = scenario_setup(11, 0, 0);
         let (x, y) = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
         sim.spawn_herd_species(x, y, 40.0, fauna::Species::Deer);
-        let day = (0..360u64).find(|&d| fauna::photo_day(&sim.climate, home.1, d) == 180).expect("un solstice d'hiver");
+        let day = (0..DAYS_PER_YEAR).find(|&d| fauna::photo_day(&sim.climate, home.0, home.1, d) == 180).expect("un solstice d'hiver");
         sim.time.tick = (DAYS_PER_YEAR + day) * TICKS_PER_DAY;
         let zone = fauna::range_zone((x, y));
         let time = sim.time;
@@ -2860,7 +2860,7 @@ mod tests {
         assert!(after < 0.01 * stock, "la maille n'est pas rasée : {after:.0} kg sur {stock:.0}");
         // La part de la ration qui entre dans le bilan est l'appétit du jour
         // (HIV-1c) quand la demande est servie.
-        let a = fauna::Species::Deer.appetite_at(fauna::photo_day(&sim.climate, c.1 as i64, 135));
+        let a = fauna::Species::Deer.appetite_at(fauna::photo_day(&sim.climate, c.0 as i64, c.1 as i64, 135));
         let mut deer = Vec::new();
         for (_, h) in sim.fauna.query::<&Herd>().iter() {
             if h.species == fauna::Species::Deer {
@@ -4776,7 +4776,7 @@ mod tests {
         let (mut sim, home) = scenario_au_foyer(5, 1, 0);
         sim.time.tick = 30 * TICKS_PER_DAY + 21; // la nuit, après un mois de calage
         // Un adulte dort selon son horloge (SOM-2) : calée sur ce lieu jusqu'à 21 h.
-        let clock = crate::circadian::Skeldon::settled(sim.climate.latitude_deg(home.1), sim.time.tick, 30, 24.2);
+        let clock = crate::circadian::Skeldon::settled(sim.climate.latitude_deg(home.0, home.1), sim.time.tick, 30, 24.2);
         for (_, (phys, behavior, pos)) in sim.agents.query_mut::<(&mut Physiology, &mut Behavior, &Position)>() {
             phys.clock = clock;
             phys.fatigue = 0.6;

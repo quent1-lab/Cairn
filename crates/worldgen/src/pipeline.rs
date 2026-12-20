@@ -15,7 +15,7 @@ use crate::humidity::{self, HumidityConfig};
 use crate::humidity_grid::HumidityGrid;
 use crate::season::SeasonGrid;
 use crate::stationary_wind::{StationaryWind, EARTH_MEAN_ZONAL_WIND};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use crate::temperature::{TemperatureConfig, TemperatureField};
 use crate::wind::{WindConfig, WindField};
 
@@ -69,7 +69,7 @@ pub struct WorldGen {
     /// Le vent stationnaire du globe (VLO), calculé à la première demande.
     stationary_wind: OnceLock<StationaryWind>,
     /// La part de terres du globe pour la saison (J2-c2), calculée à la première demande.
-    season_grid: OnceLock<SeasonGrid>,
+    season_grid: OnceLock<Arc<SeasonGrid>>,
 }
 
 impl WorldGen {
@@ -258,6 +258,15 @@ impl WorldGen {
     /// La grille de la continentalité du globe `g` (J2-c2 : la part de terres en amont du vent), calculée à la première
     /// demande.
     pub fn season_grid_globe(&self, g: &Globe) -> &SeasonGrid {
+        self.season_grid_cell(g)
+    }
+
+    /// La grille de la continentalité du globe `g`, partagée : la simulation la garde dans son climat (J2-c3).
+    pub fn season_grid_shared(&self, g: &Globe) -> Arc<SeasonGrid> {
+        Arc::clone(self.season_grid_cell(g))
+    }
+
+    fn season_grid_cell(&self, g: &Globe) -> &Arc<SeasonGrid> {
         self.season_grid.get_or_init(|| {
             // Le vent annuel du modèle : zonal, plus le vent stationnaire s'il est en service (VLO) ; sans la migration
             // des saisons (HUM-2b). Sa direction seule compte.
@@ -268,7 +277,7 @@ impl WorldGen {
                 let (se, sn) = stationary.map_or((0.0, 0.0), |s| s.at(lat, lon));
                 (e + se, n + sn)
             };
-            SeasonGrid::build(&|lat: f64, lon: f64| self.globe_elevation_at(g, lat, lon), &wind)
+            Arc::new(SeasonGrid::build(&|lat: f64, lon: f64| self.globe_elevation_at(g, lat, lon), &wind))
         })
     }
 

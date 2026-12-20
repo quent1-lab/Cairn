@@ -107,11 +107,11 @@ pub fn terrain(seed: u64) -> Vec<(&'static str, u64)> {
         h[7].u8(baseline_biomass(bg));
     }
     // La lumière : hauteur du soleil, 24 heures à 12 dates, sur 32 latitudes.
-    let climate = Climate::new(wg.temperature.latitude(), wg.seed());
-    let (_, cy) = cairn_sim::scenario::reference_seed_point();
+    let climate = Climate::new(&wg);
+    let (cx, cy) = cairn_sim::scenario::reference_seed_point();
     let mut soleil = Fnv::new();
     for k in 0..32 {
-        let lat = climate.latitude_deg(cy + (k - 16) * 20_000);
+        let lat = climate.latitude_deg(cx, cy + (k - 16) * 20_000);
         for d in 0..12 {
             for hr in 0..24 {
                 soleil.f64(sun_elevation_deg(lat, SimTime { tick: (d * 30 * 24 + hr) as u64 }));

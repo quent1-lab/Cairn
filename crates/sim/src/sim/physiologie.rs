@@ -101,10 +101,10 @@ impl Sim {
                 cairn_worldgen::Biome::TemperateForest | cairn_worldgen::Biome::TropicalForest | cairn_worldgen::Biome::Taiga
             ) || behavior.activity == Activity::Sheltering
                 || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
-            let sky = crate::circadian::outdoor_lux(self.climate.sun_elevation_deg(y, time));
+            let sky = crate::circadian::outdoor_lux(self.climate.sun_elevation_deg(x, y, time));
             phys.clock.hour_forced(if shaded { sky * self.shade_light } else { sky }, behavior.activity == Activity::Sleeping);
             if !self.heat_shadows.is_empty() {
-                let elevation = self.climate.sun_elevation_deg(y, time);
+                let elevation = self.climate.sun_elevation_deg(x, y, time);
                 let roofed = behavior.activity == Activity::Sheltering
                     || structures::hut_warmth((pos.x, pos.y), membership.0, &huts) > 0.0;
                 let lived = crate::heat_shadow::Lived {
@@ -122,7 +122,7 @@ impl Sim {
                 let climate = &self.climate;
                 let future = |k: u64| {
                     let t = SimTime { tick: time.tick + k };
-                    (climate.instant(&tile, x, y, t), climate.sun_elevation_deg(y, t))
+                    (climate.instant(&tile, x, y, t), climate.sun_elevation_deg(x, y, t))
                 };
                 for shadow in self.heat_shadows.iter_mut() {
                     shadow.hour(id.0, time.tick, lived, &future);

@@ -118,7 +118,7 @@ impl Gathering {
             let x = ((zone.0 as f64 + 0.5) * RANGE_ZONE_TILES) as i64;
             let y = ((zone.1 as f64 + 0.5) * RANGE_ZONE_TILES) as i64;
             let mean_temp = if land > 0 { temp / f64::from(land) } else { 0.0 };
-            let w = climate.expected_annual_growth_weight(mean_temp, y);
+            let w = climate.expected_annual_growth_weight(mean_temp, x, y);
             let per_weight = if w > 0.0 { kcal_m2_yr / n * ZONE_M2 / w } else { 0.0 };
             Yield { per_weight, mean_temp, x, y }
         })
@@ -211,9 +211,9 @@ impl Gathering {
 
 /// …et sans l'anomalie : le jour de pousse de la **saison moyenne** (le
 /// printemps auquel se calent les naissances, et la saison « continue »).
-pub(crate) fn grows_on_average(climate: &Climate, mean_temp: f64, y: i64, day: u64) -> bool {
+pub(crate) fn grows_on_average(climate: &Climate, mean_temp: f64, x: i64, y: i64, day: u64) -> bool {
     let time = SimTime { tick: day * TICKS_PER_DAY + TICKS_PER_DAY / 2 };
-    mean_temp + climate.seasonal_offset(y, time) > GROWTH_THRESHOLD_C
+    mean_temp + climate.seasonal_offset(x, y, time) > GROWTH_THRESHOLD_C
 }
 
 
@@ -229,12 +229,12 @@ mod tests {
     #[test]
     fn les_poids_de_pousse_attendus_sont_ceux_qu_on_compte() {
         let wg = WorldGen::new(WorldSeed(42));
-        let climate = Climate::new(wg.temperature.latitude(), wg.seed()).with_anomaly_scale(1.0);
+        let climate = Climate::new(&wg).with_anomaly_scale(1.0);
         let period = cairn_worldgen::DEFAULT_PLANET_PERIOD;
         for (frac, mean) in [(0.25, 9.0), (0.25, 16.5), (0.4, 2.0), (0.15, 12.0)] {
             let y = (period * frac) as i64;
             let x = 1_234_567;
-            let expected = climate.expected_annual_growth_weight(mean, y);
+            let expected = climate.expected_annual_growth_weight(mean, x, y);
             let years = 40;
             let counted: f64 = (0..years * DAYS_PER_YEAR as i64).map(|d| climate.growth_weight(mean, x, y, d)).sum::<f64>() / years as f64;
             println!("y {frac} T {mean} : attendus {expected:.2}, comptés {counted:.2}");

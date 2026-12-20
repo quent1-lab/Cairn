@@ -375,7 +375,7 @@ impl FaunaField {
                 continue;
             }
             let spring = range.spring(worldgen, climate, zone, day);
-            let pd = crate::fauna::photo_day(climate, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
+            let pd = crate::fauna::photo_day(climate, ((zone.0 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
             for t in 0..TICKS_PER_DAY {
                 // Le même partage qu'en voie B (HAB (b)) : chaque espèce son
                 // régime, dans sa panse.

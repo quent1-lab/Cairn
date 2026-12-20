@@ -570,12 +570,12 @@ impl Rangeland {
             let y = ((zone.1 as f64 + 0.5) * RANGE_ZONE_TILES) as i64;
             let mean_temp = if land > 0 { temp / f64::from(land) } else { 0.0 };
             let growing_days = (0..cairn_core::DAYS_PER_YEAR)
-                .filter(|&d| crate::gathering::grows_on_average(climate, mean_temp, y, d))
+                .filter(|&d| crate::gathering::grows_on_average(climate, mean_temp, x, y, d))
                 .count() as u32;
             // La production se répartit selon la lumière et la chaleur du jour,
             // sur la somme attendue des poids (POU-1, ANO) ; `growing_days`
             // reste celui de la saison moyenne.
-            let w = climate.expected_annual_growth_weight(mean_temp, y);
+            let w = climate.expected_annual_growth_weight(mean_temp, x, y);
             // g/m²/an → kg/km²/an (×1 000), sur 4 km², répartis sur les jours qui poussent.
             let per_weight = g_m2_yr.map(|g| if w > 0.0 { (f64::from(g / n * 1000.0 * RANGE_ZONE_KM2) / w) as f32 } else { 0.0 });
             Pasture { per_weight, growing_days, mean_temp, x, y }
@@ -616,7 +616,7 @@ impl Rangeland {
     /// la simulation ne la lit pas.
     pub fn cold_days(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> u32 {
         let p = self.pasture(worldgen, climate, zone);
-        let quiet = (*climate).with_anomaly_scale(0.0);
+        let quiet = climate.clone().with_anomaly_scale(0.0);
         (0..cairn_core::DAYS_PER_YEAR as i64)
             .filter(|&d| quiet.day_temperature(p.mean_temp, p.x, p.y, d) <= GROWTH_THRESHOLD_C)
             .count() as u32
@@ -703,8 +703,8 @@ impl Rangeland {
         // le temps du jour la ferait partir au premier jour doux de l'hiver.
         // Le fourrage, lui, suit le vrai temps : un printemps tardif affame
         // les faons nés à la date habituelle.
-        let today = crate::gathering::grows_on_average(climate, p.mean_temp, p.y, day);
-        let yesterday = crate::gathering::grows_on_average(climate, p.mean_temp, p.y, day.wrapping_sub(1));
+        let today = crate::gathering::grows_on_average(climate, p.mean_temp, p.x, p.y, day);
+        let yesterday = crate::gathering::grows_on_average(climate, p.mean_temp, p.x, p.y, day.wrapping_sub(1));
         if today && !yesterday { Spring::GreenUp } else { Spring::None }
     }
 
@@ -766,7 +766,7 @@ fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> Forage {
 /// loi pour l'herbe et le brout (HER, CADRAGE §35.3).
 fn grow_one_day(climate: &Climate, p: &Pasture, kg: Forage, day: i64) -> Forage {
     let t = climate.day_temperature(p.mean_temp, p.x, p.y, day);
-    let (keep, w) = (forage_keep(t), climate.growth_weight_at(t, p.y, day) as f32);
+    let (keep, w) = (forage_keep(t), climate.growth_weight_at(t, p.x, p.y, day) as f32);
     [kg[GRASS] * keep + p.per_weight[GRASS] * w, kg[BROWSE] * keep + p.per_weight[BROWSE] * w]
 }
 
@@ -1149,12 +1149,12 @@ pub struct Breeding {
     pub gestation_days: u32,
 }
 
-/// Jours écoulés depuis le solstice d'été à la latitude de `y`, au jour `day`
+/// Jours écoulés depuis le solstice d'été à la latitude de (x, y), au jour `day`
 /// (0-359) : le solstice d'été « nord » tombe à mi-année (phase 0,5, comme
 /// `climate::declination_deg`), celui du sud en début d'année.
-pub fn photo_day(climate: &Climate, y: i64, day: u64) -> u32 {
+pub fn photo_day(climate: &Climate, x: i64, y: i64, day: u64) -> u32 {
     let year = cairn_core::DAYS_PER_YEAR;
-    let solstice = if climate.latitude_deg(y) >= 0.0 { year / 2 } else { 0 };
+    let solstice = if climate.latitude_deg(x, y) >= 0.0 { year / 2 } else { 0 };
     ((day % year + year - solstice) % year) as u32
 }
 
@@ -2319,7 +2319,7 @@ pub fn update_herds(
     let mut demand: std::collections::BTreeMap<(i64, i64), ByHerbivore> = std::collections::BTreeMap::new();
     for (_, (herd, pos)) in fauna.query::<(&Herd, &Position)>().iter() {
         if let Some(i) = herd.species.herbivore_index() {
-            let pd = photo_day(climate, pos.y as i64, today);
+            let pd = photo_day(climate, pos.x as i64, pos.y as i64, today);
             demand.entry(range_zone((pos.x, pos.y))).or_insert([0.0; 4])[i] +=
                 herd.forage_heads() * herd.species.daily_ration_kg() * herd.species.appetite_at(pd);
         }
@@ -2572,7 +2572,7 @@ pub fn update_herds(
         let habitat = herd.species.habitat_factor(here_tile.biome);
         // La satiété est relative à la demande, faite à l'appétit du jour
         // (HIV-1c) ; ce qui entre dans le bilan est la part de la ration.
-        let appetite_now = herd.species.appetite_at(photo_day(climate, start.1 as i64, today));
+        let appetite_now = herd.species.appetite_at(photo_day(climate, start.0 as i64, start.1 as i64, today));
         herd.satiation = (satiety * appetite_now).min(1.0);
         if let Some(i) = herd.species.herbivore_index() {
             range.fed[i] += f64::from(herd.forage_heads() * herd.species.daily_ration_kg() * DT_DAYS * herd.satiation);
@@ -2590,7 +2590,7 @@ pub fn update_herds(
         //   (CAP 3.2). —
         #[cfg(feature = "profile")]
         let t_life = std::time::Instant::now();
-        let pd = photo_day(climate, start.1 as i64, time.tick / cairn_core::TICKS_PER_DAY);
+        let pd = photo_day(climate, start.0 as i64, start.1 as i64, time.tick / cairn_core::TICKS_PER_DAY);
         life.add(&herd_life_tick(herd, herd.satiation, spring, pd));
         // Sous une bête (GRP-1c) : la mortalité continue a ôté une fraction de
         // tête, mais une bête vit ou meurt entière. Elle reste une bête avec
@@ -4334,7 +4334,7 @@ mod tests {
                     let z = (z0.0 + dx, z0.1 + dy);
                     let c = ((z.0 as f64 + 0.5) * RANGE_ZONE_TILES, (z.1 as f64 + 0.5) * RANGE_ZONE_TILES);
                     if sim.world.worldgen().biome(c.0 as i64, c.1 as i64) == Biome::Taiga
-                        && sim.climate.season(c.1 as i64, SimTime { tick: 0 }).is_some()
+                        && sim.climate.season(c.0 as i64, c.1 as i64, SimTime { tick: 0 }).is_some()
                     {
                         zone = Some(z);
                         break 'search;
@@ -5010,13 +5010,13 @@ mod tests {
     #[test]
     fn le_solstice_d_ete_du_sud_tombe_six_mois_apres_celui_du_nord() {
         let sim = Sim::new(WorldSeed(42), 64);
-        let lat = |y: i64| sim.climate.latitude_deg(y);
+        let lat = |y: i64| sim.climate.latitude_deg(0, y);
         let nord = (0..2_000_000i64).step_by(1000).find(|&y| lat(y) > 30.0).expect("une latitude nord");
         let sud = (0..2_000_000i64).step_by(1000).map(|y| -y).find(|&y| lat(y) < -30.0).expect("une latitude sud");
-        assert_eq!(photo_day(&sim.climate, nord, 180), 0, "nord : solstice d'été au jour 180");
-        assert_eq!(photo_day(&sim.climate, sud, 0), 0, "sud : solstice d'été au jour 0");
-        assert_eq!(photo_day(&sim.climate, sud, 180), 180);
-        assert_eq!((photo_day(&sim.climate, nord, 100) + 180) % DAYS_PER_YEAR as u32, photo_day(&sim.climate, sud, 100));
+        assert_eq!(photo_day(&sim.climate, 0, nord, 180), 0, "nord : solstice d'été au jour 180");
+        assert_eq!(photo_day(&sim.climate, 0, sud, 0), 0, "sud : solstice d'été au jour 0");
+        assert_eq!(photo_day(&sim.climate, 0, sud, 180), 180);
+        assert_eq!((photo_day(&sim.climate, 0, nord, 100) + 180) % DAYS_PER_YEAR as u32, photo_day(&sim.climate, 0, sud, 100));
     }
 
     /// CHA-5 B1b, contre-lecture point 4 : une fusion additionne les
@@ -5737,7 +5737,7 @@ mod ano_tests {
     #[test]
     fn l_anomalie_garde_la_npp_en_moyenne() {
         let wg = cairn_worldgen::WorldGen::new(WorldSeed(42));
-        let climate = Climate::new(wg.temperature.latitude(), wg.seed()).with_anomaly_scale(1.0);
+        let climate = Climate::new(&wg).with_anomaly_scale(1.0);
         let mut land = Rangeland::default();
         let (mut sans_hiver, mut avec_hiver) = (None, None);
         // Balayage vers le pôle d'une colonne de mailles : on garde la
@@ -5751,7 +5751,7 @@ mod ano_tests {
             }
             let g = land.growing_days(&wg, &climate, zone);
             // Hors des tropiques : à l'équateur du modèle l'anomalie est nulle.
-            let lat = climate.latitude_deg(((zone.1 as f64 + 0.5) * RANGE_ZONE_TILES) as i64).abs();
+            let lat = climate.latitude_deg(((zone.0 as f64 + 0.5) * RANGE_ZONE_TILES) as i64, ((zone.1 as f64 + 0.5) * RANGE_ZONE_TILES) as i64).abs();
             if lat < 25.0 {
                 continue;
             }
@@ -5762,11 +5762,11 @@ mod ano_tests {
             let moyenne: f64 = (0..360u64)
                 .map(|d| {
                     let t = SimTime { tick: d * 24 + 12 };
-                    crate::climate::insolation(climate.latitude_deg(p.y), t)
-                        * crate::climate::growth_response(p.mean_temp + climate.seasonal_offset(p.y, t))
+                    crate::climate::insolation(climate.latitude_deg(p.x, p.y), t)
+                        * crate::climate::growth_response(p.mean_temp + climate.seasonal_offset(p.x, p.y, t))
                 })
                 .sum();
-            let attendue = climate.expected_annual_growth_weight(p.mean_temp, p.y);
+            let attendue = climate.expected_annual_growth_weight(p.mean_temp, p.x, p.y);
             if g >= DAYS_PER_YEAR as u32 && (attendue / moyenne - 1.0).abs() > 0.03 && sans_hiver.is_none() {
                 sans_hiver = Some(zone);
             } else if (120..300).contains(&g) && avec_hiver.is_none() {

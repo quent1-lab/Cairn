@@ -303,7 +303,7 @@ fn main() {
             }
             // La nuit à la latitude du camp courant (pas du point de départ :
             // une bande mobile peut s'en éloigner de centaines de km).
-            let dark = sim.climate.light(ref_point.1 as i64, sim.time) == 0.0;
+            let dark = sim.climate.light(ref_point.0 as i64, ref_point.1 as i64, sim.time) == 0.0;
             for (_, (demo, behavior)) in sim.agents.query::<(&Demographics, &Behavior)>().iter() {
                 if !demo.is_adult(sim.time.tick) {
                     continue;

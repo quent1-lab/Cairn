@@ -68,6 +68,7 @@ fn main() {
     let init_f: f32 = sim.rangeland.initial_stock(wg, &sim.climate, forest, START_DAY).iter().sum();
     let init_p: f32 = sim.rangeland.initial_stock(wg, &sim.climate, prairie, START_DAY).iter().sum();
     let y_of = |z: (i64, i64)| ((z.1 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64;
+    let x_of = |z: (i64, i64)| ((z.0 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64;
 
     println!("maille,a,g_foret,an,cerfs,aurochs,cerfs_herbe,aurochs_herbe");
     let mut months_out = Vec::new();
@@ -95,7 +96,7 @@ fn main() {
                     stock = [stock[GRASS] * keep + g * grow, stock[BROWSE] * keep + (1.0 - g) * grow];
                     let wgn = sim.world.worldgen();
                     let spring = sim.rangeland.spring(wgn, &sim.climate, zs, day);
-                    let pd = fauna::photo_day(&sim.climate, y_of(zs), day);
+                    let pd = fauna::photo_day(&sim.climate, x_of(zs), y_of(zs), day);
                     for t in 0..TICKS_PER_DAY {
                         let mut want = [0.0f32; 4];
                         for (i, h) in herds.iter().enumerate() {

@@ -599,7 +599,7 @@ fn main() {
                 let pack_meat_days = if predators > 0.0 { p_meat / (predators * fauna::WOLF_RATION_KG_DAY) } else { 0.0 };
                 let season = sim
                     .climate
-                    .season(center.1 as i64, sim.time)
+                    .season(center.0 as i64, center.1 as i64, sim.time)
                     .map_or("-".to_string(), |s| format!("{s:?}"));
                 let sq_density = sq_heads / area_km2;
                 let sq_load = sq_demand / production.max(1e-6);

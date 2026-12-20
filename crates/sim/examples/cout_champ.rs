@@ -141,7 +141,7 @@ fn main() {
         for &z in &zones {
             sink += range.grow_day(wg, climate, z, [1000.0, 0.0], day).iter().sum::<f32>();
             sink += range.spring(wg, climate, z, day) as u8 as f32;
-            sink += fauna::photo_day(climate, ((z.1 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64, day) as f32;
+            sink += fauna::photo_day(climate, ((z.0 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64, ((z.1 as f64 + 0.5) * fauna::RANGE_ZONE_TILES) as i64, day) as f32;
         }
     }
     let grow_us = t.elapsed().as_secs_f64() * 1e6 / (n * dec_days as f64);
