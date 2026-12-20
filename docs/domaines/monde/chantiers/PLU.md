@@ -296,3 +296,50 @@ circulation (HUM-2b-2 : une convergence étroite et forte qui suit le soleil).
 - **Mesures** : empreinte de l'humidité et de la pluie du globe identique avant (`9b43feeb`) et après (42 :
   `bce8428e1d08bcf7`, 7 : `1f3f16a0732d25d4`) ; `cairn-worldgen` 54/54 (1 ignoré), `tests/globe.rs` 7/7 ; tests du
   globe de `cairn-sim` (`sur_le_globe`) 2/2 ; l'espace de travail compile (`cargo check --workspace --tests`).
+
+## Débat (2026-12-20, contre-lecture)
+
+Contradicteur (Opus) sur ce fichier, le code et les sorties. Mesures de réponse : `globe_pluie` augmenté (r1 et part
+d'hiver de h seul, part des terres où p(c) passe sous 0), témoin / subsidence seule (k = 0) / centre, 4 seeds,
+`out/plu/d/` ; lecture par bande, `scripts/plu/bandes.py`.
+
+1. **La phase n'est pas corrigée à 5-10°, là où la saison du modèle est la plus forte** → **retenu, mesuré, conclusion
+   changée**. Part à pluie d'hiver à 5-10° : 0,78 → 0,79 (42 N), 0,62 → 0,61 (42 S), 0,69 → 0,66 (1337 N), 0,74 → 0,71
+   et 0,88 → 0,84 (2024), ≈ 0,45 (7) ; la Terre 0,05-0,07. La baisse de la médiane vient de 10-25° (15-20° : − 0,17 à
+   − 0,28). **Cause mesurée** : h seul culmine en hiver à 5-10° (part 0,62-0,91 sur 42, 1337 N, 2024 ; r1 de h 0,29-0,52) :
+   la convergence du modèle est un calme peu alimenté, h y baisse quand la ceinture passe l'été. Le champ RainCycle
+   donnerait à J2-d **une saison humide en hiver à 5-10°** sur 3 seeds.
+2. **« L'addition de phases » est une lecture** → **retenu, la lecture est remplacée par la mesure** : sous la
+   subsidence, l'eau gardée en hiver monte h (part d'hiver de h à 15-20° : 0,18-0,59 → 0,43-0,82 sur les 4 seeds) et
+   compense la baisse d'efficacité : c'est le bilan d'eau qui annule l'effet, pas des phases sans lien. Le calcul du
+   second point de cap l'ignorait.
+3. **La mise en service n'est pas jugée contre le statu quo** → **retenu pour l'écrit** : à 30-40° N, deux seeds se
+   rapprochent de la Terre (0,46 : 42, 2024), deux s'en éloignent (7, 1337) ; r1 reste hors de la fourchette avant et
+   après ; la forêt de 15-35° (− 6 à − 12 points) n'a pas de référence mesurée. La décision de l'utilisateur (garder,
+   sur les cartes) est prise avec ces chiffres ; le verdict de PLU-b est corrigé ci-dessous. La référence de la forêt
+   de 15-35° au registre.
+4. **Deux changements à la fois** → **retenu, mesuré** : la subsidence seule (k = 0) fait presque tout : forêt des
+   terres 0,224 / 0,405 / 0,421 / 0,330 (centre 0,231 / 0,419 / 0,435 / 0,338 : l'ascendance rend 0,7 à 1,4 point) ;
+   pluie d'hiver de 5-25° 0,42 / 0,26 / 0,28 / 0,53 (centre 0,42 / 0,21 / 0,23 / 0,49). L'ascendance n'ajoute qu'une
+   petite part. Le couplage de `ascent_slope` à `subsidence_omega_peak` (même échelle de la circulation) est écrit dans
+   le code ; un drapeau séparé n'est pas ajouté (écarté : sans usage tant que la subsidence est en service).
+5. **Q1 « tenue de justesse » est complaisant ; SI et mois secs absents** → **retenu** : Q1 est dite tenue au critère
+   écrit, mais le critère était trop large ; SI 5-25° 0,11-0,21 (Terre 0,58-0,94), sec3 0,01-0,12 (Terre 0,80-0,97) :
+   écrits dans le verdict.
+6. **Le test de RainCycle est en partie tautologique** → **retenu en partie** : la moyenne des moments égale la grille
+   par construction ; le test vérifie que le polynôme passe par les moments (rouge vu en le neutralisant), pas une
+   grandeur physique ; le seuil d'écart passerait au témoin. Le bornage est mesuré : p(c) passe sous 0 un mois au
+   moins sur 0 à 0,6 % des terres de 0-25° : négligeable.
+7. **La phase du champ est mal posée pour J2-d** (un seul c pour tout le globe, sans retard ; « juillet-octobre » serait
+   une constante réglée) → **retenu** : écrit comme condition du branchement (ci-dessous).
+8. **Le chantier ne sert plus son but** (la saison sèche n'est pas livrée) → **retenu** : PLU se clôt sans la saison
+   sèche ; **RainCycle ne se branche pas à J2-d** avant que la phase de 5-10° et l'amplitude soient corrigées
+   (HUM-2b-2, le côté de l'offre : l'évaporation de la mer et le vent stationnaire selon la saison) — choix de Claude,
+   `CONTEXTE.md`.
+- **Axe 3, la divergence du vent décalé sans dφ₀/dφ** (≈ 15 % d'ascendance d'été manquante, calcul) : au registre avec
+  HUM-2b-2 (déjà noté à HUM-2b, point 5).
+
+**Verdict de PLU-b, corrigé** : le mouvement vertical, surtout la subsidence, ramène le maximum vers l'été à 10-25° et
+vers l'hiver à 30-40° N sur 2 seeds (s'en éloigne sur 2) ; il ne touche pas la contre-phase de 5-10°, qui vient de h ;
+il ne fait pas de saison sèche (r1 0,15-0,28, SI 0,11-0,21, sec3 0,01-0,12 aux tropiques) ; son plus gros effet est
+annuel (forêt de 15-35° − 6 à − 12 points).

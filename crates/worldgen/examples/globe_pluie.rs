@@ -5,7 +5,8 @@
 //! donne les 12 mois (c = cos 2π(m + ½) / 12, p bornée à 0). Par maille : r1 et r2 (amplitudes relatives des
 //! harmoniques annuelle et semi-annuelle), SI (Walsh et Lawler 1981), le nombre de mois sous la moitié de la moyenne,
 //! et si le maximum tombe dans le semestre froid local. Sur la sortie standard (CSV), par seed, hémisphère et bande de
-//! 5° : médianes pondérées par l'aire, quartiles de SI, part à 3 mois secs ou plus, part à pluie d'hiver.
+//! 5° : médianes pondérées par l'aire, quartiles de SI, part à 3 mois secs ou plus, part à pluie d'hiver ; puis r1 et
+//! la part à maximum d'hiver de l'humidité h seule, et la part des terres où p(c) passe sous 0 un mois au moins.
 //! `out/plu/r1_<seed>.png` : r1 sur la projection équirectangulaire (0 en violet, 1,4 en rouge ; la mer sombre).
 //! Puis, par seed (ligne `biomes`) : les parts des terres (|lat| < 70°, pondérées par l'aire) en désert et en forêt,
 //! le biome lu sur la pluie annuelle (la moyenne des 3 moments, celle de la grille en service à l'arrondi près), et
@@ -41,6 +42,11 @@ struct Maille {
     si: f64,
     secs: usize,
     hiver: bool,
+    /// La même lecture sur l'humidité h seule (contre-lecture de PLU, point 2) : r1 et pluie d'hiver.
+    r1_h: f64,
+    hiver_h: bool,
+    /// Un mois au moins où le polynôme des moments passe sous 0 (borné ; contre-lecture, point 6).
+    borne: bool,
 }
 
 fn wq(v: &mut [(f64, f64)], q: f64) -> f64 {
@@ -69,9 +75,11 @@ fn lire(lat_deg: f64, p: [f64; 3], c: [f64; 3]) -> Maille {
     let mois: Vec<f64> = (0..12)
         .map(|m| {
             let x = (2.0 * PI * (m as f64 + 0.5) / 12.0).cos_p();
-            (a + b * x + d * x * x).max(0.0)
+            a + b * x + d * x * x
         })
         .collect();
+    let borne = mois.iter().any(|&v| v < 0.0);
+    let mois: Vec<f64> = mois.iter().map(|v| v.max(0.0)).collect();
     let th = |m: usize| 2.0 * PI * (m as f64 + 0.5) / 12.0;
     let moy = mois.iter().sum::<f64>() / 12.0;
     let harm = |k: f64| {
@@ -90,7 +98,7 @@ fn lire(lat_deg: f64, p: [f64; 3], c: [f64; 3]) -> Maille {
     // t = 0 au maximum du Nord : le maximum de l'harmonique annuelle tombe près de t = 0 (c1 > 0) ou de t = ½.
     let ete_nord = c1 > 0.0;
     let hiver = if lat_deg > 0.0 { !ete_nord } else { ete_nord };
-    Maille { lat_deg, desert: false, foret: false, p0: moy, r1: s1.hypot(c1) / moy, r2: s2.hypot(c2) / moy, si, secs, hiver }
+    Maille { lat_deg, desert: false, foret: false, r1_h: 0.0, hiver_h: false, borne, p0: moy, r1: s1.hypot(c1) / moy, r2: s2.hypot(c2) / moy, si, secs, hiver }
 }
 
 fn main() {
@@ -99,7 +107,7 @@ fn main() {
         .map(|s| s.split(',').map(|x| x.parse().unwrap()).collect())
         .unwrap_or_else(|| vec![42, 7, 1337, 2024]);
     std::fs::create_dir_all("out/plu").unwrap();
-    println!("seed,hem,bande,n,P0,r1,r2,SI_q25,SI,SI_q75,sec3,hiver");
+    println!("seed,hem,bande,n,P0,r1,r2,SI_q25,SI,SI_q75,sec3,hiver,r1_h,hiver_h,borne");
     for seed in seeds {
         let mut cfg = WorldGenConfig::default();
         if let Ok(o) = std::env::var("HUM_SUB") {
@@ -132,6 +140,8 @@ fn main() {
                     let e = w.elevation(x, y);
                     let b = Biome::classify(e, w.mean_temperature(x, y, e), (p[0] + p[1] + p[2]) / 3.0);
                     let mut m = lire(lat.to_degrees(), p, c);
+                    let h = lire(lat.to_degrees(), [0, 1, 2].map(|n| grilles[n].1.at(lat, lon)), c);
+                    (m.r1_h, m.hiver_h) = (h.r1, h.hiver);
                     m.desert = matches!(b, Biome::HotDesert | Biome::ColdDesert);
                     m.foret = matches!(b, Biome::TropicalForest | Biome::TemperateForest);
                     Some(m)
@@ -180,7 +190,7 @@ fn main() {
                 let aire: f64 = sel.iter().map(|m| poids(m)).sum();
                 let part = |f: &dyn Fn(&Maille) -> bool| sel.iter().filter(|m| f(m)).map(|m| poids(m)).sum::<f64>() / aire;
                 println!(
-                    "{seed},{hem},{lo}-{},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.2},{:.2}",
+                    "{seed},{hem},{lo}-{},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.2},{:.2},{:.3},{:.2},{:.3}",
                     lo + 5,
                     sel.len(),
                     col(&|m| m.p0, 0.5),
@@ -191,6 +201,9 @@ fn main() {
                     col(&|m| m.si, 0.75),
                     part(&|m| m.secs >= 3),
                     part(&|m| m.hiver),
+                    col(&|m| m.r1_h, 0.5),
+                    part(&|m| m.hiver_h),
+                    part(&|m| m.borne),
                 );
             }
         }
