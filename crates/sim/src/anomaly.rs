@@ -124,6 +124,51 @@ pub fn unit(seed: WorldSeed, x: f64, y: f64, day: i64) -> f64 {
     sum / norm.sqrt()
 }
 
+/// Rayon de la Terre (km) : l'équivalence d'échelle du globe (SEC) ramène les
+/// longueurs de la Terre × R / R_Terre.
+pub const EARTH_RADIUS_KM: f64 = 6371.0;
+
+/// Sur le globe, le pas du réseau des nœuds, en rayons : celui du plan ramené
+/// par l'équivalence d'échelle (1 600 km sur la Terre ; ≈ 77 km au rayon de
+/// Cairn). Chantier ANO-g.
+pub const SPHERE_NODE_SPACING_RADII: f64 = 1600.0 / EARTH_RADIUS_KM;
+
+/// Étiquette des nœuds du réseau 3D, pour qu'ils ne retombent pas sur ceux du plan.
+const SPHERE: u64 = 3;
+
+/// L'anomalie centrée réduite au point `p` de la sphère unité le jour `day`
+/// (globe, chantier ANO-g). Les nœuds forment un réseau cubique **en 3D** de pas
+/// [`SPHERE_NODE_SPACING_RADII`], interpolé en trilinéaire et normalisé par
+/// √Σw² comme sur le plan : le champ ne connaît pas les faces du cube, il n'a
+/// pas de couture ; deux points proches de la sphère sont proches dans l'espace.
+pub fn unit_on_sphere(seed: WorldSeed, p: [f64; 3], day: i64) -> f64 {
+    let base = seed.derive(crate::salt::ANOMALY);
+    let g = p.map(|c| c / SPHERE_NODE_SPACING_RADII);
+    let i = g.map(|c| c.floor() as i64);
+    let f = [g[0] - g[0].floor(), g[1] - g[1].floor(), g[2] - g[2].floor()];
+    let mut sum = 0.0;
+    let mut norm = 0.0;
+    for corner in 0..8 {
+        let mut w = 1.0;
+        let mut n = i;
+        for k in 0..3 {
+            if corner >> k & 1 == 1 {
+                w *= f[k];
+                n[k] += 1;
+            } else {
+                w *= 1.0 - f[k];
+            }
+        }
+        if w > 0.0 {
+            // La troisième coordonnée entre dans la graine du nœud.
+            let b = splitmix64(base ^ splitmix64(SPHERE ^ splitmix64(n[2] as u64)));
+            sum += w * node_value(b, n[0], n[1], day);
+        }
+        norm += w * w;
+    }
+    sum / norm.sqrt()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

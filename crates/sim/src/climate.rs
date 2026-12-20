@@ -196,7 +196,20 @@ impl Climate {
         let time = SimTime {
             tick: day.rem_euclid(DAYS_PER_YEAR as i64) as u64 * TICKS_PER_DAY + TICKS_PER_DAY / 2,
         };
-        Self::anomaly_sigma_at(self.anomaly_scale, local, time) * crate::anomaly::unit(self.seed, x as f64, y as f64, day)
+        Self::anomaly_sigma_at(self.anomaly_scale, local, time) * self.anomaly_unit(x, y, day)
+    }
+
+    /// L'anomalie centrée réduite du jour à la tuile (x, y), avant l'écart-type
+    /// local (`crate::anomaly`).
+    /// Sur le globe, le champ se lit au point de la sphère du centre de la tuile
+    /// (ANO-g) ; sur le plan, aux coordonnées de la tuile.
+    pub fn anomaly_unit(&self, x: i64, y: i64, day: i64) -> f64 {
+        match &self.geometry {
+            Geometry::Plane(_) => crate::anomaly::unit(self.seed, x as f64, y as f64, day),
+            Geometry::Globe(globe, _) => {
+                crate::anomaly::unit_on_sphere(self.seed, globe.to_sphere((x as f64 + 0.5, y as f64 + 0.5)), day)
+            }
+        }
     }
 
     /// Décalage saisonnier en °C en (x, y) à l'instant donné.
@@ -663,6 +676,70 @@ mod tests {
         // La terre continentale du nord culmine plus tôt que la mer, d'un mois au moins.
         let (_, lag_n) = wg.seasonal_cycle(nord.0, nord.1).unwrap();
         assert!(lag_n < 45.0 && wg.seasonal_cycle(nord.0, nord.1).unwrap().0 > 10.0, "pas une terre continentale : {lag_n:.1} j");
+    }
+
+    fn corr(a: &[f64], b: &[f64]) -> f64 {
+        let n = a.len() as f64;
+        let (ma, mb) = (a.iter().sum::<f64>() / n, b.iter().sum::<f64>() / n);
+        let cov: f64 = a.iter().zip(b).map(|(x, y)| (x - ma) * (y - mb)).sum();
+        let va: f64 = a.iter().map(|x| (x - ma).powi_p(2)).sum();
+        let vb: f64 = b.iter().map(|y| (y - mb).powi_p(2)).sum();
+        cov / (va * vb).sqrt()
+    }
+
+    /// ANO-g : sur le globe, l'anomalie du jour a la corrélation de la Terre
+    /// ramenée par l'équivalence d'échelle (0,5 vers 1 200 km × R / R_Terre,
+    /// ≈ 58 km), décorrèle à 4 fois cette distance, et ne saute pas aux
+    /// coutures des faces.
+    #[test]
+    fn sur_le_globe_l_anomalie_a_l_echelle_de_la_terre_ramenee() {
+        let wg = WorldGen::globe(WorldSeed(42), Globe::CAIRN);
+        let climate = Climate::new(&wg);
+        let g = wg.globe_geometry().unwrap();
+        let arc = |km: f64| km / cairn_core::scale::tiles_to_km(g.radius);
+        let unitv = |a: [f64; 3]| {
+            let n = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
+            [a[0] / n, a[1] / n, a[2] / n]
+        };
+        // Un point de la sphère tiré, et un point à l'arc `theta` dans une direction tirée.
+        let pair = |i: u64, theta: f64| {
+            let mut rng = cairn_core::Pcg32::new(91, i);
+            let mut g3 = || 2.0 * rng.next_f64() - 1.0;
+            let a = unitv([g3(), g3(), g3()]);
+            let r = [g3(), g3(), g3()];
+            let d = r[0] * a[0] + r[1] * a[1] + r[2] * a[2];
+            let t = unitv([r[0] - d * a[0], r[1] - d * a[1], r[2] - d * a[2]]);
+            let b = [0, 1, 2].map(|k| a[k] * theta.cos_p() + t[k] * theta.sin_p());
+            (g.tile_of(g.from_sphere(a)), g.tile_of(g.from_sphere(b)))
+        };
+        let series = |(x, y): (i64, i64)| (0..720).map(|d| climate.anomaly_unit(x, y, d)).collect::<Vec<f64>>();
+        let corr_at = |km: f64| {
+            let n = 24;
+            (0..n).map(|i| { let (a, b) = pair(i, arc(km)); corr(&series(a), &series(b)) }).sum::<f64>() / n as f64
+        };
+        let (r58, r230) = (corr_at(1200.0 * 305.6 / 6371.0), corr_at(4.0 * 1200.0 * 305.6 / 6371.0));
+        // Les coutures : une tuile du bord de chaque face et sa voisine sur la face d'à côté.
+        let n = g.n;
+        let mut jumps = Vec::new();
+        for f in 0..6 {
+            for (u, v, du, dv) in [(n - 1, n / 3, 1, 0), (0, n / 2, -1, 0), (n / 4, n - 1, 0, 1), (2 * n / 3, 0, 0, -1)] {
+                let a = (f * g.pitch() + u, v);
+                let b = g.neighbor(a, du, dv).unwrap();
+                for d in [0, 100, 200] {
+                    jumps.push((climate.anomaly_unit(a.0, a.1, d) - climate.anomaly_unit(b.0, b.1, d)).abs());
+                }
+            }
+        }
+        let jump = jumps.iter().sum::<f64>() / jumps.len() as f64;
+        // Centrée réduite sur la sphère.
+        let all: Vec<f64> = (0..40).flat_map(|i| series(pair(1000 + i, 0.0).0)).collect();
+        let m = all.iter().sum::<f64>() / all.len() as f64;
+        let sd = (all.iter().map(|v| (v - m).powi_p(2)).sum::<f64>() / all.len() as f64).sqrt();
+        println!("corrélation à 58 km {r58:.3}, à 230 km {r230:.3} ; saut moyen aux coutures {jump:.4} ; moyenne {m:.3}, écart-type {sd:.3}");
+        assert!((0.35..0.65).contains(&r58), "corrélation à 58 km : {r58:.3}");
+        assert!(r230 < 0.15, "corrélation à 230 km : {r230:.3}");
+        assert!(jump < 1e-3, "saut moyen aux coutures : {jump:.4}");
+        assert!(m.abs() < 0.08 && (0.9..1.1).contains(&sd), "moyenne {m:.3}, écart-type {sd:.3}");
     }
 
     /// Heures de jour (soleil au-dessus de l'horizon) d'un jour donné.
