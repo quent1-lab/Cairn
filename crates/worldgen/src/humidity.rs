@@ -156,8 +156,10 @@ impl Default for HumidityConfig {
             // Le milieu géométrique de la fourchette 500-5 000 km (SEC, choix de Claude).
             recycling_length_km: 1600.0,
             eddy_residence_steps: 100.0,
-            subsidence_omega_peak: 0.0,
-            ascent_slope: 0.0,
+            // PLU-b (décision de l'utilisateur, 2026-12-20) : le mouvement vertical sous la saison des vents, la descente
+            // au milieu de la fourchette de SUB (la moyenne zonale des océans) et la pente de l'ascendance mesurée.
+            subsidence_omega_peak: 14.0,
+            ascent_slope: 0.016,
             // OMB (choix de Claude) : aucune constante nouvelle.
             eddy_pays_relief: true,
             eddy_jump_pieces: 0,

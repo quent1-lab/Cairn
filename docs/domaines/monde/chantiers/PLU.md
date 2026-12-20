@@ -219,3 +219,53 @@ Sahara) ; la fourchette de k (0,0153-0,0166) est trop étroite pour un bout. **T
 < 0,3 : le champ gardé quand même si l'utilisateur garde le mécanisme sur les cartes, l'écart écrit et renvoyé à la
 forme de la circulation (HUM-2b-2) ; dans les deux cas, les cartes des 4 seeds à l'utilisateur (le biais de la
 ceinture).
+
+## PLU-b : mesures (2026-12-20 ; mécanisme `40264ca9`, mis en service au commit qui suit ; VM)
+
+Sorties (non suivies) : `out/plu/b/{temoin,centre,bas,haut}.{csv,log}`, résumés par `scripts/plu/resume.py` ; banc
+`scripts/plu/bancs.sh` ; planches `out/plu/biomes_temoin_plub.png` (biomes, témoin à gauche) et
+`out/plu/r1_temoin_centre.png` (r1, même disposition), par `scripts/plu/planche.py`. **Second compteur** : le témoin
+rejoué avec le nouveau binaire (ω_pic = 0, k = 0) rend le CSV de PLU-a à l'identique.
+
+| seed | r1 5-25° T → C (bas / haut) | hiver 5-25° T → C | hiver 30-40° N T → C | r1 45-55° T → C | désert terres T → C | forêt terres T → C | forêt 15-35° T → C |
+|---|---|---|---|---|---|---|---|
+| 42 | 0,23 → 0,25 (0,24 / 0,35) | 0,53 → 0,42 | 0,35 → 0,44 | 0,12 → 0,13 | 0,371 → 0,357 | 0,249 → 0,231 | 0,352 → 0,288 |
+| 7 | 0,22 → 0,28 (0,24 / 0,34) | 0,34 → 0,21 | 0,60 → 0,66 | 0,09 → 0,10 | 0,127 → 0,114 | 0,450 → 0,419 | 0,663 → 0,544 |
+| 1337 | 0,13 → 0,15 (0,14 / 0,22) | 0,40 → 0,23 | 0,60 → 0,68 | 0,09 → 0,09 | 0,087 → 0,091 | 0,468 → 0,435 | 0,618 → 0,495 |
+| 2024 | 0,24 → 0,24 (0,23 / 0,28) | 0,61 → 0,49 | 0,33 → 0,38 | 0,05 → 0,06 | 0,180 → 0,173 | 0,353 → 0,338 | 0,386 → 0,328 |
+
+- **Q1 tenue de justesse** : r1 ne baisse nulle part ; 0,24-0,28 sur 3 seeds (dans 0,22-0,45), 0,15 sur 1337 ; le
+  gain n'est que de 0 à + 0,06 au centre, + 0,04 à + 0,12 au bout haut.
+- **Q2 réfutée** : la pluie d'hiver des tropiques baisse sur les 4 seeds (− 0,11 à − 0,17), sous 0,25 sur 2 seeds
+  seulement (7, 1337) ; il en fallait 3.
+- **Q3 réfutée** : la pluie d'hiver de 30-40° N monte sur les 4 seeds (+ 0,05 à + 0,09), au-dessus de 0,5 sur 2 seeds
+  (7, 1337 ; elles y étaient déjà).
+- **Q4 réfutée pour le désert** (− 1,4 / − 1,3 / + 0,4 / − 0,7 point, prédit + 2 à + 10), **tenue pour la forêt**
+  (− 1,8 / − 3,1 / − 3,3 / − 1,5). La forêt de 15-35° recule de 6 à 12 points ; elle passe à la savane et à la
+  steppe, pas au désert (l'eau qui ne tombe pas dans la ceinture tombe plus loin, SUB).
+- **Q5 tenue** (r1 de 45-55° bouge de 0,01 au plus). **Bouts** : mêmes sens ; r1 croît avec ω_pic (bas ≤ centre ≤
+  haut sur les 4 seeds).
+- **Cartes** : à l'œil, biomes et r1 presque identiques au témoin.
+
+**Verdict** (seuil écrit avant) : r1 de 5-25° **< 0,3 sur les 4 seeds** au centre (≥ 0,3 au bout haut sur 2). Le
+mouvement vertical corrige un peu **la phase** (le maximum revient vers l'été aux tropiques, vers l'hiver à 30-40° N,
+sur les 4 seeds) mais **ne fait pas la saison sèche**.
+
+**Pourquoi le gain de r1 est si petit** (lecture, non mesurée) : la saison du témoin est une composante de phase
+quelconque (les intérieurs secs, où un petit p varie un peu) ; le mouvement vertical y ajoute une composante de
+phase fixe de 0,1 à 0,25 (le calcul). Deux sinusoïdes de phases sans lien s'ajoutent en norme, pas en somme :
+√(0,2² + 0,15²) ≈ 0,25. La baisse de la part à pluie d'hiver (la phase) en est le signe ; l'amplitude cohérente
+reste celle d'une circulation large et faible (− 14 hPa/j contre − 30 en saison sur la Terre).
+
+**Trois prédictions réfutées** (Q2, Q3, Q4 désert) : le seuil du garde-fou ; point de cap.
+
+## Ce que j'ai pu manquer (PLU-b)
+
+- **La phase n'est pas mesurée directement** : la part à pluie d'hiver est un seuil sur le signe ; la moyenne
+  vectorielle de la composante annuelle par bande (amplitude cohérente) dirait combien de la saison suit le soleil.
+- **La forêt de 15-35° qui recule de 6 à 12 points** est le plus gros effet du changement, et il vient de la
+  subsidence (SUB l'avait mesuré sur le vent annuel) ; la Terre a peu de forêt à 15-35° hors des côtes est
+  (moussons), mais la référence n'est pas mesurée ici.
+- **L'eau qui ne tombe pas** sous la descente monte h en aval : la carte de h n'est pas regardée.
+- **Autre explication non exclue** du faible effet : la pluie de base n'est qu'une part de la pluie (l'orographique
+  et celle des sauts du mélange n'ont pas l'efficacité verticale) ; dans les reliefs, le mouvement vertical pèse peu.
