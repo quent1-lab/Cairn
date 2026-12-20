@@ -113,10 +113,6 @@ enum Geometry {
     Globe(Globe, Arc<SeasonGrid>),
 }
 
-/// Demi-amplitude sous laquelle on ne nomme pas de saison (°C) : celle du plan
-/// à |ℓ| = [`SEASONLESS_LATITUDE`] (0,15 × 18 °C).
-pub const SEASONLESS_AMPLITUDE_C: f64 = SEASONLESS_LATITUDE * SEASONAL_AMPLITUDE_C;
-
 #[derive(Clone)]
 pub struct Climate {
     geometry: Geometry,
@@ -165,7 +161,9 @@ impl Climate {
                     lat_deg: lat.to_degrees(),
                     signed_amplitude_c: if lat < 0.0 { -a1 } else { a1 },
                     lag: lag_days / TROPICAL_YEAR_DAYS,
-                    seasonal: a1 >= SEASONLESS_AMPLITUDE_C,
+                    // La saison se nomme selon la latitude, comme sur le plan (13,5°) : une
+                    // île maritime à 50° a ± 2 °C d'amplitude, mais des jours de 8 à 16 h.
+                    seasonal: lat.abs() >= SEASONLESS_LATITUDE * std::f64::consts::FRAC_PI_2,
                 }
             }
         }
@@ -263,7 +261,9 @@ impl Climate {
     /// anomalie comprise ([`growth_response`]). La production d'un jour est la
     /// NPP annuelle × ce poids / [`Self::expected_annual_growth_weight`].
     pub fn growth_weight(&self, mean_temp: f64, x: i64, y: i64, day: i64) -> f64 {
-        self.growth_weight_at(self.day_temperature(mean_temp, x, y, day), x, y, day)
+        let local = self.local(x, y);
+        let t = mean_temp + Self::seasonal_offset_at(&local, mid_day(day)) + self.anomaly_at(&local, x, y, day);
+        insolation(local.lat_deg, mid_day(day)) * growth_response(t)
     }
 
     /// La température du jour `day` (sans cycle diurne) pour une maille de
@@ -428,8 +428,10 @@ pub fn sight(light: f32) -> f32 {
     NIGHT_SIGHT + (1.0 - NIGHT_SIGHT) * light.clamp(0.0, 1.0)
 }
 
-/// Latitude signée en deçà de laquelle on ne nomme pas de saison : l'amplitude
-/// y vaut moins de ~3 °C sur l'année (voir [`SEASONAL_AMPLITUDE_C`]).
+/// |Latitude| (en part de 90°) en deçà de laquelle on ne nomme pas de saison,
+/// sur le plan comme sur le globe (13,5°) : sur le plan, l'amplitude y vaut
+/// moins de ~3 °C sur l'année (voir [`SEASONAL_AMPLITUDE_C`]) ; sur le globe,
+/// la mer garde ± 2 °C à 50° et les jours y vont pourtant de 8 à 16 h.
 const SEASONLESS_LATITUDE: f64 = 0.15;
 
 /// Les quatre saisons, pour dater un fait de la Chronique. Étiquette dérivée,
@@ -641,6 +643,23 @@ mod tests {
             assert!(gap <= 1.0, "jour le plus froid {coldest}, attendu {expected:.1}");
             assert!((max - a1).abs() < 0.01 && (min + a1).abs() < 0.01, "amplitude {min:.3} / {max:.3}, A1 {a1:.3}");
         }
+        // Une mer à 50° N a moins de 2,7 °C d'amplitude (le seuil d'une saison
+        // nommée tiré du plan, que J2-c3 posait d'abord sur le globe) : sa saison se
+        // nomme pourtant, à la latitude (contre-lecture, point 7).
+        let mer = (0..360)
+            .map(|k| {
+                let (la, lo) = (50f64.to_radians(), (-180.0 + k as f64 + 0.5f64).to_radians());
+                g.tile_of(g.from_sphere([la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]))
+            })
+            .filter(|&(x, y)| wg.elevation(x, y) < 0.0 && wg.seasonal_cycle(x, y).is_some())
+            .min_by(|a, b| wg.seasonal_cycle(a.0, a.1).unwrap().0.total_cmp(&wg.seasonal_cycle(b.0, b.1).unwrap().0))
+            .expect("une mer à 50° N");
+        let (a1_mer, lag_mer) = wg.seasonal_cycle(mer.0, mer.1).unwrap();
+        // Au cœur de son hiver (retard compris), c'est l'hiver.
+        let coeur = SimTime { tick: (lag_mer / TROPICAL_YEAR_DAYS * DAYS_PER_YEAR as f64) as u64 * TICKS_PER_DAY };
+        println!("mer {mer:?} : A1 {a1_mer:.2} °C, retard {lag_mer:.1} j, saison au cœur de l'hiver {:?}", climate.season(mer.0, mer.1, coeur));
+        assert!(a1_mer < 2.7, "la mer la plus calme de 50° N a {a1_mer:.2} °C");
+        assert_eq!(climate.season(mer.0, mer.1, coeur), Some(Season::Winter));
         // La terre continentale du nord culmine plus tôt que la mer, d'un mois au moins.
         let (_, lag_n) = wg.seasonal_cycle(nord.0, nord.1).unwrap();
         assert!(lag_n < 45.0 && wg.seasonal_cycle(nord.0, nord.1).unwrap().0 > 10.0, "pas une terre continentale : {lag_n:.1} j");
