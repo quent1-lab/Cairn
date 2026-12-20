@@ -128,19 +128,15 @@ impl HumidityGrid {
         globe: &Globe,
         centre: [f64; 3],
     ) -> Self {
-        let elevation = |lat: f64, lon: f64| elevation_globe(altitude, globe, centre, globe.from_sphere(unit(lat, lon)));
-        let extra = |lat: f64, lon: f64| stationary.map_or((0.0, 0.0), |s| s.at(lat, lon));
-        let zonal = |lambda: f64| wind.east_poleward(lambda);
-        let nodes = wind.season_nodes();
-        if nodes.is_empty() {
-            return Self::build_with(&elevation, &zonal, &extra, cfg, globe);
+        let seasons = Self::build_seasons(altitude, wind, stationary, cfg, globe, centre);
+        if wind.season_nodes().is_empty() {
+            return seasons.into_iter().next().expect("la grille annuelle").1;
         }
         // La saison des vents (HUM-2b) : la vapeur vit 9 jours, bien moins qu'une saison ; à chaque moment de l'année
         // l'humidité est l'état stationnaire du vent de ce moment, et sa moyenne sur l'année celle de ces états.
         let mut mean: Option<Self> = None;
-        let w = 1.0 / nodes.len() as f64;
-        for &c in &nodes {
-            let g = Self::build_season_with(&elevation, &zonal, &|lat| wind.season_latitude(lat, c), &extra, cfg, globe);
+        let w = 1.0 / seasons.len() as f64;
+        for (_, g) in seasons {
             match &mut mean {
                 None => {
                     mean = Some(Self {
@@ -159,6 +155,30 @@ impl HumidityGrid {
             }
         }
         mean.expect("au moins un moment de l'année")
+    }
+
+    /// Les grilles de chaque moment de l'année (HUM-2b), avec leur facteur de saison c ([`WindField::season_nodes`],
+    /// c = 1 au plus au nord) ; sans saison, la seule grille annuelle, à c = 0. [`HumidityGrid::build`] en fait la
+    /// moyenne ; PLU lit leur écart (la saison des pluies).
+    pub fn build_seasons(
+        altitude: &AltitudeField,
+        wind: &WindField,
+        stationary: Option<&StationaryWind>,
+        cfg: &HumidityConfig,
+        globe: &Globe,
+        centre: [f64; 3],
+    ) -> Vec<(f64, Self)> {
+        let elevation = |lat: f64, lon: f64| elevation_globe(altitude, globe, centre, globe.from_sphere(unit(lat, lon)));
+        let extra = |lat: f64, lon: f64| stationary.map_or((0.0, 0.0), |s| s.at(lat, lon));
+        let zonal = |lambda: f64| wind.east_poleward(lambda);
+        let nodes = wind.season_nodes();
+        if nodes.is_empty() {
+            return vec![(0.0, Self::build_with(&elevation, &zonal, &extra, cfg, globe))];
+        }
+        nodes
+            .iter()
+            .map(|&c| (c, Self::build_season_with(&elevation, &zonal, &|lat| wind.season_latitude(lat, c), &extra, cfg, globe)))
+            .collect()
     }
 
     /// La grille d'un relief et d'un vent donnés : `elevation(latitude, longitude)`, en radians, le vent zonal

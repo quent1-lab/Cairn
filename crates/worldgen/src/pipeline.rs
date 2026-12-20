@@ -239,6 +239,13 @@ impl WorldGen {
         })
     }
 
+    /// Les grilles d'humidité de chaque moment de l'année (PLU, instrument), avec leur facteur de saison c : celles dont
+    /// [`WorldGen::humidity_grid_globe`] est la moyenne. Recalculées à chaque appel.
+    pub fn humidity_season_grids_globe(&self, g: &Globe) -> Vec<(f64, HumidityGrid)> {
+        let stationary = self.wind.config().stationary.then(|| self.stationary_wind_globe(g));
+        HumidityGrid::build_seasons(&self.altitude, &self.wind, stationary, &self.globe_humidity_cfg(g), g, self.centre)
+    }
+
     /// L'altitude du globe `g` au point (latitude, longitude), en radians (instrument ; la grille d'humidité et le vent
     /// stationnaire la lisent ainsi).
     pub fn globe_elevation_at(&self, g: &Globe, lat: f64, lon: f64) -> f64 {

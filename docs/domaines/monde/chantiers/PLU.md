@@ -1,5 +1,72 @@
 # PLU — la pluie a une saison
 
+Ouvert le 2026-12-20 comme morceau de l'étape J2-c (`J2-c.md`, « Découpage proposé » : PLU, NEI ensuite, une à la
+fois), sur la demande de l'utilisateur (« Lance plu »). Type B (règle 11) : la pluie que lira la simulation n'a pas de
+saison (mécanisme absent).
+
+## Cap
+
+Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
+- **Statut** : ouvert
+- **Sert** : J2 (le globe), critère 4 (le climat à la latitude vraie) et le BRIEF §2 (« précipitations modulées » dans
+  l'année) : la saison sèche des savanes et des steppes, que la flore (POU) et la faune (CAP) attendent.
+- **Ouvert le** : 2026-12-20
+- **Échéance** : 2026-12-22
+- **Critère de fin** : (1) la saison des pluies des terres de la Terre mesurée par bande (GPCP) et celle du globe sur
+  4 seeds, avec la même lecture (r1, SI, mois secs, part à pluie d'hiver) ; (2) un verdict écrit contre le seuil
+  fixé avant la mesure ; (3) selon le verdict : soit le cycle de la pluie gardé en champ du générateur (comme
+  `seasonal_cycle`, lu par rien avant J2-d), plan au bit près, testé ; soit le mécanisme manquant nommé et une
+  question « point de cap » à l'utilisateur.
+- **Chaîne** : J2 → J2-c → PLU
+- **Profondeur** : 1
+- **Profondeur autorisée** : 1
+- **Dernier point de cap** : 090582dd (2026-12-20, ouverture)
+- **Dérogations** : aucune.
+
+## Lecture (2026-12-20, `090582dd`)
+
+- **Ce que lit la simulation** : `Tile::humidity` (fixe, l'humidité annuelle du générateur, `chunk.rs`) pour les
+  biomes, les sources, le feu, l'amplitude du jour ; la pousse (`Climate::growth_weight`) = insolation × réponse à la
+  température du jour : **aucun terme d'eau dans l'année**. La météo (`weather.rs`) : cellules de 1,5 km, 5 jours,
+  6 % par jour, nées près d'un humain seulement (écart à la règle 10 : un pays vide n'a jamais de sécheresse ; voisin,
+  hors de PLU).
+- **Ce que calcule déjà le générateur** (HUM-2b, `5e92b5f`) : sur la grille du globe, l'humidité et la pluie de
+  **3 moments de l'année** (c = cos 2πt = + 0,87, 0, − 0,87 ; les ceintures du vent zonal migrent de ± 9,5° à
+  l'équateur, ± 3,9° à 30°, ± 2,6° à 60°), puis leur moyenne ; les grilles des moments sont jetées. Le vent
+  stationnaire (VLO), l'étalon (SEC) et la pluie de base restent annuels ; la subsidence (SUB-2) est éteinte : ni
+  mousson (l'air de mer tiré vers les terres chaudes) ni été sec méditerranéen n'ont de mécanisme.
+- **Référence** : la saison des pluies doit sortir du déplacement des ceintures (pas de calendrier écrit, règle 1).
+
+## La Terre (`scripts/plu/terre.py`, GPCP v2.3 1991-2020, terres de NCEP R1 ; sortie `out/plu/terre.csv`)
+
+Par maille de terre (|lat| < 70°) : r1 = amplitude relative de l'harmonique annuelle, SI = indice de saisonnalité de
+Walsh et Lawler (1981 ; < 0,2 régulier, 0,6-0,8 saisonnier, ≥ 1 l'essentiel en 3 mois), sec3 = part des terres à
+3 mois ou plus sous la moitié de la moyenne, hiver = part à maximum dans le semestre froid. Les colonnes « 3m » :
+la même série réduite à ce que 3 moments symétriques peuvent rendre au mieux (projection sur 1, cos, cos² calée sur
+le maximum). Médianes pondérées par l'aire, Nord (Sud) :
+
+| \|lat.\| | P0 mm/j | r1 | SI (q25-q75) | sec3 | hiver | r1 3m | SI 3m |
+|---|---|---|---|---|---|---|---|
+| 0-5° | 5,2 (5,6) | 0,37 (0,47) | 0,39 (0,35) | 0,42 | 0,27 | 0,37 | 0,34 |
+| 5-10° | 3,7 (4,6) | 0,89 (0,87) | 0,63 (0,58) | 0,87 (0,80) | 0,07 | 0,89 | 0,58 |
+| 10-15° | 2,4 (3,3) | 1,40 (1,15) | 0,94 (0,77) 0,70-1,11 | 0,95 | 0,02 | 1,40 | 0,92 |
+| 15-20° | 0,7 (2,6) | 1,34 (1,26) | 0,94 (0,85) | 0,94 (0,97) | 0,06 (0) | 1,34 | 0,91 |
+| 20-25° | 1,2 (1,4) | 1,05 (1,06) | 0,73 (0,72) | 0,90 | 0,19 (0) | 1,05 | 0,71 |
+| 25-30° | 0,9 (1,1) | 1,01 (0,61) | 0,71 (0,43) | 0,79 (0,48) | 0,42 (0,02) | 1,01 | 0,70 |
+| 30-35° | 1,2 (1,3) | 0,84 (0,31) | 0,58 (0,24) | 0,70 (0,20) | 0,46 (0,22) | 0,84 | 0,57 |
+| 35-40° | 1,4 (2,3) | 0,73 (0,29) | 0,49 (0,18) | 0,63 (0,14) | 0,46 (0,48) | 0,73 | 0,47 |
+| 40-45° | 1,6 | 0,55 | 0,39 0,20-0,64 | 0,45 | 0,38 | 0,55 | 0,36 |
+| 45-55° | 1,7-1,8 | 0,34-0,37 | 0,24-0,27 | 0,29-0,32 | 0,28-0,34 | 0,34-0,37 | 0,22-0,25 |
+| 55-70° | 1,0-1,7 | 0,42-0,56 | 0,28-0,39 | 0,19-0,22 | 0,23-0,26 | 0,42-0,56 | 0,27-0,37 |
+
+- Les tropiques de 5° à 25° ont une saison sèche presque partout (sec3 0,8-0,97, SI 0,6-0,95) : la pluie d'été qui
+  suit la convergence ; l'équateur (0-5°) est régulier (deux passages, r2 ≈ r1).
+- La pluie d'hiver (méditerranéenne) ne domine nulle part en médiane : 40-48 % des terres de 25° à 40° au Nord.
+- **3 moments suffisent** à porter la saison : r1 est rendu exactement (par construction), SI perd 0,01 à 0,05.
+
+
+## Ouverture au registre (2026-11-02)
+
 Ouvert au registre le 2026-11-02 depuis CAP (décision de l'utilisateur : **pas encore
 travaillé** ; on finit CAP, ce fichier prépare le terrain). Rien n'est lu en détail ici.
 
@@ -23,3 +90,78 @@ régimes de pluie par latitude (zone de convergence intertropicale, été sec m�
 mousson), sans calendrier écrit : la saison des pluies doit sortir du déplacement des ceintures
 de vent avec la saison. Voisins : la flore (**POU**, la saison de pousse) et la faune (CAP,
 étape 4 à refaire hors des biomes tempérés et froids).
+
+## PLU-a : la saison des pluies du globe, mesurée (prédictions écrites avant, 2026-12-20)
+
+**Instrument** (commit d'observation seule) : `HumidityGrid::build_seasons` rend les grilles des moments, dont
+`build` fait la moyenne comme avant (même ordre des opérations : grille au bit près, vérifiée par l'exemple
+`empreinte_globe`, avant et après) ; `WorldGen::humidity_season_grids_globe` ; l'exemple `globe_pluie` lit la pluie p
+(`precipitation_at`) des 3 grilles sur les terres (|lat| < 70°, mailles de 0,75°), en tire p(c) = p0 + b c + d c²
+(l'interpolation par les 3 moments), les 12 mois (c = cos 2π(m + ½)/12, p bornée à 0), et la même lecture que la
+Terre (r1, r2, SI, sec3, hiver : maximum dans le semestre froid local, c = 1 étant l'été du Nord), par bande de 5° et
+par hémisphère ; 4 seeds (42, 7, 1337, 2024), réglage en service.
+
+**Prédictions** (le mécanisme : seul le vent zonal migre ; HUM-2b n'a déplacé la pluie annuelle de 0-10° que de
++ 0,02 à + 0,04 sur une moyenne de 0,4-0,7) :
+- **P1** : aux tropiques (5-25°), r1 du modèle **0,05 à 0,3**, contre 0,9-1,4 sur la Terre ; SI 0,05-0,25 contre
+  0,6-0,95 ; sec3 < 0,1 contre 0,8-0,97. Réfutée si r1 ≥ 0,5 sur 3 seeds au moins.
+- **P2** : aux latitudes moyennes (35-55°), r1 **0,02 à 0,15** contre 0,34-0,73.
+- **P3** : la part à pluie d'hiver n'a pas de structure en latitude (pas de subsidence) : 25-40° Nord dans la même
+  fourchette que 45-55°, à ± 0,15.
+- **P4** : la grille de la moyenne au bit près avant et après l'instrument (empreinte identique, seeds 42 et 7).
+
+**Seuil de décision** (écrit avant) : médiane de r1 sur 5-25°, 4 seeds :
+- **< 0,3** : le déplacement du seul vent zonal ne fait pas de saison sèche ; garder le champ tel quel donnerait à la
+  simulation une saison des pluies presque nulle. Nommer le mécanisme manquant (la pluie de convergence qui suit
+  l'ITCZ, la mousson de HUM-2b-2) et poser une question « point de cap ».
+- **0,3 à 0,6** : un tiers à deux tiers de la Terre : le champ gardé (PLU-b), l'écart écrit et renvoyé au mécanisme.
+- **≥ 0,6** : le champ gardé (PLU-b), lu par la simulation à J2-d.
+
+## PLU-a : mesures (2026-12-20, instrument au commit qui suit `090582dd` ; VM, réglage en service)
+
+Sorties : `out/plu/modele.csv`, `out/plu/r1_<seed>.png`, `out/plu/empreinte_{avant,apres}.txt` (non suivies) ; les
+3 grilles d'un monde en 30-58 s sur la VM.
+
+Médianes des bandes de 5-25° (Nord et Sud, 8 bandes) et de 35-55°, par seed :
+
+| seed | r1 5-25° | SI 5-25° | sec3 5-25° | hiver 5-25° | r1 35-55° (min-max des bandes) |
+|---|---|---|---|---|---|
+| 42 | 0,23 | 0,17 | 0,12 | 0,53 | 0,15 (0,05-0,25) |
+| 7 | 0,22 | 0,17 | 0,10 | 0,34 | 0,06 (0,04-0,17) |
+| 1337 | 0,13 | 0,10 | 0,01 | 0,40 | 0,14 (0,04-0,32) |
+| 2024 | 0,24 | 0,21 | 0,01 | 0,61 | 0,08 (0,03-0,39) |
+| **Terre** | **0,87-1,40** | **0,58-0,94** | **0,80-0,97** | **0-0,19** | **0,29-0,73** |
+
+- **P4 tenue** : empreinte de l'humidité et de la pluie du globe identique avant et après l'instrument
+  (42 : `6dc65bed93e9cda8`, 7 : `6ead40b840eb9ccb`).
+- **P1 tenue** : r1 0,13-0,24 aux tropiques (prédit 0,05-0,3 ; Terre 0,87-1,40), SI 0,10-0,21, sec3 0,01-0,12.
+- **P2 tenue en médiane** (0,06-0,15), dépassée par des bandes isolées (0,25-0,39 sur 42, 1337, 2024).
+- **P3 tenue sur 3 seeds** (42, 1337, 2024 : 25-40° N et 45-55° N à 0,15 près), non sur 7 (0,05 à 0,93 d'une bande à
+  l'autre) : la phase est du bruit, pas une structure.
+- **Ce que la mesure ajoute** : aux tropiques, **la pluie du modèle culmine en hiver sur 34 à 61 % des terres**
+  (Terre : 0 à 19 %) ; la carte de r1 (42) montre la saison dans les intérieurs secs (un petit p qui varie un peu
+  donne un grand r1), pas en ceinture qui suit le soleil.
+
+**Verdict** (seuil écrit avant) : r1 de 5-25° **< 0,3 sur les 4 seeds** : la migration du seul vent zonal ne fait
+pas de saison sèche, et ce qu'elle fait n'a pas la phase de la Terre. Garder le champ tel quel donnerait à la
+simulation une saison des pluies presque nulle et souvent à contre-saison.
+
+**Le mécanisme manquant**, déjà nommé et mesuré par SUB (`SUB.md`, « Limites ») : **le mouvement vertical de l'air**.
+Sur la Terre, la pluie des tropiques tombe sous la branche ascendante de la circulation (la convergence
+intertropicale), qui suit le soleil : 1,2 à 1,7 fois l'efficacité moyenne sous l'air qui monte ; la subsidence
+(SUB-2, codée, loi f(ω) mesurée, **éteinte** par décision de l'utilisateur, ceinture 5 à 10° trop près du pôle) en
+est l'autre moitié. Le modèle ne lit ni l'une ni l'autre ; sous la saison des vents de HUM-2b, la divergence du vent
+de chaque moment ferait migrer les deux. Aux latitudes moyennes, la saison de la Terre vient en plus des moussons
+des terres (HUM-2b-2) et de la migration des trajectoires des dépressions.
+
+## Ce que j'ai pu manquer (PLU-a)
+
+- **r1 et SI sont relatifs** et p est un indice, pas des mm : dans un intérieur sec, une petite variation donne un
+  grand r1 (les taches rouges de la carte) ; les médianes de bande les comptent. La lecture absolue (mm par mois)
+  attend que p ait une unité.
+- **L'interpolation par 3 moments** extrapole au-delà de |c| = 0,87 (les mois des solstices) ; sur la Terre, la même
+  réduction ne perd presque rien (colonnes « 3m »), mais rien ne dit que le p(c) du modèle est quadratique.
+- **Le modèle n'a pas de retard** de la saison des pluies sur le soleil (c = cos 2πt) ; la Terre culmine 1 à 2 mois
+  après le solstice. Sans effet sur r1 et SI, il compte pour le champ que lira la simulation.
+- **Autre explication non exclue** de la contre-phase tropicale : la migration de ± 9,5° déplace les alizés de la
+  ceinture sèche sur des terres qui, l'été, reçoivent moins d'air de mer (VLO reste annuel) ; non vérifié.
