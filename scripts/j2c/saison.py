@@ -132,8 +132,17 @@ def band_weights(hem, lo):
 
 
 def rank(v):
+    """Rangs, les ex æquo au rang moyen (la haute mer vaut exactement 0 pour le disque)."""
+    o = np.argsort(v, kind="stable")
+    sv = v[o]
     r = np.empty(len(v))
-    r[np.argsort(v, kind="stable")] = np.arange(len(v))
+    i = 0
+    while i < len(v):
+        j = i
+        while j + 1 < len(v) and sv[j + 1] == sv[i]:
+            j += 1
+        r[o[i:j + 1]] = 0.5 * (i + j)
+        i = j + 1
     return r
 
 
@@ -184,7 +193,7 @@ for hem in ("N", "S"):
         print(f"{hem},{lo}-{lo + 5}," + ",".join(f"{r:.2f}" for r in row))
 
 print()
-print("## 1b. Moyenne (pondérée par l'aire) des corrélations de 35° à 65°, toutes surfaces et terres seules")
+print("## 1b. Moyenne simple des corrélations par bande de 35° à 65°, toutes surfaces et terres seules")
 for hem in ("N", "S"):
     out = []
     for n in names:
@@ -252,9 +261,9 @@ for n in sorted({best, "disque_1000"}):
     law_report(n, T0, "5. T0 (°C)")
 
 print()
-print(f"## 4. Loi à une inertie : A1 / cos(ω retard) par classe de c ({best}), bandes de 10°, deux hémisphères")
+print("## 4. Loi à une inertie : A1 / cos(ω retard) par classe de c (disque_1000), bandes de 10°, deux hémisphères")
 print("bande,classe_c,n,A1_med,retard_med,A1_sur_cos_med")
-c = C[best]
+c = C["disque_1000"]
 for lo in range(20, 80, 10):
     for c0 in (0.0, 0.25, 0.5, 0.75):
         m = (np.abs(lat)[:, None] >= lo) & (np.abs(lat)[:, None] < lo + 10) & (c >= c0) & (c < c0 + 0.25 + 1e-9 * (c0 == 0.75))
@@ -331,3 +340,174 @@ for hem in ("N", "S"):
         ag, bg = wfit(c[m], A1g[m], W[m])
         print(f"{hem},{lo}-{lo + 5},{int(m.sum())},{np.median(A1[m]):.1f},{np.median(A1g[m]):.1f},{np.median(A1[m] - A1g[m]):.1f},"
               f"{np.median(LAG[m]):.0f},{np.median(LAGg[m]):.0f},{bn:.1f},{bg:.1f}")
+
+# ---- Contre-lecture de J2-c2 (points 1, 2, 4, 6) ----
+c = C["disque_1000"]
+lon_w = np.where(lon > 180, lon - 360, lon)
+GROENLAND = LAND & (lat[:, None] >= 59) & (lat[:, None] <= 84) & (lon_w[None, :] >= -75) & (lon_w[None, :] <= -10)
+# Les calottes (Antarctique, Groenland : 2-3 km de glace) hors de la loi, comme dans J2-c1.
+ANTARCTIQUE = (LAND & (lat[:, None] <= -60)) | GROENLAND
+print()
+print("## 8. Loi retenue : disque_1000, deux hémisphères ensemble, sans les calottes (Antarctique, Groenland : 2-3 km,")
+print("## comme J2-c1) ; puis une constante par hémisphère et une pente commune (a_N, a_S, b)")
+print("bande,A1_a,A1_b,retard_a,retard_b,A1_aN_hem,A1_aS_hem,A1_b_hem,n_calottes_exclues")
+LAW = {}
+for lo in BANDS:
+    Wn, Ws = band_weights("N", lo), band_weights("S", lo)
+    Ws = Ws * ~ANTARCTIQUE
+    Wn = Wn * ~ANTARCTIQUE
+    mn, ms = Wn > 0, Ws > 0
+    cc = np.concatenate([c[mn], c[ms]]); ww = np.concatenate([Wn[mn], Ws[ms]])
+    a1a, a1b = wfit(cc, np.concatenate([A1[mn], A1[ms]]), ww)
+    la, lb = wfit(cc, np.concatenate([LAG[mn], LAG[ms]]), ww)
+    LAW[lo] = (a1a, a1b, la, lb)
+    # Constante par hémisphère, pente commune : y = a_h + b c (moindres carrés pondérés, centrés par hémisphère).
+    if ms.sum() >= 3:
+        xn, yn, wn_ = c[mn], A1[mn], Wn[mn]
+        xs, ys, ws_ = c[ms], A1[ms], Ws[ms]
+        mxn, myn = (wn_ * xn).sum() / wn_.sum(), (wn_ * yn).sum() / wn_.sum()
+        mxs, mys = (ws_ * xs).sum() / ws_.sum(), (ws_ * ys).sum() / ws_.sum()
+        vx = (wn_ * (xn - mxn) ** 2).sum() + (ws_ * (xs - mxs) ** 2).sum()
+        b = ((wn_ * (xn - mxn) * (yn - myn)).sum() + (ws_ * (xs - mxs) * (ys - mys)).sum()) / vx if vx > 0 else 0.0
+        an_, as__ = myn - b * mxn, mys - b * mxs
+    else:
+        an_ = as__ = b = np.nan
+    nx = int(((band_weights("S", lo) > 0) | (band_weights("N", lo) > 0))[ANTARCTIQUE].sum())
+    print(f"{lo}-{lo + 5},{a1a:.2f},{a1b:.2f},{la:.2f},{lb:.2f},{an_:.2f},{as__:.2f},{b:.2f},{nx}")
+
+def law_a1(lat_abs, cv):
+    i = np.clip((lat_abs - 2.5) / 5.0, 0, 17)
+    k = np.minimum(i.astype(int), 16); t = i - k
+    tab = np.array([LAW[lo] for lo in BANDS])
+    a = tab[k, 0] * (1 - t) + tab[k + 1, 0] * t
+    b = tab[k, 1] * (1 - t) + tab[k + 1, 1] * t
+    return a + b * cv
+
+RES = A1 - law_a1(np.abs(lat)[:, None] * np.ones((1, nlon)), c)
+print()
+print("## 9. Résidus de A1 (Terre − loi du point 8), médiane pondérée par l'aire, par surface et classe de c, 35-60° N puis S")
+print("hem,surface,classe_c,n,res_med,res_abs_med")
+for hem, sel in (("N", lat > 0), ("S", lat < 0)):
+    rows = sel & (np.abs(lat) >= 35) & (np.abs(lat) <= 60)
+    for nom, surf in (("terre", LAND), ("mer", ~LAND)):
+        for c0 in (0.0, 0.25, 0.5, 0.75):
+            m = rows[:, None] & surf & (c >= c0) & ((c < c0 + 0.25) | (c0 == 0.75)) & ~ANTARCTIQUE
+            if m.sum() < 5:
+                continue
+            w = np.cos(PHI[m])
+            print(f"{hem},{nom},{c0:.2f}-{c0 + 0.25:.2f},{int(m.sum())},{wmedian(RES[m], w):.2f},{wmedian(np.abs(RES[m]), w):.2f}")
+
+# Côtes ouest et côtes est : part de terres d'un disque de 1 000 km centré 1 500 km à l'ouest, et à l'est.
+def shifted_share(dkm):
+    """Part de terres du disque de 1 000 km centré à dkm km vers l'est (négatif : l'ouest) de chaque nœud."""
+    out = np.empty((nlat, nlon))
+    for j in range(nlat):
+        cosl = max(np.cos(np.radians(lat[j])), 0.05)
+        k = int(round(dkm / (R * np.radians(2.5) * cosl)))
+        out[j] = np.roll(c[j], -k)
+    return out
+W_ = shifted_share(-1500.0); E_ = shifted_share(1500.0)
+print()
+print("## 10. Terres de 35° à 60° N à 0,2 < c < 0,8 : résidu de A1 (Terre − loi) sur les côtes ouest (mer à l'ouest)")
+print("## et les côtes est (mer à l'est) ; c à l'ouest et à l'est : disques de 1 000 km centrés à 1 500 km")
+print("groupe,n,c_med,res_med,res_p25,res_p75")
+base = LAND & (lat[:, None] >= 35) & (lat[:, None] <= 60) & (c > 0.2) & (c < 0.8)
+for nom, m in (("cote_ouest", base & (W_ < E_ - 0.3)), ("cote_est", base & (E_ < W_ - 0.3)), ("autres", base & (np.abs(W_ - E_) <= 0.3))):
+    if m.sum() < 5:
+        continue
+    print(f"{nom},{int(m.sum())},{np.median(c[m]):.2f},{np.median(RES[m]):.2f},{np.percentile(RES[m], 25):.2f},{np.percentile(RES[m], 75):.2f}")
+
+# Deux compteurs (point 6) : le masque des terres de la Terre ramené sur la grille de 0,75° du globe (plus proche
+# nœud NCEP), et la part de terres de référence aux nœuds NCEP calculée sur ce masque par la distance vraie.
+if len(sys.argv) > 3:
+    OUT = sys.argv[3]
+    CELL = 0.75
+    nl, nL = int(360 / CELL), int(180 / CELL)
+    clat = -90 + (np.arange(nL) + 0.5) * CELL
+    clon = -180 + (np.arange(nl) + 0.5) * CELL
+    jj = np.clip(np.rint((90.0 - clat) / 2.5).astype(int), 0, nlat - 1)
+    ii = np.rint((clon % 360.0) / 2.5).astype(int) % nlon
+    M = LAND[jj[:, None], ii[None, :]].astype(np.uint8)  # rangées du sud au nord
+    np.savetxt(os.path.join(OUT, "masque_075.txt"), M, fmt="%d", delimiter="")
+    P = xyz(np.radians(clat)[:, None] * np.ones((1, nl)), np.radians(clon)[None, :] * np.ones((nL, 1))).reshape(-1, 3)
+    w = (np.cos(np.radians(clat))[:, None] * np.ones((1, nl))).ravel()
+    mf = M.ravel().astype(float)
+    cosmax = np.cos(1000.0 / R)
+    with open(os.path.join(OUT, "c_ref.csv"), "w") as f:
+        f.write("lat,lon,c_ref\n")
+        for j in range(0, nlat, 2):
+            for i in range(0, nlon, 2):
+                q = xyz(np.radians(lat[j]), np.radians(lon[i]))
+                m = P @ q >= cosmax
+                lw = ((lon[i] + 180.0) % 360.0) - 180.0
+                f.write(f"{lat[j]:.2f},{lw:.2f},{(w[m] * mf[m]).sum() / w[m].sum():.4f}\n")
+
+# Point 4, suite : la même comparaison des côtes avec une loi commune tirée de amont_2000 (sans les calottes).
+print()
+print("## 11. Côtes ouest et est (groupes du point 10) : résidu de A1 avec la loi commune de chaque mesure de c")
+print("mesure,groupe,n,res_med,res_p25,res_p75,res_abs_med_terres_N_35_60")
+for nm in ("disque_1000", "amont_1000", "amont_2000"):
+    cv = C[nm]
+    tab = []
+    for lo in BANDS:
+        Wn, Ws = band_weights("N", lo), band_weights("S", lo) * ~ANTARCTIQUE
+        Wn = Wn * ~ANTARCTIQUE
+        mn, ms = Wn > 0, Ws > 0
+        tab.append(wfit(np.concatenate([cv[mn], cv[ms]]), np.concatenate([A1[mn], A1[ms]]), np.concatenate([Wn[mn], Ws[ms]])))
+    tab = np.array(tab)
+    la = np.abs(lat)[:, None] * np.ones((1, nlon))
+    i = np.clip((la - 2.5) / 5.0, 0, 17); k = np.minimum(i.astype(int), 16); t = i - k
+    pred = (tab[k, 0] * (1 - t) + tab[k + 1, 0] * t) + (tab[k, 1] * (1 - t) + tab[k + 1, 1] * t) * cv
+    r = A1 - pred
+    landN = LAND & (lat[:, None] >= 35) & (lat[:, None] <= 60) & ~ANTARCTIQUE
+    for nom, m in (("cote_ouest", base & (W_ < E_ - 0.3)), ("cote_est", base & (E_ < W_ - 0.3))):
+        print(f"{nm},{nom},{int(m.sum())},{np.median(r[m]):.2f},{np.percentile(r[m], 25):.2f},{np.percentile(r[m], 75):.2f},{np.median(np.abs(r[landN])):.2f}")
+
+# ---- La loi en service (après la contre-lecture) : amont_2000, deux hémisphères ensemble, sans les calottes ----
+c = C["amont_2000"]
+print()
+print("## 12. Loi en service : amont_2000, deux hémisphères ensemble, sans les calottes ; A1 (°C) et retard (jours)")
+print("bande,A1_a,A1_b,retard_a,retard_b")
+for lo in BANDS:
+    Wn, Ws = band_weights("N", lo) * ~ANTARCTIQUE, band_weights("S", lo) * ~ANTARCTIQUE
+    mn, ms = Wn > 0, Ws > 0
+    cc = np.concatenate([c[mn], c[ms]]); ww = np.concatenate([Wn[mn], Ws[ms]])
+    a1a, a1b = wfit(cc, np.concatenate([A1[mn], A1[ms]]), ww)
+    la, lb = wfit(cc, np.concatenate([LAG[mn], LAG[ms]]), ww)
+    print(f"{lo}-{lo + 5},{a1a:.2f},{a1b:.2f},{la:.2f},{lb:.2f}")
+
+# Deux compteurs (amont) : le masque et le vent de la Terre ramenés sur la grille de 0,75° (plus proche nœud NCEP),
+# et la part de terres en amont calculée ici sur cette grille, même algorithme que `season.rs`.
+if len(sys.argv) > 3:
+    Uc = U[jj[:, None], ii[None, :]]
+    Vc = V[jj[:, None], ii[None, :]]
+    np.savetxt(os.path.join(OUT, "vent_075.txt"), np.stack([Uc.ravel(), Vc.ravel()], axis=1), fmt="%.6f")
+    cell = np.radians(CELL)
+    phi = np.radians(clat)[:, None] * np.ones((1, nl))
+    lam = np.radians(clon)[None, :] * np.ones((nL, 1))
+    phi, lam = phi.ravel(), lam.ravel()
+    num = np.zeros(phi.size); den = 0.0; s_ = 0.0
+    Lk, dsk = 2000.0, 50.0
+    while s_ <= 4 * Lk:
+        j = np.clip(np.floor((phi + np.pi / 2) / cell).astype(int), 0, nL - 1)
+        i = np.floor((lam + np.pi) / cell).astype(int) % nl
+        w = np.exp(-s_ / Lk)
+        num += w * M[j, i]; den += w
+        u, v = Uc[j, i], Vc[j, i]
+        sp = np.maximum(np.hypot(u, v), 1e-6)
+        d = dsk / R
+        phi = phi - (v / sp) * d
+        lam = lam - (u / sp) * d / np.maximum(np.cos(phi), 1e-3)
+        over = phi > np.pi / 2
+        phi = np.where(over, np.pi - phi, phi); lam = np.where(over, lam + np.pi, lam)
+        under = phi < -np.pi / 2
+        phi = np.where(under, -np.pi - phi, phi); lam = np.where(under, lam + np.pi, lam)
+        s_ += dsk
+    np.savetxt(os.path.join(OUT, "amont_ref_075.txt"), (num / den).reshape(nL, nl), fmt="%.6f")
+    # Sensibilité à la grille : la part de 0,75° lue aux nœuds NCEP contre celle de 2,5° (section 1).
+    cg = (num / den).reshape(nL, nl)
+    jn = np.clip(np.floor((lat + 90) / CELL).astype(int), 0, nL - 1)
+    inn = np.floor((((lon + 180) % 360)) / CELL).astype(int) % nl
+    dif = cg[jn[:, None], inn[None, :]] - C["amont_2000"]
+    print()
+    print(f"## 13. amont_2000 sur 0,75° contre 2,5° aux nœuds NCEP : écart médian absolu {np.median(np.abs(dif)):.3f}, p95 {np.percentile(np.abs(dif), 95):.3f}")

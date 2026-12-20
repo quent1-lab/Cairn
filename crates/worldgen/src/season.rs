@@ -2,22 +2,28 @@
 //!
 //! Le cycle annuel de la température de l'air est, hors des tropiques, une sinusoïde (l'harmonique annuelle porte
 //! 97-100 % de la variance des mois sur la Terre) : une demi-amplitude A1 et un retard du maximum sur le solstice
-//! d'été local. Sur la Terre, l'une et l'autre suivent la **part de terres alentour** : l'air qui a passé sur un
-//! continent suit sa surface, qui ne garde pas la chaleur (A1 grand, retard d'un mois) ; celui qui a passé sur la mer
-//! suit l'eau, qui la garde (A1 petit, retard de deux mois). À 40-45° : ± 3 °C au large, ± 15 °C au cœur d'un
-//! continent ; 63 jours de retard contre 25.
+//! d'été local. Sur la Terre, l'une et l'autre suivent **la part de terres sur laquelle l'air a passé** : l'air venu
+//! d'un continent suit sa surface, qui ne garde pas la chaleur (A1 grand, retard d'un mois) ; celui venu de la mer suit
+//! l'eau, qui la garde (A1 petit, retard de deux mois). À 40-45° : ± 3 °C au large, ± 15 °C au cœur d'un continent ;
+//! 63 jours de retard contre 27. Les côtes ouest des latitudes moyennes, sous le vent d'ouest, sont maritimes (Brest),
+//! les côtes est continentales (Vladivostok).
 //!
-//! La loi, mesurée sur la Terre (`scripts/j2c/saison.py`, NCEP-NCAR R1 1991-2020, air à σ = 0,995 ; ses terres
-//! confirmées par les stations de GHCN-CAMS à 0,5 °C et 2 jours près) : par bande de 5° de |latitude|,
-//! A1 = a(φ) + b(φ) c et retard = a'(φ) + b'(φ) c, c la part de terres dans un disque de 1 000 km, les deux
-//! hémisphères ajustés ensemble (décision de l'utilisateur : à part de terres égale, les mers du Nord ont une saison
-//! deux fois plus ample que l'océan Austral ; la loi commune laisse 1,4-2,2 °C d'écart sur les terres du Nord,
-//! 0,3-0,7 au Sud). Une seule inertie ne rend pas les deux ensemble (la mer amortit plus que son retard ne le dit) :
-//! deux lois.
+//! La continentalité c : la part de terres le long de la trajectoire remontée dans le vent moyen annuel de surface,
+//! pondérée par exp(− s / L), s la distance parcourue, L = 2 000 km (pas de 50 km, jusqu'à 4 L). Mesurée sur la
+//! Terre, elle rend les côtes ouest et est à 0,3 et 0,8 °C près, quand la part de terres d'un disque de 1 000 km les
+//! manque de − 2,2 et + 4,3 °C (même écart moyen sur les terres ; contre-lecture de J2-c2, point 4).
 //!
-//! Sur le globe, l'équivalence d'échelle garde les angles (SEC) : le disque de 1 000 km de la Terre est un disque de
-//! 8,99° d'arc. La part de terres se calcule sur la grille en latitude et longitude de
-//! [`crate::humidity_grid::CELL_DEG`].
+//! La loi, mesurée sur la Terre (`scripts/j2c/saison.py`, section 12 ; NCEP-NCAR R1 1991-2020, air à σ = 0,995 ; les
+//! terres confirmées par les stations de GHCN-CAMS à 0,5 °C et 2 jours près) : par bande de 5° de |latitude|,
+//! A1 = a(φ) + b(φ) c et retard = a'(φ) + b'(φ) c, les deux hémisphères ajustés ensemble (décision de l'utilisateur),
+//! sans les calottes (Antarctique, Groenland), comme la moyenne de J2-c1. À part de terres égale, les mers du Nord ont
+//! une saison deux fois plus ample que l'océan Austral, que c ne voit pas : la loi commune laisse ≈ + 1,7 °C sur les
+//! mers du Nord loin des terres, ± 1 à 1,6 aux c intermédiaires, rien sur les terres du Nord à c > 0,75. Une seule
+//! inertie ne rend pas A1 et retard ensemble (la mer amortit plus que son retard ne le dit) : deux lois.
+//!
+//! Sur le globe, l'équivalence d'échelle garde les angles (SEC) : les longueurs de la Terre s'y lisent en angle
+//! (L = 2 000 km : 18,0° d'arc). La trajectoire remonte le vent du modèle sur la grille en latitude et longitude de
+//! [`crate::humidity_grid::CELL_DEG`] (sa direction seule, lue à la maille la plus proche, comme le script).
 
 use cairn_core::Portable;
 use std::f64::consts::{FRAC_PI_2, PI};
@@ -27,43 +33,48 @@ use crate::temperature::zonal_from_table;
 
 /// Le rayon de la Terre, km : celui de la mesure.
 pub const EARTH_RADIUS_KM: f64 = 6371.0;
-/// Le rayon du disque de la continentalité sur la Terre, km (la mesure : la corrélation de A1 avec la part de terres
-/// est la meilleure de 1 000 à 2 000 km au Nord, de 500 à 1 000 au Sud).
-pub const CONTINENTALITY_RADIUS_KM: f64 = 1000.0;
+/// La longueur de pondération de la trajectoire sur la Terre, km (mesurée : 2 000 km, seule sans biais de côte ;
+/// 1 000 km laisse − 1,2 et + 0,7 °C).
+pub const UPWIND_LENGTH_KM: f64 = 2000.0;
+/// Le pas de la trajectoire sur la Terre, km (celui de la mesure).
+pub const UPWIND_STEP_KM: f64 = 50.0;
 
-/// a(φ) : la demi-amplitude A1 de la mer loin des terres (c = 0), °C, par bande de 5° (centres 2,5°, …, 87,5°).
-/// Au-delà de 70°, la mer de la Terre est sous la glace une partie de l'année et suit la terre.
+/// a(φ) : la demi-amplitude A1 sans terres en amont (c = 0), °C, par bande de 5° (centres 2,5°, …, 87,5°). Au-delà
+/// de 65°, la mer de la Terre est sous la glace une partie de l'année et suit la terre.
 pub const A1_SEA_C: [f64; 18] =
-    [0.76, 0.88, 1.22, 1.64, 2.20, 2.88, 3.29, 3.32, 3.05, 2.57, 2.27, 2.36, 4.28, 6.81, 9.66, 12.76, 15.69, 16.65];
-/// b(φ) : ce que A1 gagne de la mer (c = 0) au continent (c = 1), °C.
+    [0.80, 1.01, 1.40, 1.95, 2.58, 3.40, 3.72, 3.48, 2.87, 2.14, 1.70, 2.07, 4.27, 8.30, 13.15, 14.53, 16.26, 17.27];
+/// b(φ) : ce que A1 gagne de c = 0 à c = 1, °C.
 pub const A1_LAND_C: [f64; 18] =
-    [0.08, 0.88, 1.66, 3.50, 5.05, 6.34, 7.65, 9.54, 12.40, 14.57, 15.35, 15.83, 15.91, 14.11, 8.59, 3.56, -1.13, -2.35];
-/// a'(φ) : le retard du maximum sur le solstice d'été local en mer loin des terres, jours. Sous 15°, l'harmonique
+    [-0.23, 0.73, 1.69, 4.22, 6.77, 7.10, 8.27, 10.13, 12.59, 14.67, 15.45, 15.27, 13.24, 8.47, 1.22, -0.18, -1.21, -4.85];
+/// a'(φ) : le retard du maximum sur le solstice d'été local sans terres en amont, jours. Sous 15°, l'harmonique
 /// annuelle est faible (A1 de 1 à 3 °C) et la saison des pluies commande : le retard y pèse peu.
 pub const LAG_SEA_DAYS: [f64; 18] = [
-    47.47, 61.07, 68.82, 69.71, 67.11, 65.60, 65.21, 64.93, 63.38, 62.11, 60.82, 61.72, 55.05, 40.76, 39.90, 40.60, 34.04,
-    31.57,
+    35.93, 44.22, 56.74, 59.97, 59.71, 60.66, 61.79, 63.54, 63.18, 62.39, 61.32, 61.82, 55.38, 43.35, 37.07, 35.50, 32.30,
+    30.38,
 ];
-/// b'(φ) : ce que le retard gagne de la mer au continent, jours (négatif : le continent culmine plus tôt ; sous 15°,
-/// la saison chaude des terres de la Terre précède les pluies).
+/// b'(φ) : ce que le retard gagne de c = 0 à c = 1, jours (négatif : le continent culmine plus tôt ; sous 15°, la
+/// saison chaude des terres de la Terre précède les pluies).
 pub const LAG_LAND_DAYS: [f64; 18] = [
-    -98.37, -164.35, -130.53, -85.88, -62.98, -49.97, -42.47, -39.88, -38.49, -37.25, -35.93, -36.20, -31.46, -18.93,
-    -27.26, -35.43, -26.76, -24.18,
+    -112.40, -195.17, -150.67, -88.65, -67.09, -51.52, -40.89, -39.21, -36.21, -34.79, -33.57, -33.41, -26.67, -15.11,
+    -7.31, -7.21, -7.87, -7.67,
 ];
 
-/// La demi-amplitude A1 (°C) à |latitude| `abs_lat_deg` et part de terres `c` (0 à 1) ; jamais négative.
+/// La demi-amplitude A1 (°C) à |latitude| `abs_lat_deg` et continentalité `c` (0 à 1) ; jamais négative. Sous 2,5°
+/// (le centre de la première bande), elle décroît jusqu'à 0 à l'équateur : le retard se compte du solstice d'été de
+/// chaque hémisphère, les phases des deux côtés sont opposées, et l'interpolation de la sinusoïde (A cos, A sin) entre
+/// − 2,5° et + 2,5° passe par 0 (contre-lecture de J2-c2, point 3 : sans cela, un saut de 2 A1 aux solstices).
 pub fn amplitude(abs_lat_deg: f64, c: f64) -> f64 {
-    (zonal_from_table(&A1_SEA_C, abs_lat_deg) + zonal_from_table(&A1_LAND_C, abs_lat_deg) * c).max(0.0)
+    let a = (zonal_from_table(&A1_SEA_C, abs_lat_deg) + zonal_from_table(&A1_LAND_C, abs_lat_deg) * c).max(0.0);
+    a * (abs_lat_deg / 2.5).min(1.0)
 }
 
-/// Le retard (jours) du maximum de la température sur le solstice d'été local, à |latitude| `abs_lat_deg` et part de
-/// terres `c`.
+/// Le retard (jours) du maximum de la température sur le solstice d'été local, à |latitude| `abs_lat_deg` et
+/// continentalité `c`.
 pub fn lag_days(abs_lat_deg: f64, c: f64) -> f64 {
     zonal_from_table(&LAG_SEA_DAYS, abs_lat_deg) + zonal_from_table(&LAG_LAND_DAYS, abs_lat_deg) * c
 }
 
-/// La part de terres du globe dans un disque de [`CONTINENTALITY_RADIUS_KM`] (ramené en angle), sur la grille en
-/// latitude et longitude.
+/// La continentalité du globe sur la grille en latitude et longitude.
 pub struct SeasonGrid {
     nlon: usize,
     nlat: usize,
@@ -79,80 +90,67 @@ impl SeasonGrid {
     }
 
     pub fn dims(&self) -> (usize, usize) {
-        (self.nlon, self.nlat)
+        ((360.0 / CELL_DEG).round() as usize, (180.0 / CELL_DEG).round() as usize)
     }
 
-    /// La grille des terres données par `elevation(latitude, longitude)` (radians ; terre au-dessus de 0).
-    pub fn build(elevation: &dyn Fn(f64, f64) -> f64) -> Self {
+    /// La continentalité des terres données par `elevation(latitude, longitude)` (radians ; terre au-dessus de 0),
+    /// sous le vent `wind(latitude, longitude)` = (vers l'est, vers le nord), unités quelconques (sa direction seule
+    /// compte), l'un et l'autre lus au centre des mailles.
+    pub fn build(elevation: &dyn Fn(f64, f64) -> f64, wind: &dyn Fn(f64, f64) -> (f64, f64)) -> Self {
         let (nlon, nlat) = ((360.0 / CELL_DEG).round() as usize, (180.0 / CELL_DEG).round() as usize);
         let mut land = vec![0.0; nlon * nlat];
+        let mut winds = vec![(0.0, 0.0); nlon * nlat];
         for j in 0..nlat {
             for i in 0..nlon {
                 let (lat, lon) = Self::centre(i, j);
                 land[j * nlon + i] = if elevation(lat, lon) > 0.0 { 1.0 } else { 0.0 };
+                winds[j * nlon + i] = wind(lat, lon);
             }
         }
-        Self::from_land(&land, nlon, nlat)
+        Self::from_land(&land, &winds, nlon, nlat)
     }
 
-    /// La part de terres d'une grille de terres (1 ou 0 par maille) : chaque maille dont le centre est à moins du
-    /// rayon compte, pondérée par son aire (cos φ).
-    pub fn from_land(land: &[f64], nlon: usize, nlat: usize) -> Self {
+    /// La continentalité d'une grille de terres (1 ou 0 par maille) sous un vent par maille (vers l'est, vers le
+    /// nord) : pour chaque maille, la moyenne des terres rencontrées en remontant le vent depuis son centre, pondérée
+    /// par exp(− s / L), chaque pas lu à la maille la plus proche (l'algorithme de `scripts/j2c/saison.py`).
+    pub fn from_land(land: &[f64], winds: &[(f64, f64)], nlon: usize, nlat: usize) -> Self {
         let cell = CELL_DEG.to_radians();
-        let r = CONTINENTALITY_RADIUS_KM / EARTH_RADIUS_KM;
-        let cos_r = r.cos_p();
-        // Sommes cumulées par rangée (une maille de plus : prefix[i] = somme des i premières).
-        let mut prefix = vec![0.0; (nlon + 1) * nlat];
-        for j in 0..nlat {
-            for i in 0..nlon {
-                prefix[j * (nlon + 1) + i + 1] = prefix[j * (nlon + 1) + i] + land[j * nlon + i];
-            }
-        }
-        // Somme des terres de la rangée j sur les mailles i − k ..= i + k (périodique), 2k + 1 ≤ nlon.
-        let arc = |j: usize, i: usize, k: usize| -> f64 {
-            let row = &prefix[j * (nlon + 1)..(j + 1) * (nlon + 1)];
-            let total = row[nlon];
-            if 2 * k + 1 >= nlon {
-                return total;
-            }
-            let lo = (i + nlon - k) % nlon;
-            let hi = (i + k) % nlon; // inclus
-            if lo <= hi { row[hi + 1] - row[lo] } else { total - row[lo] + row[hi + 1] }
+        let d = UPWIND_STEP_KM / EARTH_RADIUS_KM;
+        let steps = (4.0 * UPWIND_LENGTH_KM / UPWIND_STEP_KM).floor() as usize;
+        let weights: Vec<f64> = (0..=steps).map(|k| (-(k as f64) * UPWIND_STEP_KM / UPWIND_LENGTH_KM).exp_p()).collect();
+        let den: f64 = weights.iter().sum();
+        let nearest = |phi: f64, lam: f64| -> usize {
+            let j = (((phi + FRAC_PI_2) / cell).floor().max(0.0) as usize).min(nlat - 1);
+            let i = ((lam + PI) / cell).floor().rem_euclid(nlon as f64) as usize % nlon;
+            j * nlon + i
         };
-        let kj = (r / cell).floor() as usize;
         let mut share = vec![0.0; nlon * nlat];
         for j in 0..nlat {
-            let (phi1, _) = Self::centre(0, j);
-            let (s1, c1) = phi1.sin_cos_p();
-            // Pour chaque rangée voisine, la demi-largeur en mailles du disque (la même pour toute la rangée j).
-            let rows: Vec<(usize, usize, f64)> = (j.saturating_sub(kj)..=(j + kj).min(nlat - 1))
-                .filter_map(|j2| {
-                    let (phi2, _) = Self::centre(0, j2);
-                    let (s2, c2) = phi2.sin_cos_p();
-                    let den = c1 * c2;
-                    let x = if den > 0.0 { (cos_r - s1 * s2) / den } else { -1.0 };
-                    if x > 1.0 {
-                        return None; // rangée hors du disque
-                    }
-                    let dlon = x.max(-1.0).acos_p();
-                    let k = ((dlon / cell).floor() as usize).min(nlon / 2);
-                    Some((j2, k, c2))
-                })
-                .collect();
             for i in 0..nlon {
-                let (mut num, mut den) = (0.0, 0.0);
-                for &(j2, k, w) in &rows {
-                    let n = (2 * k + 1).min(nlon) as f64;
-                    num += w * arc(j2, i, k);
-                    den += w * n;
+                let (mut phi, mut lam) = Self::centre(i, j);
+                let mut num = 0.0;
+                for &w in &weights {
+                    let k = nearest(phi, lam);
+                    num += w * land[k];
+                    let (u, v) = winds[k];
+                    let sp = u.hypot_p(v).max(1e-6);
+                    phi -= v / sp * d;
+                    lam -= u / sp * d / phi.cos_p().max(1e-3);
+                    if phi > FRAC_PI_2 {
+                        phi = PI - phi;
+                        lam += PI;
+                    } else if phi < -FRAC_PI_2 {
+                        phi = -PI - phi;
+                        lam += PI;
+                    }
                 }
-                share[j * nlon + i] = if den > 0.0 { num / den } else { 0.0 };
+                share[j * nlon + i] = num / den;
             }
         }
         Self { nlon, nlat, share }
     }
 
-    /// La part de terres c au point (latitude, longitude), en radians : interpolation bilinéaire (périodique en
+    /// La continentalité c au point (latitude, longitude), en radians : interpolation bilinéaire (périodique en
     /// longitude, bornée aux dernières rangées vers les pôles).
     pub fn continentality_at(&self, lat: f64, lon: f64) -> f64 {
         let cell = CELL_DEG.to_radians();
@@ -182,35 +180,39 @@ impl SeasonGrid {
 mod tests {
     use super::*;
 
-    /// Un globe dont l'hémisphère de longitude ouest (−180° à 0°) est terre, l'est mer.
+    /// Un globe dont l'hémisphère de longitude ouest (−180° à 0°) est terre, l'est mer, sous un vent d'ouest partout.
     fn moitie() -> SeasonGrid {
-        SeasonGrid::build(&|_lat, lon| if lon < 0.0 { 1.0 } else { -1.0 })
+        SeasonGrid::build(&|_lat, lon| if lon < 0.0 { 1.0 } else { -1.0 }, &|_lat, _lon| (1.0, 0.0))
     }
 
     #[test]
-    fn la_part_de_terres_va_de_la_mer_au_continent() {
+    fn la_continentalite_va_de_la_mer_au_continent() {
         let g = moitie();
         let lat = 45f64.to_radians();
-        // Au cœur de chaque moitié, à plus de 9° d'arc de toute côte : 1 et 0 exactement.
-        assert_eq!(g.continentality_at(lat, (-90f64).to_radians()), 1.0);
-        assert_eq!(g.continentality_at(lat, 90f64.to_radians()), 0.0);
-        // Sur la côte, la moitié du disque (à une maille près).
-        let cote = g.continentality_at(lat, 0.0);
-        assert!((cote - 0.5).abs() < 0.05, "côte {cote}");
+        // Au bord est de la terre, tout l'amont (8 000 km, 102° de longitude à 45°) est terre ; loin à l'est de la
+        // terre, tout l'amont est mer.
+        assert_eq!(g.continentality_at(lat, (-5f64).to_radians()), 1.0);
+        assert_eq!(g.continentality_at(lat, 175f64.to_radians()), 0.0);
     }
 
-    /// La grandeur visée (J2-c2) : à 45°, le cœur d'un continent a la saison de la Terre au cœur d'un continent
-    /// (A1 = a + b ≈ 16,3 °C, retard ≈ 25 jours), la mer loin des terres celle de la mer (2,8 °C, 63 jours). La saison
-    /// d'avant (± 18 °C × |latitude| / 90°, au solstice) donnait 9 °C et 0 jour aux deux.
+    /// La grandeur visée (contre-lecture de J2-c2, point 4) : sous le vent d'ouest, la côte ouest d'un continent est
+    /// maritime, sa côte est continentale. À 45°, la côte ouest (−175°, l'air vient de la mer) a A1 ≈ 6,6 °C ; le bord
+    /// est (−5°) A1 = a + b ≈ 16,1 °C. Une part de terres dans un disque, symétrique, leur donnait la même valeur.
     #[test]
-    fn la_saison_du_globe_suit_la_continentalite() {
+    fn la_cote_ouest_est_maritime_sous_le_vent_d_ouest() {
         let g = moitie();
         let lat = 45f64.to_radians();
-        let (a_terre, r_terre) = g.cycle_at(lat, (-90f64).to_radians());
-        let (a_mer, r_mer) = g.cycle_at(lat, 90f64.to_radians());
-        assert!((a_terre - 16.30).abs() < 0.1, "A1 terre {a_terre}");
-        assert!((a_mer - 2.81).abs() < 0.1, "A1 mer {a_mer}");
-        assert!((r_terre - 24.87).abs() < 0.5, "retard terre {r_terre}");
-        assert!((r_mer - 62.75).abs() < 0.5, "retard mer {r_mer}");
+        let (a_ouest, r_ouest) = g.cycle_at(lat, (-175f64).to_radians());
+        let (a_est, r_est) = g.cycle_at(lat, (-5f64).to_radians());
+        assert!((a_est - 16.14).abs() < 0.1, "A1 bord est {a_est}");
+        assert!(a_est - a_ouest > 8.0, "A1 côte ouest {a_ouest}, bord est {a_est}");
+        assert!(r_ouest - r_est > 20.0, "retard côte ouest {r_ouest}, bord est {r_est}");
+    }
+
+    #[test]
+    fn la_saison_s_eteint_a_l_equateur() {
+        // Les phases des deux hémisphères sont opposées : A1 passe par 0 à l'équateur, sans saut.
+        assert_eq!(amplitude(0.0, 0.5), 0.0);
+        assert!((amplitude(2.5, 0.5) - (0.80 - 0.23 * 0.5)).abs() < 1e-12);
     }
 }

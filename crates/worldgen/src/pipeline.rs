@@ -255,14 +255,26 @@ impl WorldGen {
         })
     }
 
-    /// La grille de la continentalité du globe `g` (J2-c2), calculée à la première demande.
+    /// La grille de la continentalité du globe `g` (J2-c2 : la part de terres en amont du vent), calculée à la première
+    /// demande.
     pub fn season_grid_globe(&self, g: &Globe) -> &SeasonGrid {
-        self.season_grid.get_or_init(|| SeasonGrid::build(&|lat: f64, lon: f64| self.globe_elevation_at(g, lat, lon)))
+        self.season_grid.get_or_init(|| {
+            // Le vent annuel du modèle : zonal, plus le vent stationnaire s'il est en service (VLO) ; sans la migration
+            // des saisons (HUM-2b). Sa direction seule compte.
+            let stationary = self.wind.config().stationary.then(|| self.stationary_wind_globe(g));
+            let wind = |lat: f64, lon: f64| {
+                let (e, p) = self.wind.east_poleward(lat.abs() / FRAC_PI_2);
+                let n = if lat < 0.0 { -p } else { p };
+                let (se, sn) = stationary.map_or((0.0, 0.0), |s| s.at(lat, lon));
+                (e + se, n + sn)
+            };
+            SeasonGrid::build(&|lat: f64, lon: f64| self.globe_elevation_at(g, lat, lon), &wind)
+        })
     }
 
     /// **La saison** de la tuile (x, y) sur le globe (J2-c2, `docs/domaines/monde/chantiers/J2-c2.md`) : la
     /// demi-amplitude du cycle annuel de la température (°C) et le retard de son maximum sur le solstice d'été local
-    /// (jours), selon la latitude et la part de terres alentour ([`crate::season`]). `None` sur le plan (sa saison
+    /// (jours), selon la latitude et la part de terres en amont du vent ([`crate::season`]). `None` sur le plan (sa saison
     /// reste celle de la simulation, ± 18 °C × la fraction de latitude, témoin de T0 jusqu'à J2-d) et hors des faces.
     pub fn seasonal_cycle(&self, x: i64, y: i64) -> Option<(f64, f64)> {
         let g = self.globe.as_ref()?;
