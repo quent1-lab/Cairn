@@ -7,7 +7,7 @@ de l'utilisateur (« lance ano »). Reprise d'ANO (`ANO.md`, garée le 2026-11-1
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-20 (`e26b81cd`) : (1), (2), (3) tenus ; l'anomalie reste éteinte (choix de Claude)
 - **Sert** : J2 (le globe), étape J2-c : l'anomalie du jour (ANO) doit être juste sur le globe que branche J2-d.
   Aujourd'hui elle se calcule sur les coordonnées de l'atlas, à l'échelle de la Terre.
 - **Ouvert le** : 2026-12-20
@@ -19,7 +19,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → ANO-g
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 89f1e4d6 (2026-12-20, ouverture)
+- **Dernier point de cap** : e26b81cd (2026-12-20, clôture)
 - **Dérogations** : aucune.
 
 ## Lecture (2026-12-20, `89f1e4d6`)

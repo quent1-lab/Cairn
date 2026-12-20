@@ -603,6 +603,27 @@ Fichier : `chantiers/J2-c3.md` (prédictions, mesures, débat) ; étape : `chant
 
 **Au registre (J2-d)** : déclinaison vraie puis 365 jours (deux commits), heure solaire locale, coût de `Climate::local` (`chantiers/J2.md`).
 
+## ANO-g — l'anomalie du jour sur le globe (clos le 2026-12-20)
+
+Fichier : `chantiers/ANO-g.md` (lecture, prédictions, mesures) ; étape : `chantiers/J2-c.md`. Commit : `e26b81cd`.
+
+**Livré** : `anomaly::unit_on_sphere(seed, p, jour)`, réseau cubique 3D de pas 1 600 / 6 371 rayon (≈ 77 km), interpolation trilinéaire normalisée par √Σw², mêmes bruits rouges par nœud ; `Climate::anomaly_unit(x, y, jour)` lit `unit` sur le plan et `unit_on_sphere` au point de la sphère du centre de la tuile sur le globe. `anomaly::unit` n'a pas bougé. Avant : le champ se calculait sur les coordonnées de l'atlas, faux par construction (presque constant sur une face, saut aux coutures).
+
+**Régime** : test `climate::tests::sur_le_globe_l_anomalie_a_l_echelle_de_la_terre_ramenee`, globe seed 42 (`WorldGen::globe`, `Globe::CAIRN`), 24 paires par distance, 720 jours ; coutures : 4 tuiles de bord par face × 6 faces × 3 jours. Une seule seed (propriété du bruit, même construction pour toutes).
+
+| grandeur | témoin (`89f1e4d6` + `anomaly_unit` sur `unit`) | après (`e26b81cd`) | prédit |
+|---|---|---|---|
+| corrélation à 58 km | 0,788 | **0,519** | [0,35 ; 0,65] |
+| corrélation à 230 km | 0,679 | **−0,015** | < 0,15 |
+| saut moyen aux coutures | 1,165 | **0,0000** | < 10⁻³ |
+| moyenne ; écart-type | 0,119 ; 0,975 | 0,049 ; 0,994 | < 0,08 ; 0,9-1,1 |
+
+- Témoin : T réfutée de peu (0,788 sous le seuil de 0,8, les paires à cheval sur une couture tirent la moyenne vers le bas) sans démentir la lecture ; le saut de 1,165 est celui de deux tirages indépendants (≈ 1,13). Test rouge avant le changement.
+- P1 à P4 tiennent ; le pas du plan, ramené, donne la corrélation sourcée (0,5 vers 1 200 km × R / R_Terre ≈ 58 km) sans réglage. P4 : tests `anomaly` et `climate` de `cairn-sim` 17 verts, 1 ignoré (durée du jour, connu : J2-c3), aucun seuil changé ; plan et T0 inchangés.
+- **`ANOMALY_SCALE` reste 0** (choix de Claude, `CONTEXTE.md`) : l'allumage attend le corps de J3 (FRD, `docs/PLAN.md` §8).
+
+**Limites** (`ANO-g.md`, « Ce que j'ai pu manquer ») : anisotropie du réseau cubique non mesurée par direction ; coût (8 nœuds au lieu de 4) non mesuré, à J2-d ; σ sur mer et à l'équateur non sourcé, à regarder à l'allumage ; une seule seed ; les durées (τ 3,5 j et 45 j) ne sont pas ramenées (l'équivalence d'échelle garde le temps).
+
 ## Vérification — la côte rectiligne de la seed 1845444836 (2026-12-18, générateur `9cca1c2d`)
 
 Signalée par le défilé (`docs/domaines/interface/chantiers/DEF.md`, « Notation neutre ») : une côte ouest nord-sud vers 11° E, sur ≈ 40° de latitude, où le désert touche la mer. Sonde jetable (continentalité c, multiplicateur du relief, octaves, le long des parallèles de −25° à 25°, pas de 0,25°) et lecture de la carte `globe_1845444836_eqr.png` ligne par ligne.

@@ -6,7 +6,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 ## Modules
 - worldgen
 - climate (lumière de MAR-1 ; `insolation`, `growth_response`, `growth_weight` de POU-1 ; `anomaly_sigma`, `anomaly`, `ANOMALY_SCALE` d'ANO)
-- anomaly (champ d'anomalie de température du jour, ANO ; garé, × 0 sur `main`)
+- anomaly (champ d'anomalie de température du jour, ANO ; garé, × 0 sur `main` ; `unit_on_sphere` pour le globe, ANO-g)
 - weather
 - hydrologie
 - `cairn_core::geo` (J2-a0, 2026-12-11 : écarts, distances, déplacements et adressages de la simulation, en plan aujourd'hui ; le cube-sphère à J2-a1 ; `chantiers/J2-a0.md`)
@@ -31,6 +31,7 @@ décisions de l'utilisateur. Lu dans le code, tenu à jour à chaque jalon.
 - 2026-11-16 (ANO) : la **mise bas** (reverdissement qui déclenche les naissances) lit le **printemps moyen**, équivalent de la photopériode réglée sur le printemps moyen du lieu ; le fourrage suit le vrai temps. `chantiers/ANO.md` §10. La date de mise bas devient un chantier à part (MBA, domaine faune).
 - 2026-11-16 (ANO, POU-1) : la pousse passe de la porte binaire aux **degrés-jours puis à lumière × chaleur** ; **seuil gardé à 5 °C**. Détail : `../flore/chantiers/POU.md`.
 - 2026-11-16 (ANO) : **ANO garée** (`ANOMALY_SCALE` = 0 sur `main`) et **FRD d'abord** : le froid humain se lit avant que l'anomalie se rallume. `chantiers/ANO.md` §16.
+- 2026-12-20 (ANO-g, choix de Claude, à renverser par l'utilisateur s'il veut) : **l'anomalie reste éteinte** (`ANOMALY_SCALE` = 0) : la décision du 2026-11-16 (FRD d'abord) tient, FRD est rangé dans J3, l'allumage se décide avec le corps de J3 ; **le champ sur la sphère** : réseau de nœuds en 3D, évalué au point unitaire de la sphère du centre de la tuile, trilinéaire normalisé par √Σw², s = 1 600 / 6 371 ≈ 0,251 rayon (l'équivalence d'échelle du pas du plan), le plan garde `unit` au bit près. `chantiers/ANO-g.md`.
 - 2026-12-11 (J2, `docs/CADRAGE.md` §57) : **rayon 305,6 km** (une face du cube de 480 km = 30 × 16 km, multiple commun des chunks, des mailles de 2 km et des cellules de mémoire ; ≈ 350 000 km² de terres à 30 %).
 - 2026-12-11 (J2, §57) : **le monde plan est gardé jusqu'à J2-d**, à côté du globe (témoin du refactor J2-a0 et des bancs de faune) ; le monde de développement (plan ou petit globe) se tranche avant J2-d.
 - 2026-12-11 (J2, §57) : **vitesse visée 50 ans de jeu par jour réel**, mesurée sur la Pi ; **plancher 20 ans par jour** ; un monde ne finit pas, on vise 10 000 ans en quelques mois réels. La nature du globe entier au plus un quart du budget : choix de Claude, non sourcé.
