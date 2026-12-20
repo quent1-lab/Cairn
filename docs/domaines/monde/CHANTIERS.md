@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
-Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2, VLO, VLO-2, HUM-2b, HUM-2b-2, J2-b2, REL, REL-c, PLT, REL-c2, REL-c3, MER, EXP, SOL
+Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2, VLO, VLO-2, HUM-2b, HUM-2b-2, J2-b2, REL, REL-c, PLT, REL-c2, REL-c3, MER, EXP, SOL, J2-c, J2-c1, J2-c2, J2-c3
 
 | Code | Registre | Fichier |
 |---|---|---|
@@ -35,3 +35,7 @@ Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM
 | MER | ○ ouvert au registre seulement le 2026-12-18 (révélé par REL) : les creux sous la mer à l'intérieur des terres (376-680 par seed, 0,5-2,7 % des terres, témoin 0 à 4), lacs ou creux secs ; le globe n'a pas d'hydrologie (J2-a2), à traiter avec les lacs ; aucun code existant ne les couvre ; **à ajouter** (aperçu de J2-b2, `scripts/j2b2/apercu.py`) : les vallées et les crêtes de l'érosion, le réseau de drainage que la Terre a et que le globe n'a pas (bulles sans organisation), à garder pour l'hydrologie du globe | chantiers/REL.md |
 | EXP | ○ ouvert au registre seulement le 2026-12-18 (décision de l'utilisateur, J2-b2 : le sol d'abord) : l'exposition des versants dans le bilan d'eau des biomes du globe (Δ ln p ≈ 3 % en saison, 10 % au plus ; fondu ≈ 0,4-1,3 km dans les reliefs ; coût ≈ 5 × l'altitude par biome) ; plan et pré-mortem écrits (saison, ETP non seulement radiative, tropiques, un seul point d'entrée pour `classify`) ; à reprendre avec `PLT` ou `REL-c2` (REL-c clos) ou quand le coût de J2-d sera connu ; **l'écotone forêt-toundra** (la température des ubacs, seuils −4 et 4 °C) y reste à largeur nulle, à traiter avec lui (clôture de J2-b2) | chantiers/J2-b2.md |
 | SOL | ○ ouvert au registre seulement le 2026-12-18 (clôture de J2-b2) : les îles de forêt sur les nappes de sable (grain et nappes mesurés sur SoilGrids) ; l'effet du sable sur les arbres (l'eau profonde) à sourcer d'abord | chantiers/J2-b2.md |
+| J2-c | ▶ ouverte le 2026-12-20 : le climat vrai (étape du jalon) ; lecture faite contre la Terre (NCEP R1, `scripts/j2c/terre.py`) : l'astronomie est juste en degrés ; la saison ignore terre et mer et n'a pas de retard (à 50°, ± 10 °C contre 16,7 sur terre et 4,4 sur mer ; retard 0 contre 26 et 56-60 jours) ; la moyenne est trop chaude de 2 à 5 °C de 40° à 65° ; découpage J2-c1 à J2-c3, 365 jours au début de J2-d | chantiers/J2-c.md |
+| J2-c1 | ▶ ouvert le 2026-12-20 : la température moyenne du globe par latitude, loi zonale de la Terre au niveau de la mer ; plan au bit près | chantiers/J2-c1.md |
+| J2-c2 | ○ au registre : l'amplitude des saisons et leur retard selon la latitude et la continentalité, loi mesurée sur la Terre | chantiers/J2-c.md |
+| J2-c3 | ○ au registre : la simulation lit la latitude en degrés et le climat de sa tuile (interface de J2-d), littéraux `360` par `DAYS_PER_YEAR`, critère 4 en test ; T0 intact | chantiers/J2-c.md |

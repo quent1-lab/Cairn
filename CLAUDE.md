@@ -131,7 +131,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 **REL-c2 clos sans code** (2026-12-19, `60f11c6d` ; `docs/domaines/monde/chantiers/REL-c2.md`) : le relief de PLT gardé ; le massif est le plus gros terme du variogramme à 10-30 km ; le spectre réajusté rend le variogramme de la Terre mais raidit les plaines ; monter σ des zones baisse la rugosité partout sans la disperser ; ce qui fait la dispersion n'est pas identifié (`REL-c3` au registre : la mesurer par terme d'abord).
 
-**Suite, session sim** : à choisir avec l'utilisateur (`REL-c3`, la suite de J2 : J2-c le climat vrai, J2-d la simulation sur le globe ; `docs/domaines/monde/CHANTIERS.md`). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
+**J2-c ouverte** (2026-12-20, `docs/domaines/monde/chantiers/J2-c.md`) : le climat vrai ; **J2-c1 en cours** (la température moyenne du globe par latitude, `J2-c1.md`), puis J2-c2 (l'amplitude des saisons), J2-c3 (l'interface de la simulation) ; `REL-c3` après J2-d (décision de l'utilisateur). La liste de la faune attend (`docs/domaines/faune/CHANTIERS.md`). J1 v2a close (2026-12-11, `4d0f2b1`).
 
 **Session web** : **le défilé des seeds** (DEF, `docs/domaines/interface/chantiers/DEF.md`, intégré `aae1298`) peut tirer son lot de 40 seeds sur la tête de `main` après la clôture de REL-c (commit envoyé à la session web) ; J1 v2b close (2026-12-12, `6363145`) ; vues du globe (J2-e) à mon signal. Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`.
 
