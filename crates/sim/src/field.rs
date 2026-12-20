@@ -27,7 +27,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cairn_core::{Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
+use cairn_core::{DAYS_PER_YEAR, Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
 
 use crate::climate::Climate;
 use crate::fauna::{
@@ -175,7 +175,7 @@ pub struct FieldFlows {
 pub const COUNT_SPREAD_KM2_DAY: f32 = 0.02;
 
 /// Observation (HER, après la clôture) : par espèce (`Species as u32`) et par
-/// mois de l'année (`(jour mod 360) / 30` ; le mois 0 est le cœur de l'hiver au
+/// mois de l'année (`(jour mod DAYS_PER_YEAR) × 12 / DAYS_PER_YEAR` ; le mois 0 est le cœur de l'hiver au
 /// nord), les têtes·jours, les têtes·jours rationnées (satiété < 1 ; part du
 /// fourrage avant HAB (b)), la somme des têtes·jours × satiété, la somme des têtes·jours ×
 /// facteur d'habitat, et les adultes morts de faim. La simulation ne la lit
@@ -401,7 +401,7 @@ impl FaunaField {
                     let life = herd_life_tick(h, share, sp, pd);
                     if let Some(m) = months.as_mut() {
                         let w = heads * f64::from(DT_DAYS);
-                        let e = m.entry((h.species as u32, (day % 360 / 30) as u32)).or_default();
+                        let e = m.entry((h.species as u32, (day % DAYS_PER_YEAR * 12 / DAYS_PER_YEAR) as u32)).or_default();
                         e[0] += w;
                         e[1] += if share < 1.0 { w } else { 0.0 };
                         e[2] += w * f64::from(share);

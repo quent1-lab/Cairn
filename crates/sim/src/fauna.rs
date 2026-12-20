@@ -22,7 +22,7 @@
 
 use cairn_core::Portable;
 
-use cairn_core::{Pcg32, SimTime, WorldSeed, km_to_tiles, splitmix64};
+use cairn_core::{DAYS_PER_YEAR, Pcg32, SimTime, WorldSeed, km_to_tiles, splitmix64};
 use cairn_worldgen::Biome;
 
 use crate::agent::Position;
@@ -498,7 +498,7 @@ struct Pasture {
     /// kg d'herbe et de brout par unité de poids de pousse (POU-1 : un jour
     /// produit `per_weight × Climate::growth_weight`).
     per_weight: Forage,
-    /// Jours de croissance par an (0 : ne pousse jamais ; 360 : sans saison).
+    /// Jours de croissance par an (0 : ne pousse jamais ; `DAYS_PER_YEAR` : sans saison).
     growing_days: u32,
     mean_temp: f64,
     x: i64,
@@ -597,10 +597,10 @@ impl Rangeland {
         let p = self.pasture(worldgen, climate, zone);
         let stock = self.stocks.entry(zone).or_insert(([f32::NAN; 2], today));
         // Première visite, ou plus d'un an sans visite : la maille porte une
-        // année de pousse sans broutage, rejouée sur les 360 jours qui
+        // année de pousse sans broutage, rejouée sur les `DAYS_PER_YEAR` jours qui
         // précèdent, jours négatifs compris (contre-lecture, point 8 : rejouée
         // depuis le jour 0, la maille visitée au jour 135 n'en avait que 135).
-        if stock.0[GRASS].is_nan() || today.saturating_sub(stock.1) > 360 {
+        if stock.0[GRASS].is_nan() || today.saturating_sub(stock.1) > DAYS_PER_YEAR {
             *stock = (fresh_stock(climate, &p, today), today);
         }
         while stock.1 < today {
@@ -677,7 +677,7 @@ impl Rangeland {
         satiety
     }
 
-    /// Jours de croissance par an de la maille `zone` (0 à 360), pur du
+    /// Jours de croissance par an de la maille `zone` (0 à `DAYS_PER_YEAR`), pur du
     /// worldgen et du climat (instruments).
     pub fn growing_days(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> u32 {
         self.pasture(worldgen, climate, zone).growing_days
@@ -750,7 +750,7 @@ impl Rangeland {
     }
 }
 
-/// Une année de pousse sans broutage, rejouée sur les 360 jours qui précèdent
+/// Une année de pousse sans broutage, rejouée sur les `DAYS_PER_YEAR` jours qui précèdent
 /// `today` (`today − 359 ..= today` ; avant le jour 0, le temps qu'il faisait
 /// existe : l'anomalie et la saison se lisent sur des jours négatifs).
 fn fresh_stock(climate: &Climate, p: &Pasture, today: u64) -> Forage {
@@ -4356,13 +4356,13 @@ mod tests {
         let mut sim = Sim::new(WorldSeed(42), 64);
         let zone = taiga_zone(&sim);
         let (wg, climate, range) = (sim.world.worldgen(), &sim.climate, &mut sim.rangeland);
-        // Production annuelle (kg/j sur 365 j) ramenée à l'année du jeu (360 j).
+        // Production annuelle (kg/j sur 365 j) ramenée à l'année du jeu (`DAYS_PER_YEAR` j).
         // Des cerfs seuls (HAB (b)) : la taïga leur donne surtout du brout.
-        let demand = range.production(wg, zone) * 365.0 / 360.0;
+        let demand = range.production(wg, zone) * 365.0 / DAYS_PER_YEAR as f32;
         let (mut min_f, mut max_f) = (f32::MAX, 0.0f32);
-        for tick in 0..2 * 360 * 24u64 {
+        for tick in 0..2 * DAYS_PER_YEAR * 24u64 {
             let f = range.graze(wg, climate, zone, SimTime { tick }, &[demand, 0.0, 0.0, 0.0])[0];
-            if tick >= 360 * 24 {
+            if tick >= DAYS_PER_YEAR * 24 {
                 min_f = min_f.min(f);
                 max_f = max_f.max(f);
             }
@@ -4379,7 +4379,7 @@ mod tests {
     /// visitée avant le jour 360. Avant : rejoué depuis le jour 0 seulement, la
     /// maille visitée au jour 135 n'avait que 135 jours. Depuis ANO, deux
     /// années ne se ressemblent plus (le jour 495 n'est plus le jour 135) :
-    /// on compare à la pousse des 360 jours qui précèdent, rejouée à la main,
+    /// on compare à la pousse des `DAYS_PER_YEAR` jours qui précèdent, rejouée à la main,
     /// jours d'avant l'origine compris.
     /// HER : le fourrage sur pied se perd vite les jours chauds (après le pic,
     /// τ ≈ 180 j) et lentement au froid (τ ≈ 600 j). Sur une maille de taïga,
@@ -4396,7 +4396,7 @@ mod tests {
         let t = |d: i64| climate.day_temperature(p.mean_temp, p.x, p.y, d);
         // Le premier jour froid après l'été, puis le premier jour chaud après lui.
         let first_cold = (180..540i64).find(|&d| t(d) <= GROWTH_THRESHOLD_C && t(d - 1) > GROWTH_THRESHOLD_C).expect("un automne");
-        let green_up = (first_cold..first_cold + 360).find(|&d| t(d) > GROWTH_THRESHOLD_C).expect("un printemps");
+        let green_up = (first_cold..first_cold + DAYS_PER_YEAR as i64).find(|&d| t(d) > GROWTH_THRESHOLD_C).expect("un printemps");
         let n = (green_up - first_cold) as f32;
         assert!(n > 60.0, "la taïga a un hiver ({n} jours)");
         // L'hiver : pas de pousse, la perte seule.
@@ -4461,7 +4461,7 @@ mod tests {
         let mut sim = Sim::new(WorldSeed(42), 64);
         let zone = taiga_zone(&sim);
         let (wg, climate, range) = (sim.world.worldgen(), &sim.climate, &mut sim.rangeland);
-        let demand = 10.0 * range.production(wg, zone) * 365.0 / 360.0;
+        let demand = 10.0 * range.production(wg, zone) * 365.0 / DAYS_PER_YEAR as f32;
         let (mut sum, mut n) = (0.0f32, 0u32);
         for tick in 0..60 * 24u64 {
             let f = range.graze(wg, climate, zone, SimTime { tick }, &[demand, 0.0, 0.0, 0.0])[0];
@@ -4480,7 +4480,7 @@ mod tests {
 
     /// Fait vivre `herd` `days` jours à nourriture `food`, la pousse reprenant
     /// au jour `green_up` s'il y en a un (au premier tick de ce jour) ; le
-    /// solstice d'été tombe au jour 0 (`photo_day` = jour modulo 360).
+    /// solstice d'été tombe au jour 0 (`photo_day` = jour modulo `DAYS_PER_YEAR`).
     fn live(herd: &mut Herd, days: u64, food: f32, green_up: Option<u64>, mut each_day: impl FnMut(u64, &Herd)) {
         live_in(herd, days, food, |day, h| if green_up == Some(day) && h == 0 { Spring::GreenUp } else { Spring::None }, &mut each_day);
     }
@@ -4489,7 +4489,7 @@ mod tests {
     fn live_in(herd: &mut Herd, days: u64, food: f32, spring: impl Fn(u64, u64) -> Spring, mut each_day: impl FnMut(u64, &Herd)) {
         for day in 0..days {
             for h in 0..24 {
-                herd_life_tick(herd, food, spring(day, h), (day % 360) as u32);
+                herd_life_tick(herd, food, spring(day, h), (day % DAYS_PER_YEAR) as u32);
             }
             each_day(day, herd);
         }
@@ -4516,7 +4516,7 @@ mod tests {
         let mut herd = Herd::new(100.0, Species::Gazelle);
         let mut veille = herd.population;
         let mut hors_fenetre = 0;
-        live(&mut herd, 360, 1.0, Some(100), |day, h| {
+        live(&mut herd, DAYS_PER_YEAR, 1.0, Some(100), |day, h| {
             if !(100..130).contains(&day) && h.population > veille {
                 hors_fenetre += 1;
             }
@@ -4870,7 +4870,7 @@ mod tests {
     #[test]
     fn a_la_mise_bas_les_meres_emportent_leur_reserve() {
         let b = Species::Deer.breeding().unwrap();
-        let birth = (b.rut_delay_days + b.gestation_days) % 360;
+        let birth = (b.rut_delay_days + b.gestation_days) % DAYS_PER_YEAR as u32;
         let mut h = Herd::new(100.0, Species::Deer);
         h.subadults = 20.0;
         h.mothers = 30.0;
@@ -4907,7 +4907,7 @@ mod tests {
         let mut veille = herd.population;
         for _ in 0..19 {
             veille = herd.population;
-            live(&mut herd, 360, food, Some(0), |_, _| {});
+            live(&mut herd, DAYS_PER_YEAR, food, Some(0), |_, _| {});
         }
         herd.population / veille
     }
@@ -4968,10 +4968,10 @@ mod tests {
     fn naissances_du_second_cycle(spring: Spring) -> (f32, f32) {
         let mut herd = Herd::new(100.0, Species::Deer);
         let (mut nes, mut adultes) = (0.0, 0.0);
-        for day in 0..2 * 360 + 60u64 {
+        for day in 0..2 * DAYS_PER_YEAR + 60u64 {
             for h in 0..24 {
                 let s = if spring == Spring::Continuous || h == 0 { spring } else { Spring::None };
-                let f = herd_life_tick(&mut herd, 1.0, s, (day % 360) as u32);
+                let f = herd_life_tick(&mut herd, 1.0, s, (day % DAYS_PER_YEAR) as u32);
                 if day >= 460 {
                     nes += f.born;
                 }
@@ -5016,7 +5016,7 @@ mod tests {
         assert_eq!(photo_day(&sim.climate, nord, 180), 0, "nord : solstice d'été au jour 180");
         assert_eq!(photo_day(&sim.climate, sud, 0), 0, "sud : solstice d'été au jour 0");
         assert_eq!(photo_day(&sim.climate, sud, 180), 180);
-        assert_eq!((photo_day(&sim.climate, nord, 100) + 180) % 360, photo_day(&sim.climate, sud, 100));
+        assert_eq!((photo_day(&sim.climate, nord, 100) + 180) % DAYS_PER_YEAR as u32, photo_day(&sim.climate, sud, 100));
     }
 
     /// CHA-5 B1b, contre-lecture point 4 : une fusion additionne les
@@ -5046,10 +5046,10 @@ mod tests {
         let debut = 333u64;
         let (mut hors, mut dans) = (0, 0);
         let mut veille = herd.population;
-        live_in(&mut herd, 2 * 360, 1.0, |_, _| Spring::Continuous, |day, h| {
-            let d = day % 360;
+        live_in(&mut herd, 2 * DAYS_PER_YEAR, 1.0, |_, _| Spring::Continuous, |day, h| {
+            let d = day % DAYS_PER_YEAR;
             if h.population > veille {
-                if (debut..debut + 30).contains(&d) || d + 360 < debut + 30 { dans += 1 } else { hors += 1 }
+                if (debut..debut + 30).contains(&d) || d + DAYS_PER_YEAR < debut + 30 { dans += 1 } else { hors += 1 }
             }
             veille = h.population;
         });
@@ -5091,7 +5091,7 @@ mod tests {
         let mut prises = 0;
         for day in 0..3 * 360u64 {
             for h in 0..24 {
-                let spring = if day % 360 == 0 && h == 0 { Spring::GreenUp } else { Spring::None };
+                let spring = if day % DAYS_PER_YEAR == 0 && h == 0 { Spring::GreenUp } else { Spring::None };
                 let meat = if pack.stomach <= 0.0 && pack.meat <= 0.0 {
                     prises += 1;
                     60.0
@@ -5139,7 +5139,7 @@ mod tests {
         let mut partis = 0.0;
         for day in 0..=360u64 {
             for h in 0..24 {
-                let spring = if (day == 0 || day == 360) && h == 0 { Spring::GreenUp } else { Spring::None };
+                let spring = if (day == 0 || day == DAYS_PER_YEAR) && h == 0 { Spring::GreenUp } else { Spring::None };
                 let meat = pack.population * WOLF_RATION_KG_DAY / 24.0;
                 partis += pack_tick(&mut pack, meat, spring);
             }
@@ -5197,7 +5197,7 @@ mod tests {
     #[test]
     fn une_meute_sans_proie_s_eteint() {
         let mut pack = Pack::new(8.0, Species::Wolf);
-        for _ in 0..24 * 360 {
+        for _ in 0..24 * DAYS_PER_YEAR {
             pack_tick(&mut pack, 0.0, Spring::None);
         }
         assert!(pack.population < PACK_MIN, "une meute sans gibier un an durant doit disparaître : {:.2}", pack.population);
@@ -5767,7 +5767,7 @@ mod ano_tests {
                 })
                 .sum();
             let attendue = climate.expected_annual_growth_weight(p.mean_temp, p.y);
-            if g >= 360 && (attendue / moyenne - 1.0).abs() > 0.03 && sans_hiver.is_none() {
+            if g >= DAYS_PER_YEAR as u32 && (attendue / moyenne - 1.0).abs() > 0.03 && sans_hiver.is_none() {
                 sans_hiver = Some(zone);
             } else if (120..300).contains(&g) && avec_hiver.is_none() {
                 avec_hiver = Some(zone);
@@ -5779,7 +5779,7 @@ mod ano_tests {
         for zone in [sans_hiver.expect("maille sans hiver"), avec_hiver.expect("maille à hiver")] {
             let npp = land.production(&wg, zone) * 365.0;
             let years = 40u64;
-            let total: f32 = (0..years * 360).map(|d| land.grow_day(&wg, &climate, zone, [0.0; 2], d).iter().sum::<f32>()).sum();
+            let total: f32 = (0..years * DAYS_PER_YEAR).map(|d| land.grow_day(&wg, &climate, zone, [0.0; 2], d).iter().sum::<f32>()).sum();
             let ratio = total / years as f32 / npp;
             println!("maille {zone:?} : {} jours de saison moyenne, production / NPP = {ratio:.3}", land.growing_days(&wg, &climate, zone));
             assert!((0.97..1.03).contains(&ratio), "maille {zone:?} : production moyenne / NPP = {ratio:.3}");

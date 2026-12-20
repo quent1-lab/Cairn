@@ -23,7 +23,7 @@ use cairn_core::Portable;
 use std::collections::BTreeMap;
 use std::io::Write;
 
-use cairn_core::{TICKS_PER_DAY, TICKS_PER_YEAR, WorldSeed, km_to_tiles};
+use cairn_core::{DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR, WorldSeed, km_to_tiles};
 use cairn_sim::{Sim, TechEventKind, fauna, scenario};
 use cairn_worldgen::Biome;
 
@@ -31,7 +31,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let seed: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(42);
     let years: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(30);
-    let report_days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(360).max(1);
+    let report_days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(DAYS_PER_YEAR).max(1);
     let capacity: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(16384);
     let n_agents: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(60);
     // Foyer explicite optionnel (fx fy) : cibler un lieu précis — p. ex. un
@@ -192,7 +192,7 @@ fn report(sim: &Sim, day: u64) {
         sim.known_techs.iter().map(|&t| sim.tech_tree.get(t).label.as_str()).collect();
     println!(
         "{:>4} {:>4} {:>4}  {:>8}  {:>3}  {:>5.2} {:>5.2}  {:>3}% {:>3}% {:>3}% {:>3}% {:>3}% {:>3}%  {:>3}  {}",
-        day / 360,
+        day / DAYS_PER_YEAR,
         sim.population(),
         sim.clans.len(),
         format!("{p}/{n}/{b}"),

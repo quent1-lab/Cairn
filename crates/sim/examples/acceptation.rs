@@ -22,6 +22,7 @@
 //! Scènes : tempéré (40 agents, celle de `chronicle`) et froid (60 agents,
 //! celle d'`etincelle`).
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -270,7 +271,7 @@ fn run(seed: u64, cold: bool, years: u64, start_day: u64) -> Report {
     let mut couples: BTreeSet<(u64, u64)> = BTreeSet::new();
     let mut adult_of: BTreeMap<u64, bool> = BTreeMap::new();
     let mut camp_of: BTreeMap<u64, usize> = BTreeMap::new();
-    let total_days = years * 360;
+    let total_days = years * DAYS_PER_YEAR;
     let mut year_started = std::time::Instant::now();
     for day in 1..=total_days {
         for _ in 0..TICKS_PER_DAY {
@@ -517,9 +518,9 @@ fn run(seed: u64, cold: bool, years: u64, start_day: u64) -> Report {
                 .collect();
             prev_hunger = hunger_of;
         }
-        if day % 360 == 0 {
+        if day % DAYS_PER_YEAR == 0 {
             r.pop_years.push(sim.population());
-            r.tps_years.push((360 * TICKS_PER_DAY) as f64 / year_started.elapsed().as_secs_f64());
+            r.tps_years.push((DAYS_PER_YEAR * TICKS_PER_DAY) as f64 / year_started.elapsed().as_secs_f64());
             year_started = std::time::Instant::now();
         }
         // Survivants des effondrements, 30 jours après : en clan ou non ?
@@ -568,7 +569,7 @@ fn run(seed: u64, cold: bool, years: u64, start_day: u64) -> Report {
                 .collect();
             let camp_r2 = km_to_tiles(0.5) * km_to_tiles(0.5);
             camp_of.clear();
-            let year = ((day - 1) / 360) as usize;
+            let year = ((day - 1) / DAYS_PER_YEAR) as usize;
             if r.near_by_year.len() <= year {
                 r.near_by_year.resize(year + 1, [0.0; 4]);
             }

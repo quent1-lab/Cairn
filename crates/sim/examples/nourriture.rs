@@ -15,6 +15,7 @@
 //! Scènes : `tempere` est celle de `chronicle` (foyer tempéré, 40 agents),
 //! `froid` celle d'`etincelle` (1-5 °C, hivers sous zéro, 60 agents).
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::BTreeMap;
@@ -80,7 +81,7 @@ fn main() {
         "zones", "max", "h/km²", "h/km²z", "gibier", "tps", "cons%",
     );
 
-    let total_days = years * 360;
+    let total_days = years * DAYS_PER_YEAR;
     let mut seen_deaths = 0usize;
     let mut seen_births = 0usize;
     let mut window = std::time::Instant::now();

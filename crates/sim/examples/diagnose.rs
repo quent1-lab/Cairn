@@ -18,6 +18,7 @@
 //!
 //! Usage : cargo run --release -p cairn-sim --example diagnose -- [seed] [années] [agents]
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::BTreeMap;
@@ -119,7 +120,7 @@ fn main() {
             }
             prev = Some((big.id, big.members.clone()));
         }
-        if (sim.time.tick / TICKS_PER_DAY).is_multiple_of(360) {
+        if (sim.time.tick / TICKS_PER_DAY).is_multiple_of(DAYS_PER_YEAR) {
             let strong = sim.social.bonds.values().filter(|&&w| w >= BOND_THRESHOLD).count();
             bond_samples.push((
                 sim.time.tick / TICKS_PER_YEAR,

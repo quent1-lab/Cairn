@@ -14,6 +14,7 @@
 //!
 //! Défauts : 3 ans, départ d'été (jour 135), seeds 42,7,1337,2024, 1 fil.
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::BTreeMap;
@@ -65,7 +66,7 @@ fn task_name(b: &Behavior) -> String {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(3 * 360);
+    let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(3 * DAYS_PER_YEAR);
     let start_day: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(135);
     let seeds: Vec<u64> = args
         .next()

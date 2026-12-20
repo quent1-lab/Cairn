@@ -27,7 +27,7 @@ use cairn_core::Portable;
 
 use std::collections::BTreeMap;
 
-use cairn_core::{SimTime, TICKS_PER_DAY};
+use cairn_core::{DAYS_PER_YEAR, SimTime, TICKS_PER_DAY};
 use cairn_worldgen::{Biome, WorldGen};
 
 use crate::climate::{Climate, GROWTH_THRESHOLD_C};
@@ -133,11 +133,11 @@ impl Gathering {
         today: u64,
     ) -> &mut Stock {
         let y = self.yield_of(worldgen, climate, zone);
-        let stock = self.stocks.entry(zone).or_insert(Stock { kcal: 0.0, day: today.saturating_sub(361) });
+        let stock = self.stocks.entry(zone).or_insert(Stock { kcal: 0.0, day: today.saturating_sub(DAYS_PER_YEAR + 1) });
         // Au-delà d'un an sans visite, le stock a oublié son passé (τ = 60 j) :
         // on ne rejoue que la dernière année, depuis zéro.
-        if today.saturating_sub(stock.day) > 360 {
-            *stock = Stock { kcal: 0.0, day: today - 360 };
+        if today.saturating_sub(stock.day) > DAYS_PER_YEAR {
+            *stock = Stock { kcal: 0.0, day: today - DAYS_PER_YEAR };
         }
         let keep = (-1.0 / PERSISTENCE_DAYS).exp_p();
         while stock.day < today {
@@ -236,7 +236,7 @@ mod tests {
             let x = 1_234_567;
             let expected = climate.expected_annual_growth_weight(mean, y);
             let years = 40;
-            let counted: f64 = (0..years * 360).map(|d| climate.growth_weight(mean, x, y, d)).sum::<f64>() / years as f64;
+            let counted: f64 = (0..years * DAYS_PER_YEAR as i64).map(|d| climate.growth_weight(mean, x, y, d)).sum::<f64>() / years as f64;
             println!("y {frac} T {mean} : attendus {expected:.2}, comptés {counted:.2}");
             assert!((counted / expected - 1.0).abs() < 0.03, "attendus {expected:.2} contre comptés {counted:.2}");
         }

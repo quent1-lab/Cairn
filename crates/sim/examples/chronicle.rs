@@ -13,6 +13,7 @@
 //! capacité 16384 chunks, 40 agents. Le CSV est vidé à chaque échantillon :
 //! une exécution interrompue reste analysable jusqu'où elle est allée.
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::io::Write;
@@ -92,11 +93,11 @@ fn main() {
         window_start = std::time::Instant::now();
         window_ticks = 0;
         // Progression annuelle sur stderr (le CSV, lui, reste pur).
-        if day.is_multiple_of(360) {
+        if day.is_multiple_of(DAYS_PER_YEAR) {
             eprintln!(
                 "an {:>2} — pop {:>4}, gibier {:>5.0}, préd {:>4.0}, clans {:>2}, struct {:>2}, \
                  {tps:>4.1} tps, {:.0}s écoulées",
-                day / 360,
+                day / DAYS_PER_YEAR,
                 sim.population(),
                 sim.fauna_census().0,
                 sim.fauna_census().1,

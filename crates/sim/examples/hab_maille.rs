@@ -15,7 +15,7 @@
 //! (« avant-hiv1c » : la demande à la ration entière toute l'année, comme avant HIV-1c ;
 //! par défaut, la demande suit l'appétit du jour, comme la simulation.)
 
-use cairn_core::{TICKS_PER_DAY, WorldSeed};
+use cairn_core::{DAYS_PER_YEAR, TICKS_PER_DAY, WorldSeed};
 use cairn_sim::fauna::{self, Forage, Herd, Species, GRASS, BROWSE};
 use cairn_sim::{Sim, scenario};
 use cairn_worldgen::Biome;
@@ -60,7 +60,7 @@ fn main() {
     let forest = find_zone(&mut sim, Biome::TemperateForest);
     let prairie = find_zone(&mut sim, Biome::Grassland);
     eprintln!("forêt {forest:?}, prairie {prairie:?}");
-    let days = years * 360;
+    let days = years * DAYS_PER_YEAR;
     // La loi de chaque jour, lue une fois par maille (pure du monde).
     let law = |sim: &mut Sim, z| (START_DAY..START_DAY + days).map(|d| day_law(sim, z, d)).collect::<Vec<_>>();
     let (law_f, law_p) = (law(&mut sim, forest), law(&mut sim, prairie));
@@ -117,7 +117,7 @@ fn main() {
                             eaten[i][GRASS] += f64::from(kg[i][GRASS]);
                             eaten[i][BROWSE] += f64::from(kg[i][BROWSE]);
                             if day >= START_DAY + days - 3600 {
-                                let m = (day % 360 / 30) as usize;
+                                let m = (day % DAYS_PER_YEAR * 12 / DAYS_PER_YEAR) as usize;
                                 sat_month[i][m] += f64::from(sat[i] * h.population);
                                 n_month[i][m] += f64::from(h.population);
                             }
@@ -128,11 +128,11 @@ fn main() {
                             }
                         }
                     }
-                    if (k as u64 + 1) % 360 == 0 {
+                    if (k as u64 + 1) % DAYS_PER_YEAR == 0 {
                         let share = |e: [f64; 2]| if e[0] + e[1] > 0.0 { e[0] / (e[0] + e[1]) } else { f64::NAN };
                         println!(
                             "{name},{a},{gf},{},{:.1},{:.1},{:.3},{:.3}",
-                            (k as u64 + 1) / 360,
+                            (k as u64 + 1) / DAYS_PER_YEAR,
                             herds[0].population,
                             herds[1].population,
                             share(eaten[0]),

@@ -33,6 +33,7 @@
 //!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::rng::Pcg32;
 use cairn_sim::{Sim, scenario};
 use std::collections::BTreeMap;
@@ -120,7 +121,7 @@ fn main() {
             }
         }
         prev = now;
-        if day % 360 == 0 || day == days {
+        if day % DAYS_PER_YEAR == 0 || day == days {
             let mut heads: BTreeMap<u32, (f64, u64, u64)> = BTreeMap::new();
             let mut forage = 0.0f64;
             let mut by_class: BTreeMap<u32, [f64; 4]> = BTreeMap::new();
@@ -146,20 +147,20 @@ fn main() {
             }
             for (b, name) in &names {
                 let (t, m, p) = heads.get(b).copied().unwrap_or_default();
-                println!("{},{name},{},{n},{t:.0},{m},{p}", day.div_ceil(360), year.get(b).copied().unwrap_or(0));
+                println!("{},{name},{},{n},{t:.0},{m},{p}", day.div_ceil(DAYS_PER_YEAR), year.get(b).copied().unwrap_or(0));
             }
-            println!("#f,{},{forage:.0}", day.div_ceil(360));
+            println!("#f,{},{forage:.0}", day.div_ceil(DAYS_PER_YEAR));
             for (b, name) in &names {
                 let t = by_class.get(b).copied().unwrap_or_default();
-                println!("#c,{},{name},{:.0},{:.0},{:.0},{:.0}", day.div_ceil(360), t[0], t[1], t[2], t[3]);
+                println!("#c,{},{name},{:.0},{:.0},{:.0},{:.0}", day.div_ceil(DAYS_PER_YEAR), t[0], t[1], t[2], t[3]);
             }
             let f = forage_class;
-            println!("#fc,{},{:.0},{:.0},{:.0},{:.0}", day.div_ceil(360), f[0], f[1], f[2], f[3]);
+            println!("#fc,{},{:.0},{:.0},{:.0},{:.0}", day.div_ceil(DAYS_PER_YEAR), f[0], f[1], f[2], f[3]);
             if let Some(m) = sim.fauna_field.months.as_mut() {
                 for (&(b, mo), e) in m.iter() {
                     let name = names.get(&b).cloned().unwrap_or_else(|| b.to_string());
                     let w = e[0].max(1e-9);
-                    println!("#h,{},{name},{mo},{:.0},{:.4},{:.4},{:.4},{:.1}", day.div_ceil(360), e[0], e[1] / w, e[2] / w, e[3] / w, e[4]);
+                    println!("#h,{},{name},{mo},{:.0},{:.4},{:.4},{:.4},{:.1}", day.div_ceil(DAYS_PER_YEAR), e[0], e[1] / w, e[2] / w, e[3] / w, e[4]);
                 }
                 m.clear();
             }

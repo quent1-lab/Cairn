@@ -23,6 +23,7 @@
 //! où chacun des deux couvre au moins un quart des centres de maille et les
 //! deux ensemble les trois quarts, pour mêler cerfs et aurochs — LOU (a)).
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -386,13 +387,13 @@ fn main() {
             let mut dv: BTreeMap<(u64, u64), (u8, BTreeSet<(i64, i64)>, u32)> = BTreeMap::new();
             let mut dv90: BTreeMap<(u64, u64), BTreeSet<(i64, i64)>> = BTreeMap::new();
             let mut prey_year: BTreeMap<(u64, (i64, i64)), f64> = BTreeMap::new();
-            for day in 0..years * 360 {
+            for day in 0..years * DAYS_PER_YEAR {
                 for _ in 0..TICKS_PER_DAY {
                     sim.step();
                 }
-                if let (Some(f), true) = (reponse.as_mut(), (day + 1) % 360 == 0) {
+                if let (Some(f), true) = (reponse.as_mut(), (day + 1) % DAYS_PER_YEAR == 0) {
                     let r = sim.pack_response.as_mut().unwrap();
-                    let year = (day + 1) / 360;
+                    let year = (day + 1) / DAYS_PER_YEAR;
                     for (&(view, class), row) in &r.functional {
                         let cells: Vec<String> = row.iter().map(|v| format!("{v}")).collect();
                         writeln!(f, "#f,{year},{view},{class},{}", cells.join(",")).unwrap();
@@ -618,7 +619,7 @@ fn main() {
                 let today = sim.time.tick / TICKS_PER_DAY;
                 let fresh = sim.pack_marks.values().filter(|&&(_, d)| today < d + sim.pack_mark_days).count();
                 let (mut settled, mut c20, mut c50, mut out) = (0u32, 0u32, 0u32, 0u32);
-                let (year, quarter) = (day as u64 / 360, day as u64 / 90);
+                let (year, quarter) = (day as u64 / DAYS_PER_YEAR, day as u64 * 4 / DAYS_PER_YEAR);
                 for (z, &h) in &occ {
                     *prey_year.entry((year, *z)).or_insert(0.0) += f64::from(h);
                 }
@@ -727,7 +728,7 @@ fn main() {
                 strife_year.1 += sim.fauna_flows.hunt.strife_deaths;
                 sim.fauna_flows = Default::default();
                 year_rows.push((sq_density, sq_load, predators));
-                if (day + 1) % 360 == 0 {
+                if (day + 1) % DAYS_PER_YEAR == 0 {
                     let mut d: Vec<f32> = year_rows.iter().map(|r| r.0).collect();
                     d.sort_by(f32::total_cmp);
                     let load_med = {
@@ -738,7 +739,7 @@ fn main() {
                     println!(
                         "seed {seed} {name} an {} : carré min {:.1} méd {:.1} têtes/km², charge méd {load_med:.2}, \
                          occupé {occ_density:.1} /km² sur {} mailles, prédateurs {predators:.0}, {herds} troupeaux, {:.0} s",
-                        (day + 1) / 360,
+                        (day + 1) / DAYS_PER_YEAR,
                         d[0],
                         d[d.len() / 2],
                         occ.len(),

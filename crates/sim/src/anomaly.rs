@@ -127,6 +127,7 @@ pub fn unit(seed: WorldSeed, x: f64, y: f64, day: i64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cairn_core::DAYS_PER_YEAR;
 
     fn corr(a: &[f64], b: &[f64]) -> f64 {
         let n = a.len() as f64;
@@ -159,7 +160,7 @@ mod tests {
     #[test]
     fn la_memoire_suit_le_reel() {
         let mut acs = [0.0; 5];
-        let lags = [1usize, 5, 10, 30, 360];
+        let lags = [1usize, 5, 10, 30, DAYS_PER_YEAR as usize];
         let seeds = 8;
         for s in 0..seeds {
             let v = series(100 + s, 5000.0, 9000.0, 7200);

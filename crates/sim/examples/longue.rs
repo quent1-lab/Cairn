@@ -16,6 +16,7 @@
 //!
 //! Usage : `cargo run --release -p cairn-sim --example longue -- [seed] [tempere|froid] [jour_de_départ] [out.csv] [années]`
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -55,7 +56,7 @@ fn main() {
     let scene = if cold { "froid" } else { "tempere" };
     let out = args.next().unwrap_or_else(|| format!("out/longue_{scene}_{seed}.csv"));
     let horizon_days: Option<u64> =
-        args.next().and_then(|s| s.parse::<u64>().ok()).filter(|&y| y > 0).map(|y| y * 360);
+        args.next().and_then(|s| s.parse::<u64>().ok()).filter(|&y| y > 0).map(|y| y * DAYS_PER_YEAR);
     // Diagnostic (profil court) : un horizon en jours, prioritaire.
     let horizon_days = std::env::var("HORIZON_JOURS").ok().and_then(|v| v.parse::<u64>().ok()).or(horizon_days);
     // Options (2026-10-18, demande de l'utilisateur : deux foyers de départ plus
@@ -320,8 +321,8 @@ fn main() {
         let dark_slept = dark_sleep_h as f64 / dark_h.max(1) as f64;
         day += 1;
         bord.day(&sim);
-        if day % 360 == 0 {
-            bord.year(&sim, day / 360, day, 360);
+        if day % DAYS_PER_YEAR == 0 {
+            bord.year(&sim, day / DAYS_PER_YEAR, day, DAYS_PER_YEAR);
         }
         let secs = t0.elapsed().as_secs_f64();
         window.push_back(secs);
@@ -795,12 +796,12 @@ fn main() {
         .unwrap();
         csv.flush().unwrap();
 
-        if day % 360 == 0 {
+        if day % DAYS_PER_YEAR == 0 {
             let techs: Vec<String> =
                 sim.known_techs.iter().map(|t| sim.tech_tree.get(*t).name.clone()).collect();
             println!(
                 "an {:>3} · {:>5.1} h · pop {pop} (nés {}, morts {}) · clans {} (méd. {}) · techs {:?} · faune {herds} trp / {heads:.0} têtes, {packs} meutes · tps 30 j {tps_win:.1} · {} Mo",
-                day / 360,
+                day / DAYS_PER_YEAR,
                 started.elapsed().as_secs_f64() / 3600.0,
                 sim.births.len(),
                 sim.deaths.len(),
@@ -839,8 +840,8 @@ fn main() {
             break "horizon atteint";
         }
     };
-    if day % 360 != 0 {
-        bord.year(&sim, day / 360 + 1, day, day % 360);
+    if day % DAYS_PER_YEAR != 0 {
+        bord.year(&sim, day / DAYS_PER_YEAR + 1, day, day % DAYS_PER_YEAR);
     }
     println!(
         "ARRÊT au jour {day} (an {:.2}) après {:.1} h : {reason}",

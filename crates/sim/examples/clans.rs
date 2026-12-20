@@ -18,6 +18,7 @@
 //!
 //! Usage : `cargo run --release -p cairn-sim --example clans -- [années] [jour_de_départ] [seeds] [fils]`
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -106,7 +107,7 @@ fn run(seed: u64, cold: bool, years: u64, start_day: u64) -> Report {
     // Survivants à suivre : (tick de dissolution, membres vivants).
     let mut following: Vec<(u64, Vec<u64>)> = Vec::new();
 
-    for _day in 0..years * 360 {
+    for _day in 0..years * DAYS_PER_YEAR {
         for _ in 0..TICKS_PER_DAY {
             sim.step();
             if sim.clan_events.len() == seen {

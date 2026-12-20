@@ -401,7 +401,7 @@ mod tests {
         let season_mean = |x: i64, year: u64, centre: u64| {
             (0..90u64)
                 .map(|k| {
-                    let day = year * 360 + centre + 315 + k; // centre − 45 j
+                    let day = year * DAYS_PER_YEAR + centre + 315 + k; // centre − 45 j
                     climate.daily_mean(&tile, x, y, SimTime { tick: day * cairn_core::TICKS_PER_DAY + 12 })
                 })
                 .sum::<f64>()
@@ -440,7 +440,7 @@ mod tests {
         let years = 20i64;
         let season = |from: i64, to: i64| -> f64 {
             (0..years)
-                .map(|yr| (from..to).map(|d| climate.growth_weight(mean, x, y, yr * 360 + d)).sum::<f64>())
+                .map(|yr| (from..to).map(|d| climate.growth_weight(mean, x, y, yr * DAYS_PER_YEAR as i64 + d)).sum::<f64>())
                 .sum()
         };
         // Phase 0 = cœur de l'hiver « nord » : décembre-février ≈ jours −45..45.
@@ -534,7 +534,7 @@ mod tests {
             }
         }
         println!(
-            "foyer etincelle ({}, {}) — ressenti minimal {min:.2} °C, {sous_zero} jours sous {} °C sur 360",
+            "foyer etincelle ({}, {}) — ressenti minimal {min:.2} °C, {sous_zero} jours sous {} °C sur {DAYS_PER_YEAR}",
             home.0, home.1, crate::agent::COLD_THRESHOLD_C
         );
         assert!(

@@ -1064,6 +1064,7 @@ mod rencontres;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cairn_core::DAYS_PER_YEAR;
     use crate::agent::Task;
 
     /// Empreinte compacte de l'état complet : positions, physiologies,
@@ -2796,7 +2797,7 @@ mod tests {
         let (x, y) = (home.0 as f64 + 0.5, home.1 as f64 + 0.5);
         sim.spawn_herd_species(x, y, 40.0, fauna::Species::Deer);
         let day = (0..360u64).find(|&d| fauna::photo_day(&sim.climate, home.1, d) == 180).expect("un solstice d'hiver");
-        sim.time.tick = (360 + day) * TICKS_PER_DAY;
+        sim.time.tick = (DAYS_PER_YEAR + day) * TICKS_PER_DAY;
         let zone = fauna::range_zone((x, y));
         let time = sim.time;
         let avant = sim.rangeland.peek_stock(sim.world.worldgen(), &sim.climate, zone, time);
@@ -3361,7 +3362,7 @@ mod tests {
                 sim.agents.query_mut::<(&AgentId, &mut Demographics, &mut Physiology, &mut Behavior)>()
             {
                 if *id == child {
-                    demo.born_tick = tick - 360 * 24;
+                    demo.born_tick = tick - DAYS_PER_YEAR as i64 * 24;
                     phys.hunger = 0.5;
                     phys.thirst = 0.8;
                 }
@@ -3409,7 +3410,7 @@ mod tests {
                 sim.agents.query_mut::<(&AgentId, &mut Demographics, &mut Physiology, &mut Behavior)>()
             {
                 if *id == child {
-                    demo.born_tick = tick - 360 * 24;
+                    demo.born_tick = tick - DAYS_PER_YEAR as i64 * 24;
                     phys.thirst = 0.8;
                 }
                 if *id == mother {

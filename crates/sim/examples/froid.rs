@@ -20,6 +20,7 @@
 //! dort. Air calme. Grandeur : la rectale. Sortie en plus : `<préfixe>.passages.csv`.
 //! Trace : `FROID_TRACE="id,ombre,jour_début,jour_fin"`.
 
+use cairn_core::DAYS_PER_YEAR;
 use cairn_core::Portable;
 
 use std::collections::BTreeMap;
@@ -233,7 +234,7 @@ fn main() {
     // confronte à l'activité de la simulation, après 30 jours de calage.
     let mut sk: BTreeMap<u64, Skeldon> = BTreeMap::new();
     let mut sk_sched: BTreeMap<(u8, u64, bool, bool), u64> = BTreeMap::new();
-    let total = years * 360;
+    let total = years * DAYS_PER_YEAR;
     for day in 1..=total {
         let (mut adult_h, mut gate_h, mut numb_h, mut shelter_h) = (0u64, 0u64, 0u64, 0u64);
         let mut air_min = f64::MAX;
@@ -303,7 +304,7 @@ fn main() {
                 }
             }
             {
-                let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
+                let quarter = ((tick / TICKS_PER_DAY) % DAYS_PER_YEAR * 4 / DAYS_PER_YEAR) as u8;
                 for (_, (id, y)) in sim.agents.query::<(&AgentId, &cairn_sim::yields::Yields)>().iter() {
                     let total: f64 = y.kcal.iter().sum();
                     let prev = last_kcal.insert(id.0, total).unwrap_or(total);
@@ -332,7 +333,7 @@ fn main() {
                 }
                 if let Some(f) = nuit_sim.as_mut() {
                     for r in shadow.readings.drain(..) {
-                        let q = (r.tick / TICKS_PER_DAY) % 360 / 90;
+                        let q = (r.tick / TICKS_PER_DAY) % DAYS_PER_YEAR * 4 / DAYS_PER_YEAR;
                         let (ah, a) = match r.dawn {
                             Some((l, u)) => (l.hours, format!("{:.2},{:.2},{:.2},{:.2}", l.rectal_end, u.rectal_end, l.rectal_min, u.rectal_min)),
                             None => (0, ",,,".to_string()),
@@ -349,7 +350,7 @@ fn main() {
                 }
             }
             {
-                let quarter = ((tick / TICKS_PER_DAY) % 360 / 90) as u8;
+                let quarter = ((tick / TICKS_PER_DAY) % DAYS_PER_YEAR * 4 / DAYS_PER_YEAR) as u8;
                 let hour = tick % TICKS_PER_DAY;
                 for (_, (id, behavior, demo, phys, pos)) in sim.agents.query::<(&AgentId, &Behavior, &cairn_sim::Demographics, &Physiology, &Position)>().iter() {
                     if !demo.is_adult(tick) {
@@ -747,7 +748,7 @@ impl Feu {
         let mut fires: BTreeMap<u64, u64> = BTreeMap::new();
         let mut q_now = 0u8;
         for h in hours {
-            let q = ((h.tick / TICKS_PER_DAY) % 360 / 90) as u8;
+            let q = ((h.tick / TICKS_PER_DAY) % DAYS_PER_YEAR * 4 / DAYS_PER_YEAR) as u8;
             q_now = q;
             let sleeping = h.activity == Activity::Sleeping;
             let sheltering = h.activity == Activity::Sheltering;
@@ -959,7 +960,7 @@ impl Bois {
 
     fn day(&mut self, sim: &mut cairn_sim::Sim, day: u64, f: &mut std::fs::File) {
         let tick = sim.time.tick;
-        let quarter = (tick / TICKS_PER_DAY) % 360 / 90;
+        let quarter = (tick / TICKS_PER_DAY) % DAYS_PER_YEAR * 4 / DAYS_PER_YEAR;
         let clans: Vec<(u64, (f64, f64), usize)> = sim.clans.iter().map(|c| (c.id.0, c.home, c.members.len())).collect();
         for (id, home, members) in clans {
             let camp = (home.0.floor() as i64, home.1.floor() as i64);
