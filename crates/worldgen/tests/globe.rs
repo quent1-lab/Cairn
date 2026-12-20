@@ -298,3 +298,34 @@ fn l_humidite_passe_l_arete_sans_saut() {
     let pire = h.windows(2).map(|x| (x[1] - x[0]).abs()).fold(0.0, f64::max);
     assert!(pire < 1e-4, "saut de {pire:.2e} à l'arête : {h:?}");
 }
+
+/// PLU-c (`docs/domaines/monde/chantiers/PLU.md`) : la pluie de la saison passe par les moments de l'année et en garde
+/// la moyenne (la pluie annuelle, à l'arrondi près) ; aux tropiques (5-25°, terres de la seed 42), elle a une saison :
+/// l'écart entre les moments extrêmes (c = ± 0,87), rapporté à la pluie annuelle, vaut en moyenne ≈ 1,7 × r1, r1 mesuré
+/// 0,15-0,28 (PLU-b) : entre 0,1 et 1,5. Une pluie sans saison rendrait 0.
+#[test]
+fn la_pluie_a_une_saison_dont_la_moyenne_est_la_pluie_de_l_annee() {
+    let w = WorldGen::globe(WorldSeed(42), G);
+    let noeuds = w.rain_cycle_globe(&G).nodes().to_vec();
+    assert_eq!(noeuds.len(), 3, "3 moments de l'année en service");
+    let (mut n, mut ecart) = (0usize, 0.0);
+    for lat in 5..25 {
+        for lon in (-180..180).step_by(3) {
+            for s in [1.0, -1.0] {
+                let (x, y) = G.tile_of(point(s * (lat as f64 + 0.5), lon as f64));
+                if w.elevation(x, y) <= 0.0 {
+                    continue;
+                }
+                let annuelle = w.precipitation(x, y);
+                let p: Vec<f64> = noeuds.iter().map(|&c| w.seasonal_precipitation(x, y, c).unwrap()).collect();
+                let moyenne = p.iter().sum::<f64>() / p.len() as f64;
+                assert!((moyenne / annuelle - 1.0).abs() < 1e-9, "({x}, {y}) : moyenne {moyenne}, annuelle {annuelle}");
+                ecart += (p[0] - p[2]).abs() / annuelle;
+                n += 1;
+            }
+        }
+    }
+    let ecart = ecart / n as f64;
+    assert!(n > 200, "{n} tuiles de terre");
+    assert!((0.1..1.5).contains(&ecart), "écart relatif moyen des moments extrêmes : {ecart:.3} sur {n} tuiles");
+}

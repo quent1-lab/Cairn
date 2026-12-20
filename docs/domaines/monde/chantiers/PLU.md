@@ -17,7 +17,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   fixé avant la mesure ; (3) selon le verdict : soit le cycle de la pluie gardé en champ du générateur (comme
   `seasonal_cycle`, lu par rien avant J2-d), plan au bit près, testé ; soit le mécanisme manquant nommé et une
   question « point de cap » à l'utilisateur.
-- **Chaîne** : J2 → J2-c → PLU → PLU-b
+- **Chaîne** : J2 → J2-c → PLU → PLU-c
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
 - **Dernier point de cap** : a03dac23 (2026-12-20, après PLU-b)
@@ -277,3 +277,22 @@ sans champ, revenir au témoin, creuser la circulation. **Réponse de l'utilisat
 recommandation) : le mouvement vertical en service ; **PLU-c**, le cycle de la pluie gardé en champ du générateur pour
 J2-d (plan et grille moyenne au bit près) ; contre-lecture ; clôture. La saison sèche attend la forme de la
 circulation (HUM-2b-2 : une convergence étroite et forte qui suit le soleil).
+
+## PLU-c : le cycle de la pluie, champ du générateur (2026-12-20)
+
+- **Ce qui est gardé** : `humidity_grid::RainCycle` (l'indice de pluie p de chaque moment de l'année sur la grille,
+  ≈ 0,9 Mo par moment), calculé avec la grille moyenne (`HumidityGrid::build_with_cycle`, la grille au bit près :
+  empreinte ci-dessous) ; `WorldGen::rain_cycle_globe`, `WorldGen::seasonal_precipitation(x, y, c)` : p au facteur de
+  saison c = cos 2πt par le polynôme de Lagrange des moments (degré 2 ; la quadrature de Gauss-Tchebychev à 3 nœuds
+  est exacte jusqu'au degré 5 : sa moyenne sur l'année est la pluie annuelle), borné à 0 ; `None` sur le plan, hors
+  des faces, sans la grille. Lu par rien avant J2-d.
+- **Pour J2-d** : c = 1 quand les ceintures du vent sont au plus au nord ; la simulation place ce moment dans son
+  calendrier (sur la Terre, la convergence intertropicale est au plus au nord de juillet à octobre, `ascendance.txt`) ;
+  p est un indice (l'échelle de h), pas des mm.
+- **Test** : `tests/globe.rs::la_pluie_a_une_saison_dont_la_moyenne_est_la_pluie_de_l_annee` (seed 42, terres de
+  5-25°) : la moyenne des moments est la pluie annuelle à 10⁻⁹ près, l'écart relatif des moments extrêmes est entre
+  0,1 et 1,5 ; rouge vu en neutralisant le cycle (p du moment du milieu à toute saison : « moyenne 0,279, annuelle
+  0,328 »).
+- **Mesures** : empreinte de l'humidité et de la pluie du globe identique avant (`9b43feeb`) et après (42 :
+  `bce8428e1d08bcf7`, 7 : `1f3f16a0732d25d4`) ; `cairn-worldgen` 54/54 (1 ignoré), `tests/globe.rs` 7/7 ; tests du
+  globe de `cairn-sim` (`sur_le_globe`) 2/2 ; l'espace de travail compile (`cargo check --workspace --tests`).

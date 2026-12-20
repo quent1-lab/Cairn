@@ -12,7 +12,7 @@ use crate::biomes::Biome;
 use crate::fbm::Point;
 use crate::geology::{Deposit, Geology, GeologyConfig, RockType};
 use crate::humidity::{self, HumidityConfig};
-use crate::humidity_grid::HumidityGrid;
+use crate::humidity_grid::{HumidityGrid, RainCycle};
 use crate::season::SeasonGrid;
 use crate::stationary_wind::{StationaryWind, EARTH_MEAN_ZONAL_WIND};
 use std::sync::{Arc, OnceLock};
@@ -64,8 +64,9 @@ pub struct WorldGen {
     globe: Option<Globe>,
     /// Le centre du globe dans l'espace du bruit, tiré de la seed ([`Point::globe_centre`]).
     centre: [f64; 3],
-    /// La grille d'humidité du globe (HUM-2a), calculée à la première requête si `humidity_cfg.grid`.
-    humidity_grid: OnceLock<HumidityGrid>,
+    /// La grille d'humidité du globe (HUM-2a) et le cycle de la pluie de ses moments (PLU-c), calculés à la première
+    /// requête si `humidity_cfg.grid`.
+    humidity_grid: OnceLock<(HumidityGrid, RainCycle)>,
     /// Le vent stationnaire du globe (VLO), calculé à la première demande.
     stationary_wind: OnceLock<StationaryWind>,
     /// La part de terres du globe pour la saison (J2-c2), calculée à la première demande.
@@ -233,10 +234,34 @@ impl WorldGen {
 
     /// La grille d'humidité du globe (HUM-2a), calculée à la première demande.
     pub fn humidity_grid_globe(&self, g: &Globe) -> &HumidityGrid {
+        &self.humidity_cycle_globe(g).0
+    }
+
+    /// La grille d'humidité du globe et le cycle de la pluie (PLU-c), calculés ensemble à la première demande.
+    fn humidity_cycle_globe(&self, g: &Globe) -> &(HumidityGrid, RainCycle) {
         self.humidity_grid.get_or_init(|| {
             let stationary = self.wind.config().stationary.then(|| self.stationary_wind_globe(g));
-            HumidityGrid::build(&self.altitude, &self.wind, stationary, &self.globe_humidity_cfg(g), g, self.centre)
+            HumidityGrid::build_with_cycle(&self.altitude, &self.wind, stationary, &self.globe_humidity_cfg(g), g, self.centre)
         })
+    }
+
+    /// Le cycle de la pluie du globe (PLU-c) : voir [`RainCycle`].
+    pub fn rain_cycle_globe(&self, g: &Globe) -> &RainCycle {
+        &self.humidity_cycle_globe(g).1
+    }
+
+    /// **La pluie de la saison** en (x, y) sur le globe (PLU-c, `docs/domaines/monde/chantiers/PLU.md`) : l'indice de
+    /// pluie au facteur de saison `c` = cos 2πt (c = 1 quand les ceintures du vent sont au plus au nord), à l'échelle de
+    /// [`WorldGen::precipitation`], dont il est la moyenne sur l'année ([`RainCycle`]). `None` sur le plan, hors des
+    /// faces et sans la grille (sa pluie n'a pas de saison).
+    pub fn seasonal_precipitation(&self, x: i64, y: i64, c: f64) -> Option<f64> {
+        let g = self.globe.as_ref()?;
+        if !self.humidity_cfg.grid {
+            return None;
+        }
+        self.on_globe(g, x, y)?;
+        let (lat, lon) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+        Some(self.rain_cycle_globe(g).at(lat, lon, c))
     }
 
     /// Les grilles d'humidité de chaque moment de l'année (PLU, instrument), avec leur facteur de saison c : celles dont

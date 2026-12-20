@@ -90,6 +90,48 @@ pub struct HumidityGrid {
     pub sweeps: usize,
 }
 
+/// **Le cycle de la pluie du globe** (PLU-c, `docs/domaines/monde/chantiers/PLU.md`) : l'indice de pluie p de chaque
+/// moment de l'année de HUM-2b (le facteur de saison c = cos 2πt, c = 1 quand les ceintures du vent sont au plus au
+/// nord ; sur la Terre, la convergence intertropicale y est de juillet à octobre), sur la grille. Entre les moments, p(c)
+/// est le polynôme qui passe par eux (degré n − 1 ; la quadrature de Gauss-Tchebychev à n nœuds est exacte jusqu'au
+/// degré 2n − 1 : sa moyenne sur l'année est la pluie annuelle de la grille), borné à 0. Ce que lira la simulation sur
+/// le globe (J2-d), qui place c = 1 dans son calendrier.
+pub struct RainCycle {
+    nlon: usize,
+    nlat: usize,
+    c: Vec<f64>,
+    p: Vec<Vec<f64>>,
+}
+
+impl RainCycle {
+    /// Les facteurs de saison des moments.
+    pub fn nodes(&self) -> &[f64] {
+        &self.c
+    }
+
+    /// L'indice de pluie du moment `k` au point (latitude, longitude), en radians, par interpolation bilinéaire.
+    pub fn node_at(&self, k: usize, lat: f64, lon: f64) -> f64 {
+        stencil(self.nlon, self.nlat, lat, lon).iter().map(|&(i, w)| w * self.p[k][i as usize]).sum()
+    }
+
+    /// L'indice de pluie au facteur de saison `c` (dans [−1, 1]) au point (latitude, longitude) : le polynôme de
+    /// Lagrange par les moments, borné à 0. Un seul moment (sans saison) : sa pluie.
+    pub fn at(&self, lat: f64, lon: f64, c: f64) -> f64 {
+        let n = self.c.len();
+        let mut v = 0.0;
+        for k in 0..n {
+            let mut l = 1.0;
+            for j in 0..n {
+                if j != k {
+                    l *= (c - self.c[j]) / (self.c[k] - self.c[j]);
+                }
+            }
+            v += l * self.node_at(k, lat, lon);
+        }
+        v.max(0.0)
+    }
+}
+
 /// Le point unitaire de la sphère à (latitude, longitude), en radians : la convention de `Globe::lat_lon`.
 fn unit(lat: f64, lon: f64) -> [f64; 3] {
     let ((sa, ca), (so, co)) = (lat.sin_cos_p(), lon.sin_cos_p());
@@ -128,9 +170,28 @@ impl HumidityGrid {
         globe: &Globe,
         centre: [f64; 3],
     ) -> Self {
+        Self::build_with_cycle(altitude, wind, stationary, cfg, globe, centre).0
+    }
+
+    /// La grille du globe et le cycle de la pluie de ses moments (PLU-c) : la grille est la moyenne des moments, comme
+    /// [`HumidityGrid::build`].
+    pub fn build_with_cycle(
+        altitude: &AltitudeField,
+        wind: &WindField,
+        stationary: Option<&StationaryWind>,
+        cfg: &HumidityConfig,
+        globe: &Globe,
+        centre: [f64; 3],
+    ) -> (Self, RainCycle) {
         let seasons = Self::build_seasons(altitude, wind, stationary, cfg, globe, centre);
+        let cycle = RainCycle {
+            nlon: seasons[0].1.nlon,
+            nlat: seasons[0].1.nlat,
+            c: seasons.iter().map(|(c, _)| *c).collect(),
+            p: seasons.iter().map(|(_, g)| g.p.clone()).collect(),
+        };
         if wind.season_nodes().is_empty() {
-            return seasons.into_iter().next().expect("la grille annuelle").1;
+            return (seasons.into_iter().next().expect("la grille annuelle").1, cycle);
         }
         // La saison des vents (HUM-2b) : la vapeur vit 9 jours, bien moins qu'une saison ; à chaque moment de l'année
         // l'humidité est l'état stationnaire du vent de ce moment, et sa moyenne sur l'année celle de ces états.
@@ -154,7 +215,7 @@ impl HumidityGrid {
                 }
             }
         }
-        mean.expect("au moins un moment de l'année")
+        (mean.expect("au moins un moment de l'année"), cycle)
     }
 
     /// Les grilles de chaque moment de l'année (HUM-2b), avec leur facteur de saison c ([`WindField::season_nodes`],
