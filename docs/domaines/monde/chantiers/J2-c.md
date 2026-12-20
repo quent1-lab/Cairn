@@ -67,7 +67,8 @@ du Sud ne la montrent pas (0 à − 0,1).
 | **365 jours** | la constante basculée en un commit à part, au début de J2-d, quand le monde change de toute façon (`CADRAGE.md` §22.1) | décidé | — |
 | **ANO-g** | ✔ clos le 2026-12-20 (`e26b81cd`, `ANO-g.md`) : l'anomalie du jour se lit sur la sphère, à l'échelle de la Terre ramenée ; plan au bit près, `ANOMALY_SCALE` reste 0 | B, mécanisme faux par construction | — |
 | **PLU** | ✔ clos le 2026-12-20 (`7167bd02`, `7712c8c3`, contre-lecture `77adec4d`, `PLU.md`) : le mouvement vertical en service, le cycle de la pluie gardé en champ (`RainCycle`), plan au bit près ; la saison sèche n'est pas livrée, `RainCycle` non branché avant HUM-2b-2 | B, mécanisme absent | — |
-| NEI | ensuite (`J2.md`) | | |
+| NEI | ⏸ ouvert et suspendu le 2026-12-20 (`NEI.md`) : la pluie du globe en mm tombe 4,7 fois trop fort ; `EAU` d'abord (décision de l'utilisateur) | B, mécanisme absent | — |
+| EAU | ▶ ouvert le 2026-12-20 (`EAU.md`) : une seule échelle de temps pour l'eau du globe | B, mécanisme faux par construction | pluie en mm, part de désert |
 
 **Pourquoi la moyenne d'abord** : elle seule change la carte des biomes du générateur (`Biome::classify` lit la
 moyenne annuelle), et l'amplitude se mesure en écart à elle. L'amplitude ne pèse que sur la simulation, qui ne vit

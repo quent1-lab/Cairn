@@ -3,7 +3,7 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
-Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2, VLO, VLO-2, HUM-2b, HUM-2b-2, J2-b2, REL, REL-c, PLT, REL-c2, REL-c3, MER, EXP, SOL, J2-c, J2-c1, J2-c2, J2-c3, ANO-g, BIO, NTP, FOR
+Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2, VLO, VLO-2, HUM-2b, HUM-2b-2, J2-b2, REL, REL-c, PLT, REL-c2, REL-c3, MER, EXP, SOL, J2-c, J2-c1, J2-c2, J2-c3, ANO-g, BIO, NTP, FOR, NEI, EAU
 
 | Code | Registre | Fichier |
 |---|---|---|
@@ -43,3 +43,5 @@ Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM
 | NTP | ○ au registre le 2026-12-20 (clôture de J2-c2) : le bruit de ± 3 °C à 250 km de la moyenne (≈ 47° d'arc sur le globe) a l'amplitude de la Terre aux latitudes moyennes mais une échelle 5 à 10 fois trop grande : écart type de la Terre après la loi zonale et la pente en c 1,2 °C (0-10°) à 2,8 °C (50-60°), corrélation 0,6-0,8 à 1 000 km et 0,2-0,6 à 2 000 km (NCEP R1, `scripts/j2c/saison.py`) ; à ramener au globe, un changement à part | chantiers/J2-c2.md |
 | BIO | ○ au registre le 2026-12-20 (contre-lecture de J2-c1, point 6) : les seuils de `Biome::classify` (19, 4, − 4, − 12 °C ; pluie) ne sont pas sourcés ; les sourcer et juger le classifieur seul sur le climat réel de la Terre ; des indices d'été et d'hiver quand J2-c2 donnera l'amplitude | chantiers/J2-c1.md |
 | FOR | ○ au registre le 2026-12-20 (contre-lecture de PLU, point 3) : la référence de la forêt de 15-35° sur la Terre (part de forêt des terres par bande, côtes est et ouest), pour juger le recul de 6 à 12 points de PLU-b contre le statu quo ; mesure à faire, aucune source lue | chantiers/PLU.md |
+| NEI | ⏸ ouvert le 2026-12-20 (morceau de J2-c ; la porte de la faune du 2026-11-09 : `../faune/chantiers/NEI.md`), suspendu le même jour (point de cap, décision de l'utilisateur) : sur la Terre, la durée de la neige suit le froid (rang 0,91 ; + 39 jours ; la saison du globe suffit) et dépend peu de la pluie (× 5 : + 27 j) ; la pluie du globe portée en mm vaut 4,7 fois la Terre ; reprend après `EAU`, avec une référence d'épaisseur sourcée | chantiers/NEI.md |
+| EAU | ▶ ouvert le 2026-12-20 (point de cap de NEI, décision de l'utilisateur) : une seule échelle de temps pour l'eau du globe (le transport complet de la vapeur sur la Terre, la durée du pas et la pluie de base tirées de lui, la part de désert et la pluie en mm jugées sur 4 seeds) | chantiers/EAU.md |

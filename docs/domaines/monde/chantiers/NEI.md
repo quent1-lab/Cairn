@@ -9,7 +9,7 @@ tient, quelle épaisseur ; ses effets sur la faune (accès au fourrage, marche) 
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : suspendu le 2026-12-20 (point de cap, décision de l'utilisateur : l'eau d'abord, chantier `EAU`) ; reprend avec une pluie juste et une référence d'épaisseur sourcée
 - **Sert** : J2 (le globe), critère 4 (le climat à la latitude vraie) et le BRIEF §2 (hivers rudes) : la saison de
   neige que liront la faune (CHA-5, HIV : accès au fourrage) et les humains (froid, marche) quand la simulation vivra
   sur le globe (J2-d).
@@ -23,7 +23,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
 - **Dernier point de cap** : d799eb78 (2026-12-20, ouverture et décision de l'utilisateur)
-- **Dérogations** : 2026-12-20, profondeur 2 accordée par l'utilisateur (réponse « Pluie en mm d'abord », la recommandation, qui annonçait 2 à 3 morceaux) : NEI-a la pluie en mm, NEI-b le manteau neigeux.
+- **Dérogations** : 2026-12-20, après NEI-a (garde-fou : prédictions réfutées), décision de l'utilisateur « Suspendre NEI, l'eau d'abord » (la recommandation) : NEI suspendu, `EAU` ouvert à part (une seule échelle de temps de l'eau du globe). 2026-12-20, profondeur 2 accordée par l'utilisateur (réponse « Pluie en mm d'abord », la recommandation, qui annonçait 2 à 3 morceaux) : NEI-a la pluie en mm, NEI-b le manteau neigeux.
 
 ## Lecture : le code contre la Terre (2026-12-20, `f53198e7`)
 
@@ -174,3 +174,17 @@ hors calottes ; sortie `out/nei/degre_jour.txt`) : contre D1 de R1, écart médi
 la pluie × 0,2, de **+ 27 jours** (+ 16 à + 47) avec la pluie × 5 ; de + 5 / − 6 jours avec DDF 2 / 6 ; de + 1 jour avec
 la neige sous + 1 °C. **La pluie du globe telle qu'elle est (≈ × 4,7) allongerait la durée de 3 à 4 semaines** ; son
 épaisseur serait fausse d'un facteur de cet ordre.
+
+## Point de cap (2026-12-20, décision de l'utilisateur, sur la recommandation)
+
+**NEI suspendu, l'eau d'abord** : un chantier à part, `EAU` (`EAU.md`), donne au globe une seule échelle de temps de
+l'eau (le transport complet de la vapeur mesuré sur la Terre, puis la part de désert sous plusieurs réglages, 4 seeds).
+NEI reprend ensuite : NEI-a se relit sur la pluie d'EAU (l'instrument `globe_pluie_mm` et `scripts/nei/pluie_mm.py`
+restent), NEI-b (le manteau par degré-jour) après une référence d'épaisseur sourcée (ERA5-Land, GlobSnow, réseau de
+stations). Écartés : la durée tout de suite avec la pluie telle qu'elle est (+ 3 à 4 semaines), la refonte de l'eau
+gardée dans NEI.
+
+**Ce que j'ai pu manquer** : la mesure du degré-jour lit la pluie de R1 (prate), elle-même un produit de modèle ; la
+sensibilité de la durée a été mesurée sur la Terre, pas sur le globe, dont les hivers (J2-c2) et les terres diffèrent ;
+le seuil de 1 mm d'eau fait la durée la plus longue possible (10 mm la raccourcit d'un mois aux latitudes moyennes,
+`terre.py`).
