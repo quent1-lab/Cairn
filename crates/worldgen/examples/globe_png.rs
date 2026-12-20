@@ -86,6 +86,10 @@ fn main() {
         if let Ok(o) = std::env::var("HUM_SUB") {
             cfg.humidity.subsidence_omega_peak = o.parse().unwrap();
         }
+        // PLU-b : la pente de l'ascendance, par hPa/j (0 : éteinte).
+        if let Ok(a) = std::env::var("HUM_ASC") {
+            cfg.humidity.ascent_slope = a.parse().unwrap();
+        }
         // OMB : le mélange qui paie le relief (0 : éteint).
         if let Ok(o) = std::env::var("HUM_OMB") {
             cfg.humidity.eddy_pays_relief = o != "0";

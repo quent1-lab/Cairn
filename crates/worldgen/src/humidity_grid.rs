@@ -25,7 +25,7 @@ use cairn_core::Portable;
 use std::f64::consts::{FRAC_PI_2, PI};
 
 use crate::altitude::AltitudeField;
-use crate::humidity::{coefficients, eddy_spread, elevation_globe, rain_index, subsidence_efficiency, HumidityConfig};
+use crate::humidity::{coefficients, eddy_spread, elevation_globe, rain_index, vertical_efficiency, HumidityConfig};
 use crate::stationary_wind::StationaryWind;
 use crate::wind::WindField;
 
@@ -336,8 +336,9 @@ pub(crate) fn surface_divergence(wind: &dyn Fn(f64) -> (f64, f64), lat: f64) -> 
     (flux(phi + d) - flux(phi - d)) / (2.0 * d * phi.cos_p())
 }
 
-/// L'efficacité de la pluie de base à la latitude `lat` (SUB-2) : la descente ω = ω_pic × D / D(30°), puis
-/// [`subsidence_efficiency`]. 1 sans subsidence, ou si le vent ne diverge pas à 30°.
+/// L'efficacité de la pluie de base à la latitude `lat` (SUB-2, PLU-b) : le mouvement vertical ω = ω_pic × D / D(30°),
+/// puis [`vertical_efficiency`] (la descente, et l'ascendance si `ascent_slope` > 0). 1 sans subsidence, ou si le vent
+/// ne diverge pas à 30°.
 pub(crate) fn subsidence_at(wind: &dyn Fn(f64) -> (f64, f64), cfg: &HumidityConfig, lat: f64) -> f64 {
     if cfg.subsidence_omega_peak <= 0.0 {
         return 1.0;
@@ -346,7 +347,7 @@ pub(crate) fn subsidence_at(wind: &dyn Fn(f64) -> (f64, f64), cfg: &HumidityConf
     if peak <= 0.0 {
         return 1.0;
     }
-    subsidence_efficiency(cfg.subsidence_omega_peak * surface_divergence(wind, lat) / peak)
+    vertical_efficiency(cfg.subsidence_omega_peak * surface_divergence(wind, lat) / peak, cfg.ascent_slope)
 }
 
 /// Les quatre mailles qui entourent le point (latitude, longitude) et leurs poids bilinéaires.
@@ -501,6 +502,30 @@ mod tests {
         let (lat, lon) = (-FRAC_PI_2 + ((FRAC_PI_2 + 30f64.to_radians()) / cell).floor() * cell + 0.5 * cell, 2.5 * cell);
         let (h, p) = (grille.at(lat, lon), grille.precipitation_at(lat, lon));
         let attendu = crate::humidity::subsidence_efficiency(14.0);
+        assert!(h > 0.01 && (p / h / attendu - 1.0).abs() < 0.01, "à {:.3}° : h = {h:.4}, p = {p:.4}, p / h = {:.4}, attendu {attendu:.3}", lat.to_degrees(), p / h);
+    }
+
+    /// PLU-b : sous l'air qui monte, la pluie de base gagne en efficacité. Même terre que le test de la subsidence, à
+    /// l'équateur (centre de maille, 0,375°), où le vent de surface converge le plus : ω = − 14 × D(0,375°) / D(30°)
+    /// = − 14,0 hPa/j (ω_pic = 14), p / h = 1 + 0,016 × 14,0 = 1,224, à 1 % près. Sans ascendance (SUB-2), 1.
+    #[test]
+    fn sous_l_ascendance_la_pluie_de_base_gagne_en_efficacite() {
+        let g = Globe::CAIRN;
+        let vent = WindField::new(WindConfig::default());
+        let v = vent.mean_magnitude();
+        let cfg = globe_config(
+            &HumidityConfig { subsidence_omega_peak: 14.0, ascent_slope: 0.016, ..HumidityConfig::default() },
+            &g,
+            v,
+        );
+        let grille = HumidityGrid::build_with(&|_lat, lon| if lon < 0.0 { -0.5 } else { 0.005 }, &|l| vent.east_poleward(l), &|_, _| (0.0, 0.0), &cfg, &g);
+        let cell = CELL_DEG.to_radians();
+        let (lat, lon) = (-FRAC_PI_2 + (FRAC_PI_2 / cell).floor() * cell + 0.5 * cell, 2.5 * cell);
+        let (h, p) = (grille.at(lat, lon), grille.precipitation_at(lat, lon));
+        let peak = super::surface_divergence(&|l| vent.east_poleward(l), 30f64.to_radians());
+        let omega = 14.0 * super::surface_divergence(&|l| vent.east_poleward(l), lat) / peak;
+        let attendu = 1.0 - 0.016 * omega;
+        assert!(omega < -13.0, "ω = {omega:.2} hPa/j à {:.3}°", lat.to_degrees());
         assert!(h > 0.01 && (p / h / attendu - 1.0).abs() < 0.01, "à {:.3}° : h = {h:.4}, p = {p:.4}, p / h = {:.4}, attendu {attendu:.3}", lat.to_degrees(), p / h);
     }
 

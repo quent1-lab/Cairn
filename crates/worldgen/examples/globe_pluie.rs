@@ -7,12 +7,17 @@
 //! et si le maximum tombe dans le semestre froid local. Sur la sortie standard (CSV), par seed, hémisphère et bande de
 //! 5° : médianes pondérées par l'aire, quartiles de SI, part à 3 mois secs ou plus, part à pluie d'hiver.
 //! `out/plu/r1_<seed>.png` : r1 sur la projection équirectangulaire (0 en violet, 1,4 en rouge ; la mer sombre).
+//! Puis, par seed (ligne `biomes`) : les parts des terres (|lat| < 70°, pondérées par l'aire) en désert et en forêt,
+//! le biome lu sur la pluie annuelle (la moyenne des 3 moments, celle de la grille en service à l'arrondi près), et
+//! les mêmes parts sur 15-35° de |latitude|.
+//! Variantes : `HUM_SUB` (ω_pic, hPa/j ; SUB-2), `HUM_ASC` (la pente de l'ascendance, par hPa/j ; PLU-b) ; le suffixe
+//! `PLU_SUFFIXE` s'ajoute au nom des images.
 //!
 //! `cargo run --release -p cairn-worldgen --example globe_pluie -- [seeds a,b,c]`
 
 use cairn_core::globe::Globe;
 use cairn_core::{Portable, WorldSeed};
-use cairn_worldgen::WorldGen;
+use cairn_worldgen::{Biome, WorldGen, WorldGenConfig};
 use image::{Rgb, RgbImage};
 use rayon::prelude::*;
 use std::f64::consts::PI;
@@ -28,6 +33,8 @@ const PAS_DEG: f64 = 0.75;
 
 struct Maille {
     lat_deg: f64,
+    desert: bool,
+    foret: bool,
     p0: f64,
     r1: f64,
     r2: f64,
@@ -83,7 +90,7 @@ fn lire(lat_deg: f64, p: [f64; 3], c: [f64; 3]) -> Maille {
     // t = 0 au maximum du Nord : le maximum de l'harmonique annuelle tombe près de t = 0 (c1 > 0) ou de t = ½.
     let ete_nord = c1 > 0.0;
     let hiver = if lat_deg > 0.0 { !ete_nord } else { ete_nord };
-    Maille { lat_deg, p0: moy, r1: s1.hypot(c1) / moy, r2: s2.hypot(c2) / moy, si, secs, hiver }
+    Maille { lat_deg, desert: false, foret: false, p0: moy, r1: s1.hypot(c1) / moy, r2: s2.hypot(c2) / moy, si, secs, hiver }
 }
 
 fn main() {
@@ -94,7 +101,14 @@ fn main() {
     std::fs::create_dir_all("out/plu").unwrap();
     println!("seed,hem,bande,n,P0,r1,r2,SI_q25,SI,SI_q75,sec3,hiver");
     for seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut cfg = WorldGenConfig::default();
+        if let Ok(o) = std::env::var("HUM_SUB") {
+            cfg.humidity.subsidence_omega_peak = o.parse().unwrap();
+        }
+        if let Ok(a) = std::env::var("HUM_ASC") {
+            cfg.humidity.ascent_slope = a.parse().unwrap();
+        }
+        let w = WorldGen::globe_with_config(WorldSeed(seed), G, cfg);
         let t0 = Instant::now();
         let grilles = w.humidity_season_grids_globe(&G);
         eprintln!("seed {seed} : {} grilles en {:.1} s", grilles.len(), t0.elapsed().as_secs_f64());
@@ -115,7 +129,12 @@ fn main() {
                         return None;
                     }
                     let p = [0, 1, 2].map(|n| grilles[n].1.precipitation_at(lat, lon));
-                    Some(lire(lat.to_degrees(), p, c))
+                    let e = w.elevation(x, y);
+                    let b = Biome::classify(e, w.mean_temperature(x, y, e), (p[0] + p[1] + p[2]) / 3.0);
+                    let mut m = lire(lat.to_degrees(), p, c);
+                    m.desert = matches!(b, Biome::HotDesert | Biome::ColdDesert);
+                    m.foret = matches!(b, Biome::TropicalForest | Biome::TemperateForest);
+                    Some(m)
                 })
             })
             .collect();
@@ -129,7 +148,19 @@ fn main() {
             };
             img.put_pixel(px, py, col);
         }
-        img.save(format!("out/plu/r1_{seed}.png")).unwrap();
+        let suffixe = std::env::var("PLU_SUFFIXE").unwrap_or_default();
+        img.save(format!("out/plu/r1_{seed}{suffixe}.png")).unwrap();
+        let parts = |lo: f64, hi: f64| {
+            let sel: Vec<&Maille> =
+                cases.iter().flatten().filter(|m| m.lat_deg.abs() >= lo && m.lat_deg.abs() < hi).collect();
+            let aire: f64 = sel.iter().map(|m| m.lat_deg.to_radians().cos_p()).sum();
+            let part = |f: &dyn Fn(&Maille) -> bool| {
+                sel.iter().filter(|m| f(m)).map(|m| m.lat_deg.to_radians().cos_p()).sum::<f64>() / aire
+            };
+            (part(&|m| m.desert), part(&|m| m.foret))
+        };
+        let ((dt, ft), (ds, fs)) = (parts(0.0, 70.0), parts(15.0, 35.0));
+        eprintln!("biomes,{seed},desert_terres,{dt:.3},foret_terres,{ft:.3},desert_15-35,{ds:.3},foret_15-35,{fs:.3}");
 
         for (hem, nord) in [("N", true), ("S", false)] {
             for lo in (0..70).step_by(5) {

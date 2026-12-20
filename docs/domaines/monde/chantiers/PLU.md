@@ -172,3 +172,50 @@ Question posée (verdict sous le seuil) : ascendance seule, ascendance et subsid
 **Réponse de l'utilisateur : « Ascendance seule »** (la recommandation). PLU-b : la pluie de base plus efficace sous
 l'air qui monte, lue sur la divergence du vent de chaque moment de l'année (HUM-2b) ; la subsidence reste éteinte ;
 puis le cycle de la pluie gardé en champ pour J2-d.
+
+## Second point de cap (2026-12-20, avant tout code de PLU-b)
+
+**L'ascendance de la Terre** (`scripts/plu/ascendance.py`, `out/plu/ascendance.txt` ; GPCP et NCEP R1, mois par mois,
+océans de 40° S à 40° N) : rapportée à l'air immobile (|ω| < 2,5 hPa/j), l'efficacité P / W vaut 1,07 à − 3,7 hPa/j,
+1,20 à − 12,4, 1,37 à − 22,5, 1,59 à − 34,8, 1,94 à − 54,2 ; **g(ω) = 1 + k |ω|, k = 0,0153 à 0,0166** selon la plage
+(0 à − 20 jusqu'à 0 à − 60), linéaire. La descente, mois par mois, redonne la pente de SUB (0,63 à + 12,5). **La force
+de l'ascendance** : la moyenne zonale de ω500 sur les océans va de − 15 (mars) à − 33 hPa/j (août) au cœur de la
+convergence, − 21 en moyenne annuelle à 7,5° N ; la descente subtropicale annuelle + 13 (N) et + 16 (S).
+
+**Le modèle**, ω = 14 × D / D(30°) (enveloppe − sin 3πλ) : − 14,0 à l'équateur, − 12 à 5°, − 6,6 à 10°, 0 à 15° ;
++ 14 à 30° ; − 14 à 55-60°. Son ascendance est **large et faible** (rapport ascendance / descente 1,0 contre 1,4-1,6
+en moyenne annuelle et jusqu'à 2 en saison sur la Terre). **Calcul** de l'efficacité seule sur 12 mois (la migration
+de HUM-2b, ω_pic = 14, k = 0,016) : l'ascendance seule donne r1 = 0,04 / 0,10 / 0,10 / 0,04 à 2,5 / 7,5 / 12,5 /
+17,5° (maximum en été) et 0 de 20 à 40° ; avec la subsidence : 0,04 / 0,10 / 0,19 / 0,26 / 0,24 à 2,5-22,5°, 0,08 à
+27,5°, puis **maximum en hiver** à 32,5-37,5° (r1 0,09-0,17 : la pluie d'hiver méditerranéenne).
+
+Question reposée à l'utilisateur avec ce calcul. **Réponse : « Les deux moitiés »** (la recommandation) : ascendance
+et subsidence lues sur le vent de chaque moment ; le biais de la ceinture écrit, jugé sur les cartes des 4 seeds.
+
+## PLU-b : le mouvement vertical sous la saison des vents (prédictions écrites avant, 2026-12-20)
+
+**Le mécanisme** : `HumidityConfig::ascent_slope` (k), `humidity::vertical_efficiency` : sous l'air qui monte (ω < 0),
+la pluie de base a l'efficacité 1 + k |ω| ; sous la descente, f(ω) de SUB-2 ; ω = ω_pic × D / D(30°) inchangé, lu à
+la latitude image de chaque moment de l'année (HUM-2b). Éteint (k = 0, le défaut au premier commit) : SUB-2 au bit
+près. **Le réglage mis en service** (second commit) : ω_pic = 14 hPa/j (le milieu de SUB : la descente zonale des
+océans), k = 0,016 (le milieu des ajustements). **Bouts** : ω_pic = 10 (moyenne zonale des terres) et 23 (cœur du
+Sahara) ; la fourchette de k (0,0153-0,0166) est trop étroite pour un bout. **Test** :
+`sous_l_ascendance_la_pluie_de_base_gagne_en_efficacite` (équateur, p / h = 1,224) ; rouge vu, efficacité neutralisée
+(« p / h = 1.0000, attendu 1.224 »).
+
+**Témoin** : PLU-a (`out/plu/modele.csv`, réglage en service : ni subsidence ni ascendance). Banc : `globe_pluie`,
+4 seeds, VM ; les parts de désert et de forêt des terres en plus (ligne `biomes`).
+
+**Prédictions** (centre, 4 seeds ; médianes des 8 bandes de 5-25°) :
+- **Q1** : r1 de 5-25° passe de 0,13-0,24 à **0,22-0,45**. Réfutée s'il baisse sur 2 seeds ou plus.
+- **Q2** : la part des terres de 5-25° à pluie d'hiver passe de 0,34-0,61 à **≤ 0,25** sur 3 seeds au moins.
+- **Q3** : à 30-40° Nord (2 bandes), la part à pluie d'hiver passe **au-dessus de 0,5** sur 3 seeds au moins.
+- **Q4** : désert des terres **+ 2 à + 10 points**, forêt **− 1 à − 6 points** (SUB, la subsidence seule sur le vent
+  annuel : forêt − 2 à − 9 ; l'ascendance en rend une part).
+- **Q5** : à 45-55°, r1 bouge de moins de 0,05 (l'ascendance de 50-60° y est la même à chaque moment).
+- **Bouts** : mêmes sens à 10 et 23 ; r1 de 5-25° croît avec ω_pic.
+
+**Seuil de décision** (écrit avant) : r1 de 5-25° ≥ 0,3 sur 3 seeds : le cycle de la pluie gardé en champ (PLU-c) ;
+< 0,3 : le champ gardé quand même si l'utilisateur garde le mécanisme sur les cartes, l'écart écrit et renvoyé à la
+forme de la circulation (HUM-2b-2) ; dans les deux cas, les cartes des 4 seeds à l'utilisateur (le biais de la
+ceinture).

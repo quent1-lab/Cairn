@@ -106,6 +106,12 @@ pub struct HumidityConfig {
     /// mesurée (`docs/domaines/monde/chantiers/SUB.md`) : 10 (moyenne zonale des terres, NCEP R1) à 23 hPa/j (cœur du
     /// Sahara) ; 14 sur les océans. 0 : sans subsidence. Lu par la grille seule ; sans effet au plan.
     pub subsidence_omega_peak: f64,
+    /// **L'ascendance, sur le globe** (PLU-b) : ce que l'efficacité de la pluie de base gagne par hPa/j sous l'air qui
+    /// monte (ω < 0, la même échelle ω = ω_pic × D / D(30°) que la subsidence : la même circulation) ; [`vertical_efficiency`].
+    /// Mesurée sur la Terre, mois par mois (GPCP v2.3 et NCEP R1, océans de 40° S à 40° N, `scripts/plu/ascendance.py`) :
+    /// 0,0153 à 0,0166 selon la plage ajustée (0 à − 20 jusqu'à 0 à − 60 hPa/j), linéaire jusqu'à − 60. 0 : l'air qui
+    /// monte ne change rien (SUB-2). Sans effet si `subsidence_omega_peak` vaut 0 (l'échelle manque).
+    pub ascent_slope: f64,
     /// **Le mélange paie le relief, sur le globe** (OMB) : un saut de diffusion de la grille (de l'échantillon au départ
     /// du pas, s = √2 σ₁) paie la montée de son trajet, lue par tronçons d'au plus un pas (`step_tiles`), avec la même
     /// pluie orographique que le pas du vent (`orographic_rainout`, `orographic_threshold`) : l'air qui passe une crête
@@ -151,6 +157,7 @@ impl Default for HumidityConfig {
             recycling_length_km: 1600.0,
             eddy_residence_steps: 100.0,
             subsidence_omega_peak: 0.0,
+            ascent_slope: 0.0,
             // OMB (choix de Claude) : aucune constante nouvelle.
             eddy_pays_relief: true,
             eddy_jump_pieces: 0,
@@ -273,6 +280,17 @@ pub(crate) fn rain_index(cfg: &HumidityConfig, from: f64, to: f64, f: f64) -> f6
 pub const SUBSIDENCE_SLOPE: f64 = 0.030;
 /// Le plancher de l'efficacité sous une forte descente (SUB-2) : 0,34, mesuré de 20 à plus de 40 hPa/j (même source).
 pub const SUBSIDENCE_FLOOR: f64 = 0.34;
+
+/// L'efficacité de la pluie de base sous le mouvement vertical de l'air, `omega` hPa/j (positif vers le bas) : sous
+/// la descente (SUB-2), max([`SUBSIDENCE_FLOOR`], 1 − [`SUBSIDENCE_SLOPE`] × ω) ; sous l'ascendance (PLU-b),
+/// 1 + `ascent_slope` × |ω| ; 1 sans mouvement.
+pub fn vertical_efficiency(omega: f64, ascent_slope: f64) -> f64 {
+    if omega < 0.0 {
+        1.0 - ascent_slope * omega
+    } else {
+        subsidence_efficiency(omega)
+    }
+}
 
 /// L'efficacité de la pluie de base sous une descente de l'air de `omega` hPa/j (SUB-2) : 1 sans descente, puis
 /// max([`SUBSIDENCE_FLOOR`], 1 − [`SUBSIDENCE_SLOPE`] × ω).
