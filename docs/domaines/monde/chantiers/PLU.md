@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → PLU → PLU-b
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
-- **Dernier point de cap** : le commit qui enregistre cette décision (2026-12-20, après PLU-a)
+- **Dernier point de cap** : e7cdec9e (2026-12-20, après PLU-a)
 - **Dérogations** : 2026-12-20, profondeur 2 accordée par l'utilisateur (point de cap après PLU-a : « Ascendance seule », la recommandation) : PLU-b, l'ascendance sous la saison des vents, la subsidence éteinte.
 
 ## Lecture (2026-12-20, `090582dd`)
