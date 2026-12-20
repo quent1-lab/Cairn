@@ -22,7 +22,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → NEI → NEI-a
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
-- **Dernier point de cap** : OUVERTURE (2026-12-20, ouverture et décision de l'utilisateur)
+- **Dernier point de cap** : d799eb78 (2026-12-20, ouverture et décision de l'utilisateur)
 - **Dérogations** : 2026-12-20, profondeur 2 accordée par l'utilisateur (réponse « Pluie en mm d'abord », la recommandation, qui annonçait 2 à 3 morceaux) : NEI-a la pluie en mm, NEI-b le manteau neigeux.
 
 ## Lecture : le code contre la Terre (2026-12-20, `f53198e7`)
