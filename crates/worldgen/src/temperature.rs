@@ -32,6 +32,28 @@ pub struct TemperatureConfig {
     pub noise_amplitude_c: f64,
     pub noise_frequency: f64,
     pub noise_octaves: usize,
+    /// La loi zonale au niveau de la mer : `None`, la parabole du plan (`equator_temp_c`, `pole_temp_c`) ; sur le
+    /// globe, [`EARTH_SEA_LEVEL_C`] (J2-c1).
+    pub zonal_table: Option<&'static [f64; 18]>,
+}
+
+/// La température moyenne annuelle de la Terre au niveau de la mer (°C), par bande de 5° de |latitude| (centres
+/// 2,5°, 7,5°, …, 87,5°) : NCEP-NCAR R1, air à sigma 0,995, climatologie 1991-2020, ramenée au niveau de la mer à
+/// 6,5 °C/km, terre et mer ensemble pondérées par l'aire, moyenne des deux hémisphères ; au-delà de 65°, le Nord
+/// seul (l'Antarctique, à 2 500 m sous une inversion, ne se ramène pas ainsi). `scripts/j2c/terre.py` ;
+/// `docs/domaines/monde/chantiers/J2-c1.md`.
+pub const EARTH_SEA_LEVEL_C: [f64; 18] = [
+    26.52, 26.73, 26.65, 26.06, 24.86, 22.96, 20.45, 17.34, 13.61, 9.41, 5.87, 2.93, -0.80, -3.33, -6.95, -9.92,
+    -13.26, -15.55,
+];
+
+/// La table zonale lue à `lat_deg` (0 à 90) : interpolée linéairement entre les centres des bandes, constante en
+/// deçà du premier et au-delà du dernier.
+pub fn zonal_from_table(table: &[f64; 18], lat_deg: f64) -> f64 {
+    let pos = ((lat_deg - 2.5) / 5.0).clamp(0.0, 17.0);
+    let i = (pos as usize).min(16);
+    let t = pos - i as f64;
+    table[i] + (table[i + 1] - table[i]) * t
 }
 
 impl Default for TemperatureConfig {
@@ -47,6 +69,7 @@ impl Default for TemperatureConfig {
             // gommer les bandes de latitude.
             noise_frequency: 1.0 / km_to_tiles(250.0),
             noise_octaves: 2,
+            zonal_table: None,
         }
     }
 }
@@ -96,13 +119,15 @@ impl TemperatureField {
     /// local lu au point `p` du plan ou de la sphère (J2-a2 : sur le globe, `lambda` = |latitude| / 90°).
     pub fn mean_temperature_at(&self, lambda: f64, p: Point, elevation: f64) -> f64 {
         let cfg = &self.cfg;
-        // Moyenne annuelle quadratique en fraction de latitude : colle aux
-        // moyennes zonales terrestres (tropiques larges, chute rapide vers
-        // les pôles) là où un cosinus refroidit trop les latitudes moyennes
-        // (2,5 °C à 45° au lieu de ~12 °C) et couvre un tiers du monde de
-        // glaciers.
-        let t_sea =
-            cfg.equator_temp_c - (cfg.equator_temp_c - cfg.pole_temp_c) * lambda * lambda;
+        // Sur le globe, la Terre au niveau de la mer (J2-c1). Sur le plan, une
+        // parabole en fraction de latitude (tropiques larges, chute rapide vers
+        // les pôles ; un cosinus refroidissait trop les latitudes moyennes) ;
+        // mesurée contre la Terre, elle est trop chaude de 2 à 5 °C de 40° à
+        // 65° et de 3,5 °C à l'équateur (J2-c) ; gardée comme témoin de T0.
+        let t_sea = match cfg.zonal_table {
+            Some(table) => zonal_from_table(table, 90.0 * lambda),
+            None => cfg.equator_temp_c - (cfg.equator_temp_c - cfg.pole_temp_c) * lambda * lambda,
+        };
         // L'océan (élévation ≤ 0) reste à la température de surface.
         let alt_km = elevation.max(0.0) * cfg.max_elevation_m / 1000.0;
         let t = t_sea - alt_km * cfg.lapse_rate_c_per_km;

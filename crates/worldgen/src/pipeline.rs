@@ -108,6 +108,7 @@ impl WorldGen {
         cfg.altitude.relief_amplitudes.get_or_insert(&crate::altitude::GLOBE_RELIEF_AMPLITUDES);
         cfg.altitude.relief_zones.get_or_insert(crate::altitude::GLOBE_RELIEF_ZONES);
         cfg.altitude.vertical.get_or_insert(crate::altitude::GLOBE_VERTICAL);
+        cfg.temperature.zonal_table.get_or_insert(&crate::temperature::EARTH_SEA_LEVEL_C);
         let base = Self::with_config(seed, cfg);
         Self {
             globe: Some(globe),
@@ -407,6 +408,41 @@ mod tests {
         };
         let rapport = gamma(928.0) / gamma(10_297.0);
         assert!(rapport > 0.2, "rapport des rugosités à 928 m et 10,3 km : {rapport:.3} (Terre 0,33)");
+    }
+
+    /// J2-c1 (`docs/domaines/monde/chantiers/J2-c1.md`) : la température moyenne du globe au niveau de la mer suit la
+    /// Terre (NCEP R1 1991-2020, moyenne zonale terre et mer, deux hémisphères, `scripts/j2c/terre.py`) à 1 °C près
+    /// par bande de 5° ; l'ancienne loi (30 − 55 λ²) avait + 3,5 °C à l'équateur et + 4 à + 5 °C de 40° à 65°. Le
+    /// bruit local (± 3 °C à 250 km) est de moyenne nulle sur une bande.
+    #[test]
+    fn la_temperature_du_globe_suit_celle_de_la_terre() {
+        let g = Globe::CAIRN;
+        let w = WorldGen::globe(WorldSeed(42), g);
+        // (centre de la bande en degrés, T0 de la Terre en °C)
+        let terre = [(2.5, 26.52), (22.5, 24.86), (42.5, 13.61), (52.5, 5.87), (62.5, -0.80), (77.5, -9.92)];
+        let mut somme = [(0.0f64, 0.0f64); 18];
+        let pas = 2_011i64;
+        for f in 0..6 {
+            let mut v = pas / 2;
+            while v < g.n {
+                let mut u = pas / 2;
+                while u < g.n {
+                    let (x, y) = (f * g.pitch() + u, v);
+                    let (lat, _) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+                    let b = ((lat.abs().to_degrees() / 5.0) as usize).min(17);
+                    let a = g.tile_area((x, y));
+                    somme[b].0 += a * w.mean_temperature(x, y, 0.0);
+                    somme[b].1 += a;
+                    u += pas;
+                }
+                v += pas;
+            }
+        }
+        for (centre, t) in terre {
+            let (s, a) = somme[(centre / 5.0) as usize];
+            let m = s / a;
+            assert!((m - t).abs() < 1.0, "bande de {centre}° : {m:.2} °C au niveau de la mer, Terre {t} °C");
+        }
     }
 
     /// REL-c (`docs/domaines/monde/chantiers/REL-c.md`) : la mer du globe, ramenée × R / R_Terre, a moins de 190 m de

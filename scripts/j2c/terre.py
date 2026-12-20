@@ -108,3 +108,16 @@ for hem, sel in (("N", lat > 0), ("S", lat < 0)):
         s = shares[1000][m]
         slope = np.polyfit(s, A1[m], 1)[0] if s.std() > 0 else np.nan
         print(f"{hem},{lo}-{lo + 10},{n},{rs[0]:.2f},{rs[1]:.2f},{rs[2]:.2f},{slope:.1f}")
+
+print()
+print("# Loi zonale (J2-c1) : T0 moyenne de la bande, terre et mer ensemble, pondérée par l'aire (cos φ) ;")
+print("# moyenne des deux hémisphères, sauf au-delà de 65° S où l'Antarctique (2 500 m) ne se ramène pas : Nord seul")
+print("bande,centre,T0_N,T0_S,T0_loi")
+W = np.cos(np.radians(lat))[:, None] * np.ones((1, nlon))
+for lo in range(0, 90, 5):
+    vals = {}
+    for hem, sel in (("N", lat > 0), ("S", lat < 0)):
+        band = (sel & (np.abs(lat) >= lo) & (np.abs(lat) < lo + 5))[:, None] & np.ones((1, nlon), bool)
+        vals[hem] = (T0[band] * W[band]).sum() / W[band].sum()
+    law = vals["N"] if lo >= 65 else 0.5 * (vals["N"] + vals["S"])
+    print(f"{lo}-{lo + 5},{lo + 2.5},{vals['N']:.2f},{vals['S']:.2f},{law:.2f}")
