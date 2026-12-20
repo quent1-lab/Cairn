@@ -21,7 +21,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
 - **Dernier point de cap** : e7cdec9e (2026-12-20, après PLU-a)
-- **Dérogations** : 2026-12-20, profondeur 2 accordée par l'utilisateur (point de cap après PLU-a : « Ascendance seule », la recommandation) : PLU-b, l'ascendance sous la saison des vents, la subsidence éteinte.
+- **Dérogations** : 2026-12-20, après PLU-b (garde-fou : 3 prédictions réfutées, Q2, Q3, Q4 désert), décision de l'utilisateur « Garder, clore » : le mouvement vertical reste en service, PLU-c (le cycle de la pluie en champ pour J2-d), puis contre-lecture et clôture ; la saison sèche renvoyée à la forme de la circulation (HUM-2b-2). 2026-12-20, profondeur 2 accordée par l'utilisateur (point de cap après PLU-a : « Ascendance seule », la recommandation) : PLU-b, l'ascendance sous la saison des vents, la subsidence éteinte.
 
 ## Lecture (2026-12-20, `090582dd`)
 
@@ -269,3 +269,11 @@ reste celle d'une circulation large et faible (− 14 hPa/j contre − 30 en sai
 - **L'eau qui ne tombe pas** sous la descente monte h en aval : la carte de h n'est pas regardée.
 - **Autre explication non exclue** du faible effet : la pluie de base n'est qu'une part de la pluie (l'orographique
   et celle des sauts du mélange n'ont pas l'efficacité verticale) ; dans les reliefs, le mouvement vertical pèse peu.
+
+## Troisième point de cap (2026-12-20, après PLU-b)
+
+Question (garde-fou, 3 prédictions réfutées ; cartes des 4 seeds montrées) : garder et clore avec le champ, garder
+sans champ, revenir au témoin, creuser la circulation. **Réponse de l'utilisateur : « Garder, clore »** (la
+recommandation) : le mouvement vertical en service ; **PLU-c**, le cycle de la pluie gardé en champ du générateur pour
+J2-d (plan et grille moyenne au bit près) ; contre-lecture ; clôture. La saison sèche attend la forme de la
+circulation (HUM-2b-2 : une convergence étroite et forte qui suit le soleil).
