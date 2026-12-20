@@ -66,10 +66,11 @@ du Sud ne la montrent pas (0 à − 0,1).
 | **J2-c3** | ✔ clos le 2026-12-20 (`d54c485c`, `e3bd298b`, `bfb7a5ce`, `J2-c3.md`) : la simulation lit la latitude en degrés et le climat de sa tuile (moyenne, amplitude, retard) : l'interface que branche J2-d ; les littéraux `360` passent par `DAYS_PER_YEAR` ; critère 4 du jalon en test (hauteur du soleil et insolation passent, durée du jour rouge : déclinaison vraie à J2-d) ; plan au bit près, T0 intact | refactor (T0 témoin) | — |
 | **365 jours** | la constante basculée en un commit à part, au début de J2-d, quand le monde change de toute façon (`CADRAGE.md` §22.1) | décidé | — |
 | **ANO-g** | ✔ clos le 2026-12-20 (`e26b81cd`, `ANO-g.md`) : l'anomalie du jour se lit sur la sphère, à l'échelle de la Terre ramenée ; plan au bit près, `ANOMALY_SCALE` reste 0 | B, mécanisme faux par construction | — |
-| PLU, NEI | ensuite, une à la fois (`J2.md`) | | |
+| **PLU** | ✔ clos le 2026-12-20 (`7167bd02`, `7712c8c3`, contre-lecture `77adec4d`, `PLU.md`) : le mouvement vertical en service, le cycle de la pluie gardé en champ (`RainCycle`), plan au bit près ; la saison sèche n'est pas livrée, `RainCycle` non branché avant HUM-2b-2 | B, mécanisme absent | — |
+| NEI | ensuite (`J2.md`) | | |
 
 **Pourquoi la moyenne d'abord** : elle seule change la carte des biomes du générateur (`Biome::classify` lit la
 moyenne annuelle), et l'amplitude se mesure en écart à elle. L'amplitude ne pèse que sur la simulation, qui ne vit
 pas encore sur le globe.
 
-**État (2026-12-20)** : J2-c1, J2-c2, J2-c3 et ANO-g (`e26b81cd`) sont clos ; PLU, NEI restent « ensuite, une à la fois » (tableau ci-dessus), la déclinaison vraie et les 365 jours au début de J2-d (`J2-c3.md`). J2-c reste ouverte.
+**État (2026-12-20)** : J2-c1, J2-c2, J2-c3 et ANO-g (`e26b81cd`) sont clos ; PLU (`7712c8c3`, `PLU.md`) est clos ; NEI vient ensuite (tableau ci-dessus), la déclinaison vraie et les 365 jours au début de J2-d (`J2-c3.md`). J2-c reste ouverte.

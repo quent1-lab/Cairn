@@ -7,7 +7,7 @@ saison (mécanisme absent).
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-20 (`7167bd02` mouvement vertical en service, `7712c8c3` RainCycle, contre-lecture `77adec4d`) : (1) et (2) tenus ; (3) le champ gardé, plan et grille au bit près, testé, mais **non branché à J2-d** avant HUM-2b-2 (débat, point 8) ; la saison sèche n'est pas livrée
 - **Sert** : J2 (le globe), critère 4 (le climat à la latitude vraie) et le BRIEF §2 (« précipitations modulées » dans
   l'année) : la saison sèche des savanes et des steppes, que la flore (POU) et la faune (CAP) attendent.
 - **Ouvert le** : 2026-12-20
