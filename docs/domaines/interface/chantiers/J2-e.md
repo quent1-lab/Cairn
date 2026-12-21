@@ -107,4 +107,14 @@ arête et coin du cube, 4 seeds.
   couture vue ; clic sur un lieu et banc (`?banc`) déroulés. **La cadence de la VM ne dit rien** (pas de carte graphique).
 - Non vérifié : gestes au doigt, carte graphique réelle, page servie par `cairn-server` (essayée par un serveur de fichiers).
 - Triangles relevés par le banc : 52 k (orbite) à 305 k (descente), au pixel × 8 ; plus au pixel × 2.
+- **Terrain identique natif / WASM après le correctif de la session sim** (`c955dfa1`) : 4 seeds sur 4, 200 000 points
+  chacune (altitude et température). Cause confirmée. Coût rejoué : WASM 3,8 à 4,2 µs par point, natif 3,6 à 4,4 ; le 8,2
+  d'avant était du bruit de machine.
+- **Cadence, téléphone de l'utilisateur** (Xclipse 540, 384 × 692, dpr 2,81, pixel × 2, 2026-12-21) : 60 images/s médianes et
+  pire 5 % 16,8 ms aux quatre vues (52 k à 479 k triangles). **Seuil tenu (≥ 30)**, au plafond de l'écran : la marge n'est pas
+  mesurée. PC : pas accessible à l'utilisateur ce jour, à faire.
+- **Retour de l'utilisateur : le grain bouge en déplacement et au zoom.** Cause : la maille du motif des houppiers suivait la
+  distance en continu. Corrigé : mailles fixes, doublées d'un palier à l'autre et fondues. Corrélation du motif au centre de
+  l'image entre deux zooms à 1 % d'écart (forêt, rendu logiciel, un lieu, une seule mesure) : 0,45 avant, 0,80 après ; des
+  tuiles chargeaient encore pendant la mesure. Reste fixe à l'écran, par choix : la trame 4 × 4 des dégradés.
 

@@ -70,7 +70,10 @@ void main(){
     vec3 t1=normalize(uAxe-p*dot(p,uAxe)),t2=cross(p,t1),n=normalize(p-(t1*r.x+t2*r.y)*uOmbre);
     vec4 k=texture(uCoul,vUV);c=k.rgb;float q=d*uPixel*uRayon;
     for(int i=0;i<2;i++){float L=i==0?6.:1.2,w=clamp(L/q/3.-1.,0.,1.);if(w>0.)c*=1.+w*.13*(vn(p*uRayon/L)-.5);}
-    float L=max(.09,q*3.),f=vn(p*uRayon/L);if(k.a>.05&&f<k.a*.62)c*=f<k.a*.35?.74:.86;
+    // Le grain des houppiers est accroché au terrain : sa maille ne prend que des tailles fixes, doublées d'un palier à
+    // l'autre et fondues entre deux. Une maille qui suivrait la distance ferait glisser le motif à chaque mouvement.
+    float pal=max(0.,log2(q*3./.09)),bas=floor(pal),fr=pal-bas,L=.09*exp2(bas);
+    float f=.5+(mix(vn(p*uRayon/L),vn(p*uRayon/(2.*L)+17.),fr)-.5)/sqrt(fr*fr+(1.-fr)*(1.-fr));if(k.a>.05&&f<k.a*.62)c*=f<k.a*.35?.74:.86;
     // Le jour, le relief suit le soleil ; la nuit et au ras de l'horizon, une lumière fixe le garde lisible.
     vec3 no=normalize(vec3(0,0,1)-p*p.z+vec3(1e-5,0,0)),es=cross(no,p),fixe=normalize(p*1.2+no*.6-es*.6);
     float l=mix(clamp(dot(n,fixe)/max(dot(p,fixe),.2),0.,1.8),clamp(dot(n,uSoleil)/max(dot(p,uSoleil),.25),0.,1.8),smoothstep(4.,18.,e)*.65);c*=.5+.5*l;
