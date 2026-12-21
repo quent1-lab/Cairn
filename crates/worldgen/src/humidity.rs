@@ -16,6 +16,7 @@
 //! altitude et vent. Coût : `steps` évaluations d'altitude par requête —
 //! cher ; sera calculé sur macro-grille et mis en cache au chunking.
 
+use cairn_core::Portable;
 use std::cell::RefCell;
 
 use cairn_core::scale::km_to_tiles;
@@ -338,7 +339,7 @@ fn fixed_point(cfg: &HumidityConfig, from: f64, to: f64) -> f64 {
 /// (1 − `ocean_evaporation`)^K < [`SEA_MEMORY_TOLERANCE`]. Ce qui précède ne pèse alors plus sur l'air que sous ce
 /// seuil, et l'air y est à son point fixe de la mer, 1. Au réglage par défaut, 57 pas.
 fn sea_memory(cfg: &HumidityConfig) -> usize {
-    (SEA_MEMORY_TOLERANCE.ln() / (1.0 - cfg.ocean_evaporation).ln()).ceil() as usize
+    (SEA_MEMORY_TOLERANCE.ln_p() / (1.0 - cfg.ocean_evaporation).ln_p()).ceil() as usize
 }
 
 /// Le poids que garde l'air de l'amont après la traversée de la mer qui arrête la remontée : 10⁻⁴, le seuil d'une

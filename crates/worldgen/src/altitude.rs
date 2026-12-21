@@ -6,6 +6,7 @@
 //!   s'exprime pleinement qu'à l'intérieur des terres — les côtes restent
 //!   des plaines, les chaînes de montagnes sont continentales.
 
+use cairn_core::Portable;
 use cairn_core::WorldSeed;
 use cairn_core::scale::km_to_tiles;
 
@@ -211,7 +212,7 @@ impl AltitudeField {
     /// Les zones de rugosité sur un globe de rayon `radius` tuiles (REL-b) ; appelé par `WorldGen::globe_with_config`.
     pub fn with_zones(mut self, seed: WorldSeed, radius: f64) -> Self {
         if let Some(z) = self.cfg.relief_zones {
-            let amps: Vec<f64> = (0..z.octaves).map(|k| std::f64::consts::FRAC_1_SQRT_2.powi(k as i32)).collect();
+            let amps: Vec<f64> = (0..z.octaves).map(|k| std::f64::consts::FRAC_1_SQRT_2.powi_p(k as i32)).collect();
             let norm: f64 = amps.iter().sum();
             let f = Fbm::with_spectrum(seed.derive(salt::RELIEF_ZONES), 1.0 / (z.wavelength_radii * radius), &amps, norm);
             self.zones = Some((f, z));
@@ -219,7 +220,7 @@ impl AltitudeField {
         if let Some(v) = self.cfg.vertical {
             self.vertical = Some((v, cairn_core::scale::tiles_to_km(radius) / EARTH_RADIUS_KM));
             let pl = v.plateau;
-            let amps: Vec<f64> = (0..pl.octaves).map(|k| std::f64::consts::FRAC_1_SQRT_2.powi(k as i32)).collect();
+            let amps: Vec<f64> = (0..pl.octaves).map(|k| std::f64::consts::FRAC_1_SQRT_2.powi_p(k as i32)).collect();
             let norm: f64 = amps.iter().sum();
             self.plateau =
                 Some(Fbm::with_spectrum(seed.derive(salt::PLATEAU), 1.0 / (pl.wavelength_radii * radius), &amps, norm));
@@ -230,7 +231,7 @@ impl AltitudeField {
     /// Le multiplicateur des zones de rugosité en `p` (1 sans zones).
     fn zone_factor(&self, p: Point) -> f64 {
         match &self.zones {
-            Some((f, z)) => (z.sigma * f.at(p) / z.noise_std - z.sigma * z.sigma).exp(),
+            Some((f, z)) => (z.sigma * f.at(p) / z.noise_std - z.sigma * z.sigma).exp_p(),
             None => 1.0,
         }
     }
@@ -372,7 +373,7 @@ impl AltitudeField {
 fn normal_cdf(z: f64) -> f64 {
     let x = z.abs() / std::f64::consts::SQRT_2;
     let t = 1.0 / (1.0 + 0.3275911 * x);
-    let y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * (-x * x).exp();
+    let y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * (-x * x).exp_p();
     let erf = if z < 0.0 { -y } else { y };
     0.5 * (1.0 + erf)
 }

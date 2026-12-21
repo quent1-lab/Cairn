@@ -463,7 +463,7 @@ pub fn random_walks(
 ) -> f64 {
     let elevation = |lat: f64, lon: f64| elevation_globe(altitude, globe, centre, globe.from_sphere(unit(lat, lon)));
     let s = std::f64::consts::SQRT_2 * eddy_spread(cfg, globe);
-    let memory = (crate::humidity::SEA_MEMORY_TOLERANCE.ln() / (1.0 - cfg.ocean_evaporation).ln()).ceil() as usize;
+    let memory = (crate::humidity::SEA_MEMORY_TOLERANCE.ln_p() / (1.0 - cfg.ocean_evaporation).ln_p()).ceil() as usize;
     let mut state: u64 = 0x9E37_79B9_7F4A_7C15 ^ lat.to_bits() ^ lon.to_bits().rotate_left(17);
     let mut total = 0.0;
     let mut coefs: Vec<(f64, f64)> = Vec::new();
