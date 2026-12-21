@@ -118,3 +118,5 @@ arête et coin du cube, 4 seeds.
   l'image entre deux zooms à 1 % d'écart (forêt, rendu logiciel, un lieu, une seule mesure) : 0,45 avant, 0,80 après ; des
   tuiles chargeaient encore pendant la mesure. Reste fixe à l'écran, par choix : la trame 4 × 4 des dégradés.
 
+- **Cadence, même téléphone, après le correctif du grain** (`4a37463a`, 2026-12-21) : 60 images/s et pire 5 % 16,7 à 16,8 ms aux
+  quatre vues ; aucun coût visible, toujours au plafond de l'écran.
