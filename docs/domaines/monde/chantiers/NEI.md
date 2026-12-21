@@ -243,3 +243,62 @@ mesurée). Durée : jours à au moins 1 cm.
   ne change la durée que d'un jour, point 7), DDF, ρ fixe (le manteau se tasse), la moyenne (TMAX + TMIN) / 2.
 - **Régime** : stations de plaine de l'hémisphère Nord, 1991-2020, surtout États-Unis, Canada, Europe, Russie ; la
   forêt et la toundra mêlées (le vent tasse et emporte la neige de la toundra : Sturm et al. 1995, à sourcer).
+
+### Mesures (2026-12-21, `25519bda` ; `scripts/nei/ghcn_choisir.py`, `scripts/nei/ghcn_manteau.py` ; sorties `out/nei/ghcn_manteau_ts{0,1}.{csv,txt}`, non suivies)
+
+583 stations tirées (25 par bande de 5° et continent), **145 retenues** (au moins 15 hivers complets) : 35 de 30-40°,
+46 de 40-50°, 35 de 50-60°, 25 de 60-70°, 4 de 70-80° ; **aucune d'Asie** : les stations russes et japonaises de GHCN
+n'écrivent la hauteur de neige que les jours où il y en a (absente = nulle ou non mesurée, indiscernables). Le régime
+est celui de l'Amérique du Nord et de l'Europe ; l'intérieur de la Sibérie manque. Neige sous 0 °C (prédit) et sous
+1 °C (le seuil moyen sourcé depuis, Jennings et al. 2018, `SOURCES.md`) :
+
+| | durée − mesure (médiane, \|écart\|, corrélation) | hauteur max modèle / mesure (médiane, p25-p75, rang) |
+|---|---|---|
+| B1, météo de l'hiver, 0 °C | − 4 j, 10 j, 0,971 | 0,58 (0,43-0,76), 0,847 |
+| B1, 1 °C | + 1 j, 10 j, 0,976 | 0,70 (0,51-0,94), 0,851 |
+| B2, climatologie de la station, 0 °C | + 27 j, 32 j, 0,902 | 1,31 (0,62-2,31), 0,638 |
+| B2s, sinusoïde et pluie constante (ce que sait le globe), 0 °C | + 36 j, 36 j, 0,907 | 1,95 (1,17-3,14), 0,691 |
+
+Par régime (0 °C ; durée, hauteur) : froid continental (≥ 120 jours sous 0 °C, 47 stations) B1 − 2 j × 0,63, B2 + 25 j
+× 1,24, B2s + 29 j × 1,87 ; entre-deux (60-120 j, 32) B1 − 4 j × 0,57, B2 + 50 j × 2,17, B2s + 60 j × 3,00 ; hiver doux
+(< 60 j, 66) B1 − 10 j × 0,47, B2 et B2s × 0 (à 1 °C : × 1,28 et × 1,61).
+
+La mesure par bande (médianes des stations) : 30-40° 0 cm (p75 10) ; 40-50° **30 cm** (15-39 ; Amérique 32, Europe 17),
+62 jours à 1 cm, 9 à 20 cm ; 50-60° **29 cm** (13-46 ; Amérique 40, Europe 10), 75 / 13 jours ; 60-70° **58 cm**
+(49-89), 186 / 152 jours, 20 jours à 50 cm ; 70-80° (4 stations) 32 cm, 244 / 123 jours.
+
+- **B1 tenue** : la durée à 10 jours près (corrélation 0,97) ; la hauteur 0,58 à 0 °C (sous 0,6, au-dessus du seuil de
+  réfutation 0,5), **0,70 au seuil sourcé de 1 °C**, rang 0,85. Le modèle est bas, comme on l'attend de la pluie des
+  pluviomètres, qui perdent une part de la neige au vent (à sourcer), et d'une densité constante, quand la neige
+  fraîche est plus légère.
+- **B2 réfutée sur la durée** : dans le froid continental, la climatologie ajoute 27 jours à B1 (prédit moins de 20) ;
+  la hauteur y tient (× 1,24). Entre-deux, + 50 jours et × 2,2 ; dans les hivers doux, tout ou rien (prédit). **Sur une
+  climatologie, chaque jour d'hiver gèle** : ni redoux qui fond, ni pluie froide ; la sinusoïde du globe (B2s) fait pire,
+  + 29 à + 60 jours et × 1,9 à 3.
+- **B3 tenue sauf à 50-60°** : 30 cm (prédit 30-60) et 13 jours à 20 cm (prédit 60-130) : la bande est européenne et
+  maritime à 50-60° (Pays-Bas, Allemagne, sud de la Suède : 10 cm) ; l'Amérique y a 40 cm. Le régime, pas la loi.
+- **B4 non mesurée** : les 8 stations à WESD donnent une densité de 0,100 au p10 comme à la médiane : un équivalent
+  tiré de la hauteur par la règle de 10 pour 1, non mesuré. ρ reste un choix (Sturm 2010 : 0,22-0,26 au départ).
+- **Seuil** : le degré-jour est retenu ; **le globe ne peut pas le porter sur sa seule climatologie** (+ 29 à + 60
+  jours, hauteur × 2 à 3). Ce qui manque : **la météo du jour** (l'écart de chaque jour à la moyenne).
+
+### NEI-b1′ — la météo du jour en espérance (prédictions écrites avant la mesure)
+
+Ce que le globe sait déjà de la météo du jour : l'écart-type de l'anomalie journalière, **0,43-0,52 fois la
+demi-amplitude A1 en hiver, 0,24-0,36 en été** (cinq stations, `SOURCES.md`, ANO). Le manteau peut lire la météo en
+**espérance** (le degré-jour positif à loi normale des modèles de calotte, Reeh 1991, Calov et Greve 2005, à sourcer) :
+chaque jour, T suit une loi normale N(μ, σ) ; la part de neige vaut Φ((T_s − μ) / σ), la fonte DDF × E[max(T, 0)]
+= DDF × (σ φ(μ/σ) + μ Φ(μ/σ)). Sans tirage, une fonction de la climatologie et de σ. Variantes :
+
+- **B2t** (diagnostic) : l'air de la climatologie, la pluie de chaque hiver ; **B2p** : l'air de chaque hiver, la pluie
+  de la climatologie. Prédit : B2p à 5 jours et 20 % de B1 ; B2t à 10 jours et 30 % de B2 (c'est l'air qui compte).
+- **B5** (climatologie de la station et son σ mesuré, jour par jour) : durée − mesure **à 15 jours** en médiane dans le
+  froid continental et l'entre-deux, **à 20** dans les hivers doux ; hauteur **0,5 à 1,3** fois la mesure dans chaque
+  régime (B1 est à 0,5-0,7 : B5 ne fera pas mieux que la météo vraie, mais ne doit pas faire plus de 2 fois mieux).
+- **B5s** (ce que saura le globe : la sinusoïde, σ = A1 × 0,47 au cœur de l'hiver et 0,30 au cœur de l'été, entre les
+  deux selon la saison, la pluie de l'année constante) : durée − mesure à **25 jours** en médiane dans chaque régime,
+  hauteur **0,5 à 2**.
+- **Seuil de décision** : si B5s tient, NEI-b2 porte ce manteau sur le globe (champ du générateur, la loi de σ en
+  entrée, sourcée) ; si B5 tient et B5s non, ce qui manque est la saison de la pluie (`RainCycle`, PLU) ou la forme
+  de l'air ; si B5 non plus, la météo du jour doit être tirée (l'anomalie d'ANO, éteinte jusqu'à J3) : question à
+  l'utilisateur. Neige sous 1 °C (sourcé) et 0 °C, DDF 3, ρ 0,25 comme B1.
