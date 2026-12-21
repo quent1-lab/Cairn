@@ -120,6 +120,17 @@ pub struct Climate {
     anomaly_scale: f64,
 }
 
+/// Feature `profile` (J2-d) : les appels de [`Climate::local`], cumulés ; sur
+/// le globe, chacun calcule la latitude et le cycle de saison de sa tuile.
+#[cfg(feature = "profile")]
+static LOCAL_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Les appels de [`Climate::local`] depuis le début du processus (feature `profile`).
+#[cfg(feature = "profile")]
+pub fn local_calls() -> u64 {
+    LOCAL_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 impl Climate {
     /// Construit le climat depuis **le worldgen** — la même géométrie que la
     /// couche de température moyenne, pas une copie locale qui pourrait
@@ -143,6 +154,8 @@ impl Climate {
     /// le globe, le centre de la tuile ; hors des faces, la latitude que donne
     /// l'atlas (la simulation n'y va pas).
     pub fn local(&self, x: i64, y: i64) -> Local {
+        #[cfg(feature = "profile")]
+        LOCAL_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         match &self.geometry {
             Geometry::Plane(latitude) => {
                 let l = latitude.signed_fraction(y);

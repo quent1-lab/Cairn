@@ -16,6 +16,8 @@ math-double-glibc = []
 math-double-libm = []
 # Compte les appels par fonction et par lieu d'appel (`math::compte`).
 math-compte = []
+# Compte les appels de la géométrie (`geo::compte`, J2-d).
+geo-compte = []
 
 [lints.clippy]
 disallowed_methods = "deny"

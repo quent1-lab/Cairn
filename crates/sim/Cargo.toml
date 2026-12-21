@@ -6,6 +6,8 @@ edition.workspace = true
 [features]
 # DET-2 : compte les appels aux fonctions transcendantes par lieu d'appel (banc `cout`).
 math-compte = ["cairn-core/math-compte"]
+# J2-d : compte les appels de la géométrie (`cairn_core::geo::compte`), pour borner le coût de la sphère.
+geo-compte = ["cairn-core/geo-compte"]
 # Instrumentation du taux d'utilisation des chunks (mesure M1 du chantier de
 # performance). Hors de cette feature, le code de mesure n'existe pas dans le
 # binaire : un compteur dans `World::tile` serait sur le chemin le plus chaud

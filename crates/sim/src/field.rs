@@ -241,6 +241,11 @@ pub struct FaunaField {
     pub flows: FieldFlows,
     /// Observation par espèce et par mois (`FieldMonths`), allumée par un banc.
     pub months: Option<FieldMonths>,
+    /// Feature `profile` (J2-d) : le temps du rejeu quotidien (`replay_all`),
+    /// en (nanosecondes, mailles rejouées), des mailles avec gibier [0] et sans
+    /// gibier [1] (mer, glace, désert nu) au moment du rejeu.
+    #[cfg(feature = "profile")]
+    pub replay_cost: [(u128, u64); 2],
 }
 
 /// Le facteur d'habitat de `species` dans `zone`, calculé la première fois
@@ -685,7 +690,14 @@ impl FaunaField {
         through: u64,
     ) {
         for (z, d) in self.dormant.iter_mut() {
+            #[cfg(feature = "profile")]
+            let (t0, k) = (std::time::Instant::now(), usize::from(d.herds.iter().all(|h| h.population <= 0.0)));
             Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, *z, d, through);
+            #[cfg(feature = "profile")]
+            {
+                self.replay_cost[k].0 += t0.elapsed().as_nanos();
+                self.replay_cost[k].1 += 1;
+            }
         }
     }
 

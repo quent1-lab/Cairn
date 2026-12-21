@@ -14,6 +14,39 @@
 
 use crate::math::Portable;
 
+/// Feature `geo-compte` (mesure seulement, J2-d) : chaque appel d'une fonction qui relie ou déplace des positions est
+/// compté, pour borner ce que coûterait la sphère (`Globe::delta` ≈ 300 ns contre 4 ns sur le plan) avant de brancher.
+/// Les fonctions d'adressage (tuile, cellule) ne sont pas comptées : elles restent des opérations de grille.
+#[cfg(feature = "geo-compte")]
+pub mod compte {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    /// Les fonctions comptées, dans l'ordre des compteurs.
+    pub const NOMS: [&str; 10] =
+        ["delta", "distance", "distance2", "offset", "toward", "midpoint", "north", "delta_tiles", "distance2_tiles", "offset_tile"];
+    #[allow(clippy::declare_interior_mutable_const)]
+    const Z: AtomicU64 = AtomicU64::new(0);
+    static N: [AtomicU64; 10] = [Z; 10];
+
+    #[inline]
+    pub(super) fn un(i: usize) {
+        N[i].fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// Les comptes cumulés, dans l'ordre de [`NOMS`].
+    pub fn releve() -> [u64; 10] {
+        std::array::from_fn(|i| N[i].load(Ordering::Relaxed))
+    }
+}
+
+/// Compte un appel sous `geo-compte`, rien sinon.
+macro_rules! compter {
+    ($i:expr) => {
+        #[cfg(feature = "geo-compte")]
+        compte::un($i);
+    };
+}
+
 /// Une position continue, en tuiles.
 pub type Pos = (f64, f64);
 
@@ -21,51 +54,59 @@ pub type Pos = (f64, f64);
 /// `atan2(−0, x)` ≠ `atan2(+0, x)`).
 #[inline]
 pub fn delta(from: Pos, to: Pos) -> (f64, f64) {
+    compter!(0);
     (to.0 - from.0, to.1 - from.1)
 }
 
 /// La distance de `from` à `to`, en tuiles : `hypot_p` de l'écart.
 #[inline]
 pub fn distance(from: Pos, to: Pos) -> f64 {
-    let (dx, dy) = delta(from, to);
+    compter!(1);
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1); // `delta`, sans le compter deux fois
     dx.hypot_p(dy)
 }
 
 /// Le carré de la distance de `from` à `to`, en tuiles² : `dx.powi_p(2) + dy.powi_p(2)` (pour comparer sans racine).
 #[inline]
 pub fn distance2(from: Pos, to: Pos) -> f64 {
-    let (dx, dy) = delta(from, to);
+    compter!(2);
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1); // `delta`, sans le compter deux fois
     dx.powi_p(2) + dy.powi_p(2)
 }
 
 /// L'écart local d'une tuile `from` à une tuile `to`, en tuiles entières.
 #[inline]
 pub fn delta_tiles(from: (i64, i64), to: (i64, i64)) -> (i64, i64) {
+    compter!(7);
     (to.0 - from.0, to.1 - from.1)
 }
 
 /// La position atteinte en partant de `pos` d'un vecteur local `step` (en tuiles).
 #[inline]
 pub fn offset(pos: Pos, step: (f64, f64)) -> Pos {
+    compter!(3);
     (pos.0 + step.0, pos.1 + step.1)
 }
 
 /// La tuile atteinte en partant de la tuile `tile` d'un écart entier `step`.
 #[inline]
 pub fn offset_tile(tile: (i64, i64), step: (i64, i64)) -> (i64, i64) {
+    compter!(9);
     (tile.0 + step.0, tile.1 + step.1)
 }
 
 /// Le point à la fraction `t` du chemin de `from` à `to` : `from + t · (to − from)`.
 #[inline]
 pub fn toward(from: Pos, to: Pos, t: f64) -> Pos {
+    compter!(4);
     (from.0 + t * (to.0 - from.0), from.1 + t * (to.1 - from.1))
 }
 
 /// Le carré de la distance entre deux tuiles, en tuiles² entières.
 #[inline]
 pub fn distance2_tiles(from: (i64, i64), to: (i64, i64)) -> i64 {
-    let (dx, dy) = delta_tiles(from, to);
+    compter!(8);
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1); // `delta_tiles`, sans le compter deux fois
     dx.pow(2) + dy.pow(2)
 }
 
@@ -92,12 +133,14 @@ pub fn tile_center(tile: (i64, i64)) -> Pos {
 /// Le milieu de `a` et `b` : `((a + b) / 2)`.
 #[inline]
 pub fn midpoint(a: Pos, b: Pos) -> Pos {
+    compter!(5);
     ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
 }
 
 /// Le nord local, vecteur unitaire.
 #[inline]
 pub fn north(_pos: Pos) -> (f64, f64) {
+    compter!(6);
     (0.0, -1.0)
 }
 
