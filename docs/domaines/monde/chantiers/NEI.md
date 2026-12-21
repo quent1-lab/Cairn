@@ -9,7 +9,7 @@ tient, quelle épaisseur ; ses effets sur la faune (accès au fourrage, marche) 
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : suspendu le 2026-12-20 (point de cap, décision de l'utilisateur : l'eau d'abord, chantier `EAU`) ; reprend avec une pluie juste et une référence d'épaisseur sourcée
+- **Statut** : repris le 2026-12-21 (« Lance NEI », après la clôture d'EAU) ; suspendu le 2026-12-20 (point de cap, l'eau d'abord)
 - **Sert** : J2 (le globe), critère 4 (le climat à la latitude vraie) et le BRIEF §2 (hivers rudes) : la saison de
   neige que liront la faune (CHA-5, HIV : accès au fourrage) et les humains (froid, marche) quand la simulation vivra
   sur le globe (J2-d).
@@ -19,7 +19,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
   saison de neige du globe en champ du générateur (comme `seasonal_cycle`, lu par rien avant J2-d), sur 4 seeds,
   jugée contre la Terre par bande avec un seuil écrit avant ; plan au bit près, testé ; (3) ou, si l'entrée manque,
   le manque nommé et une question « point de cap ».
-- **Chaîne** : J2 → J2-c → NEI → NEI-a
+- **Chaîne** : J2 → J2-c → NEI → NEI-b (NEI-a clos)
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
 - **Dernier point de cap** : 2aa207e4 (2026-12-20, suspension ; avant : d799eb78, ouverture)
@@ -190,3 +190,56 @@ gardée dans NEI.
 sensibilité de la durée a été mesurée sur la Terre, pas sur le globe, dont les hivers (J2-c2) et les terres diffèrent ;
 le seuil de 1 mm d'eau fait la durée la plus longue possible (10 mm la raccourcit d'un mois aux latitudes moyennes,
 `terre.py`).
+
+## Reprise (2026-12-21, après EAU, `03a44191`)
+
+**NEI-a clos sur la pluie d'EAU** (`EAU.md`, EAU-c) : les bandes de la neige (40-70°) pleuvent 1,1-1,6 fois la Terre
+en médiane, 1,5-2,8 en moyenne ; l'excès est la pluie du relief (`ORO` au registre). La conversion en mm reste dans
+`scripts/nei/pluie_mm.py` (W_mer de la Terre × `base_rainout` × p / Δt) : le générateur n'a pas encore de pluie en mm,
+NEI-b2 la lui donnera s'il en a besoin. La durée de la neige dépend peu de la pluie (− 16 / + 27 jours pour × 0,2 / × 5,
+point 7) ; l'épaisseur en dépend au premier ordre.
+
+## NEI-b1 — la référence d'épaisseur : les stations de la Terre
+
+### Lecture (2026-12-21)
+
+Ce que lit la faune est une **hauteur** de neige (creusement sous 20 cm, accès bloqué au-delà de 50 cm,
+`faune/SOURCES.md`). R1 est écarté (équivalent en eau 4 à 7 fois trop bas). **GHCN-Daily** (NOAA NCEI) mesure la
+hauteur de neige au sol chaque jour (SNWD, mm) avec l'air (TMAX, TMIN) et la pluie (PRCP) **à la même station** :
+9 974 stations de 30° à 80° N ont SNWD jusqu'en 2020 sur au moins 20 ans (6 406 aux États-Unis, 690 au Canada, 588 en
+Russie, 503 en Allemagne, 448 en Suède). Il sert deux fois : la référence par bande (hauteur maximale de l'hiver, jours
+au-dessus de 1, 20 et 50 cm), et le juge du mécanisme (un manteau par degré-jour nourri par l'air et la pluie de la
+station, contre la hauteur mesurée : deux compteurs indépendants). Les stations qui mesurent aussi l'équivalent en eau
+(WESD, surtout aux États-Unis) donnent la densité du manteau, mesurée plutôt que posée.
+
+Échantillon : stations sous 1 000 m (comme les terres de la comparaison par bande), hivers 1991-2020 complets (≥ 90 %
+des jours d'octobre à mai pour SNWD, TMAX, TMIN, PRCP), au moins 15 hivers ; tirage stratifié par bande de 5° et par
+continent (Amérique du Nord, Europe, Asie), au plus 25 stations par case, au hasard d'une graine fixée. Le globe n'a
+qu'une climatologie (moyenne, A1, retard ; pas de météo du jour, l'anomalie est éteinte jusqu'à J3) : le manteau est
+donc aussi nourri par la **climatologie de la station** (moyenne des hivers, jour par jour), pour mesurer ce que perd
+le globe.
+
+### Prédictions (écrites avant la mesure)
+
+Modèle : neige si T < 0 °C (T = (TMAX + TMIN) / 2), fonte DDF × T si T > 0 avec DDF = 3 mm/°C/jour (choix ; fourchette
+2-6 de `degre_jour.py`, à sourcer), hauteur = équivalent en eau / ρ avec ρ = 0,25 (choix, à juger contre la densité
+mesurée). Durée : jours à au moins 1 cm.
+
+- **B1** (mécanisme, météo réelle de chaque hiver) : contre la hauteur mesurée, médiane des hivers de chaque station,
+  la durée s'écarte de **moins de 20 jours** en médiane (corrélation entre stations ≥ 0,85) ; la hauteur maximale
+  modèle / mesure vaut **0,6 à 1,6** en médiane (corrélation de rang ≥ 0,6). Réfutée hors de 0,5-2 ou sous 0,5 de
+  corrélation.
+- **B2** (climatologie de la station) : dans le froid continental (≥ 120 jours sous 0 °C), la durée reste à 20 jours de
+  B1 et la hauteur maximale à 0,6-1,6 fois la mesure ; dans les hivers doux (< 60 jours sous 0 °C), l'erreur dépasse
+  un facteur 2 dans un sens ou l'autre (tout neige ou tout pluie autour de 0 °C).
+- **B3** (la loi de la Terre, mesurée) : médiane par bande de la hauteur maximale de l'hiver : 30-40° **< 5 cm**,
+  40-50° **10-30 cm**, 50-60° **30-60 cm**, 60-70° **50-90 cm** ; jours à au moins 20 cm : 40-50° 0-40, 50-60° 60-130,
+  60-70° 120-190.
+- **B4** (densité, stations à WESD) : densité moyenne de l'hiver, médiane **0,20-0,30**.
+- **Seuil de décision** : si B1 tient, le degré-jour est retenu pour le globe ; si B2 tient dans le froid
+  continental, le globe peut le porter sur sa climatologie (NEI-b2) ; sinon, ce qui manque (la météo du jour : `NTP`,
+  l'anomalie éteinte) est nommé et la question va à l'utilisateur.
+- **Ce qui est un choix non sourcé** : le seuil de 0 °C (une fourchette 0-2 °C dans la littérature, à sourcer ; + 1 °C
+  ne change la durée que d'un jour, point 7), DDF, ρ fixe (le manteau se tasse), la moyenne (TMAX + TMIN) / 2.
+- **Régime** : stations de plaine de l'hémisphère Nord, 1991-2020, surtout États-Unis, Canada, Europe, Russie ; la
+  forêt et la toundra mêlées (le vent tasse et emporte la neige de la toundra : Sturm et al. 1995, à sourcer).
