@@ -344,3 +344,67 @@ change pas une médiane par lieu : elle n'est pas tirée.
 - **Seuil de décision** : si B6s tient, NEI-b2 porte ce manteau à météo tirée dans le générateur (champ de la saison
   de neige, la loi de σ et l'autocorrélation en entrée, sourcées) ; s'il ne tient que dans le froid, le champ est porté
   avec le manque écrit (les hivers doux) ; sinon, question à l'utilisateur.
+
+### Mesures de NEI-b1″ (2026-12-21, `ghcn_manteau.py` à ce commit ; 30 hivers tirés, graine 1)
+
+| neige sous 1 °C (0 °C) | froid continental | entre-deux | hiver doux | toutes (rang de la hauteur) |
+|---|---|---|---|---|
+| B1 (météo vraie) | + 4 j × 0,68 | + 5 j × 0,72 | − 2 j × 0,68 | + 1 j × 0,70 (0,85) |
+| B6 (station, météo tirée) | + 8 j × 0,67 | + 33 j × 0,96 | + 26 j × 1,09 | + 20 j × 0,86 (0,78) |
+| **B6s (ce que saura le globe)** | **+ 15 j × 1,12** (+ 10 j × 1,10) | **+ 38 j × 1,07** (+ 34 j × 1,01) | **+ 25 j × 1,18** (+ 19 j × 1,03) | + 28 j × 1,16 (0,79) |
+
+Par bande, hauteur maximale B6s contre la mesure : 40-50° 34 / 30 cm, 50-60° 44 / 29 (Amérique 40, Europe 10), 60-70°
+52 / 58 ; jours à 20 cm 19 / 9, 68 / 13, 114 / 152.
+
+- **B6s tenue dans le froid continental** (+ 15 jours, × 1,12) **et sur la hauteur partout** (× 1,0-1,2) ; **réfutée
+  sur la durée dans l'entre-deux** (+ 34 à + 38 jours) et à la limite dans les hivers doux (+ 19 à + 25).
+- **B6 réfutée hors du froid** (+ 26 à + 33 jours de la mesure, au lieu de 15 de B1) : avec le σ de la station, la
+  météo tirée garde un mois de trop dans l'entre-deux. C'est l'excès de B2p (l'air vrai, la pluie lissée : + 22 à + 26
+  jours) : **la pluie tirée sans lien avec l'air** tombe autant les jours froids que les jours doux, quand la vraie
+  pluie des hivers doux vient surtout avec l'air doux de la mer (une autre explication que les mêmes chiffres
+  n'excluent pas : l'asymétrie des anomalies d'hiver, que la loi normale ignore).
+- La hauteur de B6s (× 1,1) est au-dessus de B1 (× 0,7) : deux erreurs qui se compensent en partie (la neige en trop
+  de la pluie sans lien, la neige en moins du pluviomètre et de la densité fixe).
+- **Seuil** : B6s ne tient que dans le froid : **le champ est porté** (NEI-b2), avec le manque écrit — dans les hivers
+  doux et l'entre-deux, la saison dure un mois de trop, faute du lien entre la pluie et l'air du jour (au registre,
+  `NEI-c`). Neige sous **1 °C** (le seuil sourcé). Second compteur de la loi aux stations (hors du régime de R1, qui
+  compte 1 mm d'eau) : durée à 1 cm − jours sous 0 °C **− 10 jours** en médiane (p10 − 48, p90 + 22 ; 90 stations à au
+  moins 30 jours de gel).
+
+## NEI-b2 — la saison de neige du globe
+
+### Lecture (2026-12-21) et plan
+
+Le générateur sait de chaque lieu du globe : l'air moyen à son altitude (`WorldGen::mean_temperature`, J2-c1), la
+demi-amplitude A1 et le retard de la saison (`seasonal_cycle`, J2-c2), la pluie de l'année en part de l'eau de l'air
+(`precipitation`). Il manque **la pluie en mm**, qui ne vit que dans `scripts/nei/pluie_mm.py` (P = W_mer(|lat|) ×
+`base_rainout` × p / Δt). Deux commits, un par chose :
+
+1. **NEI-b2a, la pluie en mm** : `WorldGen::precipitation_mm(x, y)` (globe seul ; W_mer de la Terre en table par
+   latitude, NCEP R1, celle du script) ; jugée contre `pluie_mm.py` aux mêmes mailles (même chiffre à 1 % près : deux
+   compteurs, un seul calcul).
+2. **NEI-b2b, la saison de neige** : `WorldGen::snow_season(x, y)` (globe seul, `None` sur le plan), le manteau de
+   B6s : la sinusoïde du lieu, σ = A1 × (0,385 − 0,085 cos) (0,47 au cœur de l'hiver, 0,30 au cœur de l'été),
+   anomalie AR(1) à 0,80, neige sous 1 °C, fonte 3 mm/°C/jour, densité 0,25 ; 30 années tirées de la graine du monde,
+   **une seule suite d'anomalies réduites pour tout le globe** (chaque lieu la porte à son σ : le champ est lisse,
+   une fonction de la moyenne, de A1 et de la pluie ; une suite par lieu ferait des taches de tirage) ; rend les
+   médianes des années : durée à 1 cm, hauteur maximale, jours à 20 et 50 cm. Coût attendu : 30 × 730 pas, quelques
+   dizaines de µs par appel : sans grille (J2-d décidera du cache).
+
+### Prédictions (écrites avant la mesure)
+
+Globe de Cairn, 4 seeds (7, 42, 1337, 2024), réglage en service, terres sous 1 000 m (comme les stations) de 30° à 70°,
+mailles de 0,75° :
+
+- **C0** (NEI-b2a) : la pluie en mm de `precipitation_mm` égale celle de `pluie_mm.py` aux mêmes mailles à 1 % près.
+- **C1** (la loi, second compteur) : durée à 1 cm − jours sous 0 °C (sur la sinusoïde du lieu), médiane des mailles à
+  au moins 30 jours de gel, **entre − 10 et + 30 jours** sur chaque seed (stations − 10, B6s y ajoute 15 à 38 jours).
+- **C2** (par bande, contre la mesure des stations) : hauteur maximale médiane **0,7 à 2,5 fois** celle des stations
+  dans 40-50°, 50-60° et 60-70° (B6s × 1,0-1,2, la pluie du globe 1,1-1,6 fois la Terre en médiane) ; 30-40° sous 10 cm.
+  Réfutée si une bande sort de 0,5-3.
+- **C3** : le plan inchangé au bit près (`snow_season` et `precipitation_mm` rendent `None` sur le plan ; rien ne les lit).
+- **Seuil de décision** : si C0 à C3 tiennent, le champ est gardé (lu par rien avant J2-d) et NEI se clôt ; si C2 est
+  réfutée par excès dans le sens de la pluie du relief, le manque est nommé (`ORO`) et NEI se clôt de même ; sinon,
+  point de cap.
+- **Ce qui est un choix non sourcé** : la densité fixe (Sturm 2010 : 0,22-0,26 au départ, plus lourde au printemps), DDF
+  3 (fourchette 2-6), la suite unique d'anomalies, la pluie constante dans l'année (`RainCycle` non branché, PLU).

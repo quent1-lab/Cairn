@@ -11,7 +11,7 @@ pour SNWD, TMAX, TMIN et PRCP ; valeurs à drapeau de qualité écartées) :
   sur 31 jours) ;
 - B2s (non prédit, ce que sait le globe) : la sinusoïde annuelle de l'air (moyenne, harmonique annuelle) et la pluie
   moyenne de l'année, constante.
-B2t et B2p (diagnostic) : l'air de la climatologie et la pluie de l'hiver, puis l'inverse ; B5 et B5s (NEI-b1′) : le
+B2t et B2p (diagnostic) : l'air de la climatologie et la pluie de l'hiver, puis l'inverse ; B6 et B6s (NEI-b1″) : les mêmes sur 30 hivers de météo tirée (`snowpack_drawn`) ; B5 et B5s (NEI-b1′) : le
 manteau à météo du jour en espérance (`snowpack_sigma`), sur la climatologie et le σ mesuré de la station, puis sur la
 sinusoïde, la pluie constante et σ = A1 × (0,47 en hiver … 0,30 en été).
 Médianes des hivers par station ; densité des stations à WESD (équivalent en eau / hauteur, jours à au moins 5 cm).
@@ -82,6 +82,24 @@ def snowpack_sigma(mu, sigma, p):
     return out
 
 
+NDRAW, RHO1 = 30, 0.80
+RNG = np.random.default_rng(1)
+
+
+def snowpack_drawn(mu, sigma, p):
+    """NEI-b1″ : le manteau sur NDRAW hivers de météo tirée, une anomalie AR(1) d'autocorrélation RHO1 à un jour et
+    d'écart-type sigma (jour par jour) autour de mu ; rend l'équivalent en eau (NDRAW × jours)."""
+    a = RNG.standard_normal(NDRAW)
+    swe, out = np.zeros(NDRAW), np.empty((NDRAW, len(mu)))
+    for i in range(len(mu)):
+        a = RHO1 * a + np.sqrt(1.0 - RHO1 * RHO1) * RNG.standard_normal(NDRAW)
+        t = mu[i] + sigma[i] * a
+        swe = np.where(t < TS, swe + p[i], swe)
+        swe = np.maximum(swe - DDF * np.maximum(t, 0.0), 0.0)
+        out[:, i] = swe
+    return out
+
+
 def stats(depth_cm, valid=None):
     d = depth_cm if valid is None else depth_cm[valid]
     return np.array([d.max(), (d >= 1).sum(), (d >= 20).sum(), (d >= 50).sum()], dtype=float)
@@ -147,19 +165,21 @@ for sid, lat, lon, alt, cont in stations:
     b2s = stats(snowpack(np.tile(tsin, 2), np.tile(psin, 2))[NDAY:] / RHO / 10.0)
     b5 = stats(snowpack_sigma(np.tile(tc_s, 2), np.tile(sig_st, 2), np.tile(pc_s, 2))[NDAY:] / RHO / 10.0)
     b5s = stats(snowpack_sigma(np.tile(tsin, 2), np.tile(sig_law, 2), np.tile(psin, 2))[NDAY:] / RHO / 10.0)
+    b6 = np.median([stats(x / RHO / 10.0) for x in snowpack_drawn(tc_s, sig_st, pc_s)], 0)
+    b6s = np.median([stats(x / RHO / 10.0) for x in snowpack_drawn(tsin, sig_law, psin)], 0)
     dens = np.nan
     m = (S >= 5) & (W > 0)
     if m.sum() >= 50:
         dens = np.median(W[m] / (S[m] * 10.0))
     rows.append([sid, float(lat), float(lon), float(alt), cont, len(ok), int((tc < 0).sum()), a0, np.hypot(ac, as_),
                  P[:, OCT:OCT + 212].sum(1).mean(),  # octobre à avril
-                 *np.median(obs, 0), *np.median(b1, 0), *b2, *b2s, *np.median(b2t, 0), *np.median(b2p, 0), *b5, *b5s,
+                 *np.median(obs, 0), *np.median(b1, 0), *b2, *b2s, *np.median(b2t, 0), *np.median(b2p, 0), *b5, *b5s, *b6, *b6s,
                  np.median(sig_st[OCT + 61:OCT + 151]), amp, dens])
 
 cols = ("id lat lon alt cont hivers N0 T A1 P_oct_avr "
         "o_hmax o_d1 o_d20 o_d50 b1_hmax b1_d1 b1_d20 b1_d50 b2_hmax b2_d1 b2_d20 b2_d50 "
         "b2s_hmax b2s_d1 b2s_d20 b2s_d50 b2t_hmax b2t_d1 b2t_d20 b2t_d50 b2p_hmax b2p_d1 b2p_d20 b2p_d50 "
-        "b5_hmax b5_d1 b5_d20 b5_d50 b5s_hmax b5s_d1 b5s_d20 b5s_d50 sigma_djf A1s densite").split()
+        "b5_hmax b5_d1 b5_d20 b5_d50 b5s_hmax b5s_d1 b5s_d20 b5s_d50 b6_hmax b6_d1 b6_d20 b6_d50 b6s_hmax b6s_d1 b6s_d20 b6s_d50 sigma_djf A1s densite").split()
 with open(OUT, "w") as fo:
     fo.write(",".join(cols) + "\n")
     for r in rows:
@@ -180,7 +200,7 @@ def spear(a, b):
 print(f"réglage : DDF {DDF}, ρ {RHO}, neige sous {TS} °C ; {len(rows)} stations à au moins 15 hivers complets")
 snow = R["o_d1"] >= 10
 deep = R["o_hmax"] >= 5
-for k in ("b1", "b2", "b2s", "b2t", "b2p", "b5", "b5s"):
+for k in ("b1", "b2", "b2s", "b2t", "b2p", "b5", "b5s", "b6", "b6s"):
     dd = R[f"{k}_d1"][snow] - R["o_d1"][snow]
     rat = R[f"{k}_hmax"][deep] / R["o_hmax"][deep]
     print(f"{k:4s} : durée − mesure médiane {np.median(dd):+.0f} j (|écart| {np.median(np.abs(dd)):.0f}, "
@@ -192,7 +212,7 @@ for nom, sel in (("froid continental, N0 ≥ 120 j", R["N0"] >= 120), ("entre-de
                  ("hiver doux, N0 < 60 j", R["N0"] < 60)):
     s1, s2 = sel & snow, sel & deep
     out = [f"{nom} ({sel.sum()} stations)"]
-    for k in ("b1", "b2", "b2s", "b2t", "b2p", "b5", "b5s"):
+    for k in ("b1", "b2", "b2s", "b2t", "b2p", "b5", "b5s", "b6", "b6s"):
         if s1.sum() and s2.sum():
             out.append(f"{k} durée {np.median(R[f'{k}_d1'][s1] - R['o_d1'][s1]):+.0f} j, "
                        f"hauteur × {np.median(R[f'{k}_hmax'][s2] / R['o_hmax'][s2]):.2f}")
@@ -209,7 +229,9 @@ for b in range(30, 80, 10):
           f"jours {np.median(R['o_d1'][sel]):.0f} / {np.median(R['o_d20'][sel]):.0f} / {np.median(R['o_d50'][sel]):.0f}, "
           f"N0 {np.median(R['N0'][sel]):.0f}, P {np.median(R['P_oct_avr'][sel]):.0f} ; "
           f"modèle B1 {np.median(R['b1_hmax'][sel]):.0f} cm, B2s {np.median(R['b2s_hmax'][sel]):.0f}, "
-          f"B5 {np.median(R['b5_hmax'][sel]):.0f}, B5s {np.median(R['b5s_hmax'][sel]):.0f} cm")
+          f"B5 {np.median(R['b5_hmax'][sel]):.0f}, B5s {np.median(R['b5s_hmax'][sel]):.0f}, "
+          f"B6 {np.median(R['b6_hmax'][sel]):.0f}, B6s {np.median(R['b6s_hmax'][sel]):.0f} cm ; "
+          f"jours ≥ 20 cm B6s {np.median(R['b6s_d20'][sel]):.0f}")
 print(f"σ de l'anomalie du jour, décembre-février / A1 : médiane {np.median(R['sigma_djf'] / R['A1s']):.2f} "
       f"(p10 {np.percentile(R['sigma_djf'] / R['A1s'], 10):.2f}, p90 {np.percentile(R['sigma_djf'] / R['A1s'], 90):.2f})")
 d = R["densite"][~np.isnan(R["densite"])]
