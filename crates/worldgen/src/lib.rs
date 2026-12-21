@@ -18,6 +18,7 @@ pub mod hydrology;
 pub mod latitude;
 pub mod pipeline;
 pub mod season;
+pub mod snow;
 pub mod stationary_wind;
 pub mod temperature;
 pub mod wind;

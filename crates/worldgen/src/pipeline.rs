@@ -13,6 +13,7 @@ use crate::fbm::Point;
 use crate::geology::{Deposit, Geology, GeologyConfig, RockType};
 use crate::humidity::{self, HumidityConfig};
 use crate::humidity_grid::{HumidityGrid, RainCycle};
+use crate::snow::{SnowConfig, SnowSeason, SnowWeather};
 use crate::season::SeasonGrid;
 use crate::stationary_wind::{StationaryWind, EARTH_MEAN_ZONAL_WIND};
 use std::sync::{Arc, OnceLock};
@@ -26,6 +27,8 @@ pub struct WorldGenConfig {
     pub wind: WindConfig,
     pub humidity: HumidityConfig,
     pub geology: GeologyConfig,
+    /// Le manteau neigeux du globe (NEI-b2).
+    pub snow: SnowConfig,
 }
 
 /// **Les terres d'un monde de développement** (AGR-1c, CADRAGE §31) : un
@@ -73,6 +76,9 @@ pub struct WorldGen {
     season_grid: OnceLock<Arc<SeasonGrid>>,
     /// La pluie en mm par jour par unité d'indice (NEI-b2a), calculée à la première demande.
     rain_mm_factor: OnceLock<f64>,
+    /// Les réglages du manteau neigeux et sa météo tirée (NEI-b2), tirée à la première demande.
+    snow_cfg: SnowConfig,
+    snow_weather: OnceLock<SnowWeather>,
 }
 
 impl WorldGen {
@@ -95,6 +101,8 @@ impl WorldGen {
             stationary_wind: OnceLock::new(),
             season_grid: OnceLock::new(),
             rain_mm_factor: OnceLock::new(),
+            snow_cfg: cfg.snow,
+            snow_weather: OnceLock::new(),
         }
     }
 
@@ -283,6 +291,22 @@ impl WorldGen {
         Some(self.precipitation(x, y) * humidity::sea_precipitable_water_mm(lat.to_degrees()) * k)
     }
 
+    /// **La saison de neige** de la tuile (x, y) sur le globe (NEI-b2, `docs/domaines/monde/chantiers/NEI.md`) : le
+    /// manteau par degré-jour sur la météo tirée du monde ([`crate::snow`]), nourri par l'air moyen de la tuile à son
+    /// altitude, la demi-amplitude de sa saison ([`WorldGen::seasonal_cycle`]) et sa pluie en mm
+    /// ([`WorldGen::precipitation_mm`]). `None` sur le plan, hors des faces, sans la grille et en mer. Quelques dizaines
+    /// de µs par appel ; lue par rien avant J2-d.
+    pub fn snow_season(&self, x: i64, y: i64) -> Option<SnowSeason> {
+        let e = self.elevation(x, y);
+        if e <= 0.0 {
+            return None;
+        }
+        let (a1, _) = self.seasonal_cycle(x, y)?;
+        let rain = self.precipitation_mm(x, y)?;
+        let weather = self.snow_weather.get_or_init(|| SnowWeather::new(self.seed, self.snow_cfg));
+        Some(weather.season(self.mean_temperature(x, y, e), a1, rain))
+    }
+
     /// Les grilles d'humidité de chaque moment de l'année (PLU, instrument), avec leur facteur de saison c : celles dont
     /// [`WorldGen::humidity_grid_globe`] est la moyenne. Recalculées à chaque appel.
     pub fn humidity_season_grids_globe(&self, g: &Globe) -> Vec<(f64, HumidityGrid)> {
@@ -424,6 +448,18 @@ mod tests {
             }
         }
         assert_eq!(dry_outside, 0, "{dry_outside} points hors des terres ne sont pas la mer");
+    }
+
+    /// NEI-b2 : le plan n'a ni pluie en mm ni saison de neige (sa saison reste celle de la simulation, témoin de T0
+    /// jusqu'à J2-d) ; rien de ce qu'il rend ne change.
+    #[test]
+    fn le_plan_n_a_pas_de_saison_de_neige() {
+        let w = WorldGen::new(WorldSeed(42));
+        for k in 0..20i64 {
+            let (x, y) = (750_000 + k * 3_001, 1_050_000 + k * 1_777);
+            assert_eq!(w.precipitation_mm(x, y), None);
+            assert_eq!(w.snow_season(x, y), None);
+        }
     }
 
     #[test]
