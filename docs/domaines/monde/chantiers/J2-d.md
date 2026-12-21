@@ -216,7 +216,7 @@ les meutes. a = 2,7-3,5 ms et b = 0,46 ms : P1 tenue pour ces deux termes.
 | 1 | 526 s | 298 s | 111 s | 80 s | 36 s | 2 111 | 38 |
 | 2 | **731 s** | 380 s | 111 s | 199 s | 40 s | 3 820 | 52 |
 
-Une meute coûte 38 à 52 ms par an, **dix fois moins que sur l'île (0,36 s)** : P1 est fausse pour c, par le bas ;
+Une meute coûte 38 à 52 ms par an, **dix fois moins que sur l'île (0,36 s)** : **P1 réfutée pour c**, par le bas ;
 explication candidate, non mesurée : l'humidité du plan se calcule en remontant le vent, celle du globe se lit sur une
 grille. Mais les meutes presque doublent en un an : le poste grandit encore après l'an 2.
 
@@ -225,6 +225,44 @@ grille. Mais les meutes presque doublent en un an : le poste grandit encore apr�
 les vingt-quatre heures des bêtes 752. Deux leviers sans changer le monde, à chiffrer s'ils sont retenus : ne plus
 rejouer les mailles où rien ne pousse (≈ 111 s par an sur la Pi) ; rejouer les mailles en parallèle (chacune ne lit
 qu'elle-même ; la Pi a 4 cœurs, le banc en utilise un).
+
+**Les quatre seeds** (Pi, une run à la fois, 51,6 °C au plus, jamais bridée ; secondes par an) :
+
+| seed | mailles à gibier | sans meutes, an 1 → an 2 | avec meutes, an 1 → an 2 | meutes, pose → fin de l'an 2 | rythme des 30 derniers jours |
+|---|---|---|---|---|---|
+| 1337 | 78 444 | 379 → 443 | 432 → 567 | 1 569 → 4 208 | 600 s/an |
+| 54 (médiane) | 105 936 | 444 → 531 | 526 → 731 | 2 119 → 5 702 | 777 s/an |
+| 42 | 138 877 | 548 → 651 | 668 → 915 | 2 778 → 6 620 | 969 s/an |
+| 82 (maximum) | 143 181 | 563 → 684 | 689 → **958** | 2 864 → 6 726 | **1 027 s/an** |
+
+- **Objectif de 432 s manqué sur les quatre seeds, même sans un seul prédateur** (443 à 684 s). **Plancher de 1 080 s
+  tenu sur les quatre** l'an 2 (567 à 958 s), mais **sans marge sur la seed la plus chère** : elle finit l'an 2 à
+  1 027 s/an et ses meutes croissent encore. Rien ne dit que l'an 3 tient ; il n'est pas mesuré.
+- Ramené à 350 000 km² de terre (≈ 103 000 mailles, 242 500 de mer) : la seed 54 y est à 3 % près. **P2 tenue** (531 s),
+  **P3 tenue** (731 s). **P6 tenue** : construction 219 à 225 s, pic 163 à 378 Mo.
+- a = 2,7-3,7 ms par maille et par an (elle monte avec l'an, pas avec la seed) ; b = 0,46 ms.
+- **Déterminisme** : dix jours rejoués (seed 54), effectifs identiques au début de la run longue.
+
+**Le coût des meutes n'est pas linéaire** (seed 54, 30 premiers jours) :
+
+| meutes | ms par jour | ms par meute et par jour |
+|---|---|---|
+| 2 119 | 198 | 0,093 |
+| 4 236 | 550 | 0,130 |
+| 8 440 | 1 716 | 0,203 |
+
+**P4 réfutée** : ×2,2 entre 200 et 50 km² par meute, contre 30 % au plus. Les trois points tiennent sur
+`0,057 N + 1,74·10⁻⁵ N²` ms par jour (calé sur deux, le troisième prédit 0,130, mesuré 0,130). **La cause est lue dans le
+code et confirmée par un compteur indépendant** : la lutte entre meutes (LOU (c5), `update_packs`, « La lutte ») compare
+toutes les paires de meutes à chaque heure, soit 12 N² par jour ; le compteur de `geo` relève 53,86 millions de
+`distance2` par jour pour 2 119 meutes, 11,99 N². Invisible sur l'île (200 meutes), ce terme vaut (calcul sur la
+loi ci-dessus) ≈ 95 s des 199 s de meutes de la seed 54 l'an 2, ≈ 141 des 275 de la 82, et 635 s par an à 10 000 meutes.
+
+**La géométrie de la sphère** (seed 54, 30 jours, appels par jour ; ns par appel mesurés sur la Pi par `globe_cout`,
+`0a01fb57`) : `distance2` 53,86 M × ≈ 143 ns de surcoût = **≈ 7,7 s par jour, quatre fois le jour entier (1,9 s)** ;
+`offset_tile` 524 000 (≈ 0,15 s au tarif d'`advance`, 8 % du jour) ; `delta`, `distance`, `offset` : moins de 10 ms
+ensemble. **P5 réfutée** (5 à 30 % prédits) à cause des seules paires de meutes ; sans elles, ≈ 8 %, dans la
+fourchette. Conséquence : **la lutte se cherche par cases avant de brancher la sphère**, sinon J2 échoue au critère 1.
 
 ### Le réveil : l'essai sur le plan (VM, seed 42, 3 sites, 2 jours, `out/j2d/reveil_essai.*`)
 
