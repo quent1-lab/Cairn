@@ -94,10 +94,10 @@ pub struct HumidityConfig {
     /// λρ ≈ 9 200 km de Terre, une valeur de désert). Lu par la grille seule ; sans effet au plan.
     pub recycling_length_km: f64,
     /// Le temps de résidence de la vapeur (τ = 8,9 j, `docs/domaines/monde/SOURCES.md`) en pas du modèle : fixe la
-    /// durée d'un pas (Δt = τ / 100 = 2,1 h ; au vent moyen, une vitesse de transport implicite de 7,8 m/s sur le
-    /// globe ramené à la Terre) et, avec elle, l'étalement du mélange par pas ([`eddy_spread`]). HUM-2a le prenait égal à
-    /// 1 / `base_rainout` ; SEC l'en sépare : la pluie de base du globe change, la durée du pas non (choix de Claude ;
-    /// la vitesse de transport de la vapeur reste à sourcer).
+    /// durée d'un pas et, avec elle, l'étalement du mélange par pas ([`eddy_spread`]). HUM-2a le prenait égal à
+    /// 1 / `base_rainout` ; SEC l'en sépare ; 100 au plan. **Sur le globe, depuis EAU-b1, [`globe_config`] le remplace**
+    /// par τ / Δt, Δt tiré de la vitesse de la vapeur ([`HumidityConfig::vapour_speed`]) : ≈ 60 (à 100 pas, la vapeur
+    /// allait à ≈ 9,0 m/s au v̄ du vent total, EAU-a).
     pub eddy_residence_steps: f64,
     /// **La vitesse de la vapeur, sur le globe** (EAU-b1), en m/s de la Terre : la magnitude du transport de la vapeur
     /// par l'écoulement moyen, |Q| / W, moyennée sur la sphère (le pendant de v̄ ; le transport par les tourbillons est
@@ -468,9 +468,11 @@ pub const VAPOUR_RESIDENCE_DAYS: f64 = 8.9;
 /// part `base_rainout` = Δt / T_P de son eau, et s'y étale de σ₁ = √(2 D Δt) × s ([`eddy_spread`], qui ne dépend que de
 /// Δt). Le pas garde sa longueur (la maille de la grille) et sa durée (`eddy_residence_steps`) ; c'est le temps de
 /// vidange des terres T_P que fixe λρ : λρ du modèle, `step_tiles` × v̄ / (ρ × `base_rainout`), vaut λρ_Terre × s, d'où
-/// `base_rainout` = `step_tiles` × v̄ / (ρ × λρ_Terre × s). Au globe de Cairn et à 1 600 km : 0,057 (au plan, 0,01).
+/// `base_rainout` = `step_tiles` × v̄ / (ρ × λρ_Terre × s) (SEC, λρ lue au v̄ de la sphère ; à 1 600 km : 0,057 ; au plan, 0,01).
 /// Depuis EAU-b1, la durée du pas suit la vitesse de la vapeur mesurée sur la Terre ([`HumidityConfig::vapour_speed`]) :
 /// `eddy_residence_steps` = τ / Δt, Δt = (pas ramené à la Terre) × v̄ / u, ≈ 60 pas par τ au globe de Cairn.
+/// Depuis EAU-b2, λρ est lue à la vitesse où elle est mesurée ([`HumidityConfig::recycling_speed`]) :
+/// `base_rainout` = Δt / T_P, T_P = ρ λρ / u = 7,69 jours, ≈ 0,019 au globe de Cairn.
 pub fn globe_config(cfg: &HumidityConfig, globe: &Globe, mean_wind: f64) -> HumidityConfig {
     let mut c = *cfg;
     if cfg.recycling_length_km > 0.0 {
@@ -493,7 +495,7 @@ pub fn globe_config(cfg: &HumidityConfig, globe: &Globe, mean_wind: f64) -> Humi
 
 /// L'étalement par pas du mélange sur le globe, σ₁, en tuiles (HUM-2a) : après k pas, l'air s'est étalé de σ₁ √k par
 /// composante. σ₁ = r × (largeur d'une bande, π/6 × rayon) / √(temps de résidence de la vapeur en pas,
-/// [`HumidityConfig::eddy_residence_steps`]) : 8,3 km au globe de Cairn depuis EAU-b1 (r = 0,40 ; 6,4 km à 100 pas). Lu par la grille
+/// [`HumidityConfig::eddy_residence_steps`]) : 8,2 km au globe de Cairn depuis EAU-b1 (r = 0,40 ; 6,4 km à 100 pas). Lu par la grille
 /// ([`crate::humidity_grid`]). **Ne dépend pas de la pluie de base** (SEC) : σ₁ = √(2 D Δt) × s ne dépend que de la durée
 /// du pas, fixée par le vent ; la pluie de base ramenée au globe ([`globe_config`]) ne la change pas.
 pub fn eddy_spread(cfg: &HumidityConfig, globe: &Globe) -> f64 {
