@@ -676,11 +676,18 @@ impl FaunaField {
         through: u64,
     ) {
         let Some(domain) = self.domain else { return };
-        for z in domain.zones() {
-            if let Some(d) = self.dormant.get_mut(&z) {
-                Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, z, d, through);
+        if self.months.is_some() {
+            for z in domain.zones() {
+                if let Some(d) = self.dormant.get_mut(&z) {
+                    Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, z, d, through);
+                }
             }
+            return;
         }
+        // Le bilan se somme dans l'ordre de `Domain::zones` (face, rangée,
+        // colonne), celui d'avant J2-d2 : T0 le hache.
+        let face = |z: (i64, i64)| if domain.faces > 1 { (z.0 - domain.min.0).div_euclid(domain.stride) } else { 0 };
+        self.replay_many(worldgen, climate, range, seed, through, |z| domain.contains(z), |z| (face(z), z.1, z.0));
     }
 
     /// Une meute de la voie B prend une bête du compte `i` de la maille
@@ -788,10 +795,27 @@ impl FaunaField {
             }
             return;
         }
-        range.fill_pastures(worldgen, climate, self.dormant.keys().copied());
+        self.replay_many(worldgen, climate, range, seed, through, |_| true, |z| (0, z.0, z.1));
+    }
+
+    /// Le rejeu jusqu'au soir de `through` des mailles dormantes que retient
+    /// `keep`, sur `threads` fils (J2-d2) ; le bilan se somme dans l'ordre de
+    /// `order`, le même au bit près quel que soit le nombre de fils.
+    #[allow(clippy::too_many_arguments)]
+    fn replay_many(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        range: &mut Rangeland,
+        seed: WorldSeed,
+        through: u64,
+        keep: impl Fn((i64, i64)) -> bool,
+        order: impl Fn((i64, i64)) -> (i64, i64, i64),
+    ) {
+        range.fill_pastures(worldgen, climate, self.dormant.keys().copied().filter(|&z| keep(z)));
         let mut pastures = range.pastures();
         let mut todo: Vec<Replay> = Vec::with_capacity(self.dormant.len());
-        for (&zone, d) in self.dormant.iter_mut() {
+        for (&zone, d) in self.dormant.iter_mut().filter(|(z, _)| keep(**z)) {
             let p = pastures.find(|(k, _)| **k == zone).expect("pâturage calculé").1;
             if through > d.day && !skip_barren(d, p, through) {
                 todo.push(Replay {
@@ -820,8 +844,7 @@ impl FaunaField {
             work();
         });
         drop(batches);
-        // Le bilan se somme dans l'ordre des mailles : le même, au bit près,
-        // quel que soit le nombre de fils.
+        todo.sort_by_key(|r| order(r.zone));
         for r in &todo {
             self.flows.grown += r.grown;
             #[cfg(feature = "profile")]
@@ -1065,6 +1088,33 @@ mod rejeu_parallele {
             let got = live(Some(threads));
             assert!(got.0 == one_by_one.0, "{threads} fils : une maille diffère");
             assert_eq!(got.1, one_by_one.1, "{threads} fils : le bilan diffère");
+        }
+
+        // Le monde avec humains (`replay_domain`) : le même chemin, le bilan
+        // sommé dans l'ordre de `Domain::zones`, comme maille par maille avant J2-d2.
+        let mut domain_live = |threads: Option<usize>| {
+            let mut field = FaunaField::default();
+            field.set_domain(wg, climate, &mut range, seed, domain);
+            for d in field.dormant.values_mut().step_by(3) {
+                for h in &mut d.herds {
+                    h.scale_classes(0.6 * HERD_MIN / h.population);
+                    h.population = 0.6 * HERD_MIN;
+                }
+            }
+            field.threads = threads.unwrap_or(0);
+            for day in 1..=10 {
+                match threads {
+                    Some(_) => field.replay_domain(wg, climate, &mut range, seed, day),
+                    None => domain.zones().for_each(|z| field.replay_through(wg, climate, &mut range, seed, z, day)),
+                }
+            }
+            (format!("{:?}", field.dormant), field.flows.grown.to_bits())
+        };
+        let by_zones = domain_live(None);
+        for threads in [1, 3] {
+            let got = domain_live(Some(threads));
+            assert!(got.0 == by_zones.0, "domaine, {threads} fils : une maille diffère");
+            assert_eq!(got.1, by_zones.1, "domaine, {threads} fils : le bilan diffère");
         }
     }
 }
