@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → EAU
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : à ce commit (2026-12-21, après EAU-b ; avant : 9cdce7a8, après EAU-a ; 2aa207e4, ouverture)
+- **Dernier point de cap** : 3163b3aa (2026-12-21, après EAU-b ; avant : 9cdce7a8, après EAU-a ; 2aa207e4, ouverture)
 - **Dérogations** : 2026-12-21, après EAU-a (garde-fou : prédictions réfutées, C1 à C3), décision de l'utilisateur « Continuer » (la recommandation) : b1 puis b2 mesurés sur 4 seeds, un commit chacun ; garder ou non 1 600 km se tranche ensuite sur les cartes ; échéance et profondeur inchangées. 2026-12-21, après EAU-b (garde-fou : prédictions réfutées, B3, D2, D3 en partie), décision de l'utilisateur « b2, 2 mesures, clore » (la recommandation) : b2 gardé (λρ = 3 392 km mesurée remplace 1 600 km) ; deux mesures sans banc (le temps de vidange effectif des terres, relief compris ; les biomes reclassés sur h ou en mm), un commit si la première confirme le double compte du relief ; puis clore EAU et reprendre NEI ; les déserts vont à BIO et à PLU ; échéance et profondeur inchangées.
 
 ## Ce qui est su (NEI-a, 2026-12-20, `b8280c37` ; détail dans `NEI.md`)
