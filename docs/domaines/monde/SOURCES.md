@@ -189,3 +189,25 @@ Trouvés par le sourceur (de seconde main, PDF bloqués) sauf mention ; recherch
   texture −0,25 (argile), +0,15 (sable), variable non précisée (seconde main, fiche ORNL DAAC).
 - **Taille des taches de texture** : introuvable (SoilGrids, SOIL 8:559 2022 non lu) ; « la plupart des variogrammes
   atteignent leur palier sous 100 m à l'échelle du champ » (seconde main, source non identifiée).
+
+## L'eau dans l'air de la Terre : vitesse de la vapeur et longueur de recyclage (NEI-a puis EAU, 2026-12-20 et 2026-12-21)
+
+Calculés par moi sur NCEP-NCAR R1 (climatologies mensuelles 1991-2020 de l'humidité, du vent zonal et méridien sur les
+niveaux de pression, masque des terres, hauteur du sol), `scripts/nei/transport.py` ; **l'écoulement moyen de chaque
+mois seul** (le transport par les perturbations, q'v', n'y est pas), de 1 000 à 300 hPa, niveaux sous le sol non retirés
+(mailles au-dessus de 1 000 m écartées), médianes pondérées par l'aire. Lus en entier (calcul direct). Lecture et
+limites : `chantiers/EAU.md`, `chantiers/NEI.md`.
+- **Vitesse de transport de la vapeur |Q| / W, sphère** : **5,47 m/s** (moyenne des mois ; 4,95 en vecteur moyen de
+  l'année ; 5,0 à 5,5 selon la lecture, NEI-a). Lue par `HumidityConfig::vapour_speed` (EAU-b1, `acb8e409`) pour fixer
+  la durée du pas du globe. Pondérée par la vapeur (basses couches et tropiques) ; la forme en latitude n'est pas
+  regardée (contre-lecture d'EAU, point 4).
+- **Vitesse de transport sur les terres** : **3,32 m/s** (moyenne des mois ; 2,7 en vecteur de l'année, NEI-a) ; rapport
+  terres / sphère 0,61 (0,54 en vecteur de l'année).
+- **Longueur de recyclage λρ des terres** (λρ = W u / E, E > 0,2 écartant les déserts) : **3 392 km** (rapport de
+  médianes, moyenne des mois ; ≈ 2 800 km en première lecture, NEI-a) · lue avec u = 3,32 m/s par
+  `HumidityConfig::recycling_length_km` et `recycling_speed` (EAU-b2, `3163b3aa`) : temps de vidange des terres
+  T_P = ρ λρ / u = **7,69 jours** (ρ = 0,65 ; 7,9 en vecteur de l'année). Second compteur : W / P des terres de la
+  Terre (R1 et GPCP) 5,8 à 18,3 jours selon la bande (8,1-8,6 aux latitudes moyennes). Ce λρ remplace 1 600 km de SEC
+  (milieu de la fourchette 500-5 000 km). Le transport complet de R1 à 4 relevés par jour (q'v' compris) n'est pas
+  téléchargé.
+- Pluie des terres par bande, GPCP, pour le rapport modèle / Terre : `scripts/eau/compteurs.py`.

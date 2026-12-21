@@ -8,7 +8,7 @@ jugé sur les cartes ; la subsidence (`SUB`) suit.
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : clos le 2026-12-17
+- **Statut** : clos le 2026-12-17 ; **λρ = 1 600 km et τ = 100 pas remplacés le 2026-12-21 par EAU-b** (`EAU.md`)
 - **Sert** : J2 (le globe) : un climat dont l'intérieur des terres sèche à l'échelle de ses continents, pour que les
   déserts et les bords d'humidité se jugent (HUM-2a suspendu) avant la subsidence et les taches de forêt (J2-b2).
 - **Ouvert le** : 2026-12-17

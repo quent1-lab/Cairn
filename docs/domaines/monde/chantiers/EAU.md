@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → EAU
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 3163b3aa (2026-12-21, après EAU-b ; avant : 9cdce7a8, après EAU-a ; 2aa207e4, ouverture)
+- **Dernier point de cap** : befdad22 (2026-12-21, après EAU-b ; avant : 9cdce7a8, après EAU-a ; 2aa207e4, ouverture)
 - **Dérogations** : 2026-12-21, après EAU-a (garde-fou : prédictions réfutées, C1 à C3), décision de l'utilisateur « Continuer » (la recommandation) : b1 puis b2 mesurés sur 4 seeds, un commit chacun ; garder ou non 1 600 km se tranche ensuite sur les cartes ; échéance et profondeur inchangées. 2026-12-21, après EAU-b (garde-fou : prédictions réfutées, B3, D2, D3 en partie), décision de l'utilisateur « b2, 2 mesures, clore » (la recommandation) : b2 gardé (λρ = 3 392 km mesurée remplace 1 600 km) ; deux mesures sans banc (le temps de vidange effectif des terres, relief compris ; les biomes reclassés sur h ou en mm), un commit si la première confirme le double compte du relief ; puis clore EAU et reprendre NEI ; les déserts vont à BIO et à PLU ; échéance et profondeur inchangées.
 
 ## Ce qui est su (NEI-a, 2026-12-20, `b8280c37` ; détail dans `NEI.md`)
@@ -162,7 +162,7 @@ médiane **3,25** (témoin 4,69). p / h monte de 0,1 à 0,2 dans chaque bande ; 
   plus sèche (42 ; prédit 20-60 %) ; h moyen ne monte que de **0,004-0,015** (prédit 0,02-0,08) : le mélange plus fort
   rend des bords plus doux (forêt + 3 à + 7 points) plus qu'il n'humidifie l'intérieur. C'est la pluie de base (b2),
   non le mélange, qui tient l'eau des terres.
-- **Plan** : `globe_config` n'est lu que sur le globe ; T0 se rejoue à la fin d'EAU-b.
+- **Plan** : `globe_config` n'est lu que sur le globe ; **T0 9/9 identique** au commit de b2 (`3163b3aa`, rejoué sur la Pi le 2026-12-21, `~/cairn/out/j0/v_3163b3aa/verdict.txt`).
 
 ## EAU-b2 — la pluie de base tirée du temps de vidange des terres de la Terre
 

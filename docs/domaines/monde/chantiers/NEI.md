@@ -70,6 +70,8 @@ seule par la loi (un résultat pris pour une entrée), NEI renvoyé à J2-d.
 
 ## NEI-a — la pluie du globe en mm
 
+*Lu sur le modèle d'avant EAU (λρ = 1 600 km au v̄ de la sphère, 100 pas par τ) ; la pluie du globe depuis EAU : `EAU.md`, « Bilan ».*
+
 ### Lecture (2026-12-20)
 
 Le modèle dit déjà ce qui tombe, en part de l'eau de l'air : à chaque pas sur terre, l'air (humidité h, en part de
