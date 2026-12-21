@@ -438,3 +438,38 @@ mailles de 0,75° :
   commit `b45b928e` (verdict ci-dessous).
 - **Coût** : `snow_season` ≈ 0,5 ms par appel sur la VM (36 191 mailles en 8,7 s sur 2 fils ; la plupart hors du
   manteau : élévation, pluie, saison) ; J2-d choisira un cache par chunk ou une grille.
+
+### Contre-lecture (contradicteur, 2026-12-21, après NEI-b2) et réponses
+
+1. **Le seuil écrit avant n'est pas appliqué** : l'excès de 50-60° est attribué à l'échantillon, pas au relief ; 40-50°
+   (0,63) est **sous** la fourchette prédite (0,7-2,5) ; la comparaison « au même froid » vient après C2 : elle déplace
+   le critère, et le critère de fin (2) (« par bande, seuil écrit avant ») n'est pas rempli. **Accepté** : c'est la
+   branche « sinon, point de cap » ; la comparaison au même froid est une lecture, pas un verdict.
+2. **Les deux pluies du tableau au même froid ne se comparent pas** (globe : l'année ; stations : octobre-avril) ; le
+   × 4,8 mêle `ORO`, la pluie constante dans l'année (un choix de NEI) et 7 stations. **Accepté, non mesuré** : la pluie
+   de l'année aux stations, et B6 aux stations avec la pluie de l'année lissée (la part du cycle).
+3. **Ce que lit la faune (jours à 20 et 50 cm) n'est pas jugé** ; la hauteur tient par compensation (de B6 à B6s, la
+   pluie constante et la sinusoïde font passer le froid continental de × 0,67 à × 1,12, ce qui rattrape aux stations
+   le pluviomètre et la densité fixe ; le globe n'a pas de pluviomètre). **Accepté, non mesuré** : jours à 20 et 50 cm
+   globe / stations par classe de froid, densité aux deux bouts (0,22 et 0,35, à sourcer).
+4. **Les 4 seeds mêlent la géographie et le tirage de la météo** (une suite par monde) : le − 4 de la seed 42 peut
+   venir du tirage. **Accepté, non mesuré** : un monde, 10 sels de neige, l'écart de C1 et des jours à 50 cm.
+5. **D'autres explications du mois de trop** : l'intermittence (une pluie lissée remet chaque jour froid quelques
+   millimètres, assez pour repasser 1 cm après un redoux), les pouces des stations américaines (le « 1 cm » mesuré est
+   peut-être 2,5 cm, une trace compte 0), le côté de la saison (arrivée trop tôt ou fonte trop tard). **Accepté, non
+   mesuré** : B6 à pluie intermittente sans lien avec l'air, seuil de 2,5 cm des deux côtés, dates de la première et
+   de la dernière neige.
+6. **Le × 4,3 des terres les plus froides vient peut-être de la neige qui ne fond pas** (le manteau repart de zéro
+   chaque année, le maximum est toute l'accumulation ; ni le vent qui tasse et emporte, ni la sublimation ; W_mer pris
+   sur la mer à la même latitude, quand un intérieur d'hiver est plus sec). **Accepté, non mesuré** : la part des
+   mailles qui gardent de la neige au dernier jour, leur pluie contre une climatologie arctique sourcée.
+7. **Le classement par jours de gel n'est pas comparable** (sinusoïde contre climatologie aplatie des stations ;
+   médiane non pondérée qui mêle les seeds) ; aux stations américaines seules, 50-60° donne 40 cm, rapport 2,3, dans
+   la fourchette : **le sous-échantillon fait le verdict**. **Accepté** : classer par la température de décembre-février,
+   verdict par continent.
+8. **Les médianes effacent les hivers rudes** (BRIEF §2 ; la porte de 50 cm n'est pas linéaire). **Accepté, non
+   mesuré** : le 90ᵉ centile des jours à 50 cm, globe et stations ; la forme du champ pour J2-d (médiane seule, ou
+   centiles, ou l'année tirée elle-même) est à décider avec J2-d.
+
+**Le chantier sert-il encore son but ?** Pour le froid continental, oui : le champ existe, C1 tient aux deux bouts de
+la fonte. Le critère de fin (2) n'est pas rempli par bande ; la question « point de cap » va à l'utilisateur.
