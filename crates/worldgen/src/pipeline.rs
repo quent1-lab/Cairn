@@ -294,8 +294,8 @@ impl WorldGen {
     /// **La saison de neige** de la tuile (x, y) sur le globe (NEI-b2, `docs/domaines/monde/chantiers/NEI.md`) : le
     /// manteau par degré-jour sur la météo tirée du monde ([`crate::snow`]), nourri par l'air moyen de la tuile à son
     /// altitude, la demi-amplitude de sa saison ([`WorldGen::seasonal_cycle`]) et sa pluie en mm
-    /// ([`WorldGen::precipitation_mm`]). `None` sur le plan, hors des faces, sans la grille et en mer. Quelques dizaines
-    /// de µs par appel ; lue par rien avant J2-d.
+    /// ([`WorldGen::precipitation_mm`]). `None` sur le plan, hors des faces, sans la grille et en mer. ≈ 0,5 ms par appel
+    /// (mesuré sur la VM, NEI-b2) ; lue par rien avant J2-d.
     pub fn snow_season(&self, x: i64, y: i64) -> Option<SnowSeason> {
         let e = self.elevation(x, y);
         if e <= 0.0 {
