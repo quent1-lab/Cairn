@@ -7,7 +7,7 @@ construction et se contredit.
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : clos le 2026-12-21 (décision de l'utilisateur au point de cap après EAU-b : b2 gardé, deux mesures, clore ; EAU-c fait, pas de commit sur la pluie de base) ; suite : NEI reprend ; `ORO` et `BIO` au registre
 - **Sert** : J2 (le globe), J2-c (le climat vrai) ; la pluie en mm que demandent la neige (NEI), l'eau des sols et les
   rivières.
 - **Ouvert le** : 2026-12-20
@@ -274,3 +274,63 @@ moyennes pondérées (contre-lecture, point 7).
 - **Seuil de décision** : si E1 et E2 tiennent, l'excès vient de la pluie du relief, pas de la pluie de base : **pas
   de commit sur la pluie de base** (il ne ramènerait pas le total) ; la pluie du relief sourcée va au registre (`ORO`,
   avec REL-c3) et EAU se clôt. Si E2 est réfutée (le relief pèse moins de 30 %), le commit prévu se fait.
+
+### Mesures (2026-12-21, code `befdad22` + l'instrument d'EAU-c ; `out/eau/c_*.csv`, `c_*_compteurs.txt`, `c_*_mm.txt`)
+
+Trois passes du même binaire : b2 (colonnes p, h, v, b identiques à `b2.csv`), b2 sans la pluie du relief
+(`HUM_ORO=0`), b1 (`HUM_LAMBDA=1600 HUM_LAMBDA_VITESSE=0`, identique à `b1.csv` sur le désert).
+
+Pluie des terres, rapport modèle / Terre (GPCP) par bande, de 0-10° à 60-70° :
+
+| | médianes | moyennes pondérées (ferment le bilan) |
+|---|---|---|
+| b1 | 2,34 / 4,18 / 6,90 / 3,76 / 3,25 / 2,46 / 1,93 | 2,96 / 4,96 / 5,39 / 3,92 / 3,72 / 2,68 / 2,05 |
+| b2 | 1,38 / 2,30 / 4,52 / 2,43 / 1,61 / 1,33 / 1,11 | 2,35 / 3,82 / 4,38 / 3,33 / 2,78 / 1,92 / 1,53 |
+| b2 sans relief | 1,01 / 1,46 / 2,02 / 1,26 / 1,19 / 0,90 / 0,66 | **1,01 / 1,45 / 1,22 / 0,97 / 1,08 / 0,83 / 0,61** |
+
+| seed | désert sur p : b1 / b2 / sans relief | désert sur h (bh) : b1 / b2 | forêt sur h : b1 / b2 | h moyen b2 / sans relief |
+|---|---|---|---|---|
+| 7 | 7,9 / 0,9 / 0 % | 21,9 / 11,3 % | 27,7 / 38,4 % | 0,548 / 0,844 |
+| 42 | 30,5 / 11,3 / 0 % | 45,8 / 30,5 % | 12,8 / 19,7 % | 0,370 / 0,720 |
+| 1337 | 5,4 / 0,4 / 0 % | 12,2 / 5,4 % | 31,2 / 45,2 % | 0,588 / 0,864 |
+| 2024 | 13,1 / 3,1 / 0 % | 26,7 / 11,7 % | 22,5 / 33,5 % | 0,522 / 0,813 |
+
+- **E1 tenue** : W / P total des terres du modèle, médiane des seeds par bande, **2,5 à 3,8 jours** (une seed à 4,26
+  à 30-40°), contre 5,8-18 sur la Terre : le modèle a encore deux échelles de temps, celle de sa pluie de base
+  (7,69 jours) et celle de sa pluie totale (≈ 3 jours).
+- **E2 réfutée sur la grandeur, tenue sur le sens** : sans la pluie du relief, la pluie des terres baisse de 26 à 55 %
+  en médiane (prédit 45-70 %), de **57 à 72 % en moyenne** ; mais l'air sans relief garde son eau (h + 0,28 à + 0,35)
+  et la rend en pluie de base, si bien que la part du relief, aux mêmes mailles, est sous-estimée par cette
+  différence. Le fait qui compte : **sans la pluie du relief, le globe pleut comme la Terre** (moyennes 0,61-1,45,
+  médiane des bandes 1,01). La pluie de base de b2 est juste ; **l'excès est la pluie du relief** (seuil : plus de
+  30 %, **pas de commit sur la pluie de base**).
+- **E3 tenue** (une seed à la limite) : sur p = h, les biomes de b2 ont 2,7 à 13,5 fois plus de désert que sur p, et
+  20 à 45,2 % de forêt (prédit sous 45 %). **Entre b1 et b2, l'eau seule (h) retire 33 à 56 % du désert ; l'indice
+  du relief fait le reste** (sur p, 63 à 93 %).
+- **Sans relief, aucun désert** (0 % sur les 4 seeds, h 0,72-0,86) : le relief fait à la fois la pluie en trop et les
+  ombres sèches ; les déserts du globe sont des ombres, non des subtropiques.
+
+## Bilan d'EAU
+
+- **Une seule échelle de temps pour la pluie de base et le mélange** (critère 2) : la durée du pas suit la vitesse de
+  la vapeur de la Terre (5,47 m/s, b1), la pluie de base son temps de vidange des terres (T_P = ρ λρ / u = 7,69 jours,
+  λρ = 3 392 km mesurée à 3,32 m/s, b2 ; remplace 1 600 km, décision de l'utilisateur). Le globe sans la pluie du
+  relief pleut comme la Terre (moyennes, médiane des bandes 1,0).
+- **Le critère (1)** est tenu **en partie** : la vitesse de l'écoulement moyen et λρ mesurées (R1), le transport par
+  les tourbillons non mesuré (il est la diffusion D du modèle, sourcée à part ; double compte possible des ondes
+  stationnaires, contre-lecture, point 5).
+- **Le critère (3), le mécanisme manquant nommé** : **la pluie du relief** (`orographic_rainout` = 2,5, constante du
+  plan non sourcée, une part de l'eau par montée, sur un relief 2 à 3 fois trop raide) fait 1,5 à 4,4 fois la pluie
+  de la Terre en moyenne et tient le temps de vidange effectif à ≈ 3 jours ; **les biomes lisent un indice** gonflé
+  par cette pluie et par 1 / `base_rainout` : sur l'eau de l'air seule, b2 a 5 à 31 % de désert et 20 à 45 % de forêt.
+  Au registre : **`ORO`** (la pluie du relief sourcée, avec REL-c3) et **`BIO`** (les biomes en mm ou sur une grandeur
+  absolue).
+- **Pour NEI** : les bandes de la neige (40-70°) pleuvent 1,1-1,6 fois la Terre en médiane, 1,5-2,8 en moyenne ; la
+  durée de la neige dépend peu de la pluie (NEI, point 7), son épaisseur sera trop forte de ce facteur tant qu'ORO
+  n'est pas fait.
+
+**Ce que j'ai pu manquer** : la part du relief n'est mesurée que par différence (sans relief, l'air garde son eau),
+non maille par maille dans le pas ; la pluie de base est jugée par des moyennes de bande sur des continents de 350 km,
+non au même régime de distance à la mer que la Terre (contre-lecture, point 6) ; la pluie sans relief tombe à 0,61 à
+60-70° (le nord sec : W_mer pris à la même latitude, ou le froid qui n'est pas dans le modèle de l'eau) ; la vitesse
+du modèle n'est comparée à la Terre qu'en moyenne de la sphère, pas par bande (point 4).

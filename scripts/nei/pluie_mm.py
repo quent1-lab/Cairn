@@ -99,3 +99,17 @@ for lo, hi in bands:
     print(f"{lo:2d}-{hi:2d} | {pe:5.2f} | {we:5.1f} | {tp:5.1f} | " + " | ".join(f"{p:6.2f}" for p in ps) + f" | {r:5.2f}")
 ratios = np.array(ratios)
 print(f"\nrapport modèle / Terre : médiane des bandes {np.nanmedian(ratios):.2f}, min {np.nanmin(ratios):.2f}, max {np.nanmax(ratios):.2f}, max/min {np.nanmax(ratios)/np.nanmin(ratios):.2f}")
+
+# EAU-c (contre-lecture d'EAU-b, point 7) : les moyennes pondérées par l'aire, qui ferment le bilan d'eau.
+print("\nmoyennes pondérées | Terre P | modèle P (médiane des seeds) | rapport")
+for lo, hi in bands:
+    m = landG & (alatG >= lo) & (alatG < hi)
+    pe = np.average(G[m], weights=cosG[m])
+    ps = []
+    for s in sorted(seeds):
+        a = np.array(seeds[s])
+        mm = (np.abs(a[:, 0]) >= lo) & (np.abs(a[:, 0]) < hi)
+        b, n = meta[s]
+        dt = DT if DT else TAU / n
+        ps.append(np.average(w_mer(np.abs(a[mm, 0])) * b * a[mm, 2] / dt, weights=a[mm, 1]) if mm.sum() >= 20 else np.nan)
+    print(f"{lo:2d}-{hi:2d} | {pe:5.2f} | {np.nanmedian(ps):5.2f} | {np.nanmedian(ps) / pe:5.2f}")

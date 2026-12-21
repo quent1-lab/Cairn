@@ -3,17 +3,21 @@
 //!
 //! Sur les terres (|lat| < 70°, mailles de 0,75°, centres de la grille d'humidité) : la pluie annuelle p
 //! ([`WorldGen::precipitation`], l'indice de la grille en service) et l'humidité h. Sur la sortie standard (CSV) :
-//! `seed,lat,poids,p,h,v,b` (poids = cos lat, l'aire de la maille ; v, EAU-a : la magnitude du vent total de l'année,
-//! zonal et stationnaire, en unités du modèle ; b, EAU-b : le biome en service, 1 désert, 2 forêt, 0 autre) ; en tête de chaque seed, une ligne de commentaire
+//! `seed,lat,poids,p,h,v,b,bh` (poids = cos lat, l'aire de la maille ; v, EAU-a : la magnitude du vent total de l'année,
+//! zonal et stationnaire, en unités du modèle ; b, EAU-b : le biome en service, 1 désert, 2 forêt, 0 autre ; bh, EAU-c :
+//! le même, reclassé sur p = h, la pluie d'une terre plate) ; en tête de chaque seed, une ligne de commentaire
 //! `# seed <s> base_rainout <b> residence_steps <n> vbar <v̄>` : la part de l'eau de l'air que la terre fait tomber par
 //! pas (`base_rainout` × p), le nombre de pas par temps de résidence de la vapeur (Δt = τ / n) et l'étalon de vitesse
 //! de SEC (la magnitude moyenne du vent total sur la sphère).
+//!
+//! Variantes (EAU-c) : `HUM_ORO` (la pluie du relief, `orographic_rainout`), `HUM_LAMBDA` (λρ, km),
+//! `HUM_LAMBDA_VITESSE` (la vitesse où λρ est mesurée, m/s ; 0 : au v̄ de la sphère, comme SEC).
 //!
 //! `cargo run --release -p cairn-worldgen --example globe_pluie_mm -- [seeds a,b,c]`
 
 use cairn_core::globe::Globe;
 use cairn_core::{Portable, WorldSeed};
-use cairn_worldgen::{Biome, WorldGen};
+use cairn_worldgen::{Biome, WorldGen, WorldGenConfig};
 use rayon::prelude::*;
 use std::f64::consts::PI;
 use std::time::Instant;
@@ -26,9 +30,20 @@ fn main() {
         .nth(1)
         .map(|s| s.split(',').map(|x| x.parse().unwrap()).collect())
         .unwrap_or_else(|| vec![42, 7, 1337, 2024]);
-    println!("seed,lat,poids,p,h,v,b");
+    println!("seed,lat,poids,p,h,v,b,bh");
     for seed in seeds {
-        let w = WorldGen::globe(WorldSeed(seed), G);
+        let mut c = WorldGenConfig::default();
+        let var = |k: &str| std::env::var(k).ok().map(|v| v.parse::<f64>().unwrap());
+        if let Some(o) = var("HUM_ORO") {
+            c.humidity.orographic_rainout = o;
+        }
+        if let Some(l) = var("HUM_LAMBDA") {
+            c.humidity.recycling_length_km = l;
+        }
+        if let Some(u) = var("HUM_LAMBDA_VITESSE") {
+            c.humidity.recycling_speed = u;
+        }
+        let w = WorldGen::globe_with_config(WorldSeed(seed), G, c);
         let cfg = w.globe_humidity_cfg(&G);
         let t0 = Instant::now();
         let _ = w.humidity_grid_globe(&G);
@@ -57,12 +72,17 @@ fn main() {
                     let (e0, p0) = w.wind.east_poleward(lat.abs() / (PI / 2.0));
                     let (es, ns) = stat.at(lat, lon);
                     let v = (e0 + es).hypot(if lat < 0.0 { -p0 } else { p0 } + ns);
-                    let b = match w.biome(x, y) {
+                    let classe = |b: Biome| match b {
                         Biome::HotDesert | Biome::ColdDesert => 1,
                         Biome::TropicalForest | Biome::TemperateForest => 2,
                         _ => 0,
                     };
-                    Some(format!("{seed},{:.3},{:.5},{:.6},{:.6},{v:.5},{b}", lat.to_degrees(), ca, w.precipitation(x, y), w.humidity(x, y)))
+                    let b = classe(w.biome(x, y));
+                    // EAU-c : le biome d'une terre plate de même eau (p = h, sans le relief ni le mouvement vertical).
+                    let e = w.elevation(x, y);
+                    let h = w.humidity(x, y);
+                    let bh = classe(Biome::classify(w.biome_elevation(e), w.mean_temperature(x, y, e), h));
+                    Some(format!("{seed},{:.3},{:.5},{:.6},{h:.6},{v:.5},{b},{bh}", lat.to_degrees(), ca, w.precipitation(x, y)))
                 })
             })
             .collect();

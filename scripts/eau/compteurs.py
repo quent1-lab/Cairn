@@ -44,15 +44,17 @@ def wmed(x, w):
     return x[o][np.searchsorted(c, 0.5 * c[-1])]
 
 
-seeds, vbar = {}, {}
+seeds, vbar, meta = {}, {}, {}
 for line in open(CSV):
     if line.startswith("#"):
         t = line.split()
         vbar[int(t[2])] = float(t[8])
+        meta[int(t[2])] = (float(t[4]), float(t[6]))
     elif not line.startswith("seed"):
         c = line.strip().split(",")
         b = float(c[6]) if len(c) > 6 else np.nan
-        seeds.setdefault(int(c[0]), []).append(tuple(float(x) for x in c[1:6]) + (b,))
+        bh = float(c[7]) if len(c) > 7 else np.nan
+        seeds.setdefault(int(c[0]), []).append(tuple(float(x) for x in c[1:6]) + (b, bh))
 seeds = {s: np.array(a) for s, a in seeds.items()}
 S = sorted(seeds)
 print("v̄ (étalon de SEC) : " + ", ".join(f"{s} {vbar[s]:.3f}" for s in S))
@@ -81,3 +83,18 @@ if not np.isnan(seeds[S[0]][0, 5]):
     print("désert des terres : " + ", ".join(f"{s} {100 * part(seeds[s], 1):.1f} %" for s in S))
     print("forêt des terres : " + ", ".join(f"{s} {100 * part(seeds[s], 2):.1f} %" for s in S))
     print("h moyen des terres : " + ", ".join(f"{s} {np.average(seeds[s][:, 3], weights=seeds[s][:, 1]):.3f}" for s in S))
+if not np.isnan(seeds[S[0]][0, 6]):
+    part = lambda a, k: a[a[:, 6] == k, 1].sum() / a[:, 1].sum()
+    print("désert des terres sur p = h (bh) : " + ", ".join(f"{s} {100 * part(seeds[s], 1):.1f} %" for s in S))
+    print("forêt des terres sur p = h (bh) : " + ", ".join(f"{s} {100 * part(seeds[s], 2):.1f} %" for s in S))
+# EAU-c, E1 : le temps de vidange effectif des terres, W / P total = Δt / (base_rainout × p / h), en jours.
+TAU = 8.9
+print("bande | W / P total du modèle, jours (seeds)")
+for lo in range(0, 70, 10):
+    xs = []
+    for s in S:
+        a = seeds[s]
+        mm = (np.abs(a[:, 0]) >= lo) & (np.abs(a[:, 0]) < lo + 10)
+        b, n = meta[s]
+        xs.append(wmed(TAU / n / (b * a[mm, 2] / np.maximum(a[mm, 3], 1e-6)), a[mm, 1]) if mm.sum() >= 20 else np.nan)
+    print(f"{lo:2d}-{lo+10:2d} | " + " ".join(f"{x:5.2f}" for x in xs))
