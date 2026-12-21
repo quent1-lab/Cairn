@@ -41,5 +41,10 @@ rayon.workspace = true
 name = "nourriture"
 required-features = ["food-stats"]
 
+# J2-d1 : les minuteurs du réveil n'existent que sous `profile`.
+[[example]]
+name = "reveil_maille"
+required-features = ["profile"]
+
 [lints.clippy]
 disallowed_methods = "deny"
