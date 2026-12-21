@@ -494,7 +494,7 @@ pub fn zone_sample(zone: (i64, i64), k: usize) -> (i64, i64) {
 /// qu'il faut pour savoir quels jours poussent (température moyenne des terres,
 /// ordonnée du centre). Même règle de saison que la cueillette.
 #[derive(Clone, Copy, Debug)]
-struct Pasture {
+pub(crate) struct Pasture {
     /// kg d'herbe et de brout par unité de poids de pousse (POU-1 : un jour
     /// produit `per_weight × Climate::growth_weight`).
     per_weight: Forage,
@@ -503,6 +503,34 @@ struct Pasture {
     mean_temp: f64,
     x: i64,
     y: i64,
+}
+
+impl Pasture {
+    /// Rien ne pousse jamais ici (mer, glace, désert nu).
+    pub(crate) fn barren(&self) -> bool {
+        self.per_weight == [0.0; 2]
+    }
+
+    /// Un jour de la vie du fourrage sur pied (perte, puis pousse du jour).
+    pub(crate) fn grow(&self, climate: &Climate, kg: Forage, day: u64) -> Forage {
+        grow_one_day(climate, self, kg, day as i64)
+    }
+
+    /// Ce que la saison dit aux mères ce jour-là (voir [`Rangeland::spring`]).
+    pub(crate) fn spring(&self, climate: &Climate, day: u64) -> Spring {
+        if self.growing_days >= cairn_core::DAYS_PER_YEAR as u32 {
+            return Spring::Continuous;
+        }
+        // Le printemps **moyen** du lieu, sans l'anomalie du jour (ANO,
+        // décision de l'utilisateur du 2026-11-16) : la mise bas se cale sur la
+        // photopériode, que l'évolution a réglée sur le printemps moyen. Lire
+        // le temps du jour la ferait partir au premier jour doux de l'hiver.
+        // Le fourrage, lui, suit le vrai temps : un printemps tardif affame
+        // les faons nés à la date habituelle.
+        let today = crate::gathering::grows_on_average(climate, self.mean_temp, self.x, self.y, day);
+        let yesterday = crate::gathering::grows_on_average(climate, self.mean_temp, self.x, self.y, day.wrapping_sub(1));
+        if today && !yesterday { Spring::GreenUp } else { Spring::None }
+    }
 }
 
 /// Durée de vie du fourrage laissé sur pied, en jours, les jours où il fait
@@ -548,7 +576,7 @@ impl Rangeland {
         p
     }
 
-    fn pasture(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> Pasture {
+    pub(crate) fn pasture(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> Pasture {
         if let Some(&p) = self.pastures.get(&zone) {
             return p;
         }
@@ -629,10 +657,29 @@ impl Rangeland {
         fresh_stock(climate, &p, day)
     }
 
-    /// Rien ne pousse jamais dans `zone` (mer, glace, désert nu) : pur du
-    /// worldgen et du climat (J2-d2).
-    pub fn barren(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> bool {
-        self.pasture(worldgen, climate, zone).per_weight == [0.0; 2]
+    /// Calcule les pâturages de `zones` (triées) qui manquent.
+    pub(crate) fn fill_pastures(
+        &mut self,
+        worldgen: &cairn_worldgen::WorldGen,
+        climate: &Climate,
+        zones: impl Iterator<Item = (i64, i64)>,
+    ) {
+        let mut known = self.pastures.keys().peekable();
+        let missing: Vec<(i64, i64)> = zones
+            .filter(|z| {
+                while known.next_if(|k| *k < z).is_some() {}
+                known.peek().is_none_or(|k| *k != z)
+            })
+            .collect();
+        for z in missing {
+            self.pasture(worldgen, climate, z);
+        }
+    }
+
+    /// Les pâturages connus, dans l'ordre des mailles : à parcourir de front
+    /// avec elles, sans une recherche par maille (J2-d2).
+    pub(crate) fn pastures(&self) -> impl Iterator<Item = (&(i64, i64), &Pasture)> {
+        self.pastures.iter()
     }
 
     /// Un jour de la vie du fourrage sur pied (perte, puis pousse du jour
@@ -699,19 +746,7 @@ impl Rangeland {
         zone: (i64, i64),
         day: u64,
     ) -> Spring {
-        let p = self.pasture(worldgen, climate, zone);
-        if p.growing_days >= cairn_core::DAYS_PER_YEAR as u32 {
-            return Spring::Continuous;
-        }
-        // Le printemps **moyen** du lieu, sans l'anomalie du jour (ANO,
-        // décision de l'utilisateur du 2026-11-16) : la mise bas se cale sur la
-        // photopériode, que l'évolution a réglée sur le printemps moyen. Lire
-        // le temps du jour la ferait partir au premier jour doux de l'hiver.
-        // Le fourrage, lui, suit le vrai temps : un printemps tardif affame
-        // les faons nés à la date habituelle.
-        let today = crate::gathering::grows_on_average(climate, p.mean_temp, p.x, p.y, day);
-        let yesterday = crate::gathering::grows_on_average(climate, p.mean_temp, p.x, p.y, day.wrapping_sub(1));
-        if today && !yesterday { Spring::GreenUp } else { Spring::None }
+        self.pasture(worldgen, climate, zone).spring(climate, day)
     }
 
     /// Fourrage sur pied de `zone` aujourd'hui, en kg, **sans rien écrire**

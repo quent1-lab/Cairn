@@ -11,11 +11,13 @@
 //! sortie standard : construction (générateur, mailles) à part, un résumé par an, le pic de mémoire. Lecture seule.
 //!
 //! Usage : `cargo run --release -p cairn-sim --features profile --example globe_voie_b -- [seed] [jours]
-//! [km2_par_meute] [out.csv] [periode]`
+//! [km2_par_meute] [out.csv] [periode] [fils]`
 //!
 //! `periode` (défaut 0 = aucune) : tous les `periode` jours et au dernier, une **empreinte** exacte du globe (J2-d2) sur la
 //! sortie standard, hors du temps mesuré : mailles (jour, fourrage, troupeaux, groupes), meutes et places, contacts et
 //! marques, bilans. Deux binaires qui font vivre le même monde donnent les mêmes empreintes, au bit près.
+//! `fils` (défaut 1) : les fils du rejeu quotidien ; les colonnes du rejeu sont alors sommées sur les fils, le temps
+//! écoulé se lit dans `ms_field`.
 
 use std::io::Write;
 
@@ -47,8 +49,16 @@ fn postes(sim: &Sim) -> [f64; 7] {
         ms("4b immigration"),
         ms("4d troupeaux"),
         sim.prof.rows.values().map(|r| r.0 as f64 / 1e6).sum(),
-        cairn_sim::climate::local_calls() as f64,
+        climate_calls() as f64,
     ]
+}
+#[cfg(all(feature = "profile", feature = "geo-compte"))]
+fn climate_calls() -> u64 {
+    cairn_sim::climate::local_calls()
+}
+#[cfg(all(feature = "profile", not(feature = "geo-compte")))]
+fn climate_calls() -> u64 {
+    0
 }
 #[cfg(not(feature = "profile"))]
 fn postes(_: &Sim) -> [f64; 7] {
@@ -114,6 +124,8 @@ fn main() {
 
     let period: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(0);
 
+    let threads: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(1);
+
     let t0 = std::time::Instant::now();
     let mut sim = Sim::with_worldgen(WorldGen::globe(WorldSeed(seed), Globe::CAIRN), scenario::REFERENCE_CAPACITY);
     scenario::start_on_day(&mut sim, 135);
@@ -122,6 +134,7 @@ fn main() {
     let t_dom = t0.elapsed().as_secs_f64() - t_gen;
     sim.allow_fauna_immigration = false;
     sim.fauna_counts_replay = true;
+    sim.fauna_field.threads = threads;
     sim.pack_counts = true;
     sim.pack_count_flight = true;
     sim.count_spread = true;

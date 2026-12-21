@@ -31,7 +31,7 @@ use cairn_core::{DAYS_PER_YEAR, Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
 
 use crate::climate::Climate;
 use crate::fauna::{
-    ByHerbivore, FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, Forage, HERD_MIN, HERD_START, Herd, RANGE_ZONE_TILES,
+    ByHerbivore, FAUNA_ABANDON_TILES, FAUNA_PERIMETER_TILES, Forage, HERD_MIN, HERD_START, Herd, Pasture, RANGE_ZONE_TILES,
     Rangeland, SITE_HEADS, Species, Spring, ZONE_SAMPLES, accessible_forage_g_m2_yr, herd_life_tick, share_forage,
 };
 use crate::salt;
@@ -241,7 +241,11 @@ pub struct FaunaField {
     pub flows: FieldFlows,
     /// Observation par espèce et par mois (`FieldMonths`), allumée par un banc.
     pub months: Option<FieldMonths>,
+    /// Fils du rejeu quotidien (`replay_all`, J2-d2) ; 0 et 1 : un seul. Le
+    /// monde n'en dépend pas, au bit près.
+    pub threads: usize,
     /// Feature `profile` (J2-d) : le temps du rejeu quotidien (`replay_all`),
+    /// sommé sur les fils (le temps écoulé se lit sur la phase du champ),
     /// en (nanosecondes, mailles rejouées), des mailles avec gibier [0] et sans
     /// gibier [1] (mer, glace, désert nu) au moment du rejeu.
     #[cfg(feature = "profile")]
@@ -368,6 +372,155 @@ pub fn habitat(biomes: &[cairn_worldgen::Biome; ZONE_SAMPLES], species: Species)
     if n == 0 { 0.0 } else { sum / n as f32 }
 }
 
+/// Une maille où rien ne pousse et où rien ne vit (la mer, surtout) ne change
+/// pas : seule sa date avance, que lit le réveil (J2-d2). Rend vrai si c'est fait.
+fn skip_barren(d: &mut Dormant, p: &Pasture, through: u64) -> bool {
+    let still = d.herds.is_empty() && d.stock == [0.0; 2] && p.barren();
+    if still {
+        d.day = through;
+    }
+    still
+}
+
+/// Fait vivre une maille dormante jusqu'au soir du jour `through`, tick par
+/// tick (voir [`FaunaField::replay`]) ; rend la variation de ses têtes. Ne lit
+/// et n'écrit que cette maille : les mailles se rejouent dans n'importe quel
+/// ordre, sur n'importe quel fil (J2-d2). `watch` : les relevés mensuels et
+/// l'habitat de chaque compte.
+fn live_through(
+    climate: &Climate,
+    p: &Pasture,
+    seed: WorldSeed,
+    zone: (i64, i64),
+    d: &mut Dormant,
+    through: u64,
+    mut watch: Option<(&mut FieldMonths, Vec<f32>)>,
+) -> f64 {
+    let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
+    for day in d.day + 1..=through {
+        #[cfg(feature = "profile")]
+        let t0 = std::time::Instant::now();
+        d.stock = p.grow(climate, d.stock, day);
+        #[cfg(feature = "profile")]
+        let t1 = replay_parts::note(0, t0);
+        if d.herds.is_empty() {
+            continue;
+        }
+        let spring = p.spring(climate, day);
+        let pd = crate::fauna::photo_day(climate, ((zone.0 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
+        #[cfg(feature = "profile")]
+        let t2 = replay_parts::note(1, t1);
+        for t in 0..TICKS_PER_DAY {
+            // Le même partage qu'en voie B (HAB (b)) : chaque espèce son
+            // régime, dans sa panse.
+            // À l'appétit du jour (HIV-1c).
+            let mut want: ByHerbivore = [0.0; 4];
+            for h in &d.herds {
+                if let Some(i) = h.species.herbivore_index() {
+                    want[i] += h.forage_heads() * h.species.daily_ration_kg() * h.species.appetite_at(pd) * DT_DAYS;
+                }
+            }
+            let (satiety, _) = share_forage(&mut d.stock, &want);
+            let sp = match spring {
+                Spring::Continuous => Spring::Continuous,
+                Spring::GreenUp if t == 0 => Spring::GreenUp,
+                _ => Spring::None,
+            };
+            for (i, h) in d.herds.iter_mut().enumerate() {
+                if h.population <= 0.0 {
+                    continue;
+                }
+                let heads = f64::from(h.population);
+                let share = h.species.herbivore_index().map_or(1.0, |k| satiety[k] * h.species.appetite_at(pd));
+                let life = herd_life_tick(h, share, sp, pd);
+                if let Some((m, hab)) = watch.as_mut() {
+                    let w = heads * f64::from(DT_DAYS);
+                    let e = m.entry((h.species as u32, (day % DAYS_PER_YEAR * 12 / DAYS_PER_YEAR) as u32)).or_default();
+                    e[0] += w;
+                    e[1] += if share < 1.0 { w } else { 0.0 };
+                    e[2] += w * f64::from(share);
+                    e[3] += w * f64::from(hab[i]);
+                    e[4] += f64::from(life.adults_starved);
+                }
+                if h.population < HERD_MIN && h.population > 0.0 {
+                    let tick = day * TICKS_PER_DAY + t;
+                    let keep = h.population / HERD_MIN;
+                    if zone_rng(seed, zone, tick, i as u64 + 1).next_f32() < keep {
+                        let k = HERD_MIN / h.population;
+                        h.scale_classes(k);
+                        h.population = HERD_MIN;
+                    } else {
+                        h.population = 0.0;
+                    }
+                }
+            }
+            // Les groupes (voie B, §51.2) : lus par les meutes seules.
+            for (h, g) in d.herds.iter().zip(d.groups.iter_mut()) {
+                *g = groups_hour(h.population, *g, ZONE_KM2);
+            }
+            // Un troupeau éteint quitte la maille à l'instant, comme un
+            // troupeau vivant (`update_herds` le retire au tick de sa
+            // mort) : il ne mange plus par ses jeunes, et le rang des
+            // suivants (leur tirage) ne dépend pas de la longueur du rejeu
+            // (contre-lecture d'AGR-1, point 1).
+            if d.herds.iter().any(|h| h.population <= 0.0) {
+                let alive: Vec<bool> = d.herds.iter().map(|h| h.population > 0.0).collect();
+                let mut k = 0;
+                if let Some((_, hab)) = watch.as_mut() {
+                    hab.retain(|_| {
+                        k += 1;
+                        alive[k - 1]
+                    });
+                    k = 0;
+                }
+                d.groups.retain(|_| {
+                    k += 1;
+                    alive[k - 1]
+                });
+                d.herds.retain(|h| h.population > 0.0);
+            }
+        }
+        #[cfg(feature = "profile")]
+        replay_parts::note(2, t2);
+    }
+    let alive: Vec<bool> = d.herds.iter().map(|h| h.population > 0.0).collect();
+    let mut k = 0;
+    d.groups.retain(|_| {
+        k += 1;
+        alive[k - 1]
+    });
+    d.herds.retain(|h| h.population > 0.0);
+    d.day = through;
+    let after: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
+    after - before
+}
+
+/// Un rejeu à faire par un fil : la maille, son pâturage, et ce qu'il rend.
+struct Replay<'a> {
+    zone: (i64, i64),
+    d: &'a mut Dormant,
+    p: &'a Pasture,
+    grown: f64,
+    /// Feature `profile` : temps du rejeu (ns), et si la maille portait du gibier.
+    #[cfg(feature = "profile")]
+    cost: (u64, bool),
+}
+
+impl Replay<'_> {
+    fn run(&mut self, climate: &Climate, seed: WorldSeed, through: u64) {
+        #[cfg(feature = "profile")]
+        let (t0, game) = (std::time::Instant::now(), !self.d.herds.is_empty());
+        self.grown = live_through(climate, self.p, seed, self.zone, self.d, through, None);
+        #[cfg(feature = "profile")]
+        {
+            self.cost = (t0.elapsed().as_nanos() as u64, game);
+        }
+    }
+}
+
+/// Mailles prises à la fois par un fil.
+const REPLAY_BATCH: usize = 256;
+
 impl FaunaField {
     pub fn is_live(&self, zone: (i64, i64)) -> bool {
         self.live.contains(&zone)
@@ -438,108 +591,13 @@ impl FaunaField {
         if through <= d.day {
             return;
         }
-        // Une maille où rien ne pousse et où rien ne vit (la mer, surtout) ne
-        // change pas : seule sa date avance, que lit le réveil (J2-d2).
-        if d.herds.is_empty() && d.stock == [0.0; 2] && range.barren(worldgen, climate, zone) {
-            d.day = through;
+        let p = range.pasture(worldgen, climate, zone);
+        if skip_barren(d, &p, through) {
             return;
         }
-        let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
-        let mut hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, range, zone, h.species)).collect();
-        for day in d.day + 1..=through {
-            #[cfg(feature = "profile")]
-            let t0 = std::time::Instant::now();
-            d.stock = range.grow_day(worldgen, climate, zone, d.stock, day);
-            #[cfg(feature = "profile")]
-            let t1 = replay_parts::note(0, t0);
-            if d.herds.is_empty() {
-                continue;
-            }
-            let spring = range.spring(worldgen, climate, zone, day);
-            let pd = crate::fauna::photo_day(climate, ((zone.0 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
-            #[cfg(feature = "profile")]
-            let t2 = replay_parts::note(1, t1);
-            for t in 0..TICKS_PER_DAY {
-                // Le même partage qu'en voie B (HAB (b)) : chaque espèce son
-                // régime, dans sa panse.
-                // À l'appétit du jour (HIV-1c).
-                let mut want: ByHerbivore = [0.0; 4];
-                for h in &d.herds {
-                    if let Some(i) = h.species.herbivore_index() {
-                        want[i] += h.forage_heads() * h.species.daily_ration_kg() * h.species.appetite_at(pd) * DT_DAYS;
-                    }
-                }
-                let (satiety, _) = share_forage(&mut d.stock, &want);
-                let sp = match spring {
-                    Spring::Continuous => Spring::Continuous,
-                    Spring::GreenUp if t == 0 => Spring::GreenUp,
-                    _ => Spring::None,
-                };
-                for (i, (h, f)) in d.herds.iter_mut().zip(&hab).enumerate() {
-                    if h.population <= 0.0 {
-                        continue;
-                    }
-                    let heads = f64::from(h.population);
-                    let share = h.species.herbivore_index().map_or(1.0, |k| satiety[k] * h.species.appetite_at(pd));
-                    let life = herd_life_tick(h, share, sp, pd);
-                    if let Some(m) = months.as_mut() {
-                        let w = heads * f64::from(DT_DAYS);
-                        let e = m.entry((h.species as u32, (day % DAYS_PER_YEAR * 12 / DAYS_PER_YEAR) as u32)).or_default();
-                        e[0] += w;
-                        e[1] += if share < 1.0 { w } else { 0.0 };
-                        e[2] += w * f64::from(share);
-                        e[3] += w * f64::from(*f);
-                        e[4] += f64::from(life.adults_starved);
-                    }
-                    if h.population < HERD_MIN && h.population > 0.0 {
-                        let tick = day * TICKS_PER_DAY + t;
-                        let keep = h.population / HERD_MIN;
-                        if zone_rng(seed, zone, tick, i as u64 + 1).next_f32() < keep {
-                            let k = HERD_MIN / h.population;
-                            h.scale_classes(k);
-                            h.population = HERD_MIN;
-                        } else {
-                            h.population = 0.0;
-                        }
-                    }
-                }
-                // Les groupes (voie B, §51.2) : lus par les meutes seules.
-                for (h, g) in d.herds.iter().zip(d.groups.iter_mut()) {
-                    *g = groups_hour(h.population, *g, ZONE_KM2);
-                }
-                // Un troupeau éteint quitte la maille à l'instant, comme un
-                // troupeau vivant (`update_herds` le retire au tick de sa
-                // mort) : il ne mange plus par ses jeunes, et le rang des
-                // suivants (leur tirage) ne dépend pas de la longueur du rejeu
-                // (contre-lecture d'AGR-1, point 1).
-                if d.herds.iter().any(|h| h.population <= 0.0) {
-                    let alive: Vec<bool> = d.herds.iter().map(|h| h.population > 0.0).collect();
-                    let mut k = 0;
-                    hab.retain(|_| {
-                        k += 1;
-                        alive[k - 1]
-                    });
-                    k = 0;
-                    d.groups.retain(|_| {
-                        k += 1;
-                        alive[k - 1]
-                    });
-                    d.herds.retain(|h| h.population > 0.0);
-                }
-            }
-            #[cfg(feature = "profile")]
-            replay_parts::note(2, t2);
-        }
-        let alive: Vec<bool> = d.herds.iter().map(|h| h.population > 0.0).collect();
-        let mut k = 0;
-        d.groups.retain(|_| {
-            k += 1;
-            alive[k - 1]
-        });
-        d.herds.retain(|h| h.population > 0.0);
-        d.day = through;
-        let after: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
-        flows.grown += after - before;
+        // L'habitat n'est lu que par les relevés mensuels.
+        let watch = months.as_mut().map(|m| (m, d.herds.iter().map(|h| habitat_cached(habitats, worldgen, range, zone, h.species)).collect()));
+        flows.grown += live_through(climate, &p, seed, zone, d, through, watch);
     }
 
     /// La maille dormante `zone`, rejouée jusqu'au soir du jour `through`
@@ -724,14 +782,53 @@ impl FaunaField {
         seed: WorldSeed,
         through: u64,
     ) {
-        for (z, d) in self.dormant.iter_mut() {
-            #[cfg(feature = "profile")]
-            let (t0, k) = (std::time::Instant::now(), usize::from(d.herds.iter().all(|h| h.population <= 0.0)));
-            Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, *z, d, through);
+        if self.months.is_some() {
+            for (z, d) in self.dormant.iter_mut() {
+                Self::replay(&mut self.flows, &mut self.months, &mut self.habitats, worldgen, climate, range, seed, *z, d, through);
+            }
+            return;
+        }
+        range.fill_pastures(worldgen, climate, self.dormant.keys().copied());
+        let mut pastures = range.pastures();
+        let mut todo: Vec<Replay> = Vec::with_capacity(self.dormant.len());
+        for (&zone, d) in self.dormant.iter_mut() {
+            let p = pastures.find(|(k, _)| **k == zone).expect("pâturage calculé").1;
+            if through > d.day && !skip_barren(d, p, through) {
+                todo.push(Replay {
+                    zone,
+                    d,
+                    p,
+                    grown: 0.0,
+                    #[cfg(feature = "profile")]
+                    cost: (0, false),
+                });
+            }
+        }
+        let threads = self.threads.clamp(1, todo.len().div_ceil(REPLAY_BATCH).max(1));
+        let batches = std::sync::Mutex::new(todo.chunks_mut(REPLAY_BATCH));
+        let work = || {
+            loop {
+                let batch = batches.lock().expect("un fil du rejeu a paniqué").next();
+                let Some(batch) = batch else { break };
+                batch.iter_mut().for_each(|r| r.run(climate, seed, through));
+            }
+        };
+        std::thread::scope(|s| {
+            for _ in 1..threads {
+                s.spawn(&work);
+            }
+            work();
+        });
+        drop(batches);
+        // Le bilan se somme dans l'ordre des mailles : le même, au bit près,
+        // quel que soit le nombre de fils.
+        for r in &todo {
+            self.flows.grown += r.grown;
             #[cfg(feature = "profile")]
             {
-                self.replay_cost[k].0 += t0.elapsed().as_nanos();
-                self.replay_cost[k].1 += 1;
+                let c = &mut self.replay_cost[usize::from(!r.cost.1)];
+                c.0 += u128::from(r.cost.0);
+                c.1 += 1;
             }
         }
     }
@@ -896,7 +993,7 @@ mod mailles_steriles {
         let mut sim = crate::Sim::new(WorldSeed(42), 64);
         let (wg, climate, seed) = (sim.world.worldgen(), &sim.climate, WorldSeed(42));
         let range = &mut sim.rangeland;
-        let zone = (0..4000i64).map(|k| (k * 7 % 400 - 200, k * 11 % 400 - 200)).find(|&z| range.barren(wg, climate, z)).expect("aucune maille stérile");
+        let zone = (0..4000i64).map(|k| (k * 7 % 400 - 200, k * 11 % 400 - 200)).find(|&z| range.pasture(wg, climate, z).barren()).expect("aucune maille stérile");
         let mut field = FaunaField::default();
         for day in 1..=30 {
             field.replay_through(wg, climate, range, seed, zone, day);
@@ -919,6 +1016,56 @@ mod mailles_steriles {
             assert_eq!(format!("{:?}", field.dormant(zone)), format!("{:?}", reference.dormant(zone)), "jour {day}");
         }
         assert!(field.dormant_heads() < 20.0, "le troupeau n'a pas vécu : le test ne dit rien");
+    }
+}
+
+#[cfg(test)]
+mod rejeu_parallele {
+    use super::*;
+
+    /// Le rejeu quotidien rend le même monde au bit près sur un, deux ou quatre
+    /// fils, et le même que maille par maille (`replay_through`, le chemin
+    /// du réveil) : mailles et bilan. L'ordre de la somme du bilan ne se voit
+    /// pas ici (sommé à l'envers, il tombe juste) : l'empreinte du globe
+    /// (`globe_voie_b`) le garde.
+    #[test]
+    fn le_monde_ne_depend_pas_du_nombre_de_fils() {
+        let sim = crate::Sim::new(WorldSeed(42), 64);
+        let (wg, climate, seed) = (sim.world.worldgen(), &sim.climate, WorldSeed(42));
+        let home = crate::scenario::reference_seed_point();
+        // Assez de mailles pour quatre fils (256 par lot) ; le terrain se lit une fois.
+        let domain = Domain::around(crate::fauna::range_zone((home.0 as f64, home.1 as f64)), 28);
+        let mut range = Rangeland::default();
+        let mut live = |threads: Option<usize>| {
+            let mut field = FaunaField::default();
+            field.set_domain(wg, climate, &mut range, seed, domain);
+            // Une maille sur trois porte des restes de troupeaux, sous
+            // l'effectif minimal : leur survie se tire au sort.
+            for d in field.dormant.values_mut().step_by(3) {
+                for h in &mut d.herds {
+                    h.scale_classes(0.6 * HERD_MIN / h.population);
+                    h.population = 0.6 * HERD_MIN;
+                }
+            }
+            field.threads = threads.unwrap_or(0);
+            for day in 1..=10 {
+                match threads {
+                    Some(_) => field.replay_all(wg, climate, &mut range, seed, day),
+                    // Dans l'ordre des mailles, comme `replay_all`.
+                    None => {
+                        let zones: Vec<_> = field.dormant.keys().copied().collect();
+                        zones.into_iter().for_each(|z| field.replay_through(wg, climate, &mut range, seed, z, day));
+                    }
+                }
+            }
+            (format!("{:?}", field.dormant), field.flows.grown.to_bits())
+        };
+        let one_by_one = live(None);
+        for threads in [1, 2, 4] {
+            let got = live(Some(threads));
+            assert!(got.0 == one_by_one.0, "{threads} fils : une maille diffère");
+            assert_eq!(got.1, one_by_one.1, "{threads} fils : le bilan diffère");
+        }
     }
 }
 
