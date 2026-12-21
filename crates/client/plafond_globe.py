@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""J2-e : la part des terres d'un globe préparé qui touche le plafond d'altitude du générateur (4 000 m).
+"""J2-e : les hautes terres d'un globe préparé, et ce qui reste à 4 000 m pile (l'ancien plafond du générateur).
 Usage : plafond_globe.py <dossier du monde> (numpy). Lit les tuiles de niveau 3, aire vraie de chaque point."""
 import glob, json, sys
 import numpy as np
@@ -18,4 +18,5 @@ for f in range(6):
 H, A, F = np.array(H), np.array(A), np.array(F); terre = H > 0; T = A[terre].sum()
 print(f"graine {M['seed']} : terres {T:.0f} km²")
 for a in (1000, 2000, 3000, 3900, 3999): print(f"  au-dessus de {a} m : {A[H > a].sum():.0f} km², {100*A[H > a].sum()/T:.2f} % des terres")
-p = (H > 3999); print("  au plafond, par bande de latitude :", {f"{b}..{b+30}": f"{A[p & (F >= b) & (F < b+30)].sum():.0f} km²" for b in range(-90, 90, 30)})
+print(f"  plus haut point : {H.max():.0f} m ; à 4 000 m pile (± 0,5 m) : {A[abs(H - 4000) < .5].sum():.1f} km²")
+p = (H > 3999); print("  au-dessus de 3999 m, par bande de latitude :", {f"{b}..{b+30}": f"{A[p & (F >= b) & (F < b+30)].sum():.0f} km²" for b in range(-90, 90, 30)})

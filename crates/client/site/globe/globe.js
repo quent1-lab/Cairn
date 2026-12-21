@@ -122,11 +122,12 @@ const texture = (int, type, donnees) => {
 };
 const tuiles = new Map(), attente = [];
 let encours = 0, image = 0, sale = true, fin = M.fin;
+const CIME = 8849; // l'altitude que le générateur ne dépasse pas (m)
 const FIN = 11; // un point tous les 1,8 m environ (la tuile du monde en fait 2), quand les fils de fond font le terrain
 function decrire(l, f, i, j) {
   const n = 1 << l, c = direction(f, (i + .5) / n, (j + .5) / n);
   // Avant d'être chargée, une tuile prend les altitudes de sa mère.
-  const mere = l ? tuiles.get(`${l - 1}_${f}_${i >> 1}_${j >> 1}`) : null, bas = mere ? mere.bas : 0, haut = mere ? mere.haut : 4000;
+  const mere = l ? tuiles.get(`${l - 1}_${f}_${i >> 1}_${j >> 1}`) : null, bas = mere ? mere.bas : 0, haut = mere ? mere.haut : CIME;
   let r = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) r = Math.max(r, Math.acos(Math.min(1, scal(c, direction(f, (i + a) / n, (j + b) / n)))));
   return { l, f, i, j, c, r, cle: `${l}_${f}_${i}_${j}`, bas, haut, vao: null, etat: 0, vue: 0 };
 }
@@ -269,7 +270,7 @@ function dessiner() {
     if (t.etat === 3) liste.push(t); else demander(t);
   };
   racines.forEach(visiter);
-  const z0 = Math.max((cam.D < .1 ? cam.D * .3 : dist - 1) * .05, 1e-6), z1 = Math.sqrt(dist * dist - 1) + .17, s = 1 / TAN, a = (z1 + z0) / (z0 - z1), b = 2 * z1 * z0 / (z0 - z1);
+  const z0 = Math.max((cam.D < .1 ? cam.D * .3 : dist - 1) * .05, 1e-6), z1 = Math.sqrt(dist * dist - 1) + Math.sqrt((1 + CIME * METRE * ex) ** 2 - 1), s = 1 / TAN, a = (z1 + z0) / (z0 - z1), b = 2 * z1 * z0 / (z0 - z1);
   // Projection × rotation : l'œil est à l'origine, les tuiles sont déjà relatives à lui.
   const vp = new Float32Array(16); for (let k = 0; k < 3; k++) { vp[4 * k] = R[k] * s / asp; vp[4 * k + 1] = U[k] * s; vp[4 * k + 2] = -F[k] * a; vp[4 * k + 3] = F[k]; } vp[14] = b;
   gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(sol.p); const u = sol.u;

@@ -160,3 +160,7 @@ arête et coin du cube, 4 seeds.
 - **Reflet du soleil sur la mer** (l'utilisateur : « un cercle lumineux qui bouge ») : le disque à bord visible devient une lueur
   large et faible, plus chaude quand le soleil est bas ; `?reflet=sans` l'enlève. Choix entre les deux à l'utilisateur ;
   l'option de l'adresse disparaît ensuite.
+- **Sommets corrigés** (générateur `5be45217`, limite douce de la session sim) : graine 1845444836 régénérée (tuiles, paquet, module).
+  Mesuré (`plafond_globe.py`, un point tous les 470 m environ) : plus haut point 4 000 → 8 024 m ; à 4 000 m pile (± 0,5 m)
+  514 → 0,6 km² ; terres au-dessus de 1 000 à 3 000 m inchangées. Natif et WASM : 36 tuiles sur 36 identiques. Vu à 46,0° N,
+  174,1° O : le plateau est devenu un massif à crêtes. La page affiche jusqu'à 8 849 m à l'horizon (elle était réglée pour 4 000).
