@@ -148,3 +148,12 @@ arête et coin du cube, 4 seeds.
   JavaScript. Des tuiles chargeaient encore sur les vues proches (10 à 20 en attente) : la netteté finale n'est pas vue.
 - Pas vérifié : la cadence près du sol (le banc de la page s'arrête à 20 km), le bureau, la page servie par `cairn-server`,
   `build.sh`, un coin du cube sur terre.
+- **Quadrillage près du sol** (vu par l'utilisateur, `782d3ae8`, 435 m, 56,2° N) : au niveau 11 les points sont à 1,83 m, l'altitude se
+  lisait à la tuile de 2 m la plus proche ; un point sur douze environ répétait son voisin et la pente s'y annulait. Corrigé dans
+  `tuiles.rs` : altitude interpolée entre les centres des tuiles au-delà du niveau 3. Test rouge avant (marche la plus faible à
+  0,71 de ses voisines au niveau 9, arrêt là), vert après (0,89, 0,88 et 0,92 aux niveaux 9, 10 et 11 ; seuil 0,8). Ombrage de
+  quatre tuiles de niveau 11 dessiné avant et après : la grille disparaît. Tuiles du serveur inchangées (36 sur 36).
+  Coût relevé 67 à 100 ms par tuile (61 à 80 avant, une passe chacune). Pas vu dans la page : le rendu logiciel ne charge pas
+  les tuiles fines à temps. Reste : sur les douze arêtes du cube, le point garde sa tuile la plus proche.
+- **Sommets plats** : l'utilisateur a choisi de les corriger (« Oui corrige les sommet », 2026-12-22, heure de Paris) ; demandé
+  à la session sim. Tuiles et paquet de climat à régénérer à sa livraison.
