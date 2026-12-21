@@ -79,6 +79,9 @@ pub struct WorldGen {
     /// Les réglages du manteau neigeux et sa météo tirée (NEI-b2), tirée à la première demande.
     snow_cfg: SnowConfig,
     snow_weather: OnceLock<SnowWeather>,
+    /// Rechargé d'un paquet (PAQ, [`crate::climate_pack`]) : les grilles du climat ne se calculent jamais ; celle qui
+    /// manque au paquet fait paniquer sa première lecture.
+    climate_frozen: bool,
 }
 
 impl WorldGen {
@@ -103,6 +106,7 @@ impl WorldGen {
             rain_mm_factor: OnceLock::new(),
             snow_cfg: cfg.snow,
             snow_weather: OnceLock::new(),
+            climate_frozen: false,
         }
     }
 
@@ -132,6 +136,100 @@ impl WorldGen {
             altitude: base.altitude.with_zones(seed, globe.radius),
             ..base
         }
+    }
+
+    /// **Le paquet du climat** de ce globe (PAQ, [`crate::climate_pack`]) : les grilles de la pluie (toujours) et de la
+    /// saison (si `season`), calculées ici si ce n'est déjà fait (≈ 30 s), avec l'en-tête et les points témoins. `None`
+    /// sur le plan. Seul le réglage par défaut du globe se recharge ([`WorldGen::globe_from_pack`]).
+    pub fn climate_pack(&self, season: bool) -> Option<Vec<u8>> {
+        use crate::climate_pack::{CLIMATE_VERSION, FORMAT, HAS_RAIN, HAS_SEASON, MAGIC, Writer};
+        let g = self.globe?;
+        let (grid, cycle) = self.humidity_cycle_globe(&g);
+        let mut w = Writer::default();
+        w.0.extend_from_slice(MAGIC);
+        w.u32(FORMAT);
+        w.u32(CLIMATE_VERSION);
+        w.u64(self.seed.0);
+        w.f64(g.radius);
+        w.u64(g.n as u64);
+        w.u8(HAS_RAIN | if season { HAS_SEASON } else { 0 });
+        let witnesses = self.climate_witnesses(&g);
+        w.len(witnesses.len());
+        for (x, y, e, t) in witnesses {
+            w.u64(x as u64);
+            w.u64(y as u64);
+            w.f64(e);
+            w.f64(t);
+        }
+        grid.write(&mut w);
+        cycle.write(&mut w);
+        if season {
+            self.season_grid_cell(&g).write(&mut w);
+        }
+        Some(w.0)
+    }
+
+    /// **Le globe rechargé d'un paquet de climat** (PAQ) : [`WorldGen::globe`] avec les grilles du paquet, qui ne se
+    /// recalculent jamais. Refusé si le paquet est abîmé, d'une autre version, d'une autre seed ou d'un autre globe, ou
+    /// si un point témoin (élévation, température moyenne) ne redonne pas ses bits. Une grille absente du paquet (la
+    /// saison) fait paniquer sa première lecture.
+    pub fn globe_from_pack(seed: WorldSeed, globe: Globe, bytes: &[u8]) -> Result<Self, crate::climate_pack::PackError> {
+        use crate::climate_pack::{CLIMATE_VERSION, FORMAT, HAS_RAIN, HAS_SEASON, PackError, Reader};
+        let mut r = Reader::new(bytes);
+        r.magic()?;
+        match r.u32()? {
+            FORMAT => {}
+            v => return Err(PackError::Format(v)),
+        }
+        match r.u32()? {
+            CLIMATE_VERSION => {}
+            v => return Err(PackError::ClimateVersion(v)),
+        }
+        match r.u64()? {
+            s if s == seed.0 => {}
+            s => return Err(PackError::Seed(s)),
+        }
+        if r.f64()?.to_bits() != globe.radius.to_bits() || r.u64()? != globe.n as u64 {
+            return Err(PackError::Globe);
+        }
+        let has = r.u8()?;
+        if has & HAS_RAIN == 0 {
+            return Err(PackError::MissingRain);
+        }
+        let mut wg = Self::globe(seed, globe);
+        wg.climate_frozen = true;
+        let n = r.len()?;
+        for _ in 0..n {
+            let (x, y) = (r.u64()? as i64, r.u64()? as i64);
+            let (e, t) = (r.f64()?, r.f64()?);
+            let e_now = wg.elevation(x, y);
+            if e_now.to_bits() != e.to_bits() || wg.mean_temperature(x, y, e_now).to_bits() != t.to_bits() {
+                return Err(PackError::Witness { x, y });
+            }
+        }
+        let grid = crate::humidity_grid::HumidityGrid::read(&mut r)?;
+        let cycle = RainCycle::read(&mut r)?;
+        let _ = wg.humidity_grid.set((grid, cycle));
+        if has & HAS_SEASON != 0 {
+            let _ = wg.season_grid.set(Arc::new(SeasonGrid::read(&mut r)?));
+        }
+        r.done()?;
+        Ok(wg)
+    }
+
+    /// Les tuiles témoins d'un paquet : 16 points répartis sur les six faces, avec leur élévation et leur température
+    /// moyenne.
+    fn climate_witnesses(&self, g: &Globe) -> Vec<(i64, i64, f64, f64)> {
+        let n = g.n as f64;
+        (0..16)
+            .map(|k| {
+                let (u, v) = ((0.13 + 0.29 * k as f64) % 1.0, (0.71 + 0.37 * k as f64) % 1.0);
+                let p = g.atlas(k % 6, u * n, v * n);
+                let (x, y) = (p.0.floor() as i64, p.1.floor() as i64);
+                let e = self.elevation(x, y);
+                (x, y, e, self.mean_temperature(x, y, e))
+            })
+            .collect()
     }
 
     /// Le globe, si le monde en est un.
@@ -251,6 +349,7 @@ impl WorldGen {
     /// La grille d'humidité du globe et le cycle de la pluie (PLU-c), calculés ensemble à la première demande.
     fn humidity_cycle_globe(&self, g: &Globe) -> &(HumidityGrid, RainCycle) {
         self.humidity_grid.get_or_init(|| {
+            assert!(!self.climate_frozen, "globe rechargé d'un paquet de climat sans la grille de la pluie : elle ne se recalcule pas");
             let stationary = self.wind.config().stationary.then(|| self.stationary_wind_globe(g));
             HumidityGrid::build_with_cycle(&self.altitude, &self.wind, stationary, &self.globe_humidity_cfg(g), g, self.centre)
         })
@@ -343,6 +442,7 @@ impl WorldGen {
 
     fn season_grid_cell(&self, g: &Globe) -> &Arc<SeasonGrid> {
         self.season_grid.get_or_init(|| {
+            assert!(!self.climate_frozen, "globe rechargé d'un paquet de climat sans la grille de la saison : elle ne se recalcule pas");
             // Le vent annuel du modèle : zonal, plus le vent stationnaire s'il est en service (VLO) ; sans la migration
             // des saisons (HUM-2b). Sa direction seule compte.
             let stationary = self.wind.config().stationary.then(|| self.stationary_wind_globe(g));

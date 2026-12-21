@@ -83,6 +83,23 @@ pub struct SeasonGrid {
 }
 
 impl SeasonGrid {
+    /// Les octets de la grille (paquet du climat, [`crate::climate_pack`]).
+    pub(crate) fn write(&self, w: &mut crate::climate_pack::Writer) {
+        w.len(self.nlon);
+        w.len(self.nlat);
+        w.f64s(&self.share);
+    }
+
+    /// La grille relue de ses octets.
+    pub(crate) fn read(r: &mut crate::climate_pack::Reader) -> Result<Self, crate::climate_pack::PackError> {
+        let (nlon, nlat) = (r.len()?, r.len()?);
+        let share = r.f64s()?;
+        if share.len() != nlon * nlat {
+            return Err(crate::climate_pack::PackError::Truncated);
+        }
+        Ok(Self { nlon, nlat, share })
+    }
+
     /// Le centre de la maille (i, j), en radians : la convention de la grille d'humidité.
     pub fn centre(i: usize, j: usize) -> (f64, f64) {
         let cell = CELL_DEG.to_radians();

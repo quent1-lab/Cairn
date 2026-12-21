@@ -104,6 +104,27 @@ pub struct RainCycle {
 }
 
 impl RainCycle {
+    /// Les octets du cycle (paquet du climat, [`crate::climate_pack`]).
+    pub(crate) fn write(&self, w: &mut crate::climate_pack::Writer) {
+        w.len(self.nlon);
+        w.len(self.nlat);
+        w.f64s(&self.c);
+        w.len(self.p.len());
+        self.p.iter().for_each(|p| w.f64s(p));
+    }
+
+    /// Le cycle relu de ses octets.
+    pub(crate) fn read(r: &mut crate::climate_pack::Reader) -> Result<Self, crate::climate_pack::PackError> {
+        let (nlon, nlat) = (r.len()?, r.len()?);
+        let c = r.f64s()?;
+        let n = r.len()?;
+        let p: Vec<Vec<f64>> = (0..n).map(|_| r.f64s()).collect::<Result<_, _>>()?;
+        if p.len() != c.len() || p.iter().any(|v| v.len() != nlon * nlat + 2) {
+            return Err(crate::climate_pack::PackError::Truncated);
+        }
+        Ok(Self { nlon, nlat, c, p })
+    }
+
     /// Les facteurs de saison des moments.
     pub fn nodes(&self) -> &[f64] {
         &self.c
@@ -160,6 +181,26 @@ fn advance(radius: f64, lat: f64, lon: f64, de: f64, dn: f64) -> (f64, f64) {
 }
 
 impl HumidityGrid {
+    /// Les octets de la grille (paquet du climat, [`crate::climate_pack`]).
+    pub(crate) fn write(&self, w: &mut crate::climate_pack::Writer) {
+        w.len(self.nlon);
+        w.len(self.nlat);
+        w.f64s(&self.m);
+        w.f64s(&self.p);
+        w.len(self.sweeps);
+    }
+
+    /// La grille relue de ses octets.
+    pub(crate) fn read(r: &mut crate::climate_pack::Reader) -> Result<Self, crate::climate_pack::PackError> {
+        let (nlon, nlat) = (r.len()?, r.len()?);
+        let (m, p) = (r.f64s()?, r.f64s()?);
+        let sweeps = r.len()?;
+        if m.len() != nlon * nlat + 2 || p.len() != m.len() {
+            return Err(crate::climate_pack::PackError::Truncated);
+        }
+        Ok(Self { nlon, nlat, m, p, sweeps })
+    }
+
     /// Calcule la grille du globe (une fois par monde).
     /// `stationary` : le vent stationnaire du globe (VLO), ajouté au vent zonal s'il est en service.
     pub fn build(

@@ -10,6 +10,7 @@
 
 pub mod altitude;
 pub mod biomes;
+pub mod climate_pack;
 pub mod fbm;
 pub mod geology;
 pub mod humidity;
