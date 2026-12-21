@@ -182,3 +182,6 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
   la forme déformée de la carte à plat ne doit pas peser sur l'avis. Choix de Claude : globe par défaut
   (le choix se garde dans le navigateur), face visible et antipode côte à côte (un seul globe sur un écran
   étroit), qu'on tourne en le faisant glisser, sans rotation automatique ; une légère ombre vers le bord.
+- 2026-12-21 (J2-e, utilisateur, sur maquette) : vues du globe, **piste A « Planète »** : rendu réaliste en pixel art,
+  descente de l'orbite au sol sans coupure ; **sans tracés** (ni tropiques, ni limite du jour). La nuit sombre fait
+  partie de la piste retenue. `chantiers/J2-e.md`.
