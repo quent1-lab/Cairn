@@ -82,6 +82,10 @@ fn main() {
         if let Ok(l) = std::env::var("HUM_LAMBDA") {
             cfg.humidity.recycling_length_km = l.parse().unwrap();
         }
+        // EAU-b2 : la vitesse à laquelle λρ est mesurée, en m/s (0 : λρ lue au v̄ de la sphère, comme SEC).
+        if let Ok(u) = std::env::var("HUM_LAMBDA_VITESSE") {
+            cfg.humidity.recycling_speed = u.parse().unwrap();
+        }
         // SUB-2 : la descente au pic de la ceinture subtropicale, en hPa/j (0 : sans subsidence).
         if let Ok(o) = std::env::var("HUM_SUB") {
             cfg.humidity.subsidence_omega_peak = o.parse().unwrap();

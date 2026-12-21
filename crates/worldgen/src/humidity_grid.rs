@@ -609,8 +609,9 @@ mod tests {
     /// SEC : les terres sèchent sur la longueur de recyclage de la Terre ramenée au globe. Sans mélange, vent d'est
     /// uniforme de 1, mer à l'ouest du méridien 0, terre plate à l'est : l'air garde 1 − (1 − ρ) × `base_rainout` de son
     /// eau par pas de 4 km, et décroît comme exp(−x / L), avec, par l'équivalence d'échelle,
-    /// L = λρ_Terre × s × ρ / (1 − ρ) × |v| / v̄ (s = R / R_Terre, v̄ = 0,715) : **199 km** au globe de Cairn à
-    /// λρ = 1 600 km. Mesuré à l'équateur entre 30 et 30 + L km de la côte (à l'équateur, le pas tombe juste sur une
+    /// L = λρ_Terre × (u_vapeur / u_λρ) × s × ρ / (1 − ρ) × |v| / v̄ (s = R / R_Terre, v̄ = 0,715 ; EAU-b2 : λρ = 3 392 km
+    /// mesurée à 3,32 m/s, la vapeur du globe à 5,47) : **≈ 700 km** au globe de Cairn (SEC, λρ = 1 600 km lue au v̄ de la
+    /// sphère : 199 km). Mesuré à l'équateur entre 30 et 30 + L km de la côte (à l'équateur, le pas tombe juste sur une
     /// maille : pas de diffusion numérique le long du vent) : le rapport vaut e⁻¹ à 5 % près. Avant SEC, la pluie de
     /// base du plan (0,01) donnait L = 1 143 km : un rapport de 0,84.
     #[test]
@@ -622,7 +623,9 @@ mod tests {
         let terre = |_lat: f64, lon: f64| if lon < 0.0 { -0.5 } else { 0.1 };
         let grille = HumidityGrid::build_with(&terre, &|_| (1.0, 0.0), &|_, _| (0.0, 0.0), &cfg, &g);
         let rho = brut.land_recycling;
-        let l = brut.recycling_length_km * (g.radius * 2e-3 / EARTH_RADIUS_KM) * rho / (1.0 - rho) / v;
+        // EAU-b2 : λρ vaut à la vitesse où elle est mesurée ; la vapeur du globe va à `vapour_speed`.
+        let vitesse = if brut.recycling_speed > 0.0 { brut.vapour_speed / brut.recycling_speed } else { 1.0 };
+        let l = brut.recycling_length_km * vitesse * (g.radius * 2e-3 / EARTH_RADIUS_KM) * rho / (1.0 - rho) / v;
         let km = |d: f64| d / 2e-3 / g.radius; // km → radians de longitude à l'équateur
         let (a, b) = (grille.at(0.0, km(30.0)), grille.at(0.0, km(30.0 + l)));
         let rapport = b / a;

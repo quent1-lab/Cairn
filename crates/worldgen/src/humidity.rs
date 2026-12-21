@@ -106,6 +106,11 @@ pub struct HumidityConfig {
     /// Terre) × v̄ / u, et remplace alors [`HumidityConfig::eddy_residence_steps`] par τ / Δt ([`globe_config`]). 0 : la
     /// durée du pas reste `eddy_residence_steps` (u implicite ≈ 9,0 m/s au globe de Cairn, EAU-a). Sans effet au plan.
     pub vapour_speed: f64,
+    /// **La vitesse à laquelle λρ est mesurée** (EAU-b2), en m/s de la Terre : λρ = W u / E, la longueur de recyclage
+    /// vaut à la vitesse u de l'air où on la mesure ; seul λρ / u (le temps de vidange des terres, T_P = ρ λρ / u = W / P)
+    /// passe au modèle. 0 : λρ lue au v̄ de la sphère (SEC : `base_rainout` = pas × v̄ / (ρ λρ s)). Sinon, avec
+    /// [`HumidityConfig::vapour_speed`] : `base_rainout` = Δt / T_P ([`globe_config`]).
+    pub recycling_speed: f64,
     /// **La subsidence, sur le globe** (SUB-2) : la descente moyenne de l'air (ω à 500 hPa, en hPa/j, positive vers le
     /// bas) au maximum de la ceinture subtropicale, là où le vent de surface diverge le plus (30° au réglage actuel).
     /// Ailleurs, la descente suit la divergence du vent de surface, ω = ω_pic × D / D(30°). Sur les terres, la pluie de
@@ -160,11 +165,14 @@ impl Default for HumidityConfig {
             // Le milieu de la fourchette sourcée (HUM-2a, décision de l'utilisateur, 2026-12-17).
             eddy_ratio: 0.40,
             grid: true,
-            // Le milieu géométrique de la fourchette 500-5 000 km (SEC, choix de Claude).
-            recycling_length_km: 1600.0,
+            // EAU-b2 : mesurée sur les terres de la Terre avec sa vitesse (NCEP R1, écoulement moyen de chaque mois,
+            // `scripts/nei/transport.py`) ; SEC prenait 1 600 km (le milieu géométrique de la fourchette 500-5 000 km de
+            // van der Ent et Savenije 2011, décision de l'utilisateur) lue au v̄ de la sphère.
+            recycling_length_km: 3392.0,
             eddy_residence_steps: 100.0,
             // EAU-b1 : l'écoulement moyen de chaque mois, moyenne de la sphère (NCEP R1, `scripts/nei/transport.py`).
             vapour_speed: 5.47,
+            recycling_speed: 3.32,
             // PLU-b (décision de l'utilisateur, 2026-12-20) : le mouvement vertical sous la saison des vents, la descente
             // au milieu de la fourchette de SUB (la moyenne zonale des océans) et la pente de l'ascendance mesurée.
             subsidence_omega_peak: 14.0,
@@ -474,6 +482,11 @@ pub fn globe_config(cfg: &HumidityConfig, globe: &Globe, mean_wind: f64) -> Humi
         let step_m = cfg.step_tiles * EARTH_RADIUS_KM * 1000.0 / globe.radius;
         let dt = step_m * mean_wind / cfg.vapour_speed;
         c.eddy_residence_steps = VAPOUR_RESIDENCE_DAYS * 86_400.0 / dt;
+        if cfg.recycling_length_km > 0.0 && cfg.recycling_speed > 0.0 {
+            // EAU-b2 : l'air des terres se vide en T_P = ρ λρ / u, λρ et u mesurés ensemble sur la Terre.
+            let t_p = cfg.land_recycling * cfg.recycling_length_km * 1000.0 / cfg.recycling_speed;
+            c.base_rainout = (dt / t_p).min(1.0);
+        }
     }
     c
 }
@@ -595,6 +608,21 @@ mod tests {
             let dt = VAPOUR_RESIDENCE_DAYS * 86_400.0 / c.eddy_residence_steps;
             let u = pas_m * v / dt;
             assert!((u - 5.47).abs() < 1e-9, "v̄ = {v} : la vapeur va à {u:.2} m/s ({:.1} pas par τ)", c.eddy_residence_steps);
+        }
+    }
+
+    /// EAU-b2 : sur le globe, l'air des terres se vide de la pluie de base en T_P = Δt / `base_rainout` = ρ λρ / u, le
+    /// temps de la Terre (λρ = 3 392 km et u = 3,32 m/s, mesurés ensemble sur ses terres : 7,69 jours ; W / P de GPCP et
+    /// R1, 6 à 18 jours). Avant (SEC, λρ = 1 600 km lue au v̄ de la sphère) : 1,3 jour à 100 pas, 2,2 jours à 60.
+    #[test]
+    fn les_terres_du_globe_se_vident_au_temps_de_la_terre() {
+        let g = Globe::CAIRN;
+        for v in [0.715, 0.83] {
+            let c = globe_config(&HumidityConfig::default(), &g, v);
+            let dt = VAPOUR_RESIDENCE_DAYS / c.eddy_residence_steps;
+            let t_p = dt / c.base_rainout;
+            let attendu = 0.65 * 3_392_000.0 / 3.32 / 86_400.0;
+            assert!((t_p / attendu - 1.0).abs() < 1e-9, "v̄ = {v} : T_P = {t_p:.2} j (attendu {attendu:.2})");
         }
     }
 }

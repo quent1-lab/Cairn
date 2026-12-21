@@ -20,8 +20,8 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → EAU
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 9cdce7a8 (2026-12-21, après EAU-a ; avant : 2aa207e4, ouverture)
-- **Dérogations** : 2026-12-21, après EAU-a (garde-fou : prédictions réfutées, C1 à C3), décision de l'utilisateur « Continuer » (la recommandation) : b1 puis b2 mesurés sur 4 seeds, un commit chacun ; garder ou non 1 600 km se tranche ensuite sur les cartes ; échéance et profondeur inchangées.
+- **Dernier point de cap** : à ce commit (2026-12-21, après EAU-b ; avant : 9cdce7a8, après EAU-a ; 2aa207e4, ouverture)
+- **Dérogations** : 2026-12-21, après EAU-a (garde-fou : prédictions réfutées, C1 à C3), décision de l'utilisateur « Continuer » (la recommandation) : b1 puis b2 mesurés sur 4 seeds, un commit chacun ; garder ou non 1 600 km se tranche ensuite sur les cartes ; échéance et profondeur inchangées. 2026-12-21, après EAU-b (garde-fou : prédictions réfutées, B3, D2, D3 en partie), décision de l'utilisateur « b2, 2 mesures, clore » (la recommandation) : b2 gardé (λρ = 3 392 km mesurée remplace 1 600 km) ; deux mesures sans banc (le temps de vidange effectif des terres, relief compris ; les biomes reclassés sur h ou en mm), un commit si la première confirme le double compte du relief ; puis clore EAU et reprendre NEI ; les déserts vont à BIO et à PLU ; échéance et profondeur inchangées.
 
 ## Ce qui est su (NEI-a, 2026-12-20, `b8280c37` ; détail dans `NEI.md`)
 
@@ -163,3 +163,114 @@ médiane **3,25** (témoin 4,69). p / h monte de 0,1 à 0,2 dans chaque bande ; 
   rend des bords plus doux (forêt + 3 à + 7 points) plus qu'il n'humidifie l'intérieur. C'est la pluie de base (b2),
   non le mélange, qui tient l'eau des terres.
 - **Plan** : `globe_config` n'est lu que sur le globe ; T0 se rejoue à la fin d'EAU-b.
+
+## EAU-b2 — la pluie de base tirée du temps de vidange des terres de la Terre
+
+### Prédictions (écrites avant la mesure ; témoin : b1, `acb8e409`)
+
+Le changement : λρ lu à la vitesse où il est mesuré. SEC lisait λρ au v̄ de la sphère (`base_rainout` = pas × v̄ /
+(ρ λρ s)) ; la Terre le mesure au u des terres. Nouveau champ `HumidityConfig::recycling_speed` (u des terres,
+3,32 m/s) et λρ = 3 392 km (les deux de `transport.py`, écoulement moyen de chaque mois, terres sous 1 000 m,
+médianes) : `base_rainout` = Δt / T_P, T_P = ρ λρ / u = **7,69 jours**. Choix non sourcés : le rapport des médianes
+(non la médiane des rapports), la moyenne des mois. Second compteur : W / P des terres de la Terre (R1 et GPCP) vaut
+5,8 à 18,3 jours selon la bande (8,1-8,6 aux latitudes moyennes). **Remplace 1 600 km, décision de l'utilisateur de
+SEC** : mesuré pour la trancher (point de cap, dérogation du 2026-12-21).
+- **D1** : `base_rainout` ≈ **0,019** (0,067 en b1) ; le test vise T_P = 7,69 jours au bit près.
+- **D2** : h moyen des terres monte de **0,15 à 0,35** ; C1 passe à **0,5-0,9** dans chaque bande.
+- **D3** : la pluie en mm, rapport médian des bandes **1,0 à 2,0** (b1 : 3,25), la bande 20-30° la plus forte (2 à 3,5).
+- **D4** : la part de désert des terres baisse de **60 à 95 %** sur chaque seed (b1 : 7,9 / 30,5 / 5,4 / 13,1 %) ;
+  au plus 5 % sur trois seeds (SEC à 5 000 km et 100 pas : 0-5 %).
+- **Seuil de décision** : si D3 et D4 tiennent, **la bonne échelle de temps de l'eau et les déserts ne tiennent pas
+  ensemble dans le modèle** : les déserts de SEC venaient d'une pluie cinq fois trop rapide ; le mécanisme manquant se
+  nomme (les biomes lisent un indice relatif à l'air de la mer, non des mm ; la saison sèche, PLU), et la question va
+  à l'utilisateur, cartes à l'appui (b1 contre b2). Si D4 est réfutée (les déserts tiennent), b2 se garde sans débat
+  de mécanisme.
+
+### Mesures (2026-12-21, variante b2 : le code de ce commit ; `out/eau/b2.csv`, `b2_compteurs.txt`, `b2_mm.txt`)
+
+| seed | `base_rainout` | désert des terres b1 → b2 | forêt b1 → b2 | h moyen des terres b1 → b2 |
+|---|---|---|---|---|
+| 7 | 0,0188 | 7,9 → 0,9 % (− 89 %) | 47,8 → 68,8 % | 0,446 → 0,548 |
+| 42 | 0,0192 | 30,5 → 11,3 % (− 63 %) | 26,5 → 52,9 % | 0,287 → 0,370 |
+| 1337 | 0,0190 | 5,4 → 0,4 % (− 93 %) | 49,6 → 67,4 % | 0,490 → 0,588 |
+| 2024 | 0,0195 | 13,1 → 3,1 % (− 76 %) | 40,4 → 65,8 % | 0,417 → 0,522 |
+
+| \|lat.\| | C1 (h × W_mer / W Terre) | p / h | pluie modèle / Terre (mm) | W / P Terre (j) |
+|---|---|---|---|---|
+| 0-10° | 0,48 | 2,42-3,06 | 1,38 | 8,2 |
+| 10-20° | 0,65 | 2,27-3,00 | 2,30 | 10,9 |
+| 20-30° | 0,78 | 2,01-2,76 | 4,52 | 18,3 |
+| 30-40° | 0,68 | 1,81-2,64 | 2,43 | 8,6 |
+| 40-50° | 0,68 | 2,22-3,37 | 1,61 | 8,1 |
+| 50-60° | 0,55 | 2,52-3,97 | 1,33 | 6,7 |
+| 60-70° | 0,45 | 2,36-2,88 | 1,11 | 5,8 |
+
+- **D1 tenue** : `base_rainout` 0,0188-0,0195 ; le test vise T_P = 7,69 jours au bit près (rouge avant : 2,20 jours).
+  Le test de SEC sur la longueur de séchage passe avec λρ lue à sa vitesse (≈ 700 km au globe à l'équateur, 199 avant).
+- **D2 réfutée** : h moyen des terres + 0,08 à + 0,11 (prédit + 0,15 à + 0,35) ; C1 0,45-0,78, sous 0,5 à l'équateur
+  et au nord (0,48, 0,45). L'air des terres reste plus sec que sur la Terre : la pluie qui le vide n'est plus la pluie
+  de base mais **le relief et l'ascendance** (ci-dessous).
+- **D3 tenue sur la médiane, réfutée sur la bande 20-30°** : rapport médian 1,61 (prédit 1,0-2,0 ; 1,1-1,6 hors des
+  tropiques) ; 20-30° à **4,52** (prédit 2-3,5) : les subtropiques du globe pleuvent comme les autres latitudes,
+  quand la Terre y garde son eau 18 jours au lieu de 8.
+- **D4 tenue** : le désert baisse de 63 à 93 % ; 0,4 à 3,1 % des terres sur trois seeds, 11,3 % sur la 42 (la plus
+  sèche). La forêt passe à 53-69 % des terres (sur la Terre, environ 30 %).
+- **p / h passe de 1-2 à 2-4 : la pluie du relief pèse 3,5 fois plus**, par construction : l'indice de pluie vaut
+  f + `orographic_rainout` × montée / `base_rainout` ; la pluie orographique est une part de l'eau par montée (sans
+  durée), la pluie de base une part par pas (une durée) : quand la pluie de base ralentit, le relief fait la moitié à
+  trois quarts de la pluie des terres. Le relief du globe est 2 à 3 fois trop raide (REL-c, prix accepté) : cette
+  pluie est sans doute gonflée d'autant. Et les biomes lisent p (un indice rapporté à l'air de la mer), non des mm :
+  leurs seuils (`Biome::classify`, BIO au registre) ont été posés quand la pluie de base valait 0,01 puis 0,057.
+
+### Contre-lecture (contradicteur, 2026-12-21, après b2) et réponses
+
+1. **b2 compte deux fois la pluie du relief** : W / P de la Terre comprend toute la pluie ; le modèle y cale sa seule
+   pluie de base et ajoute le relief et l'ascendance par-dessus (p / h de 2 à 4) : ses terres se vident encore en
+   ≈ 7,69 / 3 ≈ 2,5 jours ; l'excès de 1,6 vient de là (C1 0,65 × p / h ≈ 2,5) plus que d'un mécanisme manquant.
+   **Accepté, à mesurer** (EAU-c) : W des terres / P total du modèle, par bande, 4 seeds, contre 7,69 jours.
+2. **Le recul du désert est en partie un effet de l'instrument** : l'indice f + oro × montée / `base_rainout` monte de
+   3,5 fois sur toute pente sans une goutte de plus ; h ne monte que de 0,08-0,11. **Accepté, à mesurer** (EAU-c) :
+   biomes reclassés sur h seul et sur des mm, b1 contre b2, sans banc.
+3. **Revenir à 1 600 km pour garder les déserts serait régler un résultat** (règle 10). **Accepté** ; l'utilisateur
+   garde b2 (point de cap).
+4. **Le pendant de v̄ n'est vérifié qu'en moyenne** (5,47 est pondéré par la vapeur, donc les basses couches et les
+   tropiques ; la forme en latitude non regardée). **Accepté, non mesuré** : la vitesse du modèle par bande contre
+   |Q| / W de `transport.py` reste à faire (registre).
+5. **Le transport complet n'est pas inutile** : l'identité fixe T_P, pas le partage entre u et λρ, et b1 montre que ce
+   partage agit (σ₁) ; D (HUM-2a) vient de l'énergie statique humide d'un modèle de bilan d'énergie diffusif, qui
+   compte **tous** les tourbillons, stationnaires compris, quand l'écoulement moyen de chaque mois les porte déjà en
+   partie (VLO) : double compte possible. **Accepté** : le critère (1) est **tenu en partie**.
+6. **20-30° : peut-être la géographie** (les grands intérieurs de la Terre, Sahara, Arabie, Australie, que les
+   continents de Cairn n'ont pas, J2-b1) ; la comparaison par bande n'est pas au même régime (règle 11-A2).
+   **Accepté** : la pluie selon la distance à la mer en amont, Terre contre modèle, au registre avec PLU.
+7. **Médianes contre moyennes** : la pluie est asymétrique ; la moyenne ferme le bilan ; λρ est un rapport de médianes
+   et E > 0,2 écarte les déserts. **Accepté, non mesuré** ; les tableaux en moyennes avec EAU-c.
+8. **Le chantier sert-il encore son but ?** En partie : la neige (40-70°) est à 1,1-1,6 fois la Terre ; le désert est
+   la dette de BIO et de PLU. **Accepté** : EAU se clôt après EAU-c (décision de l'utilisateur).
+
+Cartes (`out/globe_<seed>_eau_b1_eqr.png`, `_eau_b2_eqr.png`, 4 seeds, non suivies).
+
+## EAU-c — les deux mesures avant la clôture (décision de l'utilisateur, point de cap après EAU-b)
+
+### Lecture (2026-12-21)
+
+Dans un pas de terre, la pluie de base prend `base_rainout` × f de l'eau de l'air (une part **par durée**), le relief
+`orographic_rainout` × montée (une part **par montée**, sans durée). En mm, P_relief / W = oro × montée / Δt ne dépend
+pas de `base_rainout` : b2 a ralenti la pluie de base sans toucher à celle du relief. Si le relief fait la moitié de la
+pluie ou plus, caler la pluie de base plus lentement encore (« W / P moins la part du relief ») ne ramène pas le total :
+l'excès serait la pluie du relief elle-même (`orographic_rainout` = 2,5, constante du plan non sourcée, sur un relief
+2 à 3 fois trop raide, REL-c). Instrument : `globe_pluie_mm` lit des variantes (`HUM_ORO`, `HUM_LAMBDA`,
+`HUM_LAMBDA_VITESSE`) et écrit le biome reclassé sur p = h (colonne bh, terre plate) ; `compteurs.py` ajoute les
+moyennes pondérées (contre-lecture, point 7).
+
+### Prédictions (écrites avant la mesure ; code b2)
+
+- **E1** : le temps de vidange effectif des terres du modèle, W / P total (h × W_mer sur la pluie en mm), médiane par
+  bande, vaut **1,9 à 3,8 jours** dans chaque bande (T_P / (p / h)), contre 5,8-18 sur la Terre.
+- **E2** : sans la pluie du relief (`HUM_ORO=0`, même code), la pluie des terres en mm baisse de **45 à 70 %**
+  (médiane des bandes, aux mêmes mailles) et le rapport modèle / Terre tombe à **0,6-1,1** hors de 20-30°.
+- **E3** : reclassés sur p = h, les biomes de b2 ont au moins **deux fois** plus de désert que sur p, sur chaque seed
+  qui en a, et une forêt sous **45 %** des terres.
+- **Seuil de décision** : si E1 et E2 tiennent, l'excès vient de la pluie du relief, pas de la pluie de base : **pas
+  de commit sur la pluie de base** (il ne ramènerait pas le total) ; la pluie du relief sourcée va au registre (`ORO`,
+  avec REL-c3) et EAU se clôt. Si E2 est réfutée (le relief pèse moins de 30 %), le commit prévu se fait.
