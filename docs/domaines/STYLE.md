@@ -81,3 +81,5 @@ Règle : deux couleurs à distinguer diffèrent aussi en clarté. Les couleurs d
   isométrique de B « trop gros, pas assez détaillé » ; retenu D2 avec les barres de D1 ;
   croquis isométrique fin approuvé.
 - 2026-11-18 : style validé. La fiche « lit → calcule → produit » sert au suivi d'un chantier ; la documentation des modèles est un graphe navigable.
+- 2026-12-21 (globe) : un motif ne glisse jamais sur le terrain quand la vue bouge. Le grain des forêts est accroché au
+  sol ; la mer n'a pas de trame (fixe à l'écran, elle semblait bouger).

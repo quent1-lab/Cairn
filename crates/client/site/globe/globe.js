@@ -47,7 +47,7 @@ vec4 sortie(vec3 c,vec2 q){return vec4(floor(clamp(c,0.,1.)*30.+bayer(ivec2(q)))
 const CIEL_FS = COMMUN + `uniform vec3 uCam,uF,uD,uU;uniform vec2 uT;uniform float uTan;out vec4 o;
 void main(){
   vec2 s=(gl_FragCoord.xy/uT*2.-1.)*vec2(uT.x/uT.y,1.)*uTan;vec3 d=normalize(uF+uD*s.x+uU*s.y);
-  vec3 c=vec3(.071,.082,.110),g=floor(d*260.);if(h31(g)>.9975)c=vec3(.35+.5*h31(g+7.));
+  vec3 c=vec3(.071,.082,.110),g=floor(d*260.);if(h31(g)>.9975&&(length(uCam)>1.2||dot(normalize(uCam),uSoleil)<-.1))c=vec3(.35+.5*h31(g+7.));
   float b=-dot(uCam,d);
   if(b>0.){vec3 p=uCam+d*b;float e=asin(clamp(dot(normalize(p),uSoleil),-1.,1.))*57.29578,f=exp(-max(length(p)-1.,0.)/mix(.02,.035,clamp(length(uCam)-1.,0.,1.)));
     c=mix(c,mix(vec3(.38,.6,.85),vec3(.8,.55,.45),1.-smoothstep(-2.,14.,e))*max(teinte(e),.12),f*.75*smoothstep(-16.,4.,e)+f*.05);}
@@ -61,15 +61,16 @@ void main(){vVue=uOrig+aPos+aHaut*(aReste.x*uEx-aReste.y);vP=aHaut;vUV=aReste.zw
 const SOL_FS = COMMUN + `in vec3 vVue;in vec3 vP;in vec2 vUV;uniform sampler2D uPente,uCoul;uniform vec3 uAxe;uniform float uOmbre,uPixel,uRayon;out vec4 o;
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){
-  vec3 p=normalize(vP);vec4 r=texture(uPente,vUV);float h=r.z,d=length(vVue),B=bayer(ivec2(gl_FragCoord.xy)),e=asin(clamp(dot(p,uSoleil),-1.,1.))*57.29578;vec3 c;
+  vec3 p=normalize(vP);vec4 r=texture(uPente,vUV);float h=r.z,d=length(vVue),e=asin(clamp(dot(p,uSoleil),-1.,1.))*57.29578;vec3 c;
   if(h<=0.){
+    // Sans trame : fixe à l'écran, elle semblerait glisser sur l'eau unie dès que la vue bouge.
     c=mix(vec3(.36,.58,.72),vec3(.11,.22,.42),clamp(-h/60.,0.,1.));c=mix(c,vec3(.08,.16,.32),clamp((-h-60.)/110.,0.,1.));
-    if(h>-3.&&B>.4)c=mix(c,vec3(.62,.74,.78),.5);
-    float s=max(dot(reflect(-uSoleil,p),-vVue/d),0.);if(e>0.)c+=step(.35+.6*B,pow(s,40.))*vec3(.22,.2,.14);
+    if(h>-3.)c=mix(c,vec3(.62,.74,.78),.3);
+    float s=max(dot(reflect(-uSoleil,p),-vVue/d),0.);if(e>0.)c+=smoothstep(.3,.95,pow(s,40.))*vec3(.22,.2,.14);
   }else{
     vec3 t1=normalize(uAxe-p*dot(p,uAxe)),t2=cross(p,t1),n=normalize(p-(t1*r.x+t2*r.y)*uOmbre);
     vec4 k=texture(uCoul,vUV);c=k.rgb;float q=d*uPixel*uRayon;
-    for(int i=0;i<2;i++){float L=i==0?6.:1.2,w=clamp(L/q/3.-1.,0.,1.);if(w>0.)c*=1.+w*.13*(vn(p*uRayon/L)-.5);}
+    for(int i=0;i<4;i++){float L=i==0?6.:i==1?1.2:i==2?.25:.05,w=clamp(L/q/3.-1.,0.,1.);if(w>0.)c*=1.+w*.13*(vn(p*uRayon/L)-.5);}
     // Le grain des houppiers est accroché au terrain : sa maille ne prend que des tailles fixes, doublées d'un palier à
     // l'autre et fondues entre deux. Une maille qui suivrait la distance ferait glisser le motif à chaque mouvement.
     float pal=max(0.,log2(q*3./.09)),bas=floor(pal),fr=pal-bas,L=.09*exp2(bas);
@@ -80,7 +81,7 @@ void main(){
   }
   c*=teinte(e);
   if(d<1.)c=mix(c,vec3(.42,.52,.62)*teinte(e),(1.-exp(-d*uRayon/260.))*.45*(1.-smoothstep(.4,1.,d)));
-  o=sortie(c,gl_FragCoord.xy);
+  o=h<=0.?vec4(clamp(c,0.,1.),1.):sortie(c,gl_FragCoord.xy);
 }`;
 function programme(vs, fs) {
   const p = gl.createProgram();
@@ -117,20 +118,53 @@ const texture = (int, type, donnees) => {
   return t;
 };
 const tuiles = new Map(), attente = [];
-let encours = 0, image = 0, sale = true;
+let encours = 0, image = 0, sale = true, fin = M.fin;
+const FIN = 9; // un point tous les 7 m environ, quand les fils de fond savent faire le terrain
 function decrire(l, f, i, j) {
   const n = 1 << l, c = direction(f, (i + .5) / n, (j + .5) / n);
+  // Avant d'être chargée, une tuile prend les altitudes de sa mère.
+  const mere = l ? tuiles.get(`${l - 1}_${f}_${i >> 1}_${j >> 1}`) : null, bas = mere ? mere.bas : 0, haut = mere ? mere.haut : 4000;
   let r = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) r = Math.max(r, Math.acos(Math.min(1, scal(c, direction(f, (i + a) / n, (j + b) / n)))));
-  return { l, f, i, j, c, r, cle: `${l}_${f}_${i}_${j}`, vao: null, etat: 0, vue: 0 };
+  return { l, f, i, j, c, r, cle: `${l}_${f}_${i}_${j}`, bas, haut, vao: null, etat: 0, vue: 0 };
 }
 const obtenir = (l, f, i, j) => { const k = `${l}_${f}_${i}_${j}`; let t = tuiles.get(k); if (!t) tuiles.set(k, t = decrire(l, f, i, j)); return t; };
 const racines = M.faces.map((_, f) => obtenir(0, f, 0, 0));
 function demander(t) { if (t.etat === 0) { t.etat = 1; attente.push(t); } }
+// Les fils de fond : ils engendrent les tuiles plus fines que celles du serveur. S'ils échouent, la vue garde ces dernières.
+const libres = []; let fils = 0;
+async function ouvrir() {
+  const r = await fetch(BASE + 'climat.bin'); if (!r.ok) return; const climat = await r.arrayBuffer();
+  for (let k = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); k > 0; k--) {
+    const w = new Worker('/globe/ouvrier.js', { type: 'module' });
+    w.onmessage = ({ data: m }) => {
+      if (m.pret) { fils++; fin = FIN; libres.push(w); sale = true; return; }
+      if (!m.cle) return console.error('terrain fin indisponible :', m.erreur);
+      const t = w.tache; libres.push(w); sale = true;
+      if (m.erreur) { t.etat = -1; console.error(m.erreur); } else { t.brut = m.brut; t.etat = 2; }
+      duree.push(performance.now() - w.debut);
+    };
+    w.onerror = e => console.error('terrain fin indisponible :', e.message);
+    w.postMessage({ graine: M.seed, climat });
+  }
+}
+const duree = [];
+function engendrer() {
+  // Une tuile sortie de l'image ne se fait plus : la demande revient si on y repasse.
+  for (let k = attente.length - 1; k >= 0; k--) if (attente[k].l > M.fin && attente[k].vue < image) { attente[k].etat = 0; attente.splice(k, 1); }
+  while (libres.length) {
+    let k = -1; attente.forEach((t, q) => { if (t.l > M.fin && (k < 0 || t.l < attente[k].l || t.l === attente[k].l && t.ecart < attente[k].ecart)) k = q; });
+    if (k < 0) return;
+    const [t] = attente.splice(k, 1), w = libres.pop(); w.tache = t; w.debut = performance.now();
+    w.postMessage({ cle: t.cle, f: t.f, l: t.l, i: t.i, j: t.j });
+  }
+}
 function pomper() {
-  while (encours < 6 && attente.length) {
-    // La plus récente demande d'abord, à niveau égal : les tuiles grossières passent avant les fines.
-    attente.sort((a, b) => b.l - a.l || a.vue - b.vue);
-    const t = attente.pop(); encours++;
+  engendrer();
+  while (encours < 6) {
+    // À niveau égal, la plus récente demande d'abord : les tuiles grossières passent avant les fines.
+    let k = -1; attente.forEach((t, q) => { if (t.l <= M.fin && (k < 0 || t.l < attente[k].l || t.l === attente[k].l && t.vue > attente[k].vue)) k = q; });
+    if (k < 0) return;
+    const [t] = attente.splice(k, 1); encours++;
     fetch(BASE + t.cle + '.bin').then(r => { if (!r.ok) throw new Error(t.cle); return r.arrayBuffer(); })
       .then(b => { t.brut = b; t.etat = 2; }, () => { t.etat = -1; }).finally(() => { encours--; sale = true; });
   }
@@ -169,6 +203,7 @@ function batir(t) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tIndices); gl.bindVertexArray(null);
   t.pente = texture(gl.RGBA16F, gl.FLOAT, pente); t.coul = texture(gl.RGBA8, gl.UNSIGNED_BYTE, coul);
   t.H = H; t.brut = null; t.etat = 3;
+  t.bas = Math.max(0, min); t.haut = Math.max(0, min + 65535 * pas);
 }
 function oublier() { // au plus 260 tuiles sur la carte graphique ; les racines restent
   const l = [...tuiles.values()].filter(t => t.etat === 3 && t.l > 0 && t.vue < image - 60);
@@ -177,7 +212,7 @@ function oublier() { // au plus 260 tuiles sur la carte graphique ; les racines 
 }
 function altitude(p) { // la plus fine des tuiles chargées
   const [f, u, v] = surFace(p);
-  for (let l = M.fin; l >= 0; l--) {
+  for (let l = fin; l >= 0; l--) {
     const n = 1 << l, i = Math.min(n - 1, Math.floor(u * n)), j = Math.min(n - 1, Math.floor(v * n)), t = tuiles.get(`${l}_${f}_${i}_${j}`);
     if (t && t.H) return t.H[(Math.round((v * n - j) * COTE) + 1) * N + Math.round((u * n - i) * COTE) + 1];
   }
@@ -185,7 +220,7 @@ function altitude(p) { // la plus fine des tuiles chargées
 }
 
 // ---------- Caméra ----------
-const TAN = Math.tan(21 * RAD), LOIN = 2.75, PRES = Math.max(120, 900 / (1 << M.fin)) / RKM, EX = 3, PX = Math.max(1, +Q.get('px') || 2);
+const TAN = Math.tan(21 * RAD), LOIN = 2.75, pres = () => (fin > M.fin ? 4 : 120) / RKM, EX = 3, PX = Math.max(1, +Q.get('px') || 2);
 const E = { la: -.25, lo: 2.75, D: LOIN, lacet: 0, sel: null, jour: 172, heure: 0, jeu: false };
 const recul = () => innerHeight > innerWidth && E.D > 1 ? 1.95 : 1;
 const soleil = () => point(-23.44 * RAD * Math.cos(2 * Math.PI * (E.jour - 1) / 365), (12 - E.heure) * 15 * RAD);
@@ -207,17 +242,20 @@ function dessiner() {
   gl.uniform3fv(ciel.u.uSoleil, so); gl.uniform3fv(ciel.u.uCam, o); gl.uniform3fv(ciel.u.uF, F); gl.uniform3fv(ciel.u.uD, R); gl.uniform3fv(ciel.u.uU, U); gl.uniform2f(ciel.u.uT, W, Ha); gl.uniform1f(ciel.u.uTan, TAN);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // Les tuiles à dessiner : ni sous l'horizon, ni hors du cadre ; on descend tant qu'un point dépasse un pixel.
-  const hm = 4000 * METRE * ex, horizon = Math.acos(Math.min(1, 1 / dist)) + Math.acos(1 / (1 + hm)), od = fois(o, 1 / dist);
+  const horizon = h => Math.acos(Math.min(1, 1 / dist)) + Math.acos(1 / (1 + h)), od = fois(o, 1 / dist);
   const kx = Math.hypot(1, TAN * asp), ky = Math.hypot(1, TAN), liste = [];
   const visible = t => {
-    if (Math.acos(Math.max(-1, Math.min(1, scal(od, t.c)))) - t.r > horizon) return false;
-    const v = plus(t.c, o, -1), r = 2 * Math.sin(t.r / 2) + hm, z = scal(v, F), x = Math.abs(scal(v, R)), y = Math.abs(scal(v, U));
+    // La sphère qui enferme la tuile, relief compris (une marge couvre ce que sa mère n'a pas vu).
+    const m = 30 + .1 * (t.haut - t.bas), h1 = Math.max(0, t.bas - m) * METRE * ex, h2 = (t.haut + m) * METRE * ex;
+    if (Math.acos(Math.max(-1, Math.min(1, scal(od, t.c)))) - t.r > horizon(h2)) return false;
+    const v = plus(fois(t.c, 1 + (h1 + h2) / 2), o, -1), r = Math.hypot(2 * Math.sin(t.r / 2) * (1 + h2), (h2 - h1) / 2), z = scal(v, F), x = Math.abs(scal(v, R)), y = Math.abs(scal(v, U));
+    t.ecart = Math.max(Math.hypot(v[0], v[1], v[2]) - r, dist - 1 - h2, 1e-7);
     return z > -r && x - z * TAN * asp < r * kx && y - z * TAN < r * ky;
   };
   const visiter = t => {
     if (!visible(t)) return; t.vue = image;
-    const d = Math.max(Math.hypot(...plus(t.c, o, -1)) - t.r, dist - 1, 1e-6), point = Math.PI / 2 / (COTE << t.l);
-    if (t.l < M.fin && point > 1.1 * d * pixel) {
+    const d = t.ecart, point = Math.PI / 2 / (COTE << t.l);
+    if (t.l < fin && point > 1.1 * d * pixel) {
       const f = [0, 1, 2, 3].map(k => obtenir(t.l + 1, t.f, 2 * t.i + (k & 1), 2 * t.j + (k >> 1))).filter(visible);
       f.forEach(x => { x.vue = image; demander(x); });
       if (f.every(x => x.etat === 3)) return f.forEach(visiter);
@@ -225,7 +263,7 @@ function dessiner() {
     if (t.etat === 3) liste.push(t); else demander(t);
   };
   racines.forEach(visiter);
-  const pres = Math.max((dist - 1) * .05, 1e-6), loin = dist + 1.1, s = 1 / TAN, a = (loin + pres) / (pres - loin), b = 2 * loin * pres / (pres - loin);
+  const z0 = Math.max((cam.D < .1 ? cam.D * .3 : dist - 1) * .05, 1e-6), z1 = Math.sqrt(dist * dist - 1) + .17, s = 1 / TAN, a = (z1 + z0) / (z0 - z1), b = 2 * z1 * z0 / (z0 - z1);
   // Projection × rotation : l'œil est à l'origine, les tuiles sont déjà relatives à lui.
   const vp = new Float32Array(16); for (let k = 0; k < 3; k++) { vp[4 * k] = R[k] * s / asp; vp[4 * k + 1] = U[k] * s; vp[4 * k + 2] = -F[k] * a; vp[4 * k + 3] = F[k]; } vp[14] = b;
   gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(sol.p); const u = sol.u;
@@ -251,7 +289,7 @@ function infos() {
   const [la, lo] = E.sel || [E.la, E.lo], p = point(la, lo), so = soleil(), d = Math.asin(so[2]);
   const j = 2 * Math.acos(Math.min(1, Math.max(-1, -Math.tan(la) * Math.tan(d)))) / RAD / 15, e = Math.asin(Math.max(-1, Math.min(1, scal(p, so)))) / RAD, z = altitude(p);
   ecrire('iLat', `${fr(Math.abs(la / RAD), 1)}° ${la < 0 ? 'S' : 'N'}`); ecrire('iAlt', z > 0 ? `${fr(z)} m` : 'mer'); ecrire('iH', heures(E.heure + lo / RAD / 15));
-  ecrire('iJ', j > 23.99 ? 'jour polaire' : j < .01 ? 'nuit polaire' : heures(j)); ecrire('iS', `${e < 0 ? '−' : ''}${fr(Math.abs(e))}°`); ecrire('iD', `${fr(cam.D * RKM)} km`);
+  ecrire('iJ', j > 23.99 ? 'jour polaire' : j < .01 ? 'nuit polaire' : heures(j)); ecrire('iS', `${e < 0 ? '−' : ''}${fr(Math.abs(e))}°`); ecrire('iD', `${fr(cam.D * RKM, cam.D * RKM < 20 ? 1 : 0)} km`);
   ecrire('tJ', `${E.jour} · ${E.jour < 81 || E.jour >= 355 ? 'hiver' : E.jour < 172 ? 'printemps' : E.jour < 264 ? 'été' : 'automne'} au nord`); ecrire('tH', heures(E.heure)); $('rJ').value = E.jour; $('rH').value = E.heure;
 }
 $('rJ').oninput = e => { E.jour = +e.target.value; sale = true; }; $('rH').oninput = e => { E.heure = +e.target.value; sale = true; };
@@ -259,7 +297,7 @@ $('bJeu').onclick = () => { E.jeu = !E.jeu; $('bJeu').setAttribute('aria-pressed
 
 // ---------- Gestes ----------
 const doigts = new Map(); let bouge = 0, ecart = 0;
-const zoom = f => { E.D = Math.min(LOIN * 1.5, Math.max(PRES, E.D * f)); sale = true; };
+const zoom = f => { E.D = Math.min(LOIN * 1.5, Math.max(pres(), E.D * f)); sale = true; };
 canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch { /* pointeur simulé */ } doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = doigts.size === 1 ? 0 : 99; });
 canvas.addEventListener('pointermove', e => {
   const p = doigts.get(e.pointerId); if (!p) return;
@@ -283,7 +321,7 @@ addEventListener('resize', () => { sale = true; });
 
 // ---------- Banc (?banc) ----------
 $('banc').hidden = !Q.has('banc'); let banc = null;
-const VUES = [['orbite', t => { E.D = LOIN; E.lo = 2.75 + t * .25; }], ['survol', t => { E.D = PRES * 2; E.lo = 2.75 + t * .04; }], ['rasant', t => { E.D = PRES; E.lo = 2.75 + t * .02; E.lacet = t * .3; }], ['descente', t => { E.D = Math.exp(Math.log(LOIN) + (Math.log(PRES) - Math.log(LOIN)) * lisse(0, 7, t)); E.lo = 2.75; }]];
+const VUES = [['orbite', t => { E.D = LOIN; E.lo = 2.75 + t * .25; }], ['survol', t => { E.D = 240 / RKM; E.lo = 2.75 + t * .04; }], ['rasant', t => { E.D = Math.max(20 / RKM, pres()); E.lo = 2.75 + t * .004; E.lacet = t * .3; }], ['descente', t => { E.D = Math.exp(Math.log(LOIN) + (Math.log(pres()) - Math.log(LOIN)) * lisse(0, 7, t)); E.lo = 2.75; }]];
 $('bBanc').onclick = () => { banc = { k: 0, t0: 0, dt: [], tri: 0, sorties: [], avant: { ...E } }; $('bBanc').disabled = true; $('bCopie').hidden = true; };
 document.addEventListener('visibilitychange', () => { if (banc && document.hidden) { Object.assign(E, banc.avant); banc = null; $('bBanc').disabled = false; $('resultat').textContent = 'Interrompu : la page est passée en arrière-plan.'; } });
 function pasDeBanc(t, dt) {
@@ -312,6 +350,7 @@ function boucle(t) {
   if (!pret) { if (racines.some(r => r.etat === -1)) dire('Les tuiles du globe sont introuvables.'); else if (racines.every(r => r.etat === 3 || !r.vue)) { pret = true; dire(''); } }
   requestAnimationFrame(boucle);
 }
-window.globe = { etat: E, redessiner: () => { sale = true; }, compte: () => ({ ...compte, attente: attente.length + encours, image }) };
+window.globe = { etat: E, redessiner: () => { sale = true; }, compte: () => ({ ...compte, attente: attente.length + encours + fils - libres.length, image, fils, fin, duree: [...duree].sort((a, b) => a - b)[duree.length >> 1] }) };
 requestAnimationFrame(boucle);
+ouvrir().catch(e => console.error(e));
 })().catch(e => { document.getElementById('message').textContent = 'Erreur : ' + e.message; console.error(e); });

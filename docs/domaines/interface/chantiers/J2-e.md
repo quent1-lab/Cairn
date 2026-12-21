@@ -1,7 +1,7 @@
 # J2-e — les vues du globe
 
 ## Cap
-- Statut : ouvert le 2026-12-21 ; piste A choisie le jour même ; e0 fait, e1 écrit, sa cadence à mesurer chez l'utilisateur
+- Statut : ouvert le 2026-12-21 ; piste A choisie le jour même ; e0 et e1 faits (cadence tenue au téléphone, PC à mesurer), e2 à essayer par l'utilisateur
 - Sert : le critère 6 de J2 (« une démo montrable : le globe vu sur la plateforme »), `docs/CADRAGE.md` §58
 - Échéance : à fixer avec l'utilisateur au choix de la maquette
 - Critère de fin : le globe d'une vraie seed vu sur la plateforme, de l'orbite au sol, lumière à la latitude vraie,
@@ -120,3 +120,17 @@ arête et coin du cube, 4 seeds.
 
 - **Cadence, même téléphone, après le correctif du grain** (`4a37463a`, 2026-12-21) : 60 images/s et pire 5 % 16,7 à 16,8 ms aux
   quatre vues ; aucun coût visible, toujours au plafond de l'écran.
+
+## e2 — la descente (écrit le 2026-12-21, à essayer par l'utilisateur)
+- `globe_wasm.rs` (le monde rouvert du paquet de climat de la session sim, `4a44ecd0`), `site/globe/ouvrier.js` (1 à 3 fils de
+  fond), `globe.js` : au-delà du niveau 3 les tuiles se font dans le navigateur, jusqu'au niveau 9 (un point tous les ≈ 7 m) ;
+  vue jusqu'à 4 km. Si le module ou le paquet manque, la page garde les tuiles du serveur et 120 km.
+- **Mesuré** (VM, node, `paquet_wasm.mjs`) : paquet natif relu en WASM, 36 tuiles sur 36 identiques octet pour octet (une seed) ;
+  paquet de 4,6 Mo relu en 30 ms ; 61 à 80 ms par tuile (médianes, niveaux 4, 6 et 9) ; autre graine et paquet tronqué
+  refusés. Module de 0,77 Mo.
+- Vu (rendu logiciel) : 30 km, 5 km, sommet à 46° N, pôle sud ; aucune erreur. Le coin du cube essayé est en mer : la couture d'un
+  coin sur terre reste à voir. Délai pour qu'un lieu soit net : à mesurer sur les machines de l'utilisateur.
+- Mer sans trame ni damier (retour de l'utilisateur : la trame semblait bouger).
+- **Relevé, territoire sim** : le sommet de 46,0° N, 174,1° O est un plateau plat à exactement 4 000 m, bordé de falaises ; sans doute
+  l'altitude plafonnée à 1 par le générateur. Vu sur une image, pas mesuré.
+

@@ -10,6 +10,7 @@
 #![allow(clippy::missing_const_for_thread_local)]
 
 mod live;
+pub mod globe_wasm;
 pub mod buildings;
 pub mod decor;
 pub mod empreinte;
@@ -48,6 +49,10 @@ pub fn world_of(hello: &cairn_protocol::Hello) -> cairn_worldgen::WorldGen {
 #[cfg_attr(not(feature = "empreinte"), wasm_bindgen(start))]
 pub fn start() -> Result<(), JsValue> {
     console_error_panic_hook::set_once();
+    // Le même module sert aux fils de fond de `/globe/` (J2-e) : pas de fenêtre, pas de vue du monde.
+    if web_sys::window().is_none() {
+        return Ok(());
+    }
     // L'adresse du serveur : `?server=hôte:port`, sinon celui qui a servi la
     // page. `?live=1`, l'ancien sélecteur de mode, est ignoré.
     live::start()

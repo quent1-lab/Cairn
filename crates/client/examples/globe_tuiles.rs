@@ -1,7 +1,8 @@
 //! J2-e, e1 : prépare les tuiles d'un globe pour la page `/globe/` (`cairn_client::tuiles`).
 //!
 //! `cargo run --release -p cairn-client --example globe_tuiles -- [seed] [dossier] [niveau le plus fin] [commit]`
-//! Sortie : `monde.json` et `<niveau>_<face>_<i>_<j>.bin`. `build.sh` recopie `out/globe/monde` dans le site.
+//! Sortie : `monde.json`, `climat.bin` (le paquet de climat, pour les fils de fond du navigateur) et
+//! `<niveau>_<face>_<i>_<j>.bin`. `build.sh` recopie `out/globe/monde` dans le site.
 
 use cairn_client::tuiles::{COTE, FACES, tuile};
 use cairn_core::WorldSeed;
@@ -22,6 +23,8 @@ fn main() {
     let t = Instant::now();
     wg.humidity_grid_globe(&g);
     println!("grilles de climat : {:.1} s", t.elapsed().as_secs_f64());
+
+    std::fs::write(format!("{out}/climat.bin"), wg.climate_pack(false).expect("le climat du globe")).unwrap();
 
     let mut liste = Vec::new();
     for l in 0..=fin {
@@ -44,7 +47,7 @@ fn main() {
     });
     std::fs::write(
         format!("{out}/monde.json"),
-        format!("{{\"seed\":{seed},\"generateur\":\"{commit}\",\"rayon_km\":305.6,\"cote\":{COTE},\"fin\":{fin},\"faces\":{FACES:?}}}"),
+        format!("{{\"seed\":\"{seed}\",\"generateur\":\"{commit}\",\"rayon_km\":305.6,\"cote\":{COTE},\"fin\":{fin},\"faces\":{FACES:?}}}"),
     )
     .unwrap();
     println!("{} tuiles, {:.1} s", liste.len(), t.elapsed().as_secs_f64());
