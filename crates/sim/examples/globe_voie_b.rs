@@ -11,7 +11,11 @@
 //! sortie standard : construction (générateur, mailles) à part, un résumé par an, le pic de mémoire. Lecture seule.
 //!
 //! Usage : `cargo run --release -p cairn-sim --features profile --example globe_voie_b -- [seed] [jours]
-//! [km2_par_meute] [out.csv]`
+//! [km2_par_meute] [out.csv] [periode]`
+//!
+//! `periode` (défaut 0 = aucune) : tous les `periode` jours et au dernier, une **empreinte** exacte du globe (J2-d2) sur la
+//! sortie standard, hors du temps mesuré : mailles (jour, fourrage, troupeaux, groupes), meutes et places, contacts et
+//! marques, bilans. Deux binaires qui font vivre le même monde donnent les mêmes empreintes, au bit près.
 
 use std::io::Write;
 
@@ -60,12 +64,55 @@ fn geo() -> [u64; 10] {
     [0; 10]
 }
 
+/// FNV-1a 64 de l'écriture `Debug` (au bit près pour un flottant fini), comme `temoin_j0`.
+struct Fnv(u64);
+impl std::fmt::Write for Fnv {
+    fn write_str(&mut self, s: &str) -> std::fmt::Result {
+        for b in s.bytes() {
+            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        Ok(())
+    }
+}
+impl Fnv {
+    fn new() -> Self {
+        Fnv(0xcbf2_9ce4_8422_2325)
+    }
+    fn eat<T: std::fmt::Debug>(&mut self, v: &T) {
+        use std::fmt::Write;
+        write!(self, "{v:?}|").unwrap();
+    }
+}
+
+/// Les mailles ; les meutes avec leurs places, contacts et marques ; les bilans.
+fn empreinte(sim: &Sim) -> [u64; 3] {
+    let (mut zones, mut packs, mut flows) = (Fnv::new(), Fnv::new(), Fnv::new());
+    for z in sim.fauna_field.dormant_zones() {
+        zones.eat(&z);
+    }
+    let mut rows: std::collections::BTreeMap<u64, u64> = Default::default();
+    for (_, (id, pos, pack)) in sim.fauna.query::<(&fauna::FaunaId, &cairn_sim::Position, &Pack)>().iter() {
+        let mut h = Fnv::new();
+        h.eat(&(pos, pack));
+        rows.insert(id.0, h.0);
+    }
+    packs.eat(&rows);
+    packs.eat(&sim.pack_contacts);
+    let marks: std::collections::BTreeMap<_, _> = sim.pack_marks.iter().collect();
+    packs.eat(&marks);
+    flows.eat(&sim.fauna_field.flows);
+    flows.eat(&sim.fauna_flows);
+    [zones.0, packs.0, flows.0]
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(42);
     let days: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(730);
     let km2_per_pack: f64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(200.0);
     let out = args.next().unwrap_or_else(|| format!("out/globe_voie_b_{seed}.csv"));
+
+    let period: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(0);
 
     let t0 = std::time::Instant::now();
     let mut sim = Sim::with_worldgen(WorldGen::globe(WorldSeed(seed), Globe::CAIRN), scenario::REFERENCE_CAPACITY);
@@ -144,7 +191,7 @@ fn main() {
     writeln!(
         f,
         "day,ms_day,ms_replay_game,ms_replay_empty,ms_packs,ms_field,ms_herds,ms_phases,climate_calls,geo_calls,\
-         predators,packs,wolves,lions,deer_heads,aurochs_heads,gazelle_heads,reindeer_heads,occ_zones"
+         predators,packs,wolves,lions,deer_heads,aurochs_heads,gazelle_heads,reindeer_heads,occ_zones,counts"
     )
     .unwrap();
     let start = std::time::Instant::now();
@@ -181,9 +228,10 @@ fn main() {
             }
         }
         let mut heads = [0.0f64; 4];
-        let mut occ = 0usize;
+        let (mut occ, mut counts) = (0usize, 0usize);
         for (_, dz) in sim.fauna_field.dormant_zones() {
             let mut any = false;
+            counts += dz.herds.len();
             for h in &dz.herds {
                 let i = match h.species {
                     Species::Deer => 0,
@@ -199,10 +247,14 @@ fn main() {
         }
         writeln!(
             f,
-            "{day},{ms_day:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.0},{geo_day},{pred:.1},{packs},{wolves:.1},{lions:.1},{:.0},{:.0},{:.0},{:.0},{occ}",
+            "{day},{ms_day:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1},{:.0},{geo_day},{pred:.1},{packs},{wolves:.1},{lions:.1},{:.0},{:.0},{:.0},{:.0},{occ},{counts}",
             d[0], d[1], d[2], d[3], d[4], d[5], d[6], heads[0], heads[1], heads[2], heads[3]
         )
         .unwrap();
+        if period > 0 && ((day + 1) % period == 0 || day + 1 == days) {
+            let [z, p, b] = empreinte(&sim);
+            println!("empreinte jour {} : mailles {z:016x} meutes {p:016x} bilans {b:016x}", day + 1);
+        }
         if (day + 1) % cairn_core::DAYS_PER_YEAR == 0 || day + 1 == days {
             f.flush().unwrap();
             let el = start.elapsed().as_secs_f64();
