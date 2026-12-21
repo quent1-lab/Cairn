@@ -85,3 +85,13 @@ arête et coin du cube, 4 seeds.
 - Terrain identique au bit près entre natif et WASM (fonctions portables, DET-2). Réfuté par une seule empreinte différente.
 - **Seuil** : une tuile de 67 × 67 points en 60 ms au plus sur la VM (13 µs par point). Au-delà, les tuiles des
   premiers niveaux sont préparées par le serveur.
+
+## e0 — mesures (2026-12-21, `crates/client/globe_cout.sh`, 200 000 points, seeds 42, 7, 1337, 1845444836)
+- **Terrain identique natif / WASM : réfuté**, 4 seeds sur 4 (empreintes différentes). Cause probable, lue dans le
+  code et non encore testée : `worldgen/src/altitude.rs` appelle `f64::exp` (lignes 233 et 375) et `powi` (214 et 222)
+  de la plateforme sur le chemin du globe, au lieu de `exp_p` et `powi_p`. Territoire sim : signalé. L'amplitude de l'écart
+  n'est pas mesurée (l'empreinte dit « différent », pas de combien) ; attendue au dernier chiffre, donc invisible à
+  l'écran, mais un contrôle au bit près entre serveur et navigateur échouerait (en-tête du paquet de climat, PAQ).
+- **Coût, première passe** (machine partagée avec les tests de la session sim, à refaire au calme) : WASM 7,4 à
+  10,7 µs par point, natif 6,9 à 11,1. Sous le seuil de 13 µs.
+

@@ -239,3 +239,30 @@ pub fn rapport() -> String {
 pub fn empreinte_rapport() -> String {
     rapport()
 }
+
+/// J2-e, e0 : l'altitude et la température de `n` points répartis sur le globe (spirale de Fibonacci), en une
+/// empreinte des bits (FNV-1a). L'appelant chronomètre ; la même valeur en natif et en WASM dit le même terrain.
+/// La pluie n'y est pas : elle demande la grille de climat (≈ 30 s), que le client recevra toute faite.
+pub fn globe_points(seed: u64, n: u32) -> u64 {
+    use cairn_core::Portable;
+    let g = cairn_core::globe::Globe::CAIRN;
+    let wg = cairn_worldgen::WorldGen::globe(cairn_core::WorldSeed(seed), g);
+    let mut h = 0xcbf2_9ce4_8422_2325_u64;
+    for i in 0..n {
+        let z = 1.0 - (2.0 * f64::from(i) + 1.0) / f64::from(n);
+        let r = (1.0 - z * z).sqrt();
+        let (s, c) = (f64::from(i) * 2.399_963_229_728_653).sin_cos_p();
+        let (x, y) = g.tile_of(g.from_sphere([r * c, r * s, z]));
+        let e = wg.elevation(x, y);
+        for bits in [e.to_bits(), wg.mean_temperature(x, y, e).to_bits()] {
+            h = (h ^ bits).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    h
+}
+
+#[cfg(feature = "empreinte")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn globe_points_wasm(seed: u32, n: u32) -> String {
+    format!("{:016x}", globe_points(u64::from(seed), n))
+}
