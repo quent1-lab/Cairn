@@ -438,6 +438,12 @@ impl FaunaField {
         if through <= d.day {
             return;
         }
+        // Une maille où rien ne pousse et où rien ne vit (la mer, surtout) ne
+        // change pas : seule sa date avance, que lit le réveil (J2-d2).
+        if d.herds.is_empty() && d.stock == [0.0; 2] && range.barren(worldgen, climate, zone) {
+            d.day = through;
+            return;
+        }
         let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
         let mut hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, range, zone, h.species)).collect();
         for day in d.day + 1..=through {
@@ -874,6 +880,45 @@ mod domaine_du_globe {
             assert!(!g.is_on_globe(zone_center(z)), "maille {z:?} : le test se trompe de bande");
         }
         assert_eq!(d.square_min((3 * 480 + 17, 5)), (3 * 480, 0));
+    }
+}
+
+#[cfg(test)]
+mod mailles_steriles {
+    use super::*;
+
+    /// Une maille où rien ne pousse, sautée trente jours puis rejointe par un
+    /// troupeau (la diffusion en envoie en mer), vit comme si chacun de ses
+    /// jours avait été rejoué (J2-d2) : fourrage, date, troupeau, au bit près.
+    /// La référence fait pousser le fourrage jour par jour, sans le raccourci.
+    #[test]
+    fn une_maille_sterile_vit_comme_rejouee() {
+        let mut sim = crate::Sim::new(WorldSeed(42), 64);
+        let (wg, climate, seed) = (sim.world.worldgen(), &sim.climate, WorldSeed(42));
+        let range = &mut sim.rangeland;
+        let zone = (0..4000i64).map(|k| (k * 7 % 400 - 200, k * 11 % 400 - 200)).find(|&z| range.barren(wg, climate, z)).expect("aucune maille stérile");
+        let mut field = FaunaField::default();
+        for day in 1..=30 {
+            field.replay_through(wg, climate, range, seed, zone, day);
+        }
+        let skipped = field.dormant(zone).expect("maille").clone();
+        let mut stock = range.initial_stock(wg, climate, zone, 0);
+        for day in 1..=30 {
+            stock = range.grow_day(wg, climate, zone, stock, day);
+        }
+        assert_eq!(format!("{skipped:?}"), format!("{:?}", Dormant { day: 30, stock, herds: vec![], groups: vec![] }));
+
+        // Le troupeau arrive : il ne vit que depuis son arrivée.
+        let herd = Herd::new(20.0, Species::Deer);
+        field.deposit(wg, climate, range, seed, zone, &herd, 31);
+        let mut reference = FaunaField::default();
+        reference.sleep(zone, &[herd], stock, 30);
+        for day in 31..=40 {
+            field.replay_through(wg, climate, range, seed, zone, day);
+            reference.replay_through(wg, climate, range, seed, zone, day);
+            assert_eq!(format!("{:?}", field.dormant(zone)), format!("{:?}", reference.dormant(zone)), "jour {day}");
+        }
+        assert!(field.dormant_heads() < 20.0, "le troupeau n'a pas vécu : le test ne dit rien");
     }
 }
 

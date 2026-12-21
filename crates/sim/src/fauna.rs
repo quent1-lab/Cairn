@@ -629,6 +629,12 @@ impl Rangeland {
         fresh_stock(climate, &p, day)
     }
 
+    /// Rien ne pousse jamais dans `zone` (mer, glace, désert nu) : pur du
+    /// worldgen et du climat (J2-d2).
+    pub fn barren(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64)) -> bool {
+        self.pasture(worldgen, climate, zone).per_weight == [0.0; 2]
+    }
+
     /// Un jour de la vie du fourrage sur pied (perte, puis pousse du jour
     /// `day`), pour le rejeu d'une maille dormante (CHA-5).
     pub fn grow_day(&mut self, worldgen: &cairn_worldgen::WorldGen, climate: &Climate, zone: (i64, i64), kg: Forage, day: u64) -> Forage {
