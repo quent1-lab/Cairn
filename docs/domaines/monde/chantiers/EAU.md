@@ -20,8 +20,8 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → EAU
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : 2aa207e4 (2026-12-20, ouverture)
-- **Dérogations** : —
+- **Dernier point de cap** : à ce commit (2026-12-21, après EAU-a ; avant : 2aa207e4, ouverture)
+- **Dérogations** : 2026-12-21, après EAU-a (garde-fou : prédictions réfutées, C1 à C3), décision de l'utilisateur « Continuer » (la recommandation) : b1 puis b2 mesurés sur 4 seeds, un commit chacun ; garder ou non 1 600 km se tranche ensuite sur les cartes ; échéance et profondeur inchangées.
 
 ## Ce qui est su (NEI-a, 2026-12-20, `b8280c37` ; détail dans `NEI.md`)
 
@@ -43,3 +43,101 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
    Savenije 2011 sourcé), W intégré depuis la pression de surface et comparé à `pr_wtr`.
 3. Prédictions écrites, puis la part de désert et la pluie en mm sur 4 seeds pour (N = 100, 1 600 km), (N tiré de u,
    1 600 km), (N tiré de u, λρ tiré de la Terre) : un changement par commit.
+
+## EAU-a — les compteurs du modèle (2026-12-20)
+
+### Lecture (code `471a26e6`)
+
+Le modèle a trois grandeurs de l'eau, deux réglées : la durée du pas Δt (`eddy_residence_steps` = 100, Δt = τ / 100),
+qui fait la vitesse de l'air (un pas de 4 km du globe, ≈ 83 km de la Terre, au vent de 1) et le mélange par pas
+(σ₁ ∝ √Δt) ; la pluie de base `base_rainout` = 4 km × v̄ / (ρ λρ s) (SEC). Le transport par les tourbillons n'est
+**pas** dans l'advection : c'est la diffusion D = 1,16·10⁶ m²/s (HUM-2a, sourcée). Le pendant de la vitesse du modèle
+sur la Terre est donc **le transport par l'écoulement moyen** (`transport.py`, NEI-a : 5,0 à 5,5 m/s sur la sphère,
+2,7 à 3,3 sur les terres), pas le transport complet ; et le temps de vidange T_P = Δt / `base_rainout` = ρ λρ / u ne
+dépend pas du partage entre u et λρ (identité de la contre-lecture de NEI : T_P = ρ W / E). **Écart par construction
+relevé** : SEC prend v̄ **de la sphère** (choix de Claude) avec un λρ **des terres** (van der Ent et Savenije, W u / E
+avec le u des terres) ; sur la Terre, le u des terres vaut 0,54 fois celui de la sphère (2,7 / 5,0). Si le vent des
+terres du modèle ne ralentit pas autant, ses terres sèchent sur une longueur plus courte que λρ ne le dit.
+
+### Prédictions (écrites avant la mesure)
+
+- **C1** : l'eau de l'air des terres du modèle portée en mm, h × W_mer(lat), vaut **0,5 à 0,8** fois celle des terres
+  de la Terre (`pr_wtr` de R1, terres) dans chaque bande de 0° à 60° (contre-lecture de NEI, point 2, déduit, non
+  mesuré). Réfutée si une bande sort de 0,4-1,0.
+- **C2** : p / h, la part de la pluie qui vient du relief et du mouvement vertical, médiane **0,9 à 1,4** par bande.
+- **C3** : la magnitude du vent total (zonal annuel et stationnaire) sur les terres du modèle, médiane pondérée par
+  l'aire, vaut **0,8 à 1,2** fois l'étalon v̄ de SEC (moyenne de la sphère). Réfutée sous 0,7 (le modèle ralentirait
+  ses terres comme la Terre, 0,54).
+- **Seuil de décision** : si C3 ≥ 0,8, la vitesse de l'air des terres du modèle (7,8 m/s × C3) est 2,5 à 3,5 fois
+  celle de la Terre ; EAU-b prend alors Δt de la vitesse de l'écoulement moyen de la sphère (pendant de v̄) et la pluie
+  de base de T_P = ρ W / E des terres, mesurées sur R1 et GPCP (une seule échelle de temps), λρ du modèle s'en déduit
+  et la question de garder 1 600 km va à l'utilisateur avec les cartes. Si C3 < 0,7, l'écart vient de λρ seul.
+- **Régime** : 4 seeds (7, 42, 1337, 2024), réglage en service, vent annuel (c = 0 : la grille moyenne trois moments
+  de l'année, l'instrument lit le vent de l'année), mailles de terre de 0,75° sous 70°.
+
+### Mesures (2026-12-20, code `471a26e6` + l'instrument : colonne v et v̄ dans `globe_pluie_mm`)
+
+`scripts/eau/compteurs.py` (sortie `out/eau/compteurs.txt`, non suivie) ; v̄ de SEC (vent total, stationnaire compris) :
+0,821 / 0,837 / 0,826 / 0,851 (seeds 7 / 42 / 1337 / 2024). Médianes pondérées par l'aire :
+
+| \|lat.\| | W terres Terre (mm) | h × W_mer (7 / 42 / 1337 / 2024) | C1 | p / h | C3 = v terres / v̄ |
+|---|---|---|---|---|---|
+| 0-10° | 40,1 | 12,4 / 8,8 / 23,1 / 12,0 | 0,30 | 1,40-1,55 | 0,45-0,58 |
+| 10-20° | 29,5 | 12,9 / 8,8 / 19,0 / 15,6 | 0,48 | 1,22-1,39 | 0,60-0,77 |
+| 20-30° | 19,7 | 17,6 / 8,2 / 16,2 / 8,6 | 0,63 | 0,95-1,11 | 0,71-0,89 |
+| 30-40° | 15,5 | 15,3 / 6,3 / 8,4 / 7,5 | 0,51 | 0,88-1,10 | 0,48-0,61 |
+| 40-50° | 13,5 | 8,6 / 2,8 / 4,6 / 8,8 | 0,49 | 1,25-1,53 | 0,48-0,73 |
+| 50-60° | 11,8 | 3,8 / 1,7 / 5,3 / 5,0 | 0,37 | 1,45-1,83 | 0,51-0,84 |
+| 60-70° | 9,0 | 2,7 / 1,0 / 3,8 / 3,0 | 0,31 | 1,38-1,50 | 0,63-1,01 |
+
+Toutes terres : C3 médiane 0,56-0,69, moyenne pondérée 0,63-0,77.
+
+- **C1 réfutée** : l'air des terres du modèle porte **0,30 à 0,63** fois l'eau de celui de la Terre (prédit 0,5-0,8) ;
+  le plus sec à l'équateur (0,30) et au nord (0,31-0,37). Le globe fait pleuvoir trop vite un air **deux à trois fois**
+  trop sec.
+- **C2 réfutée en partie** : p / h vaut 0,88-1,11 de 20° à 40°, mais 1,22-1,55 sous 20° (l'ascendance) et 1,25-1,83 de
+  40° à 70° (le relief) : prédit 0,9-1,4.
+- **C3 réfutée** : le vent des terres du modèle vaut **0,56-0,69** fois v̄ (prédit 0,8-1,2) : le modèle ralentit ses
+  terres presque comme la Terre (transport de l'écoulement moyen : 3,32 / 5,47 = 0,61 en moyenne des mois, 0,54 en
+  vecteur de l'année). L'écart de SEC (v̄ de la sphère, λρ des terres) existe mais vient de la Terre, non du modèle :
+  λρ = 1 600 km au v̄ de la sphère fait, au vent des terres, **≈ 1 050 km** de séchage le long du vent (0,66 × 1 600),
+  quand la Terre mesure 2 800-3 400 km.
+- **La vitesse du modèle, recalculée** : un pas vaut 4 km × R_Terre / R = 83,4 km de la Terre, Δt = 8,9 j / 100 = 2,14 h,
+  soit u = 10,8 × v̄ m/s : **9,0 m/s sur la sphère** au v̄ du vent total (les 7,8 m/s de HUM-2a lisaient le v̄ du vent
+  zonal seul, 0,715), ≈ 6 m/s sur les terres. La Terre : 5,47 sur la sphère, 3,32 sur les terres (écoulement moyen de
+  chaque mois). **Le modèle va 1,65 fois trop vite sur la sphère, 1,8 fois sur les terres** ; il vide ses terres en
+  T_P = 1,3 jour quand la Terre met ρ λρ / u = 0,65 × 3 392 km / 3,32 m/s = **7,7 jours** (moyenne des mois ; 7,9 en
+  vecteur de l'année ; l'identité donne ρ W / E, sans le partage entre u et λρ).
+- **Le transport par les perturbations n'est pas à mesurer pour le modèle** (lecture, ci-dessus) : il y est la
+  diffusion D, sourcée à part ; la pluie de base ne dépend que de T_P = ρ W / E. Le critère (1) est tenu par
+  l'écoulement moyen (pendant de l'advection du modèle) et par l'identité ; le téléchargement de R1 à 4 relevés par
+  jour n'est pas fait (choix de Claude).
+
+### Suite : EAU-b, deux changements, un par commit
+
+- **b1** : la durée du pas tirée de la vitesse de la vapeur de la Terre (5,47 m/s, écoulement moyen de chaque mois, la
+  sphère, pendant de v̄) : Δt = 83,4 km × v̄ / 5,47 m/s ≈ 3,5 h, ≈ 61 pas par τ ; σ₁ × 1,28 ; la pluie de base ne change
+  pas (elle ne dépend pas de Δt), T_P × 1,65 (≈ 2,2 jours).
+- **b2** : la pluie de base tirée de T_P = ρ λρ / u des terres de la Terre (λρ = 3 392 km, u = 3,32 m/s : 7,7 jours) :
+  `base_rainout` = Δt / T_P, ≈ 0,019 au lieu de 0,067 ; λρ du modèle au v̄ de la sphère ≈ 5 600 km. **Change la décision
+  de l'utilisateur de SEC (1 600 km)** : se tranche au point de cap sur les cartes.
+
+## EAU-b1 — la durée du pas tirée de la vitesse de la vapeur
+
+### Prédictions (écrites avant la mesure ; témoin : `471a26e6` + l'instrument, colonne b du biome)
+
+Le changement : `HumidityConfig::vapour_speed` = 5,47 m/s ; sur le globe, `eddy_residence_steps` = τ / Δt avec
+Δt = 83,4 km × v̄ / u, soit N = 50,4 / v̄ ≈ **59 à 61 pas** par τ (100 avant) ; la pluie de base ne bouge pas. Choix non
+sourcés : la moyenne des mois plutôt que le vecteur de l'année (4,95 m/s : N ≈ 54-56), le transport de 1 000 à 300 hPa
+avec les niveaux sous le sol.
+- **B1** : σ₁ passe de 6,4 à **8,2-8,4 km** (× √(100 / N)) ; le test le vise par la vitesse (5,47 m/s au bit près).
+- **B2** : la pluie des terres en mm baisse de 1,65 fois par Δt seul ; le rapport médian des bandes au modèle / Terre
+  passe de 4,7 à **2,6-3,3** (h bouge peu). Réfutée hors de 2,2-3,8.
+- **B3** : la part de désert des terres baisse de **20 à 60 %** (en relatif) sur chaque seed qui en a au moins 5 %
+  (un mélange 1,65 fois plus fort par km parcouru) ; h moyen des terres monte de **0,02 à 0,08**. Réfutée si elle monte
+  sur une seed, ou baisse de plus de 80 % (le mélange de la première version de SEC, σ₁ = 15 km, les effaçait).
+- **Plan au bit près** (le changement ne lit que le globe) : T0 non touché.
+
+**Témoin** (`out/eau/temoin.csv`, colonnes p, h, v identiques à la mesure d'EAU-a ; non suivi) : désert des terres
+11,4 / 35,7 / 9,0 / 17,3 % (seeds 7 / 42 / 1337 / 2024), forêt 41,9 / 23,1 / 43,5 / 33,8 %, h moyen des terres 0,437 /
+0,283 / 0,475 / 0,404 ; pluie en mm, rapport médian des bandes 4,69 (2,84 à 10,06).

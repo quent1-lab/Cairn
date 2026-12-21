@@ -64,7 +64,7 @@ for line in open(CSV):
         t = line.split()
         meta[int(t[2])] = (float(t[4]), float(t[6]))
     elif not line.startswith("seed"):
-        s, lat, pw, p, h = line.split(",")
+        s, lat, pw, p, h = line.split(",")[:5]
         seeds.setdefault(int(s), []).append((float(lat), float(pw), float(p)))
 
 alatG = np.repeat(np.abs(latG)[:, None], len(lonG), 1)

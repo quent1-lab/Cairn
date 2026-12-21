@@ -3,15 +3,17 @@
 //!
 //! Sur les terres (|lat| < 70°, mailles de 0,75°, centres de la grille d'humidité) : la pluie annuelle p
 //! ([`WorldGen::precipitation`], l'indice de la grille en service) et l'humidité h. Sur la sortie standard (CSV) :
-//! `seed,lat,poids,p,h` (poids = cos lat, l'aire de la maille) ; en tête de chaque seed, une ligne de commentaire
-//! `# seed <s> base_rainout <b> residence_steps <n>` : la part de l'eau de l'air que la terre fait tomber par pas
-//! (`base_rainout` × p) et le nombre de pas par temps de résidence de la vapeur (Δt = τ / n).
+//! `seed,lat,poids,p,h,v,b` (poids = cos lat, l'aire de la maille ; v, EAU-a : la magnitude du vent total de l'année,
+//! zonal et stationnaire, en unités du modèle ; b, EAU-b : le biome en service, 1 désert, 2 forêt, 0 autre) ; en tête de chaque seed, une ligne de commentaire
+//! `# seed <s> base_rainout <b> residence_steps <n> vbar <v̄>` : la part de l'eau de l'air que la terre fait tomber par
+//! pas (`base_rainout` × p), le nombre de pas par temps de résidence de la vapeur (Δt = τ / n) et l'étalon de vitesse
+//! de SEC (la magnitude moyenne du vent total sur la sphère).
 //!
 //! `cargo run --release -p cairn-worldgen --example globe_pluie_mm -- [seeds a,b,c]`
 
 use cairn_core::globe::Globe;
 use cairn_core::{Portable, WorldSeed};
-use cairn_worldgen::WorldGen;
+use cairn_worldgen::{Biome, WorldGen};
 use rayon::prelude::*;
 use std::f64::consts::PI;
 use std::time::Instant;
@@ -24,19 +26,22 @@ fn main() {
         .nth(1)
         .map(|s| s.split(',').map(|x| x.parse().unwrap()).collect())
         .unwrap_or_else(|| vec![42, 7, 1337, 2024]);
-    println!("seed,lat,poids,p,h");
+    println!("seed,lat,poids,p,h,v,b");
     for seed in seeds {
         let w = WorldGen::globe(WorldSeed(seed), G);
         let cfg = w.globe_humidity_cfg(&G);
         let t0 = Instant::now();
         let _ = w.humidity_grid_globe(&G);
         eprintln!("seed {seed} : grille en {:.1} s", t0.elapsed().as_secs_f64());
-        println!("# seed {seed} base_rainout {} residence_steps {}", cfg.base_rainout, cfg.eddy_residence_steps);
+        let stat = w.stationary_wind_globe(&G);
+        let vbar = stat.mean_total_magnitude(&|l| w.wind.east_poleward(l));
+        println!("# seed {seed} base_rainout {} residence_steps {} vbar {vbar}", cfg.base_rainout, cfg.eddy_residence_steps);
         let (nlon, nlat) = ((360.0 / PAS_DEG) as usize, (180.0 / PAS_DEG) as usize);
         let lignes: Vec<String> = (0..nlat)
             .into_par_iter()
             .flat_map_iter(|i| {
                 let w = &w;
+                let stat = stat;
                 (0..nlon).filter_map(move |k| {
                     let lat = PI / 2.0 - (i as f64 + 0.5) * PAS_DEG.to_radians();
                     if lat.abs() >= 70f64.to_radians() {
@@ -48,7 +53,16 @@ fn main() {
                     if w.elevation(x, y) <= 0.0 {
                         return None;
                     }
-                    Some(format!("{seed},{:.3},{:.5},{:.6},{:.6}", lat.to_degrees(), ca, w.precipitation(x, y), w.humidity(x, y)))
+                    // Le vent total de l'année (EAU-a) : zonal (vers l'est, vers le pôle) et stationnaire (vers l'est, vers le nord).
+                    let (e0, p0) = w.wind.east_poleward(lat.abs() / (PI / 2.0));
+                    let (es, ns) = stat.at(lat, lon);
+                    let v = (e0 + es).hypot(if lat < 0.0 { -p0 } else { p0 } + ns);
+                    let b = match w.biome(x, y) {
+                        Biome::HotDesert | Biome::ColdDesert => 1,
+                        Biome::TropicalForest | Biome::TemperateForest => 2,
+                        _ => 0,
+                    };
+                    Some(format!("{seed},{:.3},{:.5},{:.6},{:.6},{v:.5},{b}", lat.to_degrees(), ca, w.precipitation(x, y), w.humidity(x, y)))
                 })
             })
             .collect();
