@@ -408,3 +408,33 @@ mailles de 0,75° :
   point de cap.
 - **Ce qui est un choix non sourcé** : la densité fixe (Sturm 2010 : 0,22-0,26 au départ, plus lourde au printemps), DDF
   3 (fourchette 2-6), la suite unique d'anomalies, la pluie constante dans l'année (`RainCycle` non branché, PLU).
+
+### Mesures (2026-12-21, `69060433` (b2a), `b45b928e` (b2b) ; `globe_pluie_mm`, `globe_neige`, `scripts/nei/neige_globe.py` ; sorties `out/nei/b2/`, non suivies)
+
+- **C0 tenue** : `precipitation_mm` égale `pluie_mm.py` à **0,06 %** près (médiane 0,009 %) aux 104 335 mailles de
+  terre des 4 seeds (l'arrondi de la table à 0,01 mm).
+- **C1 tenue** : durée à 1 cm − jours sous 0 °C, terres sous 1 000 m à au moins 30 jours de gel : **+ 21, − 4, + 18,
+  + 24 jours** (seeds 7, 42, 1337, 2024 ; prédit − 10 à + 30) ; aux deux bouts de la fonte (toutes seeds) : + 24 jours
+  à DDF 2, + 1 à DDF 6 (+ 14 à 3) ; la hauteur médiane des mailles à neige 70 / 61 cm (67 à 3) : **la conclusion tient
+  aux deux bouts**.
+- **C2 réfutée à 50-60° par le régime de l'échantillon** : par bande, hauteur maximale globe / stations 30-40° 1 cm
+  (prédit sous 10), 40-50° **19 / 30 cm (0,63)**, 50-60° **92 / 29 cm (3,18)**, 60-70° **93 / 58 cm (1,60)**. Mais les
+  terres du globe à 50-60° gèlent 171 jours (air moyen 1,2 °C), les stations de la bande 80 (Pays-Bas, Allemagne, sud
+  de la Suède, maritimes) ; les terres de R1 à 50-60° gèlent 184-189 jours (`terre.txt`) : **le globe suit la Terre,
+  l'échantillon des stations non** (sans l'Asie, règle 11-A2). **Au même froid** (jours sous 0 °C, globe / stations) :
+
+| jours de gel | hauteur max | durée à 1 cm | pluie (globe : l'année ; stations : octobre-avril) |
+|---|---|---|---|
+| 60-120 | 30 / 30 cm | 96 / 66 j | 2,06 / 1,90 mm/j |
+| 120-180 | 62 / 50 cm | 169 / 139 j | 1,72 / 1,47 |
+| 180-240 | 71 / 62 cm | 218 / 193 j | 1,11 / 0,62 |
+| 240-366 | 156 / 36 cm | 292 / 245 j | 1,82 / 0,38 (7 stations) |
+
+  Jusqu'à 240 jours de gel, **la hauteur à × 1,0-1,25 et la durée à + 25-30 jours** (le mois de trop de B6s hors du
+  froid continental) ; au-delà, × 4,3 de hauteur avec × 4,8 de pluie : les terres les plus froides du globe pleuvent
+  comme des terres tempérées (1,8 mm/jour), celles de la Terre sont sèches (arctique, intérieur des continents ; 7
+  stations seulement).
+- **C3** : le plan n'a ni pluie en mm ni neige (test `le_plan_n_a_pas_de_saison_de_neige`) ; T0 rejoué sur la Pi au
+  commit `b45b928e` (verdict ci-dessous).
+- **Coût** : `snow_season` ≈ 0,5 ms par appel sur la VM (36 191 mailles en 8,7 s sur 2 fils ; la plupart hors du
+  manteau : élévation, pluie, saison) ; J2-d choisira un cache par chunk ou une grille.
