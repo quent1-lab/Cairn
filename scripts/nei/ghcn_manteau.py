@@ -11,6 +11,9 @@ pour SNWD, TMAX, TMIN et PRCP ; valeurs à drapeau de qualité écartées) :
   sur 31 jours) ;
 - B2s (non prédit, ce que sait le globe) : la sinusoïde annuelle de l'air (moyenne, harmonique annuelle) et la pluie
   moyenne de l'année, constante.
+B2t et B2p (diagnostic) : l'air de la climatologie et la pluie de l'hiver, puis l'inverse ; B5 et B5s (NEI-b1′) : le
+manteau à météo du jour en espérance (`snowpack_sigma`), sur la climatologie et le σ mesuré de la station, puis sur la
+sinusoïde, la pluie constante et σ = A1 × (0,47 en hiver … 0,30 en été).
 Médianes des hivers par station ; densité des stations à WESD (équivalent en eau / hauteur, jours à au moins 5 cm).
 Écrit un CSV par station et le bilan des prédictions B1-B4 (NEI.md).
 
@@ -22,6 +25,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 import numpy as np
+from math import erf, exp, pi, sqrt
 
 D, OUT = sys.argv[1], sys.argv[2]
 DDF = float(sys.argv[3]) if len(sys.argv) > 3 else 3.0
@@ -60,6 +64,20 @@ def snowpack(t, p):
             swe += p[i]
         if t[i] > 0.0:
             swe = max(swe - DDF * t[i], 0.0)
+        out[i] = swe
+    return out
+
+
+def snowpack_sigma(mu, sigma, p):
+    """Le même manteau, la météo du jour en espérance (NEI-b1′) : chaque jour T ~ N(mu, sigma) ; la part de neige
+    Φ((T_s − mu) / sigma), la fonte DDF × E[max(T, 0)] = DDF × (sigma φ(mu/sigma) + mu Φ(mu/sigma))."""
+    swe, out = 0.0, np.empty(len(mu))
+    for i in range(len(mu)):
+        m, s_ = mu[i], max(sigma[i], 1e-6)
+        snow = 0.5 * (1.0 + erf((TS - m) / (s_ * sqrt(2.0))))
+        z = m / s_
+        pos = s_ * exp(-0.5 * z * z) / sqrt(2.0 * pi) + m * 0.5 * (1.0 + erf(z / sqrt(2.0)))
+        swe = max(swe + p[i] * snow - DDF * pos, 0.0)
         out[i] = swe
     return out
 
@@ -111,25 +129,37 @@ for sid, lat, lon, alt, cont in stations:
     a0, ac, as_ = tc.mean(), 2 * (tc * np.cos(ph)).mean(), 2 * (tc * np.sin(ph)).mean()
     tsin = a0 + ac * np.cos(ph) + as_ * np.sin(ph)
     psin = np.full(NDAY, P.mean())
-    obs, b1 = [], []
+    # σ de l'anomalie du jour de la station, jour par jour (lissé sur 31 jours) ; la loi sourcée pour le globe :
+    # A1 × 0,47 au cœur de l'hiver, 0,30 au cœur de l'été (ANO, SOURCES.md).
+    sig_st = smooth(np.sqrt(np.nanmean((T - tc) ** 2, 0)), 31)
+    amp = np.hypot(ac, as_)
+    sig_law = 0.385 * amp - 0.085 * (tsin - a0)
+    pc_y = smooth(P.mean(0), 31)
+    obs, b1, b2t, b2p = [], [], [], []
     for i in range(len(ok)):
         valid = ~np.isnan(S[i])
         obs.append(stats(np.nan_to_num(S[i]), valid))
         t = np.where(np.isnan(T[i]), tc, T[i])
         b1.append(stats(snowpack(t, P[i]) / RHO / 10.0))
+        b2t.append(stats(snowpack(tc_s, P[i]) / RHO / 10.0))
+        b2p.append(stats(snowpack(t, pc_y) / RHO / 10.0))
     b2 = stats(snowpack(np.tile(tc_s, 2), np.tile(pc_s, 2))[NDAY:] / RHO / 10.0)
     b2s = stats(snowpack(np.tile(tsin, 2), np.tile(psin, 2))[NDAY:] / RHO / 10.0)
+    b5 = stats(snowpack_sigma(np.tile(tc_s, 2), np.tile(sig_st, 2), np.tile(pc_s, 2))[NDAY:] / RHO / 10.0)
+    b5s = stats(snowpack_sigma(np.tile(tsin, 2), np.tile(sig_law, 2), np.tile(psin, 2))[NDAY:] / RHO / 10.0)
     dens = np.nan
     m = (S >= 5) & (W > 0)
     if m.sum() >= 50:
         dens = np.median(W[m] / (S[m] * 10.0))
     rows.append([sid, float(lat), float(lon), float(alt), cont, len(ok), int((tc < 0).sum()), a0, np.hypot(ac, as_),
                  P[:, OCT:OCT + 212].sum(1).mean(),  # octobre à avril
-                 *np.median(obs, 0), *np.median(b1, 0), *b2, *b2s, dens])
+                 *np.median(obs, 0), *np.median(b1, 0), *b2, *b2s, *np.median(b2t, 0), *np.median(b2p, 0), *b5, *b5s,
+                 np.median(sig_st[OCT + 61:OCT + 151]), amp, dens])
 
 cols = ("id lat lon alt cont hivers N0 T A1 P_oct_avr "
         "o_hmax o_d1 o_d20 o_d50 b1_hmax b1_d1 b1_d20 b1_d50 b2_hmax b2_d1 b2_d20 b2_d50 "
-        "b2s_hmax b2s_d1 b2s_d20 b2s_d50 densite").split()
+        "b2s_hmax b2s_d1 b2s_d20 b2s_d50 b2t_hmax b2t_d1 b2t_d20 b2t_d50 b2p_hmax b2p_d1 b2p_d20 b2p_d50 "
+        "b5_hmax b5_d1 b5_d20 b5_d50 b5s_hmax b5s_d1 b5s_d20 b5s_d50 sigma_djf A1s densite").split()
 with open(OUT, "w") as fo:
     fo.write(",".join(cols) + "\n")
     for r in rows:
@@ -150,7 +180,7 @@ def spear(a, b):
 print(f"réglage : DDF {DDF}, ρ {RHO}, neige sous {TS} °C ; {len(rows)} stations à au moins 15 hivers complets")
 snow = R["o_d1"] >= 10
 deep = R["o_hmax"] >= 5
-for k in ("b1", "b2", "b2s"):
+for k in ("b1", "b2", "b2s", "b2t", "b2p", "b5", "b5s"):
     dd = R[f"{k}_d1"][snow] - R["o_d1"][snow]
     rat = R[f"{k}_hmax"][deep] / R["o_hmax"][deep]
     print(f"{k:4s} : durée − mesure médiane {np.median(dd):+.0f} j (|écart| {np.median(np.abs(dd)):.0f}, "
@@ -162,7 +192,7 @@ for nom, sel in (("froid continental, N0 ≥ 120 j", R["N0"] >= 120), ("entre-de
                  ("hiver doux, N0 < 60 j", R["N0"] < 60)):
     s1, s2 = sel & snow, sel & deep
     out = [f"{nom} ({sel.sum()} stations)"]
-    for k in ("b1", "b2", "b2s"):
+    for k in ("b1", "b2", "b2s", "b2t", "b2p", "b5", "b5s"):
         if s1.sum() and s2.sum():
             out.append(f"{k} durée {np.median(R[f'{k}_d1'][s1] - R['o_d1'][s1]):+.0f} j, "
                        f"hauteur × {np.median(R[f'{k}_hmax'][s2] / R['o_hmax'][s2]):.2f}")
@@ -178,7 +208,10 @@ for b in range(30, 80, 10):
           f"{np.percentile(R['o_hmax'][sel], 25):.0f}, p75 {np.percentile(R['o_hmax'][sel], 75):.0f} ; {per}), "
           f"jours {np.median(R['o_d1'][sel]):.0f} / {np.median(R['o_d20'][sel]):.0f} / {np.median(R['o_d50'][sel]):.0f}, "
           f"N0 {np.median(R['N0'][sel]):.0f}, P {np.median(R['P_oct_avr'][sel]):.0f} ; "
-          f"modèle B1 {np.median(R['b1_hmax'][sel]):.0f} cm, B2s {np.median(R['b2s_hmax'][sel]):.0f} cm")
+          f"modèle B1 {np.median(R['b1_hmax'][sel]):.0f} cm, B2s {np.median(R['b2s_hmax'][sel]):.0f}, "
+          f"B5 {np.median(R['b5_hmax'][sel]):.0f}, B5s {np.median(R['b5s_hmax'][sel]):.0f} cm")
+print(f"σ de l'anomalie du jour, décembre-février / A1 : médiane {np.median(R['sigma_djf'] / R['A1s']):.2f} "
+      f"(p10 {np.percentile(R['sigma_djf'] / R['A1s'], 10):.2f}, p90 {np.percentile(R['sigma_djf'] / R['A1s'], 90):.2f})")
 d = R["densite"][~np.isnan(R["densite"])]
 if len(d):
     print(f"B4, densité (stations à WESD, {len(d)}) : médiane {np.median(d):.3f} (p10 {np.percentile(d, 10):.3f}, "

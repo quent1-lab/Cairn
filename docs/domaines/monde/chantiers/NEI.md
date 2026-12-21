@@ -302,3 +302,45 @@ chaque jour, T suit une loi normale N(μ, σ) ; la part de neige vaut Φ((T_s �
   entrée, sourcée) ; si B5 tient et B5s non, ce qui manque est la saison de la pluie (`RainCycle`, PLU) ou la forme
   de l'air ; si B5 non plus, la météo du jour doit être tirée (l'anomalie d'ANO, éteinte jusqu'à J3) : question à
   l'utilisateur. Neige sous 1 °C (sourcé) et 0 °C, DDF 3, ρ 0,25 comme B1.
+
+### Mesures de NEI-b1′ (2026-12-21, `ghcn_manteau.py` à ce commit ; mêmes sorties)
+
+Durée − mesure et hauteur / mesure, médianes ; froid continental / entre-deux / hiver doux ; neige sous 1 °C (0 °C entre
+parenthèses quand il diffère) :
+
+| | froid continental | entre-deux | hiver doux |
+|---|---|---|---|
+| B1 (météo vraie) | + 4 j × 0,68 | + 5 j × 0,72 | − 2 j × 0,68 |
+| B2t (air de la climatologie, pluie vraie) | + 25 j × 1,17 | + 51 j × 2,25 | + 19 j × 1,26 (× 0) |
+| B2p (air vrai, pluie de la climatologie) | + 9 j × 0,70 | + 26 j × 0,78 | + 22 j × 0,97 |
+| B5 (en espérance, σ de la station) | − 31 j × 0,33 | − 56 j × 0 | − 22 j × 0 |
+| B5s (en espérance, ce que sait le globe) | − 33 j × 0,73 | − 50 j × 0 | − 22 j × 0 |
+
+σ de l'anomalie du jour en décembre-février, mesuré aux 145 stations : **0,46 A1** (p10 0,36, p90 0,57), la loi
+sourcée d'ANO (0,43-0,52) retrouvée.
+
+- **B2t tenue** (à 4 jours et 15 % de B2) : **c'est l'air du jour qui compte**. **B2p tenue sur la hauteur, réfutée sur
+  la durée** (+ 9 à + 26 jours de B1 contre 5 prédits) : la pluie du jour compte un peu (une pluie lissée tombe aussi
+  les jours de redoux, qu'une vraie pluie évite ou non).
+- **B5 et B5s réfutées** (− 22 à − 56 jours, hauteur nulle hors du froid) : **le manteau en espérance fond trop**. La
+  fonte en espérance s'applique chaque jour à un manteau moyen, alors que les jours chauds tombent souvent sur un sol
+  sans neige où ils ne fondent rien (E[max(S − M, 0)] ≥ max(E[S] − E[M], 0)) ; le degré-jour à loi normale des calottes
+  se somme sur l'année, il ne suit pas un manteau jour par jour. Le seuil renvoie à la météo tirée.
+
+### NEI-b1″ — la météo du jour tirée (prédictions écrites avant la mesure)
+
+Ce que saurait faire le générateur sans l'anomalie d'ANO (éteinte jusqu'à J3) : tirer, à graine fixée, une anomalie du
+jour **AR(1)** pour chaque lieu : σ = la loi sourcée (A1 × 0,47 au cœur de l'hiver, 0,30 au cœur de l'été),
+autocorrélation à un jour **0,80** (sourcée, ANO : 0,80-0,82 ; elle donne 0,33 à 5 jours et 0,11 à 10, sourcés
+0,27-0,38 et 0,11-0,21) ; 30 hivers tirés, la médiane des hivers. La saison de neige est alors une statistique de
+climat, fonction de la graine et du lieu, que le générateur peut tenir en champ. La corrélation entre lieux voisins ne
+change pas une médiane par lieu : elle n'est pas tirée.
+
+- **B6s** (ce que saura le globe : la sinusoïde, σ de la loi, pluie de l'année constante) : durée − mesure **à 20
+  jours** en médiane dans chaque régime ; hauteur **0,5 à 1,5** fois la mesure (la pluie constante met trop de pluie en
+  hiver dans le continental, où elle culmine l'été : plutôt haute).
+- **B6** (diagnostic : la climatologie de la station, son σ mesuré, sa pluie lissée) : durée à **15 jours de B1** dans
+  chaque régime, hauteur à 30 % de B1.
+- **Seuil de décision** : si B6s tient, NEI-b2 porte ce manteau à météo tirée dans le générateur (champ de la saison
+  de neige, la loi de σ et l'autocorrélation en entrée, sourcées) ; s'il ne tient que dans le froid, le champ est porté
+  avec le manque écrit (les hivers doux) ; sinon, question à l'utilisateur.
