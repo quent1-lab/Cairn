@@ -356,6 +356,11 @@ pub struct Sim {
     /// faune était épuisée par les prédateurs seuls, ou si la densité de
     /// gibier initiale était nulle) : un choix explicite, pas une heuristique.
     pub allow_fauna_immigration: bool,
+    /// La passe de réveil et d'endormissement des mailles (`field_pass`) sans
+    /// l'immigration des prédateurs ni le rejeu du domaine (J2-d : mesurer le
+    /// réveil d'une maille dans la voie B). Faux par défaut ; avec
+    /// `allow_fauna_immigration`, la passe tourne déjà.
+    pub field_wake: bool,
     /// Le bilan des têtes de gibier depuis la dernière lecture (CHA-5,
     /// observation seule : le banc le lit et le remet à zéro).
     pub fauna_flows: crate::fauna::FaunaFlows,
@@ -569,6 +574,7 @@ impl Sim {
             fauna_field: crate::field::FaunaField::default(),
             fauna_reach: crate::fauna::FAUNA_PERIMETER_TILES,
             allow_fauna_immigration: true,
+            field_wake: false,
             fauna_flows: Default::default(),
             pack_response: None,
             pack_marks: Default::default(),

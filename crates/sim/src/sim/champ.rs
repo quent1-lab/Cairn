@@ -81,7 +81,7 @@ impl Sim {
     /// (pré-mortem de la run au bord, AGR, point 4 : passée après, la passe
     /// sautait 23 ticks sur 24 à chaque sommeil et à chaque dépôt).
     pub(super) fn pas_relais(&mut self, time: SimTime, photo: &Photo) {
-        if time.tick.is_multiple_of(TICKS_PER_DAY) && self.allow_fauna_immigration {
+        if time.tick.is_multiple_of(TICKS_PER_DAY) && (self.allow_fauna_immigration || self.field_wake) {
             let human_positions: Vec<(f64, f64)> = photo.humans.iter().map(|h| h.pos).collect();
             if !human_positions.is_empty() {
                 self.field_pass(&human_positions, self.world.seed(), time);
@@ -207,8 +207,12 @@ impl Sim {
             if self.fauna_field.is_live(z) {
                 continue;
             }
+            #[cfg(feature = "profile")]
+            let (t0, chunks0) = (std::time::Instant::now(), self.world.generated);
             let d = self.fauna_field.wake(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, z, today);
             self.rangeland.put_stock(z, d.stock, d.day);
+            #[cfg(feature = "profile")]
+            let t1 = std::time::Instant::now();
             let mut rng = Pcg32::new(seed.derive(salt::FIELD) ^ splitmix64(today), splitmix64(z.0 as u64) ^ z.1 as u64);
             for agg in &d.herds {
                 self.fauna_flows.woke += f64::from(agg.population);
@@ -219,6 +223,15 @@ impl Sim {
                         .unwrap_or_else(|| zone_center(z));
                     self.spawn_herd_from(at.0, at.1, g);
                 }
+            }
+            // J2-d : le réveil d'une maille, le compte rejoué jusqu'à la veille
+            // puis les troupeaux posés (chunks lus compris).
+            #[cfg(feature = "profile")]
+            {
+                self.prof.add("j2d reveil compte", t1 - t0);
+                self.prof.add("j2d reveil pose", t1.elapsed());
+                let n = self.world.generated - chunks0;
+                self.prof.count("j2d reveil chunks", n);
             }
         }
     }
