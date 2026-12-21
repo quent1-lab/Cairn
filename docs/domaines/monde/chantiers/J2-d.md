@@ -193,6 +193,22 @@ moyenne (2,8 à 4,0 ; 1 173 590 km² pour 345 600 mailles). 350 000 km² de terr
 et 242 500 de mer, pas 87 500 et 260 000 comme dans les prédictions ; la simulation, elle, compte encore 4 km² par
 maille (l'aire vraie est un travail de J2-d). Le coût ramené se lira sur 103 000 mailles.
 
+### Le coût : mesuré (Pi, `531846f6`, `out/j2d/cout/`, lu par `scripts/j2d/cout.py`)
+
+**T0 9/9 au bit près** à `531846f6` (`~/cairn/out/j0/v_531846f6/`) : le montage n'a pas touché au plan.
+Une année = 365 jours de calcul (le calendrier du code en a encore 360) ; le jour 0 est à part.
+
+**Le plancher, sans meutes, seed 54** (31,4 % de terres, 105 936 mailles à gibier, 239 664 vides) :
+
+| an | total | mailles à gibier | mailles vides | reste (diffusion…) | ms par maille à gibier et par an |
+|---|---|---|---|---|---|
+| 1 | 444 s | 299 s | 111 s | 35 s | 2,7 |
+| 2 | 531 s | 383 s | 111 s | 37 s | 3,5 |
+
+Construction 223 s, pic 214 Mo, Pi à 48 °C. **Le seuil écrit est franchi : le plancher dépasse 432 s dès la seed
+médiane**, l'objectif de 50 ans par jour est manqué quoi que fassent les prédateurs ; le plancher de 1 080 s se juge avec
+les meutes. a = 2,7-3,5 ms et b = 0,46 ms : P1 tenue pour ces deux termes.
+
 ### Le réveil : l'essai sur le plan (VM, seed 42, 3 sites, 2 jours, `out/j2d/reveil_essai.*`)
 
 90 à 103 mailles réveillées à l'arrivée d'une bande immobile, puis 29 à 64 de plus le lendemain (un égaré réveille sa
