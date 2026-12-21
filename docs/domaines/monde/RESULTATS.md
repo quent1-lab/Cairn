@@ -671,6 +671,48 @@ Fichier : `chantiers/EAU.md` (cap, EAU-a, EAU-b1, EAU-b2, contre-lecture, EAU-c,
 - **Pour NEI** : les bandes de la neige (40-70°) pleuvent 1,1-1,6 fois la Terre en médiane, 1,5-2,8 en moyenne ; l'épaisseur de neige sera trop forte de ce facteur tant qu'`ORO` n'est pas fait (la durée de la neige en dépend peu).
 - **Au registre** (`CHANTIERS.md`) : `ORO`, `BIO` ; NEI reprend.
 
+## NEI — la neige du globe (clos le 2026-12-21)
+
+Fichier : `chantiers/NEI.md` (lecture, NEI-a, point de cap, reprise, NEI-b1 à b1″, NEI-b2, contre-lecture, bilan).
+Commits : `d799eb78` (ouverture), `2aa207e4` (suspension), `20720203` (reprise), `25519bda`, `f5ae1894`, `c5ab5412`,
+`580a7fd5` (NEI-b1 à b1″), `69060433` (NEI-b2a), `b45b928e` (NEI-b2b), `89e79d7a` (mesures), `9138f2b4`
+(contre-lecture). **Régime** : la Terre, 145 stations de GHCN-Daily (NOAA NCEI) sous 1 000 m, au moins 15 hivers
+complets de 1991-2020, de 30° à 80° N, Amérique du Nord et Europe (aucune d'Asie : les stations russes et japonaises
+n'écrivent la hauteur que les jours de neige), `scripts/nei/ghcn_choisir.py`, `ghcn_manteau.py` ; le globe de Cairn,
+4 seeds (7, 42, 1337, 2024), réglage en service, terres sous 70°, mailles de 0,75°, `globe_neige`,
+`scripts/nei/neige_globe.py` ; sorties `out/nei/` non suivies. Plan inchangé au bit près (T0 9/9 à `b45b928e`).
+
+**Acquis**
+- **La neige de la Terre suit le froid** (NCEP R1 : rang 0,91 entre jours de neige et jours de gel) ; aux stations,
+  durée à 1 cm − jours sous 0 °C **− 10 jours** (p10 − 48, p90 + 22) ; hauteur maximale de l'hiver (médianes des
+  stations) 30 cm à 40-50°, 29 à 50-60° (Amérique 40, Europe 10), 58 à 60-70°.
+- **Un manteau par degré-jour nourri par la météo vraie de la station** (neige sous 1 °C, fonte 3 mm/°C/jour, densité
+  0,25) rend la durée à 10 jours près (corrélation 0,98) et la hauteur maximale à × 0,70 (rang 0,85).
+- **C'est l'air du jour qui compte** : sur la climatologie de la station, + 27 à + 50 jours et hauteur × 1,2-2,2 ; avec
+  l'air vrai et la pluie lissée, + 9 à + 26 jours ; avec l'air lissé et la pluie vraie, comme la climatologie.
+- **σ de l'anomalie du jour en hiver : 0,46 A1** aux 145 stations (p10 0,36, p90 0,57), la loi d'ANO retrouvée.
+- **La météo tirée** (sinusoïde, σ = A1 × 0,30-0,47, AR(1) à 0,80, pluie de l'année constante, 30 années) tient dans le
+  froid continental (+ 15 jours, hauteur × 1,12) ; dans l'entre-deux et les hivers doux, **+ 25 à + 38 jours**, hauteur
+  × 1,07-1,18.
+- **Sur le globe** (`b45b928e`) : pluie en mm égale au script à 0,06 % ; durée − jours de gel + 21, − 4, + 18, + 24
+  jours (seeds), + 24 / + 1 aux deux bouts de la fonte (2 et 6 mm/°C/jour) ; au même froid (lecture après coup)
+  hauteur × 1,0-1,25 et durée + 25-30 jours jusqu'à 240 jours de gel. Coût ≈ 0,5 ms par appel (VM).
+
+**Réfutations et acquis négatifs**
+- **R1 ne sert pas de référence d'épaisseur** (équivalent en eau 4 à 7 fois trop bas) ; les stations à WESD de GHCN
+  donnent 0,100 de densité partout : un équivalent tiré de la hauteur (10 pour 1), non mesuré.
+- **Une climatologie ne porte pas la neige** (B2 réfutée) ; **le degré-jour à loi normale en espérance fond trop**
+  (B5, − 22 à − 56 jours : les jours doux tombent souvent sur un sol nu ; E[max(S − M, 0)] ≥ max(E[S] − E[M], 0)).
+- **La hauteur par bande, globe contre stations, est réfutée à 50-60°** (× 3,18) : les terres du globe y gèlent 171
+  jours (R1 : 184-189), les stations de la bande 80 (maritimes, sans la Sibérie) ; 40-50° à × 0,63, sous la fourchette.
+- Les terres les plus froides du globe (au-delà de 240 jours de gel) : hauteur × 4,3 et pluie × 4,8 des 7 stations les
+  plus froides (pluies non comparables : l'année contre octobre-avril).
+
+**Limites** (`NEI.md`, contre-lecture et « Ce que j'ai pu manquer ») : les jours à 20 et 50 cm, ce que lit la faune,
+non jugés ; les médianes effacent les hivers rudes ; densité fixe, pluie constante dans l'année, une seule suite
+d'anomalies (tirage et géographie mêlés sur 4 seeds) ; la neige qui ne fond jamais comptée sur un an. Au registre :
+**`NEI-c`**.
+
 ## Vérification — la côte rectiligne de la seed 1845444836 (2026-12-18, générateur `9cca1c2d`)
 
 Signalée par le défilé (`docs/domaines/interface/chantiers/DEF.md`, « Notation neutre ») : une côte ouest nord-sud vers 11° E, sur ≈ 40° de latitude, où le désert touche la mer. Sonde jetable (continentalité c, multiplicateur du relief, octaves, le long des parallèles de −25° à 25°, pas de 0,25°) et lecture de la carte `globe_1845444836_eqr.png` ligne par ligne.

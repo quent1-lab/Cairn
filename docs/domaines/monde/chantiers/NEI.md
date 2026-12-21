@@ -9,7 +9,7 @@ tient, quelle épaisseur ; ses effets sur la faune (accès au fourrage, marche) 
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : repris le 2026-12-21 (« Lance NEI », après la clôture d'EAU) ; suspendu le 2026-12-20 (point de cap, l'eau d'abord)
+- **Statut** : **clos le 2026-12-21** (point de cap, décision de l'utilisateur : « Clore, manques au registre ») ; repris le même jour après EAU ; suspendu le 2026-12-20 (l'eau d'abord)
 - **Sert** : J2 (le globe), critère 4 (le climat à la latitude vraie) et le BRIEF §2 (hivers rudes) : la saison de
   neige que liront la faune (CHA-5, HIV : accès au fourrage) et les humains (froid, marche) quand la simulation vivra
   sur le globe (J2-d).
@@ -22,8 +22,8 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → NEI → NEI-b (NEI-a clos)
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
-- **Dernier point de cap** : 2aa207e4 (2026-12-20, suspension ; avant : d799eb78, ouverture)
-- **Dérogations** : 2026-12-20, après NEI-a (garde-fou : prédictions réfutées), décision de l'utilisateur « Suspendre NEI, l'eau d'abord » (la recommandation) : NEI suspendu, `EAU` ouvert à part (une seule échelle de temps de l'eau du globe). 2026-12-20, profondeur 2 accordée par l'utilisateur (réponse « Pluie en mm d'abord », la recommandation, qui annonçait 2 à 3 morceaux) : NEI-a la pluie en mm, NEI-b le manteau neigeux.
+- **Dernier point de cap** : le commit de clôture (2026-12-21) ; avant : 2aa207e4 (2026-12-20, suspension), d799eb78 (ouverture)
+- **Dérogations** : 2026-12-21, après NEI-b2 (seuil écrit avant : C2 réfutée hors du sens du relief), décision de l'utilisateur « Clore, manques au registre (Recommandé) » : NEI clos, le champ gardé, `NEI-c` au registre, J2-d ensuite. 2026-12-20, après NEI-a (garde-fou : prédictions réfutées), décision de l'utilisateur « Suspendre NEI, l'eau d'abord » (la recommandation) : NEI suspendu, `EAU` ouvert à part (une seule échelle de temps de l'eau du globe). 2026-12-20, profondeur 2 accordée par l'utilisateur (réponse « Pluie en mm d'abord », la recommandation, qui annonçait 2 à 3 morceaux) : NEI-a la pluie en mm, NEI-b le manteau neigeux.
 
 ## Lecture : le code contre la Terre (2026-12-20, `f53198e7`)
 
@@ -473,3 +473,32 @@ mailles de 0,75° :
 
 **Le chantier sert-il encore son but ?** Pour le froid continental, oui : le champ existe, C1 tient aux deux bouts de
 la fonte. Le critère de fin (2) n'est pas rempli par bande ; la question « point de cap » va à l'utilisateur.
+
+## Point de cap et clôture (2026-12-21, décision de l'utilisateur, sur la recommandation)
+
+**NEI clos, le champ gardé, les manques au registre (`NEI-c`)** ; J2-d ensuite. Écartés : une étape de plus (juger les
+jours à 20 et 50 cm et les vérifications peu coûteuses de la contre-lecture), la suspension.
+
+## Bilan de NEI
+
+- **Critère (1), la loi de la Terre** : tenu pour la durée (R1 : elle suit le froid, rang 0,91 ; stations : durée à
+  1 cm − jours de gel − 10 jours, p10 − 48, p90 + 22) ; pour la hauteur, une référence mesurée (145 stations de
+  GHCN-Daily, Amérique du Nord et Europe, sous 1 000 m, 1991-2020 : 30 cm à 40-50°, 29 à 50-60°, 58 à 60-70°), sans
+  l'Asie. Ce qui la commande : **l'air du jour** (sur une climatologie, + 27 à + 50 jours, hauteur × 1,2-2,2 ; avec
+  l'air vrai et la pluie lissée, + 9 à + 26 jours), la pluie au premier ordre pour la hauteur.
+- **Critère (2), le champ du globe** : `WorldGen::precipitation_mm` (NEI-b2a, `69060433`) et `WorldGen::snow_season`
+  (NEI-b2b, `b45b928e`), lus par rien avant J2-d ; plan au bit près (T0 9/9). Jugé par bande : **réfuté à 50-60°**
+  (3,18) par un échantillon de stations maritimes, sous la fourchette à 40-50° (0,63), tenu à 60-70° (1,60) ; la loi
+  (C1) tient sur 4 seeds et aux deux bouts de la fonte. Lu au même froid (après coup, une lecture, non un verdict) :
+  hauteur × 1,0-1,25 jusqu'à 240 jours de gel, durée + 25-30 jours.
+- **Ce qui manque** (`NEI-c`, `CHANTIERS.md`) : les jours à 20 et 50 cm (ce que lit la faune) non jugés ; un mois de
+  neige de trop dans les hivers doux et l'entre-deux (la pluie tombe chaque jour, sans lien avec l'air) ; les terres
+  les plus froides du globe pleuvent 4,8 fois plus que les stations les plus froides (neige qui ne fond pas, comptée
+  sur un an ; W_mer de la même latitude ; `ORO`) ; une référence qui couvre l'Asie ; les médianes effacent les hivers
+  rudes (BRIEF §2) ; tirage et géographie mêlés sur les 4 seeds.
+
+**Ce que j'ai pu manquer** : la densité fixe (0,25) fait la hauteur à elle seule (une neige tassée de fin d'hiver à
+0,35 la baisse de 30 %) et n'a pas été tournée aux deux bouts ; le seuil de 1 cm des stations américaines est
+peut-être 2,5 cm (pouces) ; la pluie constante dans l'année fait la moitié de la hauteur de B6s dans le continental,
+et le globe, qui n'a pas de pluviomètre, n'a pas la perte qu'elle compensait aux stations : la hauteur du globe est
+peut-être 1,5 fois trop forte au même froid sans qu'aucune mesure ici ne le montre.
