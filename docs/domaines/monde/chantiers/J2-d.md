@@ -220,7 +220,7 @@ les meutes. a = 2,7-3,5 ms et b = 0,46 ms : P1 tenue pour ces deux termes.
 
 Une meute coûte 38 à 52 ms par an, **dix fois moins que sur l'île (0,36 s)** : **P1 réfutée pour c**, par le bas ;
 explication candidate, non mesurée : l'humidité du plan se calcule en remontant le vent, celle du globe se lit sur une
-grille. Mais les meutes presque doublent en un an : le poste grandit encore après l'an 2.
+grille. Le nombre de meutes se lit à phase égale (plus bas).
 
 **Dans le rejeu** (VM, seed 54 sans meutes, 20 jours, `05b8e600`, `out/j2d/parts_54.log`) : pousse du fourrage
 740 ms par jour, dont **≈ 570 dans les mailles sans gibier** (surtout la mer, où rien ne pousse) ; saison et lumière 70 ;
@@ -230,16 +230,18 @@ qu'elle-même ; la Pi a 4 cœurs, le banc en utilise un).
 
 **Les quatre seeds** (Pi, une run à la fois, 51,6 °C au plus, jamais bridée ; secondes par an) :
 
-| seed | mailles à gibier | sans meutes, an 1 → an 2 | avec meutes, an 1 → an 2 | meutes, pose → fin de l'an 2 | rythme des 30 derniers jours |
-|---|---|---|---|---|---|
-| 1337 | 78 444 | 379 → 443 | 432 → 567 | 1 569 → 4 208 | 600 s/an |
-| 54 (médiane) | 105 936 | 444 → 531 | 526 → 731 | 2 119 → 5 702 | 777 s/an |
-| 42 | 138 877 | 548 → 651 | 668 → 915 | 2 778 → 6 620 | 969 s/an |
-| 82 (maximum) | 143 181 | 563 → 684 | 689 → **958** | 2 864 → 6 726 | **1 027 s/an** |
+| seed | mailles à gibier | sans meutes, an 1 → an 2 | avec meutes, an 1 → an 2 | meutes, jour 360 → jour 720 |
+|---|---|---|---|---|
+| 1337 | 78 444 | 379 → 443 | 432 → 567 | 3 463 → 4 354 (+26 %) |
+| 54 (médiane) | 105 936 | 444 → 531 | 526 → 731 | 4 893 → 5 970 (+22 %) |
+| 42 | 138 877 | 548 → 651 | 668 → 915 | 5 689 → 6 784 (+19 %) |
+| 82 (maximum) | 143 181 | 563 → 684 | 689 → **958** | 5 642 → 6 923 (+23 %) |
 
 - **Objectif de 432 s manqué sur les quatre seeds, même sans un seul prédateur** (443 à 684 s). **Plancher de 1 080 s
-  tenu sur les quatre** l'an 2 (567 à 958 s), mais **sans marge sur la seed la plus chère** : elle finit l'an 2 à
-  1 027 s/an et ses meutes croissent encore. Rien ne dit que l'an 3 tient ; il n'est pas mesuré.
+  tenu sur les quatre l'an 2 (567 à 958 s), géométrie de la sphère exclue** ; branchée telle quelle, elle ajouterait
+  ≈ 2 800 s par an (plus bas).
+- **Les meutes montent encore, de 19 à 26 % par an à phase égale.** Leur nombre est une dent de scie : il double en une nuit
+  une fois par an (seed 82 : 2 733 au jour 355, 5 642 au jour 360), puis redescend. L'an 3 n'est pas mesuré.
 - Ramené à 350 000 km² de terre (≈ 103 000 mailles, 242 500 de mer) : la seed 54 y est à 3 % près. **P2 tenue** (531 s),
   **P3 tenue** (731 s). **P6 tenue** : construction 219 à 225 s, pic 163 à 378 Mo.
 - a = 2,7-3,7 ms par maille et par an (elle monte avec l'an, pas avec la seed) ; b = 0,46 ms.
@@ -257,14 +259,15 @@ qu'elle-même ; la Pi a 4 cœurs, le banc en utilise un).
 `0,057 N + 1,74·10⁻⁵ N²` ms par jour (calé sur deux, le troisième prédit 0,130, mesuré 0,130). **La cause est lue dans le
 code et confirmée par un compteur indépendant** : la lutte entre meutes (LOU (c5), `update_packs`, « La lutte ») compare
 toutes les paires de meutes à chaque heure, soit 12 N² par jour ; le compteur de `geo` relève 53,86 millions de
-`distance2` par jour pour 2 119 meutes, 11,99 N². Invisible sur l'île (200 meutes), ce terme vaut (calcul sur la
+`distance2` par jour pour 2 119 meutes, 11,99 N². C'est **une cause parmi trois** de la hausse de l'an 1 à l'an 2 (seed 54, +205 s : meutes +119, dont ≈ 67 par les paires, gibier +82) ; la loi, calée sur 30 jours, sous-estime ensuite (960 ms prédits au jour 720, 1 237 mesurés).
+Invisible sur l'île (200 meutes), ce terme vaut (calcul sur la
 loi ci-dessus) ≈ 95 s des 199 s de meutes de la seed 54 l'an 2, ≈ 141 des 275 de la 82, et 635 s par an à 10 000 meutes.
 
 **La géométrie de la sphère** (seed 54, 30 jours, appels par jour ; ns par appel mesurés sur la Pi par `globe_cout`,
 `0a01fb57`) : `distance2` 53,86 M × ≈ 143 ns de surcoût = **≈ 7,7 s par jour, quatre fois le jour entier (1,9 s)** ;
 `offset_tile` 524 000 (≈ 0,15 s au tarif d'`advance`, 8 % du jour) ; `delta`, `distance`, `offset` : moins de 10 ms
 ensemble. **P5 réfutée** (5 à 30 % prédits) à cause des seules paires de meutes ; sans elles, ≈ 8 %, dans la
-fourchette. Conséquence : **la lutte se cherche par cases avant de brancher la sphère**, sinon J2 échoue au critère 1.
+fourchette. Conséquence : **la lutte se cherche par cases avant de brancher la sphère**, sinon le coût de la sphère écrase le reste.
 
 ### Le réveil : l'essai sur le plan (VM, seed 42, 3 sites, 2 jours, `out/j2d/reveil_essai.*`)
 
@@ -292,19 +295,22 @@ Une bande de 25 immobile, Pi à 47 °C, jamais bridée. Moyennes sur ≈ 3 250 r
   éveillé. De plus une bande immobile garde plus de mailles éveillées que supposé, et leur nombre croît encore au
   jour 2. Avec 20 bandes à 166 mailles (calcul) : ≈ 8 s par jour simulé, contre 3,5 s pour tout le poste des humains.
   Le seuil écrit renvoie à un chantier de coût du réveil : `REV` au registre, avant J3.
-- **L'hypothèse du premier contact tient** sur ses deux prédictions : le plan baisse avec les jours (32 → 9,9 ms), le
-  globe est moins cher que le plan. Elle n'explique pas les 2,5 ms **stables** du globe, qui restent à profiler.
+- **L'hypothèse du premier contact ne tient que sur le plan** (32 → 9,9 ms) ; le globe ne baisse pas (2,7 → 2,5), et la
+  comparaison mêle seed et géométrie. Sur le globe, le coût suit les troupeaux : ≈ **0,19 ms par troupeau et par jour**.
+- **Les humains eux-mêmes** : 25 personnes coûtent 256 ms par jour en médiane (131 à 363) ; vingt bandes feraient ≈ 5 s (calcul),
+  déjà plus que les 3,5 s du poste. Versé à `REV`.
 - Les réveils chers du globe viennent de 5 sites sur 20 (pose de 15 à 27 ms par maille) ; cause non cherchée.
 - **P8 tenue** en moyenne (1 à 50 ms par réveil, globe sous 3 fois le plan). Le réveil chunks compris n'a pas de
   minuteur propre : cette moitié de P8 n'est pas jugée.
 
 ### Verdict de J2-d1 (2026-12-21)
 
-Critère 1 : **plancher tenu l'an 2 sur quatre seeds (567 à 958 s), objectif manqué partout**. Tenues : P2, P3, P6, P7,
+Critère 1 : **plancher tenu l'an 2 sur quatre seeds (567 à 958 s) hors géométrie de la sphère, neige du jour et humains ;
+objectif manqué partout**. Tenues : P2, P3, P6, P7,
 P8 en moyenne. Réfutées : P1 pour c, P4, P5. Exclues du chiffre : la neige et la pluie du jour, la géométrie de la
 sphère, les humains.
 
-**Ce que j'ai pu manquer** : l'horizon (les meutes croissent encore à la fin de l'an 2, l'équilibre n'est pas mesuré) ;
+**Ce que j'ai pu manquer** : l'horizon (les meutes montent encore de 19 à 26 % par an, l'équilibre n'est pas mesuré) ;
 le calendrier de 360 jours ; une seule seed pour la linéarité et le réveil du globe ; la VM, cible de déploiement, a deux
 processeurs et n'est pas jugée par le critère.
 
@@ -319,3 +325,5 @@ processeurs et n'est pas jugée par le critère.
   terres listées 120 700). Les parts de terres sont justes. Touche les seuils en km² de J2-b1 et J2-b2 : `AIR` au registre.
 - 2026-12-21 : coût et réveil mesurés ; la file du réveil, écrite sans protéger ses variables, attendait un fichier
   impossible : réécrite et relancée. Alerte du garde-fou, réelle ; question posée ; réponse : réduire le coût d'abord.
+- 2026-12-21 : contre-lecture de J2-d1 par le contradicteur (réponses dans `J2-d2.md`, « Débat ») : quatre points retenus,
+  corrigés ci-dessus ; le « rythme des 30 derniers jours » (1 027 s/an, seed 82) était un artefact de la dent de scie, retiré.
