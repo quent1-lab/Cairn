@@ -99,6 +99,13 @@ pub struct HumidityConfig {
     /// 1 / `base_rainout` ; SEC l'en sépare : la pluie de base du globe change, la durée du pas non (choix de Claude ;
     /// la vitesse de transport de la vapeur reste à sourcer).
     pub eddy_residence_steps: f64,
+    /// **La vitesse de la vapeur, sur le globe** (EAU-b1), en m/s de la Terre : la magnitude du transport de la vapeur
+    /// par l'écoulement moyen, |Q| / W, moyennée sur la sphère (le pendant de v̄ ; le transport par les tourbillons est
+    /// la diffusion du mélange, à part). Mesurée sur NCEP R1 (`scripts/nei/transport.py`, écoulement moyen de chaque
+    /// mois, 1991-2020) : 5,47 m/s (4,95 au vecteur de l'année). Fixe la durée du pas, Δt = (longueur d'un pas sur la
+    /// Terre) × v̄ / u, et remplace alors [`HumidityConfig::eddy_residence_steps`] par τ / Δt ([`globe_config`]). 0 : la
+    /// durée du pas reste `eddy_residence_steps` (u implicite ≈ 9,0 m/s au globe de Cairn, EAU-a). Sans effet au plan.
+    pub vapour_speed: f64,
     /// **La subsidence, sur le globe** (SUB-2) : la descente moyenne de l'air (ω à 500 hPa, en hPa/j, positive vers le
     /// bas) au maximum de la ceinture subtropicale, là où le vent de surface diverge le plus (30° au réglage actuel).
     /// Ailleurs, la descente suit la divergence du vent de surface, ω = ω_pic × D / D(30°). Sur les terres, la pluie de
@@ -156,6 +163,8 @@ impl Default for HumidityConfig {
             // Le milieu géométrique de la fourchette 500-5 000 km (SEC, choix de Claude).
             recycling_length_km: 1600.0,
             eddy_residence_steps: 100.0,
+            // EAU-b1 : l'écoulement moyen de chaque mois, moyenne de la sphère (NCEP R1, `scripts/nei/transport.py`).
+            vapour_speed: 5.47,
             // PLU-b (décision de l'utilisateur, 2026-12-20) : le mouvement vertical sous la saison des vents, la descente
             // au milieu de la fourchette de SUB (la moyenne zonale des océans) et la pente de l'ascendance mesurée.
             subsidence_omega_peak: 14.0,
@@ -438,6 +447,10 @@ fn advect_globe(
 /// Le rayon moyen de la Terre, en km : l'étalon de l'équivalence d'échelle du globe (SEC).
 pub const EARTH_RADIUS_KM: f64 = 6371.0;
 
+/// Le temps de résidence de la vapeur dans l'air de la Terre, τ, en jours (`docs/domaines/monde/SOURCES.md`, HUM-2a) :
+/// le nombre de pas qu'il dure fixe l'étalement du mélange par pas ([`eddy_spread`]).
+pub const VAPOUR_RESIDENCE_DAYS: f64 = 8.9;
+
 /// **L'équivalence d'échelle du globe** (SEC, `docs/domaines/monde/chantiers/SEC.md`) : la configuration de
 /// l'humidité sur le globe `globe`, dont le vent a la magnitude moyenne `mean_wind` (sur la sphère, pondérée par la
 /// surface : [`crate::wind::WindField::mean_magnitude`]).
@@ -448,18 +461,26 @@ pub const EARTH_RADIUS_KM: f64 = 6371.0;
 /// Δt). Le pas garde sa longueur (la maille de la grille) et sa durée (`eddy_residence_steps`) ; c'est le temps de
 /// vidange des terres T_P que fixe λρ : λρ du modèle, `step_tiles` × v̄ / (ρ × `base_rainout`), vaut λρ_Terre × s, d'où
 /// `base_rainout` = `step_tiles` × v̄ / (ρ × λρ_Terre × s). Au globe de Cairn et à 1 600 km : 0,057 (au plan, 0,01).
+/// Depuis EAU-b1, la durée du pas suit la vitesse de la vapeur mesurée sur la Terre ([`HumidityConfig::vapour_speed`]) :
+/// `eddy_residence_steps` = τ / Δt, Δt = (pas ramené à la Terre) × v̄ / u, ≈ 60 pas par τ au globe de Cairn.
 pub fn globe_config(cfg: &HumidityConfig, globe: &Globe, mean_wind: f64) -> HumidityConfig {
     let mut c = *cfg;
     if cfg.recycling_length_km > 0.0 {
         let scaled = km_to_tiles(cfg.recycling_length_km) * globe.radius / km_to_tiles(EARTH_RADIUS_KM);
         c.base_rainout = (cfg.step_tiles * mean_wind / (cfg.land_recycling * scaled)).min(1.0);
     }
+    if cfg.vapour_speed > 0.0 {
+        // EAU-b1 : la durée du pas, celle que met la vapeur à parcourir un pas (ramené à la Terre) au vent moyen.
+        let step_m = cfg.step_tiles * EARTH_RADIUS_KM * 1000.0 / globe.radius;
+        let dt = step_m * mean_wind / cfg.vapour_speed;
+        c.eddy_residence_steps = VAPOUR_RESIDENCE_DAYS * 86_400.0 / dt;
+    }
     c
 }
 
 /// L'étalement par pas du mélange sur le globe, σ₁, en tuiles (HUM-2a) : après k pas, l'air s'est étalé de σ₁ √k par
 /// composante. σ₁ = r × (largeur d'une bande, π/6 × rayon) / √(temps de résidence de la vapeur en pas,
-/// [`HumidityConfig::eddy_residence_steps`]) : 6,4 km au globe de Cairn (r = 0,40). Lu par la grille
+/// [`HumidityConfig::eddy_residence_steps`]) : 8,3 km au globe de Cairn depuis EAU-b1 (r = 0,40 ; 6,4 km à 100 pas). Lu par la grille
 /// ([`crate::humidity_grid`]). **Ne dépend pas de la pluie de base** (SEC) : σ₁ = √(2 D Δt) × s ne dépend que de la durée
 /// du pas, fixée par le vent ; la pluie de base ramenée au globe ([`globe_config`]) ne la change pas.
 pub fn eddy_spread(cfg: &HumidityConfig, globe: &Globe) -> f64 {
@@ -468,7 +489,8 @@ pub fn eddy_spread(cfg: &HumidityConfig, globe: &Globe) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{replay, HumidityConfig};
+    use super::{globe_config, replay, HumidityConfig, EARTH_RADIUS_KM, VAPOUR_RESIDENCE_DAYS};
+    use cairn_core::globe::Globe;
     use crate::pipeline::WorldGen;
     use cairn_core::WorldSeed;
 
@@ -558,6 +580,21 @@ mod tests {
         let h: Vec<f64> = (-100..100).map(|y| w.humidity(x, y)).collect();
         if let Some((e, i, med)) = marche(&h) {
             panic!("marche de {e:.2e} en y = {} (médiane voisine {med:.2e})", i as i64 - 100);
+        }
+    }
+
+    /// EAU-b1 : sur le globe, la vapeur parcourt un pas (ramené à la Terre, 83,4 km au globe de Cairn) au vent moyen
+    /// en une durée Δt = τ / `eddy_residence_steps` qui rend la vitesse de transport mesurée sur la Terre, 5,47 m/s
+    /// (écoulement moyen, moyenne de la sphère). Avant : 100 pas par τ, soit ≈ 9,0 m/s au v̄ de 0,83.
+    #[test]
+    fn la_vapeur_du_globe_va_a_la_vitesse_de_la_terre() {
+        let g = Globe::CAIRN;
+        for v in [0.715, 0.83] {
+            let c = globe_config(&HumidityConfig::default(), &g, v);
+            let pas_m = c.step_tiles * EARTH_RADIUS_KM * 1000.0 / g.radius;
+            let dt = VAPOUR_RESIDENCE_DAYS * 86_400.0 / c.eddy_residence_steps;
+            let u = pas_m * v / dt;
+            assert!((u - 5.47).abs() < 1e-9, "v̄ = {v} : la vapeur va à {u:.2} m/s ({:.1} pas par τ)", c.eddy_residence_steps);
         }
     }
 }

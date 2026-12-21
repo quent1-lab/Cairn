@@ -141,3 +141,25 @@ avec les niveaux sous le sol.
 **Témoin** (`out/eau/temoin.csv`, colonnes p, h, v identiques à la mesure d'EAU-a ; non suivi) : désert des terres
 11,4 / 35,7 / 9,0 / 17,3 % (seeds 7 / 42 / 1337 / 2024), forêt 41,9 / 23,1 / 43,5 / 33,8 %, h moyen des terres 0,437 /
 0,283 / 0,475 / 0,404 ; pluie en mm, rapport médian des bandes 4,69 (2,84 à 10,06).
+
+### Mesures (2026-12-21, variante b1 : le code de ce commit ; `out/eau/b1.csv`, `b1_compteurs.txt`, `b1_mm.txt`)
+
+| seed | N (pas par τ) | désert des terres témoin → b1 | forêt | h moyen des terres |
+|---|---|---|---|---|
+| 7 | 61,4 | 11,4 → 7,9 % (− 31 %) | 41,9 → 47,8 % | 0,437 → 0,446 |
+| 42 | 60,3 | 35,7 → 30,5 % (− 15 %) | 23,1 → 26,5 % | 0,283 → 0,287 |
+| 1337 | 61,1 | 9,0 → 5,4 % (− 40 %) | 43,5 → 49,6 % | 0,475 → 0,490 |
+| 2024 | 59,2 | 17,3 → 13,1 % (− 24 %) | 33,8 → 40,4 % | 0,404 → 0,417 |
+
+Pluie en mm, rapport modèle / Terre par bande : 2,34 / 4,18 / 6,90 / 3,76 / 3,25 / 2,46 / 1,93 (0-10° à 60-70°),
+médiane **3,25** (témoin 4,69). p / h monte de 0,1 à 0,2 dans chaque bande ; C1 de 0,02-0,03.
+
+- **B1 tenue** : N = 59,2-61,4, σ₁ = 6,4 × √(100 / 60,3) = **8,2 km** ; le test vise 5,47 m/s au bit près (rouge
+  avant : 7,75 m/s au v̄ du vent zonal).
+- **B2 tenue** : rapport 3,25 (prédit 2,6-3,3) ; la pluie baisse de 1,44 fois et non 1,65 : p / h monte (le mélange
+  plus large fait payer plus de relief aux sauts, OMB), l'eau de l'air à peine.
+- **B3 réfutée en partie** : le désert baisse sur les 4 seeds, de 24 à 40 % sur trois, de **15 %** seulement sur la
+  plus sèche (42 ; prédit 20-60 %) ; h moyen ne monte que de **0,004-0,015** (prédit 0,02-0,08) : le mélange plus fort
+  rend des bords plus doux (forêt + 3 à + 7 points) plus qu'il n'humidifie l'intérieur. C'est la pluie de base (b2),
+  non le mélange, qui tient l'eau des terres.
+- **Plan** : `globe_config` n'est lu que sur le globe ; T0 se rejoue à la fin d'EAU-b.
