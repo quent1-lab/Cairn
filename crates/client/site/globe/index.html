@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cairn, le globe</title>
+  <link rel="preload" href="/fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/jetons.css">
+  <link rel="stylesheet" href="/globe/globe.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Le globe de Cairn, vu de l'espace"></canvas>
+  <div id="repere" hidden></div>
+  <section class="bloc cren" id="tete">
+    <a href="/" class="retour">Mondes</a>
+    <h1>Le globe</h1>
+    <p id="monde" class="doux"></p>
+  </section>
+  <section class="bloc cren" id="lieu" aria-label="Le lieu choisi">
+    <dl>
+      <dt>Latitude</dt><dd id="iLat">–</dd><dt>Altitude</dt><dd id="iAlt">–</dd>
+      <dt>Heure solaire</dt><dd id="iH">–</dd><dt>Durée du jour</dt><dd id="iJ">–</dd>
+      <dt>Soleil</dt><dd id="iS">–</dd><dt>Vu de</dt><dd id="iD">–</dd>
+    </dl>
+  </section>
+  <section class="bloc cren" id="temps" aria-label="Le moment">
+    <button id="bJeu" class="cren" aria-pressed="false">Lecture</button>
+    <label><span>Jour <b id="tJ"></b></span><input id="rJ" type="range" min="1" max="365" value="172"></label>
+    <label><span>Heure <b id="tH"></b></span><input id="rH" type="range" min="0" max="24" step="0.1" value="0"></label>
+  </section>
+  <section class="bloc cren" id="banc" hidden>
+    <button id="bBanc" class="cren">Mesurer la fluidité (32 s)</button>
+    <pre id="resultat"></pre>
+    <button id="bCopie" class="cren" hidden>Copier le résultat</button>
+  </section>
+  <p id="message" role="status">Chargement du globe…</p>
+  <script src="/globe/globe.js"></script>
+</body>
+</html>

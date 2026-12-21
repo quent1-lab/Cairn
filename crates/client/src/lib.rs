@@ -23,6 +23,7 @@ pub mod meteo;
 pub mod mini;
 pub mod palette;
 pub mod render;
+pub mod tuiles;
 
 use cairn_sim::{Activity, Species, StructureKind};
 use wasm_bindgen::prelude::*;

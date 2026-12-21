@@ -1,7 +1,7 @@
 # J2-e — les vues du globe
 
 ## Cap
-- Statut : ouvert le 2026-12-21 ; piste A choisie le jour même, plan de portage en pré-mortem
+- Statut : ouvert le 2026-12-21 ; piste A choisie le jour même ; e0 fait, e1 écrit, sa cadence à mesurer chez l'utilisateur
 - Sert : le critère 6 de J2 (« une démo montrable : le globe vu sur la plateforme »), `docs/CADRAGE.md` §58
 - Échéance : à fixer avec l'utilisateur au choix de la maquette
 - Critère de fin : le globe d'une vraie seed vu sur la plateforme, de l'orbite au sol, lumière à la latitude vraie,
@@ -94,4 +94,17 @@ arête et coin du cube, 4 seeds.
   l'écran, mais un contrôle au bit près entre serveur et navigateur échouerait (en-tête du paquet de climat, PAQ).
 - **Coût, première passe** (machine partagée avec les tests de la session sim, à refaire au calme) : WASM 7,4 à
   10,7 µs par point, natif 6,9 à 11,1. Sous le seuil de 13 µs.
+- **Coût, seconde passe au calme** (`57945774`) : WASM 4,6 à 5,6 µs par point sur trois seeds, 8,2 sur 1845444836 ; natif 4,1
+  à 4,9. **Prédiction (8 à 13 µs, 1,5 à 2,5 × le natif) réfutée par le bas** : 1,0 à 1,7 × le natif. Seuil tenu (13 µs).
+  Le 8,2 d'une seule seed n'est pas expliqué (bruit de la machine ou relief). Pluie et couvert non comptés.
+
+## e1 — l'orbite (écrit le 2026-12-21, cadence à mesurer)
+- `crates/client/src/tuiles.rs` (découpage, format, tests), exemple `globe_tuiles` (510 tuiles, niveaux 0 à 3, 34 Mo,
+  37,8 s après 38,7 s de grilles), page `crates/client/site/globe/` (`globe.js`, moteur WebGL2 à tuiles), lien
+  « Globe » sur le site ; `build.sh` recopie `out/globe/monde` s'il existe. Aucun build WASM n'est nécessaire.
+- Un point tous les ≈ 0,47 km au plus fin : descente bornée à 120 km. Pixel × 2, comme la piste A (`?px=1` pour comparer).
+- Vérifié sur la VM (rendu logiciel, bureau et téléphone) : orbite, survol, vue à 121 km ; aucune erreur JavaScript, aucune
+  couture vue ; clic sur un lieu et banc (`?banc`) déroulés. **La cadence de la VM ne dit rien** (pas de carte graphique).
+- Non vérifié : gestes au doigt, carte graphique réelle, page servie par `cairn-server` (essayée par un serveur de fichiers).
+- Triangles relevés par le banc : 52 k (orbite) à 305 k (descente), au pixel × 8 ; plus au pixel × 2.
 

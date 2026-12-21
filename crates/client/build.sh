@@ -24,6 +24,8 @@ mkdir -p "$OUT/monde"
 cp -r crates/client/site/. "$OUT/"
 wasm-bindgen --target web --no-typescript --out-dir "$OUT/monde" --out-name cairn "$WASM"
 cp crates/client/index.html "$OUT/monde/index.html"
+# Le globe préparé (J2-e : exemple globe_tuiles), s'il existe ; sinon la page /globe/ dit qu'il manque.
+if [ -d out/globe/monde ]; then cp -r out/globe/monde "$OUT/globe/monde"; fi
 
 echo "OK → $OUT"
 echo "Servez-le :  cargo run --release -p cairn-client --example serve   puis http://localhost:8080"
