@@ -20,7 +20,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → EAU
 - **Profondeur** : 1
 - **Profondeur autorisée** : 1
-- **Dernier point de cap** : à ce commit (2026-12-21, après EAU-a ; avant : 2aa207e4, ouverture)
+- **Dernier point de cap** : 9cdce7a8 (2026-12-21, après EAU-a ; avant : 2aa207e4, ouverture)
 - **Dérogations** : 2026-12-21, après EAU-a (garde-fou : prédictions réfutées, C1 à C3), décision de l'utilisateur « Continuer » (la recommandation) : b1 puis b2 mesurés sur 4 seeds, un commit chacun ; garder ou non 1 600 km se tranche ensuite sur les cartes ; échéance et profondeur inchangées.
 
 ## Ce qui est su (NEI-a, 2026-12-20, `b8280c37` ; détail dans `NEI.md`)
