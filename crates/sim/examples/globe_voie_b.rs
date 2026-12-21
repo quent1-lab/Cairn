@@ -152,7 +152,13 @@ fn main() {
     let mut before = postes(&sim);
     let mut geo_before = geo();
     let geo_start = geo_before;
+    #[cfg(feature = "profile")]
+    let mut parts_start = [0u64; 3];
     for day in 0..days {
+        #[cfg(feature = "profile")]
+        if day == 1 {
+            parts_start = cairn_sim::field::replay_parts::read();
+        }
         let t_day = std::time::Instant::now();
         for _ in 0..TICKS_PER_DAY {
             sim.step();
@@ -223,5 +229,15 @@ fn main() {
         println!("appels de geo par jour : {}", per_day.join(", "));
     }
     #[cfg(feature = "profile")]
-    println!("{}", sim.prof.report());
+    {
+        let p = cairn_sim::field::replay_parts::read();
+        let ms = |i: usize| (p[i] - parts_start[i]) as f64 / 1e6 / (days.max(2) - 1) as f64;
+        println!(
+            "rejeu, ms par jour (jours 1 et suivants) : fourrage {:.1}, saison et lumière {:.1}, heures des bêtes {:.1}",
+            ms(0),
+            ms(1),
+            ms(2)
+        );
+        println!("{}", sim.prof.report());
+    }
 }

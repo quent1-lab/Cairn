@@ -248,6 +248,27 @@ pub struct FaunaField {
     pub replay_cost: [(u128, u64); 2],
 }
 
+/// Feature `profile` (J2-d1) : où va le temps d'un jour de maille rejoué, en
+/// nanosecondes cumulées : la pousse du fourrage [0], la saison et la lumière
+/// [1], les vingt-quatre heures des bêtes [2].
+#[cfg(feature = "profile")]
+pub mod replay_parts {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    use std::time::Instant;
+
+    static NS: [AtomicU64; 3] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
+
+    pub(super) fn note(i: usize, since: Instant) -> Instant {
+        let now = Instant::now();
+        NS[i].fetch_add((now - since).as_nanos() as u64, Relaxed);
+        now
+    }
+
+    pub fn read() -> [u64; 3] {
+        std::array::from_fn(|i| NS[i].load(Relaxed))
+    }
+}
+
 /// Le facteur d'habitat de `species` dans `zone`, calculé la première fois
 /// sur les biomes d'échantillon de la maille (`Rangeland::zone_biomes`).
 fn habitat_cached(
@@ -420,12 +441,18 @@ impl FaunaField {
         let before: f64 = d.herds.iter().map(|h| f64::from(h.population)).sum();
         let mut hab: Vec<f32> = d.herds.iter().map(|h| habitat_cached(habitats, worldgen, range, zone, h.species)).collect();
         for day in d.day + 1..=through {
+            #[cfg(feature = "profile")]
+            let t0 = std::time::Instant::now();
             d.stock = range.grow_day(worldgen, climate, zone, d.stock, day);
+            #[cfg(feature = "profile")]
+            let t1 = replay_parts::note(0, t0);
             if d.herds.is_empty() {
                 continue;
             }
             let spring = range.spring(worldgen, climate, zone, day);
             let pd = crate::fauna::photo_day(climate, ((zone.0 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, ((zone.1 as f64 + 0.5) * crate::fauna::RANGE_ZONE_TILES) as i64, day);
+            #[cfg(feature = "profile")]
+            let t2 = replay_parts::note(1, t1);
             for t in 0..TICKS_PER_DAY {
                 // Le même partage qu'en voie B (HAB (b)) : chaque espèce son
                 // régime, dans sa panse.
@@ -494,6 +521,8 @@ impl FaunaField {
                     d.herds.retain(|h| h.population > 0.0);
                 }
             }
+            #[cfg(feature = "profile")]
+            replay_parts::note(2, t2);
         }
         let alive: Vec<bool> = d.herds.iter().map(|h| h.population > 0.0).collect();
         let mut k = 0;
