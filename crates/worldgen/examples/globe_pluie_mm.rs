@@ -3,9 +3,10 @@
 //!
 //! Sur les terres (|lat| < 70°, mailles de 0,75°, centres de la grille d'humidité) : la pluie annuelle p
 //! ([`WorldGen::precipitation`], l'indice de la grille en service) et l'humidité h. Sur la sortie standard (CSV) :
-//! `seed,lat,poids,p,h,v,b,bh` (poids = cos lat, l'aire de la maille ; v, EAU-a : la magnitude du vent total de l'année,
+//! `seed,lat,poids,p,h,v,b,bh,mm` (poids = cos lat, l'aire de la maille ; v, EAU-a : la magnitude du vent total de l'année,
 //! zonal et stationnaire, en unités du modèle ; b, EAU-b : le biome en service, 1 désert, 2 forêt, 0 autre ; bh, EAU-c :
-//! le même, reclassé sur p = h, la pluie d'une terre plate) ; en tête de chaque seed, une ligne de commentaire
+//! le même, reclassé sur p = h, la pluie d'une terre plate ; mm, NEI-b2a : la pluie en mm/jour du générateur,
+//! [`WorldGen::precipitation_mm`]) ; en tête de chaque seed, une ligne de commentaire
 //! `# seed <s> base_rainout <b> residence_steps <n> vbar <v̄>` : la part de l'eau de l'air que la terre fait tomber par
 //! pas (`base_rainout` × p), le nombre de pas par temps de résidence de la vapeur (Δt = τ / n) et l'étalon de vitesse
 //! de SEC (la magnitude moyenne du vent total sur la sphère).
@@ -30,7 +31,7 @@ fn main() {
         .nth(1)
         .map(|s| s.split(',').map(|x| x.parse().unwrap()).collect())
         .unwrap_or_else(|| vec![42, 7, 1337, 2024]);
-    println!("seed,lat,poids,p,h,v,b,bh");
+    println!("seed,lat,poids,p,h,v,b,bh,mm");
     for seed in seeds {
         let mut c = WorldGenConfig::default();
         let var = |k: &str| std::env::var(k).ok().map(|v| v.parse::<f64>().unwrap());
@@ -82,7 +83,8 @@ fn main() {
                     let e = w.elevation(x, y);
                     let h = w.humidity(x, y);
                     let bh = classe(Biome::classify(w.biome_elevation(e), w.mean_temperature(x, y, e), h));
-                    Some(format!("{seed},{:.3},{:.5},{:.6},{h:.6},{v:.5},{b},{bh}", lat.to_degrees(), ca, w.precipitation(x, y)))
+                    let mm = w.precipitation_mm(x, y).expect("le globe à grille");
+                    Some(format!("{seed},{:.3},{:.5},{:.6},{h:.6},{v:.5},{b},{bh},{mm:.6}", lat.to_degrees(), ca, w.precipitation(x, y)))
                 })
             })
             .collect();

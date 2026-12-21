@@ -71,6 +71,8 @@ pub struct WorldGen {
     stationary_wind: OnceLock<StationaryWind>,
     /// La part de terres du globe pour la saison (J2-c2), calculée à la première demande.
     season_grid: OnceLock<Arc<SeasonGrid>>,
+    /// La pluie en mm par jour par unité d'indice (NEI-b2a), calculée à la première demande.
+    rain_mm_factor: OnceLock<f64>,
 }
 
 impl WorldGen {
@@ -92,6 +94,7 @@ impl WorldGen {
             humidity_grid: OnceLock::new(),
             stationary_wind: OnceLock::new(),
             season_grid: OnceLock::new(),
+            rain_mm_factor: OnceLock::new(),
         }
     }
 
@@ -262,6 +265,22 @@ impl WorldGen {
         self.on_globe(g, x, y)?;
         let (lat, lon) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
         Some(self.rain_cycle_globe(g).at(lat, lon, c))
+    }
+
+    /// **La pluie de l'année en mm par jour** en (x, y) sur le globe (NEI-b2a, `docs/domaines/monde/chantiers/NEI.md`) :
+    /// l'indice de pluie ([`WorldGen::precipitation`]) × l'eau de l'air de la mer de la Terre à cette latitude
+    /// ([`humidity::sea_precipitable_water_mm`]) × la part qu'en fait tomber un pas, rapportée à sa durée
+    /// ([`humidity::rain_mm_per_day_per_index`]). `None` sur le plan, hors des faces et sans la grille. Lue par rien
+    /// avant J2-d, sinon par la saison de neige.
+    pub fn precipitation_mm(&self, x: i64, y: i64) -> Option<f64> {
+        let g = self.globe.as_ref()?;
+        if !self.humidity_cfg.grid {
+            return None;
+        }
+        self.on_globe(g, x, y)?;
+        let (lat, _) = g.lat_lon((x as f64 + 0.5, y as f64 + 0.5));
+        let k = *self.rain_mm_factor.get_or_init(|| humidity::rain_mm_per_day_per_index(&self.globe_humidity_cfg(g)));
+        Some(self.precipitation(x, y) * humidity::sea_precipitable_water_mm(lat.to_degrees()) * k)
     }
 
     /// Les grilles d'humidité de chaque moment de l'année (PLU, instrument), avec leur facteur de saison c : celles dont

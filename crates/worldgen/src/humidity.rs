@@ -459,6 +459,33 @@ pub const EARTH_RADIUS_KM: f64 = 6371.0;
 /// le nombre de pas qu'il dure fixe l'étalement du mélange par pas ([`eddy_spread`]).
 pub const VAPOUR_RESIDENCE_DAYS: f64 = 8.9;
 
+/// L'eau précipitable de l'air de la mer de la Terre (mm), par |latitude| de 0 à 90° tous les 2,5° (NEI-b2a,
+/// `docs/domaines/monde/chantiers/NEI.md`) : NCEP-NCAR R1 `pr_wtr`, moyenne annuelle 1991-2020, médiane des mailles de
+/// mer de chaque rangée, Nord et Sud ensemble (`scripts/nei/w_mer_table.py`, la table de `scripts/nei/pluie_mm.py`).
+/// L'humidité du modèle est rapportée à l'air de la mer : × cette eau, elle devient des mm (l'équivalence d'échelle
+/// garde les colonnes d'air).
+pub const EARTH_SEA_PRECIPITABLE_WATER_MM: [f64; 37] = [
+    42.20, 42.38, 43.21, 42.84, 41.67, 39.84, 37.66, 34.57, 31.90, 30.24, 28.89, 27.57, 26.30, 24.44, 22.75, 21.28,
+    19.93, 18.26, 16.98, 15.86, 14.66, 13.50, 12.34, 11.10, 9.93, 8.07, 6.31, 6.47, 5.93, 6.74, 6.39, 6.41, 6.00, 5.98,
+    5.57, 5.44, 5.62,
+];
+
+/// [`EARTH_SEA_PRECIPITABLE_WATER_MM`] lue à `lat_deg` (|latitude|, 0 à 90°), interpolée linéairement.
+pub fn sea_precipitable_water_mm(lat_deg: f64) -> f64 {
+    let t = &EARTH_SEA_PRECIPITABLE_WATER_MM;
+    let pos = (lat_deg.abs() / 2.5).clamp(0.0, 36.0);
+    let i = (pos as usize).min(35);
+    t[i] + (t[i + 1] - t[i]) * (pos - i as f64)
+}
+
+/// **La pluie en mm par jour par unité d'indice de pluie** (NEI-b2a) : à chaque pas de terre, l'air perd
+/// `base_rainout` × l'indice de son eau ([`HumidityConfig::base_rainout`], l'indice valant h sur terre plate) ; le pas
+/// dure Δt = τ / `eddy_residence_steps` jours. P (mm/jour) = W_mer × ce facteur × l'indice. `cfg` : la configuration
+/// du globe ([`globe_config`]).
+pub fn rain_mm_per_day_per_index(cfg: &HumidityConfig) -> f64 {
+    cfg.base_rainout * cfg.eddy_residence_steps / VAPOUR_RESIDENCE_DAYS
+}
+
 /// **L'équivalence d'échelle du globe** (SEC, `docs/domaines/monde/chantiers/SEC.md`) : la configuration de
 /// l'humidité sur le globe `globe`, dont le vent a la magnitude moyenne `mean_wind` (sur la sphère, pondérée par la
 /// surface : [`crate::wind::WindField::mean_magnitude`]).
@@ -504,7 +531,10 @@ pub fn eddy_spread(cfg: &HumidityConfig, globe: &Globe) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{globe_config, replay, HumidityConfig, EARTH_RADIUS_KM, VAPOUR_RESIDENCE_DAYS};
+    use super::{
+        globe_config, rain_mm_per_day_per_index, replay, sea_precipitable_water_mm, HumidityConfig, EARTH_RADIUS_KM,
+        VAPOUR_RESIDENCE_DAYS,
+    };
     use cairn_core::globe::Globe;
     use crate::pipeline::WorldGen;
     use cairn_core::WorldSeed;
@@ -626,5 +656,19 @@ mod tests {
             let attendu = 0.65 * 3_392_000.0 / 3.32 / 86_400.0;
             assert!((t_p / attendu - 1.0).abs() < 1e-9, "v̄ = {v} : T_P = {t_p:.2} j (attendu {attendu:.2})");
         }
+    }
+
+    /// NEI-b2a : la pluie en mm d'un air de mer (indice 1) sur une terre plate du globe vaut W_mer / T_P : à 45°,
+    /// 16,98 mm (NCEP R1) en 7,69 jours, 2,21 mm/jour ; la table aux nœuds et entre eux, par interpolation linéaire.
+    #[test]
+    fn la_pluie_en_mm_est_l_eau_de_la_mer_sur_le_temps_de_vidange() {
+        assert_eq!(sea_precipitable_water_mm(0.0), 42.20);
+        assert_eq!(sea_precipitable_water_mm(-45.0), 16.98);
+        assert!((sea_precipitable_water_mm(46.25) - (16.98 + 15.86) / 2.0).abs() < 1e-12);
+        assert_eq!(sea_precipitable_water_mm(90.0), 5.62);
+        let c = globe_config(&HumidityConfig::default(), &Globe::CAIRN, 0.8);
+        let p = sea_precipitable_water_mm(45.0) * rain_mm_per_day_per_index(&c);
+        let attendu = 16.98 / (0.65 * 3_392_000.0 / 3.32 / 86_400.0);
+        assert!((p / attendu - 1.0).abs() < 1e-9, "{p:.4} mm/j (attendu {attendu:.4})");
     }
 }
