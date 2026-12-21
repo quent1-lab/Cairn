@@ -74,29 +74,74 @@ pub const DOMAIN_SIDE_ZONES: i64 = 100;
 /// sans les humains (centré sur le foyer de la scène, choisi par la seed).
 /// Toutes ses mailles naissent au jour 0 et vivent chaque jour, qu'un humain
 /// passe ou non : l'ensemble des mailles ne dépend plus du chemin des humains.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// **Sur le globe** (J2-d) : six carrés, un par face de l'atlas
+/// (`cairn_core::globe`), de `side` mailles, espacés de `stride` mailles le long
+/// des `x` ; la bande vide entre deux faces est hors du domaine (la mer du
+/// générateur). Le plan est le cas d'un seul carré.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Domain {
-    /// La maille du coin bas-gauche.
+    /// La maille du coin bas-gauche (du premier carré).
     pub min: (i64, i64),
-    /// Côté, en mailles.
+    /// Côté d'un carré, en mailles.
     pub side: i64,
+    /// Nombre de carrés (1 sur le plan, 6 sur le globe).
+    pub faces: i64,
+    /// Pas entre deux carrés, en mailles, le long des `x`.
+    pub stride: i64,
+}
+
+/// Sur le plan, la forme dérivée d'avant J2-d (le témoin T0 hache le `Debug`
+/// du domaine : il ne doit pas changer d'un octet).
+impl std::fmt::Debug for Domain {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut d = f.debug_struct("Domain");
+        d.field("min", &self.min).field("side", &self.side);
+        if self.faces != 1 {
+            d.field("faces", &self.faces).field("stride", &self.stride);
+        }
+        d.finish()
+    }
 }
 
 impl Domain {
     /// Le carré de `side` mailles autour de la maille `center` (la maille du
     /// centre est la `side / 2`-ième de chaque côté).
     pub fn around(center: (i64, i64), side: i64) -> Self {
-        Domain { min: (center.0 - side / 2, center.1 - side / 2), side }
+        Domain { min: (center.0 - side / 2, center.1 - side / 2), side, faces: 1, stride: side }
+    }
+
+    /// Le globe entier (J2-d) : les mailles des six faces de l'atlas. Une
+    /// face fait `n` tuiles de côté, un multiple de la maille (2 km).
+    pub fn globe(g: &cairn_core::globe::Globe) -> Self {
+        let t = crate::fauna::RANGE_ZONE_TILES as i64;
+        assert!(g.n % t == 0, "une face de {} tuiles ne se découpe pas en mailles de {t}", g.n);
+        Domain { min: (0, 0), side: g.n / t, faces: 6, stride: g.pitch() / t }
     }
 
     pub fn contains(&self, zone: (i64, i64)) -> bool {
-        (self.min.0..self.min.0 + self.side).contains(&zone.0) && (self.min.1..self.min.1 + self.side).contains(&zone.1)
+        let dx = zone.0 - self.min.0;
+        (0..(self.faces - 1) * self.stride + self.side).contains(&dx)
+            && dx % self.stride < self.side
+            && (self.min.1..self.min.1 + self.side).contains(&zone.1)
     }
 
-    /// Ses mailles, ligne par ligne.
+    /// Le coin bas-gauche, en mailles, du carré qui contient `zone` (le
+    /// domaine lui-même sur le plan).
+    pub fn square_min(&self, zone: (i64, i64)) -> (i64, i64) {
+        let f = (zone.0 - self.min.0).div_euclid(self.stride).clamp(0, self.faces - 1);
+        (self.min.0 + f * self.stride, self.min.1)
+    }
+
+    /// Ses mailles, carré par carré, ligne par ligne.
     pub fn zones(self) -> impl Iterator<Item = (i64, i64)> {
-        let (min, side) = (self.min, self.side);
-        (0..side * side).map(move |k| (min.0 + k % side, min.1 + k / side))
+        let (min, side, stride) = (self.min, self.side, self.stride);
+        (0..self.faces).flat_map(move |f| (0..side * side).map(move |k| (min.0 + f * stride + k % side, min.1 + k / side)))
+    }
+
+    /// Nombre de mailles.
+    pub fn len(&self) -> i64 {
+        self.faces * self.side * self.side
     }
 }
 
@@ -755,6 +800,41 @@ pub fn zones_near(humans: &[(f64, f64)], radius: f64) -> BTreeSet<(i64, i64)> {
 
 // Le réveil se fait en deçà du sommeil au rayon par défaut : pas de va-et-vient.
 const _: () = assert!(FAUNA_PERIMETER_TILES + RANGE_ZONE_TILES < FAUNA_ABANDON_TILES);
+
+#[cfg(test)]
+mod domaine_du_globe {
+    use super::*;
+    use cairn_core::globe::Globe;
+
+    /// Le plan garde la forme d'avant J2-d (T0 hache ce `Debug`).
+    #[test]
+    fn le_domaine_plan_s_ecrit_comme_avant() {
+        assert_eq!(format!("{:?}", Domain::around((10, 20), 4)), "Domain { min: (8, 18), side: 4 }");
+    }
+
+    /// Toute maille d'une face est dans le domaine du globe, aucune de la
+    /// bande vide ; chaque maille d'une face a son centre sur le globe.
+    #[test]
+    fn le_domaine_du_globe_couvre_les_faces_et_rien_d_autre() {
+        let g = Globe::CAIRN;
+        let d = Domain::globe(&g);
+        assert_eq!((d.side, d.faces, d.stride), (240, 6, 480));
+        assert_eq!(d.len(), 6 * 240 * 240);
+        let zones: Vec<(i64, i64)> = d.zones().collect();
+        assert_eq!(zones.len() as i64, d.len());
+        assert_eq!(zones.iter().collect::<BTreeSet<_>>().len(), zones.len(), "une maille comptée deux fois");
+        for &z in zones.iter().step_by(97) {
+            assert!(d.contains(z));
+            assert!(g.is_on_globe(zone_center(z)), "maille {z:?} hors du globe");
+        }
+        // La bande vide, les bords au-dehors : hors du domaine, et hors du globe.
+        for z in [(240, 0), (479, 239), (5 * 480 + 240, 10), (-1, 0), (0, -1), (0, 240), (6 * 480, 0)] {
+            assert!(!d.contains(z), "maille {z:?} comptée");
+            assert!(!g.is_on_globe(zone_center(z)), "maille {z:?} : le test se trompe de bande");
+        }
+        assert_eq!(d.square_min((3 * 480 + 17, 5)), (3 * 480, 0));
+    }
+}
 
 #[cfg(test)]
 mod place_sur_la_terre {

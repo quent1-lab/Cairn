@@ -121,13 +121,16 @@ impl Sim {
         {
             let t = fauna::RANGE_ZONE_TILES;
             let half = d.side as f64 * t / 2.0;
-            let c = (d.min.0 as f64 * t + half, d.min.1 as f64 * t + half);
             let look = cairn_core::km_to_tiles(1.0);
             let wg = self.world.worldgen();
             for (_, (p, pos)) in self.fauna.query_mut::<(&mut Pack, &Position)>() {
                 if !p.seeking {
                     continue;
                 }
+                // Le centre du carré de la meute : le domaine sur le plan, sa
+                // face sur le globe (J2-d, géométrie plane dans l'atlas).
+                let m = d.square_min(fauna::range_zone(pos.xy()));
+                let c = (m.0 as f64 * t + half, m.1 as f64 * t + half);
                 let h = f64::from(p.heading);
                 let ahead = cairn_core::geo::tile_of(cairn_core::geo::offset(pos.xy(), (h.cos_p() * look, h.sin_p() * look)));
                 if wg.elevation(ahead.0, ahead.1) <= 0.0 {

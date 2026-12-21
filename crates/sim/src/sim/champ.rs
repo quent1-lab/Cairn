@@ -34,6 +34,20 @@ impl Sim {
         self.fauna_field.set_domain(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, domain);
     }
 
+    /// Le domaine du globe entier (J2-d) : les mailles des six faces ; la
+    /// bande vide de l'atlas est déjà la mer du générateur (aucune terre à
+    /// poser). Le générateur doit être un globe.
+    pub fn set_domain_globe(&mut self) {
+        let g = self.world.worldgen().globe_geometry().expect("le domaine du globe veut un générateur du globe");
+        assert!(
+            self.rangeland.is_untouched() && self.fauna_field.is_empty(),
+            "le domaine se pose avant toute lecture du pâturage ou du champ"
+        );
+        let seed = self.world.seed();
+        let domain = crate::field::Domain::globe(&g);
+        self.fauna_field.set_domain(self.world.worldgen(), &self.climate, &mut self.rangeland, seed, domain);
+    }
+
     /// Le banc de la voie B (LOU, CADRAGE §51) : chaque troupeau sauvage est
     /// versé dans le compte de sa maille au soir de la veille, avec le
     /// fourrage de la maille ; un troupeau est un groupe. Ensuite, les comptes
