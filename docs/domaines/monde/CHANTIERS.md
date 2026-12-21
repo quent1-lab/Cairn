@@ -3,6 +3,8 @@
 Registre local : code, état (✔ fait · ▶ en cours · ○ à faire · ? en attente d'une
 décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLAN.md` §8.
 
+**Gel (décision de l'utilisateur, 2026-12-21, `docs/CADRAGE.md` §58)** : `NEI-c`, `ORO`, `BIO`, `REL-c3`, `NTP`, `OMB-2`, `VLO-2`, `HUM-2b-2`, `MER`, `EXP`, `SOL`, `FOR` restent au registre sans s'ouvrir jusqu'après J3, sauf si J2-d ou J3 ne peut pas avancer sans l'un d'eux.
+
 Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2, VLO, VLO-2, HUM-2b, HUM-2b-2, J2-b2, REL, REL-c, PLT, REL-c2, REL-c3, MER, EXP, SOL, J2-c, J2-c1, J2-c2, J2-c3, ANO-g, BIO, NTP, FOR, NEI, NEI-c, EAU, ORO
 
 | Code | Registre | Fichier |

@@ -1865,3 +1865,21 @@ Après le pré-mortem de J2-a (`docs/domaines/monde/chantiers/J2.md`, « Débat 
    une durée d'intérêt, 10 000 ans en quelques mois réels.
 4. **La nature du globe entier, sans humains, au plus un quart du budget** (choix de Claude, non sourcé) : au plus
    432 s de calcul par année de jeu sur la Pi pour l'objectif, 1 080 s pour le plancher.
+
+## 58. Bilan depuis le cadrage : J2-d tout de suite, le climat gelé, les vues du globe lancées (2026-12-21)
+
+Bilan de l'avancement depuis le cadrage (23 nov. → 21 déc.) : J0, l'architecture (d) et la voie B sont faits ; J2-a, b et
+c sont clos, mais en une vingtaine de chantiers de climat et de relief hors du plan, dont plusieurs fermés sur du code
+que rien ne lit encore (le défaut D1 du cadrage, A.1, qui revient) ; le monde qui tourne est toujours le plan ; le coût
+du globe (critère 1 de J2), seul critère qui peut vraiment faire échouer le jalon, n'est pas mesuré.
+1. **Décision de l'utilisateur : J2-d tout de suite**, en commençant par **mesurer le coût** de la nature du globe
+   (critère 1, réveil d'une maille compris), puis la déclinaison vraie et les 365 jours.
+2. **Décision de l'utilisateur : les chantiers de fidélité du générateur sont gelés jusqu'après J3** : `NEI-c`, `ORO`,
+   `BIO`, `REL-c3`, `NTP`, et de même `OMB-2`, `VLO-2`, `HUM-2b-2`, `MER`, `EXP`, `SOL`, `FOR` (extension de Claude, même
+   nature). Ils ne se rouvrent que si J2-d ou J3 ne peut pas avancer sans eux (H.2, manque réel au service du jalon).
+3. **Décision de l'utilisateur : la session web commence J2-e maintenant** (les vues du globe, la lumière à la latitude
+   vraie, le portage de la 3D, PLAN §3 et ARCHITECTURE §7), sur le générateur seul, qui est pur ; ce qui passe par le
+   protocole (positions par face) attend J2-d.
+4. **Encore ouvert (question à l'utilisateur)** : J1 avant J3. La v2b laisse C1b manqué (le choix de l'essai ne bat pas
+   le hasard) et C8a réfuté au centre ; soit une J1 v3 qui le démontre avant J3, soit J1 branchée telle quelle et jugée
+   par l'expérience n° 1 dans J3.
