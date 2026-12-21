@@ -172,9 +172,33 @@ Pi au plus à 49,4 °C, jamais bridée (`get_throttled` 0x0 sur tout le relevé)
 pas de la machine ; sur 1337, les meutes ne gagnent que 24 %, le coût ne suit donc pas seulement les meutes. Le profil
 par poste du globe dira lequel.
 
+### L'essai sur la VM (seed 42, 3 jours, `531846f6`, `out/j2d/essai_42.*`)
+
+Construction : générateur 3,3 s, 345 600 mailles 462 s ; le **premier jour vieillit les mailles du jour 0 au jour 135**
+(275 s) et se compte avec la construction ; ensuite 2,8-2,9 s par jour (mailles à gibier 1,5, sans gibier 0,5, meutes
+0,6, reste du champ 0,3) ; ≈ 982 000 appels de `Climate::local` par jour ; pic 400 Mo. Une fumée, pas une mesure.
+
+### Le banc du coût
+
+**Banc lancé** (Pi, 2026-12-21, `~/cairn/out/j2d/q2.sh`, binaires figés à `531846f6`, une run à la fois, seulement si T0
+est 9/9). Part de terres de 99 seeds (`globe_formes terres 1..100`, `out/j2d/terres_100.txt`) : 17 à 42,5 %, médiane 31,4 %.
+Seeds : **54** (médiane), **82** (maximum, 42,5 %), **42** (41,2 %), **1337** (continuité, hors du tirage).
+- sans meutes et avec une meute par 200 km², 731 jours chacune : le jour 0 est la construction, l'an 1 les jours 1 à
+  365, l'an 2 les jours 366 à 730 ;
+- seed 54 : 100 et 50 km² par meute sur 30 jours (la linéarité) ; 10 jours rejoués (le déterminisme, contre le début de
+  la run longue) ; 30 jours avec le compte de la géométrie (temps non lus : le compteur les gonfle).
+
+**L'aire des mailles, à corriger avant la lecture** : une maille de grille ne fait pas 4 km² sur la sphère mais 3,4 en
+moyenne (2,8 à 4,0 ; 1 173 590 km² pour 345 600 mailles). 350 000 km² de terre font donc **≈ 103 000 mailles de terre**
+et 242 500 de mer, pas 87 500 et 260 000 comme dans les prédictions ; la simulation, elle, compte encore 4 km² par
+maille (l'aire vraie est un travail de J2-d). Le coût ramené se lira sur 103 000 mailles.
+
 ## Journal
 
 - 2026-12-21 : ouverture ; lecture ; montage, prédictions et seuils écrits avant le code ; pré-mortem du
   contradicteur ; plan, prédictions et seuils en version 2 (8 points retenus), toujours avant le code.
 - 2026-12-21 : deux alertes du garde-fou sans dépassement réel, levées sans question : le libellé « Critère de fin »
   mal écrit, puis 4 « réfutée » comptés dans les conditions des prédictions (aucune mesure faite) ; formulées « fausse si ».
+- 2026-12-21 : **défaut trouvé en route** : `Globe::tile_area` rend des tuiles² (4 m²), `globe_formes` et `globe_taches`
+  la lisent en m² : leurs aires en km² sont 4 fois trop petites (seed 42 : 41,2 % de terres = 483 500 km², les deux
+  terres listées 120 700). Les parts de terres sont justes. Touche les seuils en km² de J2-b1 et J2-b2 : `AIR` au registre.

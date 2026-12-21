@@ -5,7 +5,7 @@ décision), une ligne, le fichier du chantier. L'ordre global vit dans `docs/PLA
 
 **Gel (décision de l'utilisateur, 2026-12-21, `docs/CADRAGE.md` §58)** : `NEI-c`, `ORO`, `BIO`, `REL-c3`, `NTP`, `OMB-2`, `VLO-2`, `HUM-2b-2`, `MER`, `EXP`, `SOL`, `FOR` restent au registre sans s'ouvrir jusqu'après J3, sauf si J2-d ou J3 ne peut pas avancer sans l'un d'eux.
 
-Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2, VLO, VLO-2, HUM-2b, HUM-2b-2, J2-b2, REL, REL-c, PLT, REL-c2, REL-c3, MER, EXP, SOL, J2-c, J2-c1, J2-c2, J2-c3, ANO-g, BIO, NTP, FOR, NEI, NEI-c, EAU, ORO, J2-d, J2-d1
+Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM-0, HUM-1, HUM-2, SEC, SUB, OMB, OMB-2, VLO, VLO-2, HUM-2b, HUM-2b-2, J2-b2, REL, REL-c, PLT, REL-c2, REL-c3, MER, EXP, SOL, J2-c, J2-c1, J2-c2, J2-c3, ANO-g, BIO, NTP, FOR, NEI, NEI-c, EAU, ORO, J2-d, J2-d1, AIR
 
 | Code | Registre | Fichier |
 |---|---|---|
@@ -14,6 +14,7 @@ Codes de ce domaine : D1, D3, PLU, ANO, FNA, J2, J2-a0, J2-a1, J2-a2, J2-b1, HUM
 | FNA | ○ le feu naturel par surface, climat et saison (décision de l'utilisateur, 2026-11-24, `docs/CADRAGE.md` §30) : aujourd'hui une chance globale de 0,1 par jour placée près d'un humain tiré au hasard (`fire.rs`) ; après AGR-1, sur le domaine fini ; fréquence des départs par la foudre à sourcer | (à ouvrir) |
 | J2 | ▶ le globe (jalon, PLAN §6 ; la session sim y passe le 2026-12-11, CADRAGE §55) : étapes J2-a à J2-e et critères proposés, à valider avec l'utilisateur avant le premier code | chantiers/J2.md |
 | J2-d | ▶ ouverte le 2026-12-21 (CADRAGE §58.1) : la simulation sur le globe ; **J2-d1, le coût** (critère 1) d'abord : plan, prédictions et seuils en version 2 après le pré-mortem, écrits avant le code (plancher sans meutes, puis meutes, verdict en fonction terre, mer, meutes ; réveil d'une maille à part) | chantiers/J2-d.md |
+| AIR | ○ trouvé le 2026-12-21 (J2-d1) : les aires en km² de `globe_formes` et `globe_taches` sont **4 fois trop petites** (`Globe::tile_area` rend des tuiles² de 4 m², lues en m²) ; les parts de terres et les pentes n'en dépendent pas. Lu sur les chiffres écrits, aucune décision ne tombe : les « deux terres de 10 000 km² » de J2-b1 en font 40 000, la forêt vue d'un point de J2-b2 passe de 3 600-6 300 à 14 400-25 200 km² (Amazonie ramenée ≈ 13 000). À faire en mode léger : × 4 dans les deux exemples (test : la somme des aires = 4πR²), puis une note datée dans J2-b1, J2-b2, REL-c, REL-c2, PLT, RESULTATS là où une aire est citée | chantiers/J2-d.md (journal) |
 | J2-a0 | ✔ clos le 2026-12-11 : la géométrie en un seul endroit (`cairn_core::geo`), refactor pur ; T0 9/9 au bit près et tests verts à `2655a74` ; inventaire à zéro hors exceptions écrites | chantiers/J2-a0.md |
 | J2-a1 | ✔ clos le 2026-12-11 : la géométrie du cube-sphère seule (`cairn_core::globe`), testée seule, aucun appelant branché ; 13 tests verts à `06e3334` ; suite J2-a2 | chantiers/J2-a1.md |
 | J2-a2 | ✔ clos le 2026-12-12 : le générateur sur le globe (bruit 3D, latitude vraie, vent et humidité sur la sphère), plan identique au bit près, tests de couture (rouge vu) et du vent, carte `globe_png` ; P1 réfutée (globes mêlés, 21-32 % de terres : simplex 3D plus étroit), P2 et P3 tiennent ; suite J2-b | chantiers/J2-a2.md |
