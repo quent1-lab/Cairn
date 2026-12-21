@@ -527,6 +527,28 @@ impl WorldGen {
 mod tests {
     use super::*;
 
+    /// Les sommets du globe ne sont plus écrêtés à 4 000 m (décision de l'utilisateur, 2026-12-22) : sur la seed 42, la
+    /// plus montagneuse des quatre, des points de la grille passent 1 et aucun ne vaut 1 pile (le plateau de l'écrêtage
+    /// en mettait 0,27 % des terres).
+    #[test]
+    fn les_sommets_du_globe_passent_4000_m() {
+        let g = Globe::CAIRN;
+        let w = WorldGen::globe(WorldSeed(42), g);
+        let (m, mut above, mut flat, mut land) = (200, 0, 0, 0);
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let e = w.elevation(f * g.pitch() + i * (g.n / m) + g.n / (2 * m), j * (g.n / m) + g.n / (2 * m));
+                    land += usize::from(e > 0.0);
+                    above += usize::from(e > 1.0);
+                    flat += usize::from(e == 1.0);
+                }
+            }
+        }
+        assert!(land > 10_000, "{land} points de terre : le test ne dit rien");
+        assert!(above > 0 && flat == 0, "{above} points au-dessus de 4 000 m, {flat} pile à 4 000 m");
+    }
+
     /// AGR-1c : hors des terres, la mer ; dedans, le terrain au bit près du
     /// plan infini, humidité comprise (la mer est un bord, pas un climat).
     #[test]

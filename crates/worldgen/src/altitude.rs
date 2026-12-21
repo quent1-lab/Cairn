@@ -258,7 +258,8 @@ impl AltitudeField {
         e.clamp(-1.0, 1.0)
     }
 
-    /// L'altitude du globe à l'échelle verticale (REL-c, [`VerticalScale`]). En mer : k (c + a' A r), tout ramené. Sur
+    /// L'altitude du globe à l'échelle verticale (REL-c, [`VerticalScale`]), **sans plafond** : au-dessus de 1 (4 000 m)
+    /// sur les plus hauts sommets. En mer : k (c + a' A r), tout ramené. Sur
     /// terre : k (c + a' A (r_L + (1 − m) r_S)) + m a A (q + r_S), avec a' = 0,1 + 0,5 × montagnes l'amplitude d'avant,
     /// a = 0,6 l'amplitude de l'intérieur, m = smoothstep(0, largeur, c) ; continue à la côte (m = 0).
     fn elevation_vertical(&self, p: Point, c: f64, v: VerticalScale, k: f64) -> f64 {
@@ -275,7 +276,10 @@ impl AltitudeField {
                 + m_p * self.plateau_height(p, v.plateau)
                 + m_r * a_old * (v.base_level + r_s)
         };
-        e.clamp(-1.0, 1.0)
+        // Pas de plafond sur les terres (décision de l'utilisateur, 2026-12-22) : l'écrêtage à 1 (4 000 m) faisait des
+        // plateaux plats bordés de falaises, une porte tout ou rien qui ne répond à aucune limite physique (la Terre
+        // monte à 8 849 m, son p99 à 4 820 m). Le fond reste borné à −1, comme sur le plan.
+        e.max(-1.0)
     }
 
     /// La distance à la côte estimée en `p` (km) : c / |∇c|, le gradient de la continentalité pris par différences de

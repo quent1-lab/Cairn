@@ -1224,8 +1224,53 @@ fn mode_ligne(seeds: &[u64], m: i64) {
     }
 }
 
+/// Mode `sommets` (2026-12-22, l'écrêtage à 4 000 m) : les quantiles de l'altitude des terres (m), la plus haute, la
+/// part des terres au-dessus de 3 000 et de 4 000 m, la part pile à 4 000 m (écrêtée), sur une grille 6 × m × m ; puis les
+/// biomes des terres au-dessus de 3 000 m.
+fn mode_sommets(seeds: &[u64], m: i64) {
+    const ALT_M: f64 = 4_000.0;
+    let k = G.n / m;
+    println!("seed,points_terre,p50_m,p90_m,p99_m,p999_m,max_m,sup_3000_pct,sup_4000_pct,pile_4000_pct,biomes_sup_3000");
+    for &seed in seeds {
+        let w = monde(seed);
+        let mut alt: Vec<f64> = Vec::new();
+        let mut high: BTreeMap<String, u64> = BTreeMap::new();
+        for f in 0..6 {
+            for j in 0..m {
+                for i in 0..m {
+                    let (x, y) = (f * G.pitch() + i * k + k / 2, j * k + k / 2);
+                    let e = w.elevation(x, y);
+                    if e > 0.0 {
+                        alt.push(e * ALT_M);
+                        if e * ALT_M > 3_000.0 {
+                            *high.entry(format!("{:?}", w.biome(x, y))).or_default() += 1;
+                        }
+                    }
+                }
+            }
+        }
+        let n = alt.len();
+        let pile = alt.iter().filter(|&&a| a == ALT_M).count();
+        let (s3, s4) = (alt.iter().filter(|&&a| a > 3_000.0).count(), alt.iter().filter(|&&a| a > ALT_M).count());
+        alt.sort_by(|a, b| a.total_cmp(b));
+        let q = |p: f64| alt[((n - 1) as f64 * p) as usize];
+        let pct = |c: usize| 100.0 * c as f64 / n.max(1) as f64;
+        let biomes: Vec<String> = high.iter().map(|(b, c)| format!("{b} {c}")).collect();
+        println!(
+            "{seed},{n},{:.0},{:.0},{:.0},{:.0},{:.0},{:.3},{:.3},{:.3},{}",
+            q(0.5), q(0.9), q(0.99), q(0.999), alt[n - 1], pct(s3), pct(s4), pct(pile), biomes.join(" ; ")
+        );
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("sommets") {
+        args.next();
+        let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 1845444836]);
+        let m: i64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(400);
+        return mode_sommets(&seeds, m);
+    }
     if std::env::args().nth(1).as_deref() == Some("ligne") {
         args.next();
         let seeds: Vec<u64> = args.next().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_else(|| vec![42, 7, 1337, 2024]);
