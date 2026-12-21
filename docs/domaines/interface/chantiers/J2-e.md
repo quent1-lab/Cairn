@@ -43,23 +43,45 @@ que l'altitude et le détail. Il faudrait alors lire et écrire ces grilles dans
 ## Décision (utilisateur, 2026-12-21)
 Piste A « Planète », sans tracés (`../CONTEXTE.md`).
 
-## Plan de portage (projet, à contredire avant le code)
-Ce que le client doit recevoir : l'altitude et la température sont des fonctions de la seed ; du climat, il ne lit que
-la pluie des biomes (`HumidityGrid::precipitation_at`, une grille de 480 × 240, soit 0,9 Mo en f64). Une seule grille
-à servir, donc, pas toutes.
+## Plan de portage (version 2, 2026-12-21, après le pré-mortem)
+**Un seul maillage, de l'orbite au sol** (choix de Claude) : les six faces du cube-sphère découpées en tuiles à niveaux
+de détail (un quart de tuile par niveau), l'origine de chaque tuile soustraite en f64 côté processeur. Le lancer de
+rayons ne reste que dans la maquette ; ses couleurs, sa lumière et son atmosphère passent dans les shaders du maillage.
+La version 1 (rayons en altitude, maillage près du sol) est écartée : elle imposait un raccord entre deux géométries,
+que la descente sans coupure de la piste A interdit.
 
-| Étape | Ce qu'elle fait | Sortie visible | Dépend de |
+| Étape | Ce qu'elle fait | Fini quand | Dépend de |
 |---|---|---|---|
-| **e1** l'orbite | page `/globe/` du site, sur des fichiers préparés d'avance pour un monde (altitude, biome, couvert) ; soleil, jour et heure | le globe sur la plateforme | rien |
-| **e2** la descente | le WASM engendre des tuiles de terrain à la demande, partout sur le globe, à partir de la seed et de la grille de pluie servie | survol de n'importe quel lieu | lire et écrire la grille de pluie dans `worldgen` (session sim) |
-| **e3** le sol | sous ≈ 10 km, le moteur 3D d'E3D (blocs, arbres), raccordé à la vue de survol | promenade au sol | e2 |
-| **e4** les vivants | positions, clans, feux | le monde qui tourne | J2-d (protocole) |
+| **e0** les mesures | µs par point en WASM ; terrain identique en natif et en WASM sur le globe | chiffres écrits ici | rien |
+| **e1** l'orbite | page `/globe/` du site, moteur à tuiles, un monde préparé | critère 6 de J2 ; cadence mesurée chez l'utilisateur | rien |
+| **e2** la descente | tuiles engendrées à la demande dans un `Worker`, grossières d'abord ; survol de tout lieu | un lieu net après un délai mesuré, sans figer l'image | paquet de climat (session sim) |
+| **e3** le sol | descente jusqu'au sol, sans arbres | critère de fin du Cap | e2 |
 
-Choix proposés :
-1. **Lancer de rayons pour l'orbite et le survol** (le code de la maquette), **maillage près du sol** (E3D). Raison :
-   aucun maillage de sphère ni jonction de niveaux à écrire. Seuil, celui d'E3D : médiane ≥ 55 images/s et pire
-   5 % < 25 ms sur le PC, ≥ 30 images/s au téléphone. Non tenu : maillage par blocs partout.
-   Prédiction : tenu au téléphone et sur l'écran du portable, pas sûr sur le grand écran au pixel × 2.
-2. **Mesurer cette cadence avant e1**, par un banc ajouté à la maquette, sur les machines de l'utilisateur.
-3. **Critère 6 de J2 atteint à e2** ; e3 et e4 pourraient être des chantiers à part, pour ne pas en faire un sans fin.
+À part, après J2-e : les arbres et objets (E3D) sur le globe, puis les vivants (J2-d, protocole).
+La neige et les saisons ne sont pas montrées dans J2-e : limite assumée.
 
+**Seuils** : cadence sur l'écran de référence (2 880 × 1 800, pixel × 1, `E3D.md`) : médiane ≥ 55 images/s, pire 5 % < 25 ms ;
+téléphone ≥ 30 images/s ; orbite, survol, horizon rasant et descente continue. Lieux d'essai : montagne, côte, pôle,
+arête et coin du cube, 4 seeds.
+
+## Débat (2026-12-21, pré-mortem du contradicteur)
+1. Finir à e2 contredit « de l'orbite au sol » ; e1 suffit au critère 6. → **Retenu** : fin à e3, sans arbres.
+2. Le raccord rayons/maillage à 10 km : la sphère s'abaisse de ≈ 420 m à 16 km, E3D est plan. → **Retenu**, et plus loin
+   que proposé : une seule géométrie, plus de raccord.
+3. Précision : altitude en `R16F` (marches de 1 m dès 1 024 m), `atan`/`asin` sur la carte graphique. → **Retenu** :
+   altitudes en f32 relatives à la tuile, aucune trigonométrie globale près du sol.
+4. Le banc de la maquette ne mesure pas le régime d'e2 ; l'écran de référence est 2 880 × 1 800 au pixel × 1 (vérifié).
+   → **Retenu** : pas de banc de la maquette ; la cadence se mesure sur le vrai moteur, à e1.
+5. La génération à la demande n'a pas de budget. → **Retenu** : e0, `Worker`, tuiles grossières d'abord.
+6. La pluie suffit aux biomes (vérifié : `pipeline.rs`, `biome`), pas à la neige ni aux saisons ; `sun_at` passe par
+   `Climate::new`, qui bâtit la grille de saison. → **Retenu** : un paquet versionné ; latitude par `Globe::lat_lon`.
+7. Le décor tire son bruit de (x, y) de l'atlas (vérifié : `decor.rs`) : bosquets coupés aux arêtes du cube, densité
+   faussée par l'aire des tuiles. → **Retenu**, au chantier des arbres ; le couvert affiché dans J2-e est concerné aussi.
+8. Rien ne garantit que grille, fichiers et WASM décrivent le même monde. → **Retenu** : seed, commit du générateur et
+   empreinte de points témoins dans l'en-tête, vérifiés au chargement.
+
+## e0 — prédictions (écrites avant la mesure)
+- WASM (node, VM, un fil) : 8 à 13 µs par point (altitude et température), soit 1,5 à 2,5 fois le natif.
+- Terrain identique au bit près entre natif et WASM (fonctions portables, DET-2). Réfuté par une seule empreinte différente.
+- **Seuil** : une tuile de 67 × 67 points en 60 ms au plus sur la VM (13 µs par point). Au-delà, les tuiles des
+  premiers niveaux sont préparées par le serveur.
