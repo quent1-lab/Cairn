@@ -156,6 +156,22 @@ version 2.
    déterminisme sur le globe). → **Retenu** en limite écrite, en choix de Claude, et en test de déterminisme.
 **Ce chantier sert-il le but ?** Oui, si le plancher se mesure d'abord (point 3) : c'est le premier chiffre attendu.
 
+## Mesures
+
+### P7, l'an 2 de l'île seule (Pi, binaire de LOU `e552633`, `~/cairn/out/j2d/an2/`, 2026-12-21)
+
+Une run à la fois, 3 ans depuis le jour 135, température relevée toutes les 30 s.
+
+| seed | an 1 | an 2 | an 3 | an 2 / an 1 | meutes ans 1 → 3 |
+|---|---|---|---|---|---|
+| 1337 | 89 s | 168 s | 150 s | 1,89 | 190 → 245 |
+| 42 | 100 s | 203 s | 233 s | 2,03 | 199 → 395 |
+
+Pi au plus à 49,4 °C, jamais bridée (`get_throttled` 0x0 sur tout le relevé). Les mêmes temps qu'à quatre de front
+(1337 : 90 puis 169 s). **P7 tient** (1,5-2 ; seed 42 au bord haut) : l'an 2 qui coûte le double vient du modèle,
+pas de la machine ; sur 1337, les meutes ne gagnent que 24 %, le coût ne suit donc pas seulement les meutes. Le profil
+par poste du globe dira lequel.
+
 ## Journal
 
 - 2026-12-21 : ouverture ; lecture ; montage, prédictions et seuils écrits avant le code ; pré-mortem du
