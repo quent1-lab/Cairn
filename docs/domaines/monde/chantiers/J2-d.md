@@ -91,18 +91,18 @@ Régime : Pi, une run seule, ans 1 et 2 depuis le jour 135, sans humains, géom�
 logs de l'île (Pi, quatre runs de front, `a3ba9f1`). Version 1 (dans l'historique git) tirée de l'an 1 : remplacée.
 - **P1 (les termes)** : **a = 1 à 10 ms par maille de terre et par an** (île : 1,3 ms sur la seed 7, 9-10 ms sur la
   1337 aux ans 20-30, pré-mortem) ; **b = 0,2 à 2 ms par maille de mer** (`grow_day` sur un compte vide) ; **c = 0,2 à
-  0,8 s par meute et par an** (île : 0,36-0,40). Réfutée hors de ces bornes.
+  0,8 s par meute et par an** (île : 0,36-0,40). Fausse hors de ces bornes.
 - **P2 (le plancher, sans meutes)**, ramené à 350 000 km² de terre (87 500 mailles) et 260 000 mailles de mer :
   **150 à 1 400 s** ; prédiction large, faute d'un témoin sans meutes.
 - **P3 (avec meutes, an 2)**, au même rapport : **600 à 1 800 s** ; **l'objectif de 432 s serait manqué**, le
   plancher incertain.
 - **P4 (linéarité)** : le coût par meute et par jour varie de **moins de 30 %** entre 1 meute par 200 et par 50 km².
 - **P5 (le globe en propre)** : les appels de `geo`, branchés sur la sphère, coûteraient **5 à 30 %** du jour
-  (réfutée au-delà de 50 %) ; `Climate::local` sur le globe, **5 à 40 %** du jour.
+  (fausse au-delà de 50 %) ; `Climate::local` sur le globe, **5 à 40 %** du jour.
 - **P6 (construction)** : générateur et mailles en **moins de 10 min** sur la Pi ; mémoire **250 à 800 Mo** (mailles
-  de mer comprises) ; réfutée au-delà de 1,2 Go.
+  de mer comprises) ; fausse au-delà de 1,2 Go.
 - **P7 (l'an 2 de l'île)** : seule sur la Pi, l'an 2 coûte **1,5 à 2 fois** l'an 1 (le modèle : la dispersion des
-  jeunes commence en an 2) ; réfutée sous 1,2 (c'étaient les quatre runs de front ou la chaleur).
+  jeunes commence en an 2) ; fausse sous 1,2 (c'étaient les quatre runs de front ou la chaleur).
 - **P8 (réveil)** : réveil ponctuel **1 à 50 ms par maille** hors chunks ; avec les chunks, **10 à 500 ms** ; le globe
   au plus 3 fois le plan. Prédiction faible : jamais chronométré.
 
@@ -160,3 +160,5 @@ version 2.
 
 - 2026-12-21 : ouverture ; lecture ; montage, prédictions et seuils écrits avant le code ; pré-mortem du
   contradicteur ; plan, prédictions et seuils en version 2 (8 points retenus), toujours avant le code.
+- 2026-12-21 : deux alertes du garde-fou sans dépassement réel, levées sans question : le libellé « Critère de fin »
+  mal écrit, puis 4 « réfutée » comptés dans les conditions des prédictions (aucune mesure faite) ; formulées « fausse si ».
