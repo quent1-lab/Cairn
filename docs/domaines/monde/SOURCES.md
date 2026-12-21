@@ -211,3 +211,25 @@ limites : `chantiers/EAU.md`, `chantiers/NEI.md`.
   (milieu de la fourchette 500-5 000 km). Le transport complet de R1 à 4 relevés par jour (q'v' compris) n'est pas
   téléchargé.
 - Pluie des terres par bande, GPCP, pour le rapport modèle / Terre : `scripts/eau/compteurs.py`.
+
+## La neige : fonte, seuil pluie-neige, densité (NEI-b1, 2026-12-21, sourceur)
+
+Détail et usage : `chantiers/NEI.md`. Les tables de Hock 2003, Sturm et al. 1995 et 2010 n'ont pas été lues (PDF
+illisibles) : ce qui en vient ici est de seconde main.
+- **Seuil pluie-neige** (Jennings et al. 2018, Nat. Commun. 9:1148, [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5861046),
+  lu en entier ; 17,8 millions d'observations, 11 924 stations de l'hémisphère Nord, 1978-2007, seuil calculé à 6 883) :
+  la neige fait 50 % de la précipitation à **1,0 °C** en moyenne (− 0,4 à 2,4 °C pour 95 % des stations) ; plus chaud
+  dans l'air sec et en altitude (4,5 °C à 40-50 % d'humidité, 0,7 °C à 90-100 % ; − 0,3 °C par + 10 kPa), donc dans
+  l'intérieur des continents (jusqu'à 3,8 °C dans les Rocheuses, 4,5 °C au Tibet), plus frais au bord de la mer
+  (0,6-1,5 °C sur la côte Pacifique) ; la zone mixte (10 à 90 % de neige) est large de 2,6 à 4,6 °C.
+- **Facteur de fonte degré-jour** (de seconde main) : 2 à 6 mm/°C/jour « typique » (0,5 à 20 en tout ; revue citant
+  Hock 2003, [The Cryosphere 17, 211, 2023](https://tc.copernicus.org/articles/17/211/2023/)) ; forêt ≈ 2,4, terrain
+  ouvert ≈ 3,5 (12 et 9 stations à jalons, 1959-1978, région non précisée, [scilit](https://scilit.net/publications/5d43857d682fe2554e6111bca368a227)) ;
+  terrain ouvert 4,1, cédraies 2,1-2,9 (Japon, [J-STAGE](https://www.jstage.jst.go.jp/article/jjshwr/31/4/31_292/_article/-char/en)).
+- **Densité du manteau** (Sturm et al. 2010, J. Hydrometeorol. 11:1380, DOI 10.1175/2010JHM1202.1 ; coefficients lus
+  dans le paquet R nixmass, [swe.st10.R](https://rdrr.io/cran/nixmass/src/R/swe.st10.R), à vérifier contre la table 4) :
+  ρ = (ρmax − ρ0)(1 − exp(− k1 h − k2 jour)) + ρ0 (g/cm³, h en cm, jour compté du 1er octobre) ; ρ0 / ρmax : taïga
+  0,217 / 0,217 (constante), toundra 0,243 / 0,363, prairie 0,233 / 0,594, maritime 0,258 / 0,598, alpine
+  0,224 / 0,598.
+- **Classes de Sturm, Holmgren et Liston 1995** (J. Climate 8:1261) : six classes (toundra, taïga, alpine, maritime,
+  prairie, éphémère) ; hauteurs et durées par classe **non lues**.
