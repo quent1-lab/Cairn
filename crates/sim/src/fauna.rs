@@ -2725,6 +2725,24 @@ impl CellIndex {
     }
 }
 
+/// Les paires de points à `r` tuiles au plus l'un de l'autre, `(i, j)` avec
+/// `i < j`, rangées comme deux boucles emboîtées les donneraient. Géométrie
+/// plane : sur la sphère, une case de `r` tuiles de grille perdrait des paires
+/// (`docs/domaines/monde/chantiers/J2-d2.md`, « Débat », point 6).
+pub(crate) fn pairs_within(r: f64, points: impl Iterator<Item = (f64, f64)>) -> Vec<(usize, usize)> {
+    let pts: Vec<(f64, f64)> = points.collect();
+    // Une tuile de marge : deux points à `r` exactement ne sautent pas une case
+    // par l'arrondi de la division.
+    let index = CellIndex::new(r + 1.0, pts.iter().copied());
+    let mut out = Vec::new();
+    for (i, &p) in pts.iter().enumerate() {
+        let first = out.len();
+        out.extend(index.around(p).filter(|&j| j > i && cairn_core::geo::distance2(pts[j], p) <= r * r).map(|j| (i, j)));
+        out[first..].sort_unstable();
+    }
+    out
+}
+
 /// Un troupeau tel que le voit la passe de fusion : (identifiant stable,
 /// position, effectif, espèce, sauvage). « Sauvage » = ni ancré à un foyer ni
 /// en cours d'apprivoisement : le cheptel appartient à un clan, et fondre un
@@ -3448,25 +3466,21 @@ pub fn update_packs(
         // Les paires au contact ce tick ; une paire déjà au contact au tick
         // précédent (`contacts`) ne se rencontre pas de nouveau.
         let mut now: std::collections::BTreeSet<(u64, u64)> = std::collections::BTreeSet::new();
-        for i in 0..all.len() {
-            for j in i + 1..all.len() {
-                let (a, b) = (&all[i], &all[j]);
-                let d2 = cairn_core::geo::distance2(b.1, a.1);
-                if d2 > PACK_SMELL_TILES * PACK_SMELL_TILES {
-                    continue;
-                }
-                now.insert((a.0, b.0));
-                if contacts.contains(&(a.0, b.0)) {
-                    continue;
-                }
-                hunt.strife_meetings += 1;
-                let mut rng = Pcg32::new(tick_seed ^ 0x57_21FE, splitmix64(a.0) ^ b.0);
-                if rng.next_f32() < STRIFE_DEATH {
-                    let odds = STRIFE_ODDS_PER_WOLF.powf_p(a.2 - b.2);
-                    let loser = if rng.next_f32() < odds / (1.0 + odds) { b.0 } else { a.0 };
-                    strife_dead.push((loser, 1.0));
-                    hunt.strife_deaths += 1;
-                }
+        // Par cases (J2-d2) : les mêmes paires, dans le même ordre, qu'en les
+        // comparant toutes ; ce balayage faisait 12 N² distances par jour.
+        for (i, j) in pairs_within(PACK_SMELL_TILES, all.iter().map(|a| a.1)) {
+            let (a, b) = (&all[i], &all[j]);
+            now.insert((a.0, b.0));
+            if contacts.contains(&(a.0, b.0)) {
+                continue;
+            }
+            hunt.strife_meetings += 1;
+            let mut rng = Pcg32::new(tick_seed ^ 0x57_21FE, splitmix64(a.0) ^ b.0);
+            if rng.next_f32() < STRIFE_DEATH {
+                let odds = STRIFE_ODDS_PER_WOLF.powf_p(a.2 - b.2);
+                let loser = if rng.next_f32() < odds / (1.0 + odds) { b.0 } else { a.0 };
+                strife_dead.push((loser, 1.0));
+                hunt.strife_deaths += 1;
             }
         }
         *contacts = now;
@@ -6013,5 +6027,29 @@ mod index_par_cases {
             assert!(want.iter().all(|i| got.binary_search(i).is_ok()), "point {k} : un voisin manque");
             assert!(want.len() > 1, "point {k} : aucun voisin, le test ne dit rien");
         }
+    }
+
+    /// `pairs_within` rend exactement les paires de deux boucles emboîtées, dans
+    /// leur ordre, bord compris (J2-d2 : la lutte des meutes tire au sort dans
+    /// cet ordre).
+    #[test]
+    fn les_paires_sont_celles_des_deux_boucles() {
+        let r = 200.0;
+        let mut rng = Pcg32::new(11, 1);
+        let mut pts: Vec<(f64, f64)> = (0..1200)
+            .map(|_| (f64::from(rng.next_u32() % 128) * 50.0 - 3200.0, f64::from(rng.next_u32() % 128) * 50.0 - 3200.0))
+            .collect();
+        pts.extend((0..800).map(|_| (rng.next_f64() * 6400.0 - 3200.0, rng.next_f64() * 6400.0 - 3200.0)));
+        let mut want = Vec::new();
+        for i in 0..pts.len() {
+            for j in i + 1..pts.len() {
+                if cairn_core::geo::distance2(pts[j], pts[i]) <= r * r {
+                    want.push((i, j));
+                }
+            }
+        }
+        let edge = want.iter().filter(|&&(i, j)| cairn_core::geo::distance2(pts[j], pts[i]) == r * r).count();
+        assert!(want.len() > 1000 && edge > 10, "{} paires, {edge} au bord : le test ne dit rien", want.len());
+        assert_eq!(super::pairs_within(r, pts.iter().copied()), want);
     }
 }
