@@ -18,8 +18,8 @@ pub const MAGIC: &[u8; 8] = b"CAIRNCLI";
 pub const FORMAT: u32 = 1;
 /// La version du calcul des grilles : **à augmenter à chaque changement** de l'humidité, de la pluie, de son cycle ou
 /// de la saison qui ne passe pas par l'élévation ou la température (les points témoins voient ces deux-là).
-pub const CLIMATE_VERSION: u32 = 2;
-// Historique : 1, PAQ (2026-12-21) ; 2, les sommets du globe sans plafond (2026-12-22 : la pluie et la saison lisent le relief).
+pub const CLIMATE_VERSION: u32 = 3;
+// Historique : 1, PAQ (2026-12-21) ; 2, les sommets du globe sans plafond (2026-12-22 : la pluie et la saison lisent le relief) ; 3, leur limite douce à la hauteur de l'Everest (2026-12-22).
 
 /// Grilles présentes : l'humidité de l'année et le cycle de la pluie (toujours ensemble, calculés ensemble).
 pub const HAS_RAIN: u8 = 1;

@@ -233,3 +233,13 @@ illisibles) : ce qui en vient ici est de seconde main.
   0,224 / 0,598.
 - **Classes de Sturm, Holmgren et Liston 1995** (J. Climate 8:1261) : six classes (toundra, taïga, alpine, maritime,
   prairie, éphémère) ; hauteurs et durées par classe **non lues**.
+
+## Les sommets (SOM, 2026-12-22, sourceur)
+
+- **Everest** : 8 848,86 m, mesure conjointe de la Chine et du Népal annoncée le 8 décembre 2020 (presse, de seconde main) :
+  https://www.aljazeera.com/news/2020/12/8/mt-everest-nepal-china-announce-revised-height-at-8848-metres
+- **Hauteur limite par la résistance des roches** : Weisskopf, V. F. (1975), « Of atoms, mountains, and stars », *Science* 187,
+  605-612 : ≈ 44 km pour la Terre selon un résumé (article non lu) ; une dérivation pédagogique du même argument donne ≈ 10 km,
+  fourchette 5-50 km (A. Zlokapa, MIT : https://www.mit.edu/~azlokapa/questions/mountain.html, lue).
+- **Limite par l'érosion glaciaire** : Egholm et al. (2009), « Glacial effects limiting mountain height », *Nature* 460, 884-887 :
+  la hauteur des chaînes suit la ligne des neiges ; « ≈ 1 500 m au-dessus » selon une dépêche (article non lu).

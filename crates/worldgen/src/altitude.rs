@@ -276,10 +276,10 @@ impl AltitudeField {
                 + m_p * self.plateau_height(p, v.plateau)
                 + m_r * a_old * (v.base_level + r_s)
         };
-        // Pas de plafond sur les terres (décision de l'utilisateur, 2026-12-22) : l'écrêtage à 1 (4 000 m) faisait des
-        // plateaux plats bordés de falaises, une porte tout ou rien qui ne répond à aucune limite physique (la Terre
-        // monte à 8 849 m, son p99 à 4 820 m). Le fond reste borné à −1, comme sur le plan.
-        e.max(-1.0)
+        // Pas de plateau aux sommets (décision de l'utilisateur, 2026-12-22) : l'écrêtage à 1 (4 000 m) faisait des
+        // plateaux plats bordés de falaises. Au-dessus de 1, l'altitude s'approche en douceur du plus haut sommet de la
+        // Terre ([`summit_limit`]). Le fond reste borné à −1, comme sur le plan.
+        summit_limit(e).max(-1.0)
     }
 
     /// La distance à la côte estimée en `p` (km) : c / |∇c|, le gradient de la continentalité pris par différences de
@@ -388,6 +388,25 @@ fn smoothstep(edge0: f64, edge1: f64, x: f64) -> f64 {
     t * t * (3.0 - 2.0 * t)
 }
 
+
+/// Le plus haut sommet de la Terre, en unités d'altitude (1 = 4 000 m) : 8 848,86 m (Everest, mesure conjointe de la
+/// Chine et du Népal, 2020 ; `docs/domaines/monde/SOURCES.md`).
+pub const EARTH_SUMMIT: f64 = 8_848.86 / 4_000.0;
+
+/// **La limite douce des sommets du globe** (2026-12-22, décision de l'utilisateur ; choix de Claude pour sa forme) :
+/// sous 1 (4 000 m), l'altitude ne change pas ; au-dessus, 1 + (S − 1) th((e − 1) / (S − 1)), qui part avec la pente 1
+/// (sans cassure) et ne dépasse jamais S = [`EARTH_SUMMIT`]. La limite physique de la hauteur d'une montagne n'est pas
+/// connue mieux qu'à 10-44 km près (résistance des roches, Weisskopf 1975, lu de seconde main) : elle ne borne rien ici.
+/// Comme les plateaux suivent les quantiles des terres de la Terre ([`EARTH_SMOOTH_LAND_QUANTILES`]), les sommets
+/// suivent son plus haut point observé. Non sourcés : le départ à 4 000 m (l'ancien écrêtage) et la forme en th.
+pub fn summit_limit(e: f64) -> f64 {
+    if e <= 1.0 {
+        return e;
+    }
+    let s = EARTH_SUMMIT - 1.0;
+    // th x = 1 − 2 / (e^{2x} + 1), par la façade portable (x ≥ 0 : stable).
+    1.0 + s * (1.0 - 2.0 / ((2.0 * (e - 1.0) / s).exp_p() + 1.0))
+}
 #[cfg(test)]
 mod tests {
     use super::*;

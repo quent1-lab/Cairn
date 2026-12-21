@@ -549,6 +549,23 @@ mod tests {
         assert!(above > 0 && flat == 0, "{above} points au-dessus de 4 000 m, {flat} pile à 4 000 m");
     }
 
+    /// La limite douce des sommets : l'identité sous 4 000 m, sans cassure de pente, croissante, jamais au-dessus du
+    /// plus haut sommet de la Terre.
+    #[test]
+    fn la_limite_des_sommets_est_douce_et_bornee() {
+        use crate::altitude::{EARTH_SUMMIT, summit_limit};
+        assert_eq!(summit_limit(0.7).to_bits(), 0.7f64.to_bits());
+        let slope = (summit_limit(1.0 + 1e-6) - 1.0) / 1e-6;
+        assert!((slope - 1.0).abs() < 1e-3, "pente {slope} au départ");
+        let mut prev = 1.0;
+        for k in 1..=400 {
+            let v = summit_limit(1.0 + k as f64 * 0.05);
+            assert!(v > prev && v < EARTH_SUMMIT, "{v} pour {}", 1.0 + k as f64 * 0.05);
+            prev = v;
+        }
+        assert!(EARTH_SUMMIT - summit_limit(8.0) < 0.01, "la limite n'est pas approchée");
+    }
+
     /// AGR-1c : hors des terres, la mer ; dedans, le terrain au bit près du
     /// plan infini, humidité comprise (la mer est un bord, pas un climat).
     #[test]
