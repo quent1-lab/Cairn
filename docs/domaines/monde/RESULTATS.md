@@ -668,8 +668,8 @@ Fichier : `chantiers/EAU.md` (cap, EAU-a, EAU-b1, EAU-b2, contre-lecture, EAU-c,
 
 **Limites** (`EAU.md`, contre-lecture et « Ce que j'ai pu manquer »)
 - La vitesse du modèle n'est comparée qu'en moyenne de la sphère, non par bande ; le transport par les tourbillons n'est pas mesuré et double compte possible de D avec les ondes stationnaires portées par l'écoulement moyen (VLO) ; la part du relief n'est mesurée que par différence ; la comparaison par bande n'est pas au même régime de distance à la mer (continents de 350 km, sans Sahara ni Australie) ; médianes pour λρ et la pluie, moyennes seulement à EAU-c ; la pluie sans relief tombe à 0,61 à 60-70°.
-- **Pour NEI** : les bandes de la neige (40-70°) pleuvent 1,1-1,6 fois la Terre en médiane, 1,5-2,8 en moyenne ; l'épaisseur de neige sera trop forte de ce facteur tant qu'`ORO` n'est pas fait (la durée de la neige en dépend peu).
-- **Au registre** (`CHANTIERS.md`) : `ORO`, `BIO` ; NEI reprend.
+- **Pour NEI** (lu avant NEI) : les bandes de la neige (40-70°) pleuvent 1,1-1,6 fois la Terre en médiane, 1,5-2,8 en moyenne ; ce que la neige en a fait : section NEI ci-dessous.
+- **Au registre** (`CHANTIERS.md`) : `ORO`, `BIO` ; NEI repris puis clos (section suivante).
 
 ## NEI — la neige du globe (clos le 2026-12-21)
 

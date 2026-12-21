@@ -22,7 +22,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-c → NEI → NEI-b (NEI-a clos)
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
-- **Dernier point de cap** : le commit de clôture (2026-12-21) ; avant : 2aa207e4 (2026-12-20, suspension), d799eb78 (ouverture)
+- **Dernier point de cap** : 7040fd91 (2026-12-21, clôture) ; avant : 2aa207e4 (2026-12-20, suspension), d799eb78 (ouverture)
 - **Dérogations** : 2026-12-21, après NEI-b2 (seuil écrit avant : C2 réfutée hors du sens du relief), décision de l'utilisateur « Clore, manques au registre (Recommandé) » : NEI clos, le champ gardé, `NEI-c` au registre, J2-d ensuite. 2026-12-20, après NEI-a (garde-fou : prédictions réfutées), décision de l'utilisateur « Suspendre NEI, l'eau d'abord » (la recommandation) : NEI suspendu, `EAU` ouvert à part (une seule échelle de temps de l'eau du globe). 2026-12-20, profondeur 2 accordée par l'utilisateur (réponse « Pluie en mm d'abord », la recommandation, qui annonçait 2 à 3 morceaux) : NEI-a la pluie en mm, NEI-b le manteau neigeux.
 
 ## Lecture : le code contre la Terre (2026-12-20, `f53198e7`)

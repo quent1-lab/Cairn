@@ -68,7 +68,7 @@ du Sud ne la montrent pas (0 à − 0,1).
 | **ANO-g** | ✔ clos le 2026-12-20 (`e26b81cd`, `ANO-g.md`) : l'anomalie du jour se lit sur la sphère, à l'échelle de la Terre ramenée ; plan au bit près, `ANOMALY_SCALE` reste 0 | B, mécanisme faux par construction | — |
 | **PLU** | ✔ clos le 2026-12-20 (`7167bd02`, `7712c8c3`, contre-lecture `77adec4d`, `PLU.md`) : le mouvement vertical en service, le cycle de la pluie gardé en champ (`RainCycle`), plan au bit près ; la saison sèche n'est pas livrée, `RainCycle` non branché avant HUM-2b-2 | B, mécanisme absent | — |
 | NEI | ✔ clos le 2026-12-21 (`69060433`, `b45b928e` ; `NEI.md`) : la pluie du globe en mm et la saison de neige (manteau par degré-jour sur une météo tirée), lues par rien avant J2-d ; un mois de trop dans les hivers doux ; `NEI-c` au registre | B, mécanisme absent | `globe_neige` (CSV par maille), `scripts/nei/neige_globe.py` |
-| EAU | ▶ ouvert le 2026-12-20 (`EAU.md`) : une seule échelle de temps pour l'eau du globe | B, mécanisme faux par construction | pluie en mm, part de désert |
+| EAU | ✔ clos le 2026-12-21 (`acb8e409`, `3163b3aa`, `3cb47c23` ; `EAU.md`) : une seule échelle de temps pour l'eau du globe | B, mécanisme faux par construction | pluie en mm, part de désert |
 
 **Pourquoi la moyenne d'abord** : elle seule change la carte des biomes du générateur (`Biome::classify` lit la
 moyenne annuelle), et l'amplitude se mesure en écart à elle. L'amplitude ne pèse que sur la simulation, qui ne vit
