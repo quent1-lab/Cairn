@@ -48,9 +48,10 @@ const CIEL_FS = COMMUN + `uniform vec3 uCam,uF,uD,uU;uniform vec2 uT;uniform flo
 void main(){
   vec2 s=(gl_FragCoord.xy/uT*2.-1.)*vec2(uT.x/uT.y,1.)*uTan;vec3 d=normalize(uF+uD*s.x+uU*s.y);
   vec3 c=vec3(.071,.082,.110),g=floor(d*260.);if(h31(g)>.9975&&(length(uCam)>1.2||dot(normalize(uCam),uSoleil)<-.1))c=vec3(.35+.5*h31(g+7.));
-  float b=-dot(uCam,d);
-  if(b>0.){vec3 p=uCam+d*b;float e=asin(clamp(dot(normalize(p),uSoleil),-1.,1.))*57.29578,f=exp(-max(length(p)-1.,0.)/mix(.02,.035,clamp(length(uCam)-1.,0.,1.)));
-    c=mix(c,mix(vec3(.38,.6,.85),vec3(.8,.55,.45),1.-smoothstep(-2.,14.,e))*max(teinte(e),.12),f*.75*smoothstep(-16.,4.,e)+f*.05);}
+  // Le point du regard le plus proche du sol ; l'œil lui-même quand on regarde vers le haut.
+  float b=max(-dot(uCam,d),0.);
+  {vec3 p=uCam+d*b;float e=asin(clamp(dot(normalize(p),uSoleil),-1.,1.))*57.29578,f=exp(-max(length(p)-1.,0.)/mix(.02,.035,clamp(length(uCam)-1.,0.,1.)));
+    c=mix(c,mix(vec3(.38,.6,.85),vec3(.8,.55,.45),1.-smoothstep(-2.,14.,e))*max(teinte(e),.12),(f*.75*smoothstep(-16.,4.,e)+f*.05)*mix(1.,.6,clamp(dot(d,normalize(uCam)),0.,1.)));}
   o=sortie(c,gl_FragCoord.xy);
 }`;
 const SOL_VS = `#version 300 es
@@ -70,10 +71,10 @@ void main(){
   }else{
     vec3 t1=normalize(uAxe-p*dot(p,uAxe)),t2=cross(p,t1),n=normalize(p-(t1*r.x+t2*r.y)*uOmbre);
     vec4 k=texture(uCoul,vUV);c=k.rgb;float q=d*uPixel*uRayon;
-    for(int i=0;i<4;i++){float L=i==0?6.:i==1?1.2:i==2?.25:.05,w=clamp(L/q/3.-1.,0.,1.);if(w>0.)c*=1.+w*.13*(vn(p*uRayon/L)-.5);}
+    for(int i=0;i<5;i++){float L=i==0?6.:i==1?1.2:i==2?.25:i==3?.05:.01,w=clamp(L/q/3.-1.,0.,1.);if(w>0.)c*=1.+w*.13*(vn(p*uRayon/L)-.5);}
     // Le grain des houppiers est accroché au terrain : sa maille ne prend que des tailles fixes, doublées d'un palier à
     // l'autre et fondues entre deux. Une maille qui suivrait la distance ferait glisser le motif à chaque mouvement.
-    float pal=max(0.,log2(q*3./.09)),bas=floor(pal),fr=pal-bas,L=.09*exp2(bas);
+    float pal=max(0.,log2(q*3./.012)),bas=floor(pal),fr=pal-bas,L=.012*exp2(bas);
     float f=.5+(mix(vn(p*uRayon/L),vn(p*uRayon/(2.*L)+17.),fr)-.5)/sqrt(fr*fr+(1.-fr)*(1.-fr));if(k.a>.05&&f<k.a*.62)c*=f<k.a*.35?.74:.86;
     // Le jour, le relief suit le soleil ; la nuit et au ras de l'horizon, une lumière fixe le garde lisible.
     vec3 no=normalize(vec3(0,0,1)-p*p.z+vec3(1e-5,0,0)),es=cross(no,p),fixe=normalize(p*1.2+no*.6-es*.6);
@@ -119,7 +120,7 @@ const texture = (int, type, donnees) => {
 };
 const tuiles = new Map(), attente = [];
 let encours = 0, image = 0, sale = true, fin = M.fin;
-const FIN = 9; // un point tous les 7 m environ, quand les fils de fond savent faire le terrain
+const FIN = 11; // un point tous les 1,8 m environ (la tuile du monde en fait 2), quand les fils de fond font le terrain
 function decrire(l, f, i, j) {
   const n = 1 << l, c = direction(f, (i + .5) / n, (j + .5) / n);
   // Avant d'être chargée, une tuile prend les altitudes de sa mère.
@@ -220,15 +221,18 @@ function altitude(p) { // la plus fine des tuiles chargées
 }
 
 // ---------- Caméra ----------
-const TAN = Math.tan(21 * RAD), LOIN = 2.75, pres = () => (fin > M.fin ? 4 : 120) / RKM, EX = 3, PX = Math.max(1, +Q.get('px') || 2);
+const TAN = Math.tan(21 * RAD), LOIN = 2.75, pres = () => (fin > M.fin ? .15 : 120) / RKM, EX = 3, PX = Math.max(1, +Q.get('px') || 2);
 const E = { la: -.25, lo: 2.75, D: LOIN, lacet: 0, sel: null, jour: 172, heure: 0, jeu: false };
 const recul = () => innerHeight > innerWidth && E.D > 1 ? 1.95 : 1;
 const soleil = () => point(-23.44 * RAD * Math.cos(2 * Math.PI * (E.jour - 1) / 365), (12 - E.heure) * 15 * RAD);
 function camera() {
   const D = E.D * recul(), p = point(E.la, E.lo), e = [-Math.sin(E.lo), Math.cos(E.lo), 0], n = vect(p, e);
-  const bas = 1 - lisse(Math.log(12 / RKM), Math.log(1.2), Math.log(D)), ti = bas * 62 * RAD, ex = 1 + (EX - 1) * (1 - bas);
+  const bas = 1 - lisse(Math.log(12 / RKM), Math.log(1.2), Math.log(D)), ti = (bas * 62 + 16 * (1 - lisse(Math.log(.4 / RKM), Math.log(5 / RKM), Math.log(D)))) * RAD, ex = 1 + (EX - 1) * (1 - bas);
   const av = plus(fois(n, Math.cos(E.lacet)), e, Math.sin(E.lacet)), cible = fois(p, 1 + Math.max(altitude(p), 0) * METRE * ex);
-  const o = plus(plus(cible, p, D * Math.cos(ti)), av, -D * Math.sin(ti)), F = unit(plus(cible, o, -1));
+  let o = plus(plus(cible, p, D * Math.cos(ti)), av, -D * Math.sin(ti));
+  // L'œil ne passe pas sous le relief : au moins 15 % de sa distance au-dessus du sol où il se trouve.
+  const ro = Math.hypot(...o), sous = 1 + Math.max(altitude(fois(o, 1 / ro)), 0) * METRE * ex + .15 * D; if (ti > .05 && ro < sous) o = fois(o, sous / ro);
+  const F = unit(plus(cible, o, -1));
   const R = unit(vect(F, ti < .05 ? av : p)); return { o, F, R, U: vect(R, F), ex, D };
 }
 let compte = { tuiles: 0, triangles: 0 }, cam;
@@ -289,7 +293,7 @@ function infos() {
   const [la, lo] = E.sel || [E.la, E.lo], p = point(la, lo), so = soleil(), d = Math.asin(so[2]);
   const j = 2 * Math.acos(Math.min(1, Math.max(-1, -Math.tan(la) * Math.tan(d)))) / RAD / 15, e = Math.asin(Math.max(-1, Math.min(1, scal(p, so)))) / RAD, z = altitude(p);
   ecrire('iLat', `${fr(Math.abs(la / RAD), 1)}° ${la < 0 ? 'S' : 'N'}`); ecrire('iAlt', z > 0 ? `${fr(z)} m` : 'mer'); ecrire('iH', heures(E.heure + lo / RAD / 15));
-  ecrire('iJ', j > 23.99 ? 'jour polaire' : j < .01 ? 'nuit polaire' : heures(j)); ecrire('iS', `${e < 0 ? '−' : ''}${fr(Math.abs(e))}°`); ecrire('iD', `${fr(cam.D * RKM, cam.D * RKM < 20 ? 1 : 0)} km`);
+  ecrire('iJ', j > 23.99 ? 'jour polaire' : j < .01 ? 'nuit polaire' : heures(j)); ecrire('iS', `${e < 0 ? '−' : ''}${fr(Math.abs(e))}°`); ecrire('iD', cam.D * RKM < 1 ? `${fr(cam.D * RKM * 1000)} m` : `${fr(cam.D * RKM, cam.D * RKM < 20 ? 1 : 0)} km`);
   ecrire('tJ', `${E.jour} · ${E.jour < 81 || E.jour >= 355 ? 'hiver' : E.jour < 172 ? 'printemps' : E.jour < 264 ? 'été' : 'automne'} au nord`); ecrire('tH', heures(E.heure)); $('rJ').value = E.jour; $('rH').value = E.heure;
 }
 $('rJ').oninput = e => { E.jour = +e.target.value; sale = true; }; $('rH').oninput = e => { E.heure = +e.target.value; sale = true; };

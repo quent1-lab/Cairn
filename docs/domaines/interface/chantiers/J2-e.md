@@ -1,7 +1,7 @@
 # J2-e — les vues du globe
 
 ## Cap
-- Statut : ouvert le 2026-12-21 ; piste A choisie le jour même ; e0 et e1 faits (cadence tenue au téléphone, PC à mesurer), e2 à essayer par l'utilisateur
+- Statut : ouvert le 2026-12-21 ; piste A choisie le jour même ; e0 et e1 faits (cadence tenue au téléphone, PC à mesurer), e2 validé au téléphone par l'utilisateur, e3 écrit
 - Sert : le critère 6 de J2 (« une démo montrable : le globe vu sur la plateforme »), `docs/CADRAGE.md` §58
 - Échéance : à fixer avec l'utilisateur au choix de la maquette
 - Critère de fin : le globe d'une vraie seed vu sur la plateforme, de l'orbite au sol, lumière à la latitude vraie,
@@ -133,4 +133,18 @@ arête et coin du cube, 4 seeds.
 - Mer sans trame ni damier (retour de l'utilisateur : la trame semblait bouger).
 - **Relevé, territoire sim** : le sommet de 46,0° N, 174,1° O est un plateau plat à exactement 4 000 m, bordé de falaises ; sans doute
   l'altitude plafonnée à 1 par le générateur. Vu sur une image, pas mesuré.
+- **Téléphone de l'utilisateur, 2026-12-21** (`7ce31888`) : 60 images/s, pire 5 % 16,8 ms aux quatre vues, 252 k à 627 k triangles. À
+  l'œil : première image nette en moins de 1 s, dernière mise au point en moins de 2 s. Plus aucune gêne (grain, mer).
+- **Plafond d'altitude du générateur** (l'utilisateur l'a vu aussi ; `crates/client/plafond_globe.py`, graine 1845444836, générateur
+  `4a44ecd0`) : 514 km² à 4 000 m, 0,11 % des terres mais 35 % de ce qui dépasse 3 000 m. Écrêtage connu de REL-c
+  (`altitude.rs`, `clamp(-1.0, 1.0)`). Décision à l'utilisateur : fidélité du générateur gelée jusqu'après J3.
 
+
+## e3 — le sol, sans arbres (écrit le 2026-12-21, à essayer par l'utilisateur)
+- `globe.js` : tuiles jusqu'au niveau 11 (un point tous les ≈ 1,8 m, la tuile du monde en fait 2), vue jusqu'à 150 m ; l'œil reste
+  au-dessus du relief (15 % de sa distance au moins) ; la caméra se redresse sous 5 km pour montrer l'horizon ; le ciel se dessine
+  aussi au-dessus de l'horizon (il était noir près du sol).
+- Vu (rendu logiciel, téléphone, pixel × 4) : 2 km sur un sommet, 1 km, 600 m de jour et de nuit, 200 m, orbite ; aucune erreur
+  JavaScript. Des tuiles chargeaient encore sur les vues proches (10 à 20 en attente) : la netteté finale n'est pas vue.
+- Pas vérifié : la cadence près du sol (le banc de la page s'arrête à 20 km), le bureau, la page servie par `cairn-server`,
+  `build.sh`, un coin du cube sur terre.
