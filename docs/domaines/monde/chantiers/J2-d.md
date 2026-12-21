@@ -209,6 +209,23 @@ Construction 223 s, pic 214 Mo, Pi à 48 °C. **Le seuil écrit est franchi : le
 médiane**, l'objectif de 50 ans par jour est manqué quoi que fassent les prédateurs ; le plancher de 1 080 s se juge avec
 les meutes. a = 2,7-3,5 ms et b = 0,46 ms : P1 tenue pour ces deux termes.
 
+**Avec meutes** (une par 200 km² au départ), seed 54 :
+
+| an | total | mailles à gibier | mailles vides | meutes | reste | meutes (moyenne) | ms par meute et par an |
+|---|---|---|---|---|---|---|---|
+| 1 | 526 s | 298 s | 111 s | 80 s | 36 s | 2 111 | 38 |
+| 2 | **731 s** | 380 s | 111 s | 199 s | 40 s | 3 820 | 52 |
+
+Une meute coûte 38 à 52 ms par an, **dix fois moins que sur l'île (0,36 s)** : P1 est fausse pour c, par le bas ;
+explication candidate, non mesurée : l'humidité du plan se calcule en remontant le vent, celle du globe se lit sur une
+grille. Mais les meutes presque doublent en un an : le poste grandit encore après l'an 2.
+
+**Dans le rejeu** (VM, seed 54 sans meutes, 20 jours, `05b8e600`, `out/j2d/parts_54.log`) : pousse du fourrage
+740 ms par jour, dont **≈ 570 dans les mailles sans gibier** (surtout la mer, où rien ne pousse) ; saison et lumière 70 ;
+les vingt-quatre heures des bêtes 752. Deux leviers sans changer le monde, à chiffrer s'ils sont retenus : ne plus
+rejouer les mailles où rien ne pousse (≈ 111 s par an sur la Pi) ; rejouer les mailles en parallèle (chacune ne lit
+qu'elle-même ; la Pi a 4 cœurs, le banc en utilise un).
+
 ### Le réveil : l'essai sur le plan (VM, seed 42, 3 sites, 2 jours, `out/j2d/reveil_essai.*`)
 
 90 à 103 mailles réveillées à l'arrivée d'une bande immobile, puis 29 à 64 de plus le lendemain (un égaré réveille sa
