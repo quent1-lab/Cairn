@@ -189,8 +189,14 @@ impl World {
     /// Comme [`new`](Self::new), mais avec une config de worldgen — le client
     /// s'en sert pour une humidité « rapide » afin de rester interactif.
     pub fn with_config(seed: WorldSeed, capacity: usize, cfg: WorldGenConfig) -> Self {
+        Self::with_worldgen(WorldGen::with_config(seed, cfg), capacity)
+    }
+
+    /// Un monde sur un générateur déjà construit : le globe (J2-d,
+    /// `WorldGen::globe`), ou un plan configuré.
+    pub fn with_worldgen(worldgen: WorldGen, capacity: usize) -> Self {
         Self {
-            worldgen: WorldGen::with_config(seed, cfg),
+            worldgen,
             chunks: BTreeMap::new(),
             last_access: BTreeMap::new(),
             lru: std::collections::BTreeSet::new(),

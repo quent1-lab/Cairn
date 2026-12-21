@@ -509,7 +509,14 @@ impl Sim {
     /// Comme [`new`](Self::new), mais avec une config de worldgen (le client
     /// veut une humidité rapide).
     pub fn with_config(seed: WorldSeed, chunk_capacity: usize, cfg: WorldGenConfig) -> Self {
-        let world = World::with_config(seed, chunk_capacity, cfg);
+        Self::with_worldgen(cairn_worldgen::WorldGen::with_config(seed, cfg), chunk_capacity)
+    }
+
+    /// La simulation sur un générateur déjà construit (J2-d) : sur le globe,
+    /// `Sim::with_worldgen(WorldGen::globe(seed, Globe::CAIRN), capacité)` ;
+    /// le climat lit la géométrie du générateur (`Climate::new`).
+    pub fn with_worldgen(worldgen: cairn_worldgen::WorldGen, chunk_capacity: usize) -> Self {
+        let world = World::with_worldgen(worldgen, chunk_capacity);
         let climate = Climate::new(world.worldgen());
         Self {
             world,
