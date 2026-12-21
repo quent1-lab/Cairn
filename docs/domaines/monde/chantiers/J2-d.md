@@ -23,7 +23,9 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
 - **Dernier point de cap** : bcf0ad98 (2026-12-21, ouverture : ménage des docs, commit qui précède)
-- **Dérogations** : aucune
+- **Dérogations** : 2026-12-21, l'utilisateur, au point de cap (trois prédictions de coût réfutées : P1 pour c, P4, P5) :
+  « Réduire le coût d'abord » → J2-d continue par **J2-d2** (`J2-d2.md` : trois corrections qui ne changent rien au monde
+  simulé) ; la sphère branchée, la déclinaison et les 365 jours attendent.
 
 ## Lecture : le code contre la référence (2026-12-21, `bcf0ad98`)
 
@@ -276,6 +278,36 @@ du jour 0 au jour 2 d'un même site ; (2) **un globe moins cher que le plan** pa
 sur une grille). Fausse si le globe coûte autant ou plus, ou si rien ne baisse avec les jours.
 Banc derrière celui du coût : `~/cairn/out/j2d/q3.sh`, 20 sites, 3 jours, plan 42 et globe 54.
 
+### Le réveil : mesuré (Pi, `0a01fb57`, 20 sites, 3 jours, `out/j2d/reveil/`, lu par `scripts/j2d/reveil.py`)
+
+Une bande de 25 immobile, Pi à 47 °C, jamais bridée. Moyennes sur ≈ 3 250 réveils ; médianes des 20 sites pour le reste.
+
+| | plan 42 (témoin) | globe 54 | seuil |
+|---|---|---|---|
+| un réveil (compte et pose), moyenne | 7,7 ms | **3,3 ms** (médiane 0,07 ; 12 sites-jours sur 58 au-dessus du seuil, jusqu'à 27) | 2,4 ms |
+| le jour d'une maille éveillée, jours 0 → 1 → 2 | 32 → 14 → 9,9 ms | **2,7 → 2,5 → 2,5 ms** | 1 ms |
+| mailles éveillées par bande, jours 0 → 1 → 2 | 100 → 138 → 160 | 98 → 130 → 166 | (70 supposées) |
+
+- **Les deux seuils du réveil sont dépassés** sur le globe : 1,4 fois pour le réveil en moyenne, 2,5 fois pour le jour
+  éveillé. De plus une bande immobile garde plus de mailles éveillées que supposé, et leur nombre croît encore au
+  jour 2. Avec 20 bandes à 166 mailles (calcul) : ≈ 8 s par jour simulé, contre 3,5 s pour tout le poste des humains.
+  Le seuil écrit renvoie à un chantier de coût du réveil : `REV` au registre, avant J3.
+- **L'hypothèse du premier contact tient** sur ses deux prédictions : le plan baisse avec les jours (32 → 9,9 ms), le
+  globe est moins cher que le plan. Elle n'explique pas les 2,5 ms **stables** du globe, qui restent à profiler.
+- Les réveils chers du globe viennent de 5 sites sur 20 (pose de 15 à 27 ms par maille) ; cause non cherchée.
+- **P8 tenue** en moyenne (1 à 50 ms par réveil, globe sous 3 fois le plan). Le réveil chunks compris n'a pas de
+  minuteur propre : cette moitié de P8 n'est pas jugée.
+
+### Verdict de J2-d1 (2026-12-21)
+
+Critère 1 : **plancher tenu l'an 2 sur quatre seeds (567 à 958 s), objectif manqué partout**. Tenues : P2, P3, P6, P7,
+P8 en moyenne. Réfutées : P1 pour c, P4, P5. Exclues du chiffre : la neige et la pluie du jour, la géométrie de la
+sphère, les humains.
+
+**Ce que j'ai pu manquer** : l'horizon (les meutes croissent encore à la fin de l'an 2, l'équilibre n'est pas mesuré) ;
+le calendrier de 360 jours ; une seule seed pour la linéarité et le réveil du globe ; la VM, cible de déploiement, a deux
+processeurs et n'est pas jugée par le critère.
+
 ## Journal
 
 - 2026-12-21 : ouverture ; lecture ; montage, prédictions et seuils écrits avant le code ; pré-mortem du
@@ -285,3 +317,5 @@ Banc derrière celui du coût : `~/cairn/out/j2d/q3.sh`, 20 sites, 3 jours, plan
 - 2026-12-21 : **défaut trouvé en route** : `Globe::tile_area` rend des tuiles² (4 m²), `globe_formes` et `globe_taches`
   la lisent en m² : leurs aires en km² sont 4 fois trop petites (seed 42 : 41,2 % de terres = 483 500 km², les deux
   terres listées 120 700). Les parts de terres sont justes. Touche les seuils en km² de J2-b1 et J2-b2 : `AIR` au registre.
+- 2026-12-21 : coût et réveil mesurés ; la file du réveil, écrite sans protéger ses variables, attendait un fichier
+  impossible : réécrite et relancée. Alerte du garde-fou, réelle ; question posée ; réponse : réduire le coût d'abord.
