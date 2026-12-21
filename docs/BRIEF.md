@@ -15,7 +15,7 @@
 
 | Sujet | Version 1 | Version 2 | Pourquoi |
 |---|---|---|---|
-| Forme du monde | infini, chunks générés à la demande | **un globe fini** de 300 km de rayon, plusieurs terres séparées par des mers | le monde infini était déjà contourné partout (bancs, périmètre) ; un monde fini se sauvegarde et borne la population par ses ressources [A.1, B.2] |
+| Forme du monde | infini, chunks générés à la demande | **un globe fini** de 305,6 km de rayon, plusieurs terres séparées par des mers | le monde infini était déjà contourné partout (bancs, périmètre) ; un monde fini se sauvegarde et borne la population par ses ressources [A.1, B.2] |
 | Population | 1 000 à 5 000 humains, simulés un par un | **aucun plafond** : le monde borne la population ; humains toujours simulés un par un ; à l'horizon proche, on s'attend à des villages d'une centaine de personnes (200 au plus), ce qui est une échelle de travail, pas une limite | un plafond est un résultat posé, pas une conséquence (règle 10) [A.3, B.3] |
 | Technique | arbre de techniques à prérequis (`techs.ron`) | **un système combinatoire** : matériaux à propriétés, gestes qui les transforment, essais qui peuvent échouer | un arbre caché reste une recette [D.2] |
 | Horizon | jusqu'au bronze et à l'écriture | **ouvert**, sans fin prévue, avec des jalons | ce qui intéresse est la structure sociale qui émerge, pas une case finale [A.3] |
@@ -125,12 +125,16 @@ multijoueur (chaque joueur agissant sur son clan) [A.3].
   animaux (feux, déboisement), à terme à un environnement astronomique (lune, marées, nuits claires).
 - **Feux naturels à leur fréquence réelle** (la foudre selon le climat et la saison). Ni facilité ni retenue.
 
-### 2.5 La nature loin des humains [ouvert]
+### 2.5 La nature loin des humains : la voie B [décidé, `CADRAGE.md` §28-29, §53-54]
 Une nature éveillée sur toutes les terres coûterait au moins 19 s par pas sur la VM (calcul : M3, mesuré jusqu'à
-10 000 km², étendu aux 340 000 km²). Il faut donc **soit une nature bien moins chère par km², soit une nature agrégée
-loin des humains** [§23, I.4]. **Préférence de l'utilisateur : une nature bien moins chère, éveillée partout**
-(CADRAGE §26) ; la viabilité des deux voies se mesure à l'étape d'architecture avant de trancher. Dans les deux cas, le périmètre de
-simulation ne doit pas changer ce qu'un humain perçoit (règle 10), ni dépendre de qui regarde le monde.
+10 000 km², étendu aux 340 000 km²) ; la voie A (une nature bien moins chère, éveillée partout) a été mesurée : ×1,7
+à ×2,8 au mieux, la faune individuelle du globe hors de la mémoire de la VM [§28]. **Décision de l'utilisateur : la
+voie B.** La nature est **agrégée par maille loin des humains** et **individuelle près d'eux** (ARCHITECTURE §5) ; la
+nature agrégée est vivante : toutes les mailles rejouées chaque jour, les échanges entre mailles (dispersion,
+migration, feu naturel, prédateurs) construits un par un [§29]. Loin des humains, le regard montre des bêtes tirées de
+la densité de la maille, les mêmes pour tous, sans effet sur la simulation. La voie B est acquise contre le modèle fin
+dans la boîte fermée, avec ses limites écrites [§53-54] ; son coût sur le globe entier est le critère 1 de J2. Le
+périmètre de simulation ne doit pas changer ce qu'un humain perçoit (règle 10), ni dépendre de qui regarde le monde.
 
 ---
 
@@ -302,7 +306,7 @@ Le plan est dans `docs/PLAN.md` ; chaque jalon produit une démo montrable et a 
 - **J0** — découper `Sim::step` en modèles, **à comportement constant** (même monde au bit près, témoin T0), avec le
   coût de chaque modèle.
 - **J1** — le bac à sable de la technique combinatoire, hors monde.
-- **J2** — le globe (300 km, 365 jours), une nature qui tient le coût du globe, les vues du globe en 3D.
+- **J2** — le globe (305,6 km de rayon, 365 jours), une nature qui tient le coût du globe, les vues du globe en 3D.
 - **J3** — des bandes avec bagage, apprentissage et perte, visibles sur la plateforme ; l'expérience n° 1 mesurée.
 
 Un test de la version 1 reste le vrai test, à tout jalon qui le permet : **deux seeds différentes racontent des
