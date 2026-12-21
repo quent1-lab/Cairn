@@ -193,6 +193,18 @@ moyenne (2,8 à 4,0 ; 1 173 590 km² pour 345 600 mailles). 350 000 km² de terr
 et 242 500 de mer, pas 87 500 et 260 000 comme dans les prédictions ; la simulation, elle, compte encore 4 km² par
 maille (l'aire vraie est un travail de J2-d). Le coût ramené se lira sur 103 000 mailles.
 
+### Le réveil : l'essai sur le plan (VM, seed 42, 3 sites, 2 jours, `out/j2d/reveil_essai.*`)
+
+90 à 103 mailles réveillées à l'arrivée d'une bande immobile, puis 29 à 64 de plus le lendemain (un égaré réveille sa
+maille, `field_pass`). Par maille : le compte 0,03 ms, **la pose 16,5 ms** ; ensuite **≈ 27 à 60 ms par maille éveillée
+et par jour** dans le pas des troupeaux (`4d.2 maj`). La nature éveillée de VOA (Pi, 13-14 µs/km²-h, posée depuis 10
+jours) ferait ≈ 1,3 ms par maille et par jour sur la Pi, ≈ 3 ms ici : un facteur 10 à 20.
+**Hypothèse, écrite avant la mesure sur la Pi** : c'est le premier contact avec le terrain (tuiles lues au générateur,
+humidité aux coins des chunks, que le plan calcule en remontant le vent). Elle prédit (1) un coût par maille qui baisse
+du jour 0 au jour 2 d'un même site ; (2) **un globe moins cher que le plan** par maille éveillée (son humidité se lit
+sur une grille). Fausse si le globe coûte autant ou plus, ou si rien ne baisse avec les jours.
+Banc derrière celui du coût : `~/cairn/out/j2d/q3.sh`, 20 sites, 3 jours, plan 42 et globe 54.
+
 ## Journal
 
 - 2026-12-21 : ouverture ; lecture ; montage, prédictions et seuils écrits avant le code ; pré-mortem du
