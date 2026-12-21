@@ -435,7 +435,7 @@ mailles de 0,75° :
   comme des terres tempérées (1,8 mm/jour), celles de la Terre sont sèches (arctique, intérieur des continents ; 7
   stations seulement).
 - **C3** : le plan n'a ni pluie en mm ni neige (test `le_plan_n_a_pas_de_saison_de_neige`) ; T0 rejoué sur la Pi au
-  commit `b45b928e` (verdict ci-dessous).
+  commit `b45b928e` : **9/9 identiques** (C3 tenue).
 - **Coût** : `snow_season` ≈ 0,5 ms par appel sur la VM (36 191 mailles en 8,7 s sur 2 fils ; la plupart hors du
   manteau : élévation, pluie, saison) ; J2-d choisira un cache par chunk ou une grille.
 
