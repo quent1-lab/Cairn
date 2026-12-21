@@ -22,7 +22,7 @@ Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde 
 - **Chaîne** : J2 → J2-d → J2-d1
 - **Profondeur** : 2
 - **Profondeur autorisée** : 2
-- **Dernier point de cap** : bcf0ad98 (2026-12-21, ouverture : ménage des docs, commit qui précède)
+- **Dernier point de cap** : 13bcdce1 (2026-12-21, réponse de l'utilisateur au point de cap)
 - **Dérogations** : 2026-12-21, l'utilisateur, au point de cap (trois prédictions de coût réfutées : P1 pour c, P4, P5) :
   « Réduire le coût d'abord » → J2-d continue par **J2-d2** (`J2-d2.md` : trois corrections qui ne changent rien au monde
   simulé) ; la sphère branchée, la déclinaison et les 365 jours attendent.
