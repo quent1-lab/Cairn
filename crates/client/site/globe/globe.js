@@ -59,7 +59,7 @@ precision highp float;
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aHaut;layout(location=2) in vec4 aReste; // altitude, jupe, u, v
 uniform mat4 uVP;uniform vec3 uOrig;uniform float uEx;out vec3 vVue;out vec3 vP;out vec2 vUV;
 void main(){vVue=uOrig+aPos+aHaut*(aReste.x*uEx-aReste.y);vP=aHaut;vUV=aReste.zw;gl_Position=uVP*vec4(vVue,1.);}`;
-const SOL_FS = COMMUN + `in vec3 vVue;in vec3 vP;in vec2 vUV;uniform sampler2D uPente,uCoul;uniform vec3 uAxe;uniform float uOmbre,uPixel,uRayon;out vec4 o;
+const SOL_FS = COMMUN + `in vec3 vVue;in vec3 vP;in vec2 vUV;uniform sampler2D uPente,uCoul;uniform vec3 uAxe;uniform float uOmbre,uPixel,uRayon,uReflet;out vec4 o;
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){
   vec3 p=normalize(vP);vec4 r=texture(uPente,vUV);float h=r.z,d=length(vVue),e=asin(clamp(dot(p,uSoleil),-1.,1.))*57.29578;vec3 c;
@@ -67,7 +67,9 @@ void main(){
     // Sans trame : fixe à l'écran, elle semblerait glisser sur l'eau unie dès que la vue bouge.
     c=mix(vec3(.36,.58,.72),vec3(.11,.22,.42),clamp(-h/60.,0.,1.));c=mix(c,vec3(.08,.16,.32),clamp((-h-60.)/110.,0.,1.));
     if(h>-3.)c=mix(c,vec3(.62,.74,.78),.3);
-    float s=max(dot(reflect(-uSoleil,p),-vVue/d),0.);if(e>0.)c+=smoothstep(.3,.95,pow(s,40.))*vec3(.22,.2,.14);
+    float s=max(dot(reflect(-uSoleil,p),-vVue/d),0.);
+    // Le reflet du soleil : une lueur large, sans bord, plus chaude quand il est bas.
+    c+=uReflet*pow(s,9.)*smoothstep(0.,12.,e)*mix(vec3(.24,.13,.05),vec3(.14,.14,.11),smoothstep(5.,40.,e));
   }else{
     vec3 t1=normalize(uAxe-p*dot(p,uAxe)),t2=cross(p,t1),n=normalize(p-(t1*r.x+t2*r.y)*uOmbre);
     vec4 k=texture(uCoul,vUV);c=k.rgb;float q=d*uPixel*uRayon;
@@ -272,7 +274,7 @@ function dessiner() {
   const vp = new Float32Array(16); for (let k = 0; k < 3; k++) { vp[4 * k] = R[k] * s / asp; vp[4 * k + 1] = U[k] * s; vp[4 * k + 2] = -F[k] * a; vp[4 * k + 3] = F[k]; } vp[14] = b;
   gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(sol.p); const u = sol.u;
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, so); gl.uniform1f(u.uEx, ex); gl.uniform1f(u.uPixel, pixel); gl.uniform1f(u.uRayon, RKM);
-  gl.uniform1f(u.uOmbre, Math.max(ex, 1 + 8 * lisse(Math.log(30 / RKM), 0, Math.log(cam.D)))); gl.uniform1i(u.uPente, 0); gl.uniform1i(u.uCoul, 1);
+  gl.uniform1f(u.uOmbre, Math.max(ex, 1 + 8 * lisse(Math.log(30 / RKM), 0, Math.log(cam.D)))); gl.uniform1f(u.uReflet, Q.get('reflet') === 'sans' ? 0 : 1); gl.uniform1i(u.uPente, 0); gl.uniform1i(u.uCoul, 1);
   for (const t of liste) {
     gl.uniform3fv(u.uOrig, plus(t.c, o, -1)); gl.uniform3fv(u.uAxe, M.faces[t.f][1]);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.pente); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.coul);

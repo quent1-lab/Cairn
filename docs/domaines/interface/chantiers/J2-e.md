@@ -157,3 +157,6 @@ arête et coin du cube, 4 seeds.
   les tuiles fines à temps. Reste : sur les douze arêtes du cube, le point garde sa tuile la plus proche.
 - **Sommets plats** : l'utilisateur a choisi de les corriger (« Oui corrige les sommet », 2026-12-22, heure de Paris) ; demandé
   à la session sim. Tuiles et paquet de climat à régénérer à sa livraison.
+- **Reflet du soleil sur la mer** (l'utilisateur : « un cercle lumineux qui bouge ») : le disque à bord visible devient une lueur
+  large et faible, plus chaude quand le soleil est bas ; `?reflet=sans` l'enlève. Choix entre les deux à l'utilisateur ;
+  l'option de l'adresse disparaît ensuite.
