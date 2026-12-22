@@ -1,0 +1,10 @@
+import { createRequire } from 'node:module'; const { chromium } = createRequire(process.env.HOME + '/outils/pw/')('playwright');
+const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 384, height: 692 }, hasTouch: true });
+const err = []; p.on('pageerror', e => err.push(e.message)); p.on('console', m => { if (m.type() === 'error') err.push(m.text()); });
+await p.addInitScript(() => { for (const f of ['drawElements', 'drawArrays', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[f] = () => {}; });
+await p.goto('http://100.81.241.91:8090/globe/?banc'); await p.waitForFunction(() => window.globe);
+console.log('contexte sûr :', await p.evaluate(() => isSecureContext), '; clipboard :', await p.evaluate(() => typeof navigator.clipboard));
+await p.evaluate(() => document.getElementById('bBanc').click()); await p.waitForFunction(() => !document.getElementById('bCopie').hidden, null, { timeout: 75000 });
+const texte = await p.textContent('#resultat'); await p.tap('#bCopie'); await p.waitForTimeout(300); console.log('bouton :', await p.textContent('#bCopie'));
+await p.evaluate(() => { const z = document.createElement('textarea'); z.id = 'z'; document.body.append(z); z.focus(); }); await p.keyboard.press('Control+V');
+console.log('collé identique :', await p.inputValue('#z') === texte); console.log(texte); console.log('erreurs :', err); await b.close();

@@ -9,11 +9,12 @@ const COMMUN = teinte => `#version 300 es
 precision highp float;precision highp int;
 uniform mat4 uVP;uniform vec3 uOrig,uZenith,uSoleil,uLum,uDroite,uDresse,uCible;uniform float uSeuil,uMetre;
 ${teinte}
-// Un objet s'efface quand il devient trop petit, le sol prenant le relais avec son grain de houppiers ; et dans un couloir
-// étroit entre l'œil et ce qu'on regarde, de près seulement. Repère : l'œil à l'origine, en mètres.
-bool cache(vec3 p,float h,float r){float d=length(p);if(d>uSeuil*h/14.*(.8+.4*r))return true;
+// La taille d'un objet, de 0 (caché) à 1 : il rapetisse quand il devient trop petit, le sol prenant le relais avec son grain de
+// houppiers, et au bord du couloir dégagé entre l'œil et ce qu'on regarde, de près seulement. Jamais d'un coup : un arbre qui
+// s'allume et s'éteint scintille. Repère : l'œil à l'origine, en mètres.
+float taille(vec3 p,float h,float r){float l=uSeuil*h/14.*(.8+.4*r),t=1.-smoothstep(l*.85,l,length(p));if(t<=0.||h<=3.)return t;
   vec3 e=-uCible+uZenith*dot(uCible,uZenith),w=p-uCible;w-=uZenith*dot(w,uZenith);float D=length(e),s=dot(w,e)/max(D*D,1.);
-  return h>3.&&D<320.&&s>.12&&s<1.15&&length(w-e*s)<5.+.07*D+h*.25;}
+  if(D>380.)return t;float b=5.+.07*D+h*.25,c=(1.-smoothstep(b*.8,b*1.35,length(w-e*s)))*smoothstep(.05,.2,s)*(1.-smoothstep(1.1,1.25,s))*(1.-smoothstep(260.,380.,D));return t*(1.-c);}
 vec3 air(vec3 c,float d){float e=asin(clamp(dot(uZenith,uSoleil),-1.,1.))*57.29578;vec3 t=teinte(e);return mix(c*t,vec3(.42,.52,.62)*t,(1.-exp(-d/260000.))*.45);}
 vec3 ton(vec3 c,float l){return mix(c*vec3(.56,.64,.70),c*vec3(1.30,1.25,1.05),clamp(l,0.,1.));}
 `;
@@ -27,7 +28,7 @@ vec3 couleur(int k,int v,float r){vec3 c=k==0?FEU[v]:k==1?mix(vec3(.14,.29,.22),
 export function objets(gl, programme, teinte) {
   const commun = COMMUN(teinte);
   const plante = programme(commun + ENTREE + COULEURS + `out vec2 vUV;out vec3 vP,vC;flat out ivec2 vK;flat out vec2 vR;
-void main(){vec3 p=uOrig+aP.xyz;float h=aP.w;if(cache(p,h,aI.z)){gl_Position=vec4(2.);return;}
+void main(){vec3 p=uOrig+aP.xyz;float h=aP.w*taille(p,aP.w,aI.z);if(h<.3*aP.w){gl_Position=vec4(2.);return;}
   vK=ivec2(aI.xy);if(vK.x==3)h*=3.;vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);
   vP=p-uZenith*(.02*h+.1)+uDroite*(c.x-.5)*h*2./3.+uDresse*c.y*h;gl_Position=uVP*vec4(vP*uMetre,1.);
   vR=vec2(aI.z,aI.w<.5?-1.:1.);vUV=(vec2(aI.xy)+clamp(vec2(aI.w<.5?1.-c.x:c.x,1.-c.y),.004,.996))/vec2(6.,8.);vC=couleur(vK.x,vK.y,aI.z);}`,
@@ -40,7 +41,7 @@ void main(){vec4 t=texture(uPlanche,vUV);if(t.a<.5)discard;
   o=vec4(air(ton(c,l),length(vP)),1.);}`);
   const rocher = programme(commun + `layout(location=0) in vec3 aV;
 ` + ENTREE + COULEURS + `out vec3 vP;flat out vec3 vC;flat out float vG;
-void main(){vec3 p=uOrig+aP.xyz;float h=aP.w;if(cache(p,h,aI.z)){gl_Position=vec4(2.);return;}
+void main(){vec3 p=uOrig+aP.xyz;float h=aP.w*taille(p,aP.w,aI.z);if(h<.3*aP.w){gl_Position=vec4(2.);return;}
   // Un repère du lieu, tourné au hasard : le rocher garde son orientation dans le monde.
   float a=aI.w*6.2832;vec3 e=normalize(cross(vec3(.123,.456,.881),uZenith)),n=cross(uZenith,e),x=e*cos(a)+n*sin(a),y=n*cos(a)-e*sin(a);
   vec3 f=vec3(.82+.36*fract(aI.z*7.),.8+.5*fract(aI.z*5.),.82+.36*fract(aI.z*11.))*h,v=aV*f;
@@ -51,7 +52,7 @@ void main(){vec3 N=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(N,vP)>0.)N=-N;
   // Un peu de mousse sur le dessus de certains.
   vec3 c=fract(vG*17.)<.4&&dot(N,uZenith)>.72?mix(vC,vec3(.34,.44,.24),.6):vC;o=vec4(air(ton(c,l),length(vP)),1.);}`);
   const ombre = programme(commun + ENTREE + `out vec2 q;
-void main(){vec3 p=uOrig+aP.xyz;float h=aP.w,z=dot(uSoleil,uZenith);if(z<.03||cache(p,h,aI.z)){gl_Position=vec4(2.);return;}
+void main(){vec3 p=uOrig+aP.xyz;float h=aP.w*taille(p,aP.w,aI.z),z=dot(uSoleil,uZenith);if(z<.03||h<.3*aP.w){gl_Position=vec4(2.);return;}
   q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;int k=int(aI.x);
   float r=h*(k==0?.3:k==1?.2:k==2?.3:k==3?.5:k==4?.55:.52);vec3 s=uZenith*z-uSoleil;float L=min(h*(k==3||k==4?.5:.75)*length(s)/z,h*1.6);
   // Couchée dans le plan du sol, un peu ramenée vers l'œil pour ne pas s'y enfoncer.
@@ -73,6 +74,17 @@ void main(){vec3 p=uOrig+aP.xyz;float h=aP.w,z=dot(uSoleil,uZenith);if(z<.03||ca
   const vPlat = reseau(false), vVolume = reseau(true); gl.bindVertexArray(null);
   const pointer = (t, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, t.tampon); for (const [k, c] of [[1, 4], [2, 4], [3, 3]]) gl.vertexAttribPointer(k, c, gl.FLOAT, false, OCTETS, n * OCTETS + (k - 1) * 16); };
   let planche = null;
+  // Dans chaque groupe, les objets visibles de plus loin d'abord : à une distance donnée, on n'en dessine que le début.
+  const portee = (v, k) => v[k * 12 + 3] / 14 * (.8 + .4 * v[k * 12 + 6]);
+  function ranger(v, t) {
+    const out = new Float32Array(v.length); t.portees = new Float32Array(v.length / 12);
+    for (let g = 0; g + 1 < t.debuts.length; g++) {
+      const a = t.debuts[g], z = t.debuts[g + 1], o = Array.from({ length: z - a }, (_, k) => a + k).sort((x, y) => portee(v, y) - portee(v, x));
+      o.forEach((k, q) => { out.set(v.subarray(k * 12, k * 12 + 12), (a + q) * 12); t.portees[a + q] = portee(v, k); });
+    }
+    return out;
+  }
+  const jusque = (t, a, z, p) => { while (a < z) { const m = (a + z) >> 1; if (t.portees[m] > p) a = m + 1; else z = m; } return a; };
   return {
     pret: () => !!planche,
     planche(brut) {
@@ -82,7 +94,7 @@ void main(){vec3 p=uOrig+aP.xyz;float h=aP.w,z=dot(uSoleil,uZenith);if(z<.03||ca
     /// Une tuile d'objets reçue : ses groupes, la sphère qui enferme chaque bloc (depuis l'origine de la tuile, en mètres).
     batir(t) {
       const d = new DataView(t.brut); t.origine = [0, 8, 16].map(k => d.getFloat64(k, true));
-      t.debuts = new Uint32Array(t.brut, 24, 2 * BLOCS * BLOCS + 1).slice(); const v = new Float32Array(t.brut, ENTETE);
+      t.debuts = new Uint32Array(t.brut, 24, 2 * BLOCS * BLOCS + 1).slice(); const v = ranger(new Float32Array(t.brut, ENTETE), t);
       t.tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, t.tampon); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
       t.blocs = [];
       for (let b = 0; b < BLOCS * BLOCS; b++) {
@@ -101,7 +113,8 @@ void main(){vec3 p=uOrig+aP.xyz;float h=aP.w,z=dot(uSoleil,uZenith);if(z<.03||ca
         for (const b of t.blocs) {
           const c = b.c.map((x, k) => x + o[k]), p = a => c[0] * a[0] + c[1] * a[1] + c[2] * a[2], z = p(v.F), d = Math.hypot(...c);
           if (d - b.r > v.seuil * 2.3 || z < -b.r || Math.abs(p(v.R)) > z * v.tx + b.r * Math.hypot(1, v.tx) || Math.abs(p(v.U)) > z * v.ty + b.r * Math.hypot(1, v.ty)) continue;
-          vus.push({ t, b, o, d });
+          const p1 = (d - b.r) / v.seuil, np = jusque(t, b.a, b.m, p1) - b.a, nr = jusque(t, b.m, b.z, p1) - b.m;
+          if (np + nr) vus.push({ t, b, o, d, np, nr });
         }
       }
       vus.sort((a, b) => a.d - b.d); let n = 0;
@@ -109,14 +122,14 @@ void main(){vec3 p=uOrig+aP.xyz;float h=aP.w,z=dot(uSoleil,uZenith);if(z<.03||ca
         gl.useProgram(g.p); gl.bindVertexArray(reseau); const u = g.u;
         gl.uniformMatrix4fv(u.uVP, false, v.vp); for (const [k, x] of [['uZenith', v.zenith], ['uSoleil', v.soleil], ['uLum', v.lumiere], ['uDroite', v.R], ['uDresse', v.dresse], ['uCible', v.cible]]) if (u[k]) gl.uniform3fv(u[k], x);
         gl.uniform1f(u.uSeuil, v.seuil); gl.uniform1f(u.uMetre, v.metre); if (u.uPlanche) gl.uniform1i(u.uPlanche, 0);
-        for (const x of vus) { gl.uniform3fv(u.uOrig, x.o); f(x.t, x.b); }
+        for (const x of vus) { gl.uniform3fv(u.uOrig, x.o); f(x.t, x.b, x.np, x.nr); }
       };
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, planche);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-      poser(ombre, vPlat, (t, b) => { pointer(t, b.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.z - b.a); n += 2 * (b.z - b.a); });
+      poser(ombre, vPlat, (t, b, np, nr) => { for (const [a, c] of [[b.a, np], [b.m, nr]]) if (c) { pointer(t, a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c); n += 2 * c; } });
       gl.disable(gl.BLEND); gl.depthMask(true);
-      poser(rocher, vVolume, (t, b) => { if (b.z > b.m) { pointer(t, b.m); gl.drawArraysInstanced(gl.TRIANGLES, 0, 60, b.z - b.m); n += 20 * (b.z - b.m); } });
-      poser(plante, vPlat, (t, b) => { if (b.m > b.a) { pointer(t, b.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.m - b.a); n += 2 * (b.m - b.a); } });
+      poser(rocher, vVolume, (t, b, np, nr) => { if (nr) { pointer(t, b.m); gl.drawArraysInstanced(gl.TRIANGLES, 0, 60, nr); n += 20 * nr; } });
+      poser(plante, vPlat, (t, b, np) => { if (np) { pointer(t, b.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, np); n += 2 * np; } });
       gl.bindVertexArray(null); return n;
     },
   };

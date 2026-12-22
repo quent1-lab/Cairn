@@ -48,3 +48,28 @@
 - Vu (rendu logiciel) : forêt à 150 m, savane à 120 m tout chargé, montagne à 250 m et passage à 1,6 km encore en chargement.
 - Pas vérifié : la cadence sur le globe, la rotation à deux doigts, une arête du cube, le raccord loin et près tout chargé,
   objets natifs contre WASM. Connu : pas de touffes d'herbe ; le pied des plantes peut flotter sur un terrain encore grossier.
+
+## Saccades et scintillement près du sol (2026-12-22)
+L'utilisateur : « en zoomant et à la dernière étape du test l'image saccade voire scintille » ; le bouton de copie ne marchait pas
+(`navigator.clipboard` n'existe pas en `http` : repli par sélection et `execCommand`, essayé dans un navigateur sans `https`).
+
+Mesure (`outils/globe-mesure.mjs`, VM, forêt tout chargée, 240 images de la vue « forêt » ; avant = `bca1a1ed`) :
+
+| | Avant | Après |
+|---|---|---|
+| images où un morceau de sol redevient grossier alors que le fin est là | 239 sur 240 | 0 |
+| la même chose au zoom, de 1,2 km à 50 m | 59 sur 240 | 0 |
+| plus grande variation d'allure de la caméra, en part de la distance | 0,16 % | 0 |
+| triangles, au plus | 1,20 M | 1,02 M |
+
+- Cause principale : une fille manquante (elle entre dans le cadre quand on tourne) renvoyait ses trois sœurs à la mère. Son quart
+  de mère la remplace désormais seule.
+- Corrigés aussi : altitude de la caméra lue au point le plus proche (interpolée, et rejointe en douceur à l'arrivée d'une tuile) ;
+  arbres du couloir dégagé et de la limite de distance qui s'allumaient d'un coup (ils rapetissent) ; objets trop lointains
+  écartés avant la carte graphique ; deux seuils pour la finesse des pixels.
+- Réfuté : les petits arbres scintillent par leurs points. En mouvement lent, 0,01 à 0,02 % des points changent puis reviennent, avec
+  ou sans calage sur les pixels entiers ; calage retiré. La première mesure (0,8 %), à 4 ou 5 pixels par image, comptait le
+  mouvement lui-même.
+- Pas vérifié : la cadence sur le téléphone, où un million de triangles dépasse tout ce qui y a été mesuré (627 k). Le banc a une vue
+  de plus, « sans arbre », pour séparer le coût des objets de celui du terrain.
+

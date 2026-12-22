@@ -113,8 +113,16 @@ const indices = (() => {
   for (let j = 0; j < S - 1; j++) for (let i = 0; i < S - 1; i++) { const a = j * S + i; q(a, a + S, a + 1, a + S + 1); }
   const bord = [k => k, k => (S - 1) * S + k, k => k * S, k => k * S + S - 1];
   bord.forEach((f, b) => { for (let k = 0; k < S - 1; k++) { const j = S * S + b * S + k; q(f(k), f(k + 1), j, j + 1); } });
+  // Puis chaque quart seul, avec une jupe sur ses quatre bords : il tient la place d'une fille qui n'est pas encore là.
+  const M2 = (S - 1) / 2; bord.push(k => M2 * S + k, k => k * S + M2);
+  for (let c = 0; c < 4; c++) {
+    const x = (c & 1) * M2, y = (c >> 1) * M2;
+    for (let j = y; j < y + M2; j++) for (let i = x; i < x + M2; i++) { const a = j * S + i; q(a, a + S, a + 1, a + S + 1); }
+    for (const [b, d] of [[c >> 1 ? 1 : 0, x], [c & 1 ? 3 : 2, y], [4, x], [5, y]]) for (let k = d; k < d + M2; k++) { const j = S * S + b * S + k, f = bord[b]; q(f(k), f(k + 1), j, j + 1); }
+  }
   return new Uint16Array(t);
 })();
+const PLEINE = 6 * ((S - 1) ** 2 + 4 * (S - 1)), QUART = 6 * (((S - 1) / 2) ** 2 + 2 * (S - 1));
 const tIndices = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tIndices); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
 const BIOMES = [[24,48,96],[56,108,160],[232,238,244],[150,158,144],[92,118,92],[168,152,122],[190,174,104],[132,170,88],[96,140,78],[228,198,132],[204,182,92],[60,120,64]];
 const texture = (int, type, donnees) => {
@@ -221,11 +229,12 @@ function batir(t) {
     pente[4 * m] = (hu * w2 - hw * u2) / det; pente[4 * m + 1] = (hw * u1 - hu * w1) / det; pente[4 * m + 2] = H[m];
     const g = BIOMES[bio[m]]; coul[4 * m] = g[0]; coul[4 * m + 1] = g[1]; coul[4 * m + 2] = g[2]; coul[4 * m + 3] = can[m];
   }
-  const A = new Float32Array(10 * (S * S + 4 * S)), jupe = t.r * .03; let o = 0;
+  const A = new Float32Array(10 * (S * S + 6 * S)), jupe = t.r * .03; let o = 0;
   const sommet = (i, j, bas) => { const m = (2 * j + 1) * N + 2 * i + 1; for (let k = 0; k < 3; k++) { A[o + k] = P[3 * m + k] - t.c[k]; A[o + 3 + k] = P[3 * m + k]; } A[o + 6] = Math.max(H[m], 0) * METRE; A[o + 7] = bas; A[o + 8] = (2 * i + 1.5) / N; A[o + 9] = (2 * j + 1.5) / N; o += 10; };
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) sommet(i, j, 0);
   for (let k = 0; k < S; k++) sommet(k, 0, jupe); for (let k = 0; k < S; k++) sommet(k, S - 1, jupe);
   for (let k = 0; k < S; k++) sommet(0, k, jupe); for (let k = 0; k < S; k++) sommet(S - 1, k, jupe);
+  for (let k = 0; k < S; k++) sommet(k, (S - 1) / 2, jupe); for (let k = 0; k < S; k++) sommet((S - 1) / 2, k, jupe);
   t.vao = gl.createVertexArray(); gl.bindVertexArray(t.vao); t.tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, t.tampon); gl.bufferData(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW);
   for (const [k, n, d] of [[0, 3, 0], [1, 3, 12], [2, 4, 24]]) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 40, d); }
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tIndices); gl.bindVertexArray(null);
@@ -242,25 +251,39 @@ function altitude(p) { // la plus fine des tuiles chargées
   const [f, u, v] = surFace(p);
   for (let l = fin; l >= 0; l--) {
     const n = 1 << l, i = Math.min(n - 1, Math.floor(u * n)), j = Math.min(n - 1, Math.floor(v * n)), t = tuiles.get(`${l}_${f}_${i}_${j}`);
-    if (t && t.H) return t.H[(Math.round((v * n - j) * COTE) + 1) * N + Math.round((u * n - i) * COTE) + 1];
+    if (t && t.H) { // entre les quatre points voisins : au point le plus proche, la caméra avancerait par marches
+      const x = (u * n - i) * COTE + 1, y = (v * n - j) * COTE + 1, a = Math.floor(x), b = Math.floor(y), k = b * N + a, H = t.H, fx = x - a, fy = y - b;
+      return (H[k] * (1 - fx) + H[k + 1] * fx) * (1 - fy) + (H[k + N] * (1 - fx) + H[k + N + 1] * fx) * fy;
+    }
   }
   return 0;
 }
 
 // ---------- Caméra ----------
+// L'altitude que suit la caméra : quand une tuile plus fine arrive, elle la rejoint en un quart de seconde au lieu de sauter.
+// Jamais à plus du dixième de la distance `D` (en rayons) de la vraie.
+const suivies = {};
+function suivre(nom, z, D) {
+  const s = suivies[nom] ||= { z, t: 0 }, t = performance.now(), e = z - s.z, max = .1 * D / METRE;
+  let r = e * Math.exp(-Math.min(100, t - s.t) / 90); s.t = t; r = Math.max(-max, Math.min(max, r));
+  if (Math.abs(r) * METRE < 2e-4 * D) r = 0; else sale = true;
+  return s.z = z - r;
+}
 const TAN = Math.tan(21 * RAD), LOIN = 2.75, pres = () => (fin > M.fin ? .04 : 120) / RKM, EX = 3;
 // Un pixel de l'image fait deux points d'écran vu de loin, un seul près du sol, où les arbres demandent de la finesse.
-const PX = Math.max(0, +Q.get('px') || 0), FINESSE = 4 / RKM, pix = () => PX || (E.D < FINESSE ? 1 : 2);
+const PX = Math.max(0, +Q.get('px') || 0), FINESSE = 4 / RKM; let fine = false;
+// Deux seuils, pour ne pas basculer sans cesse quand on s'arrête à la limite.
+const pix = () => PX || ((fine = E.D < FINESSE * (fine ? 1.15 : .87)) ? 1 : 2);
 const E = { la: -.25, lo: 2.75, D: LOIN, lacet: 0, sel: null, jour: 172, heure: 0, jeu: false };
 const recul = () => innerHeight > innerWidth && E.D > 1 ? 1.95 : 1;
 const soleil = () => point(-23.44 * RAD * Math.cos(2 * Math.PI * (E.jour - 1) / 365), (12 - E.heure) * 15 * RAD);
 function camera() {
   const D = E.D * recul(), p = point(E.la, E.lo), e = [-Math.sin(E.lo), Math.cos(E.lo), 0], n = vect(p, e);
   const bas = 1 - lisse(Math.log(12 / RKM), Math.log(1.2), Math.log(D)), ti = (bas * 62 + 16 * (1 - lisse(Math.log(.4 / RKM), Math.log(5 / RKM), Math.log(D))) - 10 * (1 - lisse(Math.log(.08 / RKM), Math.log(.6 / RKM), Math.log(D)))) * RAD, ex = 1 + (EX - 1) * (1 - bas);
-  const av = plus(fois(n, Math.cos(E.lacet)), e, Math.sin(E.lacet)), cible = fois(p, 1 + Math.max(altitude(p), 0) * METRE * ex);
+  const av = plus(fois(n, Math.cos(E.lacet)), e, Math.sin(E.lacet)), cible = fois(p, 1 + suivre('cible', Math.max(altitude(p), 0), D) * METRE * ex);
   let o = plus(plus(cible, p, D * Math.cos(ti)), av, -D * Math.sin(ti));
   // L'œil ne passe pas sous le relief : au moins 15 % de sa distance au-dessus du sol où il se trouve.
-  const ro = Math.hypot(...o), sous = 1 + Math.max(altitude(fois(o, 1 / ro)), 0) * METRE * ex + .15 * D; if (ti > .05 && ro < sous) o = fois(o, sous / ro);
+  const ro = Math.hypot(...o), sous = 1 + suivre('oeil', Math.max(altitude(fois(o, 1 / ro)), 0), D) * METRE * ex + .15 * D; if (ti > .05 && ro < sous) o = fois(o, sous / ro);
   const F = unit(plus(cible, o, -1));
   const R = unit(vect(F, ti < .05 ? av : p)); return { o, F, R, U: vect(R, F), ex, D, cible, p };
 }
@@ -292,28 +315,31 @@ function dessiner() {
     if (!visible(t)) return; t.vue = image;
     const d = t.ecart, point = Math.PI / 2 / (COTE << t.l);
     if (t.l < fin && point > 1.1 * d * maille) {
-      const f = [0, 1, 2, 3].map(k => obtenir(t.l + 1, t.f, 2 * t.i + (k & 1), 2 * t.j + (k >> 1))).filter(visible);
-      f.forEach(x => { x.vue = image; demander(x); });
-      if (f.every(x => x.etat === 3)) return f.forEach(visiter);
+      const f = [0, 1, 2, 3].map(k => obtenir(t.l + 1, t.f, 2 * t.i + (k & 1), 2 * t.j + (k >> 1))), vus = f.map(visible);
+      f.forEach((x, k) => { if (vus[k]) { x.vue = image; demander(x); } });
+      // Une fille manquante est remplacée par le quart de sa mère : ses sœurs déjà là restent fines.
+      if (t.etat === 3 || f.every((x, k) => !vus[k] || x.etat === 3)) return f.forEach((x, k) => { if (vus[k]) { if (x.etat === 3) visiter(x); else liste.push({ t, q: k }); } });
     }
-    if (t.etat === 3) liste.push(t); else demander(t);
+    if (t.etat === 3) liste.push({ t, q: -1 }); else demander(t);
   };
   racines.forEach(visiter);
   const z0 = Math.max((cam.D < .1 ? cam.D * .3 : dist - 1) * .05, 1e-6), z1 = Math.sqrt(dist * dist - 1) + Math.sqrt((1 + CIME * METRE * ex) ** 2 - 1), s = 1 / TAN, a = (z1 + z0) / (z0 - z1), b = 2 * z1 * z0 / (z0 - z1);
   // Projection × rotation : l'œil est à l'origine, les tuiles sont déjà relatives à lui.
   const vp = new Float32Array(16); for (let k = 0; k < 3; k++) { vp[4 * k] = R[k] * s / asp; vp[4 * k + 1] = U[k] * s; vp[4 * k + 2] = -F[k] * a; vp[4 * k + 3] = F[k]; } vp[14] = b;
   // La distance (m) où un arbre de 14 m ne fait plus que 14 pixels : au-delà, le grain du sol le remplace.
-  const seuil = 14 / pixel / Math.max(7, 14 / pix()), poses = OBJ.pret() && cam.D * RKM < 12 ? semer(o, seuil) : (proches = []);
+  const seuil = 14 / pixel / Math.max(7, 14 / pix()), poses = OBJ.pret() && cam.D * RKM < 12 && banc?.k !== 5 ? semer(o, seuil) : (proches = []);
   gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(sol.p); const u = sol.u;
   gl.uniform1f(u.uSeuil, poses.length ? seuil : 0);
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, so); gl.uniform1f(u.uTrame, trame); gl.uniform1f(u.uEx, ex); gl.uniform1f(u.uPixel, pixel); gl.uniform1f(u.uRayon, RKM);
   gl.uniform1f(u.uOmbre, Math.max(ex, 1 + 8 * lisse(Math.log(30 / RKM), 0, Math.log(cam.D)))); gl.uniform1i(u.uPente, 0); gl.uniform1i(u.uCoul, 1);
-  for (const t of liste) {
+  let nTri = 0;
+  for (const { t, q } of liste) {
+    const nb = q < 0 ? PLEINE : QUART; nTri += nb / 3;
     gl.uniform3fv(u.uOrig, plus(t.c, o, -1)); gl.uniform3fv(u.uAxe, M.faces[t.f][1]);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.pente); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.coul);
-    gl.bindVertexArray(t.vao); gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(t.vao); gl.drawElements(gl.TRIANGLES, nb, gl.UNSIGNED_SHORT, q < 0 ? 0 : 2 * (PLEINE + q * QUART));
   }
-  gl.bindVertexArray(null); compte = { tuiles: liste.length, triangles: liste.length * indices.length / 3 };
+  gl.bindVertexArray(null); compte = { tuiles: liste.length, triangles: nTri };
   if (poses.length) {
     // La lumière : celle du soleil le jour ; la nuit et au ras de l'horizon, une direction fixe garde les formes lisibles.
     const z = cam.p, e = Math.asin(Math.max(-1, Math.min(1, scal(z, so)))) / RAD, no = unit(plus([0, 0, 1], z, -z[2])), es = vect(no, z);
@@ -368,6 +394,7 @@ addEventListener('resize', () => { sale = true; });
 // ---------- Banc (?banc) ----------
 $('banc').hidden = !Q.has('banc'); let banc = null;
 const VUES = [['orbite', t => { E.D = LOIN; E.lo = 2.75 + t * .25; }], ['survol', t => { E.D = 240 / RKM; E.lo = 2.75 + t * .04; }], ['rasant', t => { E.D = Math.max(20 / RKM, pres()); E.lo = 2.75 + t * .004; E.lacet = t * .3; }], ['descente', t => { E.D = Math.exp(Math.log(LOIN) + (Math.log(pres()) - Math.log(LOIN)) * lisse(0, 7, t)); E.lo = 2.75; }], ['forêt', t => { E.D = .15 / RKM; E.la = -21.6 * RAD; E.lo = (-154.25 + t * .002) * RAD; E.lacet = t * .3; E.heure = 21.5; }]];
+VUES.push(['sans arbre', VUES[4][1]]); // la même vue, pour savoir ce que coûtent les objets
 $('bBanc').onclick = () => { banc = { k: 0, t0: 0, dt: [], tri: 0, sorties: [], avant: { ...E } }; $('bBanc').disabled = true; $('bCopie').hidden = true; };
 document.addEventListener('visibilitychange', () => { if (banc && document.hidden) { Object.assign(E, banc.avant); banc = null; $('bBanc').disabled = false; $('resultat').textContent = 'Interrompu : la page est passée en arrière-plan.'; } });
 function pasDeBanc(t, dt) {
@@ -375,14 +402,23 @@ function pasDeBanc(t, dt) {
   VUES[banc.k][1]((t - banc.t0) / 1000); banc.tri = Math.max(banc.tri, compte.triangles); sale = true;
   if (t - banc.t0 < 8000) return;
   const d = banc.dt.sort((a, b) => a - b), q = x => d[Math.min(d.length - 1, Math.floor(d.length * x))];
-  banc.sorties.push(`${VUES[banc.k][0].padEnd(9)} ${fr(1000 / q(.5)).padStart(4)} images/s · pire 5 % ${fr(q(.95), 1)} ms · ${fr(banc.tri / 1000)} k triangles`);
+  banc.sorties.push(`${VUES[banc.k][0].padEnd(10)} ${fr(1000 / q(.5)).padStart(4)} images/s · pire 5 % ${fr(q(.95), 1)} ms · ${fr(banc.tri / 1000)} k triangles`);
   $('resultat').textContent = banc.sorties.join('\n'); banc.t0 = 0; banc.dt = []; banc.tri = 0;
   if (++banc.k < VUES.length) return;
   const x = gl.getExtension('WEBGL_debug_renderer_info');
   $('resultat').textContent += `\n${x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'carte inconnue'}\nécran ${innerWidth} × ${innerHeight}, dpr ${devicePixelRatio}, pixel × ${PX || '1 près, 2 loin'}`;
   Object.assign(E, banc.avant); banc = null; $('bBanc').disabled = false; $('bCopie').hidden = false;
 }
-$('bCopie').onclick = () => navigator.clipboard?.writeText($('resultat').textContent).then(() => { $('bCopie').textContent = 'Copié'; });
+$('bCopie').onclick = async () => {
+  const texte = $('resultat').textContent; let ok = false;
+  try { await navigator.clipboard.writeText(texte); ok = true; } catch {
+    // Sans https, le navigateur n'ouvre pas le presse-papiers : on passe par une zone de texte sélectionnée.
+    const z = document.createElement('textarea'); z.value = texte; z.readOnly = true; z.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.append(z); z.focus(); z.select(); z.setSelectionRange(0, texte.length); try { ok = document.execCommand('copy'); } catch { /* refusé */ } z.remove();
+  }
+  if (!ok) getSelection().selectAllChildren($('resultat'));
+  $('bCopie').textContent = ok ? 'Copié' : 'Texte sélectionné : à copier à la main'; setTimeout(() => { $('bCopie').textContent = 'Copier le résultat'; }, 2500);
+};
 
 // ---------- Boucle ----------
 let avant = performance.now(), pret = false;
