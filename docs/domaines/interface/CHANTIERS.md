@@ -42,4 +42,4 @@ s'ouvre par une revue d'entrée avec l'utilisateur.
 - ✔ **J1 v2** (tâche de la session sim, 2026-12-11) : v2a close le 2026-12-11, v2b close le 2026-12-12 — vit dans le domaine technique, [../technique/chantiers/J1-v2b.md](../technique/chantiers/J1-v2b.md) §8
 - ✔ **DEF** le défilé des seeds du globe, que l'utilisateur classe (demande de la session sim, 2026-12-18 ; piste A, modes globe et à plat ; lot de 40 noté ; clos le 2026-12-19) — [chantiers/DEF.md](chantiers/DEF.md)
 - ▶ **J2-e** les vues du globe (orbite, descente au sol, lumière à la latitude vraie, 3D pixel-art), sur le générateur seul ; de l'orbite à 150 m du sol, intégré dans `main` le 2026-12-22 ; cadence sur PC à mesurer — [chantiers/J2-e.md](chantiers/J2-e.md)
-- ? **ARB** les arbres et les rochers près du sol, sur le globe : maquette à trois pistes, choix de l'utilisateur attendu (2026-12-22) — [chantiers/ARB.md](chantiers/ARB.md)
+- ▶ **ARB** les arbres et les rochers près du sol, sur le globe : plantes en dessins éclairés, rochers en volume ; écrit, à essayer par l'utilisateur (2026-12-22) — [chantiers/ARB.md](chantiers/ARB.md)

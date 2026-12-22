@@ -8,8 +8,8 @@
 //! Sous la mer, le biome est celui qu'aurait la terre à cet endroit : la côte se lit dans l'altitude, et les couleurs
 //! interpolées ne tirent pas la plage vers le bleu.
 
-use crate::decor::canopy_cover;
 use crate::iso::ELEVATION_M;
+use crate::objets::couvert;
 use cairn_core::Portable;
 use cairn_core::globe::Globe;
 use cairn_worldgen::{Biome, WorldGen};
@@ -113,7 +113,7 @@ pub fn tuile(wg: &WorldGen, g: &Globe, face: usize, niveau: u32, i: u32, j: u32)
         let b = Biome::classify(wg.biome_elevation(terre), wg.mean_temperature(x, y, terre), wg.precipitation(x, y));
         alt.push((e * ELEVATION_M) as f32);
         bio.push(b as u8);
-        can.push(if e > 0.0 { (canopy_cover(x as f64, y as f64, b) * 255.0).round() as u8 } else { 0 });
+        can.push(if e > 0.0 { (couvert(g, g.to_sphere((x as f64 + 0.5, y as f64 + 0.5)), b) * 255.0).round() as u8 } else { 0 });
     }
     let (min, max) = alt.iter().fold((f32::MAX, f32::MIN), |(a, b), &h| (a.min(h), b.max(h)));
     let pas = ((max - min) / 65535.0).max(1e-6);

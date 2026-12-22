@@ -20,6 +20,11 @@ impl Terrain {
         WorldGen::globe_from_pack(WorldSeed(seed), Globe::CAIRN, paquet).map(Terrain).map_err(|e| JsError::new(&e.to_string()))
     }
 
+    /// Les arbres, buissons et rochers d'une tuile ([`crate::objets`]).
+    pub fn objets(&self, face: usize, niveau: u32, i: u32, j: u32) -> Vec<u8> {
+        crate::objets::objets(&self.0, &Globe::CAIRN, face, niveau, i, j)
+    }
+
     pub fn tuile(&self, face: usize, niveau: u32, i: u32, j: u32) -> Vec<u8> {
         tuile(&self.0, &Globe::CAIRN, face, niveau, i, j)
     }

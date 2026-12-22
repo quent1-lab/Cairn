@@ -24,6 +24,7 @@ pub mod meteo;
 pub mod mini;
 pub mod palette;
 pub mod render;
+pub mod objets;
 pub mod tuiles;
 
 use cairn_sim::{Activity, Species, StructureKind};

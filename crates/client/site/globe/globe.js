@@ -3,8 +3,8 @@
 // pixel. Les positions se calculent en double précision et passent à la carte graphique relativement au centre de leur
 // tuile, l'œil à l'origine : la même géométrie servira jusqu'au sol. Unité : le rayon du globe.
 // Les tuiles viennent de crates/client/src/tuiles.rs (format décrit là-bas).
+import { NIVEAU, objets } from './objets.js';
 (async () => {
-'use strict';
 const $ = id => document.getElementById(id);
 const dire = t => { $('message').textContent = t; };
 const Q = new URLSearchParams(location.search);
@@ -35,13 +35,14 @@ function surFace(p) { // la face et ses parts (u, v) d'une direction
 }
 
 // ---------- Dessin ----------
+const TEINTE = `vec3 teinte(float e){vec3 k[6]=vec3[6](vec3(58,70,112),vec3(84,88,138),vec3(196,132,128),vec3(252,176,128),vec3(255,226,196),vec3(255));float a[6]=float[6](-12.,-6.,-1.,3.,10.,20.);vec3 c=k[0];for(int i=0;i<5;i++)c=mix(c,k[i+1],clamp((e-a[i])/(a[i+1]-a[i]),0.,1.));return c/255.;}`;
 const COMMUN = `#version 300 es
 precision highp float;
-uniform vec3 uSoleil;uniform float uTrame;
+uniform vec3 uSoleil;uniform float uTrame,uSeuil;
 float bayer(ivec2 p){int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return float(m[(p.y&3)*4+(p.x&3)])/16.;}
 float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 // La teinte de la lumière selon la hauteur du soleil (degrés) : les points de crates/client/src/lumiere.rs.
-vec3 teinte(float e){vec3 k[6]=vec3[6](vec3(58,70,112),vec3(84,88,138),vec3(196,132,128),vec3(252,176,128),vec3(255,226,196),vec3(255));float a[6]=float[6](-12.,-6.,-1.,3.,10.,20.);vec3 c=k[0];for(int i=0;i<5;i++)c=mix(c,k[i+1],clamp((e-a[i])/(a[i+1]-a[i]),0.,1.));return c/255.;}
+${TEINTE}
 // La trame du style pixel, vue de loin seulement : fixe à l'écran, elle fait un quadrillage sur un sol uni vu de près.
 vec4 sortie(vec3 c,vec2 q){c=clamp(c,0.,1.);return vec4(mix(c,floor(c*30.+bayer(ivec2(q)))/30.,uTrame),1.);}
 `;
@@ -78,7 +79,9 @@ void main(){
     // Le grain des houppiers est accroché au terrain : sa maille ne prend que des tailles fixes, doublées d'un palier à
     // l'autre et fondues entre deux. Une maille qui suivrait la distance ferait glisser le motif à chaque mouvement.
     float pal=max(0.,log2(q*3./.012)),bas=floor(pal),fr=pal-bas,L=.012*exp2(bas);
-    float f=.5+(mix(vn(p*uRayon/L),vn(p*uRayon/(2.*L)+17.),fr)-.5)/sqrt(fr*fr+(1.-fr)*(1.-fr));if(k.a>.05&&f<k.a*.62)c*=f<k.a*.35?.74:.86;
+    float f=.5+(mix(vn(p*uRayon/L),vn(p*uRayon/(2.*L)+17.),fr)-.5)/sqrt(fr*fr+(1.-fr)*(1.-fr));
+    // Près de l'œil, les arbres sont posés pour de vrai : le grain s'efface.
+    float pr=uSeuil>0.?smoothstep(uSeuil*.75,uSeuil*1.15,d*uRayon*1000.):1.,ka=k.a*pr;if(ka>.05&&f<ka*.62)c*=f<ka*.35?.74:.86;
     // Le jour, le relief suit le soleil ; la nuit et au ras de l'horizon, une lumière fixe le garde lisible.
     vec3 no=normalize(vec3(0,0,1)-p*p.z+vec3(1e-5,0,0)),es=cross(no,p),fixe=normalize(p*1.2+no*.6-es*.6);
     float l=mix(clamp(dot(n,fixe)/max(dot(p,fixe),.2),0.,1.8),clamp(dot(n,uSoleil)/max(dot(p,uSoleil),.25),0.,1.8),smoothstep(4.,18.,e)*.65);c*=.5+.5*l;
@@ -142,25 +145,45 @@ async function ouvrir() {
   for (let k = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); k > 0; k--) {
     const w = new Worker('/globe/ouvrier.js', { type: 'module' });
     w.onmessage = ({ data: m }) => {
-      if (m.pret) { fils++; fin = FIN; libres.push(w); sale = true; return; }
+      if (m.pret) { fils++; fin = FIN; sale = true; if (fils === 1) { w.tache = { planche: true }; w.debut = performance.now(); w.postMessage({ cle: 'planche', planche: true }); } else libres.push(w); return; }
       if (!m.cle) return console.error('terrain fin indisponible :', m.erreur);
       const t = w.tache; libres.push(w); sale = true;
-      if (m.erreur) { t.etat = -1; console.error(m.erreur); } else { t.brut = m.brut; t.etat = 2; }
+      if (m.erreur) { t.etat = -1; console.error(m.erreur); } else if (t.planche) OBJ.planche(m.brut); else { t.brut = m.brut; t.etat = 2; }
       duree.push(performance.now() - w.debut);
+      engendrer(); // la tâche suivante part sans attendre l'image
     };
     w.onerror = e => console.error('terrain fin indisponible :', e.message);
     w.postMessage({ graine: M.seed, climat });
   }
 }
 const duree = [];
+// Les objets posés, par tuiles d'un seul niveau, près de l'œil seulement.
+const OBJ = objets(gl, programme, TEINTE), semis = new Map(); let proches = [];
+function semer(o, seuil) { // o : l'œil, en rayons ; seuil : la distance (m) où s'efface un arbre de 14 m
+  const n = 1 << NIVEAU, r = Math.hypot(...o), p = fois(o, 1 / r), portee = seuil * 1.9, haut = (r - 1 - altitude(p) * METRE) / METRE, vues = new Set();
+  if (haut < portee) {
+    const e = unit(vect([.123, .456, .881], p)), m = vect(p, e), l = Math.sqrt(portee * portee - Math.max(0, haut) ** 2), pas = 150, k = Math.ceil(l / pas);
+    for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) if (a * a + b * b <= (k + .5) ** 2) {
+      const [f, u, v] = surFace(unit(plus(plus(p, e, a * pas * METRE), m, b * pas * METRE))), i = Math.min(n - 1, Math.floor(u * n)), j = Math.min(n - 1, Math.floor(v * n)), c = `${f}_${i}_${j}`;
+      if (vues.has(c)) continue; vues.add(c);
+      let t = semis.get(c); if (!t) semis.set(c, t = { objets: true, cle: 'o' + c, f, l: NIVEAU, i, j, etat: 0 });
+      t.vue = image; t.ecart = Math.min(t.vueE === image ? t.ecart : 1e9, a * a + b * b); t.vueE = image;
+    }
+  }
+  proches = [...semis.values()].filter(t => t.vue === image);
+  if (semis.size > 160) for (const [c, t] of semis) if (t.vue < image - 60 && t.etat !== 1) { if (t.etat === 3) OBJ.jeter(t); semis.delete(c); }
+  return proches.filter(t => t.etat === 3);
+}
 function engendrer() {
   // Une tuile sortie de l'image ne se fait plus : la demande revient si on y repasse.
   for (let k = attente.length - 1; k >= 0; k--) if (attente[k].l > M.fin && attente[k].vue < image) { attente[k].etat = 0; attente.splice(k, 1); }
   while (libres.length) {
     let k = -1; attente.forEach((t, q) => { if (t.l > M.fin && (k < 0 || t.l < attente[k].l || t.l === attente[k].l && t.ecart < attente[k].ecart)) k = q; });
-    if (k < 0) return;
-    const [t] = attente.splice(k, 1), w = libres.pop(); w.tache = t; w.debut = performance.now();
-    w.postMessage({ cle: t.cle, f: t.f, l: t.l, i: t.i, j: t.j });
+    // Le terrain d'abord, jusqu'à ses deux derniers niveaux ; puis les objets, du plus proche au plus lointain.
+    let t = k >= 0 ? attente[k] : null; const x = OBJ.pret() ? proches.filter(t => t.etat === 0).sort((a, b) => a.ecart - b.ecart)[0] : null;
+    if (x && (!t || t.l > FIN - 2)) { t = x; t.etat = 1; } else if (t) attente.splice(k, 1); else return;
+    const w = libres.pop(); w.tache = t; w.debut = performance.now();
+    w.postMessage({ cle: t.cle, objets: !!t.objets, f: t.f, l: t.l, i: t.i, j: t.j });
   }
 }
 function pomper() {
@@ -225,23 +248,25 @@ function altitude(p) { // la plus fine des tuiles chargées
 }
 
 // ---------- Caméra ----------
-const TAN = Math.tan(21 * RAD), LOIN = 2.75, pres = () => (fin > M.fin ? .15 : 120) / RKM, EX = 3, PX = Math.max(1, +Q.get('px') || 2);
+const TAN = Math.tan(21 * RAD), LOIN = 2.75, pres = () => (fin > M.fin ? .04 : 120) / RKM, EX = 3;
+// Un pixel de l'image fait deux points d'écran vu de loin, un seul près du sol, où les arbres demandent de la finesse.
+const PX = Math.max(0, +Q.get('px') || 0), FINESSE = 4 / RKM, pix = () => PX || (E.D < FINESSE ? 1 : 2);
 const E = { la: -.25, lo: 2.75, D: LOIN, lacet: 0, sel: null, jour: 172, heure: 0, jeu: false };
 const recul = () => innerHeight > innerWidth && E.D > 1 ? 1.95 : 1;
 const soleil = () => point(-23.44 * RAD * Math.cos(2 * Math.PI * (E.jour - 1) / 365), (12 - E.heure) * 15 * RAD);
 function camera() {
   const D = E.D * recul(), p = point(E.la, E.lo), e = [-Math.sin(E.lo), Math.cos(E.lo), 0], n = vect(p, e);
-  const bas = 1 - lisse(Math.log(12 / RKM), Math.log(1.2), Math.log(D)), ti = (bas * 62 + 16 * (1 - lisse(Math.log(.4 / RKM), Math.log(5 / RKM), Math.log(D)))) * RAD, ex = 1 + (EX - 1) * (1 - bas);
+  const bas = 1 - lisse(Math.log(12 / RKM), Math.log(1.2), Math.log(D)), ti = (bas * 62 + 16 * (1 - lisse(Math.log(.4 / RKM), Math.log(5 / RKM), Math.log(D))) - 10 * (1 - lisse(Math.log(.08 / RKM), Math.log(.6 / RKM), Math.log(D)))) * RAD, ex = 1 + (EX - 1) * (1 - bas);
   const av = plus(fois(n, Math.cos(E.lacet)), e, Math.sin(E.lacet)), cible = fois(p, 1 + Math.max(altitude(p), 0) * METRE * ex);
   let o = plus(plus(cible, p, D * Math.cos(ti)), av, -D * Math.sin(ti));
   // L'œil ne passe pas sous le relief : au moins 15 % de sa distance au-dessus du sol où il se trouve.
   const ro = Math.hypot(...o), sous = 1 + Math.max(altitude(fois(o, 1 / ro)), 0) * METRE * ex + .15 * D; if (ti > .05 && ro < sous) o = fois(o, sous / ro);
   const F = unit(plus(cible, o, -1));
-  const R = unit(vect(F, ti < .05 ? av : p)); return { o, F, R, U: vect(R, F), ex, D };
+  const R = unit(vect(F, ti < .05 ? av : p)); return { o, F, R, U: vect(R, F), ex, D, cible, p };
 }
 let compte = { tuiles: 0, triangles: 0 }, cam;
 function dessiner() {
-  const W = Math.ceil(innerWidth / PX), Ha = Math.ceil(innerHeight / PX);
+  const W = Math.ceil(innerWidth / pix()), Ha = Math.ceil(innerHeight / pix());
   if (canvas.width !== W || canvas.height !== Ha) { canvas.width = W; canvas.height = Ha; }
   image++; cam = camera();
   const { o, F, R, U, ex } = cam, so = soleil(), dist = Math.hypot(...o), pixel = 2 * TAN / Ha, asp = W / Ha;
@@ -261,10 +286,12 @@ function dessiner() {
     t.ecart = Math.max(Math.hypot(v[0], v[1], v[2]) - r, dist - 1 - h2, 1e-7);
     return z > -r && x - z * TAN * asp < r * kx && y - z * TAN < r * ky;
   };
+  // La finesse du terrain ne suit pas celle de l'image près du sol : quatre fois plus de triangles pour rien de visible.
+  const maille = Math.max(pixel, 4 * TAN / innerHeight);
   const visiter = t => {
     if (!visible(t)) return; t.vue = image;
     const d = t.ecart, point = Math.PI / 2 / (COTE << t.l);
-    if (t.l < fin && point > 1.1 * d * pixel) {
+    if (t.l < fin && point > 1.1 * d * maille) {
       const f = [0, 1, 2, 3].map(k => obtenir(t.l + 1, t.f, 2 * t.i + (k & 1), 2 * t.j + (k >> 1))).filter(visible);
       f.forEach(x => { x.vue = image; demander(x); });
       if (f.every(x => x.etat === 3)) return f.forEach(visiter);
@@ -275,7 +302,10 @@ function dessiner() {
   const z0 = Math.max((cam.D < .1 ? cam.D * .3 : dist - 1) * .05, 1e-6), z1 = Math.sqrt(dist * dist - 1) + Math.sqrt((1 + CIME * METRE * ex) ** 2 - 1), s = 1 / TAN, a = (z1 + z0) / (z0 - z1), b = 2 * z1 * z0 / (z0 - z1);
   // Projection × rotation : l'œil est à l'origine, les tuiles sont déjà relatives à lui.
   const vp = new Float32Array(16); for (let k = 0; k < 3; k++) { vp[4 * k] = R[k] * s / asp; vp[4 * k + 1] = U[k] * s; vp[4 * k + 2] = -F[k] * a; vp[4 * k + 3] = F[k]; } vp[14] = b;
+  // La distance (m) où un arbre de 14 m ne fait plus que 14 pixels : au-delà, le grain du sol le remplace.
+  const seuil = 14 / pixel / Math.max(7, 14 / pix()), poses = OBJ.pret() && cam.D * RKM < 12 ? semer(o, seuil) : (proches = []);
   gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(sol.p); const u = sol.u;
+  gl.uniform1f(u.uSeuil, poses.length ? seuil : 0);
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, so); gl.uniform1f(u.uTrame, trame); gl.uniform1f(u.uEx, ex); gl.uniform1f(u.uPixel, pixel); gl.uniform1f(u.uRayon, RKM);
   gl.uniform1f(u.uOmbre, Math.max(ex, 1 + 8 * lisse(Math.log(30 / RKM), 0, Math.log(cam.D)))); gl.uniform1i(u.uPente, 0); gl.uniform1i(u.uCoul, 1);
   for (const t of liste) {
@@ -284,6 +314,13 @@ function dessiner() {
     gl.bindVertexArray(t.vao); gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
   }
   gl.bindVertexArray(null); compte = { tuiles: liste.length, triangles: liste.length * indices.length / 3 };
+  if (poses.length) {
+    // La lumière : celle du soleil le jour ; la nuit et au ras de l'horizon, une direction fixe garde les formes lisibles.
+    const z = cam.p, e = Math.asin(Math.max(-1, Math.min(1, scal(z, so)))) / RAD, no = unit(plus([0, 0, 1], z, -z[2])), es = vect(no, z);
+    const fixe = unit(plus(plus(fois(z, 1.2), no, .6), es, -.6)), lum = unit(plus(fois(fixe, 1 - lisse(4, 18, e)), so, lisse(4, 18, e)));
+    compte.triangles += OBJ.dessiner(poses, { oeil: fois(o, 1 / METRE), F, R, U, tx: TAN * asp, ty: TAN, seuil, metre: METRE, vp, zenith: z, soleil: so, lumiere: lum, dresse: unit(plus(z, U, .45)), cible: fois(plus(cam.cible, o, -1), 1 / METRE) });
+    compte.poses = poses.length;
+  }
   // Le repère du lieu choisi.
   const rep = $('repere'); let cache = true;
   if (E.sel) { const p = point(...E.sel), v = plus(fois(p, 1 + Math.max(altitude(p), 0) * METRE * ex), o, -1), z = scal(v, F); if (z > 0 && scal(p, v) < 0) { cache = false; rep.style.left = (scal(v, R) / z / TAN / asp * .5 + .5) * innerWidth + 'px'; rep.style.top = (.5 - scal(v, U) / z / TAN * .5) * innerHeight + 'px'; } }
@@ -305,13 +342,13 @@ $('rJ').oninput = e => { E.jour = +e.target.value; sale = true; }; $('rH').oninp
 $('bJeu').onclick = () => { E.jeu = !E.jeu; $('bJeu').setAttribute('aria-pressed', E.jeu); $('bJeu').textContent = E.jeu ? 'Pause' : 'Lecture'; };
 
 // ---------- Gestes ----------
-const doigts = new Map(); let bouge = 0, ecart = 0;
+const doigts = new Map(); let bouge = 0, ecart = 0, angle = 0;
 const zoom = f => { E.D = Math.min(LOIN * 1.5, Math.max(pres(), E.D * f)); sale = true; };
 canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch { /* pointeur simulé */ } doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = doigts.size === 1 ? 0 : 99; });
 canvas.addEventListener('pointermove', e => {
   const p = doigts.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; bouge += Math.abs(dx) + Math.abs(dy); sale = true;
-  if (doigts.size === 2) { const [a, b] = [...doigts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart && n) zoom(ecart / n); ecart = n; return; }
+  if (doigts.size === 2) { const [a, b] = [...doigts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]); if (ecart && n) { zoom(ecart / n); E.lacet -= Math.atan2(Math.sin(t - angle), Math.cos(t - angle)); } ecart = n; angle = t; return; }
   if (e.buttons === 2 || e.shiftKey) { E.lacet -= dx * .006; return; }
   const k = Math.min(2 * TAN * E.D * recul(), 2.8) / innerHeight, c = Math.cos(E.lacet), s = Math.sin(E.lacet);
   E.la = Math.max(-1.5, Math.min(1.5, E.la + (dx * s + dy * c) * k)); E.lo += (-dx * c + dy * s) * k / Math.max(.15, Math.cos(E.la));
@@ -330,7 +367,7 @@ addEventListener('resize', () => { sale = true; });
 
 // ---------- Banc (?banc) ----------
 $('banc').hidden = !Q.has('banc'); let banc = null;
-const VUES = [['orbite', t => { E.D = LOIN; E.lo = 2.75 + t * .25; }], ['survol', t => { E.D = 240 / RKM; E.lo = 2.75 + t * .04; }], ['rasant', t => { E.D = Math.max(20 / RKM, pres()); E.lo = 2.75 + t * .004; E.lacet = t * .3; }], ['descente', t => { E.D = Math.exp(Math.log(LOIN) + (Math.log(pres()) - Math.log(LOIN)) * lisse(0, 7, t)); E.lo = 2.75; }]];
+const VUES = [['orbite', t => { E.D = LOIN; E.lo = 2.75 + t * .25; }], ['survol', t => { E.D = 240 / RKM; E.lo = 2.75 + t * .04; }], ['rasant', t => { E.D = Math.max(20 / RKM, pres()); E.lo = 2.75 + t * .004; E.lacet = t * .3; }], ['descente', t => { E.D = Math.exp(Math.log(LOIN) + (Math.log(pres()) - Math.log(LOIN)) * lisse(0, 7, t)); E.lo = 2.75; }], ['forêt', t => { E.D = .15 / RKM; E.la = -21.6 * RAD; E.lo = (-154.25 + t * .002) * RAD; E.lacet = t * .3; E.heure = 21.5; }]];
 $('bBanc').onclick = () => { banc = { k: 0, t0: 0, dt: [], tri: 0, sorties: [], avant: { ...E } }; $('bBanc').disabled = true; $('bCopie').hidden = true; };
 document.addEventListener('visibilitychange', () => { if (banc && document.hidden) { Object.assign(E, banc.avant); banc = null; $('bBanc').disabled = false; $('resultat').textContent = 'Interrompu : la page est passée en arrière-plan.'; } });
 function pasDeBanc(t, dt) {
@@ -342,7 +379,7 @@ function pasDeBanc(t, dt) {
   $('resultat').textContent = banc.sorties.join('\n'); banc.t0 = 0; banc.dt = []; banc.tri = 0;
   if (++banc.k < VUES.length) return;
   const x = gl.getExtension('WEBGL_debug_renderer_info');
-  $('resultat').textContent += `\n${x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'carte inconnue'}\nécran ${innerWidth} × ${innerHeight}, dpr ${devicePixelRatio}, pixel × ${PX}`;
+  $('resultat').textContent += `\n${x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'carte inconnue'}\nécran ${innerWidth} × ${innerHeight}, dpr ${devicePixelRatio}, pixel × ${PX || '1 près, 2 loin'}`;
   Object.assign(E, banc.avant); banc = null; $('bBanc').disabled = false; $('bCopie').hidden = false;
 }
 $('bCopie').onclick = () => navigator.clipboard?.writeText($('resultat').textContent).then(() => { $('bCopie').textContent = 'Copié'; });
@@ -355,11 +392,12 @@ function boucle(t) {
   if (E.jeu) { E.heure += Math.min(.1, dt / 1000) * 1.6; if (E.heure >= 24) { E.heure -= 24; E.jour = E.jour % 365 + 1; } sale = true; }
   // Deux tuiles bâties au plus par image, pour ne pas la retarder.
   let n = 0; for (const x of tuiles.values()) if (x.etat === 2) { batir(x); sale = true; if (++n >= 2) break; }
+  for (const x of proches) if (n < 2 && x.etat === 2) { OBJ.batir(x); sale = true; n++; }
   if (sale) { sale = false; dessiner(); if (image % 60 === 0) oublier(); }
   if (!pret) { if (racines.some(r => r.etat === -1)) dire('Les tuiles du globe sont introuvables.'); else if (racines.every(r => r.etat === 3 || !r.vue)) { pret = true; dire(''); } }
   requestAnimationFrame(boucle);
 }
-window.globe = { etat: E, redessiner: () => { sale = true; }, compte: () => ({ ...compte, attente: attente.length + encours + fils - libres.length, image, fils, fin, duree: [...duree].sort((a, b) => a - b)[duree.length >> 1] }) };
+window.globe = { etat: E, redessiner: () => { sale = true; }, compte: () => ({ ...compte, attente: attente.length + encours + fils - libres.length + proches.filter(t => t.etat === 0).length, image, fils, fin, duree: [...duree].sort((a, b) => a - b)[duree.length >> 1] }) };
 requestAnimationFrame(boucle);
 ouvrir().catch(e => console.error(e));
 })().catch(e => { document.getElementById('message').textContent = 'Erreur : ' + e.message; console.error(e); });

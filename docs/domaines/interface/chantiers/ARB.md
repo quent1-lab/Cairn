@@ -1,7 +1,7 @@
 # ARB — les arbres et les rochers près du sol, sur le globe
 
 ## Cap
-- Statut : ouvert le 2026-12-22 (choix de l'utilisateur après J2-e) ; maquette à trois pistes, choix attendu
+- Statut : ouvert le 2026-12-22 (choix de l'utilisateur après J2-e) ; plantes de la piste C et rochers de la piste B choisis le jour même ; écrit sur le globe, à essayer par l'utilisateur
 - Sert : la vue de près du globe, encore nue (J2, critère 6 : une démo montrable)
 - Échéance : à fixer avec l'utilisateur au choix de la piste
 - Critère de fin : arbres, buissons et rochers sur tout le globe, à l'approche du sol, cadence tenue sur ses machines
@@ -28,3 +28,23 @@
 - Téléphone, vue « moyen » : A et C à 60 images/s ; B, trois fois plus de triangles, au moins 45.
 - Seuil : la piste choisie tient ≥ 30 images/s et pire 5 % < 34 ms aux trois distances, au réglage de pixels choisi. Sinon,
   portée des arbres réduite avant de changer de piste.
+
+## Choix de l'utilisateur (2026-12-22)
+- « J'aime bien B et C, avec un plus pour la C qui reste dans le style » ; les rochers de C tournent avec la vue et « entrent et
+  sortent de la montagne », ceux de B non ; les arbres de B « sont bien » aussi. Retenu : **plantes de C, rochers de B**
+  (l'attribution des arbres à C est ma lecture).
+- Téléphone (Xclipse 540, 384 × 692, pixels × 1, montagne, deux passes) : 60 images/s, pire 5 % 16,7 à 16,8 ms partout, B compris
+  (jusqu'à 521 k triangles). Seuil tenu ; prédiction tenue pour A et C, dépassée pour B.
+
+## Sur le globe (2026-12-22)
+- `crates/client/src/objets.rs` : au plus un objet par cellule de 2 × 2 tuiles, densité de `decor.rs` corrigée de l'aire vraie, bruit lu
+  sur la sphère ; le couvert vu de loin (`tuiles.rs`) suit les mêmes trouées. `site/globe/objets.js` (dessin), `planche.js`
+  (feuillages, dessinés par un fil de fond). Tuiles d'objets de niveau 10, près de l'œil seulement.
+- Tests : une tuile et ses quatre filles, 7 947 et 7 948 objets ; pente raide 0 arbre et 1 620 rochers, pente douce 6 830 et 328.
+- Coût (VM) : 94 ms pour une tuile d'objets de 348 Kio ; planche 3 s, une fois.
+- Choix de Claude : pixels fins sous 4 km et × 2 au-dessus ; finesse du terrain gardée à celle des pixels × 2 ; descente jusqu'à
+  40 m, caméra plus haute près du sol ; rotation à deux doigts ; un fil de fond enchaîne sans attendre l'image ; vue « forêt »
+  dans le banc.
+- Vu (rendu logiciel) : forêt à 150 m, savane à 120 m tout chargé, montagne à 250 m et passage à 1,6 km encore en chargement.
+- Pas vérifié : la cadence sur le globe, la rotation à deux doigts, une arête du cube, le raccord loin et près tout chargé,
+  objets natifs contre WASM. Connu : pas de touffes d'herbe ; le pied des plantes peut flotter sur un terrain encore grossier.
