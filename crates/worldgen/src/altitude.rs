@@ -258,8 +258,8 @@ impl AltitudeField {
         e.clamp(-1.0, 1.0)
     }
 
-    /// L'altitude du globe à l'échelle verticale (REL-c, [`VerticalScale`]), **sans plafond** : au-dessus de 1 (4 000 m)
-    /// sur les plus hauts sommets. En mer : k (c + a' A r), tout ramené. Sur
+    /// L'altitude du globe à l'échelle verticale (REL-c, [`VerticalScale`]), **sans plateau aux sommets** : au-dessus de 1
+    /// (4 000 m), la limite douce [`summit_limit`]. En mer : k (c + a' A r), tout ramené. Sur
     /// terre : k (c + a' A (r_L + (1 − m) r_S)) + m a A (q + r_S), avec a' = 0,1 + 0,5 × montagnes l'amplitude d'avant,
     /// a = 0,6 l'amplitude de l'intérieur, m = smoothstep(0, largeur, c) ; continue à la côte (m = 0).
     fn elevation_vertical(&self, p: Point, c: f64, v: VerticalScale, k: f64) -> f64 {

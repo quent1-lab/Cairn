@@ -713,6 +713,99 @@ non jugés ; les médianes effacent les hivers rudes ; densité fixe, pluie cons
 d'anomalies (tirage et géographie mêlés sur 4 seeds) ; la neige qui ne fond jamais comptée sur un an. Au registre :
 **`NEI-c`**.
 
+## J2-d1 — le coût de la nature du globe (étape de J2-d, ouverte ; mesures du 2026-12-21)
+
+Fichier : `chantiers/J2-d.md` (« Le coût : mesuré », « Le réveil : mesuré », « Verdict de J2-d1 »). Commits : `531846f6` (banc
+`globe_voie_b`), `0a01fb57` (seed médiane avec meutes, profil du rejeu), `05b8e600` (parts du rejeu, VM). **Régime** : la
+nature en voie B sur les six faces du globe (345 600 mailles, mer comprise), **géométrie plane dans l'atlas**, sans humains,
+sans la neige du jour, un fil, Pi (une run à la fois, 51,6 °C au plus, jamais bridée), 4 seeds (1337, 54, 42, 82), 2 ans, une
+meute par 200 km² à la pose. Réveil : Pi, `0a01fb57`, 20 sites, 3 jours, bande immobile de 25 ; plan 42 contre globe 54. Calendrier du code : 360 jours (la
+mesure compte 365 jours de calcul par année). T0 9/9 au bit près à `531846f6`.
+
+**Acquis (avant J2-d2)**
+- **Le plancher, sans meutes, seed 54** : 444 s l'an 1, 531 s l'an 2 (2,7 à 3,5 ms par maille à gibier et par an, 0,46 ms par maille
+  vide) ; objectif de 432 s manqué sur les quatre seeds, **même sans un seul prédateur** (443 à 684 s l'an 2).
+- **Avec meutes, l'an 2** : 567 (1337), 731 (54), 915 (42), **958 s** (82) : plancher de 1 080 s tenu sur les quatre, géométrie de
+  la sphère exclue. Construction 219 à 225 s, pic 163 à 378 Mo (P6 tenue). Dix jours rejoués : effectifs identiques.
+- **Le coût des meutes n'est pas linéaire** (seed 54, 30 jours) : 0,093 / 0,130 / 0,203 ms par meute et par jour à 2 119 / 4 236 /
+  8 440 meutes ; la cause, lue dans le code et confirmée par un compteur indépendant : la lutte compare toutes les paires de
+  meutes à chaque heure (53,86 millions de `distance2` par jour pour 2 119 meutes, 11,99 N²). **P4 réfutée** (× 2,2 entre 200 et
+  50 km² par meute, contre 30 % au plus).
+- **La géométrie de la sphère** (`globe_cout`, `0a01fb57`) : ≈ 143 ns de surcoût par `distance2`, soit ≈ 7,7 s par jour pour
+  les paires, quatre fois le jour entier (1,9 s) ; sans elles ≈ 8 % du jour. **P5 réfutée** à cause des seules paires.
+- **Le réveil, globe 54** : un réveil 3,3 ms en moyenne (médiane 0,07 ; seuil 2,4) ; le jour d'une maille éveillée 2,7 → 2,5 → 2,5 ms
+  (seuil 1) ; 98 → 130 → 166 mailles éveillées par bande ; ≈ 0,19 ms par troupeau et par jour. **Les deux seuils sont dépassés**
+  (`REV` au registre) ; 25 personnes coûtent 256 ms par jour en médiane. Sur le plan : 7,7 ms par réveil, 32 → 14 → 9,9 ms.
+- Tenues : P2, P3 (la seed 54 ramenée à 350 000 km² à 3 % près : 531 et 731 s), P6, P7, P8 en moyenne.
+
+**Acquis négatifs**
+- **P1 réfutée pour c** : une meute coûte 38 à 52 ms par an, dix fois moins que sur l'île (0,36 s) ; explication candidate non mesurée
+  (humidité lue sur une grille au lieu d'être remontée).
+- **La loi en N² ajustée sur trois points est fausse en extrapolation** : `0,057 N + 1,74·10⁻⁵ N²` ms par jour, calée sur
+  30 jours (deux points la calent, le troisième tombe juste), sous-estime ensuite (960 ms prédits au jour 720, 1 237 mesurés) ; les
+  paires ne sont qu'une des trois causes de la hausse de l'an 1 à l'an 2 (+205 s : meutes +119, dont ≈ 67 par les paires, gibier +82).
+- **« Les meutes croissent encore, 1 027 s par an » (rythme des 30 derniers jours, seed 82) est un artefact de la dent de scie** :
+  le nombre de meutes double en une nuit (2 733 au jour 355, 5 642 au jour 360). À phase égale : + 19 à + 26 % par an (retiré de
+  `J2-d.md`, contre-lecture).
+- **L'hypothèse du premier contact ne tient que sur le plan** : le globe ne baisse pas du jour 0 au jour 2.
+
+**Limites** : horizon (équilibre des meutes non mesuré à ce stade : voir J2-d2) ; calendrier de 360 jours ; une seule seed pour la
+linéarité et le réveil du globe ; la VM (cible de déploiement, 2 processeurs) n'est pas jugée par le critère ; la neige et la pluie du
+jour (≈ 16 000 s par an si elles étaient lues par maille et par jour, calcul) et les humains exclus du chiffre. La cause des
+réveils chers (5 sites sur 20) n'est pas cherchée.
+
+## J2-d2 — réduire le coût de la nature du globe sans changer un bit (clos le 2026-12-22)
+
+Fichier : `chantiers/J2-d2.md`. Commits : `936b666d` (empreinte du globe, témoin), `f416bb65` (la lutte par cases), `993337e9`
+(les mailles stériles), `556818ac` (le rejeu sur plusieurs fils), `605fce68` (le domaine avec humains sur plusieurs fils),
+`e8bfae5a`, `edf42748`, `eca20986` (mesures), `2b6daa96` (clôture). **Régime** : celui de J2-d1 (plan dans l'atlas, sans neige du
+jour ni humains, une meute par 200 km² à la pose), Pi, **trois fils** sauf mention, 4 seeds (1337, 54, 42, 82), `556818ac` pour le
+tableau ; empreinte du globe (mailles, meutes et places, contacts, marques, bilans, hachés au bit près tous les 30 jours) : seed 54,
+366 jours, témoin à `936b666d` ; seed 82, 731 jours pour les fils.
+
+**Acquis**
+- **Même monde, au bit près, à chaque correction** : 13 empreintes sur 13 identiques (lutte, mailles stériles) ; à `556818ac` les 12
+  empreintes communes identiques et **T0 9/9** ; à `605fce68` **25 empreintes identiques d'une run à l'autre sur 1, 2 et 3 fils**
+  (seed 82, 731 jours) et T0 9/9. Le globe donne la même empreinte (`empreinte_globe`, 4 seeds) sur la VM et sur la Pi à `c955dfa1`.
+- **La lutte** (`f416bb65`, P1 tenue) : seed 82, an 2, poste des meutes 275 → **165 s** (110 à 170 prédits), total 958 → 862 s ; le
+  coût par meute et par jour ne dépend plus de leur nombre (seed 54, 30 jours : 0,0738 ms à 2 119 meutes, 0,0736 à 8 440 ; avant
+  0,093 et 0,203). Les paires faisaient toute la non-linéarité.
+- **Les mailles stériles** (`993337e9`, P2 tenue) : seed 54, an 1, mailles sans gibier 119 → **15 s**, total 524 → 423 s ; seed 82, an
+  2 : 1,7 ms par jour.
+- **Le rejeu parallèle** (`556818ac`, P3 tenue) : poste du champ (temps écoulé, seed 54, 30 jours) 282 s par an sur un fil, 120 sur
+  trois (÷ 2,35), 99 sur quatre (÷ 2,85) ; le temps des mailles sommé sur les fils ne bouge presque pas (244 → 251 s).
+- **Le coût de l'an 2, avant → après, 3 fils** (P4 tenue) : 1337 567 → **221 s**, 54 731 → **297 s**, 42 915 → **379 s**, 82 958 →
+  **396 s** (340 à 510 prédits) ; le coût est divisé par 2,4 à 2,6. **Critère 1 tenu l'an 2 sur les quatre seeds** (432 s), dans
+  le régime écrit. Pi au plus à 52,1 °C.
+- **Selon le nombre de fils** (seed 82, an 2, `605fce68`) : 1 fil 744 s, **2 fils 483 s**, 3 fils 395 s : sur deux processeurs, comme
+  la VM, la seed la plus chère dépasse 432 s dès l'an 2.
+- **L'an 3 de la seed 82 : 442 s**, hors objectif : le poste des meutes suit leur nombre, qui monte encore (moyenne 4 677 → 5 690,
+  poste 166 → 204 s) ; lions × 1,42 à 1,49 par an.
+- **L'équilibre n'est pas atteint en huit ans** (Pi, `c955dfa1`, 3 fils, seeds 82 / 54 ; effectifs à phase égale) : an 1 → an 4 → an 8 :
+  meutes 2 733 → 5 954 → **11 418** / 2 041 → 4 735 → **9 372** ; loups 16 987 → 23 312 → 38 614 / 12 468 → 17 172 → 28 176 ; lions
+  3 441 → 8 325 → 23 426 / 3 231 → 8 141 → 22 382 ; gibier 5,97 → 7,95 → 10,19 M / 4,57 → 6,01 → 7,49 M ; **coût de l'an
+  279 → 482 → 696 s / 202 → 362 → 530 s**. De l'an 7 à l'an 8 : meutes + 16 / + 19 %, loups + 14 %, lions + 25 %, gibier + 3 / + 2 %.
+  E1 tenue pour les lions, **réfutée pour les loups** (+ 12 à + 14 % par an, pas sous 10 % dès l'an 6) ; E2 tenue. Le coût suit les meutes
+  et rien d'autre (le champ plafonne à 246 / 171 s par an dès l'an 4 ; 33 à 36 ms par meute et par an). L'objectif de 432 s est dépassé
+  dès l'an 3 (seed 82) et l'an 6 (seed 54). Ordre de grandeur : 62 000 prédateurs pour ≈ 573 000 km² de terre à gibier (seed 82). Verdict
+  selon le seuil écrit : **le coût dépend du modèle des prédateurs, question à l'utilisateur** (CADRAGE §54-55, coexistence).
+- **Faits en route** : `SOM` (`1e959f73`, `5be45217`, `CLIMATE_VERSION` 3), `PAQ` (`4a44ecd0`), `Portable` de worldgen (`c955dfa1`, le
+  globe change de bits : le témoin `936b666d` ne vaut que pour les commits d'avant) ; leurs mesures sont au registre
+  (`CHANTIERS.md`).
+
+**Acquis négatifs**
+- **« La moitié du coût des meutes vient des paires » : réfutée par la mesure suivante** (écrit d'abord sur le seul an 1 de la seed 54) ;
+  une paire coûte de plus en plus cher quand leur nombre monte (0,8 ns à 2 119 meutes, 1,3 à 8 440).
+- **Un test d'égalité sur les fils peut être aveugle** : deux neutralisations (bilan sommé à l'envers ; autre graine sur les fils ajoutés)
+  restaient vertes ; durci par des restes de troupeaux sous l'effectif minimal (vu rouge) ; l'ordre de la somme n'est gardé que par
+  l'empreinte du globe. Le test du domaine avec humains (`605fce68`) reste vert quand le bilan est sommé dans l'ordre des mailles au lieu de celui du domaine (petit monde : les sommes tombent juste) ; T0 garde cet ordre.
+- **Pas de plateau des meutes** : le critère de coût tenu l'an 2 ne dit rien de l'équilibre ; un an 3 de la seed 82 à 442 s suffisait à le montrer.
+
+**Limites** (`J2-d2.md`, « Ce que j'ai pu manquer », contre-lecture) : le prix de la sphère branchée (`offset_tile` ≈ 8 % du jour, calcul)
+et le passage des trois index par cases (`CellIndex`, `pairs_within`, `merge_plan`) sur la position 3D, faux sur la sphère (dette
+écrite) ; la neige et la pluie du jour ; le réveil et les humains (`REV`) ; la VM à deux processeurs ; un an 3 sur une seule seed ; le
+mouvement du gibier vers la mer (`SPM`, non mesuré) ; l'équilibre mesuré sur deux seeds seulement.
+
 ## Vérification — la côte rectiligne de la seed 1845444836 (2026-12-18, générateur `9cca1c2d`)
 
 Signalée par le défilé (`docs/domaines/interface/chantiers/DEF.md`, « Notation neutre ») : une côte ouest nord-sud vers 11° E, sur ≈ 40° de latitude, où le désert touche la mer. Sonde jetable (continentalité c, multiplicateur du relief, octaves, le long des parallèles de −25° à 25°, pas de 0,25°) et lecture de la carte `globe_1845444836_eqr.png` ligne par ligne.
