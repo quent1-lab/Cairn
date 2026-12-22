@@ -37,12 +37,13 @@ function surFace(p) { // la face et ses parts (u, v) d'une direction
 // ---------- Dessin ----------
 const COMMUN = `#version 300 es
 precision highp float;
-uniform vec3 uSoleil;
+uniform vec3 uSoleil;uniform float uTrame;
 float bayer(ivec2 p){int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return float(m[(p.y&3)*4+(p.x&3)])/16.;}
 float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 // La teinte de la lumière selon la hauteur du soleil (degrés) : les points de crates/client/src/lumiere.rs.
 vec3 teinte(float e){vec3 k[6]=vec3[6](vec3(58,70,112),vec3(84,88,138),vec3(196,132,128),vec3(252,176,128),vec3(255,226,196),vec3(255));float a[6]=float[6](-12.,-6.,-1.,3.,10.,20.);vec3 c=k[0];for(int i=0;i<5;i++)c=mix(c,k[i+1],clamp((e-a[i])/(a[i+1]-a[i]),0.,1.));return c/255.;}
-vec4 sortie(vec3 c,vec2 q){return vec4(floor(clamp(c,0.,1.)*30.+bayer(ivec2(q)))/30.,1.);}
+// La trame du style pixel, vue de loin seulement : fixe à l'écran, elle fait un quadrillage sur un sol uni vu de près.
+vec4 sortie(vec3 c,vec2 q){c=clamp(c,0.,1.);return vec4(mix(c,floor(c*30.+bayer(ivec2(q)))/30.,uTrame),1.);}
 `;
 const CIEL_FS = COMMUN + `uniform vec3 uCam,uF,uD,uU;uniform vec2 uT;uniform float uTan;out vec4 o;
 void main(){
@@ -59,7 +60,7 @@ precision highp float;
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aHaut;layout(location=2) in vec4 aReste; // altitude, jupe, u, v
 uniform mat4 uVP;uniform vec3 uOrig;uniform float uEx;out vec3 vVue;out vec3 vP;out vec2 vUV;
 void main(){vVue=uOrig+aPos+aHaut*(aReste.x*uEx-aReste.y);vP=aHaut;vUV=aReste.zw;gl_Position=uVP*vec4(vVue,1.);}`;
-const SOL_FS = COMMUN + `in vec3 vVue;in vec3 vP;in vec2 vUV;uniform sampler2D uPente,uCoul;uniform vec3 uAxe;uniform float uOmbre,uPixel,uRayon,uReflet;out vec4 o;
+const SOL_FS = COMMUN + `in vec3 vVue;in vec3 vP;in vec2 vUV;uniform sampler2D uPente,uCoul;uniform vec3 uAxe;uniform float uOmbre,uPixel,uRayon;out vec4 o;
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){
   vec3 p=normalize(vP);vec4 r=texture(uPente,vUV);float h=r.z,d=length(vVue),e=asin(clamp(dot(p,uSoleil),-1.,1.))*57.29578;vec3 c;
@@ -69,7 +70,7 @@ void main(){
     if(h>-3.)c=mix(c,vec3(.62,.74,.78),.3);
     float s=max(dot(reflect(-uSoleil,p),-vVue/d),0.);
     // Le reflet du soleil : une lueur large, sans bord, plus chaude quand il est bas.
-    c+=uReflet*pow(s,9.)*smoothstep(0.,12.,e)*mix(vec3(.24,.13,.05),vec3(.14,.14,.11),smoothstep(5.,40.,e));
+    c+=pow(s,9.)*smoothstep(0.,12.,e)*mix(vec3(.24,.13,.05),vec3(.14,.14,.11),smoothstep(5.,40.,e));
   }else{
     vec3 t1=normalize(uAxe-p*dot(p,uAxe)),t2=cross(p,t1),n=normalize(p-(t1*r.x+t2*r.y)*uOmbre);
     vec4 k=texture(uCoul,vUV);c=k.rgb;float q=d*uPixel*uRayon;
@@ -246,7 +247,8 @@ function dessiner() {
   const { o, F, R, U, ex } = cam, so = soleil(), dist = Math.hypot(...o), pixel = 2 * TAN / Ha, asp = W / Ha;
   gl.viewport(0, 0, W, Ha); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   gl.useProgram(ciel.p); gl.bindVertexArray(vide);
-  gl.uniform3fv(ciel.u.uSoleil, so); gl.uniform3fv(ciel.u.uCam, o); gl.uniform3fv(ciel.u.uF, F); gl.uniform3fv(ciel.u.uD, R); gl.uniform3fv(ciel.u.uU, U); gl.uniform2f(ciel.u.uT, W, Ha); gl.uniform1f(ciel.u.uTan, TAN);
+  const trame = lisse(Math.log(20 / RKM), Math.log(120 / RKM), Math.log(cam.D));
+  gl.uniform1f(ciel.u.uTrame, trame); gl.uniform3fv(ciel.u.uSoleil, so); gl.uniform3fv(ciel.u.uCam, o); gl.uniform3fv(ciel.u.uF, F); gl.uniform3fv(ciel.u.uD, R); gl.uniform3fv(ciel.u.uU, U); gl.uniform2f(ciel.u.uT, W, Ha); gl.uniform1f(ciel.u.uTan, TAN);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // Les tuiles à dessiner : ni sous l'horizon, ni hors du cadre ; on descend tant qu'un point dépasse un pixel.
   const horizon = h => Math.acos(Math.min(1, 1 / dist)) + Math.acos(1 / (1 + h)), od = fois(o, 1 / dist);
@@ -274,8 +276,8 @@ function dessiner() {
   // Projection × rotation : l'œil est à l'origine, les tuiles sont déjà relatives à lui.
   const vp = new Float32Array(16); for (let k = 0; k < 3; k++) { vp[4 * k] = R[k] * s / asp; vp[4 * k + 1] = U[k] * s; vp[4 * k + 2] = -F[k] * a; vp[4 * k + 3] = F[k]; } vp[14] = b;
   gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(sol.p); const u = sol.u;
-  gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, so); gl.uniform1f(u.uEx, ex); gl.uniform1f(u.uPixel, pixel); gl.uniform1f(u.uRayon, RKM);
-  gl.uniform1f(u.uOmbre, Math.max(ex, 1 + 8 * lisse(Math.log(30 / RKM), 0, Math.log(cam.D)))); gl.uniform1f(u.uReflet, Q.get('reflet') === 'sans' ? 0 : 1); gl.uniform1i(u.uPente, 0); gl.uniform1i(u.uCoul, 1);
+  gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSoleil, so); gl.uniform1f(u.uTrame, trame); gl.uniform1f(u.uEx, ex); gl.uniform1f(u.uPixel, pixel); gl.uniform1f(u.uRayon, RKM);
+  gl.uniform1f(u.uOmbre, Math.max(ex, 1 + 8 * lisse(Math.log(30 / RKM), 0, Math.log(cam.D)))); gl.uniform1i(u.uPente, 0); gl.uniform1i(u.uCoul, 1);
   for (const t of liste) {
     gl.uniform3fv(u.uOrig, plus(t.c, o, -1)); gl.uniform3fv(u.uAxe, M.faces[t.f][1]);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.pente); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.coul);

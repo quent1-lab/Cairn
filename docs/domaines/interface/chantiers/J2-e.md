@@ -164,3 +164,9 @@ arête et coin du cube, 4 seeds.
   Mesuré (`plafond_globe.py`, un point tous les 470 m environ) : plus haut point 4 000 → 8 024 m ; à 4 000 m pile (± 0,5 m)
   514 → 0,6 km² ; terres au-dessus de 1 000 à 3 000 m inchangées. Natif et WASM : 36 tuiles sur 36 identiques. Vu à 46,0° N,
   174,1° O : le plateau est devenu un massif à crêtes. La page affiche jusqu'à 8 849 m à l'horizon (elle était réglée pour 4 000).
+- **Retours de l'utilisateur** (2026-12-22, `b7d37bde`) : hauteur et forme des sommets validées (beaucoup de pointes peu lisses, pas
+  choquant ; la comparaison avec de vraies montagnes n'est pas faite) ; reflet adouci validé, option `?reflet=sans` retirée ;
+  encore « beaucoup de quadrillage » au zoom maximum, avec le module corrigé (vu dans le journal du serveur).
+- **Quadrillage, seconde cause probable** : la trame 4 × 4 du style, fixe à l'écran, seule visible sur un sol uni. Elle s'efface entre
+  120 et 20 km, ciel compris. Neige à 150 m : écart moyen entre pixels voisins 4,40 → 0,07 niveaux sur 255. Le relief du niveau 11,
+  recalculé hors écran, est lisse. La page n'a pas été vue avec toutes ses tuiles fines : à confirmer par l'utilisateur.
