@@ -1,7 +1,7 @@
 # J2-e — les vues du globe
 
 ## Cap
-- Statut : ouvert le 2026-12-21 ; piste A choisie le jour même ; e0 et e1 faits (cadence tenue au téléphone, PC à mesurer), e2 validé au téléphone par l'utilisateur, e3 écrit
+- Statut : ouvert le 2026-12-21, **clos le 2026-12-22** ; piste A ; validé par l'utilisateur au téléphone et sur PC, cadence tenue sur les deux ; deux défauts de rendu notés pour plus tard (GLO, en fin de fichier)
 - Sert : le critère 6 de J2 (« une démo montrable : le globe vu sur la plateforme »), `docs/CADRAGE.md` §58
 - Échéance : à fixer avec l'utilisateur au choix de la maquette
 - Critère de fin : le globe d'une vraie seed vu sur la plateforme, de l'orbite au sol, lumière à la latitude vraie,
@@ -179,3 +179,29 @@ arête et coin du cube, 4 seeds.
   sur `crates/sim/src/field.rs:200`, `f32::exp` interdit, territoire sim).
 - Pas vérifié : la page à côté d'un monde qui tourne (le monde n'était pas prêt au bout de l'essai, ≈ 100 s) ; la cadence sur PC
   et sous 20 km ; un coin du cube sur terre. Les tuiles et le paquet ne sont pas dans git : `globe_tuiles` les refait (≈ 1 min).
+
+## Mesure sur PC et clôture (2026-12-22)
+PC de l'utilisateur (Intel HD Graphics, Direct3D11, 1440 × 714, dpr 2, pixels × 1 près et × 2 loin), arbres et rochers d'ARB compris :
+
+| Vue | Images/s | Pire 5 % | Triangles |
+|---|---|---|---|
+| orbite | 90 | 11,1 ms | 165 k |
+| survol | 90 | 11,1 ms | 766 k |
+| rasant | 90 | 11,1 ms | 1 271 k |
+| descente | 90 | 11,1 ms | 1 245 k |
+| forêt | 90 | 11,1 ms | 2 291 k |
+| sans arbre | 90 | 11,1 ms | 2 392 k |
+
+« Sur PC ça rend très bien. » 90 paraît être le plafond de l'écran : la marge est inconnue. « Sans arbre » dépasse encore « forêt » en
+triangles : page gardée en cache d'avant la correction du banc, ou correction incomplète, à regarder.
+
+## GLO — à reprendre, noté par l'utilisateur (2026-12-22, Cairn mis en pause)
+Rien n'est commencé ; les pistes viennent d'une lecture du code, pas d'une mesure.
+1. **Quadrillage en vue de globe**, sur les terres et dans l'espace, qui scintille légèrement au déplacement. Piste : la trame de Bayer
+   de `sortie()` (`globe.js`), pleine au-dessus de 120 km, sur le sol et sur le ciel ; elle est fixée à l'écran, donc les couleurs
+   glissent dessous. À essayer : l'effacer partout, comme déjà près du sol et sur la mer (les bandes de couleur peuvent revenir).
+2. **Montagne : lignes à altitude fixe** entre neige, roche et le reste, qui la rendent moins réaliste. Piste : la limite ne dépend
+   que de l'altitude (par la température) dans le biome affiché. À essayer, dans le dessin seulement : la faire varier avec la
+   pente, l'exposition au soleil, les creux et un bruit. Les biomes simulés appartiennent à la session sim.
+3. **Rochers dans la neige tout gris** : ils devraient être en partie couverts de neige. Piste : dans `objets.js`, blanchir les faces
+   tournées vers le haut (comme la mousse) là où le sol est enneigé ; `objets.rs` doit alors transmettre la neige du lieu.
