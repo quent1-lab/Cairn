@@ -1,7 +1,7 @@
 # ARB — les arbres et les rochers près du sol, sur le globe
 
 ## Cap
-- Statut : ouvert le 2026-12-22 (choix de l'utilisateur après J2-e) ; plantes de la piste C et rochers de la piste B choisis le jour même ; écrit sur le globe, à essayer par l'utilisateur
+- Statut : ouvert et **clos le 2026-12-22** ; plantes de la piste C, rochers de la piste B ; essayé par l'utilisateur au téléphone
 - Sert : la vue de près du globe, encore nue (J2, critère 6 : une démo montrable)
 - Échéance : à fixer avec l'utilisateur au choix de la piste
 - Critère de fin : arbres, buissons et rochers sur tout le globe, à l'approche du sol, cadence tenue sur ses machines
@@ -73,3 +73,22 @@ Mesure (`outils/globe-mesure.mjs`, VM, forêt tout chargée, 240 images de la vu
 - Pas vérifié : la cadence sur le téléphone, où un million de triangles dépasse tout ce qui y a été mesuré (627 k). Le banc a une vue
   de plus, « sans arbre », pour séparer le coût des objets de celui du terrain.
 
+## Mesure de l'utilisateur et clôture (2026-12-22, `ce9fbc0b`)
+Téléphone (Xclipse 540, 384 × 692, dpr 2,8, pixels × 1 près et × 2 loin) :
+
+| Vue | Images/s | Pire 5 % | Triangles |
+|---|---|---|---|
+| orbite | 60 | 16,7 ms | 52 k |
+| survol | 60 | 16,8 ms | 252 k |
+| rasant | 60 | 16,8 ms | 540 k |
+| descente | 60 | 16,7 ms | 514 k |
+| forêt | 60 | 16,7 ms | 705 k |
+| sans arbre | 60 | 16,7 ms | 762 k |
+
+- « Je vois plus scintille c'est mieux ». Seuil tenu (≥ 30 images/s, pire 5 % < 34 ms) ; pas d'allègement à faire.
+- Le « sans arbre » à 762 k est faux : le banc comptait la dernière image de la vue précédente. Corrigé après cette mesure ;
+  les cadences ne sont pas touchées.
+- Ce que j'ai pu manquer : le banc s'arrête à 5 % de pire, donc quelques longues images isolées (arrivée des tuiles) n'y paraissent
+  pas ; ni la montagne ni la forêt dense n'ont été mesurées sur le globe ; 60 est le plafond de l'écran, la marge est inconnue.
+- Restent, sans chantier : cadence sur PC (avec J2-e), rotation à deux doigts et rochers en pente sans retour explicite, une arête
+  du cube, objets natifs contre WASM, touffes d'herbe.

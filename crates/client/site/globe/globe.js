@@ -399,7 +399,7 @@ $('bBanc').onclick = () => { banc = { k: 0, t0: 0, dt: [], tri: 0, sorties: [], 
 document.addEventListener('visibilitychange', () => { if (banc && document.hidden) { Object.assign(E, banc.avant); banc = null; $('bBanc').disabled = false; $('resultat').textContent = 'Interrompu : la page est passée en arrière-plan.'; } });
 function pasDeBanc(t, dt) {
   if (!banc.t0) { banc.t0 = t; E.lacet = 0; E.la = -.25; } else banc.dt.push(dt);
-  VUES[banc.k][1]((t - banc.t0) / 1000); banc.tri = Math.max(banc.tri, compte.triangles); sale = true;
+  VUES[banc.k][1]((t - banc.t0) / 1000); if (banc.dt.length > 1) banc.tri = Math.max(banc.tri, compte.triangles); sale = true; // pas l'image de la vue d'avant
   if (t - banc.t0 < 8000) return;
   const d = banc.dt.sort((a, b) => a - b), q = x => d[Math.min(d.length - 1, Math.floor(d.length * x))];
   banc.sorties.push(`${VUES[banc.k][0].padEnd(10)} ${fr(1000 / q(.5)).padStart(4)} images/s · pire 5 % ${fr(q(.95), 1)} ms · ${fr(banc.tri / 1000)} k triangles`);

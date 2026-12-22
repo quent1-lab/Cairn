@@ -185,3 +185,6 @@ et la diffusion de `crates/server/`, ce domaine, `docs/domaines/STYLE.md` (à cr
 - 2026-12-21 (J2-e, utilisateur, sur maquette) : vues du globe, **piste A « Planète »** : rendu réaliste en pixel art,
   descente de l'orbite au sol sans coupure ; **sans tracés** (ni tropiques, ni limite du jour). La nuit sombre fait
   partie de la piste retenue. `chantiers/J2-e.md`.
+- 2026-12-22 (ARB, utilisateur, sur maquette) : près du sol, **plantes de la piste C** (dessins sans contour, éclairés) et **rochers de
+  la piste B** (volumes, qui ne tournent pas avec la vue). Choix de Claude : pixels fins sous 4 km, × 2 au-dessus ; descente jusqu'à
+  40 m ; rotation à deux doigts. `chantiers/ARB.md`.

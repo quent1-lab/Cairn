@@ -28,3 +28,4 @@
 - 2026-11-26 — SUI clos : le vrai suivi `/suivi/` (privé, machine et Tailscale), relu à chaque requête dans `main` et les sorties des bancs, sans copie ; vérifié dans Chromium (bureau, téléphone).
 - 2026-11-26 — SUI : les étapes de la feuille de route repliées sur leur nom, détail au clic (demande de l'utilisateur).
 - 2026-12-19 — DEF clos : le défilé des seeds (piste A, modes globe et à plat), lot de 40 noté par l'utilisateur, notation neutre comparée (kappa 0,04) ; `crates/server/defile/`.
+- 2026-12-22 — ARB clos : arbres, buissons et rochers sur le globe près du sol, rotation à deux doigts, scintillement du sol corrigé ; 60 images/s au téléphone.

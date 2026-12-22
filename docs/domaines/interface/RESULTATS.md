@@ -76,3 +76,8 @@ vues en globe et noté sur réalisme, répartition et jouabilité : 33 / 6 / 1 ;
 57 %, hasard 55 %) : pas d'accord au-delà du hasard, et ses critères ne séparent pas les deux notes de
 l'utilisateur. La côte rectiligne qu'il a écartée n'est pas un artefact (session sim, `a0b5ec2f`). Détail :
 [chantiers/DEF.md](chantiers/DEF.md).
+
+## ARB — arbres et rochers sur le globe (2026-12-22)
+Téléphone de l'utilisateur, `ce9fbc0b` : 60 images/s sur les six vues, pire 5 % 16,8 ms au plus. Le scintillement venait du sol : 239
+images sur 240 redevenaient en partie grossières quand la vue tournait, 0 après correction (VM). Détail :
+[chantiers/ARB.md](chantiers/ARB.md).
