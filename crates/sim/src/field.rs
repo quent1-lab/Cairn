@@ -27,7 +27,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cairn_core::{DAYS_PER_YEAR, Pcg32, TICKS_PER_DAY, WorldSeed, splitmix64};
+use cairn_core::{DAYS_PER_YEAR, Pcg32, Portable, TICKS_PER_DAY, WorldSeed, splitmix64};
 
 use crate::climate::Climate;
 use crate::fauna::{
@@ -197,7 +197,7 @@ pub fn groups_hour(heads: f32, groups: f32, area_km2: f32) -> f32 {
         0.0
     };
     let r_km = crate::fauna::GROUP_CONTACT_TILES as f32 / cairn_core::km_to_tiles(1.0) as f32;
-    let seen = 1.0 - (-(n_groups - 1.0) * std::f32::consts::PI * r_km * r_km / area_km2).exp();
+    let seen = 1.0 - (-(n_groups - 1.0) * std::f32::consts::PI * r_km * r_km / area_km2).exp_p();
     let merged = n_groups * 0.5 * seen * COUNT_MERGE_E;
     (n_groups + split - merged).clamp(1.0, heads)
 }
