@@ -170,3 +170,12 @@ arête et coin du cube, 4 seeds.
 - **Quadrillage, seconde cause probable** : la trame 4 × 4 du style, fixe à l'écran, seule visible sur un sol uni. Elle s'efface entre
   120 et 20 km, ciel compris. Neige à 150 m : écart moyen entre pixels voisins 4,40 → 0,07 niveaux sur 255. Le relief du niveau 11,
   recalculé hors écran, est lisse. La page n'a pas été vue avec toutes ses tuiles fines : à confirmer par l'utilisateur.
+- **Quadrillage réglé**, confirmé par l'utilisateur au téléphone (2026-12-22, `dc9a3d0b`).
+
+## Essai avant intégration (2026-12-22, `dc9a3d0b`)
+- `build.sh` (site de 40 Mo, tuiles comprises) puis `cairn-server` : `/globe/` et ses fichiers servis avec le bon type, lien de
+  l'accueil, descente à 25 km ; `/monde/` s'ouvre encore ; aucune erreur JavaScript, aucun débordement.
+- Tests de `cairn-client` : 50 réussis. Clippy : aucun avertissement dans les fichiers du globe (`--no-deps` : sans lui, il s'arrête
+  sur `crates/sim/src/field.rs:200`, `f32::exp` interdit, territoire sim).
+- Pas vérifié : la page à côté d'un monde qui tourne (le monde n'était pas prêt au bout de l'essai, ≈ 100 s) ; la cadence sur PC
+  et sous 20 km ; un coin du cube sur terre. Les tuiles et le paquet ne sont pas dans git : `globe_tuiles` les refait (≈ 1 min).
