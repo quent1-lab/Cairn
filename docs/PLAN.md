@@ -20,7 +20,7 @@ ce fichier-là.
 | 3D-a (niveau de détail au pixel ×1) ✔ (2026-11-24) | web | maquette E3D | mesure sur le grand écran | seuil E3D : médiane ≥ 55 images/s, pire 5 % < 25 ms |
 | Architecture (d) ✔ (2026-11-24) | sim et web | frontières tracées par J0 | décisions écrites (§4) | validées par l'utilisateur |
 | **J1** ✔ v1 (2026-11-28), v2a (2026-12-11), v2b (2026-12-12) ; ? v3 ou J1 branchée telle quelle dans J3 (question ouverte, `CADRAGE.md` §58.4) | web | (d) pour les types | bac à sable de la technique | critères écrits avant **[web]** ; C1b manqué, C8a réfuté au centre (`docs/domaines/technique/CHANTIERS.md`) |
-| **J2** ▶ (2026-12-11) ; a, b, c ✔ (2026-12-21), d ▶ (d1 mesurée, d2 ✔ 2026-12-22), e ▶ (2026-12-21, web) | sim (monde), web (vues) | J0, (d) | le globe | §6, `docs/domaines/monde/chantiers/J2.md` |
+| **J2** ▶ (2026-12-11) ; a, b, c ✔ (2026-12-21), d ⏸ (d1 mesurée, d2 ✔ ; coexistence des prédateurs d'abord, §59), e ▶ (2026-12-21, web) | sim (monde), web (vues) | J0, (d) | le globe | §6, `docs/domaines/monde/chantiers/J2.md` |
 | **J3** ○ | sim, web (affichage) | J1, J2 | bandes avec bagage | §7 |
 
 J0, le retrait du mode local et la maquette tournent en parallèle. Le retrait du mode local passe **avant** les

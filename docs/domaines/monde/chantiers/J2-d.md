@@ -8,7 +8,7 @@ simulation ne sait vivre que sur le plan) ; le critère 1 est le seul critère d
 ## Cap
 
 Bloc lu par le garde-fou (`.claude/garde/garde.py`). Seul l'utilisateur accorde une dérogation.
-- **Statut** : ouvert
+- **Statut** : suspendu (2026-12-22, décision de l'utilisateur : la coexistence des prédateurs d'abord, CADRAGE §59)
 - **Sert** : J2, critère 1 (le coût : une année de jeu sur le globe entier, nature en voie B, sans humains, au plus
   432 s sur la Pi ; plancher 1 080 s ; CADRAGE §57.4) et le réveil d'une maille (PLAN §10) ; ensuite, le monde qui
   tourne sur le globe (critère 2 côté simulation, critère 4).

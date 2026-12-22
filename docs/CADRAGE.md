@@ -1883,3 +1883,19 @@ du globe (critère 1 de J2), seul critère qui peut vraiment faire échouer le j
 4. **Encore ouvert (question à l'utilisateur)** : J1 avant J3. La v2b laisse C1b manqué (le choix de l'essai ne bat pas
    le hasard) et C8a réfuté au centre ; soit une J1 v3 qui le démontre avant J3, soit J1 branchée telle quelle et jugée
    par l'expérience n° 1 dans J3.
+
+## 59. Après J2-d2 : la coexistence des prédateurs avant la suite du globe (2026-12-22)
+
+Mesures : `docs/domaines/monde/chantiers/J2-d2.md` (coût divisé par 2,4 à 2,6 au bit près ; 221 à 396 s l'an 2 ; huit ans sans
+plateau des meutes, an 8 à 696 et 530 s).
+1. **Décision de l'utilisateur : réduire le coût d'abord** (2026-12-21, point de cap de J2-d) : J2-d2 faite et close.
+2. **Décision de l'utilisateur : mesurer l'équilibre des meutes** (2026-12-21) : aucun plateau en huit ans (prédateurs + 16 à
+   25 % par an, gibier + 2 à 3 %), le coût suit les meutes.
+3. **Décision de l'utilisateur : la coexistence des prédateurs d'abord** (2026-12-22), comme prévu au §55.2 (« avec J2, quand
+   le globe porte tous les biomes ») : des espèces réelles décrites par leurs traits sourcés, et ce qui les tient à
+   l'équilibre ; le coût se rejuge au plateau. **J2-d est suspendue** (reste : table de la neige, sphère et index en 3D,
+   365 jours, heure solaire) ; la session web poursuit J2-e.
+4. **Décisions de l'utilisateur en route** (relayée par la session web, puis réponse à une question) : les sommets du globe
+   ne sont plus écrêtés à 4 000 m, dérogation au gel du §58.2 pour ce seul point ; « limite douce » vers la hauteur de
+   l'Everest (`SOM`).
+

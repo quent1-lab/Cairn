@@ -97,7 +97,7 @@ Chacune vient d'une erreur réelle, pas d'un principe. Elles priment sur l'intui
 
 ## Où reprendre
 
-**Maintenant (2026-12-22)** : J2-d, la simulation sur le globe — `docs/domaines/monde/chantiers/J2-d.md`. Coût mesuré (J2-d1) puis réduit au bit près (J2-d2, close : `J2-d2.md`) ; **question en attente de l'utilisateur** : les meutes ne trouvent pas d'équilibre en 8 ans et le coût les suit (reprendre la coexistence des prédateurs, CADRAGE §55.2, ou poursuivre J2-d : table de la neige, sphère, 365 jours). Plan du jalon : `docs/domaines/monde/chantiers/J2.md` ; ordre des jalons : `docs/PLAN.md` §1 ; dernières décisions : `docs/CADRAGE.md` §58 et `docs/domaines/monde/CONTEXTE.md`.
+**Maintenant (2026-12-22)** : **la coexistence des prédateurs**, à rouvrir (décision de l'utilisateur, `docs/CADRAGE.md` §59, §55) — `docs/domaines/faune/chantiers/coexistence-predateurs.md`, registre `docs/domaines/faune/CHANTIERS.md`. Pourquoi : sur le globe, les meutes ne plafonnent pas en huit ans et le coût les suit (`docs/domaines/monde/chantiers/J2-d2.md`). **J2-d suspendue** (`J2-d.md` ; reste : table de la neige, sphère et index en 3D, 365 jours) ; la session web poursuit J2-e. Plan du jalon : `docs/domaines/monde/chantiers/J2.md` ; ordre des jalons : `docs/PLAN.md` §1.
 
 **Repères** : T0 figé à `71c19c2` (HUM-1), rejouer un commit sur la Pi : `~/cairn/out/j0/verif.sh <commit>`. Session web : registre dans `docs/domaines/interface/CHANTIERS.md` ; J2-e (vues du globe) lancée le 2026-12-21. En attente hors J2 : la coexistence des prédateurs (§55), la liste de la faune (`docs/domaines/faune/CHANTIERS.md`). Anciens « Où reprendre » : `docs/archives/OU-REPRENDRE-2026-11-23.md`, `docs/archives/OU-REPRENDRE-2026-12-21.md` (J0 à J2-c, chantier par chantier).
 
