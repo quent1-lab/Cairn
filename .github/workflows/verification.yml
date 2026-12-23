@@ -1,0 +1,87 @@
+# Vérifie chaque poussée de code : clippy (les fonctions mathématiques non portables y sont interdites, DET-2),
+# les tests, et la suite de commandes du README, depuis un dépôt vierge.
+name: Vérification
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '.claude/**', '*.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST: 1.98.1
+
+jobs:
+  clippy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: clippy-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - run: rustup toolchain install $RUST --profile minimal --component clippy && rustup default $RUST
+      - run: cargo clippy --locked --release --workspace --all-targets --keep-going
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lot: simulation
+            crates: -p cairn-sim
+          - lot: reste
+            crates: --workspace --exclude cairn-sim
+    name: tests (${{ matrix.lot }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: tests-${{ matrix.lot }}-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - run: rustup toolchain install $RUST --profile minimal && rustup default $RUST
+      - run: cargo test --locked --release ${{ matrix.crates }}
+
+  readme:
+    name: commandes du README
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: readme-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - run: rustup toolchain install $RUST --profile minimal --target wasm32-unknown-unknown && rustup default $RUST
+      # La version doit être celle de la crate wasm-bindgen dans Cargo.lock.
+      - run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          wasm-bindgen --version | grep -qF "$version" || cargo install wasm-bindgen-cli --version "$version" --locked --force
+      - run: cargo run --locked --release -p cairn-client --example globe_tuiles
+      - run: crates/client/build.sh
+      - run: cargo build --locked --release -p cairn-server
+      - name: les trois pages répondent
+        run: |
+          ./target/release/cairn-server > serveur.log 2>&1 &
+          for page in / /globe/ /globe/monde/monde.json /monde/ /monde/cairn_bg.wasm; do
+            curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null "http://localhost:8080$page" && echo "ok $page"
+          done
