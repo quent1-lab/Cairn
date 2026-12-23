@@ -2,6 +2,7 @@
 name = "cairn-protocol"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 cairn-core.workspace = true

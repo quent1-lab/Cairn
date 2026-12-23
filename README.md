@@ -80,4 +80,6 @@ cargo run --release -p cairn-server                          # fait vivre un mon
 
 Le globe est alors à l'adresse `http://localhost:8080/globe/`, et les humains à `http://localhost:8080/monde/`. Les bancs de mesure et leurs réglages sont décrits dans [docs/COMMANDES.md](docs/COMMANDES.md).
 
+Le code est libre, sous [licence AGPL](LICENSE), version 3 ou ultérieure : chacun peut le lire, le modifier et faire tourner son propre monde, à condition d'en ouvrir les sources à ceux qui viennent le regarder. Les polices du site, Inter et Pixelify Sans, gardent leur licence OFL.
+
 Un cairn est un tas de pierres que des marcheurs laissent pour ceux qui viendront après. Chacun en ajoute une, et personne ne sait qui a posé la première.

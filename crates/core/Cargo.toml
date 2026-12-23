@@ -2,6 +2,7 @@
 name = "cairn-core"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 # Fonctions transcendantes aux mêmes bits sur toute machine (DET-2, `src/math.rs`) ; version

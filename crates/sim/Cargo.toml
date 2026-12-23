@@ -2,6 +2,7 @@
 name = "cairn-sim"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [features]
 # DET-2 : compte les appels aux fonctions transcendantes par lieu d'appel (banc `cout`).

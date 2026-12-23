@@ -1899,3 +1899,11 @@ plateau des meutes, an 8 à 696 et 530 s).
    ne sont plus écrêtés à 4 000 m, dérogation au gel du §58.2 pour ce seul point ; « limite douce » vers la hauteur de
    l'Everest (`SOM`).
 
+
+## 60. Le dépôt public remis en état, licence AGPL (2026-12-23)
+
+1. **Décision de l'utilisateur : licence AGPL, version 3 ou ultérieure** (`LICENSE`), plutôt que MIT : Cairn est un serveur, une version
+   modifiée mise en ligne doit ouvrir ses sources. Du code venu d'autres personnes demanderait leur accord pour en changer.
+2. **Choix de l'utilisateur** : README réécrit et validé ; `CLAUDE.md` et `docs/domaines/` restent publics.
+3. Fait : GitHub à jour (47 jours de retard), clippy vert et intégration continue (`docs/COMMANDES.md`), branches de variantes archivées
+   sous `archive/<nom>` ; il ne reste que `main` et `web`.

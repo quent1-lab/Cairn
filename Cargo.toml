@@ -5,6 +5,7 @@ members = ["crates/core", "crates/worldgen", "crates/sim", "crates/protocol", "c
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+license = "AGPL-3.0-or-later"
 
 [workspace.dependencies]
 cairn-core = { path = "crates/core" }
