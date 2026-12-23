@@ -10,6 +10,7 @@
 //!
 //! Usage : cargo run --release -p cairn-matiere --example c9_balayage
 
+use cairn_core::Portable;
 use cairn_matiere::lois::{l1_eclat, l2_choc, l3_coup, l4_amorce, l6_os, l7_bilan, l8_feu, l9_foudre, l10_chauffe_silex, l11_ocre, l12_brai};
 
 /// Une grandeur balayée : son nom, sa plage (dans l'unité du balayage, strictement positive), et la
@@ -24,8 +25,8 @@ struct Balayage<'a> {
 /// Les sauts trouvés (position dans l'unité du balayage, hauteur au pas de 1 %, au pas de 0,1 %) et le
 /// nombre de variations suspectes.
 fn balayer(b: &Balayage) -> (usize, Vec<(f64, f64, f64)>) {
-    let n = ((b.haut / b.bas).ln() / 1.01f64.ln()).ceil() as usize;
-    let x = |i: usize| b.bas * 1.01f64.powi(i as i32);
+    let n = ((b.haut / b.bas).ln_p() / 1.01f64.ln_p()).ceil() as usize;
+    let x = |i: usize| b.bas * 1.01f64.powi_p(i as i32);
     let d: Vec<f64> = (0..n).map(|i| ((b.f)(x(i + 1)) - (b.f)(x(i))).abs()).collect();
     let echelle = (0..=n).map(|i| (b.f)(x(i)).abs()).fold(0.0, f64::max).max(1e-300);
     let mut suspects = 0;
@@ -36,8 +37,8 @@ fn balayer(b: &Balayage) -> (usize, Vec<(f64, f64, f64)>) {
             continue;
         }
         suspects += 1;
-        let pas = (1.01f64).powf(0.1);
-        let fin = (0..10).map(|j| ((b.f)(x(i) * pas.powi(j + 1)) - (b.f)(x(i) * pas.powi(j))).abs()).fold(0.0, f64::max);
+        let pas = (1.01f64).powf_p(0.1);
+        let fin = (0..10).map(|j| ((b.f)(x(i) * pas.powi_p(j + 1)) - (b.f)(x(i) * pas.powi_p(j))).abs()).fold(0.0, f64::max);
         if fin >= 0.5 * d[i] {
             sauts.push((x(i), d[i], fin));
         }

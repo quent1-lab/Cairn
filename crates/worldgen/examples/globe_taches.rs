@@ -13,6 +13,7 @@
 //!
 //! `cargo run --release -p cairn-worldgen --example globe_taches -- [seeds a,b,c] [M]`
 
+use cairn_core::Portable;
 use cairn_core::globe::Globe;
 use cairn_core::WorldSeed;
 use cairn_worldgen::{Biome, WorldGen};
@@ -146,7 +147,7 @@ fn mode_pentes(seeds: &[u64], base_m: f64) {
                     }
                     let gx = (w.elevation(x + d, v) - w.elevation(x - d, v)) * ALT_M / base_m;
                     let gy = (w.elevation(x, v + d) - w.elevation(x, v - d)) * ALT_M / base_m;
-                    let s = (gx * gx + gy * gy).sqrt().atan().to_degrees();
+                    let s = (gx * gx + gy * gy).sqrt().atan2_p(1.0).to_degrees();
                     let alt = e * ALT_M;
                     let c = if alt < 300.0 { "a_plaine<300m" } else if alt < 1000.0 { "b_collines300-1000m" } else { "c_montagne>1000m" };
                     by.entry(c).or_default().push(s);
@@ -194,14 +195,14 @@ fn mode_rugosite(seeds: &[u64]) {
                                     if u + d < G.n {
                                         let e2 = w.elevation(x + d, v);
                                         if e2 > 0.0 {
-                                            loc[l].0 += ((e2 - e) * ALT_M).powi(2);
+                                            loc[l].0 += ((e2 - e) * ALT_M).powi_p(2);
                                             loc[l].1 += 1;
                                         }
                                     }
                                     if v + d < G.n {
                                         let e2 = w.elevation(x, v + d);
                                         if e2 > 0.0 {
-                                            loc[l].0 += ((e2 - e) * ALT_M).powi(2);
+                                            loc[l].0 += ((e2 - e) * ALT_M).powi_p(2);
                                             loc[l].1 += 1;
                                         }
                                     }
@@ -225,9 +226,9 @@ fn mode_rugosite(seeds: &[u64]) {
         println!("seed,lag_m,paires,gamma_m,pente_moyenne_deg_equiv");
         let gs: Vec<f64> = tot.iter().map(|t| (t.0 / t.1.max(1) as f64).sqrt()).collect();
         for l in 0..6 {
-            println!("{seed},{:.0},{},{:.2},{:.2}", LAGS_M[l], tot[l].1, gs[l], (gs[l] / LAGS_M[l]).atan().to_degrees());
+            println!("{seed},{:.0},{},{:.2},{:.2}", LAGS_M[l], tot[l].1, gs[l], (gs[l] / LAGS_M[l]).atan2_p(1.0).to_degrees());
         }
-        let hs: Vec<String> = (1..6).map(|l| format!("{:.0}-{:.0} m : {:.3}", LAGS_M[l - 1], LAGS_M[l], (gs[l] / gs[l - 1]).ln() / (LAGS_M[l] / LAGS_M[l - 1]).ln())).collect();
+        let hs: Vec<String> = (1..6).map(|l| format!("{:.0}-{:.0} m : {:.3}", LAGS_M[l - 1], LAGS_M[l], (gs[l] / gs[l - 1]).ln_p() / (LAGS_M[l] / LAGS_M[l - 1]).ln_p())).collect();
         println!("# {seed} H : {}", hs.join(" ; "));
         for (i, lab) in [(1usize, "3 km"), (2, "10 km")] {
             let mut v: Vec<(f64, f64)> = wins.iter().map(|p| (if i == 1 { p.1 } else { p.2 }, p.0 as f64)).collect();
@@ -287,10 +288,10 @@ fn mode_octaves(seeds: &[u64]) {
                                 }
                                 let (c1, m1, o1) = w.relief_parts(x2, v2).expect("globe");
                                 let a = &mut acc[l];
-                                a.0 += ((e2 - e) * ALT_M).powi(2);
-                                a.1 += ((c1 - c0) * ALT_M).powi(2);
+                                a.0 += ((e2 - e) * ALT_M).powi_p(2);
+                                a.1 += ((c1 - c0) * ALT_M).powi_p(2);
                                 for k in 0..nk {
-                                    a.2[k] += ((m1 * o1[k] - m0 * o0[k]) * ALT_M / norm).powi(2);
+                                    a.2[k] += ((m1 * o1[k] - m0 * o0[k]) * ALT_M / norm).powi_p(2);
                                 }
                                 a.3 += 1;
                             }
@@ -377,7 +378,7 @@ fn mode_spectre(seeds: &[u64]) {
                         if let Some((b0, q0, w0, o0)) = parts(x, v) {
                             n_land += 1;
                             for k in nl..nk {
-                                vk[k] += (o0[k] / norm).powi(2);
+                                vk[k] += (o0[k] / norm).powi_p(2);
                             }
                             rs.push((nl..nk).map(|k| amps[k] * o0[k]).sum::<f64>() / norm);
                             let e0 = w.elevation(x, v);
@@ -393,15 +394,15 @@ fn mode_spectre(seeds: &[u64]) {
                                     }
                                     let Some((b1, q1, w1, o1)) = parts(x2, v2) else { continue };
                                     let a = &mut acc[l];
-                                    a.0 += ((e2 - e0) * ALT_M).powi(2);
+                                    a.0 += ((e2 - e0) * ALT_M).powi_p(2);
                                     let (db, dq) = ((b1 - b0) * ALT_M, (q1 - q0) * ALT_M);
                                     let rs = |o: &[f64]| (nl..nk).map(|k| amps[k] * o[k]).sum::<f64>() / norm;
-                                    brut[l] += ((b1 + q * q1 + w1 * rs(&o1) - b0 - q * q0 - w0 * rs(&o0)) * ALT_M).powi(2);
+                                    brut[l] += ((b1 + q * q1 + w1 * rs(&o1) - b0 - q * q0 - w0 * rs(&o0)) * ALT_M).powi_p(2);
                                     a.1 += db * db;
                                     a.2 += db * dq;
                                     a.3 += dq * dq;
                                     for k in nl..nk {
-                                        a.4[k] += ((w1 * o1[k] - w0 * o0[k]) * ALT_M / norm).powi(2);
+                                        a.4[k] += ((w1 * o1[k] - w0 * o0[k]) * ALT_M / norm).powi_p(2);
                                     }
                                     a.5 += 1;
                                 }
@@ -433,7 +434,7 @@ fn mode_spectre(seeds: &[u64]) {
         }
         rs.sort_by(|a, b| a.total_cmp(b));
         let mean = rs.iter().sum::<f64>() / rs.len() as f64;
-        let sd = (rs.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / rs.len() as f64).sqrt();
+        let sd = (rs.iter().map(|r| (r - mean).powi_p(2)).sum::<f64>() / rs.len() as f64).sqrt();
         let q001 = -rs[(rs.len() as f64 * 0.001) as usize];
         fin.push(format!(
             "{seed},{n_land},{ecart_max:.2e},{sd:.5},{q001:.4},{:.3},{}",
@@ -486,7 +487,7 @@ fn mode_rang(seeds: &[u64]) {
                                 }
                                 let e2 = w.elevation(x2, v2);
                                 if e2 > 0.0 {
-                                    s_g += ((e2 - e) * ALT_M).powi(2);
+                                    s_g += ((e2 - e) * ALT_M).powi_p(2);
                                     n_g += 1;
                                 }
                             }
@@ -514,7 +515,7 @@ fn mode_rang(seeds: &[u64]) {
         let n = ra.len() as f64;
         let m = (n - 1.0) / 2.0;
         let cov: f64 = ra.iter().zip(&rg).map(|(a, b)| (a - m) * (b - m)).sum();
-        let var: f64 = ra.iter().map(|a| (a - m).powi(2)).sum();
+        let var: f64 = ra.iter().map(|a| (a - m).powi_p(2)).sum();
         let med = |v: &[f64]| {
             let mut s = v.to_vec();
             s.sort_by(|a, b| a.total_cmp(b));
@@ -550,7 +551,7 @@ fn mode_bruit(wl_km: f64, octaves: usize, gain: f64, bloc_km: f64) {
     let mut sums = vec![(0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0u64); dists_km.len()];
     let (mut s1, mut s2, mut n0) = (0.0, 0.0, 0u64);
     for seed in 0..8u64 {
-        let amps: Vec<f64> = (0..octaves).map(|k| gain.powi(k as i32)).collect();
+        let amps: Vec<f64> = (0..octaves).map(|k| gain.powi_p(k as i32)).collect();
         let f = Fbm::with_spectrum(seed * 7919 + 3, 1.0 / km_to_tiles(wl_km), &amps, amps.iter().sum());
         let c = Point::globe_centre(seed);
         let at0 = |d: [f64; 3]| f.at(Point::Sphere([c[0] + d[0] * r, c[1] + d[1] * r, c[2] + d[2] * r]));
@@ -559,11 +560,11 @@ fn mode_bruit(wl_km: f64, octaves: usize, gain: f64, bloc_km: f64) {
             let z = 2.0 * (rng.next_u32() as f64 / u32::MAX as f64) - 1.0;
             let phi = std::f64::consts::TAU * (rng.next_u32() as f64 / u32::MAX as f64);
             let s = (1.0 - z * z).sqrt();
-            let p = [s * phi.cos(), s * phi.sin(), z];
+            let p = [s * phi.cos_p(), s * phi.sin_p(), z];
             let a = std::f64::consts::TAU * (rng.next_u32() as f64 / u32::MAX as f64);
-            let e = [-phi.sin(), phi.cos(), 0.0];
-            let nn = [-z * phi.cos(), -z * phi.sin(), s];
-            let t = [a.cos() * e[0] + a.sin() * nn[0], a.cos() * e[1] + a.sin() * nn[1], a.cos() * e[2] + a.sin() * nn[2]];
+            let e = [-phi.sin_p(), phi.cos_p(), 0.0];
+            let nn = [-z * phi.cos_p(), -z * phi.sin_p(), s];
+            let t = [a.cos_p() * e[0] + a.sin_p() * nn[0], a.cos_p() * e[1] + a.sin_p() * nn[1], a.cos_p() * e[2] + a.sin_p() * nn[2]];
             // La moyenne sur un bloc centré en d (repère tangent e, nn du point de départ : les distances sont courtes).
             let at = |d: [f64; 3]| {
                 if bloc_km <= 0.0 {
@@ -585,7 +586,7 @@ fn mode_bruit(wl_km: f64, octaves: usize, gain: f64, bloc_km: f64) {
             n0 += 1;
             for (i, &dk) in dists_km.iter().enumerate() {
                 let th = km_to_tiles(dk) / r;
-                let q = [p[0] * th.cos() + t[0] * th.sin(), p[1] * th.cos() + t[1] * th.sin(), p[2] * th.cos() + t[2] * th.sin()];
+                let q = [p[0] * th.cos_p() + t[0] * th.sin_p(), p[1] * th.cos_p() + t[1] * th.sin_p(), p[2] * th.cos_p() + t[2] * th.sin_p()];
                 let v1 = at(q);
                 let w = &mut sums[i];
                 w.0 += v0;
@@ -634,15 +635,15 @@ fn mode_verif(seeds: &[u64]) {
                         continue;
                     }
                     let (c, amp, _) = w.relief_parts(x, v).expect("globe");
-                    let t = ((c / 0.4).clamp(0.0, 1.0)).powi(2) * (3.0 - 2.0 * (c / 0.4).clamp(0.0, 1.0));
+                    let t = ((c / 0.4).clamp(0.0, 1.0)).powi_p(2) * (3.0 - 2.0 * (c / 0.4).clamp(0.0, 1.0));
                     let a = amp / (0.1 + 0.5 * t);
                     a2 += a * a;
                     n += 1;
-                    lna.push(a.ln());
+                    lna.push(a.ln_p());
                     let cx = |x: i64, v: i64| w.relief_parts(x, v).expect("globe").0;
                     let gx = (cx(x + d, v) - cx(x - d, v)) * ALT_M / 900.0;
                     let gy = (cx(x, v + d) - cx(x, v - d)) * ALT_M / 900.0;
-                    let s = (gx * gx + gy * gy).sqrt().atan().to_degrees();
+                    let s = (gx * gx + gy * gy).sqrt().atan2_p(1.0).to_degrees();
                     pc_tout.push(s);
                     if e * ALT_M < 300.0 {
                         pc_plaine.push(s);
@@ -657,8 +658,8 @@ fn mode_verif(seeds: &[u64]) {
             v[((v.len() - 1) as f64 * p) as usize]
         };
         let mu = lna.iter().sum::<f64>() / lna.len() as f64;
-        let var = lna.iter().map(|x| (x - mu).powi(2)).sum::<f64>() / lna.len() as f64;
-        let kurt = lna.iter().map(|x| (x - mu).powi(4)).sum::<f64>() / lna.len() as f64 / (var * var);
+        let var = lna.iter().map(|x| (x - mu).powi_p(2)).sum::<f64>() / lna.len() as f64;
+        let kurt = lna.iter().map(|x| (x - mu).powi_p(4)).sum::<f64>() / lna.len() as f64 / (var * var);
         println!(
             "{seed} : E[A²] {:.3} ; ln A : moyenne {mu:.3}, écart type {:.3}, p1 {:.2}, p50 {:.2}, p99 {:.2}, aplatissement {kurt:.2} (gaussien 3)",
             a2 / n as f64,
@@ -751,7 +752,7 @@ fn mode_plateaux(seeds: &[u64], m: i64) {
                     let Some((pm, _d, mp)) = w.plateau_parts(t.0, t.1) else { continue };
                     n_terre += 1;
                     let (lat, lon) = G.lat_lon((t.0 as f64 + 0.5, t.1 as f64 + 0.5));
-                    pts.push(([lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()], pm));
+                    pts.push(([lat.cos_p() * lon.cos_p(), lat.cos_p() * lon.sin_p(), lat.sin_p()], pm));
                     if mp >= 1.0 {
                         n_plein += 1;
                         pleins.push(pm);
@@ -759,7 +760,7 @@ fn mode_plateaux(seeds: &[u64], m: i64) {
                         let g = |x: i64, y: i64| w.plateau_parts(x, y).map(|(pm, _, mp)| pm * mp).unwrap_or(0.0);
                         let a = g(t.0, t.1);
                         let (b, c) = (g(t.0 + 450, t.1), g(t.0, t.1 + 450));
-                        rampe_pentes.push((((b - a).powi(2) + (c - a).powi(2)).sqrt() / 900.0).atan().to_degrees());
+                        rampe_pentes.push((((b - a).powi_p(2) + (c - a).powi_p(2)).sqrt() / 900.0).atan2_p(1.0).to_degrees());
                     }
                 }
             }
@@ -781,7 +782,7 @@ fn mode_plateaux(seeds: &[u64], m: i64) {
             let a = &pts[(rng.next_u32() as usize) % pts.len()];
             let b = &pts[(rng.next_u32() as usize) % pts.len()];
             let dot = (a.0[0] * b.0[0] + a.0[1] * b.0[1] + a.0[2] * b.0[2]).clamp(-1.0, 1.0);
-            let dk = r_km * dot.acos();
+            let dk = r_km * dot.acos_p();
             for (i, &bk) in bins.iter().enumerate() {
                 if (dk - bk).abs() <= 0.25 * bk {
                     acc[i].0.push(a.1);
@@ -795,8 +796,8 @@ fn mode_plateaux(seeds: &[u64], m: i64) {
             let (mut sxy, mut sxx, mut syy) = (0.0, 0.0, 0.0);
             for (a, b) in x.iter().zip(y) {
                 sxy += (a - mx) * (b - my);
-                sxx += (a - mx).powi(2);
-                syy += (b - my).powi(2);
+                sxx += (a - mx).powi_p(2);
+                syy += (b - my).powi_p(2);
             }
             sxy / (sxx * syy).sqrt()
         };
@@ -928,7 +929,7 @@ fn mode_composantes(seeds: &[u64]) {
     let r_km = cairn_core::scale::tiles_to_km(G.radius);
     let unit = |t: (i64, i64)| {
         let (lat, lon) = G.lat_lon((t.0 as f64 + 0.5, t.1 as f64 + 0.5));
-        [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()]
+        [lat.cos_p() * lon.cos_p(), lat.cos_p() * lon.sin_p(), lat.sin_p()]
     };
     for &seed in seeds {
         let w = monde(seed);
@@ -957,11 +958,11 @@ fn mode_composantes(seeds: &[u64]) {
                     let tt = |x: i64, y: i64| w.vertical_terms(x, y).map(|t| t.0).unwrap_or([w.elevation(x, y), 0.0, 0.0, 0.0]);
                     let (tx1, tx0, ty1, ty0) = (tt(x + d, v), tt(x - d, v), tt(x, v + d), tt(x, v - d));
                     let g = |a: [f64; 4], b: [f64; 4], w: [f64; 4]| -> f64 { (0..4).map(|q| w[q] * (a[q] - b[q])).sum::<f64>() * ALT_M / BASE_M };
-                    let slope = |w: [f64; 4]| -> f64 { g(tx1, tx0, w).hypot(g(ty1, ty0, w)).atan().to_degrees() };
+                    let slope = |w: [f64; 4]| -> f64 { g(tx1, tx0, w).hypot_p(g(ty1, ty0, w)).atan2_p(1.0).to_degrees() };
                     let ex = (w.elevation(x + d, v) - w.elevation(x - d, v)) * ALT_M / BASE_M;
                     let ey = (w.elevation(x, v + d) - w.elevation(x, v - d)) * ALT_M / BASE_M;
                     let row = vec![
-                        ex.hypot(ey).atan().to_degrees(),
+                        ex.hypot_p(ey).atan2_p(1.0).to_degrees(),
                         slope([1.0; 4]),
                         slope([1.0, 0.0, 0.0, 0.0]),
                         slope([0.0, 1.0, 0.0, 0.0]),
@@ -1049,7 +1050,7 @@ fn mode_composantes(seeds: &[u64]) {
                             if let Some(v) = seaux.get(&(kp.0 + a, kp.1 + bb, kp.2 + c)) {
                                 for q in v {
                                     let dot = (p[0] * q[0] + p[1] * q[1] + p[2] * q[2]).clamp(-1.0, 1.0);
-                                    best = best.min(r_km * dot.acos());
+                                    best = best.min(r_km * dot.acos_p());
                                 }
                             }
                         }
@@ -1207,8 +1208,8 @@ fn mode_ligne(seeds: &[u64], m: i64) {
                     let c = |i: i64, j: i64| ((f * G.pitch() + i * k + k / 2) as f64, (j * k + k / 2) as f64);
                     let du = G.distance(c(i - 1, j), c(i + 1, j)) * 0.002; // km
                     let dv = G.distance(c(i, j - 1), c(i, j + 1)) * 0.002;
-                    let gu = (p[voisins[0]].ln() - p[voisins[1]].ln()) / du;
-                    let gv = (p[voisins[2]].ln() - p[voisins[3]].ln()) / dv;
+                    let gu = (p[voisins[0]].ln_p() - p[voisins[1]].ln_p()) / du;
+                    let gv = (p[voisins[2]].ln_p() - p[voisins[3]].ln_p()) / dv;
                     l[z as usize - 1].push(1.0 / (gu * gu + gv * gv).sqrt());
                 }
             }

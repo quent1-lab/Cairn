@@ -2142,9 +2142,9 @@ mod tests {
             sim.fauna.query::<(&Pack, &Position)>().iter().map(|(_, (p, pos))| (pos.x, pos.y, p.heading)).collect();
         assert_eq!(v.len(), 1);
         let (x, y, h) = v[0];
-        assert!((x - c.0).hypot(y - c.1) <= r + 1e-6, "la meute est restée hors du disque");
+        assert!((x - c.0).hypot_p(y - c.1) <= r + 1e-6, "la meute est restée hors du disque");
         // Cap vers le centre : la meute est à l'est, elle repart vers l'ouest.
-        assert!(f64::from(h.cos()) < -0.99, "cap {h} : la meute ne repart pas vers l'intérieur");
+        assert!(f64::from(h.cos_p()) < -0.99, "cap {h} : la meute ne repart pas vers l'intérieur");
     }
 
     /// LOU, CADRAGE §53.3 : sur l'île, la côte renvoie le dispersant vers
@@ -2173,7 +2173,7 @@ mod tests {
             sim.pas_prises(Vec::new(), (Vec::new(), Vec::new(), vec![fille]));
             let h: Vec<f32> = sim.fauna.query::<&Pack>().iter().map(|(_, p)| p.heading).collect();
             assert_eq!(h.len(), 1);
-            f64::from(h[0]).cos()
+            f64::from(h[0]).cos_p()
         };
         assert!(cap(false) > 0.99, "témoin : sans la règle, le cap reste à l'est");
         assert!(cap(true) < -0.9, "la côte n'a pas renvoyé le dispersant vers l'intérieur");
@@ -2215,7 +2215,7 @@ mod tests {
         assert!(!homes.is_empty(), "les dispersants sont morts en route");
         for h in &homes {
             let h = h.expect("les dispersants ne se sont pas installés en 15 jours");
-            assert!(!marked(fauna::range_zone(h)), "installés en pays marqué, à {:.1} km de leur départ", (h.0 - c.0).hypot(h.1 - c.1) / cairn_core::km_to_tiles(1.0));
+            assert!(!marked(fauna::range_zone(h)), "installés en pays marqué, à {:.1} km de leur départ", (h.0 - c.0).hypot_p(h.1 - c.1) / cairn_core::km_to_tiles(1.0));
         }
     }
 

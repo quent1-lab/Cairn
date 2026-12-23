@@ -545,6 +545,7 @@ pub fn random_walks(
 
 #[cfg(test)]
 mod tests {
+    use cairn_core::Portable;
     use super::{HumidityGrid, CELL_DEG};
     use crate::humidity::{eddy_spread, globe_config, HumidityConfig, EARTH_RADIUS_KM};
     use crate::wind::{WindConfig, WindField};
@@ -671,9 +672,9 @@ mod tests {
         let (a, b) = (grille.at(0.0, km(30.0)), grille.at(0.0, km(30.0 + l)));
         let rapport = b / a;
         assert!(
-            a > 0.05 && (rapport / (-1.0f64).exp() - 1.0).abs() < 0.05,
+            a > 0.05 && (rapport / (-1.0f64).exp_p() - 1.0).abs() < 0.05,
             "L attendu {l:.1} km ; humidité à 30 km {a:.4}, à 30 + L km {b:.4} : rapport {rapport:.3}, attendu {:.3}",
-            (-1.0f64).exp()
+            (-1.0f64).exp_p()
         );
     }
 
@@ -692,7 +693,7 @@ mod tests {
         let km = |d: f64| d / 2e-3 / g.radius; // km → radians de latitude
         let (d1, l) = (20.0, 40.0);
         let (a, b) = (grille.at(km(d1), 0.3), grille.at(km(d1 + l), 0.3));
-        let attendu = keep.powf(l / (0.5 * cfg.step_tiles * 2e-3));
+        let attendu = keep.powf_p(l / (0.5 * cfg.step_tiles * 2e-3));
         assert!(a > 0.3 && (b / a / attendu - 1.0).abs() < 0.02, "h({d1} km) = {a:.4}, h({} km) = {b:.4} : rapport {:.4}, attendu {attendu:.4}", d1 + l, b / a);
     }
 
@@ -709,15 +710,16 @@ mod tests {
         let grille = HumidityGrid::build_with(&terre, &|_| (0.0, 0.0), &|_, _| (0.0, 0.0), &cfg, &g);
         let keep = 1.0 - (1.0 - cfg.land_recycling) * cfg.base_rainout;
         let s = SQRT_2 * eddy_spread(&cfg, &g);
-        let l = s / (2.0 / keep - 1.0).acosh();
+        let c: f64 = 2.0 / keep - 1.0;
+        let l = s / (c + (c * c - 1.0).sqrt()).ln_p(); // acosh(c)
         let km = |d: f64| d / 2e-3 / g.radius; // km → radians de longitude à l'équateur
         let (a, b) = (grille.at(0.0, km(20.0)), grille.at(0.0, km(20.0 + l * 2e-3)));
         let rapport = b / a;
         assert!(
-            a > 0.05 && (rapport / (-1.0f64).exp() - 1.0).abs() < 0.10,
+            a > 0.05 && (rapport / (-1.0f64).exp_p() - 1.0).abs() < 0.10,
             "L = {:.1} km ; humidité à 20 km {a:.4}, à 20 + L km {b:.4} : rapport {rapport:.3}, attendu {:.3}",
             l * 2e-3,
-            (-1.0f64).exp()
+            (-1.0f64).exp_p()
         );
     }
 
@@ -760,7 +762,7 @@ mod tests {
             .flat_map(|j| (0..nlon).map(move |i| (j, i)))
             .map(|(j, i)| {
                 let (lat, lon) = (-FRAC_PI_2 + (j as f64 + 0.5) * cell, -PI + (i as f64 + 0.5) * cell);
-                0.5 + 0.4 * lat.cos() * lon.cos()
+                0.5 + 0.4 * lat.cos_p() * lon.cos_p()
             })
             .collect();
         let g = HumidityGrid::from_values(nlon, nlat, m);

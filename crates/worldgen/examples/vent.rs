@@ -21,6 +21,7 @@
 //!
 //! `cargo run --release -p cairn-worldgen --example vent -- loi|bandes [seeds, 42,7,1337,2024]`
 
+use cairn_core::Portable;
 use std::time::Instant;
 
 use cairn_core::globe::Globe;
@@ -122,8 +123,8 @@ fn corr(w: &[f64], x: &[f64], y: &[f64]) -> f64 {
     let (mut c, mut vx, mut vy) = (0.0, 0.0, 0.0);
     for k in 0..w.len() {
         c += w[k] * (x[k] - mx) * (y[k] - my);
-        vx += w[k] * (x[k] - mx).powi(2);
-        vy += w[k] * (y[k] - my).powi(2);
+        vx += w[k] * (x[k] - mx).powi_p(2);
+        vy += w[k] * (y[k] - my).powi_p(2);
     }
     c / (vx * vy).sqrt()
 }
@@ -146,7 +147,7 @@ fn loi(seeds: &[u64]) {
                 for i in 0..nlon {
                     let (_, lon) = StationaryWind::centre(i, j);
                     let (e, n) = sw.cell(i, j);
-                    let wt = lat.cos();
+                    let wt = lat.cos_p();
                     ws.push(wt);
                     us.push(e / unit);
                     vs.push(if lat < 0.0 { -n } else { n } / unit);
@@ -197,10 +198,10 @@ fn bandes(seeds: &[u64]) {
                     continue;
                 }
                 let (p, h) = (grid.precipitation_at(lat, lon), grid.at(lat, lon));
-                pts.push((lat.cos(), lat.to_degrees().floor() as i32, p, h));
+                pts.push((lat.cos_p(), lat.to_degrees().floor() as i32, p, h));
                 let d = lat.abs().to_degrees();
                 if (10.0..60.0).contains(&d) {
-                    let gx = (grid.at(lat, lon + dd) - grid.at(lat, lon - dd)) / (2.0 * dd * lat.cos());
+                    let gx = (grid.at(lat, lon + dd) - grid.at(lat, lon - dd)) / (2.0 * dd * lat.cos_p());
                     let gy = (grid.at(lat + dd, lon) - grid.at(lat - dd, lon)) / (2.0 * dd);
                     let e = tensor.entry((lat.to_degrees() / 5.0).floor() as i32).or_insert((0.0, 0.0, 0.0, 0));
                     e.0 += gx * gx;
@@ -231,8 +232,8 @@ fn bandes(seeds: &[u64]) {
             let (mut tot, mut res) = (0.0, 0.0);
             for q in &pts {
                 let (s, ww) = band[&q.1];
-                tot += q.0 * (sel(q) - mean).powi(2);
-                res += q.0 * (sel(q) - s / ww).powi(2);
+                tot += q.0 * (sel(q) - mean).powi_p(2);
+                res += q.0 * (sel(q) - s / ww).powi_p(2);
             }
             1.0 - res / tot
         };
@@ -241,7 +242,7 @@ fn bandes(seeds: &[u64]) {
         let (mut coh, mut nco) = (0.0, 0usize);
         for &(a, b, c, n) in tensor.values() {
             if a + b > 0.0 {
-                coh += n as f64 * ((a - b).powi(2) + 4.0 * c * c).sqrt() / (a + b);
+                coh += n as f64 * ((a - b).powi_p(2) + 4.0 * c * c).sqrt() / (a + b);
                 nco += n;
             }
         }

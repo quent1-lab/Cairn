@@ -221,7 +221,7 @@ mod tests {
             let l0 = w.season_latitude(f64::to_radians(moved), 1.0).to_degrees();
             assert!((l0 - annual).abs() < 1e-9, "ligne de {annual}° : image {moved}° renvoie {l0}°");
             let (e, n) = w.east_north_season(f64::to_radians(moved), 1.0);
-            assert!(e.hypot(n) < 1e-9, "calme de {annual}° déplacé à {moved}° : vent {e}, {n}");
+            assert!(e.hypot_p(n) < 1e-9, "calme de {annual}° déplacé à {moved}° : vent {e}, {n}");
         }
         // Six mois plus tard, le miroir.
         let l0 = w.season_latitude(f64::to_radians(-se), -1.0);

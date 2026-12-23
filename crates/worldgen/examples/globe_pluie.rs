@@ -98,7 +98,7 @@ fn lire(lat_deg: f64, p: [f64; 3], c: [f64; 3]) -> Maille {
     // t = 0 au maximum du Nord : le maximum de l'harmonique annuelle tombe près de t = 0 (c1 > 0) ou de t = ½.
     let ete_nord = c1 > 0.0;
     let hiver = if lat_deg > 0.0 { !ete_nord } else { ete_nord };
-    Maille { lat_deg, desert: false, foret: false, r1_h: 0.0, hiver_h: false, borne, p0: moy, r1: s1.hypot(c1) / moy, r2: s2.hypot(c2) / moy, si, secs, hiver }
+    Maille { lat_deg, desert: false, foret: false, r1_h: 0.0, hiver_h: false, borne, p0: moy, r1: s1.hypot_p(c1) / moy, r2: s2.hypot_p(c2) / moy, si, secs, hiver }
 }
 
 fn main() {

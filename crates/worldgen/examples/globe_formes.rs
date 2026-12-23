@@ -271,7 +271,7 @@ fn mode_latitudes(seeds: Vec<u64>) {
 /// d'onde, le champ d'altitude du globe est remplacé par un champ dont seule la fréquence des continents change ; par
 /// seed, part de terres, terres d'au moins 1 % et 0,1 % de la surface, part de la plus grande dans les terres.
 fn mode_echelles(seeds: Vec<u64>, m: i64, variante: &str) {
-    let surface = 4.0 * std::f64::consts::PI * (G.radius * 2.0e-3).powi(2);
+    let surface = 4.0 * std::f64::consts::PI * (G.radius * 2.0e-3).powi_p(2);
     let ns = seeds.len();
     println!("régime : globe CAIRN (R = {:.1} km, surface {surface:.0} km²), {ns} seeds, grille 6 × {m} × {m}, variante {variante}", G.radius * 2.0e-3);
     println!("lambda_km,k_rayons,seed,terres_pct,n_1pct,n_01pct,plus_grande_pct");
@@ -343,7 +343,7 @@ fn mode_rayons(seeds: Vec<u64>) {
     for f in [0.5, 1.0, 2.0] {
         let g = Globe { n: (G.n as f64 * f) as i64, radius: G.radius * f };
         let m = (120.0 * f) as i64;
-        let surface = 4.0 * std::f64::consts::PI * (g.radius * 2.0e-3).powi(2);
+        let surface = 4.0 * std::f64::consts::PI * (g.radius * 2.0e-3).powi_p(2);
         let (mut parts, mut n1, mut n01, mut grande) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for &seed in &seeds {
             let (p, aires) = terres_de(&WorldGen::globe(WorldSeed(seed), g), m);

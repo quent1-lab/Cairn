@@ -221,7 +221,7 @@ fn main() {
             let radius = span / std::f64::consts::PI.sqrt();
             let in_scene = |q: (f64, f64)| {
                 if boxed {
-                    (q.0 - center.0).powi(2) + (q.1 - center.1).powi(2) <= radius * radius
+                    (q.0 - center.0).powi_p(2) + (q.1 - center.1).powi_p(2) <= radius * radius
                 } else {
                     q.0 >= x0 && q.0 < x0 + span && q.1 >= y0 && q.1 < y0 + span
                 }

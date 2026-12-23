@@ -72,7 +72,7 @@ fn main() {
                     // Le vent total de l'année (EAU-a) : zonal (vers l'est, vers le pôle) et stationnaire (vers l'est, vers le nord).
                     let (e0, p0) = w.wind.east_poleward(lat.abs() / (PI / 2.0));
                     let (es, ns) = stat.at(lat, lon);
-                    let v = (e0 + es).hypot(if lat < 0.0 { -p0 } else { p0 } + ns);
+                    let v = (e0 + es).hypot_p(if lat < 0.0 { -p0 } else { p0 } + ns);
                     let classe = |b: Biome| match b {
                         Biome::HotDesert | Biome::ColdDesert => 1,
                         Biome::TropicalForest | Biome::TemperateForest => 2,

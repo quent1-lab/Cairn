@@ -532,6 +532,7 @@ pub fn eddy_spread(cfg: &HumidityConfig, globe: &Globe) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use cairn_core::Portable;
     use super::{
         globe_config, rain_mm_per_day_per_index, replay, sea_precipitable_water_mm, HumidityConfig, EARTH_RADIUS_KM,
         VAPOUR_RESIDENCE_DAYS,
@@ -573,7 +574,7 @@ mod tests {
         let cfg = HumidityConfig { steps: 400, ..HumidityConfig::default() };
         let rho = cfg.land_recycling;
         let (a, b) = (replay(&cfg, &trajet(100, 100)), replay(&cfg, &trajet(100, 150)));
-        let attendu = (1.0 - (1.0 - rho) * cfg.base_rainout).powi(50);
+        let attendu = (1.0 - (1.0 - rho) * cfg.base_rainout).powi_p(50);
         assert!((b / a - attendu).abs() < 1e-9, "rapport {:.6}, attendu {attendu:.6} (a = {a:.4}, b = {b:.4})", b / a);
     }
 

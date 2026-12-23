@@ -166,11 +166,11 @@ mod tests {
         let a = &weather().anomaly;
         let n = a.len() as f64;
         let mean = a.iter().sum::<f64>() / n;
-        let var = a.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
+        let var = a.iter().map(|x| (x - mean).powi_p(2)).sum::<f64>() / n;
         let lag = |k: usize| a.windows(k + 1).map(|w| (w[0] - mean) * (w[k] - mean)).sum::<f64>() / (n * var);
         assert!((var.sqrt() - 1.0).abs() < 0.05, "σ {:.3}", var.sqrt());
         assert!((lag(1) - 0.80).abs() < 0.05, "r1 {:.3}", lag(1));
-        assert!((lag(5) - 0.8f64.powi(5)).abs() < 0.05, "r5 {:.3}", lag(5));
+        assert!((lag(5) - 0.8f64.powi_p(5)).abs() < 0.05, "r5 {:.3}", lag(5));
     }
 
     /// Sans gel, pas de neige ; un hiver qui ne gèle presque jamais (moyenne 15 °C, A1 5 °C) n'en garde pas.

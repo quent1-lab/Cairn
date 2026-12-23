@@ -662,7 +662,7 @@ mod tests {
                         let x = f * g.pitch() + u;
                         let (a, b, c) = (w.elevation(x, v), w.elevation(x + d, v), w.elevation(x, v + d));
                         if a > 0.0 && b > 0.0 && c > 0.0 {
-                            s += (b - a).powi(2) + (c - a).powi(2);
+                            s += (b - a).powi_p(2) + (c - a).powi_p(2);
                             n += 2;
                         }
                         u += pas * 3;
@@ -790,8 +790,8 @@ mod tests {
                     let a = w.elevation(x, v);
                     if a > 0.0 && a * 4_000.0 < 300.0 {
                         let (b, c) = (w.elevation(x + d, v), w.elevation(x, v + d));
-                        let grad = ((b - a).powi(2) + (c - a).powi(2)).sqrt() * 4_000.0 / 900.0;
-                        pentes.push(grad.atan().to_degrees());
+                        let grad = ((b - a).powi_p(2) + (c - a).powi_p(2)).sqrt() * 4_000.0 / 900.0;
+                        pentes.push(grad.atan2_p(1.0).to_degrees());
                     }
                     u += pas;
                 }
@@ -851,7 +851,7 @@ mod tests {
                             let x = f * g.pitch() + u0 + i * pas;
                             let (a, b) = (w.elevation(x, v0 + j * pas), w.elevation(x + lag, v0 + j * pas));
                             if a > 0.0 && b > 0.0 {
-                                s += (b - a).powi(2);
+                                s += (b - a).powi_p(2);
                                 n += 1;
                             }
                         }

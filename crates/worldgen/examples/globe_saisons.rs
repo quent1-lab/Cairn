@@ -114,13 +114,13 @@ fn main() {
                 let aire_bande: f64 = pixels
                     .iter()
                     .filter(|p| ((p.lat_deg.abs() / 5.0) as usize).min(17) == b)
-                    .map(|p| p.lat_deg.to_radians().cos())
+                    .map(|p| p.lat_deg.to_radians().cos_p())
                     .sum();
                 let col = |f: &dyn Fn(&Pixel) -> f64| {
-                    let mut v: Vec<(f64, f64)> = sel.iter().map(|p| (f(p), p.lat_deg.to_radians().cos())).collect();
+                    let mut v: Vec<(f64, f64)> = sel.iter().map(|p| (f(p), p.lat_deg.to_radians().cos_p())).collect();
                     wmedian(&mut v)
                 };
-                let aire: f64 = sel.iter().map(|p| p.lat_deg.to_radians().cos()).sum();
+                let aire: f64 = sel.iter().map(|p| p.lat_deg.to_radians().cos_p()).sum();
                 let old = |p: &Pixel| OLD_AMPLITUDE_C * p.lat_deg.abs() / 90.0;
                 println!(
                     "{seed},{}-{},{nom},{:.3},{:.2},{:.2},{:.1},{:.2},{:.2},{:.2},{:.2}",

@@ -27,6 +27,7 @@
 //! `cargo run --release -p cairn-worldgen --example humidite -- profil plan|globe <seed> <x0> <y0> <longueur> <pas> [x|y]`
 //! `cargo run --release -p cairn-worldgen --example humidite -- serie plan|globe <seed> <x0> <y0> <longueur> [x|y]`
 
+use cairn_core::Portable;
 use cairn_core::globe::Globe;
 use cairn_core::scale::km_to_tiles;
 use cairn_core::WorldSeed;
@@ -341,7 +342,7 @@ fn cibles(seeds: &[u64]) {
             for _ in 0..3 {
                 let lon = (rng.next() * 360.0 - 180.0).to_radians();
                 let la = lat.to_radians();
-                let c = G.from_sphere([la.cos() * lon.cos(), la.cos() * lon.sin(), la.sin()]);
+                let c = G.from_sphere([la.cos_p() * lon.cos_p(), la.cos_p() * lon.sin_p(), la.sin_p()]);
                 // La direction du nord en ce point : la ligne coupe la latitude cible.
                 cas.push((format!("globe_{lat:.0}"), c, G.north(c)));
             }
@@ -724,7 +725,7 @@ fn dist_mer(w: &WorldGen, p: (f64, f64)) -> f64 {
         let d = km_to_tiles(8.0 * r as f64);
         for k in 0..16 {
             let a = k as f64 * std::f64::consts::PI / 8.0;
-            let t = G.tile_of(G.advance(p, (d * a.cos(), d * a.sin())).0);
+            let t = G.tile_of(G.advance(p, (d * a.cos_p(), d * a.sin_p())).0);
             if w.elevation(t.0, t.1) <= 0.0 {
                 return 8.0 * r as f64;
             }

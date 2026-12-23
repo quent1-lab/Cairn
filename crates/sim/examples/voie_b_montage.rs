@@ -20,6 +20,7 @@
 //! heures affamées, trouvées par heure (toutes vues, puis découvert, couvert
 //! venté, couvert calme).
 
+use cairn_core::Portable;
 use cairn_core::{TICKS_PER_DAY, WorldSeed, km_to_tiles};
 use cairn_sim::fauna::{self, Herd, Pack, Species};
 use cairn_sim::{Position, Sim, scenario};
@@ -68,7 +69,7 @@ fn main() {
                 for j in -4..=4 {
                     for i in -4..=4 {
                         let (x, y) = (c.0 + i as f64 * r_tiles / 4.0, c.1 + j as f64 * r_tiles / 4.0);
-                        if (x - c.0).hypot(y - c.1) > r_tiles {
+                        if (x - c.0).hypot_p(y - c.1) > r_tiles {
                             continue;
                         }
                         all += 1;
@@ -96,7 +97,7 @@ fn main() {
     while placed < groups {
         let a = rng.next_f64() * std::f64::consts::TAU;
         let r = place_r * rng.next_f64().sqrt();
-        let (x, y) = (center.0 + a.cos() * r, center.1 + a.sin() * r);
+        let (x, y) = (center.0 + a.cos_p() * r, center.1 + a.sin_p() * r);
         if !sim.world.tile(x as i64, y as i64).is_walkable() {
             continue;
         }
@@ -122,7 +123,7 @@ fn main() {
                 sy += n * y;
                 sxx += n * (x * x + y * y);
             }
-            let var = sxx / w - (sx / w).powi(2) - (sy / w).powi(2);
+            let var = sxx / w - (sx / w).powi_p(2) - (sy / w).powi_p(2);
             println!("lacher,{species:?},{biome:?},{per_km2},{},{var:.4},{w:.1}", day + 1);
         }
         return;
@@ -167,12 +168,12 @@ fn main() {
         if day >= SKIP_DAYS {
             let (mut heads, mut n, mut sq, mut split) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
             for (_, (h, pos)) in sim.fauna.query::<(&Herd, &Position)>().iter() {
-                if (pos.x - center.0).hypot(pos.y - center.1) <= r_tiles + 1.0 {
+                if (pos.x - center.0).hypot_p(pos.y - center.1) <= r_tiles + 1.0 {
                     heads += f64::from(h.population);
                     n += 1.0;
-                    sq += f64::from(h.population).powi(2);
+                    sq += f64::from(h.population).powi_p(2);
                     if h.population >= 2.0 {
-                        split += f64::from(fauna::HERD_SPLIT_PER_HEAD2) * f64::from(h.population).powi(2);
+                        split += f64::from(fauna::HERD_SPLIT_PER_HEAD2) * f64::from(h.population).powi_p(2);
                     }
                 }
             }
@@ -180,10 +181,10 @@ fn main() {
                 let r_km = fauna::GROUP_CONTACT_TILES / km_to_tiles(1.0);
                 let per_cell = n / area * f64::from(cairn_sim::field::ZONE_KM2);
                 split_sum += split / n;
-                merge_sum += 0.5 * (1.0 - (-(per_cell - 1.0).max(0.0) * std::f64::consts::PI * r_km * r_km / f64::from(cairn_sim::field::ZONE_KM2)).exp());
+                merge_sum += 0.5 * (1.0 - (-(per_cell - 1.0).max(0.0) * std::f64::consts::PI * r_km * r_km / f64::from(cairn_sim::field::ZONE_KM2)).exp_p());
                 herds_first.get_or_insert(n);
                 herds_last = n;
-                k_sum += (sq / n) / (heads / n).powi(2);
+                k_sum += (sq / n) / (heads / n).powi_p(2);
                 k_n += 1;
             }
             for (_, d) in sim.fauna_field.dormant_zones() {

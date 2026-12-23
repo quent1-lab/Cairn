@@ -4462,18 +4462,18 @@ mod tests {
         }
         assert_eq!(kg[GRASS], kg[BROWSE], "herbe et brout suivent la même loi");
         let reste = kg[GRASS] / k0;
-        let attendu = (-n / 600.0).exp();
+        let attendu = (-n / 600.0).exp_p();
         assert!(
             (reste / attendu - 1.0).abs() < 1e-3,
             "après {n} jours froids, il reste {reste:.4} du fourrage d'automne ; attendu e^(−n/600) = {attendu:.4} \
              (e^(−n/300) = {:.4})",
-            (-n / 300.0).exp()
+            (-n / 300.0).exp_p()
         );
         // Un jour chaud : la perte de 180 j (la pousse s'ajoute, elle ne dépend pas du stock).
         let warm = green_up + 30;
         assert!(t(warm) > GROWTH_THRESHOLD_C);
         let perte = (grow_one_day(climate, &p, [k0; 2], warm)[GRASS] - grow_one_day(climate, &p, [0.0; 2], warm)[GRASS]) / k0;
-        assert!((perte / (-1.0f32 / 180.0).exp() - 1.0).abs() < 1e-4, "un jour chaud garde {perte:.5}");
+        assert!((perte / (-1.0f32 / 180.0).exp_p() - 1.0).abs() < 1e-4, "un jour chaud garde {perte:.5}");
     }
 
     #[test]

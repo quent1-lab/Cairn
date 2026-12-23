@@ -501,16 +501,16 @@ mod tests {
     fn sun_vector(phase: f64) -> [f64; 3] {
         let eps = AXIAL_TILT_DEG.to_radians();
         let l = std::f64::consts::TAU * phase - std::f64::consts::FRAC_PI_2;
-        [l.cos(), l.sin() * eps.cos(), l.sin() * eps.sin()]
+        [l.cos_p(), l.sin_p() * eps.cos_p(), l.sin_p() * eps.sin_p()]
     }
 
     /// Sinus de la hauteur du soleil à la latitude `lat_deg`, `h` heures après
     /// le midi solaire.
     fn sin_elevation_ref(lat_deg: f64, phase: f64, h: f64) -> f64 {
         let s = sun_vector(phase);
-        let alpha = s[1].atan2(s[0]) + (15.0 * h).to_radians();
+        let alpha = s[1].atan2_p(s[0]) + (15.0 * h).to_radians();
         let phi = lat_deg.to_radians();
-        phi.cos() * alpha.cos() * s[0] + phi.cos() * alpha.sin() * s[1] + phi.sin() * s[2]
+        phi.cos_p() * alpha.cos_p() * s[0] + phi.cos_p() * alpha.sin_p() * s[1] + phi.sin_p() * s[2]
     }
 
     /// Durée du jour (h) et insolation (unités de [`insolation`]) de la
@@ -544,7 +544,7 @@ mod tests {
             for tick in 0..TICKS_PER_YEAR {
                 let t = SimTime { tick };
                 let h = t.hour_of_day() as f64 + 0.5 - 12.0;
-                let r = sin_elevation_ref(lat, t.year_phase(), h).clamp(-1.0, 1.0).asin().to_degrees();
+                let r = sin_elevation_ref(lat, t.year_phase(), h).clamp(-1.0, 1.0).asin_p().to_degrees();
                 let e = (sun_elevation_deg(lat, t) - r).abs();
                 if e > max.0 {
                     max = (e, lat, tick);
@@ -630,7 +630,7 @@ mod tests {
         let g = wg.globe_geometry().expect("un globe");
         let tile = |lat: f64, lon: f64| {
             let (la, lo) = (lat.to_radians(), lon.to_radians());
-            g.tile_of(g.from_sphere([la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]))
+            g.tile_of(g.from_sphere([la.cos_p() * lo.cos_p(), la.cos_p() * lo.sin_p(), la.sin_p()]))
         };
         let nord = (0..360)
             .map(|k| tile(50.0, -180.0 + k as f64 + 0.5))
@@ -675,7 +675,7 @@ mod tests {
         let mer = (0..360)
             .map(|k| {
                 let (la, lo) = (50f64.to_radians(), (-180.0 + k as f64 + 0.5f64).to_radians());
-                g.tile_of(g.from_sphere([la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]))
+                g.tile_of(g.from_sphere([la.cos_p() * lo.cos_p(), la.cos_p() * lo.sin_p(), la.sin_p()]))
             })
             .filter(|&(x, y)| wg.elevation(x, y) < 0.0 && wg.seasonal_cycle(x, y).is_some())
             .min_by(|a, b| wg.seasonal_cycle(a.0, a.1).unwrap().0.total_cmp(&wg.seasonal_cycle(b.0, b.1).unwrap().0))

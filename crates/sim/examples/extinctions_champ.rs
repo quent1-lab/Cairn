@@ -33,6 +33,7 @@
 //!
 //! `cargo run --release -p cairn-sim --example extinctions_champ -- [seed] [tempere|froid] [jours] [temoin|decale] [décalage]`
 
+use cairn_core::Portable;
 use cairn_core::DAYS_PER_YEAR;
 use cairn_core::rng::Pcg32;
 use cairn_sim::{Sim, scenario};
@@ -53,7 +54,7 @@ fn main() {
         let zones: Vec<(i64, i64)> = sim.fauna_field.domain().expect("domaine").zones().collect();
         for z in zones {
             let mut rng = Pcg32::new(seed ^ 0x5eed_dec0, (z.0 as u64).wrapping_mul(1_000_003) ^ z.1 as u64);
-            let f = 4f32.powf(2.0 * rng.next_f32() - 1.0);
+            let f = 4f32.powf_p(2.0 * rng.next_f32() - 1.0);
             if let Some(d) = sim.fauna_field.dormant_mut(z) {
                 for h in &mut d.herds {
                     let k = f.max(1.0 / h.population);

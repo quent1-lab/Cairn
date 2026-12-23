@@ -260,7 +260,7 @@ mod tests {
             if lat.abs().to_degrees() < EQUATOR_NONE_DEG {
                 for i in 0..nlon {
                     let (e, n) = w.cell(i, j);
-                    max_low = max_low.max(e.hypot(n));
+                    max_low = max_low.max(e.hypot_p(n));
                 }
             }
         }
