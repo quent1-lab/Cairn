@@ -1,71 +1,83 @@
 # Cairn
 
-Cairn est un simulateur d'évolution culturelle et technologique. Un monde infini, généré à partir d'une seule graine, est peuplé d'humains simulés un par un : ils ont faim et soif, se souviennent de l'endroit où coule une source, se regroupent en clans, inventent le feu ou ne l'inventent jamais, et meurent en emportant parfois un savoir que personne d'autre ne possédait.
+![Le globe de Cairn au crépuscule, vu depuis l'orbite](docs/images/globe.png)
 
-Il n'y a ni personnage à incarner, ni quête, ni victoire. Le joueur est une divinité qui observe et qui peut peser sur le monde (une pluie, un éclair, une terre rendue fertile), sans jamais donner d'ordre. Chaque intervention a son revers : bénir une vallée d'une pluie généreuse, c'est aussi la priver des incendies qui auraient appris le feu à ses habitants.
+Le soir tombe sur l'est du continent. Dans l'ombre qui gagne, il fait déjà froid ; à l'ouest, il reste quelques heures pour chasser. Personne n'a dessiné cette côte, ni décidé que la savane s'arrêterait là. Un nombre a suffi, 1845444836, et des lois : l'air qui monte et se refroidit, la pluie qui tombe d'un côté des montagnes et manque de l'autre.
 
-![Carte des biomes d'un monde généré](docs/images/biomes.png)
+Cairn est un simulateur de mondes. Il pose sur un petit globe des plantes, des bêtes et des humains, leur donne un corps, une mémoire, des saisons, puis les laisse faire. On y cherche ce que les livres d'histoire ne montrent jamais, le moment où quelqu'un, quelque part, comprend pour la première fois une chose que personne ne lui a apprise. On y verra aussi des savoirs s'éteindre avec la dernière personne qui les portait.
 
-Le projet est écrit en Rust. Il me sert à apprendre le langage sur un sujet assez riche pour le mériter, et il a vocation à tourner à terme comme un serveur persistant, sur une machine modeste (2 vCPU, 2 Go de mémoire), observable depuis un client web compilé en WebAssembly.
+Il n'y a rien à gagner et personne à incarner. Le monde tourne, qu'on le regarde ou non.
 
-## Le principe qui commande tout le reste
+## Un globe dont on peut faire le tour
 
-Rien n'est scripté. Les âges technologiques (paléolithique, néolithique, bronze) ne sont pas des paliers qu'on débloque : ce sont des étiquettes calculées après coup sur ce que les clans savent réellement faire. Un peuple peut stagner des milliers d'années parce que son climat ne l'y oblige pas ; un autre peut trouver le bronze en quelques siècles parce que le froid, la faim et un affleurement de cuivre croisé au bon moment l'y ont poussé.
+La planète mesure 305,6 kilomètres de rayon. Un bon marcheur en ferait le tour en deux mois et demi, si les mers voulaient bien s'ouvrir. Sa surface entière est un peu plus petite que l'Afrique du Sud, et cette petitesse est voulue. Le premier Cairn était infini : on y trouvait toujours une vallée intacte derrière la suivante, et rien n'obligeait jamais personne à changer. Un monde fini s'épuise, se partage, se dispute.
 
-Cette contrainte a un coût, qui est aussi l'intérêt du projet : quand un comportement n'apparaît pas, on ne peut pas l'écrire à la main. Il faut comprendre pourquoi les règles ne le produisent pas.
+La physique et la biologie sont celles de la Terre, la géographie est inventée. L'altitude et la latitude font la température, les vents portent l'humidité des océans et s'en délestent sur les reliefs, l'eau descend, et les forêts poussent où elles peuvent.
 
-## Ce qui existe aujourd'hui
+![Deux massifs enneigés au-dessus de la taïga](docs/images/montagne.png)
 
-Le développement suit un plan en six phases, chacune avec ses critères d'acceptation (le détail est dans [docs/BRIEF.md](docs/BRIEF.md)). Les cinq premières sont en place.
+On descend de l'orbite jusqu'au pied des arbres sans coupure. Le soleil se lève à l'heure de chaque méridien et les jours raccourcissent vers les pôles. Le terrain se recalcule dans le navigateur, à partir de la graine, à mesure qu'on s'approche.
 
-Le sol d'abord. L'altitude vient d'un bruit fractal sous un masque continental, la température de la latitude et de l'altitude, puis l'humidité est transportée depuis les océans par les vents dominants et se déleste en franchissant le relief. Les déserts tombent donc sous le vent des montagnes, là où la physique les met. Les biomes suivent la classification de Whittaker, les rivières un calcul d'écoulement, et une couche géologique indépendante répartit silex, argile, cuivre et étain. Le cuivre et l'étain ne se trouvent jamais au même endroit : la distance médiane mesurée entre deux gisements est de 766 km, et sur sept graines les deux métaux se trouvent pourtant toujours sur une même masse de terre. L'âge du bronze passe donc forcément par le commerce, sans jamais être impossible.
+![Une lisière de forêt, le matin](docs/images/foret.png)
 
-Une tuile fait deux mètres. Une hutte en occupe plusieurs, un continent en compte plus d'un million de côté. Le monde est découpé en blocs de 64 × 64 tuiles générés à la demande et oubliés quand plus personne ne les regarde, ce qui le rend infini sans que la mémoire le soit.
+## Personne n'a écrit la suite
 
-Puis la vie : une végétation qui repousse selon une croissance logistique (calculée en forme fermée, ce qui permet de rattraper des semaines d'absence en un seul calcul), des troupeaux et des meutes en équilibre proie-prédateur, et des humains dont la physiologie, la mémoire spatiale et les traits hérités décident des choix. Ils se regroupent en clans quand la cohésion sociale et la proximité durable le justifient, bâtissent huttes, greniers et palissades, se razzient. Enfin l'innovation : un arbre technologique décrit en données, des découvertes qui dépendent de la curiosité, de la compétence, de ce que l'agent a déjà vu et de la pression que subit son clan, une transmission incertaine entre voisins, et l'oubli quand les derniers porteurs d'un savoir disparaissent.
+Les humains de Cairn sont simulés un par un. Ils ont faim, soif et froid, se fatiguent, tombent malades, se souviennent d'une source ou croient s'en souvenir. Ils élèvent des enfants, partagent une prise, se brouillent, rentrent dormir près des leurs. Aucun d'eux ne sait qu'il existe un néolithique. Les âges sont des étiquettes qu'un observateur colle après coup sur ce que les gens savent faire, jamais des paliers à franchir. Un peuple peut rester dix mille ans au bord du même lac.
 
-La sixième phase est entamée. La Chronique raconte ce qui fait date (une découverte, la mort d'un chef, un incendie qu'un clan a vu passer), la divinité dispose de ses interventions, et une foi naît chez les clans qui ont vu le ciel répondre. Restent le serveur détaché, le réseau et la persistance.
+![Rokho, seule dans une clairière, et la fiche de ses besoins](docs/images/humains.png)
 
-![Le client : agents et faune sur le terrain](docs/images/client.png)
+Voici Rokho, dix-sept ans, un matin de printemps. Elle a mangé, elle a bu, elle a dormi. Plusieurs envies se disputent sa matinée, et la plus forte, à peine plus d'une chance sur trois, est de rejoindre les siens. À midi, elle était en route.
 
-Le client affiche aujourd'hui une simulation qui tourne localement dans le navigateur : terrain par couches, humains colorés selon leur activité, troupeaux et meutes, et un panneau d'inspection qui montre ce qu'un individu a en tête (ses besoins, la tâche qu'il poursuit, les motivations qu'il a écartées).
+C'est la règle qui commande toutes les autres : quand un comportement n'apparaît pas, il est interdit de l'écrire. Il faut trouver ce qui, dans le monde, l'empêche de naître.
 
-## La méthode, et pourquoi elle compte ici
+Elle s'étend au feu. En pays tempéré, personne ne le découvrait jamais, et la tentation était grande de donner un coup de pouce. J'ai dit non. En regardant l'autre extrémité, le pays froid, on a trouvé des clans qui l'inventaient en un an ou deux. Le même mécanisme produisait les deux absurdités. On a laissé la foudre tomber où elle tombe.
 
-Les défauts de ce projet ne font pas planter le programme. Ils produisent un monde plausible : des plaies qui ne tuent jamais, une végétation qui ne repousse plus après le passage d'un troupeau, une pression qui reste bloquée au maximum pendant vingt et un ans de jeu sans que personne n'invente rien. Un monde plausible et faux ne se voit pas à l'œil.
+Elle s'étend aussi à l'hiver. Soixante inconnus lâchés dans la taïga en février, sans réserves, meurent presque tous. J'ai refusé qu'on corrige cela : le modèle avait raison de les tuer.
 
-La discipline qui en découle tient en peu de règles, chacune née d'une erreur réelle. On mesure au lieu de déduire. On écrit ses prédictions avant de lancer le banc. On sépare chaque changement du suivant. On compare toujours à un témoin compilé avant la modification. On vérifie sur au moins quatre graines, parce qu'un système proie-prédateur lu sur une seule n'est qu'un tirage. Et on confronte deux compteurs indépendants qui doivent concorder, parce que c'est ainsi qu'on a découvert que la Chronique annonçait quarante-deux morts au combat quand la démographie n'enregistrait qu'une mort, de soif : aucune blessure mortelle ne tuait, la santé se régénérait dans le tick même où le coup l'avait mise à zéro.
+## Des mondes plausibles et faux
 
-Le dernier chantier en donne une idée. Les longues simulations s'effondraient vers la vingtième année de jeu, jusqu'à ne plus avancer que d'un cinquième de pas par seconde. Un profileur a montré que la faune pesait 85 % du temps de calcul. En mesurant sa croissance troupeau par troupeau, on a trouvé que rien ne la freinait : la consommation d'une bête était environ mille fois trop faible face à ce que produit le sol, si bien qu'une forêt tempérée aurait pu nourrir quarante-quatre mille cerfs au kilomètre carré (la réalité en porte une cinquantaine). Une fois la natalité rattachée à ce que le pays produit, les prédateurs, eux-mêmes calibrés soixante fois trop vite, ont dévoré un gibier qui ne les distançait plus. Puis l'aire occupée par la faune s'est mise à croître sans fin. Chaque correction a déplacé le problème d'un cran, et chaque fois c'est une mesure, pas une intuition, qui a désigné le suivant. Une tentative au moins a été annulée après coup : un périmètre qui retirait le gibier trop éloigné des humains vidait la zone qu'il devait borner, parce que les troupeaux fuient les hommes et que la fuite les poussait au bord.
+Un programme ordinaire tombe en panne quand il se trompe. Celui-ci continue, et raconte une autre histoire, cohérente, crédible, fausse.
 
-Le journal complet de ces décisions, hypothèses réfutées comprises, est dans [docs/archives/JOURNAL.md](docs/archives/JOURNAL.md).
+Il y a eu les cerfs. Les troupeaux croissaient sans fin, et l'on cherchait le défaut dans leurs naissances. Une division l'a trouvé ailleurs : chaque bête mangeait mille fois trop peu, si bien qu'un kilomètre carré de forêt aurait pu en nourrir quarante-quatre mille. Une vraie forêt en porte une cinquantaine.
 
-## Organisation du code
+Il y a eu les premiers chasseurs. Soixante fondateurs, repus, abattaient cent huit bêtes le jour de leur arrivée, en mangeaient à peine, et mouraient de faim trois semaines plus tard. Chaque approche tuait à coup sûr. Il a suffi de leur rendre la maladresse des chasseurs réels, qui rentrent le plus souvent les mains vides.
 
-Le dépôt est un workspace Cargo de cinq crates, d'environ 23 000 lignes.
+Et il y a eu cet homme mort de soif à trois cents mètres d'une source. Un lac l'en séparait. Il avait marché vers elle pendant deux jours, buté contre la rive, recommencé, avec quinze autres sources en mémoire. Rien en lui ne retenait l'échec. Deux hypothèses savantes sur la sécheresse étaient tombées avant qu'on suive, heure par heure, la trace de ce seul mourant.
 
-`cairn-core` porte le temps de jeu, l'échelle et un générateur pseudo-aléatoire dérivé de la graine globale. La simulation est déterministe bit à bit : deux exécutions sur la même machine donnent le même monde au pas près. Rien n'itère jamais sur une table de hachage.
+De ces erreurs est venue une méthode, dont chaque règle a coûté quelque chose. On mesure au lieu de déduire. La prédiction s'écrit avant la mesure, avec ce qui la réfuterait. Un changement à la fois, au moins quatre mondes différents avant d'affirmer quoi que ce soit, et deux compteurs indépendants quand un chiffre importe. Les hypothèses fausses sont gardées avec les autres, parce qu'elles ont coûté aussi cher. Le [carnet](docs/CARNET.md) raconte ce chemin, et les [dossiers par domaine](docs/domaines/README.md) en conservent les preuves.
 
-`cairn-worldgen` est le monde de base, une fonction pure de la graine et des coordonnées. Il ne change jamais.
+## Où en est le monde
 
-`cairn-sim` est tout ce qui évolue : les blocs de tuiles mutables, l'écologie, la faune, les agents et leur cerveau (une IA à utilité, où chaque motivation reçoit un score), les clans, l'innovation, la Chronique, la divinité. C'est aussi là que vivent les bancs de mesure.
+Le globe existe, avec ses climats, ses reliefs et sa lumière. Sa faune aussi : sur l'un des mondes d'essai, huit années de jeu ont porté dix millions de têtes de gibier, trente-huit mille loups et vingt-trois mille lions. Les bêtes y sont comptées par territoire quand elles sont loin de tout, et doivent redevenir des individus à l'approche des humains.
 
-`cairn-protocol` décrit ce que le serveur dira du monde. Il réutilise les types de la simulation au lieu de les recopier, ce qui rend une désynchronisation entre serveur et client impossible par construction ; le terrain n'y transite pas, puisque le client sait le régénérer depuis la graine.
+Les humains, eux, n'y ont pas encore débarqué. Ils vivent sur l'ancien monde plat, qui sert de laboratoire, et c'est là qu'on les observe aujourd'hui.
 
-`cairn-client` est le client web.
+![La savane en fin d'après-midi](docs/images/savane.png)
 
-## Lancer le projet
+Le chantier en cours est celui des prédateurs. Leur nombre augmente encore de quatorze à vingt-cinq pour cent par an quand celui du gibier ne bouge presque plus, et aucun pays réel ne supporterait cela longtemps. Quelque chose manque pour qu'ils se tiennent les uns les autres. On cherche quoi.
 
-Il faut une chaîne Rust récente (édition 2024). Les exemples se lancent toujours en `--release` : en mode débogage, la génération du monde est trop lente pour être utile.
+La technique se prépare à part, dans un bac à sable où les matériaux n'ont pas de nom, seulement une dureté, un grain, une façon de se rompre. Une petite bande y frappe, frotte, chauffe, lie, et retient ce qui a marché. Quand la taille est difficile, elle choisit déjà sa pierre mieux que le hasard. Mais devant une roche inventée, qu'aucun de nous n'avait prévue, elle échoue encore trop souvent à reconnaître la meilleure. Ce système remplacera l'arbre de techniques actuel, le jour où il l'aura mérité.
+
+Viendront ensuite les bandes sur le globe, avec leur bagage, puis la Chronique des siècles, et tout à la fin une divinité, qui pourra peser sur ce monde sans jamais lui donner d'ordre. Le [plan](docs/PLAN.md) et le [brief](docs/BRIEF.md) disent le reste.
+
+## Sous le capot
+
+Cairn est écrit en Rust, environ 76 000 lignes, bancs de mesure compris, et près de sept cents tests. Je conçois le monde et je tranche ; le code est écrit avec un assistant de programmation, sous les règles racontées plus haut. Le tout est développé sur une machine à deux cœurs et quatre gigaoctets de mémoire, ce qui rend économe.
+
+La même graine redonne le même monde, bit pour bit, sur la même machine. C'est ce qui permet de comparer deux versions d'une loi en étant sûr que rien d'autre n'a bougé.
+
+Le dépôt réunit neuf crates. `cairn-core` tient le temps, l'échelle, la géométrie du globe et le hasard. `cairn-worldgen` fabrique la planète, fonction pure de la graine, et `cairn-sim` porte tout ce qui change : climat du jour, végétation, faune, corps, décisions, clans. `cairn-server` fait vivre un monde et le diffuse dans le vocabulaire de `cairn-protocol`, que `cairn-client` dessine dans le navigateur, en WebAssembly. Le bac à sable de la technique occupe `cairn-matiere`, pour les lois de la matière, et `cairn-bac`, pour la bande qui les découvre. `cairn-journal` consigne les mesures.
+
+## Le voir tourner
+
+Il faut une version récente de Rust, la cible `wasm32-unknown-unknown` et `wasm-bindgen-cli` ([détails](crates/client/README.md)).
 
 ```sh
-cargo test                     # la suite de tests
-cargo run --release -p cairn-worldgen --example map_png -- 42        # cartes du monde (PNG dans out/)
-cargo run --release -p cairn-sim --example life_demo -- 42 1 40      # une population lâchée un an
-cargo run --release -p cairn-sim --example etincelle -- 42 30        # trente ans dans un foyer froid, histoire technologique
-cargo run --release -p cairn-client --example client_render -- 42    # rendu du client en PNG, sans navigateur
+cargo run --release -p cairn-client --example globe_tuiles   # prépare un globe
+crates/client/build.sh                                       # construit le site
+cargo run --release -p cairn-server                          # fait vivre un monde
 ```
 
-Le client web se construit avec `crates/client/build.sh`, qui demande la cible `wasm32-unknown-unknown` et `wasm-bindgen-cli` ; la marche à suivre est dans [crates/client/README.md](crates/client/README.md).
+Le globe est alors à l'adresse `http://localhost:8080/globe/`, et les humains à `http://localhost:8080/monde/`. Les bancs de mesure et leurs réglages sont décrits dans [docs/COMMANDES.md](docs/COMMANDES.md).
 
-Les bancs d'analyse (`chronicle`, `derive`, `diagnose`…) et leurs arguments sont décrits dans [docs/COMMANDES.md](docs/COMMANDES.md) ; le plan en cours est dans [docs/PLAN.md](docs/PLAN.md). Ce fichier sert de contexte à l'assistant avec lequel le projet est développé ; je le laisse public parce qu'il documente les règles et la méthode mieux que tout résumé.
+Un cairn est un tas de pierres que des marcheurs laissent pour ceux qui viendront après. Chacun en ajoute une, et personne ne sait qui a posé la première.
